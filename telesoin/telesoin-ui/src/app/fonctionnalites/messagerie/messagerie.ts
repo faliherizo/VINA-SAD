@@ -137,18 +137,20 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
     }
   `,
   template: `
-    <section class="entete">
-      <div>
+    <header class="ts-entete-page entete">
+      <div class="ts-entete-page__titre">
         <h1>{{ t('ecran.messagerie.messagerie-et-appels') }}</h1>
-        <p class="vide">
+        <p class="ts-entete-page__precision">
           {{ t('ecran.messagerie.vos-echanges-avec-les-personnes-suivies') }}
         </p>
       </div>
       <!-- Pleine hauteur : l'usager et ses proches lisent aussi cette page (44 px, interface grand public). -->
-      <button type="button" class="ts-bouton" (click)="rafraichir()">
-        {{ t('ecran.messagerie.actualiser') }}
-      </button>
-    </section>
+      <div class="ts-entete-page__actions">
+        <button type="button" class="ts-bouton" (click)="rafraichir()">
+          {{ t('ecran.messagerie.actualiser') }}
+        </button>
+      </div>
+    </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 

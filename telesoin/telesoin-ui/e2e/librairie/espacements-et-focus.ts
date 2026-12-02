@@ -326,6 +326,34 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
     return [...new Set(trouves)];
   };
 
+  /*
+   * Un bouton collé au contenu voisin : paragraphe, élément de liste, cellule, légende de tableau, message d'état,
+   * carte, tableau ou image. Le texte est mesuré par l'étendue de ses caractères, non par sa boîte : un bloc vide
+   * ou une marge intérieure ne cachent pas un bouton posé contre les mots. Le cas d'origine : « Actualiser », à
+   * « /interpretations », posé sans écart au-dessus de la file des lectures.
+   */
+  const CONTENU_TEXTUEL = 'p, li, dd, dt, td, th, caption, blockquote, pre, [role="status"], [role="alert"]';
+  const CONTENU_EN_BOITE = 'table, article, .ts-carte, img, figure';
+  const boutonsCollesAuContenu = (seuil: number): string[] => {
+    const boutons = cibles().filter(estBouton);
+    const contenus = [
+      ...[...document.querySelectorAll(CONTENU_TEXTUEL)].map((element) => ({ element, etendue: boiteDuTexte(element) })),
+      ...[...document.querySelectorAll(CONTENU_EN_BOITE)].map((element) => ({ element, etendue: partVisible(element) })),
+    ]
+      // Le texte réservé aux lecteurs d'écran (en-tête d'un tableau devenu cartes sur téléphone) n'est pas vu :
+      // un bouton n'y touche rien.
+      .filter(({ element, etendue }) => etendue !== null && estVisible(element) && !estReserveAuxLecteursDEcran(element));
+    const trouves: string[] = [];
+    for (const bouton of boutons) {
+      for (const { element: contenu, etendue } of contenus) {
+        const ecart = tropProches(boiteVue(bouton), etendue!, seuil);
+        if (ecart === null || imbriques(bouton, contenu) || couche(bouton) !== couche(contenu)) continue;
+        trouves.push(`${nommer(bouton)} ↔ ${nommer(contenu)} (écart ${Math.round(ecart)} px)`);
+      }
+    }
+    return [...new Set(trouves)];
+  };
+
   /** Un bouton collé à un libellé, à un titre ou à une légende. */
   const boutonsCollesAuTexte = (seuil: number): string[] => {
     const boutons = cibles().filter(estBouton);
@@ -599,6 +627,7 @@ function outilsDeMesure(groupesSegmentes: readonly string[]) {
   return {
     controlesColles,
     boutonsCollesAuTexte,
+    boutonsCollesAuContenu,
     boutonsCollesAuBord,
     petitesCiblesTropProches,
     limitesPeuContrastees,
@@ -647,8 +676,8 @@ async function installer(page: Page): Promise<void> {
 }
 
 /**
- * Aucun contrôle collé : ni à son voisin, ni — pour un bouton — à un libellé, à un titre ou au bord
- * de sa boîte. Seuil : {@link ECART_MINIMAL}.
+ * Aucun contrôle collé : ni à son voisin, ni — pour un bouton — à un libellé, à un titre, au contenu voisin
+ * (paragraphe, liste, tableau, carte) ou au bord de sa boîte. Seuil : {@link ECART_MINIMAL}.
  */
 export async function verifierAucunElementColle(page: Page, ecran: string): Promise<void> {
   await installer(page);
@@ -657,11 +686,13 @@ export async function verifierAucunElementColle(page: Page, ecran: string): Prom
     return {
       voisins: m.controlesColles(seuil),
       texte: m.boutonsCollesAuTexte(seuil),
+      contenu: m.boutonsCollesAuContenu(seuil),
       bord: m.boutonsCollesAuBord(seuil),
     };
   }, ECART_MINIMAL);
   constater("Contrôles collés l'un à l'autre", ecran, resultat.voisins);
   constater('Boutons collés à un libellé ou à un titre', ecran, resultat.texte);
+  constater('Boutons collés au contenu voisin', ecran, resultat.contenu);
   constater('Boutons collés au bord de leur boîte', ecran, resultat.bord);
 }
 

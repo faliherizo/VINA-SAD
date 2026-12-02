@@ -221,6 +221,11 @@ const IDENTIFIANT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
       gap: var(--ts-espace-2);
       margin-bottom: var(--ts-espace-4);
     }
+
+    /* L'aide qui précède les gestes d'une carte : son texte touchait le bouton (ADR-0146). */
+    .aide + .entete-actions {
+      margin-top: var(--ts-espace-3);
+    }
   `,
   template: `
     <header class="ts-entete-page">

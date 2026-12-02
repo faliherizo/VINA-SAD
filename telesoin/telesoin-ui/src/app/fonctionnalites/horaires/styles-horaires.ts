@@ -5,6 +5,11 @@
  * couleur ne fait que le redoubler.
  */
 export const STYLES_DES_HORAIRES = `
+  /* L'en-tête de page et ce qui le suit : sans cet écart, son bouton touchait la carte suivante (ADR-0146). */
+  .ts-entete-page {
+    margin-bottom: var(--ts-espace-5);
+  }
+
   .ts-carte + .ts-carte {
     margin-top: var(--ts-espace-5);
   }

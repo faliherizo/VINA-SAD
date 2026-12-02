@@ -110,8 +110,14 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
     }
 
     .rapport__relu {
+      margin-top: var(--ts-espace-3);
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
+    }
+
+    /* Le bouton de la carte, entre l'explication et le rapport rendu : écarté des deux (ADR-0146). */
+    .ts-carte__corps > .ts-bouton {
+      margin-block: var(--ts-espace-3);
     }
 
     /* Cibles à 44 px : cet écran est lu par des personnes âgées, souvent debout. */

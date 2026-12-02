@@ -305,7 +305,9 @@ import { LIBELLES_MODELES_ESPACE } from '../../partage/libelles-modeles-espace';
     }
 
     /* Cible confortable, bien au-delà du minimum de 44 px. */
+    /* Le gros bouton suit l'échéance de la mesure : sans écart, le texte le touchait (ADR-0146). */
     .gros-bouton {
+      margin-top: var(--ts-espace-3);
       display: inline-flex;
       align-items: center;
       justify-content: center;

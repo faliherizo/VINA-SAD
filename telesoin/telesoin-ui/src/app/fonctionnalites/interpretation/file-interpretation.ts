@@ -23,18 +23,29 @@ import { LIBELLES_FILE_INTERPRETATION } from './libelles-file-interpretation';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, DateRegionale],
   styleUrl: './interpretation.css',
+  // L'en-tête, l'annonce et la file se suivent espacés : « Actualiser » touchait la première lecture (ADR-0146).
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-4);
+      min-width: 0;
+    }
+  `,
   template: `
-    <section class="entete">
-      <div>
+    <header class="ts-entete-page">
+      <div class="ts-entete-page__titre">
         <h1>{{ t('ecran.file-interpretation.lectures-en-attente-de-revue') }}</h1>
-        <p class="vide">
+        <p class="ts-entete-page__precision">
           {{ t('ecran.file-interpretation.chaque-lecture-attend-qu-une-personne') }}
         </p>
       </div>
-      <button type="button" class="ts-bouton ts-bouton--compact" (click)="rafraichir()">
-        {{ t('ecran.file-interpretation.actualiser') }}
-      </button>
-    </section>
+      <div class="ts-entete-page__actions">
+        <button type="button" class="ts-bouton ts-bouton--compact" (click)="rafraichir()">
+          {{ t('ecran.file-interpretation.actualiser') }}
+        </button>
+      </div>
+    </header>
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 

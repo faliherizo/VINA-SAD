@@ -331,11 +331,12 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
       overflow-wrap: anywhere;
     }
 
+    /* Les gestes entre le fichier choisi et la condition d'exécution : écartés des deux textes (ADR-0146). */
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--ts-espace-2);
-      margin-top: var(--ts-espace-2);
+      margin-block: var(--ts-espace-3);
     }
 
     .actions--serrees {

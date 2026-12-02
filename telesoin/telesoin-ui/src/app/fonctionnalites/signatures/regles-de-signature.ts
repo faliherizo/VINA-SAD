@@ -111,6 +111,10 @@ const GENERALE = '*';
     .etape .actions {
       grid-column: 1 / -1;
     }
+    /* « Aucune étape » puis « Ajouter une étape » : le texte touchait le bouton (ADR-0146). */
+    .vide + .actions {
+      margin-top: var(--ts-espace-3);
+    }
     .ts-bouton {
       min-height: 44px;
     }

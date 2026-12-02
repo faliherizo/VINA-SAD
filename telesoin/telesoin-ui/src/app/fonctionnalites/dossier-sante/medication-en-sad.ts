@@ -117,7 +117,7 @@ function heureLocale(instant: Date): string {
     }
 
     .ligne__texte {
-      margin: var(--ts-espace-1) 0 0;
+      margin: var(--ts-espace-2) 0 0;
     }
 
     .formulaire {

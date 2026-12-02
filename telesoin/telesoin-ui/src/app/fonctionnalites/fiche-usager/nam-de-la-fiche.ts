@@ -49,11 +49,13 @@ export function namMasqueAuCentre(nam: string): string {
     }
   `,
   styles: `
+    /* Posé dans un « dd » sous son intitulé : l'écart du haut garde le bouton loin du « dt » (ADR-0146). */
     :host {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--ts-espace-2) var(--ts-espace-3);
+      padding-top: var(--ts-espace-2);
       min-width: 0;
     }
 
