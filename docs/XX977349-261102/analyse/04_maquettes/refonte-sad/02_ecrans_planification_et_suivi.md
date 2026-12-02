@@ -640,7 +640,7 @@ des notifications de la coquille.
 1. **Avis réunis (E16)** : aucune adresse ne rend tous les avis d'un compte; la colonne ⑤ les compose à partir de
    cinq lectures existantes. Garder cette composition côté interface (aucun changement d'API, conforme au cadre) ou
    ouvrir plus tard une adresse de lecture unique (décision d'API, hors de la refonte).
-2. **Échanges entre intervenants (Q35)** : la messagerie actuelle couvre les personnes suivies et les mandats des
+2. **Échanges entre intervenants (Q35)** : ~~écart à confirmer~~ — **tranché le 2026-12-01** : Q35 exige ces échanges; ils sont réalisés par US-581 (ADR-0182) et prennent place dans E16 : groupes d'équipe et transverses, fils à deux, pièces, réactions, appels de groupe, sur le modèle du module de VINA Urgences-Santé.
    partenaires; un fil entre intervenants d'une équipe n'existe pas. E16 ne l'invente pas : à confirmer comme écart
    fonctionnel s'il est exigé au-delà des notes et tâches partagées.
 3. **Onglets de l'espace « Agenda et tournées »** pour l'intervenante : seulement « Agenda » et « Horaires et

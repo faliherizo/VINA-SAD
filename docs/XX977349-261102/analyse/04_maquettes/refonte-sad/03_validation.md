@@ -97,6 +97,6 @@ Exigences sans écran attribué dans les sections E01 à E16 : aucune.
 | Q-E05-2 | E05 | NAM complet à la fiche | Masqué par défaut, geste « Afficher le NAM » journalisé |
 | Q-E07-1 | E07 | Nom de l'onglet | « Notes et formulaires » |
 | Q-E16-1 | E16 | Avis réunis composés de cinq lectures | Composition côté interface d'abord; adresse unique plus tard si la charge le justifie |
-| Q-E16-2 | E16 | Aucun fil d'échange entre intervenants d'une équipe (Q35) | Écart fonctionnel à confirmer avec l'organisme; non inventé |
+| Q-E16-2 | E16 | Aucun fil d'échange entre intervenants d'une équipe (Q35) | **Tranché** : Q35 l'exige — US-581, ADR-0182 (modèle VINA Urgences-Santé) |
 | Q-E09-1 | E09, E11 | L'intervenante voit-elle « Routes » en lecture? | Oui, sa seule route, en lecture |
 | Q-E12-1 | E12, E15 | Formats de factures : E12 ou Administration? | E15 (paramétrage), lien depuis E12 |

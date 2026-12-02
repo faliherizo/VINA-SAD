@@ -123,6 +123,7 @@ aide et guide du formateur à jour, anciennes adresses redirigées.
 | US-578 | Partenaires (établissement) et portail partenaire | E13 | 8.1-8.6 | P2 |
 | US-579 | Indicateurs et rapports (cibles en tête); Administration et paramétrage regroupés | E14, E15 | 11.1-11.4, 1.2, 4.10, 12.1, 12.2 | P2 |
 | US-580 | Messages et notifications réunis | E16 | 10.1, 8.6 | P2 |
+| US-581 | **Échanges sécurisés entre intervenants et avec les partenaires** (addenda 1, Q35; ADR-0182) : groupe par équipe et groupes transverses, fil à deux unique, messages à cycle de vie (modifiés, supprimés, accusés), réactions fermées, pièces analysées par l'antivirus, appels à deux et de groupe (relais média), journal sans le texte — transposé du module VINA Urgences-Santé | E16 | 10.1, 8.4, 8.6 | P0 |
 
 ## 5. Correspondance avec les anciennes stories
 
