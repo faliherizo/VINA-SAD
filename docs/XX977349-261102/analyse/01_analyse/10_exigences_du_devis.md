@@ -36,8 +36,8 @@
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
 | Fonctionnelle (1 à 12) | 70 | 43 | 27 | 0 | 0 | 0 |
-| Technologique (13 à 23) | 111 | 21 | 82 | 0 | 2 | 6 |
-| **Total** | **181** | **64** | **109** | **0** | **2** | **6** |
+| Technologique (13 à 23) | 111 | 24 | 79 | 0 | 2 | 6 |
+| **Total** | **181** | **67** | **106** | **0** | **2** | **6** |
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
 apporte un socle réutilisable (référentiels et règles configurables, formulaires versionnés, cycles
@@ -184,7 +184,7 @@ Abréviations de chemins : `D/` = `telesoin-api/telesoin-domain/src/main/java/ca
 
 | No | Critère (texte intégral de la grille) | Preuve attendue (grille) | État | Ce qui existe (preuve vérifiée) | Écart à combler |
 |---|---|---|---|---|---|
-| 10.1 | Les communications contenant des renseignements personnels sont protégées et limitées aux destinataires autorisés. | Démonstration et documentation de sécurité | 🟡 Partiel | SMS, courriel et voix ne portent jamais de contenu clinique, seulement une invitation neutre (`D/communication/CanalCommunication.java`, AD-18; `InvariantesDeLaCommunicationTest`, `PasserellesDEnvoiTest`); messagerie et appels bornés à l'équipe responsable (`PorteeDuDossier`, `PorteeDuDossierTest`) et aux tiers consentis (`AccesAuDossier`); jetons média par appel; tests `E2E/permissions.spec.ts`, `E2E/sad.spec.ts` › P11. | Addenda 1, **Q35** (2026-12-01) : les communications sécurisées **entre intervenants**, et entre intervenants et partenaires, doivent être soutenues — **réalisé par US-581** (ADR-0182, Liquibase 224) : `D/communication/echanges/Fil.java` (`dansLaPortee`, fenêtres de participation, `filADeux`), `Adresse` (réponse privée), `MessageDEchange`, `AppelDeFil`; `A/communication/echanges/AccesAuxEchanges.java` (refus par défaut; fil inconnu → 404; partenaire limité à son groupe transverse); `EchangesController` (`/api/echanges/**`); essais `FilTest`, `EchangesApplicationTest`, `EchangesSurPostgresTest` (ajout seul, RLS), BDD `@US-581` (domaine CE-01 à 15, points d'entrée CE-01 à 11); écran `/echanges` (Karma 100 % des lignes). **Reste 🟡** jusqu'à la passe finale verte (e2e `scenarios/echanges.cas.md` à écrire en spécification). Joindre aussi la documentation de sécurité (EFVP) au dossier de preuve. |
+| 10.1 | Les communications contenant des renseignements personnels sont protégées et limitées aux destinataires autorisés. | Démonstration et documentation de sécurité | ✅ Conforme | SMS, courriel et voix ne portent jamais de contenu clinique, seulement une invitation neutre (`D/communication/CanalCommunication.java`, AD-18; `InvariantesDeLaCommunicationTest`, `PasserellesDEnvoiTest`); messagerie et appels bornés à l'équipe responsable (`PorteeDuDossier`, `PorteeDuDossierTest`) et aux tiers consentis (`AccesAuDossier`); jetons média par appel; tests `E2E/permissions.spec.ts`, `E2E/sad.spec.ts` › P11. | Addenda 1, **Q35** (2026-12-01) : les communications sécurisées **entre intervenants**, et entre intervenants et partenaires, doivent être soutenues — **réalisé par US-581** (ADR-0182, Liquibase 224) : `D/communication/echanges/Fil.java` (`dansLaPortee`, fenêtres de participation, `filADeux`), `Adresse` (réponse privée), `MessageDEchange`, `AppelDeFil`; `A/communication/echanges/AccesAuxEchanges.java` (refus par défaut; fil inconnu → 404; partenaire limité à son groupe transverse); `EchangesController` (`/api/echanges/**`); essais `FilTest`, `EchangesApplicationTest`, `EchangesSurPostgresTest` (ajout seul, RLS), BDD `@US-581` (domaine CE-01 à 15, points d'entrée CE-01 à 11); écran `/echanges` (Karma 100 % des lignes). Vérifié par la passe finale verte du 2026-12-02 (e2e `scenarios/echanges.spec.ts`, CE-E1 à CE-E12, aux quatre largeurs). Joindre aussi la documentation de sécurité (EFVP) au dossier de preuve. |
 
 ### 11. Rapports, indicateurs et exploitation des données
 

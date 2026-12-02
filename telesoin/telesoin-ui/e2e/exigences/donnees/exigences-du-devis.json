@@ -1074,7 +1074,7 @@
     {
       "id": "10.1",
       "titre": "Communications protégées",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Messagerie et appels »",
       "verifications": [
         {
