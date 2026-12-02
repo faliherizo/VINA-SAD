@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,4 +32,9 @@ public interface DepotContinuite {
      * en bloc qui l'ont touché, s'il est nommé; tous sinon.
      */
     List<TransfertDeCharge> transferts(ContexteAutorisation contexte, Optional<IdentifiantUsager> usager);
+
+    Optional<TransfertDeCharge> transfert(ContexteAutorisation contexte, UUID identifiant);
+
+    /** Les transferts temporaires de l'établissement déjà rendus (US-584) : chacun se rend une fois. */
+    Set<UUID> rendus(ContexteAutorisation contexte);
 }

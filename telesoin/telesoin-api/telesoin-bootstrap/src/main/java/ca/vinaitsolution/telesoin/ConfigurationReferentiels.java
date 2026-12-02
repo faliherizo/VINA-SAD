@@ -589,13 +589,18 @@ public class ConfigurationReferentiels {
 
     /**
      * Types d'absence d'un intervenant (critère 5.1 du Devis, ADR-0033). Semences génériques : ni le Devis
-     * ni une convention collective transmise ne fixent de liste, et aucune règle n'y est attachée — toute
-     * absence active retire son temps de la disponibilité. L'établissement renomme, complète ou désactive
-     * chaque valeur sans livraison.
+     * ni une convention collective transmise ne fixent de liste — toute absence active retire son temps de la
+     * disponibilité. L'établissement renomme, complète ou désactive chaque valeur sans livraison, et règle pour
+     * chacune le seuil de durée au-delà duquel la continuité propose le transfert temporaire de la charge plutôt que
+     * la réaffectation occurrence par occurrence (US-584, ADR-0186) : cinq jours par défaut, une semaine de travail.
      */
     @Bean
     public TypeDeReferentiel typeDAbsence() {
-        return TypeDeReferentiel.declarer(ReferentielsDesHoraires.TYPE_D_ABSENCE, "horaires").valeurs(
+        return TypeDeReferentiel.declarer(ReferentielsDesHoraires.TYPE_D_ABSENCE, "horaires")
+                .attribut(ChampDeConfiguration.entier(ReferentielsDesHoraires.ATTRIBUT_SEUIL_DE_TRANSFERT,
+                        ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_MINIMAL,
+                        ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_MAXIMAL,
+                        ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_PAR_DEFAUT)).valeurs(
                 de("VACANCES", "Vacances").enAnglais("Vacation"),
                 de("MALADIE", "Maladie").enAnglais("Sick leave"),
                 de("FORMATION", "Formation").enAnglais("Training"),

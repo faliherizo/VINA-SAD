@@ -21,10 +21,12 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterven
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant.CommandeRemplacement;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices.CommandeReprise;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices.CommandeSuspension;
+import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge.CommandeRetour;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge.CommandeTransfert;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueApercu;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueElement;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueOccurrenceARemplacer;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VuePropositionDeContinuite;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueRemplacant;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueSuspension;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueTransfert;
@@ -115,6 +117,8 @@ class ContinuiteApplicationTest {
     private RemplacerUnIntervenant remplacer;
     private SuspendreLesServices suspendre;
     private TransfererLaCharge transferer;
+    private ProposerLaContinuite proposer;
+    private HorairesEnMemoire.Absences lesAbsences;
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
     private final Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> aDeux = new HashMap<>();
     private UUID sad;
@@ -138,8 +142,9 @@ class ContinuiteApplicationTest {
         louise = inscrire(usagers, "TREL48031212", "Tremblay", "Louise");
         paul = inscrire(usagers, "GAGP48531216", "Gagnon", "Paul");
         AtomicLong compteur = new AtomicLong();
+        lesAbsences = new HorairesEnMemoire.Absences();
         SourcesDesHoraires horaires = new SourcesDesHoraires(new HorairesEnMemoire.Horaires(),
-                new HorairesEnMemoire.Exceptions(), new HorairesEnMemoire.Absences(), organisation,
+                new HorairesEnMemoire.Exceptions(), lesAbsences, organisation,
                 new SocleOrganisationnelEnMemoire.Ports(), referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xE1, compteur.incrementAndGet()));
         new GererLesHoraires(horaires).fixerLHoraire(pilote, "inf.a", new CommandeHoraire(LUNDI,
@@ -203,6 +208,7 @@ class ContinuiteApplicationTest {
         remplacer = new RemplacerUnIntervenant(sources);
         suspendre = new SuspendreLesServices(sources, sourcesDeLaContinuite);
         transferer = new TransfererLaCharge(sources, sourcesDeLaContinuite);
+        proposer = new ProposerLaContinuite(sources, lesAbsences);
     }
 
     private static IdentifiantUsager inscrire(DepotsEnMemoire.Usagers usagers, String nam, String nom, String prenom) {
@@ -498,7 +504,7 @@ class ContinuiteApplicationTest {
 
         private CommandeTransfert enBloc(String motifDAcceptation) {
             return new CommandeTransfert("inf.a", "inf.b", null, MARDI, motif("DEPART_DE_L_INTERVENANT"),
-                    "Retraite", motifDAcceptation);
+                    "Retraite", motifDAcceptation, null);
         }
 
         private ElementDeCharge tache(IdentifiantUsager usager, String libelle) {
@@ -560,10 +566,10 @@ class ContinuiteApplicationTest {
             taches.elements.add(tache(louise, "Rappeler Louise"));
             taches.elements.add(tache(paul, "Rappeler Paul"));
             CommandeTransfert suivi = new CommandeTransfert("inf.a", "pilote", paul.valeur(), MARDI, motif("AUTRE"),
-                    null, null);
+                    null, null, null);
             assertThat(refus(() -> transferer.transferer(pilote, suivi)).conflits()).isNotEmpty();
             VueTransfert transfert = transferer.transferer(pilote, new CommandeTransfert("inf.a", "pilote",
-                    paul.valeur(), MARDI, motif("AUTRE"), null, ACCEPTE));
+                    paul.valeur(), MARDI, motif("AUTRE"), null, ACCEPTE, null));
             assertThat(transfert.enBloc()).isFalse();
             assertThat(transfert.usager()).isEqualTo(paul.toString());
             assertThat(transfert.elements()).extracting(VueElement::libelle)
@@ -579,19 +585,19 @@ class ContinuiteApplicationTest {
                     .hasMessageContaining("Rien à transférer");
             assertThat(transferer.apercu(pilote, enBloc(null)).elements()).isEmpty();
             assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null,
-                    LUNDI.minusDays(1), motif("AUTRE"), null, null))).hasMessageContaining("aujourd'hui");
+                    LUNDI.minusDays(1), motif("AUTRE"), null, null, null))).hasMessageContaining("aujourd'hui");
             assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.a", null, MARDI,
-                    motif("AUTRE"), null, null))).hasMessageContaining("à un autre");
+                    motif("AUTRE"), null, null, null))).hasMessageContaining("à un autre");
             assertThatThrownBy(() -> transferer.apercu(pilote, null)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null, MARDI,
-                    null, null, null))).hasMessageContaining("motif-de-transfert");
+                    null, null, null, null))).hasMessageContaining("motif-de-transfert");
             assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inconnu", null, MARDI,
-                    motif("AUTRE"), null, null))).isInstanceOf(RessourceIntrouvable.class);
+                    motif("AUTRE"), null, null, null))).isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> transferer.apercu(infA, enBloc(null))).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> transferer.apercu(piloteDeNuit, enBloc(null))).isInstanceOf(AccesRefuse.class);
             horsPortee.add(louise);
             assertThatThrownBy(() -> transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b",
-                    louise.valeur(), MARDI, motif("AUTRE"), null, null))).isInstanceOf(AccesRefuse.class);
+                    louise.valeur(), MARDI, motif("AUTRE"), null, null, null))).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> transferer.transferts(pilote, louise.valeur())).isInstanceOf(AccesRefuse.class);
         }
 
@@ -656,12 +662,151 @@ class ContinuiteApplicationTest {
             visiteDeInfA(louise, MARDI);
             aDeuxPourLouise();
             VueApercu apercu = transferer.apercu(pilote, new CommandeTransfert("inf.a", "inf.b", null, MARDI,
-                    motif("DEPART_DE_L_INTERVENANT"), null, null));
+                    motif("DEPART_DE_L_INTERVENANT"), null, null, null));
             assertThat(apercu.elements()).singleElement().satisfies(element -> {
                 assertThat(element.transferable()).isFalse();
                 assertThat(element.empechement()).contains("Une consigne de sécurité exige deux intervenants")
                         .contains(CONSIGNE);
             });
+        }
+    }
+
+    @Nested
+    @DisplayName("Proposer selon le seuil du type d'absence, transfert temporaire et retour (US-584)")
+    class SeuilParTypeDAbsence {
+
+        private void absente(String intervenant, String type, LocalDateTime debut, LocalDateTime fin) {
+            absences.declarer(pilote, intervenant, new GererLesAbsences.CommandeAbsence(
+                    valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, type), debut, fin, null));
+        }
+
+        private CommandeTransfert temporaire(LocalDate jusquAu) {
+            return new CommandeTransfert("inf.a", "inf.b", null, MARDI, motif("ABSENCE_DE_L_INTERVENANT"), null,
+                    ACCEPTE, jusquAu);
+        }
+
+        private CommandeRetour retour() {
+            return new CommandeRetour(motif("ABSENCE_DE_L_INTERVENANT"), "Retour de vacances", ACCEPTE);
+        }
+
+        @Test
+        @DisplayName("chaque absence active, en cours ou à venir, reçoit la voie de son type, dans l'ordre")
+        void propositions() {
+            absente("inf.a", "MALADIE", MARDI.atTime(8, 0), MARDI.atTime(12, 0));
+            absente("inf.a", "VACANCES", JEUDI.atStartOfDay(), JEUDI.plusDays(10).atStartOfDay());
+            absente("inf.a", "FORMATION", LUNDI.minusDays(5).atStartOfDay(), LUNDI.minusDays(3).atStartOfDay());
+            var annulee = absences.declarer(pilote, "inf.a", new GererLesAbsences.CommandeAbsence(
+                    valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, "AUTRE"), MERCREDI.atTime(8, 0),
+                    MERCREDI.atTime(9, 0), null));
+            absences.annuler(pilote, annulee.identifiant(), "Erreur de saisie");
+            List<VuePropositionDeContinuite> propositions = proposer.propositions(pilote, " inf.a ");
+            assertThat(propositions).extracting(VuePropositionDeContinuite::voie)
+                    .containsExactly("REAFFECTATION_A_L_OCCURRENCE", "TRANSFERT_TEMPORAIRE");
+            VuePropositionDeContinuite courte = propositions.getFirst();
+            assertThat(courte.type().code()).isEqualTo("MALADIE");
+            assertThat(courte.jours()).isEqualTo(1);
+            assertThat(courte.seuil()).isEqualTo(5);
+            assertThat(courte.reaffecterDu()).isEqualTo("2026-11-24");
+            assertThat(courte.transfererDu()).isNull();
+            VuePropositionDeContinuite longue = propositions.getLast();
+            assertThat(longue.du()).isEqualTo("2026-11-26");
+            assertThat(longue.au()).isEqualTo("2026-12-05");
+            assertThat(longue.transfererDu()).isEqualTo("2026-11-26");
+            assertThat(longue.transfererAu()).isEqualTo("2026-12-05");
+            assertThat(longue.reaffecterDu()).isNull();
+            assertThat(longue.intervenant()).isEqualTo("inf.a");
+            assertThat(longue.absence()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("une absence finissant à minuit aujourd'hui n'a plus rien à proposer")
+        void finissantAMinuit() {
+            absente("inf.a", "MALADIE", LUNDI.minusDays(2).atStartOfDay(), LUNDI.atStartOfDay());
+            absente("inf.a", "MALADIE", LUNDI.atStartOfDay(), LUNDI.plusDays(1).atStartOfDay());
+            assertThat(proposer.propositions(pilote, "inf.a")).singleElement()
+                    .satisfies(proposition -> assertThat(proposition.du()).isEqualTo("2026-11-23"));
+        }
+
+        @Test
+        @DisplayName("le seuil réglé sur le type change la voie, sans développement")
+        void seuilRegle() {
+            absente("inf.a", "MALADIE", MARDI.atStartOfDay(), MARDI.plusDays(3).atStartOfDay());
+            assertThat(proposer.propositions(pilote, "inf.a").getFirst().voie())
+                    .isEqualTo("REAFFECTATION_A_L_OCCURRENCE");
+            referentiels.modifierAttribut(ICI, ReferentielsDesHoraires.TYPE_D_ABSENCE,
+                    valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, "MALADIE"),
+                    ReferentielsDesHoraires.ATTRIBUT_SEUIL_DE_TRANSFERT, "2");
+            assertThat(proposer.propositions(pilote, "inf.a").getFirst().voie()).isEqualTo("TRANSFERT_TEMPORAIRE");
+        }
+
+        @Test
+        @DisplayName("refus par défaut, intervenant inconnu ou hors des équipes")
+        void refus() {
+            assertThatThrownBy(() -> proposer.propositions(infA, "inf.a")).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> proposer.propositions(pilote, "inconnu")).hasMessageContaining("introuvable");
+            assertThatThrownBy(() -> proposer.propositions(piloteDeNuit, "inf.a")).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("le transfert temporaire ne déplace que sa période, et l'aperçu dit son dernier jour")
+        void temporaireBorne() {
+            VueOccurrence mardi = visiteDeInfA(louise, MARDI);
+            VueOccurrence jeudi = visiteDeInfA(louise, JEUDI);
+            VueApercu apercu = transferer.apercu(pilote, temporaire(MERCREDI));
+            assertThat(apercu.jusquAu()).isEqualTo("2026-11-25");
+            assertThat(apercu.elements()).extracting(VueElement::identifiant).containsExactly(mardi.identifiant());
+            VueTransfert fait = transferer.transferer(pilote, temporaire(MERCREDI));
+            assertThat(fait.jusquAu()).isEqualTo("2026-11-25");
+            assertThat(fait.retourDe()).isNull();
+            assertThat(fait.rendu()).isFalse();
+            assertThat(depot.occurrences.get(UUID.fromString(jeudi.identifiant())).intervenants())
+                    .containsExactly("inf.a");
+            assertThatThrownBy(() -> transferer.apercu(pilote, temporaire(LUNDI))).hasMessageContaining("au plus tôt");
+        }
+
+        @Test
+        @DisplayName("le retour rend les tâches passées, une fois; les occurrences restent à qui les a reçues")
+        void retourDUnTemporaire() {
+            visiteDeInfA(louise, MARDI);
+            ElementDeCharge tache = new ElementDeCharge(NatureDeCharge.TACHE, UUID.randomUUID(), Optional.of(louise),
+                    "Rappeler Louise", Optional.empty());
+            ElementDeCharge propre = new ElementDeCharge(NatureDeCharge.TACHE, UUID.randomUUID(), Optional.of(paul),
+                    "Tâche d'inf.b", Optional.empty());
+            taches.elements.add(tache);
+            VueTransfert fait = transferer.transferer(pilote, temporaire(MARDI));
+            taches.elements.add(propre);
+            int ouvertes = transaction.ouvertes;
+            VueTransfert rendu = transferer.rendre(pilote, fait.identifiant(), retour());
+            assertThat(transaction.ouvertes).isEqualTo(ouvertes + 1);
+            assertThat(rendu.retourDe()).isEqualTo(fait.identifiant());
+            assertThat(rendu.sortant()).isEqualTo("inf.b");
+            assertThat(rendu.entrant()).isEqualTo("inf.a");
+            assertThat(rendu.dateDEffet()).isEqualTo("2026-11-23");
+            assertThat(rendu.elements()).extracting(VueElement::libelle).containsExactly("Rappeler Louise");
+            assertThat(taches.transferes).last().asString().contains("→ inf.a");
+            assertThat(transferer.transferts(pilote, null)).filteredOn(lu -> lu.identifiant().equals(fait.identifiant()))
+                    .singleElement().satisfies(lu -> assertThat(lu.rendu()).isTrue());
+            assertThatThrownBy(() -> transferer.rendre(pilote, fait.identifiant(), retour()))
+                    .hasMessageContaining("déjà rendu");
+            assertThatThrownBy(() -> transferer.rendre(pilote, rendu.identifiant(), retour()))
+                    .hasMessageContaining("temporaire");
+        }
+
+        @Test
+        @DisplayName("le retour exige un motif, un transfert connu, temporaire, et le droit")
+        void retourRefuse() {
+            visiteDeInfA(louise, MARDI);
+            VueTransfert sansTerme = transferer.transferer(pilote, temporaire(null));
+            assertThatThrownBy(() -> transferer.rendre(pilote, sansTerme.identifiant(), retour()))
+                    .hasMessageContaining("temporaire");
+            assertThatThrownBy(() -> transferer.rendre(pilote, sansTerme.identifiant(), null))
+                    .hasMessageContaining("motif");
+            assertThatThrownBy(() -> transferer.rendre(pilote, UUID.randomUUID().toString(), retour()))
+                    .hasMessageContaining("introuvable");
+            assertThatThrownBy(() -> transferer.rendre(pilote, "pas-un-identifiant", retour()))
+                    .hasMessageContaining("introuvable");
+            assertThatThrownBy(() -> transferer.rendre(infA, sansTerme.identifiant(), retour()))
+                    .isInstanceOf(AccesRefuse.class);
         }
     }
 }

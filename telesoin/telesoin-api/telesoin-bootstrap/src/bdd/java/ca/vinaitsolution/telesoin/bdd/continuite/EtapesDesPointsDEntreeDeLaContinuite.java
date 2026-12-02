@@ -31,7 +31,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Étapes de « Points d'entrée de la continuité des suivis » (US-420, CE-01 à CE-47).
+ * Étapes de « Points d'entrée de la continuité des suivis » (US-420, CE-01 à CE-47) et de « Points d'entrée du seuil
+ * par type d'absence » (US-584, CE-01 à CE-11).
  *
  * <p>Les requêtes portent l'identité par les en-têtes du profil {@code test-postgres} : la chaîne de
  * sécurité, les permissions et le cloisonnement sont ceux de l'application. Les adresses et les corps citent
@@ -168,6 +169,38 @@ public class EtapesDesPointsDEntreeDeLaContinuite {
                 ici.code(), UUID.fromString(reperes.get("{equipe}")));
         jdbc.update("insert into episode_suivi_transition (id, episode_id, etat, survenue_a, auteur, note) "
                 + "values (?, ?, 'ACTIF', now(), ?, 'Activation du suivi')", UUID.randomUUID(), episode, sortante);
+    }
+
+    /** Une absence de journées entières, déclarée par le pilotage comme à l'écran des horaires. */
+    @Etantdonné("l'intervenante absente pour {string} {int} jours dès la visite")
+    public void absente(String type, int jours) throws Exception {
+        LocalDate premier = LocalDate.parse(reperes.get("{jour}"));
+        lire(comme(post("/api/horaires/intervenants/" + INTERVENANTE + "/absences"), ici, ACTEURS.get("le pilotage"))
+                .content(JSON.writeValueAsString(Map.of("type", valeur("type-d-absence", type),
+                        "debut", premier.atStartOfDay().toString(),
+                        "fin", premier.plusDays(jours).atStartOfDay().toString()))));
+    }
+
+    @Etantdonné("la charge de la sortante transférée temporairement à l'entrante jusqu'à la visite")
+    public void transfereeTemporairement() throws Exception {
+        JsonNode fait = lire(comme(post("/api/planification/transferts"), ici, ACTEURS.get("le pilotage")).content(
+                remplacer("{\"sortant\":\"{sortante}\",\"entrant\":\"{entrante}\",\"dateDEffet\":\"{aujourdhui}\","
+                        + "\"jusquAu\":\"{jour}\",\"motif\":\"{absence}\",\"motifDAcceptation\":\"Seule disponible\"}")));
+        reperes.put("{temporaire}", fait.get("identifiant").asText());
+    }
+
+    @Etantdonné("le transfert temporaire rendu")
+    public void rendu() throws Exception {
+        lire(comme(post(remplacer("/api/planification/transferts/{temporaire}/retour")), ici,
+                ACTEURS.get("le pilotage")).content(remplacer("{\"motif\":\"{absence}\"}")));
+    }
+
+    @Alors("le plan de Louise nomme la sortante dans sa version {int}")
+    public void planRenduALaSortante(int numero) {
+        assertThat(jdbc.queryForList("select r.reference from plan_intervention_responsable r "
+                + "join plan_intervention_version v on v.identifiant = r.version_id where v.plan_id = ? "
+                + "and v.numero = ?", String.class, UUID.fromString(reperes.get("{plan}")), numero))
+                .containsExactly(reperes.get("{sortante}"));
     }
 
     @Alors("le plan de Louise nomme l'intervenante qui reçoit dans sa version {int}")

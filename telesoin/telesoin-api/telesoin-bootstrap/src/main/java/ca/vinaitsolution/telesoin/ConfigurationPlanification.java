@@ -33,6 +33,7 @@ import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervena
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
+import ca.vinaitsolution.telesoin.application.planification.ProposerLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
@@ -41,6 +42,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.continuite.ChargeDUnAutreModule;
 import ca.vinaitsolution.telesoin.domain.continuite.DepotContinuite;
 import ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique;
+import ca.vinaitsolution.telesoin.domain.horaire.DepotAbsences;
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibilitesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
@@ -200,6 +202,15 @@ public class ConfigurationPlanification {
     @Bean
     public TransfererLaCharge transfererLaCharge() {
         return new TransfererLaCharge(sources, continuite);
+    }
+
+    /**
+     * Proposer, pour chaque absence, la voie de continuité que fixe le seuil de son type (US-584, ADR-0186) : les
+     * absences viennent du port des horaires, comme la disponibilité.
+     */
+    @Bean
+    public ProposerLaContinuite proposerLaContinuite(DepotAbsences absences) {
+        return new ProposerLaContinuite(sources, absences);
     }
 
     @Bean

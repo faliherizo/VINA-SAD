@@ -69,6 +69,18 @@ public final class ContinuiteEnMemoire {
                     .sorted(Comparator.comparing((TransfertDeCharge transfert) -> transfert.geste().le()).reversed())
                     .toList();
         }
+
+        @Override
+        public Optional<TransfertDeCharge> transfert(ContexteAutorisation contexte, UUID identifiant) {
+            return transferts.stream().filter(transfert -> transfert.etablissement().equals(contexte.etablissement()))
+                    .filter(transfert -> transfert.identifiant().equals(identifiant)).findFirst();
+        }
+
+        @Override
+        public java.util.Set<UUID> rendus(ContexteAutorisation contexte) {
+            return transferts.stream().filter(transfert -> transfert.etablissement().equals(contexte.etablissement()))
+                    .flatMap(transfert -> transfert.retourDe().stream()).collect(java.util.stream.Collectors.toSet());
+        }
     }
 
     /** Exécute le travail tel quel, et compte les transactions ouvertes. */

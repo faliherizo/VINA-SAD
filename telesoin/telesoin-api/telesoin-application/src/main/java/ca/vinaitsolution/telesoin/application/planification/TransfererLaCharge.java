@@ -17,7 +17,9 @@ import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.MotifDeChangement;
@@ -38,6 +40,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -52,6 +55,11 @@ import java.util.stream.Collectors;
  * garde l'historique, et le transfert garde son rapport. Les plans d'intervention dont un élément actif est confié
  * à l'intervenant qui part, et l'épisode de suivi de l'usager dont on transfère le suivi, passent eux aussi, par
  * l'adaptateur de leur module (ADR-0058).
+ *
+ * <p>Un transfert <strong>temporaire</strong> (US-584, ADR-0186) couvre la période d'une absence : il ne déplace que
+ * les occurrences jusqu'à son dernier jour. Au retour de l'intervenant, le pilotage le <strong>rend</strong> : un
+ * transfert inverse, qui ne déplace que ce que le transfert temporaire avait fait passer et que l'intervenant qui l'a
+ * reçu porte encore — ni sa propre charge, ni ce qui a été fait entre-temps.
  */
 public class TransfererLaCharge {
 
@@ -74,7 +82,11 @@ public class TransfererLaCharge {
      * motif d'acceptation accepte les avertissements des remplacements, s'il y en a.
      */
     public record CommandeTransfert(String sortant, String entrant, UUID usager, LocalDate dateDEffet, UUID motif,
-                                    String precision, String motifDAcceptation) {
+                                    String precision, String motifDAcceptation, LocalDate jusquAu) {
+    }
+
+    /** Le retour d'un transfert temporaire : pourquoi, et le motif qui accepte ses avertissements s'il y en a. */
+    public record CommandeRetour(UUID motif, String precision, String motifDAcceptation) {
     }
 
     /** Ce que le transfert déplacerait, calculé une fois pour l'aperçu comme pour l'exécution. */
@@ -101,7 +113,7 @@ public class TransfererLaCharge {
                 perimetre.usager().map(IdentifiantUsager::toString).orElse(null), perimetre.dateDEffet().toString(),
                 perimetre.estEnBloc(), elements, elements.stream().filter(VueElement::transferable).count(),
                 elements.stream().filter(element -> !element.transferable()).count(), calcul.avertissements().size(),
-                calcul.nonOffertes());
+                calcul.nonOffertes(), perimetre.jusquAu().map(LocalDate::toString).orElse(null));
     }
 
     @Journalise(ActeJournalise.TRANSFERER_UNE_CHARGE)
@@ -110,21 +122,56 @@ public class TransfererLaCharge {
         return continuite.transaction().executer(() -> {
             Calcul calcul = calculer(contexte, commande);
             AssignerLesIntervenants.trancher(acces, contexte, calcul.avertissements(), commande.motifDAcceptation());
-            UUID identifiant = acces.nouvelIdentifiant();
-            Geste geste = new Geste(contexte.identifiantUtilisateur(), acces.horloge(contexte).instant());
-            TransfertDeCharge transfert = new TransfertDeCharge(identifiant, contexte.etablissement(),
-                    calcul.perimetre(), calcul.motif(), Optional.ofNullable(commande.motifDAcceptation()), geste,
-                    calcul.elements());
-            remplacer(contexte, calcul, transfert);
-            String motifEnClair = motifEnClair(contexte, calcul.motif());
-            for (ChargeDUnAutreModule source : calcul.offertes()) {
-                calcul.elements().stream().filter(ElementDeCharge::estTransferable)
-                        .filter(element -> element.nature() == source.nature())
-                        .forEach(element -> source.transferer(contexte, element, calcul.perimetre(), motifEnClair));
-            }
-            continuite.depot().transferer(transfert);
-            return vue(contexte, transfert, calcul.lecture());
+            return executer(contexte, calcul, commande.motifDAcceptation(), Optional.empty());
         });
+    }
+
+    /**
+     * Rendre un transfert temporaire à l'intervenant de retour (US-584) : à compter d'aujourd'hui, ce que le transfert
+     * avait fait passer et que l'intervenant qui l'a reçu porte encore revient, par les mêmes gestes et les mêmes
+     * contrôles qu'un transfert. Un transfert temporaire se rend une fois.
+     */
+    @Journalise(ActeJournalise.RENDRE_UNE_CHARGE)
+    public VueTransfert rendre(ContexteAutorisation contexte, String transfert, CommandeRetour commande) {
+        AccesALaPlanification.exigerLaContinuite(contexte);
+        if (commande == null) {
+            throw new RegleMetierViolee("refus.application.planification.retour-transfert-motif",
+                    "Le retour d'un transfert a un motif.");
+        }
+        return continuite.transaction().executer(() -> {
+            TransfertDeCharge origine = continuite.depot().transfert(contexte,
+                    AccesALaPlanification.cle(transfert, "Transfert")).orElseThrow(() -> new RessourceIntrouvable(
+                    "refus.application.planification.transfert-introuvable", "Transfert introuvable : {{identifiant}}",
+                    ParametreDeRefus.texte("identifiant", String.valueOf(transfert))));
+            Set<UUID> aRendre = origine.aRendre();
+            if (continuite.depot().rendus(contexte).contains(origine.identifiant())) {
+                throw new RegleMetierViolee("refus.application.planification.transfert-temporaire-deja-rendu",
+                        "Ce transfert temporaire est déjà rendu.");
+            }
+            PerimetreDuTransfert retour = origine.perimetre().retour(acces.aujourdHui(contexte));
+            Calcul calcul = calculer(contexte, couvert(contexte, retour), motif(contexte, commande.motif(),
+                    commande.precision()), aRendre::contains);
+            AssignerLesIntervenants.trancher(acces, contexte, calcul.avertissements(), commande.motifDAcceptation());
+            return executer(contexte, calcul, commande.motifDAcceptation(), Optional.of(origine.identifiant()));
+        });
+    }
+
+    /** Écrit le transfert calculé : chaque élément par le geste de son module, puis le rapport. */
+    private VueTransfert executer(ContexteAutorisation contexte, Calcul calcul, String motifDAcceptation,
+                                  Optional<UUID> retourDe) {
+        Geste geste = new Geste(contexte.identifiantUtilisateur(), acces.horloge(contexte).instant());
+        TransfertDeCharge transfert = new TransfertDeCharge(acces.nouvelIdentifiant(), contexte.etablissement(),
+                calcul.perimetre(), calcul.motif(), Optional.ofNullable(motifDAcceptation), geste, calcul.elements(),
+                retourDe);
+        remplacer(contexte, calcul, transfert);
+        String motifEnClair = motifEnClair(contexte, calcul.motif());
+        for (ChargeDUnAutreModule source : calcul.offertes()) {
+            calcul.elements().stream().filter(ElementDeCharge::estTransferable)
+                    .filter(element -> element.nature() == source.nature())
+                    .forEach(element -> source.transferer(contexte, element, calcul.perimetre(), motifEnClair));
+        }
+        continuite.depot().transferer(transfert);
+        return vue(contexte, transfert, calcul.lecture(), Set.of());
     }
 
     /** Les transferts, du plus récent au plus ancien; ceux qui ont touché l'usager s'il est nommé. */
@@ -134,8 +181,9 @@ public class TransfererLaCharge {
         Optional<IdentifiantUsager> vise = Optional.ofNullable(usager).map(IdentifiantUsager::new);
         vise.ifPresent(lui -> acces.exigerLUsager(contexte, lui, AccesALaPlanification.CONTINUITE));
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of());
+        Set<UUID> rendus = continuite.depot().rendus(contexte);
         return continuite.depot().transferts(contexte, vise).stream()
-                .map(transfert -> vue(contexte, transfert, lecture)).toList();
+                .map(transfert -> vue(contexte, transfert, lecture, rendus)).toList();
     }
 
     private Calcul calculer(ContexteAutorisation contexte, CommandeTransfert commande) {
@@ -143,16 +191,36 @@ public class TransfererLaCharge {
             throw new RegleMetierViolee("refus.application.planification.transfert-nomme-intervenant-part-celui-recoit",
                     "Un transfert nomme l'intervenant qui part et celui qui reçoit.");
         }
-        String sortant = acces.intervenantCouvert(contexte, commande.sortant(), AccesALaPlanification.CONTINUITE);
-        String entrant = acces.intervenantCouvert(contexte, commande.entrant(), AccesALaPlanification.CONTINUITE);
         Optional<IdentifiantUsager> usager = Optional.ofNullable(commande.usager()).map(IdentifiantUsager::new);
-        usager.ifPresent(vise -> acces.exigerLUsager(contexte, vise, AccesALaPlanification.CONTINUITE));
-        PerimetreDuTransfert perimetre = new PerimetreDuTransfert(sortant, entrant, usager, commande.dateDEffet());
+        PerimetreDuTransfert perimetre = couvert(contexte, new PerimetreDuTransfert(
+                acces.intervenantCouvert(contexte, commande.sortant(), AccesALaPlanification.CONTINUITE),
+                acces.intervenantCouvert(contexte, commande.entrant(), AccesALaPlanification.CONTINUITE), usager,
+                commande.dateDEffet(), Optional.ofNullable(commande.jusquAu())));
+        return calculer(contexte, perimetre, motif(contexte, commande.motif(), commande.precision()), element -> true);
+    }
+
+    /** Le périmètre, à venir, sur des intervenants et un usager que la portée couvre. */
+    private PerimetreDuTransfert couvert(ContexteAutorisation contexte, PerimetreDuTransfert perimetre) {
+        acces.intervenantCouvert(contexte, perimetre.sortant(), AccesALaPlanification.CONTINUITE);
+        acces.intervenantCouvert(contexte, perimetre.entrant(), AccesALaPlanification.CONTINUITE);
+        perimetre.usager().ifPresent(vise -> acces.exigerLUsager(contexte, vise, AccesALaPlanification.CONTINUITE));
         perimetre.exigerAVenir(acces.aujourdHui(contexte));
-        MotifDeChangement motif = MotifDeChangement.de(acces.sources().referentiels().exigerActive(
-                contexte.etablissement(), ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, commande.motif()).id(),
-                commande.precision());
+        return perimetre;
+    }
+
+    private MotifDeChangement motif(ContexteAutorisation contexte, UUID motif, String precision) {
+        return MotifDeChangement.de(acces.sources().referentiels().exigerActive(contexte.etablissement(),
+                ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, motif).id(), precision);
+    }
+
+    /**
+     * Ce que le périmètre déplacerait; {@code retenu} écarte d'avance ce qu'un retour n'a pas à rendre — la charge
+     * propre de l'intervenant qui avait reçu.
+     */
+    private Calcul calculer(ContexteAutorisation contexte, PerimetreDuTransfert perimetre, MotifDeChangement motif,
+                            Predicate<UUID> retenu) {
         Map<OccurrenceDIntervention, Optional<List<Conflit>>> occurrences = occurrences(contexte, perimetre);
+        occurrences.keySet().removeIf(occurrence -> !retenu.test(occurrence.identifiant()));
         List<ElementDeCharge> elements = new ArrayList<>();
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.copyOf(occurrences.keySet()));
         occurrences.forEach((occurrence, conflits) -> elements.add(element(lecture, occurrence, conflits)));
@@ -161,7 +229,8 @@ public class TransfererLaCharge {
         for (ChargeDUnAutreModule source : continuite.autresCharges()) {
             if (source.estOfferte(contexte)) {
                 offertes.add(source);
-                elements.addAll(source.elements(contexte, perimetre));
+                source.elements(contexte, perimetre).stream()
+                        .filter(element -> retenu.test(element.identifiant())).forEach(elements::add);
             } else {
                 nonOffertes.add(source.nature().libelle());
             }
@@ -269,7 +338,8 @@ public class TransfererLaCharge {
                 element.estTransferable(), element.empechement().orElse(null), conflits);
     }
 
-    private VueTransfert vue(ContexteAutorisation contexte, TransfertDeCharge transfert, LectureDeLAgenda lecture) {
+    private VueTransfert vue(ContexteAutorisation contexte, TransfertDeCharge transfert, LectureDeLAgenda lecture,
+                             Set<UUID> rendus) {
         Referentiel motifs = motifs(contexte);
         var valeur = motifs.valeur(transfert.motif().motif());
         LocalDateTime le = LocalDateTime.ofInstant(transfert.geste().le(), lecture.fuseau());
@@ -280,6 +350,8 @@ public class TransfererLaCharge {
                 valeur.libelles().francais()), transfert.motif().precision().orElse(null),
                 transfert.motifDAcceptation().orElse(null), transfert.geste().par(),
                 le.toLocalDate() + " " + HEURE.format(le), transfert.transferes(), transfert.laissesEnPlace(),
-                transfert.elements().stream().map(element -> vueElement(element, List.of())).toList());
+                transfert.elements().stream().map(element -> vueElement(element, List.of())).toList(),
+                perimetre.jusquAu().map(LocalDate::toString).orElse(null),
+                transfert.retourDe().map(UUID::toString).orElse(null), rendus.contains(transfert.identifiant()));
     }
 }

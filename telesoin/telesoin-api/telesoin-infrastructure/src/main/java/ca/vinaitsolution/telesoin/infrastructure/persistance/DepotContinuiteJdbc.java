@@ -42,7 +42,8 @@ public class DepotContinuiteJdbc implements DepotContinuite {
             + "s.du, s.au, s.services, s.suspendue_par, s.suspendue_a, r.le, r.note, r.reprise_par, r.reprise_a "
             + "from suspension_de_services s left join reprise_de_services r on r.suspension_id = s.identifiant ";
     private static final String TRANSFERTS = "select identifiant, usager_id, sortant, entrant, date_effet, "
-            + "motif_valeur_id, precision_motif, motif_acceptation, transfere_par, transfere_a from transfert_de_charge ";
+            + "motif_valeur_id, precision_motif, motif_acceptation, transfere_par, transfere_a, jusqu_au, retour_de "
+            + "from transfert_de_charge ";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -160,16 +161,18 @@ public class DepotContinuiteJdbc implements DepotContinuite {
         MapSqlParameterSource cle = new MapSqlParameterSource("identifiant", transfert.identifiant())
                 .addValue("etablissement", transfert.etablissement().code());
         jdbc.update("insert into transfert_de_charge (identifiant, etablissement, usager_id, sortant, entrant, "
-                + "date_effet, motif_valeur_id, precision_motif, motif_acceptation, transfere_par, transfere_a) values "
-                + "(:identifiant, :etablissement, :usager, :sortant, :entrant, :effet, :motif, :precision, "
-                + ":acceptation, :par, :le)", new MapSqlParameterSource(cle.getValues())
+                + "date_effet, motif_valeur_id, precision_motif, motif_acceptation, transfere_par, transfere_a, jusqu_au, "
+                + "retour_de) values (:identifiant, :etablissement, :usager, :sortant, :entrant, :effet, :motif, "
+                + ":precision, :acceptation, :par, :le, :jusquAu, :retourDe)", new MapSqlParameterSource(cle.getValues())
                 .addValue("usager", perimetre.usager().map(IdentifiantUsager::valeur).orElse(null))
                 .addValue("sortant", perimetre.sortant()).addValue("entrant", perimetre.entrant())
                 .addValue("effet", perimetre.dateDEffet()).addValue("motif", transfert.motif().motif().valeur())
                 .addValue("precision", transfert.motif().precision().orElse(null))
                 .addValue("acceptation", transfert.motifDAcceptation().orElse(null))
                 .addValue("par", transfert.geste().par())
-                .addValue("le", InstantsEnBase.versBase(transfert.geste().le())));
+                .addValue("le", InstantsEnBase.versBase(transfert.geste().le()))
+                .addValue("jusquAu", perimetre.jusquAu().orElse(null))
+                .addValue("retourDe", transfert.retourDe().orElse(null)));
         int rang = 0;
         for (ElementDeCharge element : transfert.elements()) {
             jdbc.update("insert into element_transfere (identifiant, transfert_id, etablissement, usager_id, rang, "
@@ -191,13 +194,35 @@ public class DepotContinuiteJdbc implements DepotContinuite {
         String clause = usager.isEmpty() ? "where etablissement = :etablissement "
                 : "where etablissement = :etablissement and (usager_id = :usager or identifiant in (select e.transfert_id "
                         + "from element_transfere e where e.etablissement = :etablissement and e.usager_id = :usager)) ";
-        List<TransfertLu> lus = jdbc.query(TRANSFERTS + clause + "order by transfere_a desc, identifiant", parametres,
+        return lire(contexte, TRANSFERTS + clause + "order by transfere_a desc, identifiant", parametres);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TransfertDeCharge> transfert(ContexteAutorisation contexte, UUID identifiant) {
+        return lire(contexte, TRANSFERTS + "where etablissement = :etablissement and identifiant = :identifiant",
+                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                        .addValue("identifiant", identifiant)).stream().findFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> rendus(ContexteAutorisation contexte) {
+        return Set.copyOf(jdbc.queryForList("select retour_de from transfert_de_charge where etablissement = "
+                + ":etablissement and retour_de is not null", new MapSqlParameterSource("etablissement",
+                contexte.etablissement().code()), UUID.class));
+    }
+
+    private List<TransfertDeCharge> lire(ContexteAutorisation contexte, String requete, MapSqlParameterSource parametres) {
+        List<TransfertLu> lus = jdbc.query(requete, parametres,
                 (ligne, rang) -> new TransfertLu(ligne.getObject("identifiant", UUID.class),
                         new PerimetreDuTransfert(ligne.getString("sortant"), ligne.getString("entrant"),
                                 Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new),
-                                ligne.getObject("date_effet", LocalDate.class)), motif(ligne),
+                                ligne.getObject("date_effet", LocalDate.class),
+                                Optional.ofNullable(ligne.getObject("jusqu_au", LocalDate.class))), motif(ligne),
                         Optional.ofNullable(ligne.getString("motif_acceptation")),
-                        new Geste(ligne.getString("transfere_par"), InstantsEnBase.lire(ligne, "transfere_a"))));
+                        new Geste(ligne.getString("transfere_par"), InstantsEnBase.lire(ligne, "transfere_a")),
+                        Optional.ofNullable(ligne.getObject("retour_de", UUID.class))));
         if (lus.isEmpty()) {
             return List.of();
         }
@@ -214,11 +239,11 @@ public class DepotContinuiteJdbc implements DepotContinuite {
                                     Optional.ofNullable(ligne.getString("empechement"))));
                 });
         return lus.stream().map(lu -> new TransfertDeCharge(lu.identifiant(), contexte.etablissement(), lu.perimetre(),
-                lu.motif(), lu.motifDAcceptation(), lu.geste(), elements.getOrDefault(lu.identifiant(), List.of())))
-                .toList();
+                lu.motif(), lu.motifDAcceptation(), lu.geste(), elements.getOrDefault(lu.identifiant(), List.of()),
+                lu.retourDe())).toList();
     }
 
     private record TransfertLu(UUID identifiant, PerimetreDuTransfert perimetre, MotifDeChangement motif,
-                               Optional<String> motifDAcceptation, Geste geste) {
+                               Optional<String> motifDAcceptation, Geste geste, Optional<UUID> retourDe) {
     }
 }

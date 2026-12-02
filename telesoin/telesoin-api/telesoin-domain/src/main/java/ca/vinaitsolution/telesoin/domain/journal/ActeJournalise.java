@@ -685,6 +685,9 @@ public enum ActeJournalise {
     APERCEVOIR_UN_TRANSFERT("Aperçu d'un transfert de charge avant exécution", false),
     TRANSFERER_UNE_CHARGE("Charge d'un intervenant transférée à un autre, avec motif", false),
     CONSULTER_LES_TRANSFERTS("Consultation des transferts de charge", false),
+    /* US-584, ADR-0186 : la proposition selon le seuil du type d'absence, puis le retour d'un transfert temporaire. */
+    PROPOSER_LA_CONTINUITE("Consultation des propositions de continuité pour les absences d'un intervenant", false),
+    RENDRE_UNE_CHARGE("Charge transférée temporairement rendue à l'intervenant de retour, avec motif", false),
 
     /*
      * Tournée hors ligne de l'intervenant (critères 6.4, 6.8 et 6.9 du Devis, ADR-0050). Le paquet emporte

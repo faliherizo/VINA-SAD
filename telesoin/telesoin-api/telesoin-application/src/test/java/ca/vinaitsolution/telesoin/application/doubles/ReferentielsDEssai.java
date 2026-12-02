@@ -153,9 +153,12 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                     SemenceDeValeur.de("PSI", "Plan de services individualisé (PSI)")
                             .avec(TypeDePlan.ATTRIBUT_INTERDISCIPLINAIRE, "true")
                             .avec(TypeDePlan.ATTRIBUT_INTERSECTORIEL, "true"));
-    /* Horaires (ADR-0033) : mêmes codes que la semence de production. */
+    /* Horaires (ADR-0033) : mêmes codes et même attribut que la semence de production (US-584). */
     private static final TypeDeReferentiel TYPES_D_ABSENCE = TypeDeReferentiel
             .declarer(ReferentielsDesHoraires.TYPE_D_ABSENCE, "horaires")
+            .attribut(ChampDeConfiguration.entier(ReferentielsDesHoraires.ATTRIBUT_SEUIL_DE_TRANSFERT,
+                    ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_MINIMAL, ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_MAXIMAL,
+                    ReferentielsDesHoraires.SEUIL_DE_TRANSFERT_PAR_DEFAUT))
             .valeurs(SemenceDeValeur.de("VACANCES", "Vacances"), SemenceDeValeur.de("MALADIE", "Maladie"),
                     SemenceDeValeur.de("FORMATION", "Formation"), SemenceDeValeur.de("AUTRE", "Autre"));
 

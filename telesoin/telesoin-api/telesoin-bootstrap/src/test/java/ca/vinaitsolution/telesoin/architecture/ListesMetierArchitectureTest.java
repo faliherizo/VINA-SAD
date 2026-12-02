@@ -127,6 +127,9 @@ class ListesMetierArchitectureTest {
                     + "configuration d'un fichier que l'analyseur n'a pas pu analyser (ADR-0094)"),
             Map.entry("partenaire/FormatDePieceDeposee", "liste blanche des formats qu'un partenaire peut déposer, "
                     + "reconnus par le code à leurs premiers octets (critère 8.4)"),
+            Map.entry("continuite/VoieDeContinuite", "les deux gestes que la continuité sait faire devant une absence — "
+                    + "transfert temporaire ou réaffectation à l'occurrence; le seuil, lui, est un attribut du référentiel "
+                    + "(US-584, ADR-0186)"),
             Map.entry("continuite/NatureDeCharge", "nature de la charge d'un intervenant, une par module qui offre "
                     + "son adaptateur au transfert (critère 5.12, ADR-0044)"),
             Map.entry("tournee/NatureDOperation", "saisies de terrain rejouées chacune par un cas d'utilisation codé "

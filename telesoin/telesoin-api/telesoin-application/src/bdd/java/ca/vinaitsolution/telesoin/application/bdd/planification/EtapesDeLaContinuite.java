@@ -15,18 +15,22 @@ import ca.vinaitsolution.telesoin.application.horaire.SourcesDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.AssignationRefusee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions;
+import ca.vinaitsolution.telesoin.application.planification.ProposerLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuspendreLesServices;
 import ca.vinaitsolution.telesoin.application.planification.TransfererLaCharge;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueApercu;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VuePropositionDeContinuite;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueRemplacant;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueSuspension;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaContinuite.VueTransfert;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.continuite.ElementDeCharge;
+import ca.vinaitsolution.telesoin.domain.continuite.NatureDeCharge;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
@@ -56,12 +60,14 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Remplacer, suspendre et transférer selon ses droits » (US-420, CE-01 à CE-08), sur les
+ * Étapes de « Remplacer, suspendre et transférer selon ses droits » (US-420, CE-01 à CE-08) et de « Proposer la
+ * continuité selon le seuil du type d'absence » (US-584, CE-01 à CE-09), sur les
  * doubles en mémoire et la disponibilité du lot E1. Aujourd'hui : lundi 23 novembre 2026, 10 h à Toronto.
  */
 public class EtapesDeLaContinuite {
@@ -80,6 +86,13 @@ public class EtapesDeLaContinuite {
     private RemplacerUnIntervenant remplacer;
     private SuspendreLesServices suspendre;
     private TransfererLaCharge transferer;
+    private ProposerLaContinuite proposer;
+    private SourcesDeLaPlanification sources;
+    private UUID sad;
+    private String visiteDeMercredi;
+    private List<VuePropositionDeContinuite> propositions;
+    private VueTransfert retour;
+    private ContinuiteEnMemoire.Charge taches;
     private IdentifiantUsager louise;
     private String visite;
     private List<VueRemplacant> remplacants;
@@ -97,7 +110,7 @@ public class EtapesDeLaContinuite {
     public void visiteDeLouise() {
         DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
         referentiels = new ReferentielsDEssai();
-        UUID sad = UUID.randomUUID();
+        sad = UUID.randomUUID();
         organisation.enregistrerEquipe(Equipe.constituer(new IdentifiantEquipe(sad), ICI, "UNITE-1", "Équipe SAD",
                 Set.of("inf.a", "inf.b", "pilote")));
         DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
@@ -107,8 +120,9 @@ public class EtapesDeLaContinuite {
         usagers.enregistrer(inscrite);
         louise = inscrite.identifiant();
         AtomicLong compteur = new AtomicLong();
+        HorairesEnMemoire.Absences lesAbsences = new HorairesEnMemoire.Absences();
         SourcesDesHoraires horaires = new SourcesDesHoraires(new HorairesEnMemoire.Horaires(),
-                new HorairesEnMemoire.Exceptions(), new HorairesEnMemoire.Absences(), organisation,
+                new HorairesEnMemoire.Exceptions(), lesAbsences, organisation,
                 new SocleOrganisationnelEnMemoire.Ports(), referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xC1, compteur.incrementAndGet()));
         new GererLesHoraires(horaires).fixerLHoraire(pilote, "inf.a", new GererLesHoraires.CommandeHoraire(LUNDI,
@@ -117,7 +131,7 @@ public class EtapesDeLaContinuite {
                         LocalTime.of(8, 0), LocalTime.of(16, 0), List.of())).toList(), List.of()));
         absences = new GererLesAbsences(horaires);
         interventions = new PlanificationEnMemoire.Interventions();
-        SourcesDeLaPlanification sources = new SourcesDeLaPlanification(interventions,
+        sources = new SourcesDeLaPlanification(interventions,
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xC2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
@@ -154,21 +168,27 @@ public class EtapesDeLaContinuite {
                     }
                 }, (contexte, lesUsagers) -> java.util.Map.of(),
                         (contexte, vise, jour) -> java.util.Optional.empty()));
-        SourcesDeLaContinuite continuite = new SourcesDeLaContinuite(new ContinuiteEnMemoire.Depot(), List.of(),
+        taches = new ContinuiteEnMemoire.Charge(NatureDeCharge.TACHE);
+        SourcesDeLaContinuite continuite = new SourcesDeLaContinuite(new ContinuiteEnMemoire.Depot(), List.of(taches),
                 new ContinuiteEnMemoire.Transaction());
         remplacer = new RemplacerUnIntervenant(sources);
         suspendre = new SuspendreLesServices(sources, continuite);
         transferer = new TransfererLaCharge(sources, continuite);
+        proposer = new ProposerLaContinuite(sources, lesAbsences);
+        visite = visiteAssigneeAInfA(MARDI);
+    }
+
+    private String visiteAssigneeAInfA(LocalDate jour) {
         String occurrence = new PlanifierLesInterventions(sources).planifier(pilote,
                 new PlanifierLesInterventions.CommandeIntervention(sad, louise.valeur(),
                         valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"),
                         valeur(ReferentielsDeLaPlanification.MODE, "VISITE_A_DOMICILE"),
                         valeur(ReferentielsDeLaPlanification.PRIORITE, "REGULIERE"), "Domicile", 45,
-                        LocalTime.of(9, 0), LocalTime.of(11, 0), MARDI, null, List.of(), null, null))
+                        LocalTime.of(9, 0), LocalTime.of(11, 0), jour, null, List.of(), null, null))
                 .occurrences().getFirst().identifiant();
         new AssignerLesIntervenants(sources).assigner(pilote, occurrence,
                 new AssignerLesIntervenants.CommandeAssignation(List.of("inf.a"), false, null));
-        visite = occurrence;
+        return occurrence;
     }
 
     private UUID valeur(String type, String code) {
@@ -285,7 +305,7 @@ public class EtapesDeLaContinuite {
     private TransfererLaCharge.CommandeTransfert enBloc(String motifDAcceptation) {
         return new TransfererLaCharge.CommandeTransfert("inf.a", "inf.b", null, MARDI,
                 valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "DEPART_DE_L_INTERVENANT"), null,
-                motifDAcceptation);
+                motifDAcceptation, null);
     }
 
     @Quand("le pilotage demande l'aperçu du transfert en bloc d'inf.a à inf.b dès mardi")
@@ -307,5 +327,134 @@ public class EtapesDeLaContinuite {
     @Alors("le rapport du transfert compte {int} élément transféré")
     public void rapport(int transferes) {
         assertThat(transfert.transferes()).isEqualTo(transferes);
+    }
+
+    /* US-584 : propositions selon le seuil du type d'absence, transfert temporaire et son retour. */
+
+    @Etantdonné("le seuil des vacances réglé à {int} jours")
+    public void seuilDesVacances(int jours) {
+        referentiels.modifierAttribut(ICI, ReferentielsDesHoraires.TYPE_D_ABSENCE,
+                valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, "VACANCES"),
+                ReferentielsDesHoraires.ATTRIBUT_SEUIL_DE_TRANSFERT, String.valueOf(jours));
+    }
+
+    @Etantdonné("inf.a en vacances du {string} au {string}")
+    public void enVacances(String du, String au) {
+        absente("VACANCES", du, au);
+    }
+
+    @Etantdonné("inf.a en maladie du {string} au {string}")
+    public void enMaladie(String du, String au) {
+        absente("MALADIE", du, au);
+    }
+
+    /** Une absence de journées entières : du premier jour 0 h au lendemain du dernier, 0 h (fin exclue). */
+    private void absente(String type, String du, String au) {
+        absences.declarer(pilote, "inf.a", new GererLesAbsences.CommandeAbsence(
+                valeur(ReferentielsDesHoraires.TYPE_D_ABSENCE, type), LocalDate.parse(du).atStartOfDay(),
+                LocalDate.parse(au).plusDays(1).atStartOfDay(), null));
+    }
+
+    @Quand("le pilotage lit les propositions de continuité d'inf.a")
+    public void lireLesPropositions() {
+        propositions = proposer.propositions(pilote, "inf.a");
+    }
+
+    @Quand("une intervenante lit les propositions de continuité d'inf.a")
+    public void intervenanteLit() {
+        tenter(() -> proposer.propositions(en("inf.a", Role.ROLE_TS_INTERVENANT), "inf.a"));
+    }
+
+    @Alors("la proposition est {string} avec un seuil de {int} jours")
+    public void voie(String voie, int seuil) {
+        assertThat(propositions).singleElement().satisfies(proposition -> {
+            assertThat(proposition.voie()).isEqualTo(voie);
+            assertThat(proposition.seuil()).isEqualTo(seuil);
+        });
+    }
+
+    @Alors("la proposition réaffecte du {string} au {string}")
+    public void reaffecte(String du, String au) {
+        assertThat(propositions.getFirst().reaffecterDu()).isEqualTo(du);
+        assertThat(propositions.getFirst().reaffecterAu()).isEqualTo(au);
+    }
+
+    @Alors("la proposition transfère du {string} au {string}")
+    public void transfere(String du, String au) {
+        assertThat(propositions.getFirst().transfererDu()).isEqualTo(du);
+        assertThat(propositions.getFirst().transfererAu()).isEqualTo(au);
+    }
+
+    @Etantdonné("une seconde visite chez Louise mercredi assignée à inf.a")
+    public void visiteDeMercredi() {
+        visiteDeMercredi = visiteAssigneeAInfA(MARDI.plusDays(1));
+    }
+
+    @Etantdonné("une tâche ouverte d'inf.a pour Louise")
+    public void tacheOuverte() {
+        taches.elements.add(new ElementDeCharge(NatureDeCharge.TACHE, new UUID(0x7A, 1), Optional.of(louise),
+                "Pansement de Louise", Optional.empty()));
+    }
+
+    @Etantdonné("la charge d'inf.a transférée temporairement à inf.b pour mardi seulement")
+    @Quand("le pilotage transfère temporairement la charge d'inf.a à inf.b pour mardi seulement")
+    public void transfererTemporairement() {
+        transfert = transferer.transferer(pilote, new TransfererLaCharge.CommandeTransfert("inf.a", "inf.b", null,
+                MARDI, valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "ABSENCE_DE_L_INTERVENANT"),
+                "Vacances", ACCEPTE, MARDI));
+    }
+
+    @Etantdonné("la charge d'inf.a transférée en bloc à inf.b dès mardi")
+    public void transfereeEnBloc() {
+        transferer();
+    }
+
+    @Etantdonné("le transfert temporaire rendu")
+    public void rendu() {
+        rendre();
+    }
+
+    @Quand("le pilotage rend le transfert temporaire")
+    public void rendreLeTransfert() {
+        tenter(this::rendre);
+    }
+
+    private void rendre() {
+        retour = transferer.rendre(pilote, transfert.identifiant(), new TransfererLaCharge.CommandeRetour(
+                valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "ABSENCE_DE_L_INTERVENANT"), "Retour",
+                ACCEPTE));
+    }
+
+    @Alors("la visite de mercredi est portée par {string}")
+    public void mercrediPortee(String intervenant) {
+        assertThat(interventions.occurrences.get(UUID.fromString(visiteDeMercredi)).intervenants())
+                .containsExactly(intervenant);
+    }
+
+    @Alors("le rapport du transfert finit le {string} et compte {int} éléments transférés")
+    public void finit(String jour, int transferes) {
+        assertThat(transfert.jusquAu()).isEqualTo(jour);
+        assertThat(transfert.transferes()).isEqualTo(transferes);
+    }
+
+    @Alors("la tâche est passée à {string} puis revenue à {string}")
+    public void tacheAllerRetour(String aller, String revenue) {
+        assertThat(taches.transferes).hasSize(2);
+        assertThat(taches.transferes.getFirst()).contains("→ " + aller);
+        assertThat(taches.transferes.getLast()).contains("→ " + revenue);
+    }
+
+    @Alors("le retour nomme le transfert rendu, qui se lit rendu")
+    public void retourTrace() {
+        assertThat(retour.retourDe()).isEqualTo(transfert.identifiant());
+        assertThat(retour.sortant()).isEqualTo("inf.b");
+        assertThat(transferer.transferts(pilote, null)).filteredOn(fait -> fait.identifiant()
+                .equals(transfert.identifiant())).singleElement().satisfies(fait -> assertThat(fait.rendu()).isTrue());
+    }
+
+    @Alors("le geste est refusé avec {string}")
+    public void refuseAvec(String texte) {
+        assertThat(refus).isNotNull();
+        assertThat(refus.getMessage()).contains(texte);
     }
 }
