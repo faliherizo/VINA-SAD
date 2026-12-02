@@ -59,6 +59,10 @@
           "texte": "Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement, un décès ou un retour à domicile. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office."
         },
         {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
+        },
+        {
           "titre": "Suspendre les services",
           "texte": "Pour une hospitalisation, un hébergement ou un décès, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour."
         },

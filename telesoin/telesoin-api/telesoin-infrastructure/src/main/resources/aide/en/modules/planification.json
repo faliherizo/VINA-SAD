@@ -67,6 +67,10 @@
           "texte": "Ensure continuity of follow-up when a worker is absent or leaves, or when a patient cannot receive their services. Three actions: replace a worker on their upcoming interventions, suspend then resume a patient's services, transfer a caseload to another worker. Each action requires a reason and remains in the history; nothing is erased."
         },
         {
+          "titre": "Schedules, workloads and continuity",
+          "texte": "This screen is part of the “Schedules, workloads and continuity” page: three tabs — “Schedules and availability”, “Workloads”, “Continuity” — and, under the current tab, its views (“Team week”, “Workers’ schedules”, “My schedule”; “Workload”, “Caseloads”; “Replace, suspend, transfer”, “Changes in situation”). Only the views offered to you appear, and each view keeps its address. Next to schedules and workloads, the “Absences and continuity” panel gives a team's absences for the week, each with “Replace …”, then “Transfer a workload”, “Suspend services” and the number of changes in situation to decide."
+        },
+        {
           "titre": "Replace a worker",
           "texte": "Choose the worker to replace and, if needed, a period, then “Show their interventions”. Interventions for which they are unavailable (absence, schedule, break) are flagged. “Possible replacements” under an intervention lists the workers of your teams with the conflicts the platform finds for each one (overlap, availability, skills, permission). Choose an eligible replacement and a reason, check “This occurrence and the following ones in the series” if needed, then “Replace”."
         },
@@ -96,7 +100,15 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Produce and read a team's routes for a day: each worker's sequence of visits, the planned arrival and departure times, the travel time and distance from the previous stop, on a diagram and in a table. Interventions that no route could accommodate are listed with their reason."
+          "texte": "Produce and read a team's routes for a day: each worker's sequence of visits, the planned arrival and departure times, the travel time and distance from the previous stop, in an ordered list, then on a map. Interventions that no route could accommodate are listed with their reason."
+        },
+        {
+          "titre": "Read the list, then the map",
+          "texte": "The ordered list of visits comes first and says everything the map shows: one section per route, titled “Route of … — n visit(s), km, travel”, which collapses and expands; for each visit, the rank, the place, the arrival, the departure, the travel time and distance from the previous stop, “Locked to …” where applicable, and the “Move up”, “Move down”, “Move to…” actions; the “Return to the starting point” line closes the route. Then come the unassigned interventions, the anomalies, and the map, which is never required: each route is told apart by its line (solid, dashed, dotted…), spelled out in the legend. On a phone, the map waits for “Show the map”; “Hide the map” removes it at any width."
+        },
+        {
+          "titre": "Plan or route carried out",
+          "texte": "Once the plan is read, “Plan” and “Route carried out” switch the display: the plan and its actions (applying to assignments, list, map), or the comparison of the plan with what was done."
         },
         {
           "titre": "Safety instructions",

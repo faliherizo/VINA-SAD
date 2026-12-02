@@ -59,6 +59,10 @@
           "texte": "Receive, from authorized source systems, changes in a patient's situation: a hospitalization, an admission to residential care, a death or a return home. Each change is an alert to the team, matched to the patient by their source identifier; nothing is suspended automatically."
         },
         {
+          "titre": "Schedules, workloads and continuity",
+          "texte": "This screen is part of the “Schedules, workloads and continuity” page: three tabs — “Schedules and availability”, “Workloads”, “Continuity” — and, under the current tab, its views (“Team week”, “Workers’ schedules”, “My schedule”; “Workload”, “Caseloads”; “Replace, suspend, transfer”, “Changes in situation”). Only the views offered to you appear, and each view keeps its address. Next to schedules and workloads, the “Absences and continuity” panel gives a team's absences for the week, each with “Replace …”, then “Transfer a workload”, “Suspend services” and the number of changes in situation to decide."
+        },
+        {
           "titre": "Suspend services",
           "texte": "For a hospitalization, a residential care admission or a death, choose the suspension reason, the first day and, if needed, the last, then “Suspend services”. The suspension is the one from the Continuity screen: upcoming interventions are put on hold, and resume on return."
         },

@@ -11,6 +11,10 @@
           "texte": "Il compare, sur une période, les heures planifiées (les interventions de l'agenda) aux heures réalisées (la durée des services rendus confirmés), pour l'équipe et pour chacun de ses intervenants, puis par type d'activité (visite à domicile, appel, téléconsultation, rencontre, coordination…)."
         },
         {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
+        },
+        {
           "titre": "Choisir l'équipe, la période et les filtres",
           "texte": "Choisissez l'équipe (celles de votre portée), la période — 92 jours au plus; par défaut, le mois en cours —, puis, au besoin, le territoire de résidence de l'usager et le type d'activité, et « Afficher ». Une activité sans usager (rencontre, coordination) ne réside dans aucun territoire : un filtre de territoire l'écarte."
         },
@@ -33,6 +37,10 @@
         {
           "titre": "À quoi sert l'écran",
           "texte": "Il montre, aujourd'hui, combien d'usagers chaque intervenant suit, comparé à la charge de cas cible de son port d'attache, puis la répartition par territoire de résidence et par programme : usagers rattachés, usagers qui ont un intervenant, capacité des intervenants attachés au territoire. On y attribue un usager à un intervenant et on termine une attribution."
+        },
+        {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
         },
         {
           "titre": "La cible",

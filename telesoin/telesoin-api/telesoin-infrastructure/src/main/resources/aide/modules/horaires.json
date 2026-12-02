@@ -11,6 +11,10 @@
           "texte": "Votre semaine, jour par jour : vos heures disponibles, vos absences, et le statut de chaque jour écrit en toutes lettres (« Disponible », « Disponible en partie », « Absent », « Aucun quart prévu »). Les heures sont celles du fuseau de votre établissement."
         },
         {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
+        },
+        {
           "titre": "Changer de semaine",
           "texte": "« Semaine précédente » et « Semaine suivante » parcourent les semaines; « Cette semaine » y revient. Le total d'heures prévues et disponibles de la semaine est affiché sous les boutons."
         },
@@ -43,6 +47,10 @@
           "texte": "La semaine d'une équipe, du lundi au dimanche : pour chaque jour, chaque membre, son statut écrit en toutes lettres, ses heures disponibles et ses absences avec leur type. Une liste par jour, lisible sur un téléphone."
         },
         {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
+        },
+        {
           "titre": "Choisir l'équipe et la semaine",
           "texte": "Choisissez l'équipe, puis parcourez les semaines. Vous ne voyez que vos équipes quand votre rôle est limité à vos équipes."
         },
@@ -61,6 +69,10 @@
         {
           "titre": "À quoi sert l'écran",
           "texte": "Fixer l'horaire type d'un intervenant, prévoir une exception ponctuelle, déclarer ou annuler ses absences, et voir sa semaine. Choisissez d'abord l'intervenant : son port d'attache et ses équipes s'affichent."
+        },
+        {
+          "titre": "Horaires, charges et continuité",
+          "texte": "Cet écran fait partie de la page « Horaires, charges et continuité » : trois onglets — « Horaires et disponibilités », « Charges », « Continuité » — et, sous l'onglet courant, ses vues (« Semaine de l’équipe », « Horaires des intervenants », « Mon horaire »; « Charge de travail », « Charges de cas »; « Remplacer, suspendre, transférer », « Changements de situation »). Seules les vues qui vous sont offertes paraissent, et chaque vue garde son adresse. À côté des horaires et des charges, le panneau « Absences et continuité » donne les absences de la semaine d'une équipe, chacune avec « Remplacer … », puis « Transférer une charge », « Suspendre des services » et le nombre de changements de situation à décider."
         },
         {
           "titre": "Fixer l'horaire type",

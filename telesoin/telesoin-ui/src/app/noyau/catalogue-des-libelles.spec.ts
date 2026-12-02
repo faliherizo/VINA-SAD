@@ -2,6 +2,8 @@ import { LIBELLES_DE_L_ACCUEIL } from '../fonctionnalites/accueil/libelles-de-l-
 import { LIBELLES_CARTE_DE_L_ACCUEIL } from '../fonctionnalites/accueil/libelles-carte-de-l-accueil';
 import { LIBELLES_MA_JOURNEE } from '../fonctionnalites/accueil/libelles-ma-journee';
 import { LIBELLES_TABLEAU_DE_COORDINATION } from '../fonctionnalites/accueil/libelles-tableau-de-coordination';
+import { LIBELLES_ABSENCES_ET_CONTINUITE } from '../fonctionnalites/horaires-charges-continuite/libelles-absences-et-continuite';
+import { LIBELLES_HORAIRES_CHARGES_ET_CONTINUITE } from '../fonctionnalites/horaires-charges-continuite/libelles-horaires-charges-et-continuite';
 import { LIBELLES_ADMINISTRATION } from '../fonctionnalites/administration/libelles-administration';
 import { LIBELLES_SERVICE_COMPTES } from '../fonctionnalites/administration/libelles-service-comptes';
 import { LIBELLES_AIDE } from '../fonctionnalites/aide/libelles-aide';
@@ -257,6 +259,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_CARTE_DE_L_ACCUEIL,
     LIBELLES_MA_JOURNEE,
     LIBELLES_TABLEAU_DE_COORDINATION,
+    LIBELLES_ABSENCES_ET_CONTINUITE,
+    LIBELLES_HORAIRES_CHARGES_ET_CONTINUITE,
     LIBELLES_ADMINISTRATION,
     LIBELLES_SERVICE_COMPTES,
     LIBELLES_AIDE,

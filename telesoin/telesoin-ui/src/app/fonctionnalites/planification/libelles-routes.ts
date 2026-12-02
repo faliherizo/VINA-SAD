@@ -31,12 +31,8 @@ export const LIBELLES_ROUTES = {
   'ecran.routes.version-appliquee-intervention-s-reaffectee':
     'Version {{version}} appliquée : {{changements}} intervention(s) réaffectée(s), {{avisEmis}} avis envoyé(s).',
   'ecran.routes.interventions-laissees-telles-quelles': 'Interventions laissées telles quelles',
-  'ecran.routes.schema-des-routes-chaque-route-part-du-point':
-    'Schéma des routes : chaque route part du point de service; le détail est dans le tableau qui suit.',
   'ecran.routes.schema-sans-fond-de-carte-bac-a-sable-carre':
     'Schéma sans fond de carte (bac à sable) : carré, point de départ; cercles numérotés, séquence des visites.',
-  'ecran.routes.route': 'Route de {{intervenant}}',
-  'ecran.routes.km-min-de-trajet': '{{distanceKm}} km, {{trajetMinutes}} min de trajet',
   'ecran.routes.sequence-de-la-route': 'Séquence de la route de {{intervenant}}',
   'ecran.routes.rang': 'Rang',
   'ecran.routes.lieu': 'Lieu',
@@ -83,4 +79,23 @@ export const LIBELLES_ROUTES = {
     'Aucun service d’itinéraires n’est configuré : la reprise n’a rien fait.',
   'ecran.routes.reprise-moteur-en-defaut':
     'Le service d’itinéraires ne répond pas : la reprise s’est arrêtée après {{reconstituees}} tracé(s); elle reprendra où elle s’est arrêtée.',
+  'ecran.routes.affichage': 'Afficher le plan ou la route exécutée',
+  'ecran.routes.plan': 'Plan',
+  'ecran.routes.route-executee': 'Route exécutée',
+  'ecran.routes.resume-de-la-route':
+    'Route de {{intervenant}} — {{visites}} visite(s), {{distanceKm}} km, trajet {{trajetMinutes}} min',
+  'ecran.routes.verrouillee-chez': 'Verrouillée chez {{intervenant}}',
+  'ecran.routes.retour': 'Retour',
+  'ecran.routes.retour-au-point-de-depart': 'Retour au point de départ',
+  'ecran.routes.afficher-la-carte': 'Afficher la carte',
+  'ecran.routes.masquer-la-carte': 'Masquer la carte',
+  'ecran.routes.nom-de-la-carte':
+    "Carte de {{routes}} route(s) de l'équipe {{equipe}}, le {{jour}}; la liste qui précède en donne le détail.",
+  'ecran.routes.legende-du-schema': 'Légende de la carte des routes',
+  'ecran.routes.legende-de-la-route': 'Route de {{intervenant}} — {{trait}}, {{visites}} visite(s)',
+  'ecran.routes.trait.plein': 'trait plein',
+  'ecran.routes.trait.tirete': 'trait tireté',
+  'ecran.routes.trait.pointille': 'trait pointillé',
+  'ecran.routes.trait.tiret-point': 'trait tiret-point',
+  'ecran.routes.trait.tirets-courts': 'trait à tirets courts',
 } as const;

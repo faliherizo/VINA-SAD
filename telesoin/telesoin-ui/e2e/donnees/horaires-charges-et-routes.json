@@ -1,0 +1,50 @@
+{
+  "_description": "US-576 (ADR-0181, note 9; maquettes E10 et E11) : la page des horaires, des charges et de la continuité, puis les routes et la carte, sur les doublures des horaires, des interfaces et de la planification. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "onglets": {
+    "navigation": "Horaires, charges et continuité",
+    "liens": ["Horaires et disponibilités", "Charges", "Continuité"],
+    "vuesCharges": { "navigation": "Vues de l’onglet Charges", "liens": ["Charge de travail", "Charges de cas"] },
+    "vuesHoraires": {
+      "navigation": "Vues de l’onglet Horaires et disponibilités",
+      "liens": ["Semaine de l’équipe", "Horaires des intervenants", "Mon horaire"]
+    },
+    "vuesContinuite": {
+      "navigation": "Vues de l’onglet Continuité",
+      "liens": ["Remplacer, suspendre, transférer", "Changements de situation"]
+    }
+  },
+  "panneau": {
+    "titre": "Absences et continuité",
+    "semaine": "Absences de la semaine du 2026-11-23 au 2026-11-29",
+    "absente": "inf.tremblay",
+    "remplacer": "Remplacer inf.tremblay",
+    "gestes": ["Transférer une charge", "Suspendre des services"],
+    "changements": "Changements de situation à décider"
+  },
+  "titres": {
+    "charge": "Charge de travail",
+    "continuite": "Continuité des suivis",
+    "remplacer": "Remplacer un intervenant",
+    "monHoraire": "Mon horaire"
+  },
+  "routes": {
+    "intervenante": "inf.tremblay",
+    "resume": "^Route de inf\\.tremblay — \\d+ visite\\(s\\), [\\d,]+ km, trajet \\d+ min$",
+    "sequence": "Séquence de la route de inf.tremblay",
+    "retour": "Retour au point de départ",
+    "carte": "^Carte de \\d+ route\\(s\\) de l'équipe .+; la liste qui précède en donne le détail\\.$",
+    "legende": "Route de inf.tremblay — trait plein",
+    "masquer": "Masquer la carte",
+    "afficher": "Afficher la carte",
+    "plan": "Plan",
+    "executee": "Route exécutée",
+    "comparer": "Comparer au réalisé",
+    "verrouillee": "Verrouillée chez inf.tremblay"
+  }
+}

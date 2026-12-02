@@ -367,3 +367,56 @@ l'intégration de la refonte qui en découle.
      … » dans la liste (`planification-et-agenda.spec.ts`, `services-rendus.spec.ts`, `suivi-des-interventions.spec.ts`,
      `langue-de-l-interface.spec.ts`, essais d'exigence 5.x et 6.x) sont repris à la passe finale; le lien
      « Régler » de l'accueil (`accueil-par-role.spec.ts`) porte maintenant `?occurrence=`.
+9. **Horaires, charges, continuité, routes et carte (US-576, 2026-12-01).**
+   - *Page et onglets (E10)* : aucune adresse ne change. Les sept écrans réunis — `/disponibilites-de-l-equipe`,
+     `/horaires`, `/mon-horaire`, `/charge-de-travail`, `/charges-de-cas`, `/continuite`, `/changements-de-situation` —
+     gardent leur route, leur titre, leur garde et leur entrée du plan; chacune rend désormais la page « Horaires,
+     charges et continuité » (`fonctionnalites/horaires-charges-continuite/`), qui reçoit la vue par les données de la
+     route (`data: { vue }`) et rend l'écran existant tel quel. Trois onglets — « Horaires et disponibilités »,
+     « Charges », « Continuité » — puis, sous l'onglet courant, ses vues, tous en liens de navigation (`aria-current`
+     « page » pour la vue, « true » pour l'onglet qui la contient sans y mener), comme les vues des demandes (note 7).
+     L'offre suit `NavigationOfferte.estOffert` : un onglet sans vue offerte disparaît, la barre des vues aussi quand
+     l'onglet n'en a qu'une, et toute la navigation quand une seule vue est offerte — l'intervenante n'a que « Mon
+     horaire », sans onglets. `/changements-de-situation` passe de la rubrique « Usagers » à « Agenda et tournées »,
+     où la page le range. Options écartées : de nouvelles adresses (`/equipe/horaires`…) avec redirection des
+     anciennes — sept renvois de plus, sept rattachements `ADRESSES_DEPLACEES`, et les liens de l'aide, des avis et des
+     essais à reprendre, pour un gain nul puisque chaque vue est déjà une page; un `h1` propre à la page — chaque écran
+     réuni porte le sien, et le retirer exigeait de toucher six écrans sans essai Karma (règle des 96 % par fichier
+     touché); un `tablist` — même motif que US-569.
+   - *Panneau « Absences et continuité » (E10 ⑦)* : `ts-absences-et-continuite`, à côté des horaires et des charges
+     (non des vues de continuité, où il ne ferait que se répéter). Il lit la semaine de la première équipe visible
+     (`GET /api/horaires/equipes`, `…/semaine`; liste « Équipe » s'il y en a plusieurs), regroupe les absences par
+     intervenant, jour par jour, chacune avec « Remplacer … »; puis « Transférer une charge », « Suspendre des
+     services » et « Changements de situation à décider : n » (`GET /api/interfaces/changements-de-situation?aDecider=
+     true`). Chaque partie suit l'offre de son écran; une lecture en échec le dit dans le panneau (`role="alert"`,
+     « Réessayer »), le nombre illisible laisse le lien sans nombre; pendant la lecture, « Chargement… » et
+     `aria-busy`. Il suit le contenu dans le DOM (ordre de la maquette : filtres, tableaux, panneau) et ne se range à
+     droite qu'à partir de 100 rem (1680 px) — en deçà, pleine largeur sous le contenu, plutôt qu'au-dessus à 768 px
+     comme le schéma : l'ordre de lecture reste le même à toutes les largeurs. Option écartée : préremplir le
+     formulaire de remplacement depuis « Remplacer … » — `continuite.ts` (723 lignes) n'a aucun essai Karma; les liens
+     mènent à l'écran, non prérempli (reste à faire, avec ses essais).
+   - *Routes (E11)* : `routes.ts` reprend l'ordre de la maquette — équipe et jour, version, bascule « Plan » / « Route
+     exécutée » (`role="group"`, `aria-pressed`), application aux assignations, **liste ordonnée des visites**,
+     interventions non affectées, anomalies, **puis la carte**. Chaque route est une section dont le titre est un
+     bouton `aria-expanded` (« Route de … — n visite(s), km, trajet … min »); la séquence se clôt par « Retour au
+     point de départ » (total de la route moins ses étapes, jamais négatif); une visite verrouillée le dit en mots
+     (« Verrouillée chez … »); les intitulés des fiches à 390 px passent par les libellés (ils étaient écrits en
+     dur). La carte n'est jamais nécessaire : tout ce qu'elle montre et tout ce qu'on y fait est dans la liste (WCAG
+     1.1.1, 2.5.7). Le schéma (sans fond de carte) porte `role="img"` et le nom « Carte de n route(s) de l'équipe …,
+     le …; la liste qui précède en donne le détail. »; ses routes se distinguent par le trait (`MOTIFS_DES_ROUTES`,
+     les mêmes que la carte MapLibre), dit en mots dans sa légende (« trait plein », « trait tireté »…). « Masquer la
+     carte » / « Afficher la carte » (`aria-expanded`) à toute largeur; sous 40 rem, la carte attend d'être demandée.
+     Options écartées : le bouton « ⋯ » qui ouvrirait les gestes d'une visite — les gestes restent dans la rangée,
+     déjà nommés (« Monter la visite 2 de … »), sans couche qui pourrait recouvrir la fiche voisine; la reprise des
+     tracés sous « Plus d'actions » — elle reste sa section, sous sa permission propre; la carte MapLibre
+     (`carte-des-routes.ts`) inchangée — elle a déjà sa légende écrite et ses motifs de trait.
+   - *Aide* : une étape « Horaires, charges et continuité » ajoutée aux sept écrans réunis, « Lire la liste, puis la
+     carte » et « Plan ou route exécutée » à `/routes` (fr, en); guide du formateur régénéré.
+   - *Conséquence* : les scénarios e2e qui cherchaient l'image « Schéma des routes », le titre de route exact « Route
+     de inf.tremblay » ou sa précision « … km, … min de trajet », « Comparer au réalisé » sans passer par « Route
+     exécutée », ou la carte avant les tableaux, sont repris à la passe finale (`routes.spec.ts`,
+     `carte-des-routes.spec.ts`, `reprise-des-traces.spec.ts`, `exigences/fonctionnelles/sections-05-a-06.spec.ts` et
+     ses données); les écrans réunis gagnent deux barres de navigation au-dessus de leur `h1`, et à côté des horaires
+     et des charges un panneau qui lit la semaine et les changements de situation — les doublures qui comptent les
+     requêtes de ces écrans (`horaires-et-disponibilites.spec.ts`, `charges.spec.ts`, `continuite.spec.ts`,
+     `interfaces.spec.ts`) sont à revoir. Nouveau cas : `horaires-charges-et-routes.cas.md` (spec écrite, non lancée).
