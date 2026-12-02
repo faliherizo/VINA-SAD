@@ -100,6 +100,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/exploitation/evenements-de-securite', 'fonctionnalites/evenements-de-securite/exploitation-securite.ts'],
   ['/exploitation/incidents', 'fonctionnalites/exploitation/incidents-exploitation.ts'],
   ['/exploitation/journal', 'fonctionnalites/exploitation/journal-exploitation.ts'],
+  ['/exploitation/vue-d-ensemble', 'fonctionnalites/exploitation/vue-d-ensemble.ts'],
   ['/exploitation/lecture-analytique', 'fonctionnalites/exploitation/lecture-analytique.ts'],
   ['/exploitation/modeles-de-parametrage', 'fonctionnalites/modeles/modeles.ts'],
   ['/exploitation/modules', 'fonctionnalites/catalogue-modules/catalogue-modules.ts'],

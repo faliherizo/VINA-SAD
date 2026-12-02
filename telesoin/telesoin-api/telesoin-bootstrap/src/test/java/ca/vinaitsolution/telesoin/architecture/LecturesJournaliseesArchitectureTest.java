@@ -145,6 +145,9 @@ class LecturesJournaliseesArchitectureTest {
                     + "(ADR-0187) : aucun usager; inscription et annulation journalisées"),
             Map.entry("incident", "incidents d'exploitation de la plateforme reçus d'Alertmanager (ADR-0100) : aucun "
                     + "usager ni établissement; la lecture du rapport est journalisée"),
+            Map.entry("exploitation", "vue d'ensemble des établissements (ADR-0190) : état, licences, modules, "
+                    + "nombre de comptes d'administration et dernier incident de chaque établissement, sans usager ni "
+                    + "nom de personne; la lecture et l'export sont journalisés"),
             Map.entry("identite", "comptes, rôles et facteurs d'authentification, journalisés au titre des "
                     + "privilèges"),
             Map.entry("libelle", "libellés des écrans et des menus de l'interface : configuration, aucun usager; les "

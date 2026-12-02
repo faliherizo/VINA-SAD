@@ -110,9 +110,12 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("plateforme", VERSION, Set.of(),
                 // ADR-0094 : l'analyse antivirus des fichiers reçus sert les pièces jointes et les pièces déposées
                 // par les partenaires; elle est du socle, comme le chiffrement. ADR-0187 : les travaux planifiés
-                // touchent la plateforme entière, au-dessus des établissements.
+                // touchent la plateforme entière, au-dessus des établissements. ADR-0190 : la vue d'ensemble des
+                // établissements (« exploitation ») ne dépend que de ses ports, que l'infrastructure réalise.
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
-                        "soutien", "libelle", "antivirus", "notification", "incident", "billetterie", "travaux"), true)
+                        "soutien", "libelle", "antivirus", "notification", "incident", "billetterie", "travaux",
+                        "exploitation"),
+                true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
                         "evenements-securite.observer",

@@ -11037,6 +11037,25 @@
     },
     "type": "object"
    },
+   "VueDEnsemble": {
+    "properties": {
+     "lignes": {
+      "items": {
+       "$ref": "#/components/schemas/VueLigne"
+      },
+      "type": "array"
+     },
+     "retenus": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "VueDeLEcheance": {
     "properties": {
      "atteinte": {
@@ -18764,7 +18783,7 @@
   },
   "/api/administration/comptes": {
    "get": {
-    "operationId": "lister_15",
+    "operationId": "lister_14",
     "responses": {
      "200": {
       "content": {
@@ -19109,7 +19128,7 @@
   },
   "/api/administration/donnees/export": {
    "get": {
-    "operationId": "exporter_3",
+    "operationId": "exporter_4",
     "parameters": [
      {
       "in": "query",
@@ -19357,7 +19376,7 @@
   },
   "/api/administration/libelles": {
    "get": {
-    "operationId": "lister_20",
+    "operationId": "lister_19",
     "parameters": [
      {
       "in": "query",
@@ -19507,7 +19526,7 @@
   },
   "/api/administration/parametres": {
    "get": {
-    "operationId": "lister_19",
+    "operationId": "lister_18",
     "responses": {
      "200": {
       "content": {
@@ -19601,7 +19620,7 @@
   },
   "/api/administration/referentiels/{type}/export": {
    "get": {
-    "operationId": "exporter_2",
+    "operationId": "exporter_3",
     "parameters": [
      {
       "in": "path",
@@ -20026,7 +20045,7 @@
   },
   "/api/administration/roles": {
    "get": {
-    "operationId": "lister_13",
+    "operationId": "lister_12",
     "responses": {
      "200": {
       "content": {
@@ -20077,7 +20096,7 @@
   },
   "/api/administration/roles/incompatibilites": {
    "get": {
-    "operationId": "lister_14",
+    "operationId": "lister_13",
     "responses": {
      "200": {
       "content": {
@@ -21080,7 +21099,7 @@
   },
   "/api/appels/{identifiant}/annulation": {
    "post": {
-    "operationId": "annuler_4",
+    "operationId": "annuler_3",
     "parameters": [
      {
       "in": "path",
@@ -23183,7 +23202,7 @@
   },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes": {
    "get": {
-    "operationId": "lister_12",
+    "operationId": "lister_11",
     "parameters": [
      {
       "in": "path",
@@ -25070,7 +25089,7 @@
   },
   "/api/exploitation/etablissements": {
    "get": {
-    "operationId": "lister_10",
+    "operationId": "lister_9",
     "responses": {
      "200": {
       "content": {
@@ -25223,7 +25242,7 @@
   },
   "/api/exploitation/etablissements/{code}/administrateurs": {
    "get": {
-    "operationId": "lister_11",
+    "operationId": "lister_10",
     "parameters": [
      {
       "in": "path",
@@ -26592,7 +26611,7 @@
   },
   "/api/exploitation/etablissements/{code}/modules": {
    "get": {
-    "operationId": "lister_18",
+    "operationId": "lister_17",
     "parameters": [
      {
       "in": "path",
@@ -27180,7 +27199,7 @@
   },
   "/api/exploitation/lecture-analytique/comptes": {
    "get": {
-    "operationId": "lister_17",
+    "operationId": "lister_16",
     "responses": {
      "200": {
       "content": {
@@ -27203,7 +27222,7 @@
   },
   "/api/exploitation/modeles-de-parametrage": {
    "get": {
-    "operationId": "lister_9",
+    "operationId": "lister_8",
     "responses": {
      "200": {
       "content": {
@@ -27294,7 +27313,7 @@
   },
   "/api/exploitation/modules": {
    "get": {
-    "operationId": "lister_16",
+    "operationId": "lister_15",
     "responses": {
      "200": {
       "content": {
@@ -27317,7 +27336,7 @@
   },
   "/api/exploitation/notes-de-version": {
    "get": {
-    "operationId": "lister_8",
+    "operationId": "lister_7",
     "responses": {
      "200": {
       "content": {
@@ -27639,6 +27658,129 @@
     },
     "tags": [
      "travaux-planifies-controller"
+    ]
+   }
+  },
+  "/api/exploitation/vue-d-ensemble": {
+   "get": {
+    "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
+    "operationId": "consulter_22",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "etat",
+      "required": false,
+      "schema": {
+       "enum": [
+        "EN_PREPARATION",
+        "ACTIF",
+        "SUSPENDU",
+        "EN_CLOTURE",
+        "CLOTURE"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recherche",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "licencesEnAlerte",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sansAdministrateurActif",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDEnsemble"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Vue d'ensemble des établissements, pour l'exploitation",
+    "tags": [
+     "vue-d-ensemble-des-etablissements-controller"
+    ]
+   }
+  },
+  "/api/exploitation/vue-d-ensemble/export": {
+   "get": {
+    "description": "Les lignes que retiennent les mêmes filtres que la vue, en CSV (RFC 4180, CRLF), une ligne par établissement sous un en-tête de clés stables; les modules actifs séparés par « ; ». Réservé à l'exploitation (403 sinon); l'export est journalisé comme une consultation.",
+    "operationId": "exporter_2",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "etat",
+      "required": false,
+      "schema": {
+       "enum": [
+        "EN_PREPARATION",
+        "ACTIF",
+        "SUSPENDU",
+        "EN_CLOTURE",
+        "CLOTURE"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "recherche",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "licencesEnAlerte",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sansAdministrateurActif",
+      "required": false,
+      "schema": {
+       "default": false,
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "summary": "Vue d'ensemble des établissements, en CSV",
+    "tags": [
+     "vue-d-ensemble-des-etablissements-controller"
     ]
    }
   },
@@ -31700,7 +31842,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "header",
@@ -33196,7 +33338,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -35407,7 +35549,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_19",
     "responses": {
      "200": {
       "content": {
@@ -38594,7 +38736,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -39087,7 +39229,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -40477,7 +40619,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -40985,7 +41127,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_16",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -41945,7 +42087,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "path",

@@ -64,6 +64,7 @@ import { LIBELLES_EXPLOITATION } from '../fonctionnalites/exploitation/libelles-
 import { LIBELLES_FIN_DE_CONTRAT } from '../fonctionnalites/exploitation/libelles-fin-de-contrat';
 import { LIBELLES_FICHE_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-fiche-etablissement';
 import { LIBELLES_JOURNAL_EXPLOITATION } from '../fonctionnalites/exploitation/libelles-journal-exploitation';
+import { LIBELLES_VUE_D_ENSEMBLE } from '../fonctionnalites/exploitation/libelles-vue-d-ensemble';
 import { LIBELLES_IDENTITES_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-identites-etablissement';
 import { LIBELLES_INCIDENTS_EXPLOITATION } from '../fonctionnalites/exploitation/libelles-incidents-exploitation';
 import { LIBELLES_TENTATIVES_COMPTE_INCONNU } from '../fonctionnalites/exploitation/libelles-tentatives-compte-inconnu';
@@ -330,6 +331,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_FIN_DE_CONTRAT,
     LIBELLES_FICHE_ETABLISSEMENT,
     LIBELLES_JOURNAL_EXPLOITATION,
+    LIBELLES_VUE_D_ENSEMBLE,
     LIBELLES_IDENTITES_ETABLISSEMENT,
     LIBELLES_INCIDENTS_EXPLOITATION,
     LIBELLES_TENTATIVES_COMPTE_INCONNU,

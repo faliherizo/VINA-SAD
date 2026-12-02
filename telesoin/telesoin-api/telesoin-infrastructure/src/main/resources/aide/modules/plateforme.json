@@ -366,6 +366,38 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/vue-d-ensemble",
+      "titre": "Vue d’ensemble des établissements",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Voir d'un coup d'œil chaque établissement de la plateforme : l'état de son cycle de vie, ses licences au regard du plafond du contrat, ses modules actifs, ses comptes d'administration actifs et son dernier incident."
+        },
+        {
+          "titre": "Lire une ligne",
+          "texte": "« 18 / 20 » : licences utilisées sur le plafond du contrat; « En alerte » dès que le seuil du contrat est atteint; « Sans plafond » s'il n'y a pas de contrat ou pas de plafond. Les modules du socle, toujours actifs, ne sont pas listés. Le dernier incident est la plus récente demande de soutien d'incident ou de sécurité de l'établissement, « En cours » ou « Résolu »."
+        },
+        {
+          "titre": "Filtrer",
+          "texte": "Choisir un état, chercher dans le code ou le nom (sans égard aux accents), ne garder que les licences en alerte ou les établissements sans administrateur actif, puis « Afficher ». Les critères se cumulent."
+        },
+        {
+          "titre": "Exporter",
+          "texte": "« Exporter en CSV » enregistre les lignes retenues par les mêmes filtres, sous des en-têtes de colonnes stables, pour un tableur ou le rapport d'exploitation."
+        },
+        {
+          "titre": "Ce qui n'y paraît pas",
+          "texte": "Aucun usager, aucun nom de personne, aucun texte d'une demande de soutien. Aucun quota d'envoi ou de stockage n'est fixé par établissement : il n'y a donc pas de consommation de quota à montrer."
+        },
+        {
+          "titre": "Traçabilité",
+          "texte": "Chaque consultation et chaque export sont inscrits au journal."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/billetterie",
       "titre": "Billetterie du soutien",
       "pourQui": "Soutien de la plateforme",

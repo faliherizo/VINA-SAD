@@ -262,6 +262,8 @@ GET,/api/exploitation/travaux-planifies,lecture,SLO-3,travaux-planifies,identifi
 POST,/api/exploitation/travaux-planifies,ecriture,SLO-4,travaux-planifies,creation
 GET,/api/exploitation/travaux-planifies/exclusions,lecture,SLO-3,travaux-planifies,identifiants-recenses
 POST,/api/exploitation/travaux-planifies/{fenetre}/annulation,ecriture,SLO-4,travaux-planifies,donnee-creee-par-le-plan
+GET,/api/exploitation/vue-d-ensemble,lecture,SLO-3,vue-d-ensemble-des-etablissements,identifiants-recenses
+GET,/api/exploitation/vue-d-ensemble/export,export,SLO-13,vue-d-ensemble-des-etablissements,identifiants-recenses
 POST,/api/externe/v1/mandats/{mandat}/messages,ecriture,SLO-4,API d'échange externe v1,cible-inexistante
 POST,/api/externe/v1/mandats/{mandat}/pieces-deposees,export,SLO-13,API d'échange externe v1,cible-inexistante
 POST,/api/externe/v1/mandats/{mandat}/services-declares,ecriture,SLO-4,API d'échange externe v1,cible-inexistante

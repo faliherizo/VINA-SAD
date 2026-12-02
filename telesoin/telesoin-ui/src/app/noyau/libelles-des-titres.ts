@@ -99,6 +99,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.incidents-d-exploitation': 'Incidents d’exploitation',
   'titre.tentatives-sur-compte-inconnu': 'Tentatives sur compte inconnu',
   'titre.journal-de-l-exploitation': 'Journal de l’exploitation',
+  'titre.vue-d-ensemble-des-etablissements': 'Vue d’ensemble des établissements',
   'titre.billetterie-du-soutien': 'Billetterie du soutien',
   'titre.acces-de-soutien-exploitation': 'Accès de soutien (exploitation)',
   'titre.destruction-des-renseignements-exploitation': 'Destruction des renseignements (exploitation)',

@@ -52,6 +52,7 @@ ecran WEB /exploitation/notes-de-version
 ecran WEB /exploitation/soutien
 ecran WEB /exploitation/tentatives-sur-compte-inconnu
 ecran WEB /exploitation/travaux-planifies
+ecran WEB /exploitation/vue-d-ensemble
 ecran WEB /extraction
 ecran WEB /factures-des-prestataires
 ecran WEB /faits-iclsc
@@ -233,6 +234,8 @@ http GET /api/exploitation/soutien
 http GET /api/exploitation/tentatives-sur-compte-inconnu
 http GET /api/exploitation/travaux-planifies
 http GET /api/exploitation/travaux-planifies/exclusions
+http GET /api/exploitation/vue-d-ensemble
+http GET /api/exploitation/vue-d-ensemble/export
 http GET /api/externe/v1/pieces-deposees
 http GET /api/externe/v1/portail
 http GET /api/externe/v1/services-declares

@@ -48,6 +48,7 @@ import donneesModeles from '../exigences/donnees/modeles.json' with { type: 'jso
 import donneesModelesComplets from '../exigences/donnees/modeles-complets.json' with { type: 'json' };
 import donneesContrats from '../exigences/donnees/contrats.json' with { type: 'json' };
 import donneesEspaceDExploitation from '../donnees/espace-d-exploitation.json' with { type: 'json' };
+import donneesVueDEnsemble from '../donnees/vue-d-ensemble-des-etablissements.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
 import configurationVersionnee from '../exigences/donnees/configuration-versionnee.json' with { type: 'json' };
@@ -755,7 +756,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
-  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/billetterie', '/demandes-de-soutien',
+  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/vue-d-ensemble', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/imports-rsipa', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
@@ -1729,6 +1730,27 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     }
     const choisie = parametres.get('du') === '2026-01-01' ? vide : parametres.get('etablissement') === 'SQ-EST' ? estrie : null;
     await route.fulfill({ json: choisie ?? (parametres.get('page') === '1' ? page2 : page1) });
+  });
+
+  // US-587 (ADR-0190) — vue d'ensemble des établissements : filtres cumulés, export CSV aux mêmes filtres.
+  await page.route('**/api/exploitation/vue-d-ensemble**', async (route) => {
+    const adresse = new URL(route.request().url());
+    const parametres = adresse.searchParams;
+    if ((parametres.get('recherche') ?? '').length > 100) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: donneesVueDEnsemble.refusRecherche });
+      return;
+    }
+    if (adresse.pathname.endsWith('/export')) {
+      await route.fulfill({
+        contentType: 'text/csv;charset=UTF-8',
+        headers: { 'Content-Disposition': 'attachment; filename="vue-d-ensemble-des-etablissements.csv"' },
+        body: donneesVueDEnsemble.csv,
+      });
+      return;
+    }
+    const { ensemble, suspendusEnAlerte, aucun } = donneesVueDEnsemble;
+    const choisie = parametres.get('etat') === 'SUSPENDU' ? suspendusEnAlerte : parametres.get('recherche') ? aucun : ensemble;
+    await route.fulfill({ json: choisie });
   });
 
   // DYN-06 — modèles (données : e2e/exigences/donnees/modeles.json) : la seconde application

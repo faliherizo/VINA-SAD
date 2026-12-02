@@ -824,6 +824,16 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Parcourir** — Les actes les plus récents d'abord, par pages; « Page suivante » et « Page précédente » les parcourent. « Refusé » signale un acte que la plateforme a refusé.
 - **Traçabilité** — Chaque consultation de ce journal y est elle-même inscrite.
 
+### Écran « Vue d’ensemble des établissements » — web, `/exploitation/vue-d-ensemble`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Voir d'un coup d'œil chaque établissement de la plateforme : l'état de son cycle de vie, ses licences au regard du plafond du contrat, ses modules actifs, ses comptes d'administration actifs et son dernier incident.
+- **Lire une ligne** — « 18 / 20 » : licences utilisées sur le plafond du contrat; « En alerte » dès que le seuil du contrat est atteint; « Sans plafond » s'il n'y a pas de contrat ou pas de plafond. Les modules du socle, toujours actifs, ne sont pas listés. Le dernier incident est la plus récente demande de soutien d'incident ou de sécurité de l'établissement, « En cours » ou « Résolu ».
+- **Filtrer** — Choisir un état, chercher dans le code ou le nom (sans égard aux accents), ne garder que les licences en alerte ou les établissements sans administrateur actif, puis « Afficher ». Les critères se cumulent.
+- **Exporter** — « Exporter en CSV » enregistre les lignes retenues par les mêmes filtres, sous des en-têtes de colonnes stables, pour un tableur ou le rapport d'exploitation.
+- **Ce qui n'y paraît pas** — Aucun usager, aucun nom de personne, aucun texte d'une demande de soutien. Aucun quota d'envoi ou de stockage n'est fixé par établissement : il n'y a donc pas de consommation de quota à montrer.
+- **Traçabilité** — Chaque consultation et chaque export sont inscrits au journal.
+
 ### Écran « Billetterie du soutien » — web, `/exploitation/billetterie`
 
 - **Ouvert à** : Exploitation de la plateforme

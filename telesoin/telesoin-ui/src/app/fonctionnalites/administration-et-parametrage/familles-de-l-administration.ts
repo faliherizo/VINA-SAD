@@ -60,6 +60,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
       '/exploitation/evenements-de-securite',
       '/exploitation/tentatives-sur-compte-inconnu',
       '/exploitation/journal',
+      '/exploitation/vue-d-ensemble',
       '/exploitation/destructions',
       '/exploitation/soutien',
       '/exploitation/billetterie',
