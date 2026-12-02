@@ -35,7 +35,7 @@ l'intégration de la refonte qui en découle.
 2. **Rien ne change côté serveur** sauf les quatre ajouts nommés par la maquette (Q-E01-1, Q-E01-2, Q-E02-1, Q-E05-2),
    chacun dans sa story, avec ses essais; les règles, les droits et les points d'entrée restent.
 3. **Système visuel** : les jetons existants (`jetons.css`), cibles de 44 px, deux densités, aucune fenêtre superposée
-   hors la confirmation native de sortie d'une saisie.
+   — la confirmation native de sortie d'une saisie, d'abord admise, est elle aussi remplacée (note 15).
 4. **Ordre d'intégration** : coquille et navigation (US-568), espace usager (US-569 à US-572), accueil et demandes
    (US-573, US-574), planification (US-575, US-576), services rendus et partenaires (US-577, US-578), indicateurs et
    administration (US-579), messages (US-580). Chaque story : cas e2e en `.md` + données JSON d'abord, axe-core dans
@@ -673,3 +673,27 @@ l'intégration de la refonte qui en découle.
      l'usager.
    - *Conséquence* : `exigences/permissions.spec.ts` accorde les deux permissions au rôle personnalisé; l'essai du
      refus garde les deux sauf celle de l'onglet, et prouve ainsi que le refus vient bien de l'onglet.
+
+15. **Fenêtres natives du navigateur remplacées par la saisie dans le flux (2026-12-02).**
+   - *Constat* : dix-huit appels à `window.prompt` / `window.confirm` restaient dans sept écrans (dossier de santé,
+     gestion du suivi, organisation du réseau, demande, tâches, aide à l'interprétation, objets connectés). Ils
+     recouvraient la page, affichaient « OK / Annuler » dans la langue du navigateur, ne validaient rien (un motif vide
+     valait annulation; le niveau d'urgence et le motif de clôture se tapaient par numéro ou par code) et perdaient le
+     focus. Aucun contrôle ne les voyait : ils n'existent pas dans le DOM qu'analyse axe-core, et Playwright les
+     referme d'office.
+   - *Décision* : un composant partagé, `partage/saisie-dans-le-flux.ts`, ouvre la saisie juste sous le geste qui la
+     demande (sous la ligne d'un tableau, par une ligne pleine largeur) : titre, champs texte, zone, date ou liste,
+     mention « (obligatoire) » ou « (facultatif) », message d'erreur qui dit quoi corriger, focus porté dans la saisie
+     (sur la question pour une confirmation sans champ, pour qu'un `Entrée` réflexe ne confirme rien) puis rendu au
+     bouton d'origine, ou à un repli désigné si ce bouton a disparu avec le geste. L'écran referme la saisie sur un
+     succès; un refus du serveur la laisse ouverte avec ce qui a été saisi. La confirmation de sortie d'un geste de la
+     demande (note 7) passe par le même composant, au-dessus de la saisie qui serait perdue.
+   - *Accessibilité* : sur `/organisation`, « Ajouter un membre » et « Désactiver » portent le nom de leur équipe
+     (« Ajouter un membre à « … » », « Désactiver « … » ») : le texte visible reste contenu dans le nom accessible
+     (WCAG 2.5.3) et chaque nom est unique (2.4.6).
+   - *Options écartées* : le dialogue modal `ts-dialogue` (une couche superposée, que la décision 3 exclut); garder la
+     seule confirmation native de sortie (elle aurait été la seule commande de l'écran dans la langue du navigateur).
+   - *Conséquence* : `npm run verifier-fenetres` (`outils/verifier-fenetres-natives.mjs`, lancé par
+     `verifier-ui.sh`) échoue dès qu'un `prompt`, `confirm` ou `alert` réapparaît dans `src/app`.
+     `librairie/ecrans-de-la-navigation.ts` éprouve la saisie ouverte sur le dossier de santé, l'organisation du
+     réseau et la file des tâches.

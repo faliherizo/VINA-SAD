@@ -20,6 +20,7 @@ import { ServiceInterpretation } from './service-interpretation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_PANNEAU_INTERPRETATION } from './libelles-panneau-interpretation';
 import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
+import { ChampDeSaisie, SaisieDansLeFlux } from '../../partage/saisie-dans-le-flux';
 
 /**
  * Aide à l'interprétation, dans le dossier d'un usager.
@@ -42,7 +43,7 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
 @Component({
   selector: 'ts-panneau-interpretation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DateRegionale],
+  imports: [FormsModule, DateRegionale, SaisieDansLeFlux],
   styleUrl: './interpretation.css',
   template: `
     <!--
@@ -299,20 +300,38 @@ import { LIBELLES_MODELES_SANTE } from '../../partage/libelles-modeles-sante';
                     {{ t('ecran.panneau-interpretation.valider') }}
                   </button>
                   <button
+                    #declencheurCorrection
                     type="button"
                     class="ts-bouton ts-bouton--discret"
-                    (click)="statuer(synthese, 'CORRIGEE')"
+                    [attr.aria-expanded]="revueOuverte(synthese) === 'CORRIGEE'"
+                    (click)="ouvrirLaRevue(synthese, 'CORRIGEE', declencheurCorrection)"
                   >
                     {{ t('ecran.panneau-interpretation.corriger') }}
                   </button>
                   <button
+                    #declencheurEcart
                     type="button"
                     class="ts-bouton ts-bouton--discret"
-                    (click)="statuer(synthese, 'ECARTEE')"
+                    [attr.aria-expanded]="revueOuverte(synthese) === 'ECARTEE'"
+                    (click)="ouvrirLaRevue(synthese, 'ECARTEE', declencheurEcart)"
                   >
                     {{ t('ecran.panneau-interpretation.ecarter') }}
                   </button>
                 </div>
+                <!--
+                  Corriger ou écarter sans motif est refusé par le domaine : sans lui, la personne suivante
+                  verrait une lecture barrée sans savoir ce qui clochait. Le motif se saisit sous les gestes.
+                -->
+                @if (revueOuverte(synthese); as statut) {
+                  <ts-saisie-dans-le-flux
+                    [identifiant]="'revue-' + synthese.identifiant"
+                    [titre]="t(statut === 'CORRIGEE' ? 'ecran.panneau-interpretation.que-corrigez-vous-dans-cette-lecture' : 'ecran.panneau-interpretation.pourquoi-ecartez-vous-cette-lecture')"
+                    [champs]="champsDeLaRevue()"
+                    [origine]="origineDeLaRevue"
+                    (confirme)="statuer(synthese, statut, $event['motif'])"
+                    (annule)="revue.set(null)"
+                  />
+                }
               }
 
               <span class="synthese__signature">
@@ -412,26 +431,35 @@ export class PanneauInterpretation {
     }
   }
 
+  /** Le motif d'une correction ou d'un écart, ouvert sous la lecture qu'il touche; une seule revue à la fois. */
+  protected readonly revue = signal<{ synthese: string; statut: 'CORRIGEE' | 'ECARTEE' } | null>(null);
+  protected origineDeLaRevue: HTMLElement | null = null;
+
+  protected readonly champsDeLaRevue = computed<readonly ChampDeSaisie[]>(() => [
+    { nom: 'motif', libelle: this.t('ecran.panneau-interpretation.motif-de-la-revue'), nature: 'zone', obligatoire: true, longueurMax: 1000 },
+  ]);
+
+  protected revueOuverte(synthese: Synthese): 'CORRIGEE' | 'ECARTEE' | null {
+    const revue = this.revue();
+    return revue?.synthese === synthese.identifiant ? revue.statut : null;
+  }
+
+  protected ouvrirLaRevue(synthese: Synthese, statut: 'CORRIGEE' | 'ECARTEE', declencheur: HTMLElement): void {
+    this.origineDeLaRevue = declencheur;
+    this.revue.set(this.revueOuverte(synthese) === statut ? null : { synthese: synthese.identifiant, statut });
+  }
+
   protected async statuer(
     synthese: Synthese,
     statut: 'VALIDEE' | 'CORRIGEE' | 'ECARTEE',
+    commentaire: string | null = null,
   ): Promise<void> {
-    let commentaire: string | null = null;
-    if (statut !== 'VALIDEE') {
-      commentaire = window.prompt(
-        this.t(statut === 'CORRIGEE' ? 'ecran.panneau-interpretation.que-corrigez-vous-dans-cette-lecture' : 'ecran.panneau-interpretation.pourquoi-ecartez-vous-cette-lecture'),
-      );
-      // Corriger ou écarter sans motif est refusé par le domaine : sans lui, la personne suivante
-      // verrait une lecture barrée sans savoir ce qui clochait.
-      if (!commentaire) {
-        return;
-      }
-    }
     try {
       await this.service.statuer(synthese.identifiant, statut, commentaire);
+      this.revue.set(null);
       this.annonce.set(this.t('ecran.panneau-interpretation.revue-enregistree'));
     } catch {
-      // Présenté par l'intercepteur.
+      // Présenté par l'intercepteur; le motif saisi reste ouvert pour être corrigé.
     }
   }
 

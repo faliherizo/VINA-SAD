@@ -119,6 +119,7 @@ cd telesoin-ui     && npm run verifier-classes  # aucune classe du système de c
 cd telesoin-ui     && npm run verifier-adresses # aucune adresse d'API orpheline
 cd telesoin-ui     && npm run verifier-methodes # aucune méthode de service qu'aucun écran n'appelle
 cd telesoin-ui     && npm run verifier-libelles # textes visibles en dur : plafond par écran qui ne fait que baisser (ADR-0108)
+cd telesoin-ui     && npm run verifier-fenetres # aucune fenêtre native (prompt, confirm, alert) : saisie dans le flux (ADR-0146)
 outils/produire-sbom.sh [--reseau]               # nomenclature CycloneDX → livrables/sbom (ADR-0046)
 cd telesoin-api    && mvn -P vulnerabilites -DskipTests verify   # OWASP Dependency-Check, échec à CVSS ≥ 7
 cd telesoin-ui     && npm run audit:vulnerabilites               # npm audit (idem dans telesoin-mobile)

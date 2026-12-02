@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { DateRegionale } from '../../noyau/formats-regionaux';
+import { SaisieDansLeFlux } from '../../partage/saisie-dans-le-flux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { Choix, Equipe } from '../organisation/service-organisation';
@@ -76,7 +77,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
 @Component({
   selector: 'ts-demande',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, FormsModule, RouterLink],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule, RouterLink, SaisieDansLeFlux],
   styles: [
     STYLES_DES_DEMANDES,
     `
@@ -316,6 +317,18 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
                 <h2 id="titre-du-geste" class="titre-du-geste" tabindex="-1">{{ titreDuGeste(ouvert) }}</h2>
               </div>
               <div class="ts-carte__corps">
+                @if (gesteEnAttente()) {
+                  <ts-saisie-dans-le-flux
+                    identifiant="quitter-le-geste"
+                    [titre]="t('ecran.demande.quitter-ce-geste')"
+                    [confirmer]="t('ecran.demande.quitter-le-geste')"
+                    [annuler]="t('ecran.demande.poursuivre-la-saisie')"
+                    [destructif]="true"
+                    [origine]="origineEnAttente"
+                    (confirme)="quitterLeGeste()"
+                    (annule)="gesteEnAttente.set(null)"
+                  />
+                }
                 <form class="formulaire" (ngSubmit)="confirmer(ouvert)">
                   @switch (ouvert.nature) {
                     @case ('assignation') {
@@ -514,6 +527,18 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
                       }
                     </div>
                     @if (reponseA(orientation); as ouvert) {
+                      @if (gesteEnAttente()) {
+                        <ts-saisie-dans-le-flux
+                          identifiant="quitter-le-geste"
+                          [titre]="t('ecran.demande.quitter-ce-geste')"
+                          [confirmer]="t('ecran.demande.quitter-le-geste')"
+                          [annuler]="t('ecran.demande.poursuivre-la-saisie')"
+                          [destructif]="true"
+                          [origine]="origineEnAttente"
+                          (confirme)="quitterLeGeste()"
+                          (annule)="gesteEnAttente.set(null)"
+                        />
+                      }
                       <form class="formulaire" (ngSubmit)="confirmer(ouvert)">
                         <p class="aide">{{ t('ecran.demande.l-orientation-vers', { libelleReponse: libelleReponse(ouvert.statut), versQui: versQui(orientation) }) }}</p>
                         <div class="champ">
@@ -638,6 +663,9 @@ export class DemandeDeServices {
   protected commentaires: Record<string, string> = {};
   /** Le bouton qui a ouvert le geste en cours : « Annuler » y rend le focus. */
   private origine: HTMLElement | null = null;
+  /** Le geste demandé pendant une saisie non confirmée, en attente de la confirmation de sortie. */
+  protected readonly gesteEnAttente = signal<Geste | null>(null);
+  protected origineEnAttente: HTMLElement | null = null;
 
   protected readonly peutTraiter = computed(() =>
     this.contexte.possedeLaPermission('demandes.demandes.traiter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
@@ -702,13 +730,29 @@ export class DemandeDeServices {
 
   /**
    * Ouvre un geste dans le flux; un seul à la fois. Quitter un geste dont la saisie n'est pas confirmée se confirme
-   * d'abord — la seule fenêtre admise, celle du navigateur (ADR-0181, décision 3).
+   * d'abord, dans le flux elle aussi, au-dessus de la saisie qui serait perdue (ADR-0181, note 15).
    */
   protected ouvrir(geste: Geste, evenement?: Event): void {
-    if (this.saisieEnCours() && !window.confirm(this.t('ecran.demande.quitter-ce-geste'))) {
+    const declencheur = (evenement?.currentTarget as HTMLElement | null | undefined) ?? null;
+    if (this.saisieEnCours()) {
+      this.origineEnAttente = declencheur;
+      this.gesteEnAttente.set(geste);
       return;
     }
-    this.origine = (evenement?.currentTarget as HTMLElement | null | undefined) ?? null;
+    this.basculerVers(geste, declencheur);
+  }
+
+  /** La sortie confirmée : la saisie en cours est abandonnée pour le geste demandé. */
+  protected quitterLeGeste(): void {
+    const geste = this.gesteEnAttente();
+    if (geste) {
+      this.basculerVers(geste, this.origineEnAttente);
+    }
+  }
+
+  private basculerVers(geste: Geste, declencheur: HTMLElement | null): void {
+    this.gesteEnAttente.set(null);
+    this.origine = declencheur;
     this.valeur = geste.nature === 'assignation' ? (this.detail()?.demande.intervenant ?? '') : '';
     this.motif = '';
     this.geste.set(geste);
@@ -718,6 +762,7 @@ export class DemandeDeServices {
 
   /** Referme le geste sans rien enregistrer; le focus revient au bouton qui l'avait ouvert. */
   protected annuler(): void {
+    this.gesteEnAttente.set(null);
     this.geste.set(null);
     this.rendreLeFocus();
   }
@@ -818,6 +863,7 @@ export class DemandeDeServices {
   private async agir(action: () => Promise<string>): Promise<void> {
     try {
       const message = await action();
+      this.gesteEnAttente.set(null);
       this.geste.set(null);
       this.notifications.succes(message);
       this.annonce.set(message);

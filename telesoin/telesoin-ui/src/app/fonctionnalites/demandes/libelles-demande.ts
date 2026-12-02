@@ -104,4 +104,6 @@ export const LIBELLES_DEMANDE = {
   'ecran.demande.plans-d-intervention-issus': 'Plans d’intervention issus de la demande',
   'ecran.demande.aucun-plan-issu': 'Aucun plan d’intervention n’en découle.',
   'ecran.demande.plan-issu': '{{type}} — {{titre}}',
+  'ecran.demande.quitter-le-geste': 'Quitter le geste',
+  'ecran.demande.poursuivre-la-saisie': 'Poursuivre la saisie',
 } as const;

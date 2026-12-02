@@ -131,7 +131,6 @@ export const LIBELLES_DOSSIER_SANTE = {
     '{{nombre}} produit(s) proposé(s). Utilisez les flèches pour parcourir la liste.',
   'ecran.dossier-sante.aucun-filtre-actif': ', aucun filtre actif.',
   'ecran.dossier-sante.filtre-s-actif': ', {{retenues}} filtre(s) actif(s).',
-  'ecran.dossier-sante.date-de-resolution-de-aaaa-mm-jj': 'Date de résolution de « {{probleme}} » (AAAA-MM-JJ)',
   'ecran.dossier-sante.pourquoi-a-t-il-ete-consigne-par-erreur':
     'Pourquoi « {{probleme}} » a-t-il été consigné par erreur ?',
   'ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-infirmer':
@@ -139,9 +138,20 @@ export const LIBELLES_DOSSIER_SANTE = {
   'ecran.dossier-sante.sur-quoi-vous-fondez-vous-pour-requalifier':
     'Sur quoi vous fondez-vous pour requalifier « {{substance}} » ?',
   'ecran.dossier-sante.pourquoi-est-il-arrete': 'Pourquoi « {{denomination}} » est-il arrêté ?',
-  'ecran.dossier-sante.constat-de-la-consultation': 'Constat de la consultation « {{motif}} »',
-  'ecran.dossier-sante.niveau-d-urgence-retenu-numero': 'Niveau d’urgence retenu (numéro) : {{valeur}}',
-  'ecran.dossier-sante.suite-decidee-obligatoire-a-ce-niveau':
-    'Suite décidée (obligatoire à ce niveau d’urgence)',
-  'ecran.dossier-sante.suite-decidee-facultatif': 'Suite décidée (facultatif)',
+  'ecran.dossier-sante.resoudre-le-probleme': 'Résoudre « {{probleme}} »',
+  'ecran.dossier-sante.date-de-resolution': 'Date de résolution',
+  'ecran.dossier-sante.conclure-la-consultation': 'Conclure la consultation « {{motif}} »',
+  'ecran.dossier-sante.constat-2': 'Constat',
+  'ecran.dossier-sante.niveau-d-urgence-retenu': 'Niveau d’urgence retenu',
+  'ecran.dossier-sante.suite-decidee-2': 'Suite décidée',
+  'ecran.dossier-sante.probleme-resolu': 'Problème résolu.',
+  'ecran.dossier-sante.erreur-signalee': 'Erreur signalée.',
+  'ecran.dossier-sante.allergie-revisee': 'Allergie révisée.',
+  'ecran.dossier-sante.traitement-arrete': 'Traitement arrêté.',
+  'ecran.dossier-sante.consultation-conclue': 'Consultation conclue.',
+  'ecran.dossier-sante.signaler-une-erreur-sur': 'Signaler une erreur sur « {{probleme}} »',
+  'ecran.dossier-sante.infirmer-l-allergie': 'Infirmer l’allergie à « {{substance}} »',
+  'ecran.dossier-sante.requalifier-l-allergie': 'Requalifier l’allergie à « {{substance}} »',
+  'ecran.dossier-sante.arreter-le-traitement': 'Arrêter « {{denomination}} »',
+  'ecran.dossier-sante.rectifier-la-consultation': 'Rectifier la consultation « {{motif}} »',
 } as const;

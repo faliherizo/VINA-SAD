@@ -61,6 +61,10 @@ export const LIBELLES_ORGANISATION = {
   'ecran.organisation.retirer-2': 'Retirer',
   'ecran.organisation.ajouter-un-membre': 'Ajouter un membre',
   'ecran.organisation.desactiver': 'Désactiver',
+  'ecran.organisation.ajouter-un-membre-a': 'Ajouter un membre à « {{equipe}} »',
+  'ecran.organisation.desactiver-l-equipe': 'Désactiver « {{equipe}} »',
+  'ecran.organisation.confirmer-le-retrait': 'Confirmer le retrait',
+  'ecran.organisation.confirmer-la-desactivation': 'Confirmer la désactivation',
   'ecran.organisation.territoire-enregistre': 'Territoire enregistré.',
   'ecran.organisation.unite-enregistree': 'Unité enregistrée.',
   'ecran.organisation.territoire-cree': 'Territoire créé.',
@@ -73,4 +77,5 @@ export const LIBELLES_ORGANISATION = {
   'ecran.organisation.desactiver-elle-cessera-de-recevoir-des-taches':
     "Désactiver « {{equipe}} » ? Elle cessera de recevoir des tâches ; les épisodes qu'elle a suivis la mentionnent toujours.",
   'ecran.organisation.equipe-desactivee': 'Équipe désactivée.',
+  'ecran.organisation.ajouter-le-membre': 'Ajouter le membre',
 } as const;

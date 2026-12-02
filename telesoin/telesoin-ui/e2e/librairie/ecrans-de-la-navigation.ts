@@ -66,6 +66,18 @@ export const ECRANS: readonly Ecran[] = [
     ],
   },
   {
+    // Les gestes d'une ligne s'ouvrent dans le flux (ADR-0146) : la saisie du motif est éprouvée ouverte.
+    nom: 'Dossier de santé — motif d’une erreur',
+    compte: 'intervenant' as const,
+    chemin: '/usagers/11111111-1111-4111-8111-111111111111/sante',
+    pret: '.contenu-de-l-onglet h2',
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Signaler une erreur sur « Maladie pulmonaire obstructive chronique »' }).click();
+      await expect(page.locator('#erreur-p1-motif')).toBeFocused();
+    },
+  },
+  {
     nom: "Lectures en attente de revue",
     compte: 'intervenant' as const,
     chemin: '/interpretations',
@@ -149,6 +161,18 @@ export const ECRANS: readonly Ecran[] = [
     chemin: '/organisation',
     pret: '.grille',
     rangees: [{ conteneur: '.membres', enfants: '.membre' }],
+  },
+  {
+    // Les gestes sur une équipe s'ouvrent dans le flux (ADR-0146) : la saisie ouverte est éprouvée comme l'écran.
+    nom: 'Organisation du réseau — membre à ajouter',
+    compte: 'pilote' as const,
+    chemin: '/organisation',
+    pret: '.grille',
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: 'Ajouter un membre à « Équipe de télésuivi A »' }).click();
+      await expect(page.locator('#ajout-e1-membre')).toBeFocused();
+    },
   },
   {
     // Critère 1.3 — rattachements et charge des territoires.
@@ -704,6 +728,19 @@ export const ECRANS: readonly Ecran[] = [
       await expect(page.getByRole('dialog')).toBeVisible();
     },
     rangees: [{ conteneur: '.attribution__forme', enfants: '.ts-champ, .ts-bouton' }],
+  },
+  {
+    // Le motif d'une transition s'ouvre sous la ligne de la tâche, dans le tableau (ADR-0146).
+    nom: 'Tâches — motif d’une transition',
+    compte: 'intervenant' as const,
+    chemin: '/taches',
+    pret: '.barre-outils',
+    api: { taches: tachesAReassigner },
+    ouvrir: async (page) => {
+      await page.getByRole('button', { name: /^Annuler…/ }).first().click();
+      await expect(page.locator('tr.saisie-du-motif textarea')).toBeFocused();
+    },
+    rangees: [{ conteneur: '.saisie__actions', enfants: '.ts-bouton' }],
   },
   {
     nom: 'Tâches — dialogue de réassignation',

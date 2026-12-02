@@ -313,25 +313,58 @@ describe('Demande de services', () => {
     expect(succes).toHaveBeenCalledWith('Demande orientée; le partenaire en est avisé par son portail.');
   });
 
-  it('quitter un geste saisi se confirme d’abord; refusé, le geste reste', async () => {
+  it('quitter un geste saisi se confirme d’abord, dans le flux; refusé, le geste reste avec sa saisie', async () => {
     await ouverte();
-    const confirmation = spyOn(window, 'confirm').and.returnValue(false);
+    document.body.appendChild(fixture.nativeElement);
     bouton('Changer la priorité').click();
     await stabiliser();
     bouton('Assigner').click();
     await stabiliser();
-    expect(confirmation).not.toHaveBeenCalled();
+    expect(racine().querySelector('ts-saisie-dans-le-flux')).withContext('rien de saisi : on change de geste').toBeNull();
     saisir('#geste-motif', 'Brouillon');
 
-    bouton('Changer la priorité').click();
+    const priorite = bouton('Changer la priorité');
+    priorite.focus();
+    priorite.click();
     await stabiliser();
-    expect(confirmation).toHaveBeenCalledWith('Quitter ce geste ? La saisie non confirmée sera perdue.');
+    const question = racine().querySelector<HTMLElement>('#quitter-le-geste-titre')!;
+    expect(question.textContent).toContain('Quitter ce geste ? La saisie non confirmée sera perdue.');
+    expect(document.activeElement).toBe(question);
     expect(racine().querySelector('#titre-du-geste')!.textContent).toContain('Assigner');
 
-    confirmation.and.returnValue(true);
-    bouton('Changer la priorité').click();
+    bouton('Poursuivre la saisie').click();
     await stabiliser();
+    expect(racine().querySelector('ts-saisie-dans-le-flux')).toBeNull();
+    expect(racine().querySelector<HTMLInputElement>('#geste-motif')!.value).toBe('Brouillon');
+    expect(document.activeElement).toBe(priorite);
+
+    priorite.click();
+    await stabiliser();
+    bouton('Quitter le geste').click();
+    await stabiliser();
+    expect(racine().querySelector('ts-saisie-dans-le-flux')).toBeNull();
     expect(racine().querySelector('#titre-du-geste')!.textContent).toContain('Changer la priorité');
+    racine().remove();
+  });
+
+  it('une réponse saisie à une orientation se quitte aussi par la confirmation dans le flux', async () => {
+    await ouverte();
+    const ecran = fixture.componentInstance as unknown as {
+      ouvrir(geste: unknown): void;
+      orientations(): readonly { identifiant: string }[];
+    };
+    const orientation = ecran.orientations()[0];
+    ecran.ouvrir({ nature: 'reponse', orientation, statut: 'REFUSEE' });
+    await stabiliser();
+    saisir(`#reponse-motif-${orientation.identifiant}`, 'Hors territoire');
+    ecran.ouvrir({ nature: 'assignation' });
+    await stabiliser();
+    expect(racine().querySelector('#quitter-le-geste-titre')).not.toBeNull();
+
+    bouton('Annuler').click();
+    await stabiliser();
+    expect(racine().querySelector('ts-saisie-dans-le-flux')).toBeNull();
+    expect(racine().querySelector('#titre-du-geste')).toBeNull();
   });
 
   it('un refus du serveur garde le geste ouvert et la saisie', async () => {

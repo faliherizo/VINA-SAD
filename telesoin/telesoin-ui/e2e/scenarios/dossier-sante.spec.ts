@@ -68,8 +68,11 @@ test.describe('Dossier de santé', () => {
     const consultations = volet(page, 'Consultations');
 
     await expect(consultations.getByText('En cours')).toBeVisible();
-    await expect(consultations.getByRole('button', { name: 'Conclure' })).toBeVisible();
-    await expect(consultations.getByRole('button', { name: 'Rectifier' })).toBeVisible();
+    // Chaque geste nomme la consultation qu'il touche (WCAG 2.4.6, 2.5.3).
+    await expect(consultations.getByRole('button', { name: 'Conclure la consultation « Suivi de l\'exacerbation »', exact: true })).toBeVisible();
+    await expect(consultations.getByRole('button', {
+      name: 'Rectifier la consultation « Essoufflement croissant depuis trois jours »', exact: true,
+    })).toBeVisible();
   });
 
   test('la température exige sa voie de mesure, et l’écran le dit avant la saisie', async ({ page }) => {
@@ -169,6 +172,49 @@ test.describe('Dossier de santé', () => {
 
     await page.getByRole('button', { name: 'Consigner un médicament' }).click();
     await verifierLAccessibilite(page);
+  });
+
+  test('les gestes sur une ligne s’ouvrent dans le flux, exigent leur motif et rendent le focus', async ({ page }) => {
+    const fenetres: string[] = [];
+    page.on('dialog', (fenetre) => {
+      fenetres.push(fenetre.message());
+      void fenetre.dismiss();
+    });
+    const envois: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() === 'POST' && /\/sante\/(problemes|medication)\/[^/]+\//.test(requete.url())) {
+        envois.push(`${new URL(requete.url()).pathname.replace(/^.*\/sante/, '')} ${requete.postData() ?? ''}`);
+      }
+    });
+    await seConnecter(page, 'intervenant');
+    await simulerLApi(page);
+    await page.goto(`/usagers/${USAGER}/sante`);
+
+    const problemes = volet(page, 'Problèmes de santé');
+    const signaler = problemes.getByRole('button', {
+      name: 'Signaler une erreur sur « Maladie pulmonaire obstructive chronique »', exact: true,
+    });
+    await signaler.click();
+    await expect(signaler).toHaveAttribute('aria-expanded', 'true');
+    const motif = problemes.getByLabel('Motif (obligatoire)');
+    await expect(motif).toBeFocused();
+    await problemes.getByRole('button', { name: 'Confirmer' }).click();
+    await expect(problemes.getByText('Ce champ est obligatoire : écrivez-y une réponse avant de confirmer.')).toBeVisible();
+    await verifierLAccessibilite(page, 'Dossier de santé — motif d’erreur manquant');
+    await motif.fill('Consigné au mauvais dossier');
+    await problemes.getByRole('button', { name: 'Confirmer' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Erreur signalée.' })).toBeAttached();
+    await expect(motif).toHaveCount(0);
+
+    const medication = volet(page, 'Profil médicamenteux');
+    const arreter = medication.getByRole('button', { name: 'Arrêter « Tiotropium 18 µg, inhalateur »', exact: true });
+    await arreter.click();
+    await expect(medication.getByText(/Pourquoi « .+ » est-il arrêté \?/)).toBeVisible();
+    await medication.getByRole('button', { name: 'Annuler' }).click();
+    await expect(arreter).toBeFocused();
+
+    expect(envois).toEqual(['/problemes/p1/erreur {"motif":"Consigné au mauvais dossier"}']);
+    expect(fenetres).toEqual([]);
   });
 
   test('l’autocomplétion des produits est utilisable au clavier et annoncée', async ({ page }) => {
@@ -340,5 +386,52 @@ test.describe('Organisation du réseau', () => {
 
     await page.getByRole('button', { name: 'Constituer une équipe' }).click();
     await verifierLAccessibilite(page);
+  });
+
+  test('les gestes sur une équipe s’ouvrent dans le flux, nommés par l’équipe, sans fenêtre du navigateur', async ({ page }) => {
+    const fenetres: string[] = [];
+    page.on('dialog', (fenetre) => {
+      fenetres.push(fenetre.message());
+      void fenetre.dismiss();
+    });
+    const envois: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() !== 'GET' && requete.url().includes('/api/organisation/equipes/')) {
+        envois.push(`${requete.method()} ${new URL(requete.url()).pathname} ${requete.postData() ?? ''}`);
+      }
+    });
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.goto('/organisation');
+
+    const ajouter = page.getByRole('button', { name: 'Ajouter un membre à « Équipe de télésuivi A »' });
+    await ajouter.click();
+    const identifiant = page.getByLabel('Identifiant à ajouter à « Équipe de télésuivi A » (obligatoire)');
+    await expect(identifiant).toBeFocused();
+    await page.getByRole('button', { name: 'Ajouter le membre' }).click();
+    await expect(page.getByText('Ce champ est obligatoire : écrivez-y une réponse avant de confirmer.')).toBeVisible();
+    await expect(identifiant).toHaveAttribute('aria-invalid', 'true');
+    await verifierLAccessibilite(page, 'Organisation — membre à ajouter, champ manquant');
+
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(ajouter).toBeFocused();
+
+    await ajouter.click();
+    await identifiant.fill('inf.lavoie');
+    await page.getByRole('button', { name: 'Ajouter le membre' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Membre ajouté.' })).toBeAttached();
+    await expect(identifiant).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Désactiver « Équipe de télésuivi A »' }).click();
+    await expect(page.getByText(/Elle cessera de recevoir des tâches/)).toBeFocused();
+    await verifierLAccessibilite(page, 'Organisation — désactivation à confirmer');
+    await page.getByRole('button', { name: 'Confirmer la désactivation' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Équipe désactivée.' })).toBeAttached();
+
+    expect(envois).toEqual([
+      'POST /api/organisation/equipes/e1/membres {"membre":"inf.lavoie"}',
+      'POST /api/organisation/equipes/e1/desactivation {}',
+    ]);
+    expect(fenetres).toEqual([]);
   });
 });

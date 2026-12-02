@@ -8,6 +8,7 @@ import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objets-connectes';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
+import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
 
 /**
  * Objets connectés — section 9 de l'avis.
@@ -27,7 +28,7 @@ import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
 @Component({
   selector: 'ts-objets-connectes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale],
+  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -292,15 +293,34 @@ import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
                     </button>
                     @if (appairage.actif) {
                       <button
+                        #declencheurCloture
                         type="button"
                         class="ts-bouton ts-bouton--compact"
-                        (click)="clore(appairage)"
+                        [attr.aria-expanded]="clotureOuverte() === appairage.numeroDeSerie"
+                        (click)="ouvrirLaCloture(appairage, declencheurCloture)"
                       >
                         {{ t('ecran.objets-connectes.clore') }}<span class="ts-lecteur-ecran"> {{ t('ecran.objets-connectes.l-appairage', { numeroDeSerie: appairage.numeroDeSerie }) }}</span>
                       </button>
                     }
                   </td>
                 </tr>
+                <!-- Le motif de la clôture se saisit sous la ligne de l'appareil, dans le flux (ADR-0146). -->
+                @if (appairage.actif && clotureOuverte() === appairage.numeroDeSerie) {
+                  <tr class="saisie-de-cloture">
+                    <td colspan="7">
+                      <ts-saisie-dans-le-flux
+                        [identifiant]="'cloture-' + appairage.numeroDeSerie"
+                        [titre]="t('ecran.objets-connectes.clore-l-appairage', { numeroDeSerie: appairage.numeroDeSerie })"
+                        [champs]="champsDeLaCloture()"
+                        [destructif]="true"
+                        [enCours]="clotureEnCours()"
+                        [origine]="origineDeLaCloture"
+                        (confirme)="clore(appairage, $event)"
+                        (annule)="clotureOuverte.set(null)"
+                      />
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -605,6 +625,17 @@ import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
       contain: paint;
       min-width: 0;
       max-width: 100%;
+      container-type: inline-size;
+    }
+
+    /*
+     * La saisie ouverte sous une ligne reste dans la partie visible du tableau qui défile : sur téléphone, le
+     * tableau est plus large que l'écran, et le champ s'étendait sous le bord, son anneau de focus rogné.
+     */
+    .saisie-de-cloture ts-saisie-dans-le-flux {
+      position: sticky;
+      left: var(--ts-espace-3);
+      max-width: calc(100cqi - 2 * var(--ts-espace-3));
     }
 
     table {
@@ -707,13 +738,35 @@ export class ObjetsConnectes implements OnInit {
     await this.service.simuler(numero.value.trim(), modele.value, nombre);
   }
 
-  protected async clore(appairage: VueAppairage): Promise<void> {
-    const motif = window.prompt(
-      `${this.t('ecran.objets-connectes.pourquoi-cet-appareil-est-il-deconnecte')}\n${appairage.numeroDeSerie}`,
-      this.t('ecran.objets-connectes.recuperation-de-fin-de-suivi'),
-    );
-    if (motif && motif.trim()) {
-      await this.service.clore(appairage.numeroDeSerie, motif.trim());
+  /** L'appareil dont la clôture attend son motif; une seule à la fois. */
+  protected readonly clotureOuverte = signal<string | null>(null);
+  protected readonly clotureEnCours = signal(false);
+  protected origineDeLaCloture: HTMLElement | null = null;
+
+  /** Le motif courant est proposé : la plupart des clôtures sont des récupérations en fin de suivi. */
+  protected readonly champsDeLaCloture = computed<readonly ChampDeSaisie[]>(() => [
+    {
+      nom: 'motif',
+      libelle: this.t('ecran.objets-connectes.pourquoi-cet-appareil-est-il-deconnecte'),
+      nature: 'texte',
+      obligatoire: true,
+      valeurInitiale: this.t('ecran.objets-connectes.recuperation-de-fin-de-suivi'),
+      longueurMax: 512,
+    },
+  ]);
+
+  protected ouvrirLaCloture(appairage: VueAppairage, declencheur: HTMLElement): void {
+    this.origineDeLaCloture = declencheur;
+    this.clotureOuverte.set(this.clotureOuverte() === appairage.numeroDeSerie ? null : appairage.numeroDeSerie);
+  }
+
+  /** Acceptée, la clôture se referme; refusée, elle reste ouverte avec son motif, le refus étant dit par le service. */
+  protected async clore(appairage: VueAppairage, saisie: ValeursSaisies): Promise<void> {
+    this.clotureEnCours.set(true);
+    const fait = await this.service.clore(appairage.numeroDeSerie, saisie['motif']);
+    this.clotureEnCours.set(false);
+    if (fait) {
+      this.clotureOuverte.set(null);
     }
   }
 

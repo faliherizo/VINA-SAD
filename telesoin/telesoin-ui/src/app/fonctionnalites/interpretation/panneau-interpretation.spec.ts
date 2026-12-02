@@ -285,33 +285,53 @@ describe('Panneau d’aide à l’interprétation', () => {
     expect(notifications.succes).not.toHaveBeenCalled();
   });
 
-  it('statue : valider sans motif; corriger ou écarter exige un motif, sinon rien ne part', async () => {
+  it('statue : valider sans motif; corriger ou écarter ouvre le motif dans le flux, et l’exige', async () => {
     service.syntheses.set([synthese('s1')]);
     const fixture = await monter();
     const actions = page(fixture).querySelector('article .actions')!;
-    const invite = spyOn(window, 'prompt');
+    const confirmer = (): void => {
+      page(fixture).querySelector('ts-saisie-dans-le-flux form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    };
 
     bouton(fixture, 'Valider', actions).click();
     await stabiliser(fixture);
-    expect(invite).not.toHaveBeenCalled();
     expect(service.statuer).toHaveBeenCalledWith('s1', 'VALIDEE', null);
     expect(annonce(fixture)).toBe('Revue enregistrée.');
 
-    invite.and.returnValue(null);
-    bouton(fixture, 'Corriger', actions).click();
+    const corriger = bouton(fixture, 'Corriger', actions);
+    corriger.click();
     await stabiliser(fixture);
-    expect(invite).toHaveBeenCalledWith('Que corrigez-vous dans cette lecture ?');
+    expect(corriger.getAttribute('aria-expanded')).toBe('true');
+    expect(page(fixture).querySelector('#revue-s1-titre')!.textContent).toContain('Que corrigez-vous dans cette lecture ?');
+    confirmer();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('#revue-s1-motif-erreur')).not.toBeNull();
     expect(service.statuer).toHaveBeenCalledTimes(1);
+    corriger.click();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('ts-saisie-dans-le-flux')).toBeNull();
 
-    invite.and.returnValue('Hors sujet');
     bouton(fixture, 'Écarter', actions).click();
     await stabiliser(fixture);
-    expect(invite).toHaveBeenCalledWith('Pourquoi écartez-vous cette lecture ?');
-    expect(service.statuer).toHaveBeenCalledWith('s1', 'ECARTEE', 'Hors sujet');
-
+    expect(page(fixture).querySelector('#revue-s1-titre')!.textContent).toContain('Pourquoi écartez-vous cette lecture ?');
     service.statuer.and.rejectWith(new Error('409'));
-    service.syntheses.set([synthese('s1')]);
-    const composant = fixture.componentInstance as unknown as { statuer(s: Synthese, statut: string): Promise<void> };
-    await expectAsync(composant.statuer(synthese('s1'), 'VALIDEE')).toBeResolved();
+    const motif = page(fixture).querySelector<HTMLTextAreaElement>('#revue-s1-motif')!;
+    motif.value = 'Hors sujet';
+    motif.dispatchEvent(new Event('input'));
+    confirmer();
+    await stabiliser(fixture);
+    expect(service.statuer).toHaveBeenCalledWith('s1', 'ECARTEE', 'Hors sujet');
+    expect(page(fixture).querySelector('ts-saisie-dans-le-flux')).withContext('refusé : le motif reste').not.toBeNull();
+
+    service.statuer.and.resolveTo();
+    confirmer();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('ts-saisie-dans-le-flux')).toBeNull();
+
+    bouton(fixture, 'Écarter', actions).click();
+    await stabiliser(fixture);
+    bouton(fixture, 'Annuler', page(fixture)).click();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('ts-saisie-dans-le-flux')).toBeNull();
   });
 });
