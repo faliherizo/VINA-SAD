@@ -3,6 +3,7 @@ import { expect, Page, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { ouvrirLePanneauDuCompte } from '../librairie/coquille';
 import {
   LARGEURS,
   deployerLesMenus,
@@ -19,7 +20,7 @@ const { nouveautes, versionSansDepot } = donnees;
  * FONC-S12 — mises à jour sans retrait de fonction (Contrat 10.17, 10.21, 13.03 d).
  *
  * <p>Ce qui est éprouvé de bout en bout : tout compte, du domicile à l'exploitation, trouve
- * « Nouveautés » dans le menu et y lit la version en service et les notes de livraison, chacune avec
+ * « Nouveautés » dans le panneau du compte et y lit la version en service et les notes de livraison, chacune avec
  * son commit et ses exigences; un commit inconnu est dit tel, jamais deviné. Ce qui ne l'est pas ici :
  * la version lue de la construction (NouveautesParHttpTest), la fidélité des notes à l'historique git
  * (NotesDeLivraisonFidelesALHistoriqueTest), et l'absence de retrait sans décision
@@ -30,9 +31,9 @@ test.describe('FONC-S12 — nouveautés', () => {
     await seConnecter(page, compte);
     await simulerLApi(page);
     await page.goto('/accueil');
-    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /^À propos/ }).click();
-    await navigation.getByRole('link', { name: /Nouveautés/ }).click();
+    // « Nouveautés » se range au panneau du compte : on vient la lire, non y travailler (US-568).
+    const panneau = await ouvrirLePanneauDuCompte(page);
+    await panneau.getByRole('link', { name: /Nouveautés/ }).click();
     await expect(page).toHaveURL(/\/nouveautes$/);
     await expect(page.getByRole('heading', { name: 'Nouveautés', level: 1 })).toBeVisible();
   }

@@ -11,7 +11,7 @@
       ],
       "menu": [
         {
-          "groupe": "Configuration",
+          "rubrique": "Administration",
           "offerts": [
             "Protocoles",
             "Organisation"
@@ -21,7 +21,7 @@
           ]
         },
         {
-          "groupe": "Analyse",
+          "rubrique": "Indicateurs",
           "offerts": [
             "Utilisation"
           ],
@@ -31,7 +31,7 @@
           ]
         }
       ],
-      "groupesDisparus": [],
+      "rubriquesDisparues": [],
       "adresseFermee": "/questionnaires"
     }
   ],
@@ -165,7 +165,7 @@
     {
       "titre": "les appareils quittent la fiche d'un usager",
       "compte": "intervenant",
-      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
       "modulesInactifs": [
         "objets-connectes",
         "rapports"
@@ -197,7 +197,7 @@
     {
       "titre": "les formulaires cliniques quittent la fiche d'un usager",
       "compte": "intervenant",
-      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
       "modulesInactifs": [
         "questionnaires"
       ],
@@ -223,7 +223,7 @@
     {
       "titre": "la messagerie quitte la fiche d'un usager",
       "compte": "intervenant",
-      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
       "modulesInactifs": [
         "communication"
       ],
@@ -259,7 +259,7 @@
     {
       "titre": "le contenu éducatif quitte la fiche d'un usager",
       "compte": "intervenant",
-      "adresse": "/usagers/44444444-4444-4444-8444-444444444444",
+      "adresse": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
       "modulesInactifs": [
         "education",
         "ia-assistance"

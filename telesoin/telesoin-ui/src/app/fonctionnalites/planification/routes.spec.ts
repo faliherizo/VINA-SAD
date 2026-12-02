@@ -93,6 +93,8 @@ describe('Routes de l’équipe', () => {
     expect(section.compareDocumentPosition(carte) & Node.DOCUMENT_POSITION_FOLLOWING)
       .withContext('la carte suit la liste dans le DOM').toBeTruthy();
     expect(racine().querySelector('.legende')!.textContent).toContain('Route de inf.a — trait plein, 1 visite(s)');
+    // L'échantillon de la légende garde sa taille : pris pour le schéma, il poussait le texte hors de l'écran.
+    expect(getComputedStyle(racine().querySelector('.legende .echantillon')!).width).toBe('48px');
     expect(racine().querySelector('polyline')!.getAttribute('stroke-dasharray')).toBeNull();
 
     resume.click();

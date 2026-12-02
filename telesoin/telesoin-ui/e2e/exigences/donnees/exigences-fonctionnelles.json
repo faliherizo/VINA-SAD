@@ -421,7 +421,7 @@
         {
           "compte": "pilote",
           "chemin": "/accueil",
-          "titre": "Bonjour",
+          "titre": "Tableau de coordination",
           "textes": []
         }
       ]
@@ -445,7 +445,8 @@
         {
           "compte": "pilote",
           "chemin": "/listes-d-attente",
-          "titre": "Listes d'attente"
+          "titre": "Demandes de services",
+          "vue": "Listes d'attente"
         }
       ],
       "refus": [
@@ -524,8 +525,10 @@
       "verifications": [
         {
           "compte": "intervenant",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
-          "titre": "Dossier de télésuivi"
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
+          "titre": "Tremblay, Louise",
+          "vue": "Notes et formulaires",
+          "section": "Dossier de télésuivi"
         }
       ]
     },
@@ -564,8 +567,10 @@
         },
         {
           "compte": "pilote",
-          "chemin": "/usagers/44444444-4444-4444-8444-444444444444",
-          "titre": "Dossier de télésuivi",
+          "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
+          "titre": "Tremblay, Louise",
+          "vue": "Notes et formulaires",
+          "section": "Dossier de télésuivi",
           "textes": [
             "Transférer le suivi à une autre équipe"
           ]

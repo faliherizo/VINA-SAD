@@ -263,7 +263,7 @@ test.describe('Exigences MANDAT', () => {
     const [grille] = formulaires.offerts;
     await seConnecter(page, 'intervenant');
     await simulerLApi(page);
-    await page.goto(`/usagers/${formulaires.usager}`);
+    await page.goto(`/usagers/${formulaires.usager}/notes-et-formulaires`);
 
     const section = page.getByRole('region', { name: 'Formulaires cliniques' });
     await expect(section.getByText('Aucune fiche remplie pour cette personne.')).toBeVisible();

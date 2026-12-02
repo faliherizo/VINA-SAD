@@ -3,6 +3,7 @@ import { expect, Page, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { seConnecter } from '../librairie/connexion';
+import { ouvrirParLeRail } from '../librairie/coquille';
 import {
   LARGEURS,
   verifierAucunDebordement,
@@ -131,9 +132,7 @@ test.describe('FONC-S13 — gouvernance de l’IA', () => {
     await seConnecter(page, 'administration');
     await simulerLApi(page);
     await page.goto('/parametres');
-    const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await navigation.getByRole('button', { name: /Administration/ }).click();
-    await navigation.getByRole('link', { name: /Gouvernance de l’IA/ }).click();
+    await ouvrirParLeRail(page, 'Administration', /^Gouvernance de l’IA/);
     await expect(page).toHaveURL(/\/gouvernance-ia$/);
 
     await expect(page.getByRole('heading', { name: 'Gouvernance de l\'IA', level: 1 })).toBeVisible();

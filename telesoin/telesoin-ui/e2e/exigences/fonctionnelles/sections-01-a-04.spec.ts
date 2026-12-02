@@ -6,6 +6,7 @@ import { Locator, Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../../librairie/accessibilite';
 import { simulerLApi } from '../../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../../librairie/connexion';
+import { ouvrirLeModeDEmploiDeLEcran } from '../../librairie/coquille';
 import { simulerLesEquipesDesDemandes } from '../../librairie/demandes-simulees';
 import {
   SITUATIONS_DE_NOTES,
@@ -124,6 +125,11 @@ async function verifierLEtat(page: Page, cas: Cas, etat: string): Promise<void> 
   await verifierAucunTexteRecouvert(page, ecran);
 }
 
+/** Les demandes de la file, une rangée chacune (US-574, maquette E02 : la file est un tableau). */
+function lignesDeLaFile(page: Page): Locator {
+  return page.getByRole('table', { name: /^Demandes — / }).locator('tbody').getByRole('row');
+}
+
 function messages(page: Page): Locator {
   return page.getByRole('region', { name: 'Messages' });
 }
@@ -138,14 +144,15 @@ function echapper(texte: string): string {
 
 // ——— Cibles de Santé Québec (addenda no 1, réponse 33; ADR-0175) ———
 
+/** La vue « Cibles de Santé Québec » de la page Indicateurs et rapports (US-579, maquette E14). */
 function cartesDesCibles(page: Page): Locator {
-  return page.getByRole('region', { name: 'Cibles de Santé Québec' });
+  return page.getByRole('main');
 }
 
-/** La ligne du suivi à la date qui porte cet indicateur. */
+/** La carte du suivi à la date qui porte cet indicateur. */
 function ligneDuSuivi(page: Page, indicateur: string | RegExp): Locator {
-  return cartesDesCibles(page).getByRole('region', { name: /Suivi des cibles de l'établissement au/ })
-    .getByRole('row').filter({ hasText: indicateur });
+  return cartesDesCibles(page).getByRole('list', { name: /Suivi des cibles de l'établissement au/ })
+    .getByRole('listitem').filter({ hasText: indicateur });
 }
 
 async function declarerUneCible(page: Page, champs: Readonly<Record<string, string>>): Promise<void> {
@@ -168,11 +175,28 @@ async function verifierLAccesRefuse(page: Page, cas: Cas): Promise<void> {
 
 // ——— Gestes réutilisés ———
 
+/**
+ * Le motif d'un geste : son étiquette dit, depuis la refonte de la demande (US-574, maquette E03), s'il est obligatoire
+ * ou facultatif; ailleurs, elle reste « Motif ».
+ */
+function champDuMotif(page: Page): Locator {
+  return page.getByLabel(/^Motif( \((obligatoire|facultatif)\))?$/);
+}
+
+/** Un geste sur la demande : les gestes rares sont rangés sous « Autres gestes » (maquette E03), qu'on déplie. */
+async function boutonDuGeste(page: Page, nom: string): Promise<Locator> {
+  const cible = bouton(page.getByRole('main'), nom);
+  if ((await cible.count()) === 0) {
+    await bouton(page, 'Autres gestes').click();
+  }
+  return cible;
+}
+
 async function geste(page: Page, nom: string, motif?: string): Promise<void> {
   await fermerLesMessages(page);
-  await bouton(page, nom).click();
+  await (await boutonDuGeste(page, nom)).click();
   if (motif !== undefined) {
-    await page.getByLabel('Motif', { exact: true }).fill(motif);
+    await champDuMotif(page).fill(motif);
   }
   await bouton(page, 'Confirmer').click();
 }
@@ -180,7 +204,7 @@ async function geste(page: Page, nom: string, motif?: string): Promise<void> {
 async function orienter(page: Page, cas: Cas): Promise<void> {
   await bouton(page, 'Orienter').click();
   await page.getByLabel('Équipe destinataire').selectOption({ label: valeur(cas, 'equipe') });
-  await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+  await champDuMotif(page).fill(valeur(cas, 'motif'));
   await bouton(page, 'Confirmer').click();
   await expect(page.getByText(`Proposée — vers ${valeur(cas, 'equipe')}`)).toBeVisible();
   await fermerLesMessages(page);
@@ -206,15 +230,31 @@ async function ouvrirLaRechercheDetaillee(page: Page, cas: Cas): Promise<void> {
   await verifierLEtat(page, cas, 'recherche détaillée ouverte');
 }
 
+/** Les éléments de la chronologie : titrés au niveau 3, sous le titre de l'onglet qui l'héberge (US-569). */
 function elementsDeLaChronologie(page: Page): Locator {
-  return page.getByRole('list', { name: 'Éléments de la chronologie' }).getByRole('heading', { level: 2 });
+  return page.getByRole('list', { name: 'Éléments de la chronologie' }).getByRole('heading', { level: 3 });
 }
 
+/**
+ * Les filtres de la chronologie, tous dépliés. Sur un écran large, le volet des filtres est ouvert d'emblée et ne
+ * montre que les plus courants; « Plus de filtres » montre les autres (rubriques).
+ */
 async function ouvrirLesFiltres(page: Page, cas: Cas): Promise<void> {
   const filtres = page.getByRole('button', { name: /^Filtres/ });
-  await filtres.click();
+  if ((await filtres.getAttribute('aria-expanded')) !== 'true') {
+    await filtres.click();
+  }
   await expect(filtres).toHaveAttribute('aria-expanded', 'true');
+  const plus = page.getByRole('button', { name: 'Plus de filtres' });
+  if ((await plus.count()) > 0 && (await plus.getAttribute('aria-expanded')) !== 'true') {
+    await plus.click();
+  }
   await verifierLEtat(page, cas, 'filtres ouverts');
+}
+
+/** Un volet du dossier de santé : la section la plus intérieure que son titre de niveau 2 désigne. */
+function voletDuDossier(page: Page, titre: string): Locator {
+  return page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: titre, exact: true }) }).last();
 }
 
 function sectionDesPieces(page: Page): Locator {
@@ -327,7 +367,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'écran en français');
   },
   'EF-1.1-2': async (page, cas) => {
-    await page.getByRole('link', { name: attendu(cas, 'lien') }).click();
+    await ouvrirLeModeDEmploiDeLEcran(page, attendu(cas, 'lien'));
     const titre = page.getByRole('heading', { level: 2, name: attendu(cas, 'section') });
     await expect(titre).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', /^fr/);
@@ -367,19 +407,20 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   'EF-1.2-2': async (page, cas) => {
     const cle = valeur(cas, 'cle');
     const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
-    await expect(navigation.getByRole('button', { name: attendu(cas, 'livre') })).toBeVisible();
+    // L'entrée du rail que le libellé nomme (US-568) : un lien vers la page de la rubrique.
+    await expect(navigation.getByRole('link', { name: attendu(cas, 'livre'), exact: true })).toBeVisible();
     await bouton(page, `Modifier — ${cle} (Français)`).click();
     await page.getByLabel('Nouveau libellé (Français)').fill(valeur(cas, 'libelle'));
     await verifierLEtat(page, cas, 'libellé en saisie');
     await bouton(page, 'Enregistrer').click();
-    await expect(navigation.getByRole('button', { name: valeur(cas, 'libelle') })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: valeur(cas, 'libelle'), exact: true })).toBeVisible();
     await fermerLesMessages(page);
     await bouton(page, `Historique — ${cle}`).click();
     await expect(page.getByRole('listitem').filter({ hasText: attendu(cas, 'historique') })).toBeVisible();
     await verifierLEtat(page, cas, 'historique déplié');
     await bouton(page, `Revenir au libellé livré — ${cle} (Français)`).click();
     await expect(page.getByRole('listitem').filter({ hasText: attendu(cas, 'retour') })).toBeVisible();
-    await expect(navigation.getByRole('button', { name: attendu(cas, 'livre') })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: attendu(cas, 'livre'), exact: true })).toBeVisible();
     await verifierLEtat(page, cas, 'libellé livré rétabli');
   },
   'EF-1.2-3': async (page, cas) => {
@@ -475,16 +516,15 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     for (const cle of ['urgentes', 'echues', 'incompletes']) {
       await expect(bouton(page, attendu(cas, cle))).toBeVisible();
     }
-    const premiere = page.getByRole('list', { name: 'Demandes' }).getByRole('listitem').first();
+    const premiere = lignesDeLaFile(page).first();
     await expect(premiere).toContainText(attendu(cas, 'premiere'));
     await expect(premiere).toContainText(attendu(cas, 'marque'));
     await verifierLEtat(page, cas, 'file comptée');
   },
   'EF-2.1-2': async (page, cas) => {
-    const demandes = page.getByRole('list', { name: 'Demandes' });
     await bouton(page, valeur(cas, 'filtre')).click();
-    await expect(demandes.getByRole('listitem')).toHaveCount(1);
-    await expect(demandes).toContainText(attendu(cas, 'usager'));
+    await expect(lignesDeLaFile(page)).toHaveCount(1);
+    await expect(lignesDeLaFile(page)).toContainText(attendu(cas, 'usager'));
     await verifierLEtat(page, cas, 'file filtrée');
     await bouton(page, valeur(cas, 'filtreVide')).click();
     await expect(page.getByText(attendu(cas, 'vide'))).toBeVisible();
@@ -494,7 +534,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   // 2.2 — Gestes sur une demande
   'EF-2.2-1': async (page, cas) => {
     await bouton(page, 'Prendre en charge').click();
-    await expect(page.getByText(attendu(cas, 'facultatif'))).toBeVisible();
+    await expect(page.getByLabel(attendu(cas, 'facultatif'), { exact: true })).toBeVisible();
     await verifierLEtat(page, cas, 'geste ouvert');
     await bouton(page, 'Confirmer').click();
     await expect(page.getByText(attendu(cas, 'enregistre')).first()).toBeVisible();
@@ -504,7 +544,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
     await verifierLAccessibilite(page, `${cas.id} — suspension refusée sans motif`);
     await fermerLesMessages(page);
-    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await champDuMotif(page).fill(valeur(cas, 'motif'));
     await bouton(page, 'Confirmer').click();
     await expect(page.getByRole('cell', { name: valeur(cas, 'motif') })).toBeVisible();
     await verifierLEtat(page, cas, 'suspension inscrite');
@@ -527,7 +567,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(messages(page)).toContainText(refus(cas));
     await verifierLAccessibilite(page, `${cas.id} — priorité refusée sans motif`);
     await fermerLesMessages(page);
-    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await champDuMotif(page).fill(valeur(cas, 'motif'));
     await bouton(page, 'Confirmer').click();
     await expect(page.getByRole('cell', { name: valeur(cas, 'motif') })).toBeVisible();
 
@@ -548,7 +588,12 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   // 2.3 — Délais
   'EF-2.3-1': async (page, cas) => {
     await expect(page.getByRole('heading', { name: attendu(cas, 'section') })).toBeVisible();
-    await expect(page.locator('.proprietes').nth(1)).toContainText(attendu(cas, 'delai'));
+    // Les jalons forment un tableau (US-574, maquette E03) : le délai se lit à la rangée de la première intervention.
+    const jalons = page.getByRole('table', { name: attendu(cas, 'section') });
+    await expect(jalons.getByRole('row', { name: /^Première intervention/ })).toContainText(attendu(cas, 'delai'));
+    // Le geste qui l'inscrit, rangé sous « Autres gestes », n'y est plus offert : elle l'est déjà.
+    await bouton(page, 'Autres gestes').click();
+    await expect(page.getByRole('list', { name: 'Autres gestes' })).toBeVisible();
     await expect(bouton(page, 'Première intervention')).toHaveCount(0);
     await verifierLEtat(page, cas, 'jalons et délais');
   },
@@ -582,6 +627,8 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(ecoulee).toContainText(attendu(cas, 'ecart'));
     await expect(ecoulee).toContainText(attendu(cas, 'statut'));
     await verifierLEtat(page, cas, 'durée comparée à la cible');
+    // Le rapport qui ventile la durée est à la vue voisine, « Rapports ».
+    await page.getByRole('navigation', { name: 'Indicateurs et rapports' }).getByRole('link', { name: 'Rapports', exact: true }).click();
     await page.getByRole('button', { name: new RegExp(`^${echapper(valeur(cas, 'rapport'))}`) }).click();
     await expect(page.getByRole('columnheader', { name: attendu(cas, 'tranche') })).toBeVisible();
     await verifierLEtat(page, cas, 'rapport de la durée produit');
@@ -591,7 +638,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   'EF-2.4-1': async (page, cas) => {
     await bouton(page, 'Orienter').click();
     await page.getByLabel('Équipe destinataire').selectOption({ label: valeur(cas, 'equipe') });
-    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await champDuMotif(page).fill(valeur(cas, 'motif'));
     await verifierLEtat(page, cas, 'orientation en saisie');
     await bouton(page, 'Confirmer').click();
     await expect(page.getByText(attendu(cas, 'statut'))).toBeVisible();
@@ -617,7 +664,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(messages(page)).toContainText(refus(cas));
     await verifierLAccessibilite(page, `${cas.id} — refus sans motif`);
     await fermerLesMessages(page);
-    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motifRefus'));
+    await champDuMotif(page).fill(valeur(cas, 'motifRefus'));
     await bouton(page, 'Confirmer la réponse').click();
     await expect(page.getByText(attendu(cas, 'statut'))).toBeVisible();
     await verifierLEtat(page, cas, 'orientation refusée');
@@ -643,7 +690,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(page.getByText(new RegExp(refus(cas))).first()).toBeVisible();
     await verifierLAccessibilite(page, `${cas.id} — priorité refusée sans motif`);
     await fermerLesMessages(page);
-    await page.getByLabel('Motif', { exact: true }).fill(valeur(cas, 'motif'));
+    await champDuMotif(page).fill(valeur(cas, 'motif'));
     await bouton(page, 'Enregistrer la priorité').click();
     await expect(liste).toContainText(valeur(cas, 'priorite'));
     await fermerLesMessages(page);
@@ -731,8 +778,9 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'transfert exécuté');
   },
   'EF-2.7-4': async (page, cas) => {
-    // Addenda no 1, réponse 14 (ADR-0166) : sans télésurveillance, le dossier de l'usager est celui du SAD.
-    await expect(page.getByRole('heading', { level: 1, name: "Dossier de l'usager" })).toBeVisible();
+    // Addenda no 1, réponse 14 (ADR-0166) : sans télésurveillance, le dossier de l'usager est celui du SAD — dans son
+    // espace, l'onglet « Notes et formulaires » (US-571).
+    await expect(page.getByRole('heading', { level: 2, name: 'Notes et formulaires' })).toBeVisible();
     await expect(page.getByText('Dossier de télésuivi')).toHaveCount(0);
     await expect(page.getByText('Taux de transmission')).toHaveCount(0);
     const priseEnCharge = page.getByRole('region', { name: 'Prise en charge' });
@@ -831,10 +879,13 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   // 3.2 — Fiche usager
   'EF-3.2-1': async (page, cas) => {
     await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'nom') })).toBeVisible();
+    // Le NAM se montre masqué; le geste qui l'affiche en entier est consigné (US-570, maquette E06).
+    await bouton(page, 'Afficher le NAM').click();
     for (const cle of ['nam', 'dossier', 'langue', 'personne', 'source']) {
       await expect(page.getByText(attendu(cas, cle), { exact: true }).first()).toBeVisible();
     }
-    await expect(page.getByRole('heading', { name: attendu(cas, 'allergies') })).toBeVisible();
+    // Les allergies sont au bandeau de l'espace de l'usager, sur chaque onglet (US-569).
+    await expect(page.getByRole('region', { name: 'Identité et consignes' })).toContainText(attendu(cas, 'allergies'));
     await verifierLEtat(page, cas, 'fiche synthèse');
   },
   'EF-3.2-2': async (page, cas) => {
@@ -848,7 +899,10 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   },
   'EF-3.2-3': async (page, cas) => {
     await expect(bouton(page, 'Modifier la fiche')).toBeVisible();
-    await expect(page.getByText(refus(cas))).toBeVisible();
+    // Sans la consultation du dossier de santé, ni les allergies au bandeau ni l'onglet « Santé » (US-569).
+    await expect(page.getByRole('region', { name: 'Identité et consignes' })).not.toContainText(attendu(cas, 'allergie'));
+    await expect(page.getByRole('navigation', { name: 'Sections du dossier' })
+      .getByRole('link', { name: attendu(cas, 'onglet'), exact: true })).toHaveCount(0);
     await verifierLEtat(page, cas, 'fiche sans santé');
   },
 
@@ -961,7 +1015,8 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   },
   'EF-3.4-3': async (page, cas) => {
     const liste = page.getByRole('list', { name: 'Modifications du dossier' });
-    await expect(liste.getByRole('heading', { level: 2 })).toHaveText(attendus(cas, 'rubriques'));
+    // Titrées au niveau 3, sous le titre de l'onglet « Historique » de l'espace de l'usager (US-569).
+    await expect(liste.getByRole('heading', { level: 3 })).toHaveText(attendus(cas, 'rubriques'));
     await expect(liste).toContainText(attendu(cas, 'modification'));
     await expect(liste).toContainText(attendu(cas, 'auteur'));
     await verifierLEtat(page, cas, 'historique du dossier');
@@ -1128,7 +1183,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   'EF-3.8-4': async (page, cas) => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(bouton(page, refus(cas))).toHaveCount(0);
-    await verifierLEtat(page, cas, 'fiche sans export');
+    await verifierLEtat(page, cas, 'documents sans export');
   },
 
   'EF-3.8-5': async (page, cas) => {
@@ -1174,15 +1229,15 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   },
 
   'EF-4.1-5': async (page, cas) => {
-    await expect(page.getByText(attendu(cas, 'probleme'))).toBeVisible();
+    // Les volets de l'onglet « Santé » sont des sections l'une sous l'autre, que des liens d'ancrage désignent (US-571).
+    await expect(voletDuDossier(page, 'Problèmes de santé').getByText(attendu(cas, 'probleme')).first()).toBeVisible();
     await expect(bouton(page, 'Consigner un problème')).toHaveCount(0);
     await verifierLEtat(page, cas, 'problèmes en lecture seule');
-    await page.getByRole('tab', { name: /Allergies/ }).click();
-    await expect(bouton(page, 'Consigner une allergie')).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Allergies', exact: true }).click();
+    await expect(bouton(voletDuDossier(page, 'Allergies et intolérances'), 'Consigner une allergie')).toBeVisible();
     await verifierLEtat(page, cas, 'allergies permises');
-    await page.getByRole('tab', { name: /Médication/ }).click();
-    // Le médicament se lit aussi à la carte de la médication en SAD (ADR-0176) : le premier est celui du volet.
-    await expect(page.getByText(attendu(cas, 'medicament')).first()).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Profil médicamenteux', exact: true }).click();
+    await expect(voletDuDossier(page, 'Profil médicamenteux').getByText(attendu(cas, 'medicament')).first()).toBeVisible();
     await expect(bouton(page, 'Consigner un médicament')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Arrêter/ })).toHaveCount(0);
     await verifierLEtat(page, cas, 'médication en lecture seule');

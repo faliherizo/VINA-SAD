@@ -3,12 +3,14 @@ import { Page, expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, compte, seConnecter } from '../librairie/connexion';
+import { ecransDeLaRubrique, rail } from '../librairie/coquille';
 import permissions from './donnees/permissions.json' with { type: 'json' };
 
 /**
  * DYN-04, FONC-T01, DYN-09 (élément 4) — l'autorisation décide par permission.
  *
- * <p>Ce qui est éprouvé ici est ce que voit la personne : le menu et les gardes suivent la
+ * <p>Ce qui est éprouvé ici est ce que voit la personne : le menu — les rubriques du rail et les écrans que leur page
+ * présente (US-568) — et les gardes suivent la
  * navigation que sert le serveur, de sorte qu'un rôle personnalisé voit et ouvre l'écran de sa
  * permission sans rôle codé; et l'administration restreint un rôle à l'équipe. La décision
  * elle-même — permission, portée, équivalence des rôles de départ — est prouvée sur PostgreSQL
@@ -24,10 +26,11 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await simulerLApi(page, { ecransParPermission: [navigation.ecranParPermission] });
     await page.goto('/accueil');
 
-    await page.getByRole('button', { name: navigation.groupe, exact: true }).click();
-    await expect(page.getByRole('link', { name: new RegExp(`^${navigation.entree}`) })).toBeVisible();
+    const ecrans = await ecransDeLaRubrique(page, navigation.rubrique);
+    const entree = ecrans.getByRole('link', { name: new RegExp(`^${navigation.entree}`) });
+    await expect(entree).toBeVisible();
     await verifierLAccessibilite(page, 'DYN-09 — menu d’un rôle personnalisé');
-    await page.getByRole('link', { name: new RegExp(`^${navigation.entree}`) }).click();
+    await entree.click();
 
     await expect(page).toHaveURL(new RegExp(`${navigation.ecranParPermission}$`));
     await expect(page.getByRole('heading', { level: 1, name: navigation.titre })).toBeVisible();
@@ -39,10 +42,10 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await simulerLApi(page);
     await page.goto('/accueil');
 
-    await expect(page.getByRole('button', { name: navigation.groupe, exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: navigation.groupeDeSesRoles, exact: true }).click();
-    await expect(page.getByRole('link', { name: new RegExp(`^${navigation.entreeDeSesRoles}`) })).toBeVisible();
-    await page.keyboard.press('Escape');
+    // Ses rôles lui ouvrent la rubrique — le parc y est rangé —, mais l'écran de la permission n'y figure plus.
+    const ecrans = await ecransDeLaRubrique(page, navigation.rubrique);
+    await expect(ecrans.getByRole('link', { name: new RegExp(`^${navigation.entreeDeSesRoles}`) })).toBeVisible();
+    await expect(ecrans.getByRole('link', { name: new RegExp(`^${navigation.entree}`) })).toHaveCount(0);
 
     await page.goto(navigation.ecranFerme);
     await expect(page).toHaveURL(/\/accueil$/);
@@ -62,11 +65,16 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
       await page.goto('/accueil');
 
       for (const ecran of ecrans) {
-        await page.getByRole('button', { name: ecran.groupe, exact: true }).click();
-        const entree = page.getByRole('link', { name: new RegExp(`^${ecran.entree}`) });
-        await expect(entree).toBeVisible();
+        const avant = new URL(page.url()).pathname;
+        await rail(page).getByRole('link', { name: ecran.rubrique, exact: true }).click();
+        await page.waitForURL((adresse) => adresse.pathname !== avant);
         await verifierLAccessibilite(page, `DYN-09 — menu ouvert par permission (${ecran.chemin})`);
-        await entree.click();
+        // Une rubrique d'un seul écran y mène tout droit; sinon sa page le présente parmi les autres.
+        if (new URL(page.url()).pathname !== ecran.chemin) {
+          const entree = page.getByRole('main').getByRole('link', { name: new RegExp(`^${ecran.entree}`) }).first();
+          await expect(entree).toBeVisible();
+          await entree.click();
+        }
 
         await expect(page).toHaveURL(new RegExp(`${ecran.chemin}$`));
         await expect(page.getByRole('heading', { level: 1, name: ecran.titre })).toBeVisible();
@@ -135,7 +143,7 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
         json: { title: 'Accès refusé', status: 403, detail: dossierHorsEquipe.raison },
       });
     });
-    await page.goto(`/usagers/${dossierHorsEquipe.usager}`);
+    await page.goto(`/usagers/${dossierHorsEquipe.usager}/notes-et-formulaires`);
 
     await expect(page.getByRole('status').filter({ hasText: dossierHorsEquipe.raison }).first()).toBeVisible();
     await expect(page.getByText('Dossier introuvable')).toHaveCount(0);
@@ -145,7 +153,9 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
   /*
    * Les routes du dossier suivent la permission que décident ses adresses, non une liste de rôles
    * (DYN-09) : un compte du parc à qui un rôle personnalisé donne la consultation ouvre le dossier de
-   * santé et la file d'interprétation; sans elle, l'adresse est refusée avant tout appel.
+   * santé et la file d'interprétation; sans elle, l'adresse est refusée avant tout appel. Le dossier
+   * est un onglet de l'espace de l'usager (US-569), qui s'ouvre à qui lit son identité : le rôle porte
+   * donc aussi la consultation des usagers.
    */
   test('DYN-09 — un rôle personnalisé ouvre le dossier de santé et la file d’interprétation par permission', async ({ page }) => {
     const { dossierParPermission } = permissions;
@@ -154,7 +164,8 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await simulerLApi(page, { ecransParPermission: ['/interpretations'] });
 
     await page.goto(`/usagers/${dossierParPermission.usager}/sante`);
-    await expect(page.getByRole('heading', { level: 1, name: dossierParPermission.titre })).toBeVisible();
+    // L'onglet « Santé » de l'espace de l'usager (US-571) : le niveau 1 est le nom de l'usager, l'onglet titre au niveau 2.
+    await expect(page.getByRole('heading', { level: 2, name: dossierParPermission.titre, exact: true })).toBeVisible();
     await expect(page.getByText('Écran non accessible')).toHaveCount(0);
     await verifierLAccessibilite(page, 'DYN-09 — dossier de santé ouvert par permission');
 
@@ -166,7 +177,8 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
   test('DYN-09 — sans la consultation du dossier, son adresse est refusée, avec la raison', async ({ page }) => {
     const { dossierParPermission } = permissions;
     await seConnecter(page, dossierParPermission.compte as NomDeCompte);
-    await accorderLesPermissions(page, dossierParPermission.compte as NomDeCompte, ['identite.profil.modifier']);
+    // L'espace de l'usager lui est ouvert : c'est l'onglet du dossier, faute de sa permission, qui refuse.
+    await accorderLesPermissions(page, dossierParPermission.compte as NomDeCompte, ['identite.profil.modifier', 'usager.usagers.consulter']);
     await simulerLApi(page);
 
     await page.goto(`/usagers/${dossierParPermission.usager}/sante`);
@@ -187,7 +199,7 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await accorderLesPermissions(page, actesDeSoin.compte as NomDeCompte, [...actesDeSoin.lecture, ...actesDeSoin.actes]);
     await simulerLApi(page);
 
-    await page.goto(`/usagers/${actesDeSoin.usager}`);
+    await page.goto(`/usagers/${actesDeSoin.usager}/notes-et-formulaires`);
     await expect(page.getByRole('button', { name: actesDeSoin.envoyer })).toBeVisible();
     await expect(page.getByLabel(actesDeSoin.natureDAppel)).toBeVisible();
     await expect(page.getByText(actesDeSoin.lectureSeule)).toHaveCount(0);
@@ -200,14 +212,14 @@ test.describe('Autorisation par permission (DYN-04, FONC-T01, DYN-09)', () => {
     await accorderLesPermissions(page, actesDeSoin.compte as NomDeCompte, actesDeSoin.lecture);
     await simulerLApi(page);
 
-    await page.goto(`/usagers/${actesDeSoin.usager}`);
+    await page.goto(`/usagers/${actesDeSoin.usager}/notes-et-formulaires`);
     await expect(page.getByText(actesDeSoin.lectureSeule)).toBeVisible();
     await expect(page.getByRole('button', { name: actesDeSoin.envoyer })).toHaveCount(0);
     await expect(page.getByLabel(actesDeSoin.natureDAppel)).toHaveCount(0);
     await verifierLAccessibilite(page, 'FONC-T01 — dossier en lecture seule faute de permission');
 
     await page.goto(`/usagers/${actesDeSoin.usager}/sante`);
-    await expect(page.getByRole('heading', { level: 1, name: permissions.dossierParPermission.titre })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: permissions.dossierParPermission.titre, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: actesDeSoin.demander })).toHaveCount(0);
   });
 });

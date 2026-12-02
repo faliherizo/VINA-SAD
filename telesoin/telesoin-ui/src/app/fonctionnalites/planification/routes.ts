@@ -426,7 +426,8 @@ const MARGE = 24;
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
-    .carte svg { width: 100%; height: auto; max-height: 24rem; }
+    /* Le schéma seul : les échantillons de la légende, des svg eux aussi, gardent leur taille fixe. */
+    .carte > svg { width: 100%; height: auto; max-height: 24rem; }
     .defilement { overflow-x: auto; }
     .tableau { width: 100%; border-collapse: collapse; }
     .tableau th, .tableau td { text-align: left; padding: var(--ts-espace-1) var(--ts-espace-2); border-bottom: 1px solid var(--ts-bordure); }

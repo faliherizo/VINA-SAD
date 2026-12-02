@@ -46,8 +46,8 @@ d'attache (lot H).
 | EF-5.2-1 | pilote | Agenda de l'équipe de planification | Planifier une téléconsultation hebdomadaire (service, priorité, lieu « En ligne », fenêtre, durée, mercredi, 2 occurrences) | Le mercredi 25 porte « Téléconsultation »; la semaine suivante aussi (série matérialisée) |
 | EF-5.2-2 | pilote | Idem | Planifier une intervention dont le premier jour est le 2026-11-20 (passé) | **Refus** du serveur dans la zone « Messages » : « se planifie à compter d'aujourd'hui »; rien n'est ajouté au vendredi 20 |
 | EF-5.2-3 | intervenant | Son agenda | Ouvrir `/agenda` | Aucune action « Planifier une intervention » : la planification n'est pas offerte à l'intervenante |
-| EF-5.2-4 | pilote | Agenda de l'équipe; Boucher, Sophie vit à domicile au 12, rue de la Mer, Gaspé (addenda no 1, réponse 15; ADR-0172) | Planifier une visite à domicile pour « Boucher, Sophie » le 2026-11-25, sans toucher au lieu | Le lieu est proposé « d'après le milieu de vie de l'usager (Domicile… »; la visite part et s'affiche au 12, rue de la Mer, Gaspé |
-| EF-5.2-5 | pilote | Idem | Même visite, lieu proposé remplacé par « CLSC de Gaspé, salle 2 » | Le lieu saisi l'emporte : la visite part et s'affiche au CLSC de Gaspé, salle 2 (modifiable au cas par cas) |
+| EF-5.2-4 | pilote | Agenda de l'équipe; Boucher, Sophie vit à domicile au 12, rue de la Mer, Gaspé (addenda no 1, réponse 15; ADR-0172) | Planifier une visite à domicile pour « Boucher, Sophie » le 2026-11-25, sans toucher au lieu | Le lieu est proposé « d'après le milieu de vie de l'usager (Domicile… »; la visite part; ouverte depuis l'agenda (panneau de l'occurrence, US-575), son lieu est le 12, rue de la Mer, Gaspé |
+| EF-5.2-5 | pilote | Idem | Même visite, lieu proposé remplacé par « CLSC de Gaspé, salle 2 » | Le lieu saisi l'emporte : la visite part; son panneau dit « CLSC de Gaspé, salle 2 » (modifiable au cas par cas) |
 
 Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du lieu (lot H).
 
@@ -55,9 +55,9 @@ Reste (hors critère) : règles RFC 5545 mensuelles ou annuelles, géocodage du 
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-5.3-1 | pilote | Rencontre interprofessionnelle exigeant « Permis de conduire valide »; inf.gagnon ne l'a pas | Assigner inf.gagnon | **Bloqué** : « Assignation bloquée », « Compétence ou qualification manquante »; aucun participant ajouté |
-| EF-5.3-2 | pilote | Visite du mardi; inf.gagnon hors de sa disponibilité | Assigner inf.gagnon; puis accepter avec le motif « Remplacement de dernière minute » | Avertissement « Hors de sa disponibilité » qui attend un motif; après acceptation, « participants : inf.tremblay, inf.gagnon » et le motif consigné |
-| EF-5.3-3 | pilote | Idem | Ouvrir l'assignation, attendre que le panneau montre son propre bouton « Assigner », puis le valider sans cocher aucun intervenant | **Refus** dans « Messages » : « Choisissez au moins un intervenant à assigner. » |
+| EF-5.3-1 | pilote | Rencontre interprofessionnelle exigeant « Permis de conduire valide »; inf.gagnon ne l'a pas | Ouvrir la rencontre à l'agenda, « Assigner » inf.gagnon dans son panneau | **Bloqué** : « Assignation bloquée par la règle de l'établissement », « Compétence ou qualification manquante »; participants toujours « À assigner » |
+| EF-5.3-2 | pilote | Visite du mardi; inf.gagnon hors de sa disponibilité | Ouvrir la visite, assigner inf.gagnon dans son panneau; puis accepter avec le motif « Remplacement de dernière minute » | Avertissement « Hors de sa disponibilité » qui attend un motif; après acceptation, participants « inf.tremblay, inf.gagnon » et le motif consigné |
+| EF-5.3-3 | pilote | Idem | Ouvrir la visite puis l'assignation, attendre que le formulaire montre son propre bouton « Assigner », puis le valider sans cocher aucun intervenant | **Refus** dans le panneau de l'occurrence : « Choisissez au moins un intervenant. » |
 
 ## 5.4 Changements de situation reçus des systèmes sources — 🟡
 
@@ -87,7 +87,7 @@ et, de bout en bout réseau, par le banc VINA HL7 (`~/project/vina-banc-hl7`, sc
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-5.6-1 | pilote | Cinq interventions de la semaine | Ouvrir `/suivi-des-interventions` | Décompte par état (Réalisée 1, Non assignée 1, Reportée 0); états en toutes lettres (« Réalisée (constat : Réalisé) », « Refusée », « déplacée »); consignes de sécurité |
+| EF-5.6-1 | pilote | Cinq interventions de la semaine | Ouvrir `/suivi-des-interventions` (vue « Suivi des interventions » de la page « Services rendus », US-577) | Décompte par état (Réalisée 1, Non assignée 1, Reportée 0); états en toutes lettres (« Réalisée (constat : Réalisé) », « Refusée », « déplacée »); consignes de sécurité |
 | EF-5.6-2 | pilote | Idem | Filtrer « Non assignée »; puis tous les états pour inf.gagnon | Une intervention « Non assignée »; puis deux interventions, « 2 intervention(s). » |
 | EF-5.6-3 | pilote | Idem | Période du 2026-11-25 au 2026-11-24 | **Refus** : « La période va du premier au dernier jour » |
 | EF-5.6-4 | intervenant | — | Tenter `/suivi-des-interventions` | **Refus** : l'écran n'est pas offert |
@@ -112,9 +112,9 @@ envoi, ni message. La règle `erreurDOuverture` (`src/app/fonctionnalites/taches
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-5.8-1 | intervenant | Visite à domicile le mardi | Ouvrir `/agenda`; passer en vue jour | Mardi : « 09:00–09:45 · Visite à domicile », « Boucher, Sophie », « Prévue »; vue jour du 2026-11-24 |
-| EF-5.8-2 | pilote | Agenda d'équipe | Choisir l'équipe | Mardi : deux interventions de modes différents (visite, « Rencontre interprofessionnelle ») dans une même liste, l'une « À assigner » |
-| EF-5.8-3 | pilote | Idem | Déplacer la visite à 10:30, puis l'annuler sans motif, puis avec « Usagère hospitalisée » | « 10:30–11:15 », « Déplacée »; « Annulée : Usagère hospitalisée » |
+| EF-5.8-1 | intervenant | Visite à domicile le mardi | Ouvrir `/agenda`, ouvrir la visite; passer en vue jour | Mardi : « Visite à domicile », « Boucher, Sophie »; son panneau : « de 09:00 à 09:45 », « Prévue »; vue jour du 2026-11-24 |
+| EF-5.8-2 | pilote | Agenda d'équipe | Choisir l'équipe | Mardi : deux interventions de modes différents (visite, « Rencontre interprofessionnelle ») dans une même liste, l'une « Non assignée » |
+| EF-5.8-3 | pilote | Idem | Ouvrir la visite; dans son panneau, la déplacer à 10:30, puis l'annuler sans motif, puis avec « Usagère hospitalisée » | « de 10:30 à 11:15 », « Déplacée »; « Annulée : Usagère hospitalisée » |
 
 ## 5.9 Charge de travail d'une équipe et de chaque intervenant — ✅
 
@@ -175,7 +175,7 @@ Cas sur la pile réelle : EF-6.2-4 🐳, section « Cas sur la pile réelle ».
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Schéma « Schéma des routes » (image nommée); tableau de séquence avec trajet (min) et distance (km) |
+| EF-6.3-1 | pilote | Plan optimisé | Lire le schéma et le tableau | Carte « Carte de … route(s) de l'équipe … » (image nommée, US-576); tableau de séquence avec trajet (min) et distance (km) |
 | EF-6.3-2 | pilote | Plan optimisé, téléphone 390 px | Lire le tableau | Le tableau reste lisible sans débordement ni recouvrement (contrôlé à chaque état, quatre largeurs) |
 
 Cas sur la pile réelle : EF-6.3-3 🐳 et EF-6.3-4 (non applicable), section « Cas sur la pile réelle ».
@@ -184,7 +184,7 @@ Cas sur la pile réelle : EF-6.3-3 🐳 et EF-6.3-4 (non applicable), section «
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-6.4-1 | intervenant | Horaire et visites de la semaine | Ouvrir `/agenda` | La visite porte son usager, ses heures et « Attention — consignes de sécurité en vigueur » avec la consigne |
+| EF-6.4-1 | intervenant | Horaire et visites de la semaine | Ouvrir `/agenda`, puis la visite | La visite porte son usager et « Consigne de sécurité »; son panneau dit « Attention — consignes de sécurité en vigueur » avec la consigne |
 | EF-6.4-2 | intervenant | Horaire type | Ouvrir `/mon-horaire` | Son horaire de la semaine et son port d'attache |
 | EF-6.4-3 📱 | intervenant (inf.roy) | Tournée du 2026-11-24 téléchargée : deux visites, la première avec une consigne de sécurité, une adresse et un plan d'intervention en vigueur | Se connecter à l'application; lire « Ma tournée »; ouvrir la fiche de Tremblay, Louise | « Tournée à jour, téléchargée à l'instant. »; le jour et ses visites dans l'ordre, chacune avec ses heures, son usager et son mode; à la fiche, « Consignes de sécurité » en tête avec « ⚠ Chien dans la cour : sonner et attendre. », l'adresse, le plan en vigueur et son objectif |
 | EF-6.4-4 | — | — | **Non applicable** | Motif : la **carte** de la route sur l'appareil exige MapLibre natif — le rendu web la retire et le dit — donc une construction native signée et distribuée (E-21), avec un fond hébergé au Canada (E-11) : démonstration sur appareil réel |
@@ -202,9 +202,9 @@ Cas sur la pile réelle : EF-6.3-3 🐳 et EF-6.3-4 (non applicable), section «
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-6.6-1 | pilote | Plan optimisé, visites confirmées | « Comparer au réalisé » | « Arrivée en retard », « +40 min », « À motiver », « 1 écart(s) à motiver » |
+| EF-6.6-1 | pilote | Plan optimisé, visites confirmées | « Route exécutée » (bascule du plan, US-576), puis « Comparer au réalisé » | « Arrivée en retard », « +40 min », « À motiver », « 1 écart(s) à motiver » |
 | EF-6.6-2 | pilote | Route exécutée affichée | Motiver l'écart « Circulation ou conditions routières », « Pont fermé » | Motif inscrit au tableau; « 0 écart(s) à motiver » |
-| EF-6.6-3 | pilote | Aucun plan pour le jour; puis plan optimisé, route exécutée affichée | Chercher « Comparer au réalisé » avant toute optimisation; puis, le plan optimisé, choisir la visite sans motif | **Refus** : sans plan, la comparaison n'est pas offerte (la route exécutée se compare à un plan); « Motiver l'écart » reste inactif tant qu'aucun motif n'est choisi |
+| EF-6.6-3 | pilote | Aucun plan pour le jour; puis plan optimisé, route exécutée affichée | Chercher « Route exécutée » avant toute optimisation; puis, le plan optimisé, choisir la visite sans motif | **Refus** : sans plan, la comparaison n'est pas offerte (la route exécutée se compare à un plan); « Motiver l'écart » reste inactif tant qu'aucun motif n'est choisi |
 
 Cas sur la pile réelle : EF-6.6-4 🐳, section « Cas sur la pile réelle ».
 

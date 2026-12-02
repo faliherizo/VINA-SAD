@@ -513,7 +513,8 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
             </div>
             <div class="ts-carte__corps">
               <p class="aide">{{ t('ecran.demande.chaque-geste-dans-l-ordre-l-historique') }}</p>
-              <div class="ts-tableau-cadre">
+              <!-- Le cadre défile sur un écran étroit : il se rejoint au clavier pour défiler aux flèches (WCAG 2.1.1). -->
+              <div class="ts-tableau-cadre" tabindex="0" role="region" [attr.aria-label]="t('ecran.demande.historique-de-la-demande')">
                 <table class="ts-tableau">
                   <caption class="ts-lecteur-ecran">{{ t('ecran.demande.historique-de-la-demande') }}</caption>
                   <thead>

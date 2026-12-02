@@ -28,6 +28,14 @@ export interface Verification {
   readonly compte: string;
   readonly chemin: string;
   readonly titre: string;
+  /**
+   * La vue ou l'onglet que l'adresse ouvre, marqué courant (`aria-current="page"`) : depuis la refonte (ADR-0181),
+   * plusieurs écrans sont des vues d'une page qui porte le titre de niveau 1, et l'espace d'un usager titre de son nom
+   * les onglets qu'il héberge.
+   */
+  readonly vue?: string;
+  /** Le titre de niveau 2 de l'écran hébergé, quand le niveau 1 est celui de la page qui l'héberge. */
+  readonly section?: string;
   readonly textes?: readonly string[];
 }
 
@@ -68,6 +76,13 @@ export function declarerLesTests(prefixe: string): void {
           await page.goto(verification.chemin);
 
           await expect(page.getByRole('heading', { level: 1, name: verification.titre })).toBeVisible();
+          if (verification.vue !== undefined) {
+            await expect(page.getByRole('main').getByRole('link', { name: verification.vue, exact: true }))
+              .toHaveAttribute('aria-current', 'page');
+          }
+          if (verification.section !== undefined) {
+            await expect(page.getByRole('heading', { level: 2, name: verification.section, exact: true })).toBeVisible();
+          }
           for (const texte of verification.textes ?? []) {
             await expect(page.getByText(texte, { exact: false }).first()).toBeVisible();
           }

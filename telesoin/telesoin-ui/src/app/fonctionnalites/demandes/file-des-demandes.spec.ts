@@ -111,6 +111,10 @@ describe('File des demandes', () => {
     expect(rangees[0].querySelector('td')!.getAttribute('data-titre')).toBe('Priorité');
     expect(racine().querySelector('caption')!.textContent).toContain('Demandes — Toutes');
     expect(racine().querySelector('[role="status"]')!.textContent).toContain('2 demande(s) affichée(s) sur 24.');
+    // Une liste nommée garde son rôle : un rôle « group » orphelinait ses éléments (WCAG 1.3.1).
+    const categories = racine().querySelector('ul.filtres')!;
+    expect(categories.hasAttribute('role')).toBeFalse();
+    expect(categories.getAttribute('aria-label')).toBe('Catégories de la file');
     expect(bouton('Urgentes').textContent).toContain('Urgentes (1)');
     expect(bouton('Toutes').getAttribute('aria-pressed')).toBe('true');
     expect(bouton('Échues').textContent).toContain('(0)');

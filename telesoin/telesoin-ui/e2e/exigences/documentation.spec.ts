@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
 import { NomDeCompte, seConnecter } from '../librairie/connexion';
+import { ouvrirLeModeDEmploiDeLEcran, ouvrirLePanneauDuCompte } from '../librairie/coquille';
 import {
   LARGEURS,
   verifierAucunDebordement,
@@ -16,7 +17,7 @@ import donnees from './donnees/documentation.json' with { type: 'json' };
 /**
  * FONC-S10 (Contrat 10.15, 0.01.08) — documentation d'utilisateur.
  *
- * <p>Depuis chaque écran, le bouton « Mode d'emploi » ouvre la section de cet écran, le focus posé
+ * <p>Depuis chaque écran, le lien « Mode d'emploi » du panneau du compte (US-568) ouvre la section de cet écran, le focus posé
  * sur son titre. Le texte affiché est celui du mode d'emploi livré (les fichiers du serveur, lus
  * par la doublure), non une fixture. Que chaque écran du plan ait sa section est prouvé à la
  * construction (ModeDEmploiCouvreLaNavigationTest) ; que le serveur n'en serve que pour les
@@ -40,7 +41,7 @@ test.describe('FONC-S10 — aide contextuelle par écran', () => {
       await simulerLApi(page);
       await page.goto(chemin);
 
-      await page.getByRole('link', { name: "Mode d'emploi de cet écran" }).click();
+      await ouvrirLeModeDEmploiDeLEcran(page);
 
       await expect(page).toHaveURL(new RegExp(`/aide\\?ecran=${encodeURIComponent(chemin)}$`));
       const titre = page.getByRole('heading', { level: 2, name: `Sur l'écran « ${titreDe(chemin)} »` });
@@ -63,7 +64,7 @@ test.describe('FONC-S10 — aide contextuelle par écran', () => {
       await page.getByRole('button', { name: 'English', exact: true }).click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-      await page.getByRole('link', { name: 'User guide for this screen' }).click();
+      await ouvrirLeModeDEmploiDeLEcran(page, 'User guide for this screen');
 
       await expect(page).toHaveURL(new RegExp(`/aide\\?ecran=${encodeURIComponent(chemin)}$`));
       const titre = page.getByRole('heading', { level: 2, name: `In the “${titreDe(chemin, LIVRE_ANGLAIS)}” screen` });
@@ -93,7 +94,8 @@ test.describe('FONC-S10 — aide contextuelle par écran', () => {
     await simulerLApi(page);
     await page.goto('/aide');
 
-    await expect(page.getByRole('link', { name: "Mode d'emploi", exact: true })).toHaveAttribute('href', '/aide');
+    const panneau = await ouvrirLePanneauDuCompte(page);
+    await expect(panneau.getByRole('link', { name: "Mode d'emploi", exact: true })).toHaveAttribute('href', '/aide');
     await expect(page.locator('#aide-ecran-courant')).toHaveCount(0);
   });
 });

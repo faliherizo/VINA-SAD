@@ -4,7 +4,8 @@
 - **Données** : `donnees/exigences-du-devis.json` (une entrée par critère, mêmes identifiants).
 - **Essais** : `exigences-du-devis.spec.ts`, projet Playwright `exigences`, sur l'API simulée.
 - **Règle** : pour chaque critère, chaque **vérification** ouvre l'écran avec le compte habilité, attend son titre de
-  niveau 1 et ses preuves visibles, puis contrôle l'accessibilité (axe-core, WCAG 2.2 AA); chaque **refus** vérifie
+  niveau 1 — et, pour un écran devenu vue d'une page ou onglet de l'espace d'un usager (ADR-0181), sa vue marquée
+  courante et le titre de niveau 2 de l'écran hébergé — et ses preuves visibles, puis contrôle l'accessibilité (axe-core, WCAG 2.2 AA); chaque **refus** vérifie
   qu'un compte non habilité n'y entre pas. Un critère ✅ ou 🟡 a au moins une vérification; le statut 🟡 est rappelé dans
   le titre de l'essai, avec ce qui reste (colonne « Reste » de la matrice).
 - **Cohérence** : un essai compare la matrice et ces données — un critère ajouté à la matrice sans cas, ou un statut
@@ -15,7 +16,8 @@
   `donnees/fonctionnelles-sections-01-a-04.json`, essais `fonctionnelles/sections-01-a-04.spec.ts`.
 
 Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administration`, `exploitation`, `inscription`,
-`partenaire`, `usager`, `proche`. Usager de démonstration : `44444444-4444-4444-8444-444444444444`.
+`partenaire`, `usager`, `proche`. Usager de démonstration : `44444444-4444-4444-8444-444444444444` (Tremblay, Louise,
+titre de niveau 1 de son espace).
 
 | Critère | Statut | Compte → écran | Preuve attendue | Refus |
 |---|---|---|---|---|
@@ -26,24 +28,24 @@ Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administrati
 | 2.2 Prioriser, assigner, suspendre… | ✅ | pilote → `/demandes` | File des demandes | proche → `/demandes` |
 | 2.3 Délais | ✅ | pilote → `/rapports` | « Rapports » | usager → `/rapports` |
 | 2.4 Orientation vers une équipe ou un partenaire | ✅ | pilote → `/mandats-partenaires` | « Mandats des partenaires » | usager → `/mandats-partenaires` |
-| 2.5 Listes d'attente | ✅ | pilote → `/listes-d-attente` | « Listes d'attente » | usager → `/listes-d-attente` |
+| 2.5 Listes d'attente | ✅ | pilote → `/listes-d-attente` | « Demandes de services », vue « Listes d'attente » | usager → `/listes-d-attente` |
 | 2.6 Transmission à I-CLSC | 🟡 | pilote → `/interfaces` | « Suivi des interfaces » | intervenant → `/interfaces` |
 | 2.7 Continuité des suivis | ✅ | pilote → `/continuite` | « Continuité des suivis » | usager → `/continuite` |
 | 3.1 Index patient et doublons | 🟡 | pilote → `/doublons-d-usagers` | « Doublons d'usagers » | usager → `/doublons-d-usagers` |
-| 3.2 Fiche usager | ✅ | intervenant → `/usagers/{usager}` | « Dossier de télésuivi » | proche → `/registre-usagers` |
+| 3.2 Fiche usager | ✅ | intervenant → `/usagers/{usager}/notes-et-formulaires` | Onglet « Notes et formulaires », « Dossier de télésuivi » | proche → `/registre-usagers` |
 | 3.3 Recherche | ✅ | intervenant → `/registre-usagers` | « Usagers » | usager → `/registre-usagers` |
 | 3.4 Historique des modifications | ✅ | intervenant → `/usagers/{usager}/fiche/historique` | « Historique de la fiche » | — |
-| 3.5 Consignes de sécurité | ✅ | intervenant → `/agenda`; pilote → `/suivi-des-interventions` | Agenda et suivi s'ouvrent | — |
-| 3.6 Vue chronologique | ✅ | intervenant → `/usagers/{usager}/chronologie` | Chronologie du dossier | — |
-| 3.7 Pièces jointes | 🟡 | intervenant → `/usagers/{usager}/sante` | « Dossier de santé » | — |
+| 3.5 Consignes de sécurité | ✅ | intervenant → `/agenda`; pilote → `/suivi-des-interventions` | Agenda et suivi (vue de « Services rendus ») s'ouvrent | — |
+| 3.6 Vue chronologique | ✅ | intervenant → `/usagers/{usager}/chronologie` | Onglet « Chronologie », « Chronologie du dossier » | — |
+| 3.7 Pièces jointes | 🟡 | intervenant → `/usagers/{usager}/documents` | Onglet « Documents » | — |
 | 3.8 Export complet du dossier | 🟡 | administration → `/donnees` | « Données de l'établissement » | intervenant → `/donnees` |
-| 4.1 Documentation par catégorie d'intervenants | 🟡 | intervenant → `/usagers/{usager}/sante` | « Dossier de santé » | — |
+| 4.1 Documentation par catégorie d'intervenants | 🟡 | intervenant → `/usagers/{usager}/sante` | Onglet « Santé » | — |
 | 4.2 Plans (PTI, PSI…) | 🟡 | intervenant → `/plans-d-intervention` | « Plans d'intervention » | usager → `/plans-d-intervention` |
 | 4.3 Formulaires configurables | ✅ | pilote → `/questionnaires` | « Questionnaires » | usager → `/questionnaires` |
 | 4.4 Préremplissage | ✅ | pilote → `/questionnaires` | « Questionnaires » | — |
-| 4.5 Saisie progressive, brouillon | 🟡 | intervenant → `/usagers/{usager}/sante` | « Dossier de santé » | — |
-| 4.6 Notes tardives, addendas | ✅ | intervenant → `/usagers/{usager}/sante` | « Dossier de santé » | — |
-| 4.7 Correction associée à son auteur | ✅ | intervenant → `/usagers/{usager}/historique` | Historique du dossier | — |
+| 4.5 Saisie progressive, brouillon | 🟡 | intervenant → `/usagers/{usager}/notes-et-formulaires` | Onglet « Notes et formulaires » | — |
+| 4.6 Notes tardives, addendas | ✅ | intervenant → `/usagers/{usager}/notes-et-formulaires` | Onglet « Notes et formulaires » | — |
+| 4.7 Correction associée à son auteur | ✅ | intervenant → `/usagers/{usager}/historique` | Onglet « Historique », « Historique du dossier » | — |
 | 4.8 Signature, approbation, cosignature | 🟡 | intervenant → `/signatures`; administration → `/signatures/regles` | « Documents à cosigner ou à approuver », « Règles de signature » | usager → `/signatures` |
 | 4.9 Outils par profession | 🟡 | administration → `/regles-de-consignation` | « Règles de consignation » | intervenant → `/regles-de-consignation` |
 | 4.10 Cycle de vie des formulaires | ✅ | pilote → `/questionnaires` | « Questionnaires » | — |
@@ -53,7 +55,7 @@ Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administrati
 | 5.3 Conflits | ✅ | pilote → `/agenda` | « Agenda » | — |
 | 5.4 Changements de situation | 🟡 | pilote → `/changements-de-situation` | « Changements de situation » | usager → `/changements-de-situation` |
 | 5.5 Transfert, réassignation | ✅ | pilote → `/continuite` | « Continuité des suivis » | — |
-| 5.6 Suivi des tâches | ✅ | pilote → `/suivi-des-interventions`; intervenant → `/taches` | « Suivi des interventions », « Tâches de suivi » | usager → `/suivi-des-interventions` |
+| 5.6 Suivi des tâches | ✅ | pilote → `/suivi-des-interventions`; intervenant → `/taches` | « Services rendus », vue « Suivi des interventions »; « Tâches de suivi » | usager → `/suivi-des-interventions` |
 | 5.7 Tâche ponctuelle | ✅ | intervenant → `/taches` | « Tâches de suivi » | — |
 | 5.8 Agenda unifié et suivi | ✅ | intervenant → `/agenda` | « Agenda » | — |
 | 5.9 Charge de travail | ✅ | pilote → `/charge-de-travail` | « Charge de travail » | usager → `/charge-de-travail` |
@@ -81,7 +83,7 @@ Comptes de la simulation : `intervenant` (inf.tremblay), `pilote`, `administrati
 | 8.4 Échanges bidirectionnels | 🟡 | partenaire → `/portail-partenaire`; pilote → `/mandats-partenaires` | Deux écrans | — |
 | 8.5 Confirmation par le partenaire | 🟡 | partenaire → `/portail-partenaire` | « Portail partenaire » | — |
 | 8.6 Notifications aux partenaires | ✅ | pilote → `/mandats-partenaires` | « Mandats des partenaires » | — |
-| 9.1 Facturation concordante | 🟡 | pilote → `/factures-des-prestataires` | « Factures des prestataires » | intervenant → `/factures-des-prestataires` |
+| 9.1 Facturation concordante | 🟡 | pilote → `/factures-des-prestataires` | « Services rendus », vue « Factures des prestataires » | intervenant → `/factures-des-prestataires` |
 | 10.1 Communications protégées | ✅ | intervenant → `/messagerie` | « Messagerie et appels » | — |
 | 11.1 Extraction de rapports | ✅ | pilote → `/rapports`, `/extraction` | « Rapports », « Extraction des données d'évaluation » | intervenant → `/extraction` |
 | 11.2 Filtrer, trier, vues | ✅ | pilote → `/rapports` | « Rapports » | — |

@@ -14,7 +14,8 @@ import { identiteDuScenario } from './connexion';
  * surcharge est refusé; la surcharge s'applique aux libellés que la coquille relit.
  */
 
-export const MENU_ADMINISTRATION = 'navigation.administration.libelle';
+/** L'entrée « Administration » du rail (US-568) : le libellé du menu que les scénarios renomment. */
+export const MENU_ADMINISTRATION = 'coquille.rubrique.administration';
 export const BANDEAU = 'coquille.environnement.bandeau';
 
 /** Un extrait des libellés livrés : ceux que les scénarios renomment, et l'entrée de l'écran. */
