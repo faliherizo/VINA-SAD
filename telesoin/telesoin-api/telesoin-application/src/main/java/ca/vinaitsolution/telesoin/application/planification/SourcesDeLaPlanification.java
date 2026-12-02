@@ -39,10 +39,22 @@ public record SourcesDeLaPlanification(DepotInterventionsPlanifiees intervention
      * @param regles     la gravité de chaque conflit, par établissement (paramètres du module)
      * @param exigences  les consignes de sécurité de ses usagers qui exigent deux intervenants (critère 3.5,
      *                   ADR-0055), lues en une fois par le port du module « usager »
+     * @param reglesDeTravail les seuils de travail du lieu de chaque occurrence (US-583)
      */
     public record Controles(DisponibilitesDesIntervenants disponibilites, PermissionsDesIntervenants permissions,
                             Function<IdentifiantEtablissement, RegleDesConflits> regles,
-                            ConsignesExigeantDeuxIntervenants exigences) {
+                            ConsignesExigeantDeuxIntervenants exigences, ReglesDeTravailEnVigueur reglesDeTravail) {
+
+        public Controles {
+            reglesDeTravail = reglesDeTravail == null ? ReglesDeTravailEnVigueur.aucune() : reglesDeTravail;
+        }
+
+        /** Des contrôles sans règle de travail. */
+        public Controles(DisponibilitesDesIntervenants disponibilites, PermissionsDesIntervenants permissions,
+                         Function<IdentifiantEtablissement, RegleDesConflits> regles,
+                         ConsignesExigeantDeuxIntervenants exigences) {
+            this(disponibilites, permissions, regles, exigences, ReglesDeTravailEnVigueur.aucune());
+        }
     }
 
     /**

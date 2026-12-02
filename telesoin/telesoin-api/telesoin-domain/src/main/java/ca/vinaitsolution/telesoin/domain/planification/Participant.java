@@ -7,8 +7,9 @@ import java.util.List;
 
 /**
  * Un intervenant assigné à une occurrence (critères 5.3 et 5.8, ADR-0040) : qui l'a assigné, quand, et
- * les avertissements acceptés pour le faire, avec leur motif. Ce consignement est la trace que demande le
- * critère 5.3 : une assignation incompatible a été signalée, et quelqu'un a décidé de passer outre.
+ * les conflits acceptés pour le faire, avec leur motif — avertissements, ou conflits bloquants levés par
+ * dérogation (US-585), qui gardent leur gravité. Ce consignement est la trace que demande le critère 5.3 : une
+ * assignation incompatible a été signalée, et quelqu'un a décidé de passer outre.
  */
 public record Participant(String intervenant, String assignePar, Instant assigneA, String motifDAcceptation,
                           List<Conflit> avertissementsAcceptes) {
@@ -37,9 +38,13 @@ public record Participant(String intervenant, String assignePar, Instant assigne
                     "Le motif tient en {{motifMaximal}} caractères.",
                     ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
         }
-        if (avertissementsAcceptes.stream().anyMatch(Conflit::estBloquant)) {
-            throw new RegleMetierViolee("refus.domaine.planification.conflit-bloquant-accepte",
-                    "Un conflit bloquant ne s'accepte pas.");
-        }
+    }
+
+    /**
+     * Vrai si l'assignation a levé un conflit bloquant (US-585) : une dérogation à la règle de l'établissement, que
+     * seul un profil autorisé a pu décider, et que {@link ControleDeLAssignation#trancher} a déjà vérifiée.
+     */
+    public boolean estUneDerogation() {
+        return avertissementsAcceptes.stream().anyMatch(Conflit::estBloquant);
     }
 }

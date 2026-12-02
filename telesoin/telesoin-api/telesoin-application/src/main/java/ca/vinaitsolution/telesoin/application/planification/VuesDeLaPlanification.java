@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
+import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import java.util.List;
 
 /**
@@ -70,15 +71,63 @@ public final class VuesDeLaPlanification {
     public record VueConflit(String intervenant, String nature, String gravite, String libelle, String detail) {
     }
 
-    /** Les occurrences assignées, et les avertissements acceptés pour le faire. */
-    public record VueAssignation(List<VueOccurrence> occurrences, List<VueConflit> avertissementsAcceptes) {
+    /**
+     * Les occurrences assignées, et les conflits acceptés pour le faire : avertissements, et conflits bloquants levés
+     * par dérogation (US-585), que leur gravité distingue. Le journal en reçoit la liste.
+     */
+    public record VueAssignation(List<VueOccurrence> occurrences, List<VueConflit> avertissementsAcceptes)
+            implements PrecisionAuJournal {
+
+        @Override
+        public String precisionAuJournal() {
+            return ConflitsAuJournal.precision(ConflitsAuJournal.titreDesAcceptes(avertissementsAcceptes),
+                    avertissementsAcceptes);
+        }
+    }
+
+    /**
+     * Une occurrence déplacée, et les conflits acceptés pour la déplacer (US-585) : seule l'occurrence part à l'écran,
+     * les conflits vont au journal — un déplacement ne réécrit pas ses participants.
+     */
+    public record VueDeplacement(VueOccurrence occurrence, List<VueConflit> conflitsAcceptes)
+            implements PrecisionAuJournal {
+
+        public VueDeplacement {
+            conflitsAcceptes = List.copyOf(conflitsAcceptes);
+        }
+
+        @Override
+        public String precisionAuJournal() {
+            return ConflitsAuJournal.precision(ConflitsAuJournal.titreDesAcceptes(conflitsAcceptes), conflitsAcceptes);
+        }
     }
 
     /** Une équipe que l'on peut consulter ou planifier, et ses membres. */
     public record VueEquipe(String identifiant, String libelle, List<String> membres) {
     }
 
-    public record VueCompetence(String id, String code, String libelle, String attribueePar, String attribueeA) {
+    /**
+     * Une compétence reconnue.
+     *
+     * @param valideJusquau dernier jour de validité (« 2027-03-01 »), ou {@code null} : sans échéance (US-582)
+     * @param echue         vrai si sa date de validité est passée au calendrier de l'établissement
+     */
+    public record VueCompetence(String id, String code, String libelle, String attribueePar, String attribueeA,
+                                String valideJusquau, boolean echue) {
+    }
+
+    /**
+     * Une ligne du relevé des échéances (US-582) : qui, quelle compétence, jusqu'à quand, et où elle en est.
+     *
+     * @param etat  {@code ECHUE} ou {@code A_ECHOIR}
+     * @param jours jours avant la date de validité; négatif si elle est passée
+     */
+    public record VueEcheance(String intervenant, String competence, String code, String libelle,
+                              String valideJusquau, String etat, long jours) {
+    }
+
+    /** Le relevé des échéances des compétences, au jour dit, sur l'horizon choisi (US-582). */
+    public record VueEcheances(String aujourdHui, int horizon, List<VueEcheance> echeances) {
     }
 
     public record VueCompetences(String intervenant, List<VueCompetence> competences) {

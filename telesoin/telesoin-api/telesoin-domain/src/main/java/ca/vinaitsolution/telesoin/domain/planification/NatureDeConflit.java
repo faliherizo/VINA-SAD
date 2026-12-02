@@ -31,7 +31,20 @@ public enum NatureDeConflit {
      * choisir de seulement avertir.
      */
     DEUX_INTERVENANTS_REQUIS("conflitDeuxIntervenants", GraviteDeConflit.BLOCAGE,
-            "Une consigne de sécurité exige deux intervenants", new VerificationDeLEffectif());
+            "Une consigne de sécurité exige deux intervenants", new VerificationDeLEffectif()),
+    /**
+     * Une compétence requise lui est reconnue, mais échue au jour de l'occurrence (US-582, ADR-0185). Averti par
+     * défaut — signaler; l'établissement peut bloquer, et seule une dérogation motivée la lève alors (US-585).
+     */
+    COMPETENCE_ECHUE("conflitCompetenceEchue", GraviteDeConflit.AVERTISSEMENT,
+            "Compétence échue au jour de l'intervention", new VerificationDesCompetencesEchues()),
+    /**
+     * L'occurrence lui ferait franchir une règle de travail du lieu — repos minimal, heures par jour ou par semaine
+     * (US-583, ADR-0185). Avertie par défaut : un écart est signalé, jamais imposé en silence; l'établissement peut
+     * bloquer, et seule une dérogation motivée le lève alors (US-585).
+     */
+    REGLE_DE_TRAVAIL("conflitRegleDeTravail", GraviteDeConflit.AVERTISSEMENT,
+            "Règle de travail franchie", new VerificationDesReglesDeTravail());
 
     private final String parametre;
     private final GraviteDeConflit parDefaut;

@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
+import ca.vinaitsolution.telesoin.domain.planification.EcartALaRegleDeTravail;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
@@ -186,19 +188,40 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
             int rang = 0;
             for (Conflit conflit : participant.avertissementsAcceptes()) {
                 jdbc.update("insert into avertissement_accepte (identifiant, participant_id, etablissement, usager_id, "
-                        + "rang, nature, periodes, competences, consignes) values (:identifiant, :participant, "
-                        + ":etablissement, :usager, :rang, :nature, :periodes, :competences, :consignes)",
+                        + "rang, nature, gravite, periodes, competences, consignes, ecarts) values (:identifiant, "
+                        + ":participant, :etablissement, :usager, :rang, :nature, :gravite, :periodes, :competences, "
+                        + ":consignes, :ecarts)",
                         new MapSqlParameterSource(cle.getValues()).addValue("identifiant", UUID.randomUUID())
                                 .addValue("participant", ligne).addValue("rang", ++rang)
                                 .addValue("nature", conflit.nature().name())
+                                .addValue("gravite", conflit.gravite().name())
                                 .addValue("periodes", texteOuRien(conflit.periodes().stream()
                                         .map(periode -> periode.debut() + "/" + periode.fin()).toList()))
                                 .addValue("competences", texteOuRien(conflit.competences().stream()
                                         .map(competence -> competence.valeur().toString()).sorted().toList()))
                                 .addValue("consignes", conflit.consignes().isEmpty() ? null
-                                        : String.join(LIGNE, conflit.consignes())));
+                                        : String.join(LIGNE, conflit.consignes()))
+                                .addValue("ecarts", texteOuRien(conflit.ecarts().stream()
+                                        .map(DepotInterventionsPlanifieesJdbc::ecartEnBase).toList())));
             }
         }
+    }
+
+    /** « HEURES_PAR_JOUR|480|510|2026-11-24 » : la règle, la limite et le constaté en minutes, le jour (US-583). */
+    private static String ecartEnBase(EcartALaRegleDeTravail ecart) {
+        return String.join("|", ecart.regle().name(), Long.toString(ecart.limite().toMinutes()),
+                Long.toString(ecart.constate().toMinutes()), ecart.jour().toString());
+    }
+
+    private static List<EcartALaRegleDeTravail> ecarts(String texte) {
+        if (texte == null) {
+            return List.of();
+        }
+        return Arrays.stream(texte.split(SEPARATEUR)).map(ecart -> ecart.split("\\|"))
+                .map(parties -> new EcartALaRegleDeTravail(RegleDeTravail.valueOf(parties[0]),
+                        java.time.Duration.ofMinutes(Long.parseLong(parties[1])),
+                        java.time.Duration.ofMinutes(Long.parseLong(parties[2])), java.time.LocalDate.parse(parties[3])))
+                .toList();
     }
 
     private static String texteOuRien(List<String> parties) {
@@ -380,7 +403,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         ligne.getString("motif_acceptation")));
         Map<UUID, List<Conflit>> avertissements = new HashMap<>();
         if (!lus.isEmpty()) {
-            jdbc.query("select participant_id, nature, periodes, competences, consignes from avertissement_accepte "
+            jdbc.query("select participant_id, nature, gravite, periodes, competences, consignes, ecarts "
+                    + "from avertissement_accepte "
                     + "where etablissement = :etablissement and participant_id in (:participants) order by rang",
                     new MapSqlParameterSource(parametres.getValues()).addValue("participants",
                             lus.stream().map(ParticipantLu::ligne).toList()), ligne -> {
@@ -389,8 +413,10 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                                 .orElseThrow().intervenant();
                         avertissements.computeIfAbsent(participant, cle -> new ArrayList<>()).add(new Conflit(
                                 intervenant, NatureDeConflit.valueOf(ligne.getString("nature")),
-                                GraviteDeConflit.AVERTISSEMENT, periodes(ligne.getString("periodes")),
-                                competences(ligne.getString("competences")), consignes(ligne.getString("consignes"))));
+                                GraviteDeConflit.valueOf(ligne.getString("gravite")),
+                                periodes(ligne.getString("periodes")),
+                                competences(ligne.getString("competences")), consignes(ligne.getString("consignes")),
+                                ecarts(ligne.getString("ecarts"))));
                     });
         }
         Map<UUID, List<Participant>> resultat = new HashMap<>();

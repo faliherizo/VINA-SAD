@@ -9,6 +9,9 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.Writer;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -59,7 +62,8 @@ public class PlanificationController {
     public record DemandeMotif(String motif) {
     }
 
-    public record DemandeCompetence(UUID competence) {
+    /** La compétence à reconnaître, et son dernier jour de validité s'il y en a un (US-582). */
+    public record DemandeCompetence(UUID competence, LocalDate valideJusquau) {
     }
 
     /** Son agenda, ou celui d'un intervenant de ses équipes s'il est nommé. */
@@ -116,7 +120,7 @@ public class PlanificationController {
     public VuesDeLaPlanification.VueOccurrence deplacer(HttpServletRequest requete, @PathVariable String occurrence,
                                                         @RequestBody AssignerLesIntervenants.CommandeDeplacement
                                                                 commande) {
-        return assigner.deplacer(contexte(requete), occurrence, commande);
+        return assigner.deplacer(contexte(requete), occurrence, commande).occurrence();
     }
 
     @PostMapping("/occurrences/{occurrence}/annulation")
@@ -135,7 +139,32 @@ public class PlanificationController {
     @ResponseStatus(HttpStatus.CREATED)
     public VuesDeLaPlanification.VueCompetences attribuer(HttpServletRequest requete, @PathVariable String intervenant,
                                                           @RequestBody DemandeCompetence demande) {
-        return competences.attribuer(contexte(requete), intervenant, demande.competence());
+        return competences.attribuer(contexte(requete), intervenant, demande.competence(), demande.valideJusquau());
+    }
+
+    /** Le relevé des échéances des compétences de sa portée (US-582); sans {@code jours}, l'horizon de l'établissement. */
+    @GetMapping("/competences/echeances")
+    public VuesDeLaPlanification.VueEcheances echeances(HttpServletRequest requete,
+                                                        @RequestParam(required = false) Integer jours) {
+        return competences.echeances(contexte(requete), jours);
+    }
+
+    /** Le même relevé pour le tableur (US-582) : une ligne par échéance, cellules neutralisées. */
+    @GetMapping(value = "/competences/echeances/csv", produces = "text/csv;charset=UTF-8")
+    public void echeancesEnCsv(HttpServletRequest requete, HttpServletResponse reponse,
+                               @RequestParam(required = false) Integer jours) throws IOException {
+        VuesDeLaPlanification.VueEcheances releve = competences.echeances(contexte(requete), jours);
+        reponse.setContentType("text/csv;charset=UTF-8");
+        reponse.setCharacterEncoding("UTF-8");
+        reponse.setHeader("Content-Disposition",
+                "attachment; filename=\"echeances-des-competences-%s.csv\"".formatted(releve.aujourdHui()));
+        Writer sortie = reponse.getWriter();
+        sortie.write(CsvSimple.ligne(List.of("intervenant", "competence", "valide_jusqu_au", "etat", "jours")));
+        for (VuesDeLaPlanification.VueEcheance echeance : releve.echeances()) {
+            sortie.write(CsvSimple.ligne(List.of(echeance.intervenant(), echeance.libelle(), echeance.valideJusquau(),
+                    echeance.etat(), Long.toString(echeance.jours()))));
+        }
+        sortie.flush();
     }
 
     @DeleteMapping("/intervenants/{intervenant}/competences/{competence}")
@@ -144,13 +173,17 @@ public class PlanificationController {
         return competences.retirer(contexte(requete), intervenant, competence);
     }
 
-    /** 409 : des avertissements attendent un motif; 422 : un conflit bloque. Les conflits suivent, en clair. */
+    /**
+     * 409 : des avertissements attendent un motif; 422 : un conflit bloque. Les conflits suivent, en clair, et
+     * {@code derogeable} dit si la personne peut lever le blocage par une dérogation motivée (US-585).
+     */
     @ExceptionHandler(AssignationRefusee.class)
     public ResponseEntity<ProblemDetail> enConflit(AssignationRefusee refus) {
         HttpStatus statut = refus.estBloquee() ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.CONFLICT;
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(statut, refus.getMessage());
         probleme.setTitle(refus.estBloquee() ? "Assignation bloquée" : "Avertissements à accepter");
         probleme.setProperty("conflits", refus.conflits());
+        probleme.setProperty("derogeable", refus.estDerogeable());
         return ResponseEntity.status(statut).body(probleme);
     }
 

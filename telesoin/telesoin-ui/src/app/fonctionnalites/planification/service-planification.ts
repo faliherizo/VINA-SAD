@@ -102,6 +102,26 @@ export interface Competence {
   readonly libelle: string;
   readonly attribueePar: string;
   readonly attribueeA: string;
+  /** Dernier jour de validité (US-582), ou rien : sans échéance. */
+  readonly valideJusquau?: string | null;
+  readonly echue?: boolean;
+}
+
+/** Une ligne du relevé des échéances (US-582) : `jours` est négatif si la compétence est échue. */
+export interface Echeance {
+  readonly intervenant: string;
+  readonly competence: string;
+  readonly code: string;
+  readonly libelle: string;
+  readonly valideJusquau: string;
+  readonly etat: 'ECHUE' | 'A_ECHOIR';
+  readonly jours: number;
+}
+
+export interface ReleveDesEcheances {
+  readonly aujourdHui: string;
+  readonly horizon: number;
+  readonly echeances: readonly Echeance[];
 }
 
 export interface CompetencesDeLIntervenant {
@@ -151,9 +171,13 @@ export interface LieuParDefaut {
   readonly depuis?: string | null;
 }
 
-/** Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. */
+/**
+ * Le refus d'une assignation en conflit : 409 s'il ne faut qu'un motif, 422 si un conflit bloque. `derogeable` : la
+ * personne peut lever le blocage par une dérogation motivée (US-585); le serveur seul en décide.
+ */
 export interface RefusDAssignation {
   readonly bloquee: boolean;
+  readonly derogeable: boolean;
   readonly conflits: readonly Conflit[];
 }
 
@@ -215,18 +239,19 @@ export class ServicePlanification {
     ));
   }
 
+  /** `derogation` : lever les conflits bloquants avec le motif donné (US-585); jamais vrai sans le geste exprès. */
   assigner(occurrence: string, intervenants: readonly string[], toutesLesOccurrencesAVenir: boolean,
-           motifDAcceptation: string | null): Promise<Assignation> {
+           motifDAcceptation: string | null, derogation = false): Promise<Assignation> {
     return firstValueFrom(this.http.post<Assignation>(
       urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/assignation`),
-      { intervenants, toutesLesOccurrencesAVenir, motifDAcceptation },
+      { intervenants, toutesLesOccurrencesAVenir, motifDAcceptation, derogation },
     ));
   }
 
-  deplacer(occurrence: string, debut: string, motifDAcceptation: string | null): Promise<Occurrence> {
+  deplacer(occurrence: string, debut: string, motifDAcceptation: string | null, derogation = false): Promise<Occurrence> {
     return firstValueFrom(this.http.post<Occurrence>(
       urlApi(`/api/planification/occurrences/${encodeURIComponent(occurrence)}/deplacement`),
-      { debut, motifDAcceptation },
+      { debut, motifDAcceptation, derogation },
     ));
   }
 
@@ -240,8 +265,17 @@ export class ServicePlanification {
     return firstValueFrom(this.http.get<CompetencesDeLIntervenant>(urlCompetences(intervenant)));
   }
 
-  attribuer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
-    return firstValueFrom(this.http.post<CompetencesDeLIntervenant>(urlCompetences(intervenant), { competence }));
+  /** `valideJusquau` : dernier jour de validité, ou rien pour une compétence sans échéance (US-582). */
+  attribuer(intervenant: string, competence: string, valideJusquau: string | null = null): Promise<CompetencesDeLIntervenant> {
+    return firstValueFrom(this.http.post<CompetencesDeLIntervenant>(urlCompetences(intervenant),
+      { competence, valideJusquau }));
+  }
+
+  /** Le relevé des échéances des compétences de sa portée; sans `jours`, l'horizon de l'établissement (US-582). */
+  echeances(jours?: number): Promise<ReleveDesEcheances> {
+    const params = jours ? new HttpParams().set('jours', jours) : new HttpParams();
+    return firstValueFrom(this.http.get<ReleveDesEcheances>(urlApi('/api/planification/competences/echeances'),
+      { params }));
   }
 
   retirer(intervenant: string, competence: string): Promise<CompetencesDeLIntervenant> {
@@ -264,6 +298,11 @@ export class ServicePlanification {
   }
 }
 
+/** Le même relevé en CSV, pour le tableur (US-582) : un lien, le navigateur le télécharge. */
+export function adresseDesEcheancesEnCsv(jours: number): string {
+  return `${urlApi('/api/planification/competences/echeances/csv')}?jours=${jours}`;
+}
+
 function urlCompetences(intervenant: string): string {
   return urlApi(`/api/planification/intervenants/${encodeURIComponent(intervenant)}/competences`);
 }
@@ -274,7 +313,7 @@ export function refusDAssignation(erreur: unknown): RefusDAssignation | null {
     return null;
   }
   const conflits = (erreur.error?.conflits ?? null) as Conflit[] | null;
-  return conflits ? { bloquee: erreur.status === 422, conflits } : null;
+  return conflits ? { bloquee: erreur.status === 422, derogeable: erreur.error?.derogeable === true, conflits } : null;
 }
 
 /** Le jour décalé d'un jour ou d'une semaine selon la vue; « 2026-11-24 » + 1 semaine = « 2026-12-01 ». */

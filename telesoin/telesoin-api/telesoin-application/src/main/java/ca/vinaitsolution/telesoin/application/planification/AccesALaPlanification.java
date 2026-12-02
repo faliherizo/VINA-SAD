@@ -34,6 +34,7 @@ final class AccesALaPlanification {
     static final String REALISER = "planification.interventions.realiser";
     static final String COMPETENCES = "planification.competences.gerer";
     static final String CONTINUITE = "planification.continuite.gerer";
+    static final String DEROGER = "planification.conflits.deroger";
 
     private final SourcesDeLaPlanification sources;
 
@@ -60,6 +61,14 @@ final class AccesALaPlanification {
     /** Remplacer, suspendre et reprendre, transférer une charge (critères 2.7, 5.5, 5.11, 5.12, ADR-0044). */
     static void exigerLaContinuite(ContexteAutorisation contexte) {
         contexte.exigerPermission("planification.continuite.gerer", Role.ROLE_TS_PILOTAGE);
+    }
+
+    /**
+     * Vrai si la personne peut lever un conflit bloquant par une dérogation motivée (US-585, ADR-0184). Une simple
+     * lecture : la dérogation n'est jamais exigée, elle s'offre ou non dans le refus.
+     */
+    static boolean peutDeroger(ContexteAutorisation contexte) {
+        return contexte.possedePermission("planification.conflits.deroger", Role.ROLE_TS_PILOTAGE);
     }
 
     static void exigerLaGestionDesCompetences(ContexteAutorisation contexte) {
@@ -106,6 +115,17 @@ final class AccesALaPlanification {
                     + "à vos équipes.");
         }
         return vise;
+    }
+
+    /**
+     * Les intervenants que cette permission couvre : les membres des équipes actives de l'établissement, ou de ses
+     * seules équipes si le rôle limite la permission à elles.
+     */
+    Set<String> intervenantsCouverts(ContexteAutorisation contexte, String permission) {
+        Set<IdentifiantEquipe> miennes = contexte.estLimiteeALEquipe(permission) ? mesEquipes(contexte) : null;
+        return sources.organisation().equipes(contexte, null).stream().filter(Equipe::estActive)
+                .filter(equipe -> miennes == null || miennes.contains(equipe.identifiant()))
+                .flatMap(equipe -> equipe.membres().stream()).collect(Collectors.toSet());
     }
 
     /** L'usager existe dans l'établissement, et relève de la portée de cette permission. */

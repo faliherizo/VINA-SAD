@@ -23,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.planification.ReglesDeTravailDesLieux;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
@@ -324,6 +325,8 @@ public class ConfigurationModules {
                         "interventions.realiser", "competences.gerer",
                         // Continuité (critères 2.7, 5.5, 5.11, 5.12, ADR-0044) : remplacer, suspendre, transférer.
                         "continuite.gerer",
+                        // US-585 (ADR-0184) : lever un conflit bloquant par une dérogation motivée et journalisée.
+                        "conflits.deroger",
                         // Critère 6.3 (ADR-0144) : reprendre les tracés manquants; aucun rôle de départ ne la contient.
                         "traces.reconstituer")
                 .avecReferentiels(ReferentielsDeLaPlanification.MODE, ReferentielsDeLaPlanification.PRIORITE,
@@ -350,6 +353,16 @@ public class ConfigurationModules {
                                                 .PARAMETRE_HORIZON, 1, 31,
                                         ca.vinaitsolution.telesoin.application.planification.VeillerSurLaPlanification
                                                 .HORIZON_PAR_DEFAUT),
+                                // US-582 (ADR-0185) : l'horizon, en jours, du relevé des échéances des compétences.
+                                ChampDeConfiguration.entier(
+                                        ca.vinaitsolution.telesoin.application.planification.GererLesCompetences
+                                                .PARAMETRE_HORIZON,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_MINIMAL,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_MAXIMAL,
+                                        ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences
+                                                .HORIZON_PAR_DEFAUT),
                                 // Critère 6.7 (ADR-0109) : le temps entre deux passages de la veille, en minutes.
                                 ChampDeConfiguration.choix(
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
@@ -357,8 +370,15 @@ public class ConfigurationModules {
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
                                                 .QUINZE_MINUTES.valeur(),
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
-                                                .valeurs())))
-                        .toArray(ChampDeConfiguration[]::new));
+                                                .valeurs()),
+                                // US-583 (ADR-0185) : les règles de travail, en heures; zéro, pas de règle. Elles se
+                                // surchargent par territoire ou unité : c'est la portée « groupe » des conventions.
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.REPOS_MINIMAL, 0, 48, 0),
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.HEURES_PAR_JOUR, 0, 24, 0),
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE, 0, 168, 0)))
+                        .toArray(ChampDeConfiguration[]::new))
+                .localisables(ReglesDeTravailDesLieux.REPOS_MINIMAL, ReglesDeTravailDesLieux.HEURES_PAR_JOUR,
+                        ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE);
     }
 
     /**

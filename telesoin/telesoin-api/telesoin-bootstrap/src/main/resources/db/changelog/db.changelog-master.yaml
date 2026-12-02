@@ -365,4 +365,10 @@ databaseChangeLog:
   - include:
       file: db/changelog/224-echanges-entre-intervenants.sql
   - include:
+      file: db/changelog/225-derogation-aux-conflits.sql
+  - include:
+      file: db/changelog/226-competences-a-echeance.sql
+  - include:
+      file: db/changelog/227-regles-de-travail.sql
+  - include:
       file: db/changelog/230-seuil-de-duree-par-type-d-absence.sql

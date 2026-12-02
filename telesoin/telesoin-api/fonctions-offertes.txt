@@ -306,6 +306,8 @@ http GET /api/partenaires-des-plans/usagers/{usager}/plans/{plan}
 http GET /api/partenaires/{partenaire}
 http GET /api/partenaires/{partenaire}/disponibilites
 http GET /api/planification/agenda
+http GET /api/planification/competences/echeances
+http GET /api/planification/competences/echeances/csv
 http GET /api/planification/equipes
 http GET /api/planification/equipes/{equipe}/agenda
 http GET /api/planification/equipes/{equipe}/anomalies

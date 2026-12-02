@@ -7,19 +7,28 @@ import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.planification.AcceptationDesConflits;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
+import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
+import ca.vinaitsolution.telesoin.domain.planification.EcheanceDeCompetence;
+import ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences;
 import ca.vinaitsolution.telesoin.domain.planification.Effectif;
+import ca.vinaitsolution.telesoin.domain.planification.EtatDEcheance;
 import ca.vinaitsolution.telesoin.domain.planification.FenetreHoraire;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
+import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDeTravail;
+import ca.vinaitsolution.telesoin.domain.planification.ReglesDeTravail;
+import ca.vinaitsolution.telesoin.domain.planification.TempsDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import io.cucumber.java.fr.Alors;
@@ -42,12 +51,14 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), sur le domaine seul.
+ * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585), de « Compétences à échéance » (US-582) et de
+ * « Règles de travail » (US-583), sur le domaine seul.
  * Instants fixes : le domaine reçoit le temps, il ne le lit pas.
  */
 public class EtapesDeLaRecurrenceEtDesConflits {
 
     private static final IdentifiantValeur PERMIS = new IdentifiantValeur(new UUID(4, 1));
+    private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final Instant NEUF_HEURES = Instant.parse("2026-11-24T14:00:00Z");
     private static final Intervalle VISITE = new Intervalle(NEUF_HEURES, NEUF_HEURES.plusSeconds(45 * 60));
     private static final Intervalle QUART = new Intervalle(NEUF_HEURES.minusSeconds(3600),
@@ -68,6 +79,12 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private List<Conflit> conflits;
     private Conflit aTrancher;
     private List<Conflit> acceptes;
+    private boolean peutDeroger;
+    private List<CompetenceDIntervenant> reconnues = List.of();
+    private List<EcheanceDeCompetence> releve;
+    private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
+    private final List<Intervalle> dejaPrevues = new java.util.ArrayList<>();
+    private String motifDonne;
 
     @Etantdonné("une visite de {int} minutes entre {word} et {word} à compter du {string}")
     public void uneVisite(int minutes, String debut, String fin, String jour) {
@@ -213,7 +230,7 @@ public class EtapesDeLaRecurrenceEtDesConflits {
 
     @Quand("la décision est prise sans motif")
     public void sansMotif() {
-        refus = capturer(() -> acceptes = ControleDeLAssignation.trancher(List.of(aTrancher), null));
+        refus = capturer(() -> acceptes = ControleDeLAssignation.trancher(List.of(aTrancher), (String) null));
     }
 
     @Quand("la décision est prise avec le motif {string}")
@@ -237,8 +254,221 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     public void bloquee() {
         assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class,
                 bloque -> assertThat(bloque.estBloquee()).isTrue());
-        assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(aTrancher), null))
+        assertThatThrownBy(() -> ControleDeLAssignation.trancher(List.of(aTrancher), (String) null))
                 .isInstanceOf(AssignationEnConflit.class);
+    }
+
+    @Etantdonné("une personne qui n'a pas la permission de déroger")
+    public void sansPermissionDeDeroger() {
+        peutDeroger = false;
+    }
+
+    @Etantdonné("une personne qui a la permission de déroger")
+    public void avecPermissionDeDeroger() {
+        peutDeroger = true;
+    }
+
+    @Quand("elle demande la dérogation avec le motif {string}")
+    public void deroger(String motif) {
+        trancherAvec(new AcceptationDesConflits(motif, true, peutDeroger));
+    }
+
+    @Quand("elle demande la dérogation sans motif")
+    public void derogerSansMotif() {
+        trancherAvec(new AcceptationDesConflits(null, true, peutDeroger));
+    }
+
+    @Quand("elle tranche avec le motif {string} sans demander la dérogation")
+    public void sansDemander(String motif) {
+        trancherAvec(new AcceptationDesConflits(motif, false, peutDeroger));
+    }
+
+    private void trancherAvec(AcceptationDesConflits acceptation) {
+        motifDonne = acceptation.motif();
+        refus = capturer(() -> acceptes = ControleDeLAssignation.trancherSelon(List.of(aTrancher), acceptation));
+    }
+
+    @Alors("l'assignation est bloquée, sans dérogation possible")
+    public void bloqueeSansDerogation() {
+        assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class, bloque -> {
+            assertThat(bloque.estBloquee()).isTrue();
+            assertThat(bloque.estDerogeable()).isFalse();
+        });
+    }
+
+    @Alors("l'assignation est bloquée, et la dérogation lui est offerte")
+    public void bloqueeDerogeable() {
+        assertThat(refus).isInstanceOfSatisfying(AssignationEnConflit.class, bloque -> {
+            assertThat(bloque.estBloquee()).isTrue();
+            assertThat(bloque.estDerogeable()).isTrue();
+        });
+    }
+
+    @Alors("le conflit est rendu pour être consigné avec sa gravité {word}")
+    public void renduAvecSaGravite(String gravite) {
+        assertThat(refus).isNull();
+        assertThat(acceptes).singleElement().satisfies(conflit -> assertThat(conflit.gravite())
+                .isEqualTo(GraviteDeConflit.valueOf(gravite)));
+    }
+
+    @Alors("le participant consigné avec ce motif est une dérogation")
+    public void participantDerogation() {
+        Participant participant = new Participant("inf.a", "pilote", NEUF_HEURES, motifDonne, acceptes);
+        assertThat(participant.estUneDerogation()).isTrue();
+        assertThat(participant.motifDAcceptation()).isEqualTo(motifDonne);
+    }
+
+    @Etantdonné("une intervenante dont le permis est valide jusqu'au {string}")
+    public void permisJusquau(String jour) {
+        compatible();
+        reconnues = List.of(reconnue(PERMIS, LocalDate.parse(jour)));
+    }
+
+    @Etantdonné("une intervenante dont le permis n'a pas de date de validité")
+    public void permisSansDate() {
+        compatible();
+        reconnues = List.of(reconnue(PERMIS, null));
+    }
+
+    @Quand("l'assignation à une visite du {string} est contrôlée selon la règle par défaut")
+    public void controlerLeJour(String jour) {
+        controlerAuJour(LocalDate.parse(jour), RegleDesConflits.parDefaut());
+    }
+
+    @Quand("l'assignation à une visite du {string} est contrôlée selon une règle où la compétence échue bloque")
+    public void controlerLeJourEchueBloquante(String jour) {
+        controlerAuJour(LocalDate.parse(jour), new RegleDesConflits(Map.of(NatureDeConflit.COMPETENCE_ECHUE,
+                GraviteDeConflit.BLOCAGE)));
+    }
+
+    /** Comme le contrôleur de l'application : les compétences reconnues, jugées au jour de l'occurrence. */
+    private void controlerAuJour(LocalDate jour, RegleDesConflits regleDesConflits) {
+        DisponibiliteEffective disponibilite = new DisponibiliteEffective("inf.a", QUART, List.of(QUART),
+                disponibles, List.of());
+        Set<IdentifiantValeur> valides = reconnues.stream().filter(competence -> competence.estValideLe(jour))
+                .map(CompetenceDIntervenant::competence).collect(java.util.stream.Collectors.toSet());
+        Set<IdentifiantValeur> echues = reconnues.stream().filter(competence -> !competence.estValideLe(jour))
+                .map(CompetenceDIntervenant::competence).collect(java.util.stream.Collectors.toSet());
+        conflits = ControleDeLAssignation.controler(new Situation("inf.a", VISITE, occupations, disponibilite,
+                valides, Set.of(PERMIS), permission, new Effectif(participants, consignesADeux), echues),
+                regleDesConflits);
+    }
+
+    @Etantdonné("des compétences valides jusqu'au {string}, au {string}, au {string} et une sans date")
+    public void plusieursEcheances(String premiere, String deuxieme, String troisieme) {
+        reconnues = List.of(reconnue(PERMIS, LocalDate.parse(premiere)),
+                reconnue(new IdentifiantValeur(new UUID(4, 2)), LocalDate.parse(deuxieme)),
+                reconnue(new IdentifiantValeur(new UUID(4, 3)), LocalDate.parse(troisieme)),
+                reconnue(new IdentifiantValeur(new UUID(4, 4)), null));
+    }
+
+    @Quand("les échéances sont relevées le {string} sur {int} jours")
+    public void relever(String jour, int jours) {
+        List<CompetenceDIntervenant> lesReconnues = reconnues;
+        refus = capturer(() -> releve = EcheancesDesCompetences.releve(lesReconnues, LocalDate.parse(jour), jours));
+    }
+
+    @Alors("le relevé compte {int} lignes")
+    public void lignesDuReleve(int nombre) {
+        assertThat(refus).isNull();
+        assertThat(releve).hasSize(nombre);
+    }
+
+    @Alors("la ligne {int} est {string} à {int} jours")
+    public void ligneDuReleve(int rang, String etat, int jours) {
+        EcheanceDeCompetence ligne = releve.get(rang - 1);
+        assertThat(ligne.etat()).isEqualTo(EtatDEcheance.valueOf(etat));
+        assertThat(ligne.jours()).isEqualTo(jours);
+    }
+
+    @Alors("le relevé est refusé avec le message {string}")
+    public void releveRefuse(String message) {
+        assertThat(refus).isNotNull().hasMessageContaining(message);
+    }
+
+    @Quand("une compétence valide jusqu'au {string} est reconnue le {string}")
+    public void reconnueDejaEchue(String jusquau, String le) {
+        refus = capturer(() -> reconnues = List.of(new CompetenceDIntervenant(IdentifiantEtablissement
+                .capitaleNationale(), "inf.a", PERMIS, "pilote", LocalDate.parse(le).atStartOfDay(ZoneId.of("UTC"))
+                .toInstant(), Optional.of(LocalDate.parse(jusquau)))));
+    }
+
+    @Alors("elle n'est pas valide le {string}")
+    public void pasValide(String jour) {
+        assertThat(refus).isNull();
+        assertThat(reconnues.getFirst().estValideLe(LocalDate.parse(jour))).isFalse();
+    }
+
+    @Etantdonné("aucune règle de travail")
+    public void aucuneRegleDeTravail() {
+        reglesDeTravail = ReglesDeTravail.aucune();
+    }
+
+    @Etantdonné("des règles de travail de {int} heures de repos, {int} heures par jour et {int} heures par semaine")
+    public void reglesDeTravail(int repos, int parJour, int parSemaine) {
+        reglesDeTravail = ReglesDeTravail.enHeures(repos, parJour, parSemaine);
+    }
+
+    @Quand("des règles de travail de {int} heures de repos sont construites")
+    public void reglesNegatives(int repos) {
+        refus = capturer(() -> ReglesDeTravail.enHeures(repos, 0, 0));
+    }
+
+    @Etantdonné("{int} heures déjà prévues le {string} à partir de {word}")
+    public void heuresPrevues(int heures, String jour, String debut) {
+        dejaPrevues.add(periode(jour, debut, heures * 60L));
+    }
+
+    @Etantdonné("{int} minutes déjà prévues le {string} à partir de {word}")
+    public void minutesPrevues(int minutes, String jour, String debut) {
+        dejaPrevues.add(periode(jour, debut, minutes));
+    }
+
+    @Etantdonné("{int} minutes déjà prévues chaque jour du {string} au {string} à partir de {word}")
+    public void minutesChaqueJour(int minutes, String du, String au, String debut) {
+        for (LocalDate jour = LocalDate.parse(du); !jour.isAfter(LocalDate.parse(au)); jour = jour.plusDays(1)) {
+            dejaPrevues.add(periode(jour.toString(), debut, minutes));
+        }
+    }
+
+    @Quand("une visite de {int} minutes le {string} à {word} est contrôlée")
+    public void visiteControlee(int minutes, String jour, String debut) {
+        controlerLeTravail(periode(jour, debut, minutes), RegleDesConflits.parDefaut());
+    }
+
+    @Quand("une visite de {int} minutes le {string} à {word} est contrôlée selon une règle où la règle de travail "
+            + "bloque")
+    public void visiteControleeBloquante(int minutes, String jour, String debut) {
+        controlerLeTravail(periode(jour, debut, minutes), new RegleDesConflits(Map.of(NatureDeConflit.REGLE_DE_TRAVAIL,
+                GraviteDeConflit.BLOCAGE)));
+    }
+
+    @Alors("l'écart est {string} de {int} minutes pour une limite de {int} minutes")
+    public void ecartConstate(String regle, int constate, int limite) {
+        assertThat(conflits).singleElement().satisfies(conflit -> assertThat(conflit.ecarts()).singleElement()
+                .satisfies(ecart -> {
+                    assertThat(ecart.regle()).isEqualTo(RegleDeTravail.valueOf(regle));
+                    assertThat(ecart.constate()).isEqualTo(Duration.ofMinutes(constate));
+                    assertThat(ecart.limite()).isEqualTo(Duration.ofMinutes(limite));
+                }));
+    }
+
+    private void controlerLeTravail(Intervalle visite, RegleDesConflits regleDesConflits) {
+        DisponibiliteEffective disponibilite = new DisponibiliteEffective("inf.a", visite, List.of(visite),
+                List.of(visite), List.of());
+        conflits = ControleDeLAssignation.controler(new Situation("inf.a", visite, List.of(), disponibilite,
+                Set.of(), Set.of(), true, Effectif.seul(), Set.of(), new TempsDeTravail(dejaPrevues, TORONTO,
+                reglesDeTravail)), regleDesConflits);
+    }
+
+    private static Intervalle periode(String jour, String debut, long minutes) {
+        Instant depart = LocalDate.parse(jour).atTime(LocalTime.parse(debut)).atZone(TORONTO).toInstant();
+        return new Intervalle(depart, depart.plus(Duration.ofMinutes(minutes)));
+    }
+
+    private static CompetenceDIntervenant reconnue(IdentifiantValeur competence, LocalDate jusquau) {
+        return new CompetenceDIntervenant(IdentifiantEtablissement.capitaleNationale(), "inf.a", competence, "pilote",
+                NEUF_HEURES, Optional.ofNullable(jusquau));
     }
 
     private static RuntimeException capturer(Runnable geste) {

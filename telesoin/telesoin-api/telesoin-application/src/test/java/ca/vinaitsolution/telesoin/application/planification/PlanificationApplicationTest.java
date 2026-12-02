@@ -23,6 +23,9 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterven
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions.CommandeRecurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAgenda;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueAssignation;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacement;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueEcheance;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueEcheances;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueIntervention;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
@@ -49,6 +52,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.ReglesDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
@@ -119,6 +123,7 @@ class PlanificationApplicationTest {
     private final Set<String> sansPermission = new HashSet<>(Set.of("inf.c"));
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
     private RegleDesConflits regle = RegleDesConflits.parDefaut();
+    private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
     private SourcesDeLaPlanification sources;
     private UUID sad;
     private UUID nuit;
@@ -183,7 +188,8 @@ class PlanificationApplicationTest {
                         (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle,
                         (contexte, lesUsagers) -> aDeux.entrySet().stream()
                                 .filter(entree -> lesUsagers.contains(entree.getKey()))
-                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))),
+                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
+                        (contexte, equipe) -> reglesDeTravail),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
                     @Override
                     public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
@@ -513,6 +519,68 @@ class PlanificationApplicationTest {
         }
 
         @Test
+        @DisplayName("US-585 : sans la permission de déroger, un blocage tient même si la dérogation est demandée")
+        void derogationRefuseeSansPermission() {
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            ContexteAutorisation sansDerogation = pilote.avecPermissions(TOUTES);
+            AssignationRefusee blocage = conflit(() -> assigner.assigner(sansDerogation, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, "Urgence", true)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.estDerogeable()).isFalse();
+            assertThat(blocage.precisionAuJournal())
+                    .isEqualTo("Refus, conflits bloquants : inf.a COMPETENCE_MANQUANTE (BLOCAGE)");
+            assertThat(depot.occurrencesDe(pilote, UUID.fromString(occurrence.intervention())).getFirst()
+                    .intervenants()).as("rien n'est écrit").isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-585 : avec la permission, le blocage s'offre à la dérogation; demandée et motivée, elle lève "
+                + "le conflit, consigné avec sa gravité et nommé au journal")
+        void derogation() {
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            ContexteAutorisation autorise = pilote.avecPermissions(java.util.stream.Stream.concat(TOUTES.stream(),
+                    java.util.stream.Stream.of(AccesALaPlanification.DEROGER)).collect(java.util.stream.Collectors
+                    .toSet()));
+            AssignationRefusee offerte = conflit(() -> assigner.assigner(autorise, occurrence.identifiant(),
+                    pour("Urgence", "inf.a")));
+            assertThat(offerte.estBloquee()).isTrue();
+            assertThat(offerte.estDerogeable()).isTrue();
+            assertThat(offerte).hasMessageContaining("déroger");
+            AssignationRefusee sansMotif = conflit(() -> assigner.assigner(autorise, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, " ", true)));
+            assertThat(sansMotif.estDerogeable()).isTrue();
+            VueAssignation faite = assigner.assigner(autorise, occurrence.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), false, "Seule infirmière de garde", true));
+            assertThat(faite.avertissementsAcceptes()).singleElement().satisfies(levee -> {
+                assertThat(levee.nature()).isEqualTo("COMPETENCE_MANQUANTE");
+                assertThat(levee.gravite()).isEqualTo("BLOCAGE");
+            });
+            assertThat(faite.precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a COMPETENCE_MANQUANTE (BLOCAGE)");
+            VueParticipant participant = faite.occurrences().getFirst().participants().getFirst();
+            assertThat(participant.motifDAcceptation()).isEqualTo("Seule infirmière de garde");
+            assertThat(participant.avertissementsAcceptes()).singleElement().asString().startsWith("Bloquant — ");
+            assertThat(depot.occurrencesDe(pilote, UUID.fromString(occurrence.intervention())).getFirst()
+                    .participants().getFirst().estUneDerogation()).isTrue();
+        }
+
+        @Test
+        @DisplayName("US-585 : un déplacement bloqué se lève aussi par dérogation, nommée au journal")
+        void deplacementParDerogation() {
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.INDISPONIBILITE, GraviteDeConflit.BLOCAGE));
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00");
+            assigner.assigner(pilote, occurrence.identifiant(), pour(null, "inf.a"));
+            CommandeDeplacement tardif = new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), "Demande",
+                    true);
+            assertThat(conflit(() -> assigner.deplacer(pilote.avecPermissions(TOUTES), occurrence.identifiant(),
+                    tardif)).estDerogeable()).isFalse();
+            VueDeplacement faite = assigner.deplacer(pilote, occurrence.identifiant(), tardif);
+            assertThat(faite.occurrence().debut()).isEqualTo("18:00");
+            assertThat(faite.precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a INDISPONIBILITE (BLOCAGE)");
+        }
+
+        @Test
         @DisplayName("chevauchement avec une autre visite, et permission inconnue : deux avertissements")
         void chevauchementEtPermission() {
             VueOccurrence premiere = unique(MARDI, "09:00-11:00");
@@ -618,8 +686,12 @@ class PlanificationApplicationTest {
             CommandeDeplacement tardif = new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), null);
             assertThat(conflit(() -> assigner.deplacer(pilote, occurrence.identifiant(), tardif)).conflits())
                     .extracting(VueConflit::nature).containsExactly("INDISPONIBILITE");
-            VueOccurrence deplacee = assigner.deplacer(pilote, occurrence.identifiant(),
+            VueDeplacement faite = assigner.deplacer(pilote, occurrence.identifiant(),
                     new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), "À la demande de l'usagère"));
+            VueOccurrence deplacee = faite.occurrence();
+            assertThat(faite.conflitsAcceptes()).extracting(VueConflit::nature).containsExactly("INDISPONIBILITE");
+            assertThat(faite.precisionAuJournal()).isEqualTo("Avertissements acceptés : inf.a INDISPONIBILITE "
+                    + "(AVERTISSEMENT)");
             assertThat(deplacee.statut()).isEqualTo("DEPLACEE");
             assertThat(deplacee.libelleStatut()).isEqualTo("Déplacée");
             assertThat(deplacee.debut()).isEqualTo("18:00");
@@ -638,8 +710,11 @@ class PlanificationApplicationTest {
                     LocalDateTime.of(2026, 11, 23, 8, 0), null))).hasMessageContaining("passé");
             assertThatThrownBy(() -> assigner.deplacer(infA, id, new CommandeDeplacement(
                     LocalDateTime.of(2026, 11, 24, 10, 0), null))).isInstanceOf(AccesRefuse.class);
-            assertThat(assigner.deplacer(pilote, id, new CommandeDeplacement(LocalDateTime.of(2026, 11, 25, 10, 0),
-                    null)).jour()).as("sans participant, rien à recontrôler").isEqualTo("2026-11-25");
+            VueDeplacement sansParticipant = assigner.deplacer(pilote, id, new CommandeDeplacement(
+                    LocalDateTime.of(2026, 11, 25, 10, 0), null));
+            assertThat(sansParticipant.occurrence().jour()).as("sans participant, rien à recontrôler")
+                    .isEqualTo("2026-11-25");
+            assertThat(sansParticipant.precisionAuJournal()).as("rien d'accepté, rien à préciser").isNull();
         }
     }
 
@@ -824,6 +899,61 @@ class PlanificationApplicationTest {
     }
 
     @Nested
+    @DisplayName("Règles de travail (US-583)")
+    class ReglesDeTravailALAssignation {
+
+        @Test
+        @DisplayName("un dépassement des heures du jour avertit, dit la règle et de combien; accepté, il se consigne")
+        void heuresParJour() {
+            reglesDeTravail = ReglesDeTravail.enHeures(0, 1, 0);
+            VueOccurrence matin = unique(MARDI, "08:00-09:00");
+            assigner.assigner(pilote, matin.identifiant(), pour(null, "inf.a"));
+            VueOccurrence apresMidi = unique(MARDI, "13:00-15:00");
+            AssignationRefusee attente = conflit(() -> assigner.assigner(pilote, apresMidi.identifiant(),
+                    pour(null, "inf.a")));
+            assertThat(attente.estBloquee()).isFalse();
+            assertThat(attente.conflits()).singleElement().satisfies(regleFranchie -> {
+                assertThat(regleFranchie.nature()).isEqualTo("REGLE_DE_TRAVAIL");
+                assertThat(regleFranchie.libelle()).isEqualTo("Avertissement — Règle de travail franchie");
+                assertThat(regleFranchie.detail())
+                        .isEqualTo("1 h 30 prévues le 2026-11-24, maximum 1 h par jour : dépassement de 30 min");
+            });
+            assertThat(assigner.assigner(pilote, apresMidi.identifiant(), pour("Visite urgente", "inf.a"))
+                    .precisionAuJournal()).isEqualTo("Avertissements acceptés : inf.a REGLE_DE_TRAVAIL (AVERTISSEMENT)");
+        }
+
+        @Test
+        @DisplayName("une série assignée d'un coup compte toute entière dans la semaine; bloquante, la règle se lève "
+                + "par dérogation")
+        void serieDansLaSemaine() {
+            reglesDeTravail = ReglesDeTravail.enHeures(0, 0, 2);
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.REGLE_DE_TRAVAIL, GraviteDeConflit.BLOCAGE));
+            VueOccurrence premiere = planifier.planifier(pilote, visite(MARDI, "09:00-11:00",
+                    new CommandeRecurrence(FrequenceDeRecurrence.QUOTIDIENNE, 1, null, null, 3))).occurrences()
+                    .getFirst();
+            AssignationRefusee blocage = conflit(() -> assigner.assigner(pilote, premiere.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), true, null)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.conflits()).extracting(VueConflit::detail).contains(
+                    "2 h 15 prévues la semaine du 2026-11-23, maximum 2 h par semaine : dépassement de 15 min");
+            assertThat(assigner.assigner(pilote, premiere.identifiant(), new CommandeAssignation(List.of("inf.a"), true,
+                    "Remplacement d'un congé", true)).occurrences()).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("le repos avec la veille se mesure à l'occurrence de la veille, au fuseau de l'établissement")
+        void reposMinimal() {
+            reglesDeTravail = ReglesDeTravail.enHeures(20, 0, 0);
+            VueOccurrence lundi = unique(LUNDI.plusDays(7), "15:00-16:00");
+            assigner.assigner(pilote, lundi.identifiant(), pour(null, "inf.a"));
+            VueOccurrence mardi = unique(MARDI.plusDays(7), "09:00-11:00");
+            assertThat(conflit(() -> assigner.assigner(pilote, mardi.identifiant(), pour(null, "inf.a"))).conflits())
+                    .extracting(VueConflit::detail).containsExactly("repos de 17 h 15 entre deux journées (le "
+                            + "2026-12-01), minimum 20 h : il manque 2 h 45");
+        }
+    }
+
+    @Nested
     @DisplayName("Compétences des intervenants")
     class Competences {
 
@@ -846,6 +976,100 @@ class PlanificationApplicationTest {
             assertThatThrownBy(() -> competences.competencesDe(infA, "inf.a")).isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> competences.attribuer(piloteDEquipe, "inf.c", permis))
                     .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("US-582 : une date de validité se donne, se dit, se renouvelle; passée, la compétence est dite échue")
+        void validite() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            assertThat(competences.attribuer(pilote, "inf.a", permis, LUNDI.minusDays(1)).competences())
+                    .singleElement().satisfies(vue -> {
+                        assertThat(vue.valideJusquau()).isEqualTo("2026-11-22");
+                        assertThat(vue.echue()).isTrue();
+                    });
+            assertThat(competences.attribuer(pilote, "inf.a", permis, LUNDI).competences()).singleElement()
+                    .satisfies(vue -> {
+                        assertThat(vue.valideJusquau()).as("renouvelée").isEqualTo("2026-11-23");
+                        assertThat(vue.echue()).as("valide jusqu'à aujourd'hui compris").isFalse();
+                    });
+            assertThat(competences.attribuer(pilote, "inf.a", permis).competences().getFirst().valideJusquau())
+                    .as("reconnue sans date : sans échéance").isNull();
+        }
+
+        @Test
+        @DisplayName("US-582 : échue au jour de la visite, la compétence avertit (« compétence échue »), puis s'accepte "
+                + "avec un motif; la règle peut la bloquer, et seule une dérogation la lève")
+        void assignationAvecCompetenceEchue() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI);
+            VueOccurrence occurrence = unique(MARDI, "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            AssignationRefusee attente = conflit(() -> assigner.assigner(pilote, occurrence.identifiant(),
+                    pour(null, "inf.a")));
+            assertThat(attente.estBloquee()).isFalse();
+            assertThat(attente.conflits()).singleElement().satisfies(echue -> {
+                assertThat(echue.nature()).isEqualTo("COMPETENCE_ECHUE");
+                assertThat(echue.libelle()).isEqualTo("Avertissement — Compétence échue au jour de l'intervention");
+                assertThat(echue.detail()).isEqualTo("Permis de conduire valide");
+            });
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.COMPETENCE_ECHUE, GraviteDeConflit.BLOCAGE));
+            assertThat(conflit(() -> assigner.assigner(pilote, occurrence.identifiant(), pour("Renouvellement en cours",
+                    "inf.a"))).estDerogeable()).isTrue();
+            assertThat(assigner.assigner(pilote, occurrence.identifiant(), new CommandeAssignation(List.of("inf.a"),
+                    false, "Renouvellement en cours", true)).precisionAuJournal())
+                    .isEqualTo("Dérogation, conflits levés : inf.a COMPETENCE_ECHUE (BLOCAGE)");
+            VueOccurrence lundi = unique(LUNDI.plusDays(7), "09:00-11:00", "PERMIS_DE_CONDUIRE");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI.plusYears(1));
+            assertThat(assigner.assigner(pilote, lundi.identifiant(), pour(null, "inf.a")).avertissementsAcceptes())
+                    .as("renouvelée, elle qualifie de nouveau").isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-582 : le relevé des échéances, dans l'horizon de l'établissement ou celui demandé, dans sa "
+                + "portée")
+        void echeances() {
+            UUID permis = valeur(ReferentielsDeLaPlanification.COMPETENCE, "PERMIS_DE_CONDUIRE");
+            UUID anglais = valeur(ReferentielsDeLaPlanification.COMPETENCE, "INTERVENTION_EN_ANGLAIS");
+            competences.attribuer(pilote, "inf.a", permis, LUNDI.minusDays(3));
+            competences.attribuer(pilote, "inf.b", permis, LUNDI.plusDays(17));
+            competences.attribuer(pilote, "inf.b", anglais, LUNDI.plusDays(45));
+            competences.attribuer(pilote, "inf.c", permis, LUNDI.plusDays(5));
+            competences.attribuer(pilote, "inf.a", anglais);
+            GererLesCompetences avecHorizon = new GererLesCompetences(sources, etablissement -> 30);
+
+            VueEcheances releve = avecHorizon.echeances(pilote, null);
+            assertThat(releve.aujourdHui()).isEqualTo("2026-11-23");
+            assertThat(releve.horizon()).isEqualTo(30);
+            assertThat(releve.echeances()).extracting(VueEcheance::intervenant, VueEcheance::etat, VueEcheance::jours)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple("inf.a", "ECHUE", -3L),
+                            org.assertj.core.groups.Tuple.tuple("inf.c", "A_ECHOIR", 5L),
+                            org.assertj.core.groups.Tuple.tuple("inf.b", "A_ECHOIR", 17L));
+            assertThat(releve.echeances().getFirst()).satisfies(ligne -> {
+                assertThat(ligne.code()).isEqualTo("PERMIS_DE_CONDUIRE");
+                assertThat(ligne.libelle()).isEqualTo("Permis de conduire valide");
+                assertThat(ligne.valideJusquau()).isEqualTo("2026-11-20");
+                assertThat(ligne.competence()).isEqualTo(permis.toString());
+            });
+            assertThat(avecHorizon.echeances(pilote, 60).echeances()).hasSize(4);
+            assertThat(competences.echeances(pilote, null).horizon()).as("deux mois par défaut").isEqualTo(60);
+            assertThat(avecHorizon.echeances(piloteDEquipe, 60).echeances()).as("sa portée : l'équipe SAD")
+                    .extracting(VueEcheance::intervenant).doesNotContain("inf.c");
+            assertThatThrownBy(() -> avecHorizon.echeances(pilote, 0)).hasMessageContaining("entre 1 et 365");
+            assertThatThrownBy(() -> avecHorizon.echeances(infA, null)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("US-582 : l'horizon se lit dans les paramètres du module, deux mois à défaut")
+        void horizonDesParametres() {
+            CatalogueDesModules catalogue = CatalogueDesModules.constituer(List.of(DescripteurDeModule.declarer(
+                    RegleDesConflitsDeLEtablissement.MODULE, "1", Set.of(), Set.of("planification"), false)
+                    .avecParametres(ChampDeConfiguration.entier(GererLesCompetences.PARAMETRE_HORIZON, 1, 365, 60))));
+            Clock horloge = Clock.fixed(MAINTENANT, TORONTO);
+            ParametresDEssai fixe = new ParametresDEssai(horloge).avec(ICI, RegleDesConflitsDeLEtablissement.MODULE,
+                    GererLesCompetences.PARAMETRE_HORIZON, "90");
+            assertThat(GererLesCompetences.horizonSelon(new ParametresDEtablissement(catalogue, fixe, horloge))
+                    .apply(ICI)).isEqualTo(90);
+            assertThat(GererLesCompetences.horizonSelon(new ParametresDEtablissement(catalogue,
+                    new ParametresDEssai(horloge), horloge)).apply(ICI)).isEqualTo(60);
         }
     }
 

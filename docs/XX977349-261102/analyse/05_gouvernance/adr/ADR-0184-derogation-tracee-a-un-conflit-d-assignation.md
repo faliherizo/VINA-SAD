@@ -1,0 +1,70 @@
+# ADR-0184 — Dérogation tracée à un conflit d'assignation
+
+- **Statut** : Accepté (2026-12-02); **réalisé** par US-585 (2026-12-02).
+- **Date** : 2026-12-02
+- **Exigences** : Devis 5.3 (conflits signalés ou bloqués), 5.5 (modification tracée d'une assignation)
+- **Origine** : réponses d'Urgences-santé à l'appel d'offres 26-015-DO (addenda 7, **Q4** et **Q6**) : une règle
+  d'horaire peut être levée par une personne autorisée, avec un motif, et la levée est journalisée.
+- **S'appuie sur** : ADR-0040 (contrôles à l'assignation, `ControleDeLAssignation`, gravité par nature réglée dans
+  les paramètres du module), ADR-0055 (une nature = une vérification), ADR-0007 (décision par permission, refus par
+  défaut), ADR-0031 et ADR-0083 (journal d'utilisation et sa précision)
+- **Modèle repris** : la décision « déroger » d'Urgences-santé (`~/project/urgences-sante`,
+  `effectifs/domaine/AbsencesEffectifs.Decision.DEROGER`, attribution forcée journalisée de `GestionnairePlaces`) —
+  le principe seulement : une décision humaine distincte, motivée, journalisée; aucun code repris tel quel.
+
+## Contexte et problème
+
+**Existant vérifié** : depuis ADR-0040, un conflit d'assignation **avertit** ou **bloque** selon la règle de
+l'établissement. Un avertissement s'accepte avec un motif obligatoire, consigné sur le participant
+(`avertissement_accepte`, en ajout seul); l'acte est journalisé (`ASSIGNER_UNE_INTERVENTION`, qui et quand). Deux
+manques :
+
+1. un conflit **bloquant** ne se levait jamais — même par la coordination, même en urgence; on contournait en
+   retirant la compétence requise ou en changeant la règle de tout l'établissement;
+2. le journal ne disait pas **quels** conflits l'assignation avait passés; un **déplacement** acceptait ses
+   avertissements sans en garder aucune trace.
+
+## Options envisagées
+
+1. **Rendre la gravité « bloquante » contournable par tout motif.** Écartée : un blocage ne vaudrait plus rien, et
+   un motif saisi pour des avertissements lèverait en silence un blocage apparu entre-temps.
+2. **Une gravité de plus, « dérogation requise ».** Écartée : la décision n'est pas une propriété de la nature mais de
+   la personne qui assigne; il faudrait doubler chaque réglage.
+3. **Une dérogation explicite, permise, motivée et journalisée** (retenue) : le blocage tient pour tous, sauf pour qui
+   tient une permission propre et demande la dérogation en toutes lettres, avec un motif.
+
+## Décision
+
+1. **Permission** `planification.conflits.deroger` (module `planification`), dans le modèle de départ du pilotage
+   clinique; refus par défaut pour tout autre rôle. Elle n'est **jamais exigée** : elle se lit, et le refus dit
+   seulement si la dérogation est offerte.
+2. **Domaine** : `AcceptationDesConflits(motif, derogationDemandee, derogationPermise)`;
+   `ControleDeLAssignation.trancherSelon` lève les conflits bloquants **seulement** si la dérogation est demandée,
+   permise **et** motivée; sinon `AssignationEnConflit` bloquée, avec `estDerogeable()`. Le conflit levé **garde sa
+   gravité** `BLOCAGE`; `Participant.estUneDerogation()` le dit. L'ancien `trancher(conflits, motif)` reste, sans
+   dérogation (remplacement, transfert de charge, application d'un plan de routes : inchangés).
+3. **Commandes** : `CommandeAssignation` et `CommandeDeplacement` portent `derogation` (faux par défaut, absent du JSON
+   = faux). **API** : `422` porte `derogeable` (vrai si la personne pourrait déroger).
+4. **Trace** : sur l'assignation, la ligne `avertissement_accepte` porte désormais sa **gravité** (Liquibase **225**,
+   colonne `gravite`, défaut `AVERTISSEMENT` pour l'existant, table toujours en ajout seul). Au **journal**,
+   l'entrée de l'acte reçoit une précision (`PrecisionAuJournal`) qui nomme les conflits — intervenant, nature,
+   gravité, jamais le détail (une consigne de sécurité peut s'y lire) ni le motif (consigné sur le participant) :
+   « Dérogation, conflits levés : … », « Avertissements acceptés : … », et pour un refus « Refus, conflits
+   bloquants : … » ou « En attente de motif : … ». Le déplacement (`VueDeplacement`, l'écran reçoit toujours
+   l'occurrence) nomme de même ce qu'il a accepté.
+5. **Écran** (`ts-occurrence-choisie`) : sur un blocage dérogeable, l'aide « Vous pouvez déroger… consignée sur
+   l'assignation et au journal, à votre nom », le champ « Motif de la dérogation » et un **geste exprès**
+   « Déroger et assigner » / « Déroger et déplacer », distinct du bouton « Assigner »; sans motif, une alerte dit quoi
+   corriger et rien ne part.
+
+## Conséquences
+
+- Positives : aucun blocage n'est levé en silence; la décision appartient à un profil nommé; le journal répond à
+  « qui a passé outre quoi, quand »; les avertissements acceptés à un déplacement ne se perdent plus.
+- Négatives : le motif d'un **déplacement** n'est conservé qu'au retour de l'API, pas en base (le journal nomme les
+  conflits, non le motif, pour ne pas y écrire de texte libre); à reprendre si l'organisme exige le motif du
+  déplacement en base.
+- Le remplacement, le transfert de charge et l'application d'un plan de routes ne dérogent pas : un blocage y reste un
+  blocage (à étendre au besoin par la même `AcceptationDesConflits`).
+- Les natures de conflit qu'ajoutent US-582 (compétence échue) et US-583 (règle de travail) héritent de la dérogation
+  sans code de plus (ADR-0185).

@@ -579,6 +579,9 @@
    },
    "CommandeAssignation": {
     "properties": {
+     "derogation": {
+      "type": "boolean"
+     },
      "intervenants": {
       "items": {
        "type": "string"
@@ -792,6 +795,9 @@
      "debut": {
       "format": "date-time",
       "type": "string"
+     },
+     "derogation": {
+      "type": "boolean"
      },
      "motifDAcceptation": {
       "type": "string"
@@ -2241,6 +2247,10 @@
     "properties": {
      "competence": {
       "format": "uuid",
+      "type": "string"
+     },
+     "valideJusquau": {
+      "format": "date",
       "type": "string"
      }
     },
@@ -10406,10 +10416,16 @@
      "code": {
       "type": "string"
      },
+     "echue": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
      "libelle": {
+      "type": "string"
+     },
+     "valideJusquau": {
       "type": "string"
      }
     },
@@ -12246,6 +12262,51 @@
       "type": "array"
      },
      "occurrencesRapprochees": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueEcheance": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "competence": {
+      "type": "string"
+     },
+     "etat": {
+      "type": "string"
+     },
+     "intervenant": {
+      "type": "string"
+     },
+     "jours": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "valideJusquau": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueEcheances": {
+    "properties": {
+     "aujourdHui": {
+      "type": "string"
+     },
+     "echeances": {
+      "items": {
+       "$ref": "#/components/schemas/VueEcheance"
+      },
+      "type": "array"
+     },
+     "horizon": {
       "format": "int32",
       "type": "integer"
      }
@@ -33034,6 +33095,61 @@
         }
        }
       },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "planification-controller"
+    ]
+   }
+  },
+  "/api/planification/competences/echeances": {
+   "get": {
+    "operationId": "echeances",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "jours",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueEcheances"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "planification-controller"
+    ]
+   }
+  },
+  "/api/planification/competences/echeances/csv": {
+   "get": {
+    "operationId": "echeancesEnCsv",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "jours",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
       "description": "OK"
      }
     },

@@ -35,6 +35,10 @@
           "texte": "Les conflits s'affichent en toutes lettres. Un avertissement s'accepte en écrivant le motif, puis « Accepter et assigner » : le motif est conservé avec l'assignation. Un conflit bloquant empêche l'assignation : reconnaissez d'abord la compétence manquante, ou choisissez quelqu'un d'autre. « Une consigne de sécurité exige deux intervenants » nomme la consigne en cause : cochez deux intervenants dans la même assignation, ou ajoutez le second à une intervention qui en a déjà un. Ce conflit bloque par défaut; ce qui avertit et ce qui bloque se règle dans les paramètres du module « Planification »."
         },
         {
+          "titre": "Déroger à un conflit bloquant",
+          "texte": "Si votre rôle porte la permission « Déroger à un conflit d'assignation » (planification.conflits.deroger, donnée par défaut au pilotage clinique), un conflit bloquant ne ferme pas la porte : sous la liste des conflits, l'écran dit que vous pouvez déroger, et propose le champ « Motif de la dérogation » et le bouton « Déroger et assigner » (ou « Déroger et déplacer »). Le bouton « Assigner » ne déroge jamais : la dérogation est un geste à part. Sans motif, rien ne part et l'écran le dit. La dérogation est consignée sur l'assignation — on lit ensuite « assigné malgré : Bloquant — … — motif : … » dans l'intervention — et l'entrée de journal de l'acte nomme, à votre nom et à l'heure dite, les conflits levés; un refus y est nommé aussi. Sans la permission, le blocage tient."
+        },
+        {
           "titre": "Déplacer ou annuler une occurrence",
           "texte": "« Déplacer » donne un nouveau début à une seule occurrence; ses participants sont recontrôlés. « Annuler » demande un motif; l'occurrence annulée reste visible à l'agenda. Les autres occurrences de la série ne changent pas."
         },
@@ -44,7 +48,15 @@
         },
         {
           "titre": "Compétences d'un intervenant",
-          "texte": "En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels."
+          "texte": "En consultant l'agenda d'un intervenant, la section « Compétences reconnues » permet au pilotage de reconnaître ou de retirer une compétence. Le champ « Valide jusqu'au (facultatif) » donne le dernier jour de validité d'un permis, d'une RCR, d'un PDSB ou d'une formation; laissez-le vide si la compétence ne s'échoit pas. Chaque ligne le dit en mots : « sans échéance », « valide jusqu'au … », ou « échue : valide jusqu'au … seulement ». Reconnaître de nouveau une compétence déjà reconnue la renouvelle avec la nouvelle date. La liste des compétences, des modes et des priorités se règle à l'écran Référentiels."
+        },
+        {
+          "titre": "Compétence échue et relevé des échéances",
+          "texte": "Une compétence se juge au jour de l'intervention, non au jour où l'on assigne : si elle est échue ce jour-là, l'assignation affiche « Compétence échue au jour de l'intervention » et le nom de la compétence. Par défaut, c'est un avertissement à accepter avec un motif; l'établissement peut la rendre bloquante (paramètre « conflitCompetenceEchue » du module « Planification »), et seule une dérogation motivée la lève alors. Sous l'agenda d'une équipe, la carte « Échéances des compétences » donne, pour les intervenants de votre portée, ce qui échoit dans l'horizon choisi (30 à 365 jours; par défaut celui de l'établissement, paramètre « echeancesDesCompetencesJours », deux mois à défaut), compétences déjà échues comprises, de la plus ancienne à la plus lointaine; l'état est écrit en toutes lettres. « Exporter les échéances en CSV » télécharge le même relevé pour le tableur."
+        },
+        {
+          "titre": "Règles de travail : repos et heures maximales",
+          "texte": "Si l'établissement a fixé des règles de travail — repos minimal entre deux journées, heures maximales par jour, heures maximales par semaine (paramètres « regleReposMinimalHeures », « regleHeuresMaximalesParJour » et « regleHeuresMaximalesParSemaine » du module « Planification », que l’écran « Paramètres par territoire » peut fixer autrement pour un territoire ou une unité dont la convention diffère) —, l'assignation les vérifie pour chaque intervenant, avec ses autres interventions de la semaine et celles qu'on lui assigne dans le même geste. Un écart s'affiche comme les autres conflits, sous « Règle de travail franchie », et dit la règle et de combien : par exemple « 9 h 30 prévues le 2026-11-24, maximum 8 h par jour : dépassement de 1 h 30 » ou « repos de 9 h entre deux journées, minimum 12 h : il manque 3 h ». Par défaut, c'est un avertissement à accepter avec un motif; l'établissement peut le rendre bloquant (paramètre « conflitRegleDeTravail »), et seule une dérogation motivée le lève alors. Zéro veut dire « pas de règle »."
         },
         {
           "titre": "En cas de difficulté",

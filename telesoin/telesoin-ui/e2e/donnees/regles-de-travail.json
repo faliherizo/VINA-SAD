@@ -1,0 +1,28 @@
+{
+  "_description": "US-583 (ADR-0185) : l'écart à une règle de travail tel que le serveur le dit à l'assignation; visite du mardi 24 novembre 2026 de la doublure de la planification. Données fictives.",
+  "visite": "e3100000-0000-4000-8000-000000000001",
+  "intervenant": "inf.gagnon",
+  "conflit": {
+    "intervenant": "inf.gagnon",
+    "nature": "REGLE_DE_TRAVAIL",
+    "gravite": "AVERTISSEMENT",
+    "libelle": "Avertissement — Règle de travail franchie",
+    "detail": "9 h 30 prévues le 2026-11-24, maximum 8 h par jour : dépassement de 1 h 30"
+  },
+  "conflitBloquant": {
+    "intervenant": "inf.gagnon",
+    "nature": "REGLE_DE_TRAVAIL",
+    "gravite": "BLOCAGE",
+    "libelle": "Bloquant — Règle de travail franchie",
+    "detail": "9 h 30 prévues le 2026-11-24, maximum 8 h par jour : dépassement de 1 h 30"
+  },
+  "alerte": "inf.gagnon — Avertissement — Règle de travail franchie (9 h 30 prévues le 2026-11-24, maximum 8 h par jour : dépassement de 1 h 30)",
+  "motif": "Remplacement d'une collègue absente",
+  "annonce": "Intervenants assignés : inf.gagnon.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

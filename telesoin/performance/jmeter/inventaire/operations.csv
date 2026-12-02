@@ -421,6 +421,8 @@ GET,/api/partenaires/{partenaire}/disponibilites,lecture,SLO-3,disponibilites-de
 POST,/api/partenaires/{partenaire}/ententes,ecriture,SLO-4,partenaires,donnee-creee-par-le-plan
 POST,/api/partenaires/{partenaire}/versions,ecriture,SLO-4,partenaires,donnee-creee-par-le-plan
 GET,/api/planification/agenda,lecture,SLO-3,planification,identifiants-recenses
+GET,/api/planification/competences/echeances,lecture,SLO-3,planification,identifiants-recenses
+GET,/api/planification/competences/echeances/csv,export,SLO-13,planification,identifiants-recenses
 GET,/api/planification/equipes,lecture,SLO-3,planification,identifiants-recenses
 GET,/api/planification/equipes/{equipe}/agenda,lecture,SLO-3,planification,identifiants-recenses
 GET,/api/planification/equipes/{equipe}/anomalies,lecture,SLO-3,anomalies-de-planification,identifiants-recenses

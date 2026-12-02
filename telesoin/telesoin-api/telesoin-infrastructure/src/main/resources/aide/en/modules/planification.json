@@ -35,6 +35,10 @@
           "texte": "Conflicts are displayed in full. A warning is accepted by writing the reason, then “Accept and assign”: the reason is kept with the assignment. A blocking conflict prevents the assignment: first grant the missing skill, or choose someone else. “A safety instruction requires two workers” names the instruction concerned: check two workers in the same assignment, or add the second to an intervention that already has one. This conflict blocks by default; what warns and what blocks is set in the settings of the “Scheduling” module."
         },
         {
+          "titre": "Override a blocking conflict",
+          "texte": "If your role holds the “Override an assignment conflict” permission (planification.conflits.deroger, given by default to clinical management), a blocking conflict does not close the door: below the list of conflicts, the screen says you may override, and offers the “Reason for the override” field and the “Override and assign” button (or “Override and move”). The “Assign” button never overrides: the override is a separate gesture. Without a reason, nothing is sent and the screen says so. The override is recorded on the assignment — the intervention then reads “assigned despite: Blocking — … — reason: …” — and the audit log entry of the act names, under your name and at the stated time, the conflicts lifted; a refusal is named there too. Without the permission, the block stands."
+        },
+        {
           "titre": "Move or cancel an occurrence",
           "texte": "“Move” gives a single occurrence a new start; its participants are checked again. “Cancel” asks for a reason; the cancelled occurrence remains visible in the calendar. The other occurrences of the series do not change."
         },
@@ -44,7 +48,15 @@
         },
         {
           "titre": "A worker's skills",
-          "texte": "When viewing a worker's calendar, the “Skills granted” section lets clinical management grant or remove a skill. The list of skills, modes and priorities is set in the Reference lists screen."
+          "texte": "When viewing a worker's calendar, the “Skills granted” section lets clinical management grant or remove a skill. The “Valid until (optional)” field gives the last day of validity of a licence, a CPR, a PDSB or a training; leave it empty if the skill does not expire. Each line says it in words: “no expiry”, “valid until …”, or “expired: valid until … only”. Granting an already granted skill again renews it with the new date. The list of skills, modes and priorities is set in the Reference lists screen."
+        },
+        {
+          "titre": "Expired skill and expiry report",
+          "texte": "A skill is judged on the day of the intervention, not the day you assign: if it has expired by then, the assignment shows “Skill expired on the day of the intervention” and the skill's name. By default this is a warning to accept with a reason; the establishment may make it blocking (“conflitCompetenceEchue” setting of the “Scheduling” module), and only a reasoned override then lifts it. Under a team's calendar, the “Skill expiry dates” card lists, for the workers within your scope, what expires within the chosen horizon (30 to 365 days; by default the establishment's, “echeancesDesCompetencesJours” setting, two months otherwise), already expired skills included, from the oldest to the furthest; the status is written in full. “Export expiry dates as CSV” downloads the same report for a spreadsheet."
+        },
+        {
+          "titre": "Work rules: rest and maximum hours",
+          "texte": "If the establishment has set work rules — minimum rest between two working days, maximum hours per day, maximum hours per week (“regleReposMinimalHeures”, “regleHeuresMaximalesParJour” and “regleHeuresMaximalesParSemaine” settings of the “Scheduling” module, which the “Settings by territory” screen can set differently for a territory or a unit under another agreement) —, the assignment checks them for each worker, with their other interventions of the week and those assigned in the same gesture. A breach is displayed like the other conflicts, under “Work rule exceeded”, and says which rule and by how much: for example “9 h 30 planned on 2026-11-24, maximum 8 h per day: exceeded by 1 h 30” or “rest of 9 h between two days, minimum 12 h: 3 h short”. By default it is a warning to accept with a reason; the establishment may make it blocking (“conflitRegleDeTravail” setting), and only a reasoned override then lifts it. Zero means “no rule”."
         },
         {
           "titre": "If you run into difficulty",
