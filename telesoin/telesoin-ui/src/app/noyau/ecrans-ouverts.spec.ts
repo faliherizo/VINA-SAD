@@ -114,6 +114,11 @@ describe('Écrans ouverts par le serveur', () => {
       expect(entreeDuPlan('/services-rendus?occurrence=o1')).toBe('/services-rendus');
     });
 
+    it('rattache la configuration des types de plan à l’écran des plans, et les cibles aux rapports (US-579)', () => {
+      expect(entreeDuPlan('/parametrage/types-de-plan')).toBe('/plans-d-intervention');
+      expect(entreeDuPlan('/rapports/cibles')).toBe('/rapports');
+    });
+
     it("laisse l'écran d'un objet hors de l'entrée qui le préfixe : le service rendu s'ouvre aussi au partenaire", () => {
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu')).toBeNull();
       expect(entreeDuPlan('/agenda/occurrences/e31/service-rendu?retour=portail')).toBeNull();

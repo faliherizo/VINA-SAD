@@ -11,8 +11,6 @@ import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { PartenairesDuPlan } from '../partenaires/partenaires-du-plan';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import { AvancementDeLaSignature } from './avancement-de-la-signature';
-import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
-import { GabaritsDePlan } from './gabarits-de-plan';
 import { LectureDesRegistres } from './lecture-des-registres';
 import { RegistresDuPlan } from './registres-du-plan';
 import { RemiseDuPlan } from './remise-du-plan';
@@ -78,16 +76,16 @@ export type SectionDesPlans =
  *
  * <p>À l'ouverture, seuls les types que la règle de consignation (Devis 4.1) et le ciblage (Devis 4.9)
  * permettent sont proposés; les autres sont nommés avec leur raison, en clair (ADR-0056). Le pilotage cible
- * les types de plan sur le même écran.
+ * les types de plan dans l'administration (« Types et gabarits de plan », US-579), où cet écran le mène.
  *
  * <p>Un type qui suit un gabarit (ADR-0142) rend ses rubriques : les éléments sous les noms du gabarit, s'il en
  * prévoit, et ses registres — constats, directives, révisions — numérotés, datés, paraphés, clos sans s'effacer. Le
- * pilotage importe et active les gabarits sur le même écran.
+ * pilotage importe et active les gabarits au même endroit que le ciblage.
  */
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, AvancementDeLaSignature, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
+  imports: [AnnonceDuRefus, AvancementDeLaSignature, DateRegionale, FormsModule, LectureDesRegistres,
     NgTemplateOutlet, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
@@ -675,10 +673,12 @@ export type SectionDesPlans =
       }
     }
 
-    <!-- La configuration des types et des gabarits reste à l'écran transversal : elle ne concerne aucun usager. -->
+    <!-- US-579 : la configuration des types et des gabarits est passée à l'administration; l'écran transversal y mène. -->
     @if (peutCibler() && !usagerDeLEspace()) {
-      <ts-ciblage-des-types-de-plan />
-      <ts-gabarits-de-plan />
+      <p class="vers-la-configuration">
+        {{ t('ecran.plans-d-intervention.configuration-dans-l-administration') }}
+        <a routerLink="/parametrage/types-de-plan">{{ t('ecran.plans-d-intervention.configurer-les-types-de-plan') }}</a>
+      </p>
     }
 
     <ng-template #editeur>

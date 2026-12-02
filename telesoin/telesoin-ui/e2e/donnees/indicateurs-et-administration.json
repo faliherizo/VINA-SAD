@@ -1,0 +1,47 @@
+{
+  "_description": "US-579 (ADR-0181, note 12; maquettes E14 et E15) : la page Indicateurs et rapports, cibles en tête, sur la doublure des cibles (librairie/cibles-simulees.ts, aucune cible livrée, date du jour 2026-11-30); l'espace Administration par familles; la configuration des types de plan à sa nouvelle adresse. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "indicateurs": {
+    "rubrique": "Indicateurs",
+    "adresse": "/rapports/cibles",
+    "titre": "Cibles de Santé Québec",
+    "navigation": "Indicateurs et rapports",
+    "vues": ["Cibles de Santé Québec", "Rapports", "Constructeur", "Tableaux de bord", "Dictionnaire", "Extraction", "Utilisation"],
+    "adresses": ["/rapports/cibles", "/rapports", "/constructeur-de-rapports", "/tableaux-de-bord", "/dictionnaire-de-donnees", "/extraction", "/utilisation"],
+    "cartes": [
+      "Usagers en attente d'un premier service",
+      "Attente en cours à la date",
+      "Attente écoulée jusqu'au premier service (30 derniers jours)"
+    ],
+    "aFixer": {
+      "cible": "À fixer par l'établissement",
+      "ecart": "Aucun écart : la cible est à fixer par l'établissement",
+      "statut": "À fixer par l'établissement"
+    },
+    "declaration": { "valeur": "1", "du": "2026-11-01" },
+    "apresDeclaration": { "ecart": "1 usager(s) au-dessus de la cible", "statut": "Cible non atteinte" },
+    "ouvrirLesRapports": "Ouvrir les rapports"
+  },
+  "administration": {
+    "rubrique": "Administration",
+    "adresse": "/rubriques/administration",
+    "navigation": "Écrans de l’administration",
+    "recherche": "Rechercher un réglage",
+    "terme": "role",
+    "trouve": "Rôles",
+    "sansResultat": { "terme": "zzz", "annonce": "Aucun réglage ne correspond à « zzz ». Retirez un mot pour élargir." },
+    "famille": "Établissement"
+  },
+  "typesDePlan": {
+    "lien": "Configurer les types et les gabarits de plan",
+    "adresse": "/parametrage/types-de-plan",
+    "titre": "Types et gabarits de plan",
+    "regions": ["Ciblage des types de plan", "Gabarits de plan"],
+    "famille": "Outils cliniques"
+  }
+}

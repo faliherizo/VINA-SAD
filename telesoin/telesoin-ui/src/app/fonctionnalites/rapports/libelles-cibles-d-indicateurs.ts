@@ -23,10 +23,15 @@ export const LIBELLES_CIBLES_D_INDICATEURS = {
   'ecran.cibles-d-indicateurs.mesure-de-la-duree':
     '{{demandes}} demande(s) · médiane {{mediane}} j · moyenne {{moyenne}} j · 90e percentile {{percentile}} j',
   'ecran.cibles-d-indicateurs.cible-et-statistique': '{{cible}} ({{statistique}})',
-  'ecran.cibles-d-indicateurs.aucune-cible': '—',
   'ecran.cibles-d-indicateurs.suivi-indisponible': "Le suivi n'a pas pu être produit pour cette date.",
   'ecran.cibles-d-indicateurs.ventilation':
-    "Ventilation par programme-service, service et priorité, et détail par usager : rapports « Usagers en attente d'un premier service » et « Durée de l'attente d'un premier service » ci-dessus.",
+    "Ventilation par programme-service, service et priorité, et détail par usager : rapports « Usagers en attente d'un premier service » et « Durée de l'attente d'un premier service », sous l'onglet « Rapports ».",
+  'ecran.cibles-d-indicateurs.ouvrir-les-rapports': 'Ouvrir les rapports',
+  'ecran.cibles-d-indicateurs.ecart.au-dessus': '{{valeur}} {{unite}} au-dessus de la cible',
+  'ecran.cibles-d-indicateurs.ecart.sous': '{{valeur}} {{unite}} sous la cible',
+  'ecran.cibles-d-indicateurs.ecart.nul': 'Exactement à la cible',
+  'ecran.cibles-d-indicateurs.ecart.sans-cible': "Aucun écart : la cible est à fixer par l'établissement",
+  'ecran.cibles-d-indicateurs.ecart.sans-mesure': 'Aucun écart : rien à mesurer sur la période',
   'ecran.cibles-d-indicateurs.cibles-fixees': "Cibles fixées par l'établissement",
   'ecran.cibles-d-indicateurs.tableau-des-cibles': "Versions des cibles, la plus récemment déclarée d'abord",
   'ecran.cibles-d-indicateurs.aucune-cible-fixee':

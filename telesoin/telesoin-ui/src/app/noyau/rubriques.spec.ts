@@ -71,6 +71,13 @@ describe('Rubriques du rail', () => {
       expect(parCle.get('demandes')?.prefixes).toEqual([]);
     });
 
+    it('s’ouvre sur son adresse d’ouverture quand sa condition est offerte : les indicateurs sur les cibles (US-579)', () => {
+      const avecRapports = composerLesRubriques([destination('/rapports'), destination('/extraction')], libelles);
+      expect(avecRapports.find((rubrique) => rubrique.cle === 'indicateurs')?.lien).toBe('/rapports/cibles');
+      const sansRapports = composerLesRubriques([destination('/utilisation'), destination('/extraction')], libelles);
+      expect(sansRapports.find((rubrique) => rubrique.cle === 'indicateurs')?.lien).toBe('/rubriques/indicateurs');
+    });
+
     it('présente les destinations dans l’ordre de la rubrique, non dans celui de l’offre', () => {
       const [, usagers] = composerLesRubriques([destination('/cohorte'), destination('/registre-usagers')], libelles);
       expect(usagers.destinations.map((offerte) => offerte.chemin)).toEqual(['/registre-usagers', '/cohorte']);
@@ -97,6 +104,7 @@ describe('Rubriques du rail', () => {
 
     it('rattache une adresse hors plan par préfixe, et ne rattache pas l’inconnu', () => {
       expect(rubriqueDeLAdresse('/usagers/u-1/fiche', rubriques)?.cle).toBe('usagers');
+      expect(rubriqueDeLAdresse('/parametrage/types-de-plan', rubriques)?.cle).toBe('administration');
       expect(rubriqueDeLAdresse('/inconnu', rubriques)).toBeNull();
       expect(rubriqueDeLAdresse('/demandes-de-soutien', rubriques)).toBeNull();
     });

@@ -485,3 +485,66 @@ l'intégration de la refonte qui en découle.
      finale : `services-rendus.spec.ts`, `suivi-des-interventions.spec.ts`, `factures-des-prestataires.spec.ts`,
      `librairie/ecrans-de-la-navigation.ts` (prêt `.totaux`, `/suivi-des-interventions` redirigée), essais
      d'exigence 7.x et 9.1 (`exigences/donnees/fonctionnelles-sections-07-a-12.json`, `exigences-du-devis.json`).
+
+12. **Indicateurs et administration (US-579, 2026-12-02).**
+   - *Raccordement* : aucun ajout d'API, aucune rubrique ajoutée — « Indicateurs » et « Administration » (note 1) sont
+     reprises. Les sept écrans d'indicateurs — `/rapports`, `/constructeur-de-rapports`, `/tableaux-de-bord`,
+     `/dictionnaire-de-donnees`, `/extraction`, `/utilisation` et la nouvelle adresse `/rapports/cibles` — gardent leur
+     adresse, leur titre et leur garde; chacune rend la page « Indicateurs et rapports »
+     (`fonctionnalites/indicateurs-et-rapports/`, `data: { vue }`), qui rend l'écran existant tel quel sous une barre
+     de vues en liens (`aria-current="page"`), comme à la note 9. Une vue n'est montrée que si son entrée est offerte
+     (`NavigationOfferte.estOffert`); les cibles suivent l'offre des rapports, sous le préfixe desquels elles se
+     rangent (`entreeDuPlan('/rapports/cibles')` = `/rapports`); la barre disparaît quand une seule vue est offerte.
+     « Utilisation » ferme la barre, bien que la maquette ne la nomme pas : elle est de la rubrique, et l'omettre
+     l'aurait laissée sans chemin depuis la page. Options écartées : le `tablist` à flèches (notes 2 et 7); la liste
+     « Section » à 390 px — les liens passent à la ligne sans débordement.
+   - *Cibles en tête (E14 ⑤, Q33)* : la rubrique « Indicateurs » s'ouvre sur `/rapports/cibles` quand les rapports sont
+     offerts (champ `ouverture` du rangement, `noyau/rubriques.ts`), sur sa page d'atterrissage sinon. L'onglet porte
+     le `h1` « Cibles de Santé Québec », la définition de l'attente, puis une **carte par indicateur** (`article`, `h3`,
+     liste de définitions) : Mesure, Cible (« À fixer par l'établissement » sans valeur), **Écart dit en mots** — « 3
+     usager(s) au-dessus de la cible », « 2,5 jour(s) sous la cible » (nombre à la langue servie), « Exactement à la
+     cible », ou ce qui l'empêche : « Aucun écart : la cible est à fixer par l'établissement », « … rien à mesurer sur la
+     période » — et Statut écrit avec son symbole (« ✗ Cible non atteinte »). Le bord gauche de la carte redouble le
+     statut par la couleur, jamais seul (WCAG 1.4.1). Les versions des cibles restent en tableau à en-têtes `scope`, la
+     déclaration en formulaire dans le flux; « Ouvrir les rapports » mène à la ventilation. Une à quatre cartes par
+     rangée selon la largeur (`auto-fill`, 18 rem), sans superposition. Option écartée : retirer la carte des cibles
+     du pied de `rapports.ts` — l'écran (767 lignes) n'a aucun essai Karma (règle des 96 % par fichier touché). Le
+     composant des cibles ne s'affiche donc que dans son onglet (`[onglet]="true"`); à son ancienne place, il ne lit ni
+     n'affiche rien. Reste à faire, avec les essais de `rapports.ts` : retirer la balise inerte et la phrase de sa
+     documentation. Option écartée aussi : un jeton d'injection fourni par la page — même effet, plus obscur.
+   - *Graphiques* : les tableaux de bord (`graphique-analytique.ts`) portaient déjà `role="img"` nommé et leur tableau de
+     données en divulgation; inchangés.
+   - *Espace « Administration » (E15)* : `/rubriques/administration`, déclarée avant `/rubriques/:cle`, rend
+     `PageDeLAdministration` (`fonctionnalites/administration-et-parametrage/`) au lieu de la page générique : les mêmes
+     destinations, servies par `/api/navigation`, rangées en six familles de la maquette — Établissement, Listes et
+     libellés, Outils cliniques, Accès et partenaires, Données et conformité, Exploitation (`FAMILLES_DE_L_ADMINISTRATION`;
+     un essai Karma exige que chaque chemin de la rubrique y soit rangé une fois). Une famille sans écran offert ne
+     paraît pas. Chaque famille est un `h2` dont le bouton porte `aria-expanded` et `aria-controls` (divulgation), toutes
+     dépliées à l'ouverture; « Rechercher un réglage » filtre sur le nom et la phrase de l'écran, sans casse ni accents,
+     déplie ce qui répond et annonce « n réglage(s) correspondent. » ou « Aucun réglage ne correspond à « … ». Retirez
+     un mot pour élargir. » (`role="status"`). Options écartées : une navigation latérale répétée sur chaque écran
+     d'administration et le fil d'Ariane « Administration › famille › écran » — il aurait fallu envelopper une
+     quarantaine d'écrans, la plupart sans essai Karma; le rail déplie déjà les destinations de la rubrique courante
+     (note 1). Le déplacement des consentements et des évaluations RSIPA vers « Données et conformité », que la maquette
+     suggère, est écarté : ces écrans servent aussi la journée clinique (rubrique « Usagers »).
+   - *Types et gabarits de plan* : sortis de l'écran transversal des plans (note 5) vers `/parametrage/types-de-plan`
+     (« Outils cliniques »), page `TypesDePlan` qui rend `ts-ciblage-des-types-de-plan` et `ts-gabarits-de-plan` tels
+     quels sous son `h1`. L'adresse est rattachée à `/plans-d-intervention` (`ADRESSES_DEPLACEES`) pour la garde et
+     l'aide, et à la rubrique « Administration » par le préfixe `/parametrage/`; la page exige en outre
+     `dossier-sante.plans.configurer` (sinon elle le dit et ramène à l'administration), et l'espace « Administration »
+     ne l'offre qu'à qui la porte. L'écran des plans garde, pour le pilotage, la phrase « Le ciblage des types de plan et
+     leurs gabarits se configurent dans l'administration. » et le lien « Configurer les types et les gabarits de
+     plan ». Options écartées : `/administration/types-de-plan` — rattachée par préfixe à « Comptes », elle aurait
+     décidé sous la permission des comptes; une entrée du plan de navigation — il aurait fallu l'ajouter à la
+     navigation du serveur.
+   - *Aide* : une étape « Indicateurs et rapports » aux six écrans réunis, l'étape « Cibles de Santé Québec » réécrite
+     (cartes, écart en mots), « Cibler les types de plan » et « Importer et activer un gabarit » pointent vers
+     l'administration (fr, en); guide du formateur régénéré. Titres « Cibles de Santé Québec » et « Types et gabarits de
+     plan » ajoutés; `/rapports/cibles`, `/parametrage/types-de-plan` et `/rubriques/administration` déclarées traduites.
+   - *Conséquence* : les scénarios e2e qui cherchaient la région « Cibles de Santé Québec » et son tableau de suivi au
+     pied de `/rapports` (`exigences/fonctionnelles/sections-01-a-04.spec.ts`, critère Q33), ou le ciblage et les
+     gabarits sur `/plans-d-intervention` (`plans-d-intervention.spec.ts`, `gabarits-de-plan.spec.ts`,
+     `sections-01-a-04.spec.ts` 4.9 et 4.2, `onglet-plans.cas.md`) sont repris à la passe finale; les écrans
+     d'indicateurs gagnent une barre de navigation au-dessus de leur `h1`, et la rubrique « Indicateurs » s'ouvre sur
+     les cibles (`librairie/ecrans-de-la-navigation.ts` à revoir). Nouveau cas : `indicateurs-et-administration.cas.md`
+     (spec écrite, non lancée).

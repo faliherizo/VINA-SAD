@@ -24,6 +24,11 @@ export interface Rubrique {
   readonly atterrissage?: string;
   /** Adresses hors plan qui relèvent de la rubrique (l'espace d'un usager, ouvert depuis la recherche). */
   readonly prefixes?: readonly string[];
+  /**
+   * L'adresse où la rubrique s'ouvre quand la destination `si` est offerte, plutôt que sur sa page d'atterrissage :
+   * les indicateurs s'ouvrent sur les cibles de Santé Québec (US-579), qui se lisent sous la permission des rapports.
+   */
+  readonly ouverture?: { readonly chemin: string; readonly si: string };
 }
 
 /**
@@ -97,6 +102,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
   {
     cle: 'indicateurs',
     place: 'rail',
+    ouverture: { chemin: '/rapports/cibles', si: '/rapports' },
     chemins: [
       '/utilisation',
       '/rapports',
@@ -109,6 +115,8 @@ export const RUBRIQUES: readonly Rubrique[] = [
   {
     cle: 'administration',
     place: 'administration',
+    // US-579 : le paramétrage sorti d'un écran transversal (types et gabarits de plan) a son adresse sous « /parametrage/ ».
+    prefixes: ['/parametrage/'],
     chemins: [
       '/organisation',
       '/rattachements',
@@ -205,10 +213,17 @@ export function composerLesRubriques(
   });
 }
 
-/** Une destination unique s'ouvre directement : une page d'atterrissage d'un seul lien ne ferait qu'un détour. */
+/**
+ * Une destination unique s'ouvre directement : une page d'atterrissage d'un seul lien ne ferait qu'un détour. Une
+ * rubrique qui déclare son ouverture s'ouvre là quand sa condition est offerte.
+ */
 function lienDe(rubrique: Rubrique, destinations: readonly DestinationOfferte[]): string {
   if (rubrique.atterrissage !== undefined) {
     return rubrique.atterrissage;
+  }
+  const ouverture = rubrique.ouverture;
+  if (ouverture !== undefined && destinations.some((destination) => destination.chemin === ouverture.si)) {
+    return ouverture.chemin;
   }
   return destinations.length === 1 ? destinations[0].chemin : ADRESSE_DES_RUBRIQUES + rubrique.cle;
 }

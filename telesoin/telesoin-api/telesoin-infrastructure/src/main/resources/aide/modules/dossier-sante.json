@@ -36,7 +36,7 @@
         },
         {
           "titre": "Cibler les types de plan",
-          "texte": "Le pilotage clinique trouve, au bas de l'écran, « Ciblage des types de plan » : chaque type actif s'y lit avec son ciblage (« Proposé à tous » ou les valeurs nommées). Choisissez un type : son ciblage actuel se coche; cochez les professions, rôles, services, programmes, territoires et contextes d'intervention auxquels il est proposé — aucune case cochée dans une dimension : elle ne restreint rien —, puis « Enregistrer le ciblage ». C'est une règle de pertinence : qui peut rédiger un type relève des règles de consignation. Un code inconnu est refusé, la raison s'affiche sous le formulaire."
+          "texte": "Le pilotage clinique ouvre « Administration », famille « Outils cliniques », « Types et gabarits de plan » (adresse « /parametrage/types-de-plan »; le lien « Configurer les types et les gabarits de plan », au bas de l'écran des plans, y mène). Sous « Ciblage des types de plan », chaque type actif se lit avec son ciblage (« Proposé à tous » ou les valeurs nommées). Choisissez un type : son ciblage actuel se coche; cochez les professions, rôles, services, programmes, territoires et contextes d'intervention auxquels il est proposé — aucune case cochée dans une dimension : elle ne restreint rien —, puis « Enregistrer le ciblage ». C'est une règle de pertinence : qui peut rédiger un type relève des règles de consignation. Un code inconnu est refusé, la raison s'affiche sous le formulaire."
         },
         {
           "titre": "Plans normés (gabarits)",
@@ -44,7 +44,7 @@
         },
         {
           "titre": "Importer et activer un gabarit",
-          "texte": "Le pilotage clinique trouve, sous le ciblage, « Gabarits de plan ». Choisissez un fichier de gabarit (JSON) — les gabarits de départ du PTI de l'OIIQ et des PII et PSI ministériels sont fournis avec la solution, à confirmer par votre organisme : l'aperçu montre ses rubriques, ses champs, leurs obligations et la version qu'il remplacerait, sans rien enregistrer. « Importer cette version » l'ajoute à la liste; une version importée ne change plus. Puis, sous « Gabarit suivi par chaque type », choisissez le type et la version, et « Enregistrer » : les plans ouverts ensuite la suivront. « Forme libre » rend le type à son formulaire habituel. Rien n'est imposé : sans gabarit activé, un type reste en forme libre."
+          "texte": "Le pilotage clinique trouve, à la page « Types et gabarits de plan » de l'administration, sous le ciblage, « Gabarits de plan ». Choisissez un fichier de gabarit (JSON) — les gabarits de départ du PTI de l'OIIQ et des PII et PSI ministériels sont fournis avec la solution, à confirmer par votre organisme : l'aperçu montre ses rubriques, ses champs, leurs obligations et la version qu'il remplacerait, sans rien enregistrer. « Importer cette version » l'ajoute à la liste; une version importée ne change plus. Puis, sous « Gabarit suivi par chaque type », choisissez le type et la version, et « Enregistrer » : les plans ouverts ensuite la suivront. « Forme libre » rend le type à son formulaire habituel. Rien n'est imposé : sans gabarit activé, un type reste en forme libre."
         },
         {
           "titre": "Partenaires externes du plan (PSI)",

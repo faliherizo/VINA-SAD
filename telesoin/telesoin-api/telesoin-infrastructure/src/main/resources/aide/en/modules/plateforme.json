@@ -39,6 +39,10 @@
           "texte": "What the platform is actually used for, measured from the log of acts: active workers, acts, notes and intervention time, calls, and seats opened, occupied or unused."
         },
         {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
+        },
+        {
           "titre": "Choose the period",
           "texte": "“7 days”, “30 days” or “90 days”."
         },

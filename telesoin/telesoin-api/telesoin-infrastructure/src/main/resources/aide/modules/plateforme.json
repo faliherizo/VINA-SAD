@@ -39,6 +39,10 @@
           "texte": "Ce que la plateforme sert réellement à faire, mesuré depuis le journal des actes : intervenants actifs, actes, notes et temps d'intervention, appels, et postes ouverts, occupés ou inutilisés."
         },
         {
+          "titre": "Indicateurs et rapports",
+          "texte": "Cet écran est une vue de la page « Indicateurs et rapports » : la barre sous l'en-tête mène, chacune à son adresse, aux « Cibles de Santé Québec » (en tête : la rubrique « Indicateurs » du rail s'y ouvre), aux « Rapports », au « Constructeur », aux « Tableaux de bord », au « Dictionnaire » de données, à l'« Extraction » et à l'« Utilisation ». Seules les vues qui vous sont ouvertes y figurent; la vue courante est marquée."
+        },
+        {
           "titre": "Choisir la période",
           "texte": "« 7 jours », « 30 jours » ou « 90 jours »."
         },

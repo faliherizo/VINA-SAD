@@ -133,4 +133,7 @@ export const LIBELLES_PLANS_D_INTERVENTION = {
   'ecran.plans-d-intervention.champ-facultatif': '{{libelle}} (facultatif)',
   'ecran.plans-d-intervention.inscriptions-changees': 'Inscriptions ajoutées ou closes',
   'ecran.plans-d-intervention.inscription-changee': '{{rubrique}}, n° {{numero}}',
+  'ecran.plans-d-intervention.configuration-dans-l-administration':
+    'Le ciblage des types de plan et leurs gabarits se configurent dans l’administration.',
+  'ecran.plans-d-intervention.configurer-les-types-de-plan': 'Configurer les types et les gabarits de plan',
 } as const;
