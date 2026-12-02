@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
-import { DateRegionale } from '../../noyau/formats-regionaux';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { DateRegionale, regionDe } from '../../noyau/formats-regionaux';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { Choix } from '../organisation/service-organisation';
 import { LIBELLES_CIBLES_D_INDICATEURS } from './libelles-cibles-d-indicateurs';
@@ -35,31 +36,34 @@ function enCle(code: string): string {
 }
 
 /**
- * Cibles de Santé Québec applicables au SAD (addenda 1, Q33; ADR-0175), dans l'écran des rapports : le suivi des deux
- * indicateurs de l'établissement à une date, comparés à leur cible, l'écart écrit en toutes lettres; puis les versions
- * des cibles que l'établissement a fixées, et, pour le pilotage, la déclaration d'une nouvelle version.
+ * Cibles de Santé Québec applicables au SAD (addenda 1, Q33; ADR-0175), premier onglet de la page « Indicateurs et
+ * rapports » (US-579, maquette E14) : le suivi des indicateurs de l'établissement à une date, une carte par indicateur
+ * — mesure, cible, écart dit en mots, statut —, puis les versions des cibles que l'établissement a fixées, et, pour le
+ * pilotage, la déclaration d'une nouvelle version.
  *
  * <p>Le statut se lit dans le texte et dans un symbole; la couleur ne fait que le redoubler (WCAG 2.2, 1.4.1). La
  * ventilation et le détail par usager restent aux rapports du catalogue, filtrables et exportables (critère 11.2).
+ *
+ * <p>Rendue seulement dans son onglet (`onglet`) : l'écran des rapports, sans essai Karma, l'inclut encore à son pied;
+ * là, elle ne lit ni n'affiche rien (ADR-0181, note 12).
  */
 @Component({
   selector: 'ts-cibles-d-indicateurs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule],
+  imports: [DateRegionale, FormsModule, RouterLink],
   template: `
     @if (cibles(); as lues) {
-      <section class="ts-carte" aria-labelledby="titre-cibles">
-        <div class="ts-carte__entete">
-          <div>
-            <h2 id="titre-cibles">{{ t('ecran.cibles-d-indicateurs.titre') }}</h2>
-            <p class="aide">{{ t('ecran.cibles-d-indicateurs.precision') }}</p>
-          </div>
+      <header class="ts-entete-page">
+        <div class="ts-entete-page__titre">
+          <h1>{{ t('ecran.cibles-d-indicateurs.titre') }}</h1>
+          <p class="ts-entete-page__precision">{{ t('ecran.cibles-d-indicateurs.precision') }}</p>
         </div>
-        <div class="ts-carte__corps">
+      </header>
+      <div class="corps">
           <p class="aide">{{ t('ecran.cibles-d-indicateurs.definition') }}</p>
 
           <form class="formulaire" aria-labelledby="titre-suivi" (ngSubmit)="suivre()">
-            <h3 id="titre-suivi">{{ t('ecran.cibles-d-indicateurs.suivi') }}</h3>
+            <h2 id="titre-suivi">{{ t('ecran.cibles-d-indicateurs.suivi') }}</h2>
             <div class="champs">
               <div class="champ">
                 <label for="cibles-jour">{{ t('ecran.cibles-d-indicateurs.date-du-suivi') }}</label>
@@ -70,45 +74,40 @@ function enCle(code: string): string {
           </form>
 
           @if (lignesDuSuivi().length > 0) {
-            <div class="tableau-defilant" tabindex="0" role="region"
-                 [attr.aria-label]="t('ecran.cibles-d-indicateurs.tableau-du-suivi', { jour: jourSuivi() })">
-              <table>
-                <caption class="ts-lecteur-ecran">
-                  {{ t('ecran.cibles-d-indicateurs.tableau-du-suivi', { jour: jourSuivi() }) }}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t('ecran.cibles-d-indicateurs.indicateur') }}</th>
-                    <th scope="col">{{ t('ecran.cibles-d-indicateurs.mesure') }}</th>
-                    <th scope="col">{{ t('ecran.cibles-d-indicateurs.cible') }}</th>
-                    <th scope="col">{{ t('ecran.cibles-d-indicateurs.ecart') }}</th>
-                    <th scope="col">{{ t('ecran.cibles-d-indicateurs.statut') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (ligne of lignesDuSuivi(); track ligne.indicateur) {
-                    <tr>
-                      <th scope="row">{{ ligne.indicateur }}</th>
-                      <td>{{ ligne.mesure }}</td>
-                      <td>{{ ligne.cible }}</td>
-                      <td class="ts-chiffres">{{ ligne.ecart }}</td>
-                      <td>
+            <!-- Une carte par indicateur : mesure, cible, écart et statut écrits; la couleur ne fait que redoubler le statut. -->
+            <ul class="cartes" [attr.aria-label]="t('ecran.cibles-d-indicateurs.tableau-du-suivi', { jour: jourSuivi() })">
+              @for (ligne of lignesDuSuivi(); track ligne.indicateur; let rang = $index) {
+                <li>
+                  <article class="carte-indicateur" [attr.data-statut]="ligne.statut" [attr.aria-labelledby]="'indicateur-' + rang">
+                    <h3 [id]="'indicateur-' + rang">{{ ligne.indicateur }}</h3>
+                    <dl>
+                      <dt>{{ t('ecran.cibles-d-indicateurs.mesure') }}</dt>
+                      <dd>{{ ligne.mesure }}</dd>
+                      <dt>{{ t('ecran.cibles-d-indicateurs.cible') }}</dt>
+                      <dd>{{ ligne.cible }}</dd>
+                      <dt>{{ t('ecran.cibles-d-indicateurs.ecart') }}</dt>
+                      <dd class="ecart">{{ ligne.ecart }}</dd>
+                      <dt>{{ t('ecran.cibles-d-indicateurs.statut') }}</dt>
+                      <dd>
                         <span class="statut" [attr.data-statut]="ligne.statut">
                           <span aria-hidden="true">{{ symbole(ligne.statut) }}</span>
                           {{ statutEnClair(ligne.statut) }}
                         </span>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <p class="aide">{{ t('ecran.cibles-d-indicateurs.ventilation') }}</p>
+                      </dd>
+                    </dl>
+                  </article>
+                </li>
+              }
+            </ul>
+            <p class="aide">
+              {{ t('ecran.cibles-d-indicateurs.ventilation') }}
+              <a routerLink="/rapports">{{ t('ecran.cibles-d-indicateurs.ouvrir-les-rapports') }}</a>
+            </p>
           } @else if (suiviIndisponible()) {
             <p class="aide" role="status">{{ t('ecran.cibles-d-indicateurs.suivi-indisponible') }}</p>
           }
 
-          <h3 id="titre-cibles-fixees">{{ t('ecran.cibles-d-indicateurs.cibles-fixees') }}</h3>
+          <h2 id="titre-cibles-fixees">{{ t('ecran.cibles-d-indicateurs.cibles-fixees') }}</h2>
           @if (lues.versions.length === 0) {
             <p class="aide">{{ t('ecran.cibles-d-indicateurs.aucune-cible-fixee') }}</p>
           } @else {
@@ -148,7 +147,7 @@ function enCle(code: string): string {
 
           @if (lues.peutDeclarer) {
             <form class="formulaire declarer" aria-labelledby="titre-declarer" (ngSubmit)="declarer()">
-              <h3 id="titre-declarer">{{ t('ecran.cibles-d-indicateurs.declarer') }}</h3>
+              <h2 id="titre-declarer">{{ t('ecran.cibles-d-indicateurs.declarer') }}</h2>
               <p class="aide">{{ t('ecran.cibles-d-indicateurs.aide-declarer') }}</p>
               <div class="champs">
                 <div class="champ">
@@ -215,8 +214,7 @@ function enCle(code: string): string {
               </button>
             </form>
           }
-        </div>
-      </section>
+      </div>
     }
   `,
   styles: `
@@ -224,9 +222,65 @@ function enCle(code: string): string {
       display: block;
     }
 
-    h3 {
+    .corps {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-3);
+      margin-top: var(--ts-espace-4);
+    }
+
+    h2 {
       margin: var(--ts-espace-4) 0 var(--ts-espace-2);
+      font-size: var(--ts-taille-l);
+    }
+
+    /* Cartes d'indicateur : une par rangée sur téléphone, deux à 768 px, trois ou quatre au-delà; jamais superposées. */
+    .cartes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+      gap: var(--ts-espace-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .carte-indicateur {
+      height: 100%;
+      padding: var(--ts-espace-3) var(--ts-espace-4);
+      background: var(--ts-surface);
+      border: 1px solid var(--ts-bordure-forte);
+      border-left-width: 4px;
+      border-radius: var(--ts-rayon-m);
+      box-sizing: border-box;
+    }
+
+    .carte-indicateur[data-statut='NON_ATTEINTE'] {
+      border-left-color: var(--ts-critique);
+    }
+
+    .carte-indicateur[data-statut='ATTEINTE'] {
+      border-left-color: var(--ts-succes);
+    }
+
+    .carte-indicateur h3 {
+      margin: 0 0 var(--ts-espace-2);
       font-size: var(--ts-taille-m);
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: var(--ts-espace-1) var(--ts-espace-3);
+      margin: 0;
+    }
+
+    dt {
+      font-weight: var(--ts-graisse-moyenne);
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
     }
 
     .formulaire {
@@ -236,7 +290,7 @@ function enCle(code: string): string {
       margin: 0 0 var(--ts-espace-3);
     }
 
-    .formulaire h3 {
+    .formulaire h2 {
       margin: 0;
     }
 
@@ -331,6 +385,10 @@ export class CiblesDeSanteQuebec implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_CIBLES_D_INDICATEURS);
   private readonly service = inject(ServiceCiblesDIndicateurs);
   private readonly notifications = inject(Notifications);
+  private readonly libelles = inject(LibellesDeLInterface);
+
+  /** Vrai dans l'onglet « Cibles de Santé Québec »; faux à l'ancienne place, au pied des rapports. */
+  readonly onglet = input(false);
 
   protected readonly niveaux = ['ETABLISSEMENT', 'PROGRAMME', 'SERVICE', 'PRIORITE'] as const;
   protected readonly cibles = signal<CiblesDIndicateurs | null>(null);
@@ -354,14 +412,14 @@ export class CiblesDeSanteQuebec implements OnInit {
     if (suivi === null) return [];
     const lignes: LigneDuSuivi[] = [];
     if (suivi.usagers) {
-      lignes.push(this.ligne('ecran.cibles-d-indicateurs.indicateur.usagers-en-attente', suivi.usagers,
+      lignes.push(this.ligne('ecran.cibles-d-indicateurs.indicateur.usagers-en-attente', 'usagers', suivi.usagers,
         this.t('ecran.cibles-d-indicateurs.mesure-des-usagers', { usagers: suivi.usagers['usagers_en_attente'],
           demandes: suivi.usagers['demandes_en_attente'], inscrites: suivi.usagers['inscrites_en_liste'] })));
     }
     for (const [ligne, cle] of [[suivi.enCours, 'ecran.cibles-d-indicateurs.attente-en-cours'],
       [suivi.ecoulee, 'ecran.cibles-d-indicateurs.attente-ecoulee']] as const) {
       if (ligne) {
-        lignes.push(this.ligne(cle, ligne, this.t('ecran.cibles-d-indicateurs.mesure-de-la-duree', {
+        lignes.push(this.ligne(cle, 'jours', ligne, this.t('ecran.cibles-d-indicateurs.mesure-de-la-duree', {
           demandes: ligne['demandes'], mediane: ligne['mediane_jours'], moyenne: ligne['moyenne_jours'],
           percentile: ligne['percentile_90_jours'] })));
       }
@@ -376,6 +434,7 @@ export class CiblesDeSanteQuebec implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    if (!this.onglet()) return;
     try {
       const lues = await this.service.lire();
       this.cibles.set(lues);
@@ -469,16 +528,37 @@ export class CiblesDeSanteQuebec implements OnInit {
       : this.t('ecran.cibles-d-indicateurs.depuis-le', { du: version.du });
   }
 
-  private ligne(cle: Cle, ligne: LigneDIndicateur, mesure: string): LigneDuSuivi {
+  private ligne(cle: Cle, unite: 'usagers' | 'jours', ligne: LigneDIndicateur, mesure: string): LigneDuSuivi {
     const cible = ligne['cible'] ?? '';
+    const statut = ligne['statut_cible'] ?? 'A_FIXER';
     return {
       indicateur: this.t(cle, { jours: JOURS_DE_L_ATTENTE_ECOULEE }),
       mesure,
-      cible: cible === '' ? this.t('ecran.cibles-d-indicateurs.aucune-cible')
+      cible: cible === '' ? this.t('ecran.cibles-d-indicateurs.a-fixer')
         : this.t('ecran.cibles-d-indicateurs.cible-et-statistique', { cible,
           statistique: this.code('statistique', ligne['statistique_ciblee'] ?? '') }),
-      ecart: ligne['ecart'] || this.t('ecran.cibles-d-indicateurs.aucune-cible'),
-      statut: ligne['statut_cible'] ?? 'A_FIXER',
+      ecart: this.ecartEnMots(ligne['ecart'] ?? '', unite, statut),
+      statut,
     };
+  }
+
+  /**
+   * L'écart signé du serveur (« +3 », « -10.0 ») dit en mots : « 3 usager(s) au-dessus de la cible », « 10 jour(s)
+   * sous la cible », « Exactement à la cible »; sans écart, ce qui l'empêche — la cible à fixer, ou rien à mesurer.
+   */
+  private ecartEnMots(ecart: string, unite: 'usagers' | 'jours', statut: string): string {
+    const valeur = Number.parseFloat(ecart);
+    if (ecart.trim() === '' || Number.isNaN(valeur)) {
+      return statut === 'SANS_MESURE'
+        ? this.t('ecran.cibles-d-indicateurs.ecart.sans-mesure')
+        : this.t('ecran.cibles-d-indicateurs.ecart.sans-cible');
+    }
+    if (valeur === 0) return this.t('ecran.cibles-d-indicateurs.ecart.nul');
+    const nombre = new Intl.NumberFormat(regionDe(this.libelles.langueServie()), { maximumFractionDigits: 1 })
+      .format(Math.abs(valeur));
+    const parametres = { valeur: nombre, unite: this.t(`ecran.cibles-d-indicateurs.unite.${unite}`) };
+    return valeur > 0
+      ? this.t('ecran.cibles-d-indicateurs.ecart.au-dessus', parametres)
+      : this.t('ecran.cibles-d-indicateurs.ecart.sous', parametres);
   }
 }

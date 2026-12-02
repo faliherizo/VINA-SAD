@@ -103,6 +103,25 @@ const declarees: Routes = [
     loadComponent: () => import('./fonctionnalites/accueil/accueil').then((module) => module.Accueil),
   },
   {
+    // US-579 (ADR-0181, note 12; maquette E15) — l'espace « Administration » : ses réglages par familles, avec une
+    // recherche. Déclarée avant « rubriques/:cle », qu'elle précise; elle aussi ne montre que ce qui est offert.
+    path: 'rubriques/administration',
+    title: () => titreDeLaRubrique('administration', inject(NavigationOfferte)),
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/administration-et-parametrage/page-de-l-administration').then((module) => module.PageDeLAdministration),
+  },
+  {
+    // US-579 : la configuration des types et des gabarits de plan, sortie de l'écran transversal des plans (US-572).
+    // Rattachée à « /plans-d-intervention » (ADRESSES_DEPLACEES) pour la garde et l'aide; l'écran exige en outre la
+    // permission de configurer les plans.
+    path: 'parametrage/types-de-plan',
+    title: 'Types et gabarits de plan — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/administration-et-parametrage/types-de-plan').then((module) => module.TypesDePlan),
+  },
+  {
     // US-568 (ADR-0181) — page d'atterrissage d'une rubrique du rail : ses destinations offertes, chacune avec
     // sa phrase. Ouverte à toute personne connectée; elle ne montre que ce que la navigation du serveur offre.
     path: 'rubriques/:cle',
@@ -443,37 +462,50 @@ const declarees: Routes = [
       import('./fonctionnalites/services-rendus/occurrence-a-rendre').then((module) => module.OccurrenceARendreEcran),
   },
   {
+    // US-579 (ADR-0181, note 12; maquette E14) : les écrans d'indicateurs, gardés à leur adresse, sont rendus par la page
+    // « Indicateurs et rapports », qui y ajoute sa barre de vues; les cibles de Santé Québec ouvrent la rubrique.
+    // Addenda 1, Q33 (ADR-0175) : sous la permission des rapports, par leur préfixe.
+    path: 'rapports/cibles',
+    title: 'Cibles de Santé Québec — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    data: { vue: 'cibles' },
+    loadComponent: () =>
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
+  },
+  {
     path: 'rapports',
     title: 'Rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'rapports' },
     loadComponent: () =>
-      import('./fonctionnalites/rapports/rapports').then((module) => module.Rapports),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     // Critère 11.3 (ADR-0034) : le dictionnaire de données, consultable et téléchargeable.
     path: 'dictionnaire-de-donnees',
     title: 'Dictionnaire de données — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'dictionnaire' },
     loadComponent: () =>
-      import('./fonctionnalites/rapports/dictionnaire-de-donnees').then(
-        (module) => module.DictionnaireDeDonneesEcran,
-      ),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     // Critère 11.3 (ADR-0098) : composer, enregistrer et exporter des rapports sur les vues analytiques.
     path: 'constructeur-de-rapports',
     title: 'Constructeur de rapports — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'constructeur' },
     loadComponent: () =>
-      import('./fonctionnalites/rapports/constructeur-de-rapports').then((module) => module.ConstructeurDeRapports),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     // Critère 11.3 (ADR-0139) : composer, partager et rafraîchir des tableaux de bord graphiques.
     path: 'tableaux-de-bord',
     title: 'Tableaux de bord analytiques — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'tableaux-de-bord' },
     loadComponent: () =>
-      import('./fonctionnalites/tableaux-de-bord/tableaux-de-bord').then((module) => module.TableauxDeBord),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     // Critère 11.4 (ADR-0034) : le dictionnaire des interventions et des services.
@@ -498,15 +530,17 @@ const declarees: Routes = [
     path: 'utilisation',
     title: 'Utilisation de la plateforme — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'utilisation' },
     loadComponent: () =>
-      import('./fonctionnalites/utilisation/utilisation').then((module) => module.Utilisation),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     path: 'extraction',
     title: 'Extraction des données — VINA TÉLÉSOIN',
     canActivate: [gardeAuthentification],
+    data: { vue: 'extraction' },
     loadComponent: () =>
-      import('./fonctionnalites/extraction/extraction').then((module) => module.Extraction),
+      import('./fonctionnalites/indicateurs-et-rapports/indicateurs-et-rapports').then((module) => module.IndicateursEtRapports),
   },
   {
     // US-569 (ADR-0181, maquette E05) : l'espace de l'usager — bandeau d'identité et de consignes, puis un onglet par

@@ -11,6 +11,10 @@
           "texte": "Aggregations of the same facts as the evaluation extraction: the figures cannot diverge."
         },
         {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
+        },
+        {
           "titre": "Produce a report",
           "texte": "Choose the period (from 7 days to 1 year), then the report. “Export to CSV” saves the report as displayed, filters and sorting included; “What does each column count?” explains each column."
         },
@@ -28,7 +32,7 @@
         },
         {
           "titre": "Santé Québec targets",
-          "texte": "Below the reports, “Santé Québec targets” follows, on the chosen date, the patients waiting for a first service and the waiting time (ongoing, and elapsed until the first service over the last 30 days), each compared with the institution's target: the target, the signed gap and the status are written out in full. Waiting starts when the request is received and ends at its first intervention, or when it is closed without service. No target is delivered: clinical management declares each one (indicator, statistic, scope, value, validity period, source); a new version prevails over the days it covers and the previous one stays in the history. The breakdown by program-service, service and priority, and the detail by patient, are in the reports “Patients waiting for a first service” and “Waiting time for a first service”."
+          "texte": "The “Santé Québec targets” tab, first among the indicators (address “/rapports/cibles”), follows, on the chosen date, the patients waiting for a first service and the waiting time (ongoing, and elapsed until the first service over the last 30 days): one card per indicator gives the measure, the institution's target, the gap in words (“3 patient(s) above the target”, “10 day(s) below the target”, “Exactly on target”, or why there is none) and the written status (“Target met”, “Target not met”, “No measure over the period”, “To be set by the institution”) — the border colour only repeats it. Waiting starts when the request is received and ends at its first intervention, or when it is closed without service. No target is delivered: clinical management declares each one (indicator, statistic, scope, value, validity period, source); a new version prevails over the days it covers and the previous one stays in the history. The breakdown by program-service, service and priority, and the detail by patient, are in the reports “Patients waiting for a first service” and “Waiting time for a first service” (“Open the reports”)."
         },
         {
           "titre": "If something goes wrong",
@@ -45,6 +49,10 @@
         {
           "titre": "What the screen is for",
           "texte": "Describe each table and each column of the establishment's data: its type, whether it is mandatory and what it means. It is the same dictionary as the one provided in the full data export."
+        },
+        {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
         },
         {
           "titre": "Search",
@@ -69,6 +77,10 @@
         {
           "titre": "What the screen is for",
           "texte": "Compose your own report on the establishment's analytical views — requests, planned occurrences, services rendered —, display it, export it to CSV or save it. Patients are pseudonymized there: no name, no NAM, no clinical text. The views and their columns are those of the data dictionary."
+        },
+        {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
         },
         {
           "titre": "Compose",
@@ -99,6 +111,10 @@
           "texte": "Compose your own graphical dashboards on the establishment's analytical views — requests, planned occurrences, services rendered —, save, share and refresh them. Clients are pseudonymized; the views and their columns are those of the data dictionary, as in the report builder."
         },
         {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
+        },
+        {
           "titre": "Compose a tile",
           "texte": "Choose an “Analytical view”, then the “Chart type”: bars, lines (a line follows a dated or numeric column), donut (the parts of a whole: number of rows or sum) or indicator (a single value). Choose the “Measure” — number of rows, sum, average, minimum or maximum of a numeric column — and, except for an indicator, the column to “Group by”; a dated column breaks down by day, month or year. Give a “Tile title”: it also names the chart for screen readers."
         },
@@ -125,6 +141,10 @@
         {
           "titre": "What the screen is for",
           "texte": "Download the evaluation datasets, in an open format, with documented columns and identifiers pseudonymized consistently from one extraction to the next."
+        },
+        {
+          "titre": "Indicators and reports",
+          "texte": "This screen is a view of the “Indicators and reports” page: the bar under the header leads, each at its own address, to “Santé Québec targets” (first: the “Indicators” section of the rail opens there), “Reports”, the report “Builder”, “Dashboards”, the data “Dictionary”, “Extraction” and “Usage”. Only the views open to you appear; the current view is marked."
         },
         {
           "titre": "Extract",

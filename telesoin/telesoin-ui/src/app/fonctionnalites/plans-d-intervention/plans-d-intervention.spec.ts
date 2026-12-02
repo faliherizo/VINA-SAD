@@ -236,21 +236,17 @@ describe('Plans d’intervention', () => {
     expect(texte()).toContain('Aucun élément n\'a changé');
   });
 
-  it('le pilotage voit le ciblage des types de plan sur le même écran', async () => {
+  it('le pilotage est mené à la configuration des types et des gabarits, passée à l’administration (US-579)', async () => {
     peutCibler = true;
     fixture = TestBed.createComponent(PlansDIntervention);
     fixture.detectChanges();
     serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
-    // Le ciblage et les gabarits de plan (ADR-0142) lisent chacun les types actifs.
-    for (const lecture of serveur.match(urlApi('/api/plans-d-intervention/types'))) {
-      lecture.flush([plan.type]);
-    }
-    serveur.expectOne(urlApi('/api/plans-d-intervention/ciblages')).flush({ dimensions: {}, types: [] });
-    serveur.expectOne(urlApi('/api/plans-d-intervention/gabarits')).flush({ versions: [], activations: [] });
     await stabiliser();
-    expect(texte()).toContain('Ciblage des types de plan');
-    expect(texte()).toContain('Proposé à tous.');
-    expect(texte()).toContain('Gabarits de plan');
+    expect(texte()).toContain('Le ciblage des types de plan et leurs gabarits se configurent dans l’administration.');
+    const lien = (fixture.nativeElement as HTMLElement).querySelector('.vers-la-configuration a');
+    expect(lien?.getAttribute('href')).toBe('/parametrage/types-de-plan');
+    expect(lien?.textContent).toBe('Configurer les types et les gabarits de plan');
+    expect(texte()).not.toContain('Ciblage des types de plan');
   });
 
   it('changer de contexte relit les types proposés et l’annonce', async () => {

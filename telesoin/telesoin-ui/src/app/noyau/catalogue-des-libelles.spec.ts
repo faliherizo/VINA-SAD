@@ -5,6 +5,10 @@ import { LIBELLES_TABLEAU_DE_COORDINATION } from '../fonctionnalites/accueil/lib
 import { LIBELLES_ABSENCES_ET_CONTINUITE } from '../fonctionnalites/horaires-charges-continuite/libelles-absences-et-continuite';
 import { LIBELLES_HORAIRES_CHARGES_ET_CONTINUITE } from '../fonctionnalites/horaires-charges-continuite/libelles-horaires-charges-et-continuite';
 import { LIBELLES_ADMINISTRATION } from '../fonctionnalites/administration/libelles-administration';
+import { LIBELLES_PAGE_DE_L_ADMINISTRATION } from '../fonctionnalites/administration-et-parametrage/libelles-page-de-l-administration';
+import { LIBELLES_TYPES_DE_PLAN } from '../fonctionnalites/administration-et-parametrage/libelles-types-de-plan';
+import { LIBELLES_INDICATEURS_ET_RAPPORTS } from '../fonctionnalites/indicateurs-et-rapports/libelles-indicateurs-et-rapports';
+import { LIBELLES_CIBLES_D_INDICATEURS } from '../fonctionnalites/rapports/libelles-cibles-d-indicateurs';
 import { LIBELLES_SERVICE_COMPTES } from '../fonctionnalites/administration/libelles-service-comptes';
 import { LIBELLES_AIDE } from '../fonctionnalites/aide/libelles-aide';
 import { LIBELLES_GUIDE_D_USAGE } from '../fonctionnalites/aide/libelles-guide-d-usage';
@@ -263,6 +267,10 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_ABSENCES_ET_CONTINUITE,
     LIBELLES_HORAIRES_CHARGES_ET_CONTINUITE,
     LIBELLES_ADMINISTRATION,
+    LIBELLES_PAGE_DE_L_ADMINISTRATION,
+    LIBELLES_TYPES_DE_PLAN,
+    LIBELLES_INDICATEURS_ET_RAPPORTS,
+    LIBELLES_CIBLES_D_INDICATEURS,
     LIBELLES_SERVICE_COMPTES,
     LIBELLES_AIDE,
     LIBELLES_GUIDE_D_USAGE,

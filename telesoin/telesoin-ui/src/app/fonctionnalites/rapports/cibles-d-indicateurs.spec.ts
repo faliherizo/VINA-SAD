@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
@@ -9,8 +10,8 @@ import { CiblesDIndicateurs, RAPPORT_DE_LA_DUREE, RAPPORT_DES_USAGERS, VersionDe
 import { VueRapport } from './service-rapports';
 
 /**
- * Addenda 1, Q33 (ADR-0175) : les cibles de Santé Québec dans l'écran des rapports — le suivi à une date, l'écart écrit
- * en toutes lettres, les versions fixées par l'établissement et la déclaration d'une nouvelle version.
+ * Addenda 1, Q33 (ADR-0175) : les cibles de Santé Québec, premier onglet des indicateurs (US-579) — le suivi à une date
+ * en cartes, l'écart dit en mots, les versions fixées par l'établissement et la déclaration d'une nouvelle version.
  */
 describe('Cibles de Santé Québec', () => {
   let http: HttpTestingController;
@@ -84,9 +85,19 @@ describe('Cibles de Santé Québec', () => {
     demandeDurees.flush(durees);
   }
 
-  async function monter(lues: CiblesDIndicateurs = cibles()): Promise<ComponentFixture<CiblesDeSanteQuebec>> {
+  function creer(): ComponentFixture<CiblesDeSanteQuebec> {
     const fixture = TestBed.createComponent(CiblesDeSanteQuebec);
+    fixture.componentRef.setInput('onglet', true);
     fixture.detectChanges();
+    return fixture;
+  }
+
+  function cartes(fixture: ComponentFixture<CiblesDeSanteQuebec>): string[] {
+    return [...page(fixture).querySelectorAll('.carte-indicateur')].map((carte) => carte.textContent?.replace(/\s+/g, ' ') ?? '');
+  }
+
+  async function monter(lues: CiblesDIndicateurs = cibles()): Promise<ComponentFixture<CiblesDeSanteQuebec>> {
+    const fixture = creer();
     http.expectOne(CIBLES).flush(lues);
     await stable(fixture);
     repondreAuSuivi();
@@ -117,7 +128,7 @@ describe('Cibles de Santé Québec', () => {
     succes = jasmine.createSpy('succes');
     erreur = jasmine.createSpy('erreur');
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(),
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: Notifications, useValue: { succes, erreur } }],
     });
     http = TestBed.inject(HttpTestingController);
@@ -125,28 +136,61 @@ describe('Cibles de Santé Québec', () => {
 
   afterEach(() => http.verify());
 
-  it('suit les indicateurs à la date : mesure, cible, écart signé et statut en toutes lettres', async () => {
+  it('suit les indicateurs à la date en cartes : mesure, cible, écart dit en mots et statut écrit', async () => {
     const fixture = await monter();
-    const lignes = [...page(fixture).querySelectorAll('[role="region"]')[0].querySelectorAll('tbody tr')]
-      .map((ligne) => ligne.textContent?.replace(/\s+/g, ' ') ?? '');
+    const lues = cartes(fixture);
 
-    expect(lignes[0]).toContain("Usagers en attente d'un premier service");
-    expect(lignes[0]).toContain('2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste');
-    expect(lignes[0]).toContain("1 (Nombre d'usagers)");
-    expect(lignes[0]).toContain('+1');
-    expect(lignes[0]).toContain('✗ Cible non atteinte');
-    expect(lignes[1]).toContain('Attente en cours à la date');
-    expect(lignes[1]).toContain('Sans mesure sur la période');
-    expect(lignes[1]).toContain('—');
-    expect(lignes[2]).toContain("Attente écoulée jusqu'au premier service (30 derniers jours)");
-    expect(lignes[2]).toContain('médiane 20.0 j');
-    expect(lignes[2]).toContain('✓ Cible atteinte');
-    expect(page(fixture).querySelector('[data-statut="NON_ATTEINTE"]')).not.toBeNull();
+    expect(page(fixture).querySelector('h1')?.textContent).toBe('Cibles de Santé Québec');
+    expect([...page(fixture).querySelectorAll('.carte-indicateur h3')].map((titre) => titre.textContent)).toEqual([
+      "Usagers en attente d'un premier service", 'Attente en cours à la date',
+      "Attente écoulée jusqu'au premier service (30 derniers jours)"]);
+    expect(lues[0]).toContain('2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste');
+    expect(lues[0]).toContain("1 (Nombre d'usagers)");
+    expect(lues[0]).toContain('1 usager(s) au-dessus de la cible');
+    expect(lues[0]).toContain('✗ Cible non atteinte');
+    expect(lues[1]).toContain('Sans mesure sur la période');
+    expect(lues[1]).toContain('Aucun écart : rien à mesurer sur la période');
+    expect(lues[2]).toContain('médiane 20.0 j');
+    expect(lues[2]).toContain('10 jour(s) sous la cible');
+    expect(lues[2]).toContain('✓ Cible atteinte');
+    expect(page(fixture).querySelector('article[data-statut="NON_ATTEINTE"] [data-statut="NON_ATTEINTE"]')).not.toBeNull();
+    expect(page(fixture).querySelector('.cartes')?.getAttribute('aria-label')).toBe("Suivi des cibles de l'établissement au 2026-11-30");
+    expect(page(fixture).querySelector('a[href="/rapports"]')?.textContent).toBe('Ouvrir les rapports');
+  });
+
+  it('dit l’écart nul, la cible à fixer, et lit un écart décimal à la langue servie', async () => {
+    const fixture = creer();
+    http.expectOne(CIBLES).flush(cibles());
+    await stable(fixture);
+    const usagers = rapport(['niveau', 'usagers_en_attente', 'demandes_en_attente', 'inscrites_en_liste', 'cible', 'ecart',
+      'statut_cible'], [['ETABLISSEMENT', '1', '1', '0', '1', '0', 'ATTEINTE']]);
+    const durees = rapport(['niveau', 'attente', 'demandes', 'statistique_ciblee', 'cible', 'ecart'], [
+      ['ETABLISSEMENT', 'EN_COURS', '3', '', '', ''],
+      ['ETABLISSEMENT', 'ECOULEE', '1', 'MEDIANE', '30.0', '+2.5']]);
+    repondreAuSuivi(usagers, durees);
+    await stable(fixture);
+    const lues = cartes(fixture);
+
+    expect(lues[0]).toContain('Exactement à la cible');
+    const valeurs = [...page(fixture).querySelectorAll('.carte-indicateur')[1].querySelectorAll('dd')]
+      .map((valeur) => valeur.textContent?.replace(/\s+/g, ' ').trim());
+    expect(valeurs.slice(1)).toEqual(["À fixer par l'établissement", "Aucun écart : la cible est à fixer par l'établissement",
+      "– À fixer par l'établissement"]);
+    expect(lues[2]).toContain('2,5 jour(s) au-dessus de la cible');
+  });
+
+  it('à son ancienne place, au pied des rapports, ne lit ni n’affiche rien', async () => {
+    const fixture = TestBed.createComponent(CiblesDeSanteQuebec);
+    fixture.detectChanges();
+    await stable(fixture);
+
+    http.expectNone(CIBLES);
+    expect(page(fixture).textContent?.trim()).toBe('');
   });
 
   it('montre les versions : portée, valeur ou « à fixer », validité, état, valeur retirée', async () => {
     const fixture = await monter();
-    const lignes = [...page(fixture).querySelectorAll('[role="region"]')[1].querySelectorAll('tbody tr')]
+    const lignes = [...page(fixture).querySelectorAll('[role="region"]')[0].querySelectorAll('tbody tr')]
       .map((ligne) => ligne.textContent?.replace(/\s+/g, ' ') ?? '');
 
     expect(lignes[0]).toContain("Durée de l'attente d'un premier service");
@@ -164,8 +208,7 @@ describe('Cibles de Santé Québec', () => {
   });
 
   it('sans cible ni droit de déclarer : le dit, sans formulaire; un suivi refusé se dit', async () => {
-    const fixture = TestBed.createComponent(CiblesDeSanteQuebec);
-    fixture.detectChanges();
+    const fixture = creer();
     http.expectOne(CIBLES).flush(cibles({ versions: [], peutDeclarer: false }));
     await stable(fixture);
     repondreAuSuivi(null);
@@ -176,7 +219,7 @@ describe('Cibles de Santé Québec', () => {
     expect(page(fixture).querySelector('#cible-indicateur')).toBeNull();
   });
 
-  it('un suivi sans ligne n’affiche pas de tableau; une date vide ne demande rien', async () => {
+  it('un suivi sans ligne n’affiche pas de cartes; une date vide ne demande rien', async () => {
     const fixture = await monter();
     saisir(fixture, '#cibles-jour', '');
     soumettre(fixture, 'form[aria-labelledby="titre-suivi"]');
@@ -186,16 +229,16 @@ describe('Cibles de Santé Québec', () => {
     repondreAuSuivi(rapport(['niveau'], []), rapport(['niveau', 'attente'], []));
     await stable(fixture);
 
+    expect(page(fixture).querySelector('.cartes')).toBeNull();
     expect(page(fixture).querySelectorAll('[role="region"]').length).toBe(1);
   });
 
-  it('sans le droit de lire les rapports, la carte ne paraît pas', async () => {
-    const fixture = TestBed.createComponent(CiblesDeSanteQuebec);
-    fixture.detectChanges();
+  it('sans le droit de lire les rapports, rien ne paraît', async () => {
+    const fixture = creer();
     http.expectOne(CIBLES).flush('refus', { status: 403, statusText: 'Forbidden' });
     await stable(fixture);
 
-    expect(page(fixture).querySelector('section')).toBeNull();
+    expect(page(fixture).querySelector('h1')).toBeNull();
   });
 
   it('déclare une cible de service : statistique de l’indicateur, regroupement exigé, puis suivi relu', async () => {

@@ -36,7 +36,7 @@
         },
         {
           "titre": "Targeting plan types",
-          "texte": "Clinical management finds, at the bottom of the screen, “Targeting of plan types”: each active type is shown there with its targeting (“Offered to everyone” or the named values). Choose a type: its current targeting is checked; check the professions, roles, services, programs, territories and intervention contexts to which it is offered — no box checked in a dimension: it restricts nothing —, then “Save the targeting”. It is a relevance rule: who may write a type falls under the documentation rules. An unknown code is refused, and the reason appears under the form."
+          "texte": "Clinical management opens “Administration”, “Clinical tools” family, “Plan types and templates” (address “/parametrage/types-de-plan”; the “Configure plan types and templates” link at the bottom of the plans screen leads there). Under “Targeting of plan types”, each active type is shown there with its targeting (“Offered to everyone” or the named values). Choose a type: its current targeting is checked; check the professions, roles, services, programs, territories and intervention contexts to which it is offered — no box checked in a dimension: it restricts nothing —, then “Save the targeting”. It is a relevance rule: who may write a type falls under the documentation rules. An unknown code is refused, and the reason appears under the form."
         },
         {
           "titre": "Standard plans (templates)",
@@ -44,7 +44,7 @@
         },
         {
           "titre": "Import and activate a template",
-          "texte": "Clinical management finds, below the targeting, “Plan templates”. Choose a template file (JSON) — starter templates for the OIIQ TNP and the ministerial interdisciplinary and service plans come with the solution, to be confirmed by your organization: the preview shows its sections, its fields, their requirements and the version it would replace, without saving anything. “Import this version” adds it to the list; an imported version never changes. Then, under “Template followed by each type”, choose the type and the version, and “Save”: plans opened afterwards will follow it. “Free-form” returns the type to its usual form. Nothing is imposed: without an activated template, a type remains free-form."
+          "texte": "Clinical management finds, on the administration's “Plan types and templates” page, below the targeting, “Plan templates”. Choose a template file (JSON) — starter templates for the OIIQ TNP and the ministerial interdisciplinary and service plans come with the solution, to be confirmed by your organization: the preview shows its sections, its fields, their requirements and the version it would replace, without saving anything. “Import this version” adds it to the list; an imported version never changes. Then, under “Template followed by each type”, choose the type and the version, and “Save”: plans opened afterwards will follow it. “Free-form” returns the type to its usual form. Nothing is imposed: without an activated template, a type remains free-form."
         },
         {
           "titre": "External partners in the plan (ISP)",
