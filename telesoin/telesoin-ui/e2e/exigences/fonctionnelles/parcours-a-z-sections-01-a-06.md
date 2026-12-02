@@ -316,6 +316,14 @@ Chaque ligne ci-dessous a son entrée dans `../donnees/parcours-a-z-sections-01-
 |---|---|---|---|---|
 | AZ-1.2-1 | 1.2 | web | administration | Libellé de valeur modifié; vide, rien ne part |
 | AZ-1.2-2 | 1.2 | web | administration | Valeur montée d'un rang |
+| AZ-2.1-1 | 2.1 | web | intervenant | Filtre « Nouvelles » |
+| AZ-2.2-1 | 2.2 | web | intervenant | Fermer (motif exigé), rouvrir |
+| AZ-2.2-2 | 2.2 | web | intervenant | Réassigner (motif exigé), rendre à l'équipe |
+| AZ-2.2-3 | 2.2 | web | intervenant | Échéance reportée (motif exigé), demande complète |
+| AZ-2.2-4 | 2.2 | web | intervenant | Suspendre, « En attente (1) », reprendre |
+| AZ-2.2-5 | 2.2 | web | intervenant | Annuler une saisie en double (motif exigé) |
+| AZ-2.4-1 | 2.4 | web | intervenant | Retirer une orientation (motif exigé) |
+| AZ-2.5-1 | 2.5 | web | intervenant, pilote | Inscrire en liste depuis la demande; doublon refusé |
 
 ---
 

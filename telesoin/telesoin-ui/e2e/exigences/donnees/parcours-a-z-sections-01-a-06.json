@@ -181,6 +181,775 @@
           "nom": "valeur montée au premier rang"
         }
       ]
+    },
+    {
+      "id": "AZ-2.1-1",
+      "critere": "2.1",
+      "titre": "la file se filtre sur les demandes nouvelles",
+      "refus": false,
+      "compte": "intervenant",
+      "chemin": "/demandes",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^Nouvelles \\(1\\)$"
+          }
+        },
+        {
+          "action": "presse",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^Nouvelles \\(1\\)$"
+          }
+        },
+        {
+          "action": "requete",
+          "url": "/api/demandes",
+          "parametres": {
+            "categorie": "NOUVELLES"
+          }
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "css": "table tbody"
+            }
+          },
+          "nombre": 1
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "css": "table tbody"
+            }
+          },
+          "texte": "Boucher, Sophie"
+        },
+        {
+          "action": "nePasVoir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "css": "table tbody"
+            }
+          },
+          "texte": "Gagnon, Robert"
+        },
+        {
+          "action": "etat",
+          "nom": "file des demandes nouvelles"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.2-1",
+      "critere": "2.2",
+      "titre": "fermer exige un motif; la demande fermée se rouvre, motivée, et l'historique garde les deux",
+      "refus": true,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000002",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "geste",
+          "nom": "Fermer"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "libelle": "Motif (obligatoire)",
+            "exact": true
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "fermeture ouverte"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "« Fermer » exige un motif"
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif (obligatoire)",
+            "exact": true
+          },
+          "valeur": "Objectifs atteints, congé du SAD"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Fermer » enregistré."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Objectifs atteints, congé du SAD"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "demande fermée"
+        },
+        {
+          "action": "geste",
+          "nom": "Rouvrir"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif (obligatoire)",
+            "exact": true
+          },
+          "valeur": "Nouvelle plaie signalée par la famille"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Rouvrir » enregistré."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Nouvelle plaie signalée par la famille"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Rouvrir",
+            "exact": true
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "demande rouverte, deux gestes à l'historique"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.2-2",
+      "critere": "2.2",
+      "titre": "réassigner exige un motif; la demande se rend ensuite à l'équipe",
+      "refus": true,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000002",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "voir",
+          "texte": "Assignée à inf.tremblay"
+        },
+        {
+          "action": "geste",
+          "nom": "Assigner"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant de l'équipe"
+          },
+          "valeur": "dr.gagnon"
+        },
+        {
+          "action": "etat",
+          "nom": "réassignation en saisie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "La réassignation exige un motif."
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true
+          },
+          "valeur": "Congé de l'infirmière"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Assignation enregistrée."
+        },
+        {
+          "action": "voir",
+          "texte": "Assignée à dr.gagnon"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Congé de l'infirmière"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "demande réassignée"
+        },
+        {
+          "action": "geste",
+          "nom": "Assigner"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Intervenant de l'équipe"
+          },
+          "libelle": "Rendre à l'équipe"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true
+          },
+          "valeur": "À répartir à la rencontre d'équipe"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "envoi",
+          "methode": "POST",
+          "url": "/assignation",
+          "corps": {
+            "intervenant": null,
+            "motif": "À répartir à la rencontre d'équipe"
+          }
+        },
+        {
+          "action": "nePasVoir",
+          "texte": "Assignée à dr.gagnon"
+        },
+        {
+          "action": "voir",
+          "texte": "Non assignée"
+        },
+        {
+          "action": "etat",
+          "nom": "demande rendue à l'équipe"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.2-3",
+      "critere": "2.2",
+      "titre": "reporter l'échéance exige un motif; la demande se déclare complète",
+      "refus": true,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "geste",
+          "nom": "Échéance"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Nouvelle échéance (vide : aucune)"
+          },
+          "valeur": "2026-12-15T10:00"
+        },
+        {
+          "action": "etat",
+          "nom": "échéance en saisie"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Le report d’une échéance exige un motif."
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true
+          },
+          "valeur": "Usagère hospitalisée jusqu'au 10"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Échéance enregistrée."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Usagère hospitalisée jusqu'au 10"
+          }
+        },
+        {
+          "action": "geste",
+          "nom": "Éléments manquants"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Éléments manquants (vide : la demande est complète)"
+          },
+          "valeur": ""
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Éléments manquants enregistrés."
+        },
+        {
+          "action": "voir",
+          "texte": "Aucun : la demande est complète"
+        },
+        {
+          "action": "etat",
+          "nom": "échéance reportée, demande complète"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.2-4",
+      "critere": "2.2",
+      "titre": "suspendue, la demande est comptée en attente; elle se reprend",
+      "refus": false,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "geste",
+          "nom": "Suspendre"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif (obligatoire)",
+            "exact": true
+          },
+          "valeur": "Hospitalisation de l'usagère"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Suspendre » enregistré."
+        },
+        {
+          "action": "aller",
+          "chemin": "/demandes"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nomMotif": "^En attente \\(1\\)$"
+          }
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "row",
+            "dans": {
+              "css": "table tbody"
+            }
+          },
+          "texte": "Boucher, Sophie"
+        },
+        {
+          "action": "etat",
+          "nom": "file des demandes en attente"
+        },
+        {
+          "action": "aller",
+          "chemin": "/demandes/d0000001-0000-4000-8000-000000000001"
+        },
+        {
+          "action": "geste",
+          "nom": "Reprendre"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "libelle": "Motif (facultatif)",
+            "exact": true
+          }
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Reprendre » enregistré."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Reprendre",
+            "exact": true
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "demande reprise"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.2-5",
+      "critere": "2.2",
+      "titre": "une saisie en double s'annule, motif exigé",
+      "refus": true,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "geste",
+          "nom": "Annuler (saisie en double ou par erreur)"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "message",
+          "texte": "exige un motif"
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif (obligatoire)",
+            "exact": true
+          },
+          "valeur": "Demande reçue deux fois par télécopieur"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "« Annuler (saisie en double ou par erreur) » enregistré."
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "cell",
+            "nom": "Demande reçue deux fois par télécopieur"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "demande annulée"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.4-1",
+      "critere": "2.4",
+      "titre": "une orientation proposée se retire, motif exigé",
+      "refus": true,
+      "compte": "intervenant",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Orienter",
+            "exact": true
+          }
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Équipe destinataire, ou partenaire du réseau"
+          },
+          "libelle": "Soutien à domicile Est"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true
+          },
+          "valeur": "Secteur de l'équipe Est"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer",
+            "exact": true
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Proposée — vers Soutien à domicile Est"
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Retirer l’orientation vers Soutien à domicile Est"
+          }
+        },
+        {
+          "action": "etat",
+          "nom": "retrait de l'orientation ouvert"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer la réponse"
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Un refus ou un retrait d’orientation exige un motif."
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "saisir",
+          "cible": {
+            "libelle": "Motif",
+            "exact": true,
+            "dans": {
+              "role": "region",
+              "nom": "Orientations"
+            }
+          },
+          "valeur": "Usagère déménagée hors secteur"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Confirmer la réponse"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Retirée — vers Soutien à domicile Est"
+        },
+        {
+          "action": "voir",
+          "motif": "Usagère déménagée hors secteur"
+        },
+        {
+          "action": "etat",
+          "nom": "orientation retirée"
+        }
+      ]
+    },
+    {
+      "id": "AZ-2.5-1",
+      "critere": "2.5",
+      "titre": "la demande s'inscrit en liste d'attente depuis la demande; une seconde inscription est refusée",
+      "refus": true,
+      "compte": "pilote",
+      "chemin": "/demandes/d0000001-0000-4000-8000-000000000001",
+      "simulations": [
+        "equipes-des-demandes"
+      ],
+      "cibleMinimale": 24,
+      "etapes": [
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Inscrire en liste d'attente"
+          }
+        },
+        {
+          "action": "voir",
+          "texte": "Demande inscrite en liste d’attente."
+        },
+        {
+          "action": "etat",
+          "nom": "demande inscrite"
+        },
+        {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Inscrire en liste d'attente"
+          }
+        },
+        {
+          "action": "message",
+          "texte": "Cette demande est déjà inscrite sur la liste d’attente de son service."
+        },
+        {
+          "action": "fermerLesMessages"
+        },
+        {
+          "action": "aller",
+          "chemin": "/listes-d-attente"
+        },
+        {
+          "action": "choisir",
+          "cible": {
+            "libelle": "Service",
+            "exact": true
+          },
+          "libelle": "Soins infirmiers"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Inscriptions en attente"
+          },
+          "texte": "Boucher, Sophie"
+        },
+        {
+          "action": "voir",
+          "cible": {
+            "role": "list",
+            "nom": "Inscriptions en attente"
+          },
+          "texte": "Gagnon, Robert"
+        },
+        {
+          "action": "etat",
+          "nom": "liste du service avec la nouvelle inscription"
+        }
+      ]
     }
   ]
 }
