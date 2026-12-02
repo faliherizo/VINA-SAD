@@ -161,9 +161,11 @@ class ControleDeLAssignationTest {
         @Test
         @DisplayName("ajoutée en fin : les autres conflits gardent leur ordre, celui-ci vient après")
         void enFin() {
-            // Le permis manque, l'anglais est reconnu mais échu (US-582) : toutes les natures se lèvent.
+            // Le permis manque, l'anglais est reconnu mais échu (US-582), deux heures pour une seule permise
+            // (US-583) : toutes les natures se lèvent.
             Situation tout = new Situation("inf.a", VISITE, List.of(VISITE), disponible(), Set.of(),
-                    Set.of(PERMIS, ANGLAIS), false, new Effectif(1, List.of(A_DEUX)), Set.of(ANGLAIS));
+                    Set.of(PERMIS, ANGLAIS), false, new Effectif(1, List.of(A_DEUX)), Set.of(ANGLAIS),
+                    new TempsDeTravail(List.of(VISITE), java.time.ZoneOffset.UTC, ReglesDeTravail.enHeures(0, 1, 0)));
             assertThat(ControleDeLAssignation.controler(tout, RegleDesConflits.parDefaut()))
                     .extracting(Conflit::nature).containsExactly(NatureDeConflit.values());
         }

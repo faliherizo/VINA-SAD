@@ -368,3 +368,5 @@ databaseChangeLog:
       file: db/changelog/225-derogation-aux-conflits.sql
   - include:
       file: db/changelog/226-competences-a-echeance.sql
+  - include:
+      file: db/changelog/227-regles-de-travail.sql

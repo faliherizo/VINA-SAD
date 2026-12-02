@@ -140,6 +140,11 @@ class ListesMetierArchitectureTest {
             Map.entry("planification/NatureDeConflit", "contrôles codés à l'assignation (critère 5.3)"),
             Map.entry("planification/GraviteDeConflit", "avertir ou bloquer : les deux réponses du critère 5.3,"
                     + " choisies par nature dans les paramètres du module"),
+            // US-582 et US-583 (ADR-0185) : des calculs du domaine; l'établissement en règle les seuils, non la liste.
+            Map.entry("planification/EtatDEcheance", "échue ou à échoir : les deux états que le relevé des"
+                    + " échéances calcule"),
+            Map.entry("planification/RegleDeTravail", "règles de travail calculées à l'assignation; leurs seuils sont"
+                    + " des paramètres du module"),
             // ADR-0042 : une valeur par port de lecture codé; l'établissement n'a pas de rubrique à ajouter.
             Map.entry("chronologie/RubriqueDuDossier", "rubriques du dossier, une par source de lecture codée"
                     + " (notes, fiches, plans, demandes, interventions planifiées, consentements, santé, fiche)"),

@@ -28,7 +28,9 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.application.planification.ReconstituerLesTraces;
 import ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees;
 import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
+import ca.vinaitsolution.telesoin.application.organisation.ParametresDesLieux;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.planification.ReglesDeTravailDesLieux;
 import ca.vinaitsolution.telesoin.application.planification.RemplacerUnIntervenant;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaContinuite;
 import ca.vinaitsolution.telesoin.application.planification.SourcesDeLaPlanification;
@@ -88,11 +90,13 @@ public class ConfigurationPlanification {
                                       RattachementsDeLUsager rattachements, ConsignesEnVigueur consignes,
                                       ConsignesExigeantDeuxIntervenants exigences, MilieuxDeVieEnVigueur milieux,
                                       DepotContinuite depotContinuite,
-                                      List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction) {
+                                      List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction,
+                                      ParametresDesLieux lieux) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
-                RegleDesConflitsDeLEtablissement.selon(parametres), exigences),
+                RegleDesConflitsDeLEtablissement.selon(parametres), exigences,
+                new ReglesDeTravailDesLieux(lieux, organisation)),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes, milieux));
         this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
     }

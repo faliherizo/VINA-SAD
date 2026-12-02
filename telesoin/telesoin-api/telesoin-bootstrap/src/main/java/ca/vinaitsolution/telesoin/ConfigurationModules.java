@@ -23,6 +23,7 @@ import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.demande.ReferentielsDesDemandes;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
+import ca.vinaitsolution.telesoin.application.planification.ReglesDeTravailDesLieux;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
@@ -369,8 +370,15 @@ public class ConfigurationModules {
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
                                                 .QUINZE_MINUTES.valeur(),
                                         ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille
-                                                .valeurs())))
-                        .toArray(ChampDeConfiguration[]::new));
+                                                .valeurs()),
+                                // US-583 (ADR-0185) : les règles de travail, en heures; zéro, pas de règle. Elles se
+                                // surchargent par territoire ou unité : c'est la portée « groupe » des conventions.
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.REPOS_MINIMAL, 0, 48, 0),
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.HEURES_PAR_JOUR, 0, 24, 0),
+                                ChampDeConfiguration.entier(ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE, 0, 168, 0)))
+                        .toArray(ChampDeConfiguration[]::new))
+                .localisables(ReglesDeTravailDesLieux.REPOS_MINIMAL, ReglesDeTravailDesLieux.HEURES_PAR_JOUR,
+                        ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE);
     }
 
     /**

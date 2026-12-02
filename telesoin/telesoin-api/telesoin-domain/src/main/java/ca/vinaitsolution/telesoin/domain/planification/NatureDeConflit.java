@@ -37,7 +37,14 @@ public enum NatureDeConflit {
      * défaut — signaler; l'établissement peut bloquer, et seule une dérogation motivée la lève alors (US-585).
      */
     COMPETENCE_ECHUE("conflitCompetenceEchue", GraviteDeConflit.AVERTISSEMENT,
-            "Compétence échue au jour de l'intervention", new VerificationDesCompetencesEchues());
+            "Compétence échue au jour de l'intervention", new VerificationDesCompetencesEchues()),
+    /**
+     * L'occurrence lui ferait franchir une règle de travail du lieu — repos minimal, heures par jour ou par semaine
+     * (US-583, ADR-0185). Avertie par défaut : un écart est signalé, jamais imposé en silence; l'établissement peut
+     * bloquer, et seule une dérogation motivée le lève alors (US-585).
+     */
+    REGLE_DE_TRAVAIL("conflitRegleDeTravail", GraviteDeConflit.AVERTISSEMENT,
+            "Règle de travail franchie", new VerificationDesReglesDeTravail());
 
     private final String parametre;
     private final GraviteDeConflit parDefaut;

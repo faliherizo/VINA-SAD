@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
+import ca.vinaitsolution.telesoin.domain.planification.EcartALaRegleDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
@@ -26,6 +27,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -226,6 +228,9 @@ final class LectureDeLAgenda {
     }
 
     private String detail(Conflit conflit) {
+        if (!conflit.ecarts().isEmpty()) {
+            return conflit.ecarts().stream().map(LectureDeLAgenda::ecartEnClair).collect(Collectors.joining("; "));
+        }
         if (!conflit.consignes().isEmpty()) {
             return String.join("; ", conflit.consignes());
         }
@@ -238,6 +243,31 @@ final class LectureDeLAgenda {
             return conflit.periodes().stream().map(this::periodeEnClair).collect(Collectors.joining(", "));
         }
         return "aucun de ses rôles connus ne le permet";
+    }
+
+    /** La règle franchie et de combien (US-583) : « repos de 9 h entre deux journées, minimum 12 h : il manque 3 h ». */
+    static String ecartEnClair(EcartALaRegleDeTravail ecart) {
+        String limite = duree(ecart.limite());
+        String constate = duree(ecart.constate());
+        String de = duree(ecart.ecart());
+        return switch (ecart.regle()) {
+            case REPOS_MINIMAL -> "repos de " + constate + " entre deux journées (le " + ecart.jour() + "), minimum "
+                    + limite + " : il manque " + de;
+            case HEURES_PAR_JOUR -> constate + " prévues le " + ecart.jour() + ", maximum " + limite
+                    + " par jour : dépassement de " + de;
+            case HEURES_PAR_SEMAINE -> constate + " prévues la semaine du " + ecart.jour() + ", maximum " + limite
+                    + " par semaine : dépassement de " + de;
+        };
+    }
+
+    /** « 9 h », « 9 h 30 », « 45 min »; une durée négative (périodes qui se chevauchent) se dit « 0 h ». */
+    static String duree(Duration duree) {
+        long minutes = Math.max(duree.toMinutes(), 0);
+        if (minutes < 60) {
+            return minutes == 0 ? "0 h" : minutes + " min";
+        }
+        long reste = minutes % 60;
+        return minutes / 60 + " h" + (reste == 0 ? "" : " " + String.format("%02d", reste));
     }
 
     private String periodeEnClair(Intervalle periode) {

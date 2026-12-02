@@ -90,6 +90,8 @@ class CompetencesAEcheanceTest {
                 List.of(VISITE), List.of());
         assertThat(new Situation("inf.a", VISITE, List.of(), disponible, Set.of(), Set.of(), true, null, null)
                 .echues()).isEmpty();
+        assertThat(new Situation("inf.a", VISITE, List.of(), disponible, Set.of(), Set.of(), true, null, null, null)
+                .travail().regles().sontVides()).as("sans temps de travail : aucune règle").isTrue();
     }
 
     @Test

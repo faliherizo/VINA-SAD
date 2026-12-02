@@ -26,6 +26,9 @@ import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.planification.RegleDeTravail;
+import ca.vinaitsolution.telesoin.domain.planification.ReglesDeTravail;
+import ca.vinaitsolution.telesoin.domain.planification.TempsDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import io.cucumber.java.fr.Alors;
@@ -48,12 +51,14 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585) et de « Compétences à échéance » (US-582), sur le domaine seul.
+ * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585), de « Compétences à échéance » (US-582) et de
+ * « Règles de travail » (US-583), sur le domaine seul.
  * Instants fixes : le domaine reçoit le temps, il ne le lit pas.
  */
 public class EtapesDeLaRecurrenceEtDesConflits {
 
     private static final IdentifiantValeur PERMIS = new IdentifiantValeur(new UUID(4, 1));
+    private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final Instant NEUF_HEURES = Instant.parse("2026-11-24T14:00:00Z");
     private static final Intervalle VISITE = new Intervalle(NEUF_HEURES, NEUF_HEURES.plusSeconds(45 * 60));
     private static final Intervalle QUART = new Intervalle(NEUF_HEURES.minusSeconds(3600),
@@ -77,6 +82,8 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private boolean peutDeroger;
     private List<CompetenceDIntervenant> reconnues = List.of();
     private List<EcheanceDeCompetence> releve;
+    private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
+    private final List<Intervalle> dejaPrevues = new java.util.ArrayList<>();
     private String motifDonne;
 
     @Etantdonné("une visite de {int} minutes entre {word} et {word} à compter du {string}")
@@ -390,6 +397,73 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     public void pasValide(String jour) {
         assertThat(refus).isNull();
         assertThat(reconnues.getFirst().estValideLe(LocalDate.parse(jour))).isFalse();
+    }
+
+    @Etantdonné("aucune règle de travail")
+    public void aucuneRegleDeTravail() {
+        reglesDeTravail = ReglesDeTravail.aucune();
+    }
+
+    @Etantdonné("des règles de travail de {int} heures de repos, {int} heures par jour et {int} heures par semaine")
+    public void reglesDeTravail(int repos, int parJour, int parSemaine) {
+        reglesDeTravail = ReglesDeTravail.enHeures(repos, parJour, parSemaine);
+    }
+
+    @Quand("des règles de travail de {int} heures de repos sont construites")
+    public void reglesNegatives(int repos) {
+        refus = capturer(() -> ReglesDeTravail.enHeures(repos, 0, 0));
+    }
+
+    @Etantdonné("{int} heures déjà prévues le {string} à partir de {word}")
+    public void heuresPrevues(int heures, String jour, String debut) {
+        dejaPrevues.add(periode(jour, debut, heures * 60L));
+    }
+
+    @Etantdonné("{int} minutes déjà prévues le {string} à partir de {word}")
+    public void minutesPrevues(int minutes, String jour, String debut) {
+        dejaPrevues.add(periode(jour, debut, minutes));
+    }
+
+    @Etantdonné("{int} minutes déjà prévues chaque jour du {string} au {string} à partir de {word}")
+    public void minutesChaqueJour(int minutes, String du, String au, String debut) {
+        for (LocalDate jour = LocalDate.parse(du); !jour.isAfter(LocalDate.parse(au)); jour = jour.plusDays(1)) {
+            dejaPrevues.add(periode(jour.toString(), debut, minutes));
+        }
+    }
+
+    @Quand("une visite de {int} minutes le {string} à {word} est contrôlée")
+    public void visiteControlee(int minutes, String jour, String debut) {
+        controlerLeTravail(periode(jour, debut, minutes), RegleDesConflits.parDefaut());
+    }
+
+    @Quand("une visite de {int} minutes le {string} à {word} est contrôlée selon une règle où la règle de travail "
+            + "bloque")
+    public void visiteControleeBloquante(int minutes, String jour, String debut) {
+        controlerLeTravail(periode(jour, debut, minutes), new RegleDesConflits(Map.of(NatureDeConflit.REGLE_DE_TRAVAIL,
+                GraviteDeConflit.BLOCAGE)));
+    }
+
+    @Alors("l'écart est {string} de {int} minutes pour une limite de {int} minutes")
+    public void ecartConstate(String regle, int constate, int limite) {
+        assertThat(conflits).singleElement().satisfies(conflit -> assertThat(conflit.ecarts()).singleElement()
+                .satisfies(ecart -> {
+                    assertThat(ecart.regle()).isEqualTo(RegleDeTravail.valueOf(regle));
+                    assertThat(ecart.constate()).isEqualTo(Duration.ofMinutes(constate));
+                    assertThat(ecart.limite()).isEqualTo(Duration.ofMinutes(limite));
+                }));
+    }
+
+    private void controlerLeTravail(Intervalle visite, RegleDesConflits regleDesConflits) {
+        DisponibiliteEffective disponibilite = new DisponibiliteEffective("inf.a", visite, List.of(visite),
+                List.of(visite), List.of());
+        conflits = ControleDeLAssignation.controler(new Situation("inf.a", visite, List.of(), disponibilite,
+                Set.of(), Set.of(), true, Effectif.seul(), Set.of(), new TempsDeTravail(dejaPrevues, TORONTO,
+                reglesDeTravail)), regleDesConflits);
+    }
+
+    private static Intervalle periode(String jour, String debut, long minutes) {
+        Instant depart = LocalDate.parse(jour).atTime(LocalTime.parse(debut)).atZone(TORONTO).toInstant();
+        return new Intervalle(depart, depart.plus(Duration.ofMinutes(minutes)));
     }
 
     private static CompetenceDIntervenant reconnue(IdentifiantValeur competence, LocalDate jusquau) {

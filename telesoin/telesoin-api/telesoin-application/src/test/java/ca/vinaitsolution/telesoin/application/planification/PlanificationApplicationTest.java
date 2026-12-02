@@ -52,6 +52,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
+import ca.vinaitsolution.telesoin.domain.planification.ReglesDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
@@ -122,6 +123,7 @@ class PlanificationApplicationTest {
     private final Set<String> sansPermission = new HashSet<>(Set.of("inf.c"));
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
     private RegleDesConflits regle = RegleDesConflits.parDefaut();
+    private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
     private SourcesDeLaPlanification sources;
     private UUID sad;
     private UUID nuit;
@@ -186,7 +188,8 @@ class PlanificationApplicationTest {
                         (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle,
                         (contexte, lesUsagers) -> aDeux.entrySet().stream()
                                 .filter(entree -> lesUsagers.contains(entree.getKey()))
-                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))),
+                                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
+                        (contexte, equipe) -> reglesDeTravail),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, new RattachementsDeLUsager() {
                     @Override
                     public boolean demandeDe(ContexteAutorisation contexte, UUID demande, IdentifiantUsager usager) {
@@ -892,6 +895,61 @@ class PlanificationApplicationTest {
             ContexteAutorisation ailleurs = new ContexteAutorisation("pilote",
                     IdentifiantEtablissement.abitibiTemiscamingue(), Set.of(), EnumSet.of(Role.ROLE_TS_PILOTAGE));
             assertThatThrownBy(() -> lire.lire(ailleurs, visite.identifiant())).isInstanceOf(RessourceIntrouvable.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Règles de travail (US-583)")
+    class ReglesDeTravailALAssignation {
+
+        @Test
+        @DisplayName("un dépassement des heures du jour avertit, dit la règle et de combien; accepté, il se consigne")
+        void heuresParJour() {
+            reglesDeTravail = ReglesDeTravail.enHeures(0, 1, 0);
+            VueOccurrence matin = unique(MARDI, "08:00-09:00");
+            assigner.assigner(pilote, matin.identifiant(), pour(null, "inf.a"));
+            VueOccurrence apresMidi = unique(MARDI, "13:00-15:00");
+            AssignationRefusee attente = conflit(() -> assigner.assigner(pilote, apresMidi.identifiant(),
+                    pour(null, "inf.a")));
+            assertThat(attente.estBloquee()).isFalse();
+            assertThat(attente.conflits()).singleElement().satisfies(regleFranchie -> {
+                assertThat(regleFranchie.nature()).isEqualTo("REGLE_DE_TRAVAIL");
+                assertThat(regleFranchie.libelle()).isEqualTo("Avertissement — Règle de travail franchie");
+                assertThat(regleFranchie.detail())
+                        .isEqualTo("1 h 30 prévues le 2026-11-24, maximum 1 h par jour : dépassement de 30 min");
+            });
+            assertThat(assigner.assigner(pilote, apresMidi.identifiant(), pour("Visite urgente", "inf.a"))
+                    .precisionAuJournal()).isEqualTo("Avertissements acceptés : inf.a REGLE_DE_TRAVAIL (AVERTISSEMENT)");
+        }
+
+        @Test
+        @DisplayName("une série assignée d'un coup compte toute entière dans la semaine; bloquante, la règle se lève "
+                + "par dérogation")
+        void serieDansLaSemaine() {
+            reglesDeTravail = ReglesDeTravail.enHeures(0, 0, 2);
+            regle = new RegleDesConflits(Map.of(NatureDeConflit.REGLE_DE_TRAVAIL, GraviteDeConflit.BLOCAGE));
+            VueOccurrence premiere = planifier.planifier(pilote, visite(MARDI, "09:00-11:00",
+                    new CommandeRecurrence(FrequenceDeRecurrence.QUOTIDIENNE, 1, null, null, 3))).occurrences()
+                    .getFirst();
+            AssignationRefusee blocage = conflit(() -> assigner.assigner(pilote, premiere.identifiant(),
+                    new CommandeAssignation(List.of("inf.a"), true, null)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.conflits()).extracting(VueConflit::detail).contains(
+                    "2 h 15 prévues la semaine du 2026-11-23, maximum 2 h par semaine : dépassement de 15 min");
+            assertThat(assigner.assigner(pilote, premiere.identifiant(), new CommandeAssignation(List.of("inf.a"), true,
+                    "Remplacement d'un congé", true)).occurrences()).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("le repos avec la veille se mesure à l'occurrence de la veille, au fuseau de l'établissement")
+        void reposMinimal() {
+            reglesDeTravail = ReglesDeTravail.enHeures(20, 0, 0);
+            VueOccurrence lundi = unique(LUNDI.plusDays(7), "15:00-16:00");
+            assigner.assigner(pilote, lundi.identifiant(), pour(null, "inf.a"));
+            VueOccurrence mardi = unique(MARDI.plusDays(7), "09:00-11:00");
+            assertThat(conflit(() -> assigner.assigner(pilote, mardi.identifiant(), pour(null, "inf.a"))).conflits())
+                    .extracting(VueConflit::detail).containsExactly("repos de 17 h 15 entre deux journées (le "
+                            + "2026-12-01), minimum 20 h : il manque 2 h 45");
         }
     }
 

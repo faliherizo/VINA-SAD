@@ -15,10 +15,6 @@ public class AssignationEnConflit extends RuntimeException {
     private final boolean bloquee;
     private final boolean derogeable;
 
-    public AssignationEnConflit(List<Conflit> conflits, boolean bloquee) {
-        this(conflits, bloquee, false);
-    }
-
     /**
      * @param derogeable vrai si un conflit bloque et que la personne a la permission d'y déroger avec un motif
      */

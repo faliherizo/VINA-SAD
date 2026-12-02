@@ -61,11 +61,30 @@ l'écran le dise.
 
 ### Règles de travail (US-583)
 
-Voir la section ajoutée par US-583 ci-dessous.
+1. **Seuils** : paramètres entiers du module « planification », en heures, zéro = pas de règle —
+   `regleReposMinimalHeures` (0–48), `regleHeuresMaximalesParJour` (0–24), `regleHeuresMaximalesParSemaine` (0–168);
+   déclarés **localisables** : l'écran « Paramètres par territoire » les fixe pour un territoire ou une unité dont la
+   convention diffère. `ReglesDeTravailDesLieux` les lit au lieu de l'**équipe responsable** de l'occurrence (unité →
+   territoire → établissement). Domaine : `ReglesDeTravail` (durées positives ou absentes).
+2. **Calcul** (`VerificationDesReglesDeTravail`, fonction pure) : le travail est la somme des occurrences actives de
+   l'intervenant et de celles qu'on lui assigne **dans le même geste** (une série compte toute entière), comptées au
+   **jour de leur début** au fuseau de l'établissement; semaine du lundi au dimanche; repos entre la dernière fin d'un
+   jour précédent et la première période du jour visé, et symétriquement avec le jour suivant (le plus court des deux
+   est dit). La lecture des occupations s'étend à la semaine et au jour qui la borde de chaque côté.
+3. **Conflit** : nature `REGLE_DE_TRAVAIL` (paramètre `conflitRegleDeTravail`, avertir par défaut — signalé, jamais
+   imposé en silence; bloquer = dérogation, ADR-0184). La preuve porte des `EcartALaRegleDeTravail` (règle, limite,
+   constaté, jour), dits en clair à l'écran : « 9 h 30 prévues le 2026-11-24, maximum 8 h par jour : dépassement de
+   1 h 30 », « repos de 9 h entre deux journées (le …), minimum 12 h : il manque 3 h ». Accepté ou levé, l'écart se
+   consigne : Liquibase **227**, `avertissement_accepte.ecarts` (et la nature ajoutée à la contrainte).
+4. Aucune nouvelle adresse : les seuils passent par les adresses de paramétrage existantes; l'écran de l'occurrence
+   affiche l'écart comme tout conflit.
 
 ## Conséquences
 
 - Positives : une compétence échue ne qualifie plus en silence; la planification voit venir les renouvellements;
   la règle reste celle de l'établissement, et le blocage se lève par la dérogation tracée.
+- Les règles de travail ne s'appliquent qu'aux occurrences planifiées dans Télésoin : un quart saisi ailleurs (paie,
+  autre outil) n'est pas compté. Le remplacement, le transfert de charge et l'application d'un plan de routes passent
+  par le même contrôle : l'écart y est signalé de même.
 - Négatives : la composition des routes (`PlanifierLesRoutes`) lit encore toutes les compétences reconnues, échues
   comprises, pour proposer des intervenants : la vérification à l'assignation reste le garde-fou.
