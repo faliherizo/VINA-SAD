@@ -77,6 +77,8 @@ interface Geste {
           }}
         </h1>
         <p class="ts-entete-page__precision">{{ t('ecran.portail-partenaire.precision') }}</p>
+        <!-- Addenda 1, Q35 (ADR-0182) : les groupes d'échanges où l'établissement l'invite, et ceux-là seulement. -->
+        <p><a class="lien" routerLink="/echanges">{{ t('ecran.portail-partenaire.echanges-avec-l-etablissement') }}</a></p>
       </div>
     </header>
 

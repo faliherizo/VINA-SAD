@@ -70,11 +70,16 @@ public class EmetteurJetonLiveKit implements EmetteurJetonMedia {
     @Override
     public JetonAccesMedia emettre(SessionAppel session, String participant, boolean peutPublier) {
         Objects.requireNonNull(session, "la session d'appel est obligatoire");
+        return emettrePourLaSalle(session.nomDeSalle(), participant, peutPublier);
+    }
+
+    @Override
+    public JetonAccesMedia emettrePourLaSalle(String salle, String participant, boolean peutPublier) {
+        Objects.requireNonNull(salle, "la salle est obligatoire");
         Objects.requireNonNull(participant, "le participant est obligatoire");
 
         Instant maintenant = horloge.instant();
         Instant expiration = maintenant.plus(DUREE_DE_VIE);
-        String salle = session.nomDeSalle();
 
         try {
             SignedJWT jeton = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256),

@@ -184,6 +184,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
         OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
         // Critère 16.19 (132, ADR-0092) : le dossier archivé, sa marque en ajout seul et la proposition qui l'ordonne.
         ArchivesDEssai.peupler(jdbc, etablissement, usager, marque);
+        // Addenda 1, Q35 (224, ADR-0182) : un groupe d'échanges, ses messages, accusés, réactions et appels.
+        EchangesDEssai.peupler(jdbc, etablissement, marque);
         return usager;
     }
 
@@ -895,7 +897,14 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         "trace_reconstituee", "reprise_des_traces",
                         // Addenda 1, Q24 (208, ADR-0171) : attestations des notes signées hors ligne, en ajout seul;
                         // effacées avec l'établissement ou avec l'usager qu'elles nomment.
-                        "signature_de_note_hors_ligne");
+                        "signature_de_note_hors_ligne",
+                        // Addenda 1, Q35 (224, ADR-0182) : fils d'échanges, participations, archivages, messages,
+                        // versions, suppressions, pièces, accusés et réactions, en ajout seul; effacés avec
+                        // l'établissement seulement (aucune ligne ne nomme un usager).
+                        "fil_d_echange", "participation_a_un_fil", "fin_de_participation_a_un_fil",
+                        "archivage_de_fil_d_echange", "message_d_echange", "version_de_message_d_echange",
+                        "suppression_de_message_d_echange", "piece_d_echange", "accuse_de_message_d_echange",
+                        "reaction_a_un_echange");
         List<String> fonctions = jdbc.queryForList("select prosrc from pg_proc where proname in "
                 + "('journal_en_ajout_seul', 'registre_securite_en_ajout_seul', 'cycle_de_vie_en_ajout_seul', "
                 + "'configuration_versionnee_en_ajout_seul', 'historique_clinique_en_ajout_seul', "
@@ -915,8 +924,8 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                 + "'interfaces_en_ajout_seul', 'doublons_en_ajout_seul', 'facturation_en_ajout_seul', "
                 + "'partages_de_pieces_en_ajout_seul', 'archives_en_ajout_seul', "
                 + "'livraisons_en_ajout_seul', 'sels_de_pseudonymisation_en_ajout_seul', 'billetterie_en_ajout_seul', "
-                + "'evenements_de_signature_en_ajout_seul')", String.class);
-        assertThat(fonctions).hasSize(42).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
+                + "'evenements_de_signature_en_ajout_seul', 'echanges_en_ajout_seul')", String.class);
+        assertThat(fonctions).hasSize(43).allMatch(source -> source.contains("destruction_de_fin_de_contrat_en_cours"));
     }
 
     @Test

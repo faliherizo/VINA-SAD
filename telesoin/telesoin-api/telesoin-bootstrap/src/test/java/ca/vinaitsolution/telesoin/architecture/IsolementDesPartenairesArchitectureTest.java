@@ -56,6 +56,8 @@ class IsolementDesPartenairesArchitectureTest {
                     "la déclaration du rôle"),
             Map.entry("ca.vinaitsolution.telesoin.application.clientexterne.AdministrerLesClientsExternes",
                     "un client de l'API externe n'emprunte qu'un compte au seul rôle partenaire (aucun accès accordé, ADR-0096)"),
+            Map.entry("ca.vinaitsolution.telesoin.application.communication.echanges.AccesAuxEchanges",
+                    "les groupes transverses où l'établissement invite la personne du partenaire, et eux seuls (ADR-0182)"),
             Map.entry("ca.vinaitsolution.telesoin.AdaptateursDeLaCompositionDesRoutes",
                     "reconnaître un prestataire externe pour l'écarter des routes si l'établissement le règle (ADR-0119, aucun accès accordé)"));
 

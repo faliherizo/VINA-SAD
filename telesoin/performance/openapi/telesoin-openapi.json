@@ -38,6 +38,27 @@
     },
     "type": "object"
    },
+   "AccesRelaisMedia": {
+    "type": "object",
+    "properties": {
+     "adresses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "utilisateur": {
+      "type": "string"
+     },
+     "motDePasse": {
+      "type": "string"
+     },
+     "expireA": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
    "Accuse": {
     "properties": {
      "identifiant": {
@@ -1902,6 +1923,19 @@
     ],
     "type": "object"
    },
+   "DemandeADeux": {
+    "type": "object",
+    "properties": {
+     "compte": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 0
+     }
+    },
+    "required": [
+     "compte"
+    ]
+   },
    "DemandeAcceptation": {
     "properties": {
      "categorie": {
@@ -2056,6 +2090,14 @@
      "usager"
     ],
     "type": "object"
+   },
+   "DemandeAppelDeFil": {
+    "type": "object",
+    "properties": {
+     "avecVideo": {
+      "type": "boolean"
+     }
+    }
    },
    "DemandeApplication": {
     "properties": {
@@ -3669,6 +3711,27 @@
     ],
     "type": "object"
    },
+   "DemandeGroupe": {
+    "type": "object",
+    "properties": {
+     "nom": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 0
+     },
+     "membres": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 200,
+      "minItems": 0
+     }
+    },
+    "required": [
+     "nom"
+    ]
+   },
    "DemandeInscription": {
     "properties": {
      "code": {
@@ -3815,6 +3878,24 @@
     ],
     "type": "object"
    },
+   "DemandeMessageDEchange": {
+    "type": "object",
+    "properties": {
+     "texte": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 0
+     },
+     "priveA": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 0
+     },
+     "repondA": {
+      "type": "string"
+     }
+    }
+   },
    "DemandeModification": {
     "properties": {
      "intervenant": {
@@ -3845,6 +3926,16 @@
      "ordre"
     ],
     "type": "object"
+   },
+   "DemandeModificationDEchange": {
+    "type": "object",
+    "properties": {
+     "texte": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 0
+     }
+    }
    },
    "DemandeModificationPointDeService": {
     "properties": {
@@ -4047,6 +4138,24 @@
      "piece"
     ],
     "type": "object"
+   },
+   "DemandeParticipant": {
+    "type": "object",
+    "properties": {
+     "compte": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 0
+     },
+     "role": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 0
+     }
+    },
+    "required": [
+     "compte"
+    ]
    },
    "DemandePlage": {
     "properties": {
@@ -4283,6 +4392,19 @@
      }
     },
     "type": "object"
+   },
+   "DemandeReaction": {
+    "type": "object",
+    "properties": {
+     "reaction": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 0
+     }
+    },
+    "required": [
+     "reaction"
+    ]
    },
    "DemandeRealisation": {
     "properties": {
@@ -4646,6 +4768,19 @@
     ],
     "type": "object"
    },
+   "DemandeRole": {
+    "type": "object",
+    "properties": {
+     "role": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 0
+     }
+    },
+    "required": [
+     "role"
+    ]
+   },
    "DemandeRotation": {
     "properties": {
      "motif": {
@@ -4939,6 +5074,20 @@
     ],
     "type": "object"
    },
+   "DestinationDuMessage": {
+    "type": "object",
+    "properties": {
+     "priveA": {
+      "type": "string"
+     },
+     "nomPriveA": {
+      "type": "string"
+     },
+     "repondA": {
+      "type": "string"
+     }
+    }
+   },
    "Dossier": {
     "properties": {
      "activeA": {
@@ -4982,6 +5131,20 @@
      }
     },
     "type": "object"
+   },
+   "DroitsDansLeFil": {
+    "type": "object",
+    "properties": {
+     "ecrire": {
+      "type": "boolean"
+     },
+     "gerer": {
+      "type": "boolean"
+     },
+     "appeler": {
+      "type": "boolean"
+     }
+    }
    },
    "Ecart": {
     "properties": {
@@ -5394,6 +5557,33 @@
      }
     },
     "type": "object"
+   },
+   "JetonAccesMedia": {
+    "type": "object",
+    "properties": {
+     "jeton": {
+      "type": "string"
+     },
+     "nomDeSalle": {
+      "type": "string"
+     },
+     "expireA": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "adresseServeur": {
+      "type": "string"
+     },
+     "peutPublier": {
+      "type": "boolean"
+     },
+     "relais": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AccesRelaisMedia"
+      }
+     }
+    }
    },
    "JeuDecrit": {
     "properties": {
@@ -5884,6 +6074,35 @@
      }
     },
     "type": "object"
+   },
+   "ModificationDuMessage": {
+    "type": "object",
+    "properties": {
+     "modifie": {
+      "type": "boolean"
+     },
+     "modifieLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "versions": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "supprime": {
+      "type": "boolean"
+     },
+     "supprimePar": {
+      "type": "string"
+     },
+     "nomSupprimePar": {
+      "type": "string"
+     },
+     "supprimeLe": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
    },
    "MonCompte": {
     "properties": {
@@ -8362,6 +8581,17 @@
     },
     "type": "object"
    },
+   "VueAccesAppel": {
+    "type": "object",
+    "properties": {
+     "appel": {
+      "$ref": "#/components/schemas/VueAppelDeFil"
+     },
+     "jeton": {
+      "$ref": "#/components/schemas/JetonAccesMedia"
+     }
+    }
+   },
    "VueAccesAuPlan": {
     "properties": {
      "accordeLe": {
@@ -8502,6 +8732,23 @@
      }
     },
     "type": "object"
+   },
+   "VueAcheminementDuMessage": {
+    "type": "object",
+    "properties": {
+     "destinataires": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "recus": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "lus": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
    },
    "VueActe": {
     "properties": {
@@ -8861,6 +9108,23 @@
     },
     "type": "object"
    },
+   "VueAnnuaireDesEchanges": {
+    "type": "object",
+    "properties": {
+     "collegues": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VuePersonneDeLAnnuaire"
+      }
+     },
+     "partenaires": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VuePersonneDeLAnnuaire"
+      }
+     }
+    }
+   },
    "VueAnomalie": {
     "properties": {
      "autre": {
@@ -9029,6 +9293,57 @@
      }
     },
     "type": "object"
+   },
+   "VueAppelDeFil": {
+    "type": "object",
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "fil": {
+      "type": "string"
+     },
+     "lancePar": {
+      "type": "string"
+     },
+     "nomLancePar": {
+      "type": "string"
+     },
+     "avecVideo": {
+      "type": "boolean"
+     },
+     "etat": {
+      "type": "string"
+     },
+     "lanceLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "debuteLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "termineLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "presents": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "monEtat": {
+      "type": "string"
+     },
+     "entrant": {
+      "type": "boolean"
+     },
+     "invites": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VueInviteDAppelDeFil"
+      }
+     }
+    }
    },
    "VueAppelTenu": {
     "properties": {
@@ -11120,6 +11435,27 @@
     },
     "type": "object"
    },
+   "VueDesDiscussions": {
+    "type": "object",
+    "properties": {
+     "discussions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VueDiscussion"
+      }
+     },
+     "nonLus": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "peutCreerUnGroupe": {
+      "type": "boolean"
+     },
+     "peutEcrireADeux": {
+      "type": "boolean"
+     }
+    }
+   },
    "VueDesIncidents": {
     "properties": {
      "ciblesDepassees": {
@@ -11351,6 +11687,40 @@
      }
     },
     "type": "object"
+   },
+   "VueDiscussion": {
+    "type": "object",
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "nonLus": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "dernierMessageLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "dernierAuteur": {
+      "type": "string"
+     },
+     "apercu": {
+      "type": "string"
+     },
+     "archive": {
+      "type": "boolean"
+     },
+     "appelEnCours": {
+      "type": "boolean"
+     }
+    }
    },
    "VueDisponibilite": {
     "properties": {
@@ -11660,6 +12030,44 @@
      }
     },
     "type": "object"
+   },
+   "VueDuFil": {
+    "type": "object",
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "archive": {
+      "type": "boolean"
+     },
+     "moi": {
+      "type": "string"
+     },
+     "participants": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VueParticipantDEchange"
+      }
+     },
+     "messages": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VueMessageDEchange"
+      }
+     },
+     "appel": {
+      "$ref": "#/components/schemas/VueAppelDeFil"
+     },
+     "droits": {
+      "$ref": "#/components/schemas/DroitsDansLeFil"
+     }
+    }
    },
    "VueDuJournal": {
     "properties": {
@@ -12870,6 +13278,17 @@
     },
     "type": "object"
    },
+   "VueFilOuvert": {
+    "type": "object",
+    "properties": {
+     "fil": {
+      "type": "string"
+     },
+     "cree": {
+      "type": "boolean"
+     }
+    }
+   },
    "VueFinDeContrat": {
     "properties": {
      "accuse": {
@@ -13702,6 +14121,20 @@
     },
     "type": "object"
    },
+   "VueInviteDAppelDeFil": {
+    "type": "object",
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "etat": {
+      "type": "string"
+     }
+    }
+   },
    "VueJour": {
     "properties": {
      "date": {
@@ -14169,6 +14602,51 @@
      }
     },
     "type": "object"
+   },
+   "VueMessageDEchange": {
+    "type": "object",
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "fil": {
+      "type": "string"
+     },
+     "auteur": {
+      "type": "string"
+     },
+     "nomAuteur": {
+      "type": "string"
+     },
+     "texte": {
+      "type": "string"
+     },
+     "envoyeLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "modification": {
+      "$ref": "#/components/schemas/ModificationDuMessage"
+     },
+     "destination": {
+      "$ref": "#/components/schemas/DestinationDuMessage"
+     },
+     "pieces": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VuePieceDEchange"
+      }
+     },
+     "reactions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/VueReactionDEchange"
+      }
+     },
+     "acheminement": {
+      "$ref": "#/components/schemas/VueAcheminementDuMessage"
+     }
+    }
    },
    "VueMilieuxDeVie": {
     "properties": {
@@ -15261,6 +15739,26 @@
     },
     "type": "object"
    },
+   "VueParticipantDEchange": {
+    "type": "object",
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "partenaire": {
+      "type": "string"
+     },
+     "actif": {
+      "type": "boolean"
+     }
+    }
+   },
    "VuePause": {
     "properties": {
      "debut": {
@@ -15336,6 +15834,20 @@
     },
     "type": "object"
    },
+   "VuePersonneDeLAnnuaire": {
+    "type": "object",
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "partenaire": {
+      "type": "string"
+     }
+    }
+   },
    "VuePiece": {
     "properties": {
      "analyse": {
@@ -15386,6 +15898,27 @@
      }
     },
     "type": "object"
+   },
+   "VuePieceDEchange": {
+    "type": "object",
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "typeDuContenu": {
+      "type": "string"
+     },
+     "taille": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "analyse": {
+      "type": "string"
+     }
+    }
    },
    "VuePieceDisponible": {
     "properties": {
@@ -15937,6 +16470,21 @@
      }
     },
     "type": "object"
+   },
+   "VueReactionDEchange": {
+    "type": "object",
+    "properties": {
+     "reaction": {
+      "type": "string"
+     },
+     "nombre": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "parMoi": {
+      "type": "boolean"
+     }
+    }
    },
    "VueRealisation": {
     "properties": {
@@ -17550,6 +18098,30 @@
      }
     },
     "type": "object"
+   },
+   "VueTrouvaille": {
+    "type": "object",
+    "properties": {
+     "fil": {
+      "type": "string"
+     },
+     "nomDuFil": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "auteur": {
+      "type": "string"
+     },
+     "envoyeLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "apercu": {
+      "type": "string"
+     }
+    }
    },
    "VueType": {
     "properties": {
@@ -22640,6 +23212,817 @@
     "tags": [
      "pieces-jointes-controller"
     ]
+   }
+  },
+  "/api/echanges": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "discussionsDesEchanges",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDesDiscussions"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/a-deux": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "ouvrirUnFilADeux",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeADeux"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/annuaire": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "annuaireDesEchanges",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueAnnuaireDesEchanges"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/appels/entrants": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "appelsEntrantsDesEchanges",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VueAppelDeFil"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "lireUnFilDEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDuFil"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/appels": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "lancerUnAppelDeFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeAppelDeFil"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueAccesAppel"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/appels/{appel}/entree": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "rejoindreUnAppelDeFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "appel",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueAccesAppel"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/appels/{appel}/refus": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "ignorerUnAppelDeFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "appel",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueAppelDeFil"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/appels/{appel}/sortie": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "quitterUnAppelDeFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "appel",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueAppelDeFil"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/archivage": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "archiverUnFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/lecture": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "marquerUnFilLu",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/messages": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "envoyerUnEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeMessageDEchange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMessageDEchange"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/messages/avec-pieces": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "envoyerUnEchangeAvecPieces",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "texte",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "priveA",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repondA",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fichiers": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMessageDEchange"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/messages/{message}": {
+   "put": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "modifierUnEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "message",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeModificationDEchange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMessageDEchange"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/messages/{message}/reactions": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "reagirAUnEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "message",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeReaction"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMessageDEchange"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/messages/{message}/suppression": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "supprimerUnEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "message",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueMessageDEchange"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/participants": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "inviterDansUnFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeParticipant"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/participants/{compte}/retrait": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "retirerDUnFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "compte",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/participants/{compte}/role": {
+   "put": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "changerUnRoleDansUnFil",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "compte",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeRole"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/fils/{fil}/pieces/{piece}/contenu": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "telechargerUnePieceDEchange",
+    "parameters": [
+     {
+      "name": "fil",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "piece",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "string",
+         "format": "byte"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/groupes": {
+   "post": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "creerUnGroupeDEchange",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeGroupe"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFilOuvert"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/echanges/recherche": {
+   "get": {
+    "tags": [
+     "echanges-controller"
+    ],
+    "operationId": "rechercherDansLesEchanges",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VueTrouvaille"
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/education/fiches": {

@@ -25,6 +25,38 @@
       ]
     },
     {
+      "surface": "WEB",
+      "chemin": "/echanges",
+      "titre": "Échanges entre intervenants",
+      "pourQui": "Intervenante, pilote clinique, personne de l'inscription; personne d'un partenaire invitée à un groupe",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les discussions à gauche — groupes de vos équipes, groupes transverses, échanges à deux —, le fil choisi à droite. Sous 1024 px, un volet à la fois : « Retour aux discussions » ramène à la liste."
+        },
+        {
+          "titre": "Écrire et répondre",
+          "texte": "Rédigez dans « Message », joignez au besoin une pièce (PDF, PNG, JPEG ou texte, 10 Mio et 5 pièces au plus), puis « Envoyer ». « Répondre » cite le message; « Répondre en privé » ne sera lu que de son auteur. Votre message se « Modifier » (les versions restent) ou se « Supprimer » (sa place reste, « supprimé par … »)."
+        },
+        {
+          "titre": "Réagir et suivre",
+          "texte": "Quatre réactions : « Bien reçu », « Fait », « Merci », « Je regarde »; la vôtre est marquée « enfoncée ». Sous vos messages, « Envoyé à …, reçu par …, lu par … » dit où ils en sont."
+        },
+        {
+          "titre": "Groupes et fils à deux",
+          "texte": "Le groupe de votre équipe suit l'organisation : aucune saisie. Le pilotage crée un groupe transverse (« Nouveau groupe ») et le modère : « Gérer le groupe » pour inviter un collègue ou, comme membre, le compte d'un partenaire actif, nommer un modérateur, retirer, archiver. « Écrire à un collègue » ouvre votre fil à deux, toujours le même."
+        },
+        {
+          "titre": "Appeler",
+          "texte": "« Appeler (voix) » ou « Appeler (vidéo) » fait sonner les autres personnes du fil; « Rejoindre l'appel », « Laisser sonner », « Quitter l'appel ». Le dernier qui part termine l'appel; personne ne répond en deux minutes : il est manqué. Rien n'est enregistré."
+        },
+        {
+          "titre": "Règles",
+          "texte": "Un fil où vous ne participez pas est introuvable. Rien ne part par courriel ni par texto; chaque geste est consigné au journal, jamais le texte. Une pièce passe l'antivirus avant d'être gardée, chiffrée, et n'est pas versée au dossier : la verser reste un geste du dossier."
+        }
+      ]
+    },
+    {
       "surface": "MOBILE",
       "chemin": "messages",
       "titre": "Messages",
@@ -53,6 +85,10 @@
     {
       "question": "Les appels sont-ils enregistrés ?",
       "reponse": "Jamais. Ce n'est pas un réglage qu'on pourrait activer : le jeton d'accès au serveur média n'accorde pas cette autorisation, et aucun composant d'enregistrement n'est déployé."
+    },
+    {
+      "question": "Un partenaire peut-il lire nos échanges d'équipe ?",
+      "reponse": "Non. Un compte rattaché à un partenaire actif n'entre que dans un groupe transverse où un modérateur l'invite, comme membre; il ne voit ni les groupes d'équipe, ni les fils à deux, ni l'annuaire. Si son rattachement est retiré, il perd l'accès à sa lecture suivante."
     }
   ]
 }

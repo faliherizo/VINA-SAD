@@ -799,7 +799,22 @@ public enum ActeJournalise {
      * Note d'intervention signée hors ligne (addenda 1, Q24; ADR-0171) : à la synchronisation, son empreinte vérifiée
      * et son attestation conservée au dossier, avec la note.
      */
-    CONSERVER_UNE_SIGNATURE_HORS_LIGNE("Note signée hors ligne : attestation vérifiée et conservée au dossier", true);
+    CONSERVER_UNE_SIGNATURE_HORS_LIGNE("Note signée hors ligne : attestation vérifiée et conservée au dossier", true),
+    /*
+     * Addenda 1, Q35 (ADR-0182) : les échanges entre intervenants, et avec les partenaires admis. Chaque geste est
+     * consigné — qui, quoi, quel fil —, jamais le texte. Non cliniques : un échange d'équipe n'est pas un acte au
+     * dossier d'une personne, et ne fait pas un intervenant actif.
+     */
+    CONSULTER_LES_ECHANGES("Consultation des échanges entre intervenants", false),
+    ENVOYER_UN_ECHANGE("Message envoyé dans un fil d'échanges", false),
+    MODIFIER_UN_ECHANGE("Message d'échange modifié par son auteur", false),
+    SUPPRIMER_UN_ECHANGE("Message d'échange supprimé", false),
+    REAGIR_A_UN_ECHANGE("Réaction posée ou retirée sur un message d'échange", false),
+    TELECHARGER_UNE_PIECE_D_ECHANGE("Téléchargement d'une pièce d'échange", false),
+    GERER_UN_GROUPE_D_ECHANGE("Groupe d'échanges créé, composé ou archivé", false),
+    OUVRIR_UN_FIL_A_DEUX("Fil d'échanges à deux ouvert ou retrouvé", false),
+    APPELER_DANS_UN_FIL("Appel audio ou vidéo lancé depuis un fil d'échanges", false),
+    REPONDRE_A_UN_APPEL_DE_FIL("Entrée, sortie ou refus d'un appel de fil d'échanges", false);
 
     private final String libelle;
     private final boolean clinique;

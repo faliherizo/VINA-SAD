@@ -54,6 +54,11 @@ public class ConfigurationRoles {
     /* ADR-0105 : ouvrir et suivre ses demandes de soutien. */
     private static final String DEMANDER_DU_SOUTIEN = "plateforme.billetterie.demander";
     private static final String MESSAGES = "communication.messages.echanger";
+    /*
+     * Addenda 1, Q35 (ADR-0182) : les échanges entre intervenants, pour qui travaille au suivi; créer et animer un groupe
+     * transverse, pour le pilotage. Un partenaire n'y entre que par l'invitation d'un groupe, avec son portail.
+     */
+    private static final String ECHANGES = "communication.echanges.participer";
     private static final String ESPACE = "espace-usager.espace.consulter";
     private static final String JOURNAL = "plateforme.journal.consulter";
     private static final String UTILISATION = "plateforme.utilisation.consulter";
@@ -244,7 +249,7 @@ public class ConfigurationRoles {
                 de(ROLE_TS_INTERVENANT, "Intervenant", true, avec(Stream.of(ACTES_DE_SOIN, DEMANDES,
                                 MON_HORAIRE, MON_AGENDA, SIGNATURES_DECIDER, MES_SERVICES_RENDUS, MANDATS_DES_PARTENAIRES,
                                 MA_TOURNEE)
-                                .flatMap(List::stream).toList(), PROFIL, MESSAGES, REPERTOIRE_CONSULTER,
+                                .flatMap(List::stream).toList(), PROFIL, MESSAGES, ECHANGES, REPERTOIRE_CONSULTER,
                         RECONCILIER_LES_SAISIES,
                         "telesurveillance.alertes.consulter", "telesurveillance.alertes.traiter",
                         "telesurveillance.cohorte.consulter", "telesurveillance.mesures.saisir",
@@ -260,7 +265,7 @@ public class ConfigurationRoles {
                         FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
                         PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER,
                         DEMANDER_DU_SOUTIEN)),
-                de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, USAGERS_CONSULTER,
+                de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, ECHANGES, USAGERS_CONSULTER,
                         "usager.usagers.inscrire", "usager.doublons.gerer",
                         // Addenda 1, Q13 (ADR-0177) : l'import des évaluations du RSIPA, par ceux qui tiennent le
                         // registre et voient déjà les NAM qu'un essai montre.
@@ -274,8 +279,8 @@ public class ConfigurationRoles {
                 de(ROLE_TS_PILOTAGE, "Pilotage clinique", true, avec(Stream.of(DEMANDES, MON_HORAIRE,
                         HORAIRES_DES_EQUIPES, MON_AGENDA, PLANIFICATION_DES_EQUIPES, SIGNATURES_DECIDER,
                         SERVICES_RENDUS_DES_EQUIPES, CHARGES_DES_EQUIPES, MANDATS_DES_PARTENAIRES)
-                        .flatMap(List::stream).toList(), PROFIL, MESSAGES, JOURNAL, REPERTOIRE_CONSULTER,
-                        REPERTOIRE_GERER,
+                        .flatMap(List::stream).toList(), PROFIL, MESSAGES, ECHANGES, "communication.echanges.animer",
+                        JOURNAL, REPERTOIRE_CONSULTER, REPERTOIRE_GERER,
                         "telesurveillance.alertes.consulter", "telesurveillance.cohorte.consulter",
                         "telesurveillance.protocoles.configurer", PROTOCOLES_CONSULTER, TACHES_CONSULTER,
                         TACHES_COMPTER, "questionnaires.questionnaires.configurer", QUESTIONNAIRES_CONSULTER,

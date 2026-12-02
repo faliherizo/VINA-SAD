@@ -1,0 +1,113 @@
+{
+  "_description": "US-581 (addenda 1 Q35, critères 10.1, 8.4 et 8.6, ADR-0182) : échanges entre intervenants et avec les partenaires. Données des cas de scenarios/echanges.cas.md, telles que GET /api/echanges, GET /api/echanges/fils/{fil}, GET /api/echanges/annuaire et GET /api/echanges/appels/entrants les rendent.",
+  "comptes": {
+    "intervenant": { "compte": "inf.gagnon", "nom": "Marie Gagnon" },
+    "pilote": { "compte": "pil.cote", "nom": "Paul Côté" },
+    "partenaire": { "compte": "eesad.julie", "nom": "Julie Cyr", "partenaire": "EÉSAD de la Côte" }
+  },
+  "discussions": {
+    "nonLus": 2, "peutCreerUnGroupe": false, "peutEcrireADeux": true,
+    "discussions": [
+      { "identifiant": "00000581-0000-4000-8000-000000000001", "nature": "EQUIPE", "nom": "SAD Est", "nonLus": 2,
+        "dernierMessageLe": "2027-03-10T14:20:00Z", "dernierAuteur": "Luc Roy", "apercu": "Visite de Mme T. reportée à demain.",
+        "archive": false, "appelEnCours": false },
+      { "identifiant": "00000581-0000-4000-8000-000000000002", "nature": "TRANSVERSE", "nom": "Comité des plaies", "nonLus": 0,
+        "dernierMessageLe": "2027-03-10T13:00:00Z", "dernierAuteur": "Paul Côté", "apercu": "Pansement refait ce matin.",
+        "archive": false, "appelEnCours": true },
+      { "identifiant": "00000581-0000-4000-8000-000000000003", "nature": "A_DEUX", "nom": "Luc Roy", "nonLus": 0,
+        "dernierMessageLe": null, "dernierAuteur": null, "apercu": null, "archive": false, "appelEnCours": false }
+    ]
+  },
+  "fils": {
+    "00000581-0000-4000-8000-000000000001": {
+      "identifiant": "00000581-0000-4000-8000-000000000001", "nature": "EQUIPE", "nom": "SAD Est", "archive": false,
+      "moi": "inf.gagnon",
+      "participants": [
+        { "compte": "inf.gagnon", "nom": "Marie Gagnon", "role": "MEMBRE", "partenaire": null, "actif": true },
+        { "compte": "inf.roy", "nom": "Luc Roy", "role": "MEMBRE", "partenaire": null, "actif": true }
+      ],
+      "messages": [
+        { "identifiant": "00000581-0000-4000-8000-000000000101", "fil": "00000581-0000-4000-8000-000000000001",
+          "auteur": "inf.roy", "nomAuteur": "Luc Roy", "texte": "Qui passe chez Mme T. demain ?", "envoyeLe": "2027-03-10T14:00:00Z",
+          "modification": { "modifie": false, "modifieLe": null, "versions": 1, "supprime": false, "supprimePar": null,
+            "nomSupprimePar": null, "supprimeLe": null },
+          "destination": { "priveA": null, "nomPriveA": null, "repondA": null }, "pieces": [], "reactions": [],
+          "acheminement": null },
+        { "identifiant": "00000581-0000-4000-8000-000000000102", "fil": "00000581-0000-4000-8000-000000000001",
+          "auteur": "inf.roy", "nomAuteur": "Luc Roy", "texte": "Visite de Mme T. reportée à demain.", "envoyeLe": "2027-03-10T14:20:00Z",
+          "modification": { "modifie": true, "modifieLe": "2027-03-10T14:21:00Z", "versions": 2, "supprime": false,
+            "supprimePar": null, "nomSupprimePar": null, "supprimeLe": null },
+          "destination": { "priveA": null, "nomPriveA": null, "repondA": "00000581-0000-4000-8000-000000000101" },
+          "pieces": [{ "identifiant": "00000581-0000-4000-8000-000000000201", "nom": "plaie.pdf", "typeDuContenu": "application/pdf",
+            "taille": 20480, "analyse": "NON_ANALYSE" }],
+          "reactions": [{ "reaction": "pouce", "nombre": 1, "parMoi": false }], "acheminement": null },
+        { "identifiant": "00000581-0000-4000-8000-000000000103", "fil": "00000581-0000-4000-8000-000000000001",
+          "auteur": "inf.roy", "nomAuteur": "Luc Roy", "texte": "Pour toi seule : la clé est chez la voisine.",
+          "envoyeLe": "2027-03-10T14:25:00Z",
+          "modification": { "modifie": false, "modifieLe": null, "versions": 1, "supprime": false, "supprimePar": null,
+            "nomSupprimePar": null, "supprimeLe": null },
+          "destination": { "priveA": "inf.gagnon", "nomPriveA": "Marie Gagnon", "repondA": null }, "pieces": [], "reactions": [],
+          "acheminement": null }
+      ],
+      "appel": null, "droits": { "ecrire": true, "gerer": false, "appeler": true }
+    },
+    "00000581-0000-4000-8000-000000000002": {
+      "identifiant": "00000581-0000-4000-8000-000000000002", "nature": "TRANSVERSE", "nom": "Comité des plaies",
+      "archive": false, "moi": "pil.cote",
+      "participants": [
+        { "compte": "pil.cote", "nom": "Paul Côté", "role": "MODERATEUR", "partenaire": null, "actif": true },
+        { "compte": "inf.gagnon", "nom": "Marie Gagnon", "role": "MEMBRE", "partenaire": null, "actif": true }
+      ],
+      "messages": [
+        { "identifiant": "00000581-0000-4000-8000-000000000111", "fil": "00000581-0000-4000-8000-000000000002",
+          "auteur": "pil.cote", "nomAuteur": "Paul Côté", "texte": "Pansement refait ce matin.", "envoyeLe": "2027-03-10T13:00:00Z",
+          "modification": { "modifie": false, "modifieLe": null, "versions": 1, "supprime": false, "supprimePar": null,
+            "nomSupprimePar": null, "supprimeLe": null },
+          "destination": { "priveA": null, "nomPriveA": null, "repondA": null }, "pieces": [], "reactions": [],
+          "acheminement": { "destinataires": 1, "recus": 1, "lus": 1 } }
+      ],
+      "appel": { "identifiant": "00000581-0000-4000-8000-000000000301", "fil": "00000581-0000-4000-8000-000000000002",
+        "lancePar": "inf.roy", "nomLancePar": "Luc Roy", "avecVideo": false, "etat": "SONNE", "lanceLe": "2027-03-10T14:30:00Z",
+        "debuteLe": null, "termineLe": null, "presents": 1, "monEtat": "INVITE", "entrant": true,
+        "invites": [{ "compte": "inf.roy", "nom": "Luc Roy", "etat": "PRESENT" }, { "compte": "inf.gagnon", "nom": "Marie Gagnon", "etat": "INVITE" }] },
+      "droits": { "ecrire": true, "gerer": true, "appeler": true }
+    }
+  },
+  "annuaire": {
+    "collegues": [
+      { "compte": "inf.roy", "nom": "Luc Roy", "partenaire": null },
+      { "compte": "inf.tiers", "nom": "Ana Tiers", "partenaire": null }
+    ],
+    "partenaires": [{ "compte": "eesad.julie", "nom": "Julie Cyr", "partenaire": "EÉSAD de la Côte" }]
+  },
+  "cas": {
+    "CE-E1": { "compte": "intervenant", "chemin": "/echanges",
+      "attendus": { "nature": ["Groupes d’équipe", "Groupes transverses", "À deux"], "nomAccessible": "SAD Est, 2 message(s) non lu(s)",
+        "vide": "Choisissez une discussion" } },
+    "CE-E2": { "compte": "intervenant", "chemin": "/echanges", "valeurs": { "recherche": "comi" },
+      "attendus": { "discussions": ["Comité des plaies"] } },
+    "CE-E3": { "compte": "intervenant", "chemin": "/echanges", "valeurs": { "recherche": "pansement" },
+      "attendus": { "resultats": "Messages trouvés : 1" } },
+    "CE-E4": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001",
+      "attendus": { "modifie": "modifié", "prive": "Réponse privée à Marie Gagnon", "annonce": "Fil SAD Est ouvert." } },
+    "CE-E5": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001",
+      "valeurs": { "message": "Je passe à 10 h." },
+      "attendus": { "contexte": "Vous répondez en privé à Luc Roy : seule cette personne lira", "annonce": "Message envoyé." } },
+    "CE-E6": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001",
+      "attendus": { "reaction": "Merci (1)" } },
+    "CE-E7": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001",
+      "valeurs": { "texte": "Je passe à 11 h." }, "attendus": { "modifie": "modifié", "supprime": "Message supprimé par Marie Gagnon." } },
+    "CE-E8": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001",
+      "valeurs": { "fichier": "plaie.pdf" }, "attendus": { "piece": "Télécharger plaie.pdf", "nonAnalyse": "non analysé par l’antivirus" } },
+    "CE-E9": { "compte": "pilote", "chemin": "/echanges/00000581-0000-4000-8000-000000000002",
+      "valeurs": { "personne": "eesad.julie" },
+      "attendus": { "aide": "Un compte de partenaire entre comme membre.", "annonce": "Julie Cyr est invité au groupe." } },
+    "CE-E10": { "compte": "partenaire", "chemin": "/portail-partenaire",
+      "valeurs": { "lien": "Échanges avec l’établissement : les groupes où il vous a invité" },
+      "attendus": { "discussions": ["Comité des plaies"], "absents": ["Écrire à un collègue", "Nouveau groupe"] } },
+    "CE-E11": { "compte": "intervenant", "chemin": "/echanges",
+      "attendus": { "entrant": "Luc Roy vous appelle : ouvrir le fil", "rejoindre": "Rejoindre l’appel", "ignorer": "Laisser sonner" } },
+    "CE-E12": { "compte": "intervenant", "chemin": "/echanges/00000581-0000-4000-8000-000000000001", "largeur": 390,
+      "attendus": { "retour": "Retour aux discussions" } }
+  }
+}

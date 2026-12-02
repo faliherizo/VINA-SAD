@@ -21,4 +21,15 @@ public interface EmetteurJetonMedia {
      * @param peutPublier autorisation de publier son propre flux audio et vidéo
      */
     JetonAccesMedia emettre(SessionAppel session, String participant, boolean peutPublier);
+
+    /**
+     * Émet un jeton pour une salle nommée hors d'une session avec un usager : l'appel lancé depuis un fil d'échanges
+     * entre intervenants (ADR-0182). Mêmes garanties : durée courte, une seule salle, aucun enregistrement; le nom de
+     * salle est opaque.
+     *
+     * @param nomDeSalle salle à laquelle le jeton donne accès
+     * @param participant identifiant du participant
+     * @param peutPublier autorisation de publier son propre flux audio et vidéo
+     */
+    JetonAccesMedia emettrePourLaSalle(String nomDeSalle, String participant, boolean peutPublier);
 }

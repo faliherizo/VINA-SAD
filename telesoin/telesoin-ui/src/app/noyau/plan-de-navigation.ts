@@ -122,6 +122,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Écrire aux personnes suivies, et les appeler',
       },
       {
+        libelle: 'Échanges entre intervenants',
+        chemin: '/echanges',
+        roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE', 'ROLE_TS_INSCRIPTION'],
+        precision: 'Groupes d’équipe et transverses, échanges à deux, pièces et appels',
+      },
+      {
         libelle: 'Lectures à relire',
         chemin: '/interpretations',
         roles: ['ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'],

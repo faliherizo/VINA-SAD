@@ -102,6 +102,9 @@ import { LIBELLES_LIBELLES_DE_L_INTERFACE } from '../fonctionnalites/libelles/li
 import { LIBELLES_MES_ACCES } from '../fonctionnalites/mes-acces/libelles-mes-acces';
 import { LIBELLES_MESSAGERIE } from '../fonctionnalites/messagerie/libelles-messagerie';
 import { LIBELLES_SERVICE_MESSAGERIE } from '../fonctionnalites/messagerie/libelles-service-messagerie';
+import { LIBELLES_ECHANGES_SECURISES } from '../fonctionnalites/echanges/libelles-echanges-securises';
+import { LIBELLES_GESTION_DU_GROUPE } from '../fonctionnalites/echanges/libelles-gestion-du-groupe';
+import { LIBELLES_SALLE_D_ECHANGE } from '../fonctionnalites/echanges/libelles-salle-d-echange';
 import { LIBELLES_MODELES } from '../fonctionnalites/modeles/libelles-modeles';
 import { LIBELLES_MON_COMPTE } from '../fonctionnalites/mon-compte/libelles-mon-compte';
 import { LIBELLES_QUESTIONS_DE_RECUPERATION } from '../fonctionnalites/mon-compte/libelles-questions-de-recuperation';
@@ -343,6 +346,9 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_MES_ACCES,
     LIBELLES_MESSAGERIE,
     LIBELLES_SERVICE_MESSAGERIE,
+    LIBELLES_ECHANGES_SECURISES,
+    LIBELLES_GESTION_DU_GROUPE,
+    LIBELLES_SALLE_D_ECHANGE,
     LIBELLES_MODELES,
     LIBELLES_MON_COMPTE,
     LIBELLES_QUESTIONS_DE_RECUPERATION,
