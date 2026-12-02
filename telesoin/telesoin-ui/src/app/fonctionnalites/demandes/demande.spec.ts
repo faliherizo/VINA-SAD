@@ -195,13 +195,9 @@ describe('Demande de services', () => {
     expect(cadre.getAttribute('tabindex')).toBe('0');
     expect(cadre.getAttribute('role')).toBe('region');
     expect(cadre.getAttribute('aria-label')).toBe('Historique de la demande');
+    expect(cadre.querySelector('caption')!.textContent!.trim()).toBe('Historique de la demande');
     expect(lignes()[0].textContent).toContain('Assignation');
     expect(lignes()[0].textContent).toContain('Aucun');
-    // Le cadre qui défile se rejoint au clavier, nommé comme le tableau qu'il porte (WCAG 2.1.1).
-    const cadre = racine().querySelector('section[aria-labelledby="titre-historique"] .ts-tableau-cadre')!;
-    expect(cadre.getAttribute('tabindex')).toBe('0');
-    expect(cadre.getAttribute('role')).toBe('region');
-    expect(cadre.getAttribute('aria-label')).toBe(cadre.querySelector('caption')!.textContent!.trim());
     const deplier = bouton("Voir tout l'historique (4 lignes)");
     expect(deplier.getAttribute('aria-expanded')).toBe('false');
     deplier.click();
