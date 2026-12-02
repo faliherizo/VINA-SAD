@@ -47,7 +47,9 @@ final class ConstatsDIntrusion {
             controles++;
         }
         if (reponse.code() == 0) {
-            noter("TI-RATE délai dépassé", operation, essai + " : aucune réponse dans le délai");
+            // La cause (délai, connexion réinitialisée, fermée) est retenue : « aucune réponse » seule ne se diagnostique pas.
+            noter("TI-RATE délai dépassé", operation, essai + " : aucune réponse dans le délai ("
+                    + extrait(reponse.corps()) + ", " + reponse.duree().toMillis() + " ms)");
             return;
         }
         boolean panne = reponse.code() == 500 || reponse.code() == 502 || reponse.code() == 504;

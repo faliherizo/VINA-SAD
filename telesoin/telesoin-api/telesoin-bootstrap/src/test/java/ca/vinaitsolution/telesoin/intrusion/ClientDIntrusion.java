@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.intrusion.ComposeurDeRequetes.Requete;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -24,7 +25,20 @@ import org.springframework.web.client.RestTemplate;
  */
 final class ClientDIntrusion {
 
-    /** Une réponse lue : code, en-têtes, corps en texte, durée. {@code code} vaut 0 si le délai est dépassé. */
+    /**
+     * Taille de tête de requête (ligne et en-têtes) au-delà de laquelle le connecteur refuse sans consulter
+     * l'application : {@code server.max-http-request-header-size}, 8 Ko par défaut dans Spring Boot, que l'application
+     * ne modifie pas.
+     */
+    static final int TETE_MAXIMALE = 8 * 1024;
+
+    /** En-tête que porte un refus du connecteur reconstitué (voir {@link #envoyer}). */
+    static final String REFUS_RECONSTITUE = "X-Essai-Refus-Du-Connecteur";
+
+    /**
+     * Une réponse lue : code, en-têtes, corps en texte, durée. {@code code} vaut 0 si aucune réponse n'est arrivée
+     * (délai dépassé, connexion coupée); le corps porte alors la cause.
+     */
     record Reponse(int code, HttpHeaders entetes, String corps, Duration duree) {
 
         boolean reussie() {
@@ -97,9 +111,22 @@ final class ClientDIntrusion {
             return new Reponse(reponse.getStatusCode().value(), reponse.getHeaders(),
                     corps == null ? "" : new String(corps, StandardCharsets.UTF_8),
                     Duration.ofNanos(System.nanoTime() - debut));
-        } catch (ResourceAccessException delaiDepasse) {
-            return new Reponse(0, new HttpHeaders(), String.valueOf(delaiDepasse.getMessage()),
-                    Duration.ofNanos(System.nanoTime() - debut));
+        } catch (ResourceAccessException coupure) {
+            Duration duree = Duration.ofNanos(System.nanoTime() - debut);
+            if (!(coupure.getCause() instanceof HttpTimeoutException)
+                    && requete.adresse().toString().length() > TETE_MAXIMALE) {
+                // Une adresse plus longue que la tête admise est refusée par le connecteur, page 400 statique, avant
+                // toute application; il ferme ensuite la connexion sans lire le corps. Une fermeture qui laisse des
+                // octets non lus part en RST, qui peut effacer la page 400 avant que le client la lise : le même refus
+                // arrive alors en « header parser received no bytes » (reproduit sur Tomcat 10.1 seul, adresse de
+                // 40 Ko et corps de 240 Ko : 1 à 3 réponses perdues sur 1 000, sous Linux comme sous macOS). Il est
+                // compté comme le refus qu'il est, et non comme un délai dépassé — la chaîne de livraison avait relevé
+                // 1 298 refus au lieu de 1 300, et deux « délais » sur des écritures, que rien ne rejoue.
+                HttpHeaders refus = new HttpHeaders();
+                refus.add(REFUS_RECONSTITUE, String.valueOf(coupure.getMessage()));
+                return new Reponse(400, refus, "", duree);
+            }
+            return new Reponse(0, new HttpHeaders(), String.valueOf(coupure.getMessage()), duree);
         }
     }
 }
