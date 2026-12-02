@@ -1,6 +1,11 @@
+import { EnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
+
 import { routes } from '../../app.routes';
 import { ONGLETS_DU_DOSSIER } from './espace-du-dossier';
-import { identifiantDeLEspace } from './routage-de-l-espace';
+import { OngletPlans } from './onglet-plans';
+import { identifiantDeLEspace, renvoiVersLOngletPlans } from './routage-de-l-espace';
 
 /**
  * US-569 : les adresses de l'usager. Les anciennes (« /fiche », « /sante », « /chronologie », « /historique »,
@@ -42,6 +47,35 @@ describe('Adresses de l’espace de l’usager', () => {
       expect(gardes(chemin)).withContext(chemin).toBe(1);
     }
     expect(enfants.find((route) => route.path === 'notes-et-formulaires')?.canDeactivate?.length).toBe(1);
-    expect(enfants.find((route) => route.path === 'plans')?.resolve?.['usagerDeLEspace']).toBe(identifiantDeLEspace);
+  });
+
+  it('US-572 : l’onglet Plans héberge ts-onglet-plans, qui reçoit l’usager par son entrée « identifiant »', async () => {
+    const onglet = enfants.find((route) => route.path === 'plans')!;
+    expect(onglet.resolve?.['usagerDeLEspace']).toBeUndefined();
+    expect(await onglet.loadComponent!()).toBe(OngletPlans);
+  });
+
+  describe('US-572 : l’ancienne adresse des plans d’un usager', () => {
+    beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+    function renvoi(parametres: Record<string, string>): boolean | UrlTree {
+      const route = { queryParamMap: convertToParamMap(parametres) } as ActivatedRouteSnapshot;
+      return runInInjectionContext(TestBed.inject(EnvironmentInjector),
+        () => renvoiVersLOngletPlans(route, {} as RouterStateSnapshot)) as boolean | UrlTree;
+    }
+
+    it('est gardée par le renvoi, après l’authentification', () => {
+      expect(routes.find((route) => route.path === 'plans-d-intervention')?.canActivate?.[1])
+        .toBe(renvoiVersLOngletPlans);
+    });
+
+    it('mène à l’onglet Plans de l’usager nommé, le plan nommé compris', () => {
+      expect(renvoi({ usager: 'u1', plan: 'p1' }).toString()).toBe('/usagers/u1/plans?plan=p1');
+      expect(renvoi({ usager: 'u1' }).toString()).toBe('/usagers/u1/plans');
+    });
+
+    it('sans usager nommé, l’écran transversal s’ouvre (recherche, configuration des types)', () => {
+      expect(renvoi({})).toBeTrue();
+    });
   });
 });

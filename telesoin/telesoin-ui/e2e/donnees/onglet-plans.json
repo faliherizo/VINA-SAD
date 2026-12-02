@@ -1,0 +1,27 @@
+{
+  "_description": "US-572 (ADR-0181, note 5; maquette E08) : ce que montre l'onglet Plans de l'espace de l'usager, sur les doublures des plans et des signatures (usager fictif « Boucher, Sophie »). Données fictives.",
+  "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+  "plan": "00000079-0000-4000-8000-000000000001",
+  "titre": "Plans",
+  "navigation": "Sections de l'onglet Plans",
+  "titreDuPlan": "PTI — soins de plaie",
+  "lireLePlan": "Lire le plan PTI — soins de plaie",
+  "versionEnVigueur": "Version 2 en vigueur",
+  "avancement": "Signature de la version 2 : Étape 1 sur 2 : signature de l'auteur, attendue",
+  "liensAvantLecture": ["Plans de l'usager"],
+  "liensApresLecture": [
+    { "texte": "Plans de l'usager", "ancre": "plans-de-l-usager" },
+    { "texte": "Plan affiché", "ancre": "plan-affiche" },
+    { "texte": "Circuit de signatures", "ancre": "signature-de-la-version", "titre": "Signature" },
+    { "texte": "Remise à l'usager", "ancre": "remise-du-plan", "titre": "Remettre le plan à l'usager" },
+    { "texte": "Chronologie des versions", "ancre": "chronologie-des-versions" }
+  ],
+  "absents": ["Ciblage des types de plan", "Gabarits de plan"],
+  "apercu": { "carte": "Plans en vigueur", "lien": "Ouvrir les plans" },
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

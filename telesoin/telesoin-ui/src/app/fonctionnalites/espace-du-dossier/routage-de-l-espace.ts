@@ -1,4 +1,5 @@
-import { ResolveFn, Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, ResolveFn, Route, Router } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { EcransOuverts, entreesDuChemin } from '../../noyau/ecrans-ouverts';
@@ -28,3 +29,17 @@ export function ongletDeLEspace(route: Route): Route {
     runGuardsAndResolvers: 'always',
   };
 }
+
+/**
+ * L'ancienne adresse des plans d'un usager (« /plans-d-intervention?usager=u1&plan=p1 », liens d'une demande de
+ * services, signets) mène à l'onglet « Plans » de son espace, le plan nommé compris (US-572). Sans usager nommé,
+ * l'écran transversal s'ouvre : la recherche d'usager et la configuration des types de plan y restent.
+ */
+export const renvoiVersLOngletPlans: CanActivateFn = (route) => {
+  const usager = route.queryParamMap.get('usager');
+  if (!usager) {
+    return true;
+  }
+  const plan = route.queryParamMap.get('plan');
+  return inject(Router).createUrlTree(['/usagers', usager, 'plans'], plan ? { queryParams: { plan } } : {});
+};

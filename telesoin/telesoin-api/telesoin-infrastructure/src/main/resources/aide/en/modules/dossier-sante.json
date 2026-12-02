@@ -12,7 +12,7 @@
         },
         {
           "titre": "Open a plan",
-          "texte": "Search for the patient, “View their plans”, then “Open a plan”. If needed, declare the intervention context, then choose the type: only the types that your scope of practice allows (documentation rules) and that the establishment has targeted to your situation are offered; the others are named under the title, with the reason. Give a title and the effective date, then describe at least one item. An issue can be linked to a problem in the record's problem list. The people responsible are chosen among the establishment's workers and teams; a PSI can also name a partner (organization, resource) in free text."
+          "texte": "In the patient's space, “Plans” tab (on the “Intervention plans” screen, first search for the patient, then “View their plans”), choose “Open a plan”. If needed, declare the intervention context, then choose the type: only the types that your scope of practice allows (documentation rules) and that the establishment has targeted to your situation are offered; the others are named under the title, with the reason. Give a title and the effective date, then describe at least one item. An issue can be linked to a problem in the record's problem list. The people responsible are chosen among the establishment's workers and teams; a PSI can also name a partner (organization, resource) in free text."
         },
         {
           "titre": "Revising",

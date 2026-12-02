@@ -139,3 +139,39 @@ l'intégration de la refonte qui en découle.
    - *Conséquence* : les scénarios e2e qui cliquaient les onglets du dossier de santé (« Allergies »,
      « Médication »…), cherchaient son `h1` ou son fil d'Ariane, les pièces jointes sous Santé, ou l'adresse
      `/formulaires` (atteinte par redirection, mais l'URL attendue change) sont repris à la passe finale.
+
+5. **Onglet Plans (US-572, 2026-12-01).**
+   - *Raccordement* : l'onglet (`espace-du-dossier/onglet-plans.ts`) s'ouvre sur son `h2` « Plans » et la navigation
+     « Sections de l'onglet Plans », puis héberge l'écran des plans (`ts-plans-d-intervention`), qui reçoit l'usager
+     de l'espace et ne montre alors ni recherche d'usager, ni `h1`, ni configuration des types et des gabarits. Les
+     liens d'ancrage — Plans de l'usager, Plan affiché, Circuit de signatures, Remise à l'usager, Chronologie des
+     versions, Partenaires au plan — ne désignent que les sections affichées (l'écran les expose,
+     `sectionsAffichees`), et placent le focus sur leur titre, comme l'onglet Santé. Le plan lu est marqué
+     `aria-current="true"` dans la liste. Options écartées : réécrire l'écran en trois colonnes comme le schéma à
+     1280 px (liste, plan, circuit) — l'écran actuel, ses formulaires de révision et de comparaison et ses essais
+     sont raccordés, non réécrits; la liste déroulante « Plan affiché » à 768 et 390 px — la liste de plans passe
+     déjà en une colonne sans débordement, et un second mode de choix doublerait le geste.
+   - *Étape du circuit dans la liste (E08 ⑤, Q25)* : chaque plan dit où en est la signature de sa dernière version,
+     en mots — « Étape 2 sur 3 : cosignature, attendue de « Pilotage clinique » (0 sur 1) », « Signé, circuit complet
+     (3 étapes sur 3) », « Circuit interrompu… » ou l'état de signature sans circuit —, la signature de l'auteur
+     comptant pour l'étape 1. Le composant `ts-avancement-de-la-signature` lit pour cela le point d'entrée du panneau
+     « Signature » (`GET /api/signatures/usagers/{id}/documents/version-de-plan/{plan}-v{n}`), une lecture par plan.
+     Le détail du circuit, les gestes « Approuver », « Refuser » et la preuve d'identité restent au panneau sous la
+     version affichée. Options écartées : un état agrégé dans `GET /api/plans-d-intervention/usagers/{id}` — contrat
+     d'API modifié, hors du « rien ne change côté serveur »; une pastille colorée — l'état porté par la seule couleur
+     (WCAG 1.4.1). Limite connue : la phrase de la liste n'est relue qu'au rechargement de la liste (ouverture,
+     révision), non à chaque geste du panneau.
+   - *PSI partagé et remise* : la carte « Partenaires externes du plan » (ADR-0178, lecture seule du partenaire) et
+     « Remettre le plan à l'usager » (ADR-0179, PDF/A) sont celles d'avant, désignées par leur ancre.
+   - *Adresses* : `/usagers/{id}/plans?plan={plan}` ouvre le plan nommé; l'ancienne
+     `/plans-d-intervention?usager={id}&plan={plan}` y renvoie (garde `renvoiVersLOngletPlans`), et le lien « Plans
+     d'intervention issus de la demande » y mène directement. Sans usager nommé, `/plans-d-intervention` reste
+     l'écran transversal : la recherche et la configuration des types et des gabarits (pilotage) y vivent jusqu'à
+     l'espace Administration (US-579). Option écartée : retirer l'écran transversal dès maintenant — le ciblage et
+     les gabarits n'auraient plus de place. La carte « Plans en vigueur » de l'Aperçu mène à l'onglet (depuis
+     US-569).
+   - *Aucun ajout d'API.* Titres de pages : les clés « Santé de l'usager » et « Notes et formulaires », oubliées par
+     US-571, sont ajoutées (essai des titres).
+   - *Conséquence* : les scénarios e2e qui suivent le lien d'une demande vers son plan (EF-4.2-5), ou qui comptent
+     les textes de la liste des plans (la phrase « Signature de la version n : … » s'y ajoute), sont repris à la passe
+     finale.

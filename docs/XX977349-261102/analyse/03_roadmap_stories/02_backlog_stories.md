@@ -114,7 +114,7 @@ aide et guide du formateur à jour, anciennes adresses redirigées.
 | US-569 | Espace usager : bandeau d'identité et de consignes, onglets à adresse propre, onglet Aperçu | E05 | 3.2, 3.4, 3.5 | P0 — ✅ intégrée (ADR-0181), essais e2e à reprendre à la passe finale |
 | US-570 | Espace usager : onglets Fiche, Chronologie et Documents (NAM masqué par défaut, geste « Afficher » journalisé — Q-E05-2) | E05, E06 | 3.1-3.8, 4.6, 4.7 | P0 — ✅ intégrée (ADR-0181, note 3), essais e2e à reprendre à la passe finale |
 | US-571 | Espace usager : onglets Santé (médication comprise) et Notes et formulaires | E07 | 4.1, 4.3-4.5, 4.9 | P1 — ✅ intégrée (ADR-0181, note 4), essais e2e à reprendre à la passe finale |
-| US-572 | Espace usager : onglet Plans (circuit de signatures, PSI partagé, remise PDF) | E08 | 4.2, 4.8, 4.11 | P1 |
+| US-572 | Espace usager : onglet Plans (circuit de signatures, PSI partagé, remise PDF) | E08 | 4.2, 4.8, 4.11 | P1 — ✅ intégrée (ADR-0181, note 5), essais e2e à reprendre à la passe finale |
 | US-573 | Accueil par rôle : Ma journée et Tableau de coordination (lecture de mes brouillons — Q-E01-1) | E01 | 5.6, 5.7, 5.9, 6.7 | P1 |
 | US-574 | Demandes : file, listes d'attente, orientations; détail et gestes dans le flux (filtre territoire — Q-E02-1) | E02, E03, E04 | 2.1-2.6, 3.1, 3.3 | P1 |
 | US-575 | Agenda et planification (occurrence en adresse — Q-E01-2) | E09 | 5.2-5.5, 5.8, 5.11 | P1 |

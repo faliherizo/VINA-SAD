@@ -72,6 +72,8 @@ import { LIBELLES_EXPORT_DU_DOSSIER } from '../fonctionnalites/fiche-usager/libe
 import { LIBELLES_FICHE_USAGER } from '../fonctionnalites/fiche-usager/libelles-fiche-usager';
 import { LIBELLES_NAM_DE_LA_FICHE } from '../fonctionnalites/fiche-usager/libelles-nam-de-la-fiche';
 import { LIBELLES_ONGLET_SANTE } from '../fonctionnalites/espace-du-dossier/libelles-onglet-sante';
+import { LIBELLES_ONGLET_PLANS } from '../fonctionnalites/espace-du-dossier/libelles-onglet-plans';
+import { LIBELLES_AVANCEMENT_DE_LA_SIGNATURE } from '../fonctionnalites/plans-d-intervention/libelles-avancement-de-la-signature';
 import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from '../fonctionnalites/fiche-usager/libelles-historique-de-la-fiche';
 import { LIBELLES_RECHERCHE_DETAILLEE } from '../fonctionnalites/fiche-usager/libelles-recherche-detaillee';
 import { LIBELLES_SERVICE_EXPORT_DU_DOSSIER } from '../fonctionnalites/fiche-usager/libelles-service-export-du-dossier';
@@ -314,6 +316,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_FICHE_USAGER,
     LIBELLES_NAM_DE_LA_FICHE,
     LIBELLES_ONGLET_SANTE,
+    LIBELLES_ONGLET_PLANS,
+    LIBELLES_AVANCEMENT_DE_LA_SIGNATURE,
     LIBELLES_HISTORIQUE_DE_LA_FICHE,
     LIBELLES_RECHERCHE_DETAILLEE,
     LIBELLES_SERVICE_EXPORT_DU_DOSSIER,

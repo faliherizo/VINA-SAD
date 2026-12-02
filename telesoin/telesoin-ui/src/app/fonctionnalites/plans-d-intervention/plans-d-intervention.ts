@@ -10,6 +10,7 @@ import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { PartenairesDuPlan } from '../partenaires/partenaires-du-plan';
 import { refusEnClair } from '../../partage/refus-en-clair';
+import { AvancementDeLaSignature } from './avancement-de-la-signature';
 import { CiblageDesTypesDePlan } from './ciblage-des-types-de-plan';
 import { GabaritsDePlan } from './gabarits-de-plan';
 import { LectureDesRegistres } from './lecture-des-registres';
@@ -55,6 +56,18 @@ interface AjoutDeResponsable {
 const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 
 /**
+ * Les sections de l'écran qu'un lien d'ancrage peut désigner, dans l'onglet « Plans » de l'espace (US-572) : leur
+ * ancre est l'identifiant de l'élément qui les porte.
+ */
+export type SectionDesPlans =
+  | 'plans-de-l-usager'
+  | 'plan-affiche'
+  | 'signature-de-la-version'
+  | 'remise-du-plan'
+  | 'chronologie-des-versions'
+  | 'partenaires-au-plan';
+
+/**
  * Plans d'intervention (critères 4.2 et 4.11 du Devis, ADR-0030) : pour un usager, ses plans — PTI,
  * plans de soins, PI, PII, PSI —, leur version en vigueur, leur chronologie, la lecture d'une version et
  * la comparaison de deux versions; l'intervenante en ouvre et les révise.
@@ -74,7 +87,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
+  imports: [AnnonceDuRefus, AvancementDeLaSignature, CiblageDesTypesDePlan, DateRegionale, FormsModule, GabaritsDePlan, LectureDesRegistres,
     NgTemplateOutlet, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
@@ -296,6 +309,8 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
     }
   `,
   template: `
+    <!-- Dans l'espace de l'usager, l'onglet porte le titre (h2) : aucun h1 ici (US-572). -->
+    @if (!usagerDeLEspace()) {
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
         <h1>{{ t('ecran.plans-d-intervention.plans-d-intervention') }}</h1>
@@ -304,6 +319,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
         </p>
       </div>
     </header>
+    }
 
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
@@ -352,7 +368,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
     }
 
     @if (choisi(); as usager) {
-      <section class="ts-carte" aria-labelledby="titre-plans">
+      <section id="plans-de-l-usager" class="ts-carte" aria-labelledby="titre-plans">
         <div class="ts-carte__entete">
           <h2 id="titre-plans" tabindex="-1">{{ t('ecran.plans-d-intervention.plans', { nomAffichage: usager.nomAffichage }) }}</h2>
         </div>
@@ -371,10 +387,14 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
                     }
                     {{ t('ecran.plans-d-intervention.version-s-element-s-actif-s-revise', { derniereVersion: resume.derniereVersion, elementsActifs: resume.elementsActifs, reviseA: (resume.reviseA | date: 'mediumDate') }) }}
                   </p>
+                  <!-- Maquette E08 ⑤ : l'étape du circuit de la dernière version, en mots (Devis 4.8, Q25). -->
+                  <ts-avancement-de-la-signature [usager]="usager.identifiant" [plan]="resume.identifiant"
+                                                 [version]="resume.derniereVersion" />
                 </div>
                 <button
                   type="button"
                   class="ts-bouton"
+                  [attr.aria-current]="plan()?.identifiant === resume.identifiant ? 'true' : null"
                   [attr.aria-label]="t('ecran.plans-d-intervention.lire-le-plan', { resume: resume.titre })"
                   (click)="lire(resume.identifiant)"
                 >
@@ -459,7 +479,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
     }
 
     @if (plan(); as lu) {
-      <section class="ts-carte" aria-labelledby="titre-plan">
+      <section id="plan-affiche" class="ts-carte" aria-labelledby="titre-plan">
         <div class="ts-carte__entete">
           <h2 id="titre-plan" tabindex="-1">{{ lu.titre }}</h2>
         </div>
@@ -550,15 +570,20 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
               }
             </div>
             @if (choisi(); as usager) {
-              <ts-panneau-de-signature
-                [usager]="usager.identifiant"
-                type="version-de-plan"
-                [document]="lu.identifiant + '-v' + version.resume.numero"
-              />
-              <ts-remise-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [version]="version.resume.numero" />
+              <div id="signature-de-la-version">
+                <ts-panneau-de-signature
+                  [usager]="usager.identifiant"
+                  type="version-de-plan"
+                  [document]="lu.identifiant + '-v' + version.resume.numero"
+                />
+              </div>
+              <div id="remise-du-plan">
+                <ts-remise-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [version]="version.resume.numero" />
+              </div>
             }
           }
 
+          <div id="chronologie-des-versions">
           <h3 id="titre-chronologie">{{ t('ecran.plans-d-intervention.chronologie') }}</h3>
           <ol class="chronologie" aria-labelledby="titre-chronologie">
             @for (version of lu.chronologie; track version.numero) {
@@ -581,6 +606,7 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
               </li>
             }
           </ol>
+          </div>
 
           @if (lu.chronologie.length > 1) {
             <h3 id="titre-comparer">{{ t('ecran.plans-d-intervention.comparer-deux-versions') }}</h3>
@@ -642,12 +668,15 @@ const ETATS: readonly EtatDeLElement[] = ['ACTIF', 'ATTEINT', 'CESSE'];
       </section>
       @if (lu.type.intersectoriel) {
         @if (choisi(); as usager) {
-          <ts-partenaires-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [peutRediger]="peutRediger()" />
+          <div id="partenaires-au-plan">
+            <ts-partenaires-du-plan [usager]="usager.identifiant" [plan]="lu.identifiant" [peutRediger]="peutRediger()" />
+          </div>
         }
       }
     }
 
-    @if (peutCibler()) {
+    <!-- La configuration des types et des gabarits reste à l'écran transversal : elle ne concerne aucun usager. -->
+    @if (peutCibler() && !usagerDeLEspace()) {
       <ts-ciblage-des-types-de-plan />
       <ts-gabarits-de-plan />
     }
@@ -860,19 +889,33 @@ export class PlansDIntervention {
   protected de = 1;
   protected a = 1;
 
-  constructor() {
-    void this.chargerLesUsagers();
-    // Un lien depuis une demande de services (ADR-0124) nomme l'usager et le plan : l'écran s'ouvre sur eux.
-    const parametres = this.route.snapshot.queryParamMap;
-    const usager = parametres.get('usager');
-    if (usager) {
-      void this.ouvrirDepuisLeLien(usager, parametres.get('plan'));
+  /** Les sections affichées, dans l'ordre de la page : l'onglet « Plans » en fait ses liens d'ancrage (US-572). */
+  readonly sectionsAffichees = computed<readonly SectionDesPlans[]>(() => {
+    const lu = this.plan();
+    if (!this.choisi()) {
+      return [];
     }
+    if (!lu) {
+      return ['plans-de-l-usager'];
+    }
+    return [
+      'plans-de-l-usager',
+      'plan-affiche',
+      ...(this.versionLue() ? ['signature-de-la-version', 'remise-du-plan'] as const : []),
+      'chronologie-des-versions',
+      ...(lu.type.intersectoriel ? ['partenaires-au-plan'] as const : []),
+    ];
+  });
+
+  /**
+   * Dans l'espace, l'usager est donné et le plan nommé par l'adresse (« …/plans?plan=p1 ») s'ouvre — un lien depuis
+   * une demande de services (ADR-0124) y est renvoyé (US-572). Sur l'écran transversal, la recherche d'usager.
+   */
+  constructor() {
+    const plan = this.route.snapshot.queryParamMap.get('plan');
     effect(() => {
       const deLEspace = this.usagerDeLEspace();
-      if (deLEspace) {
-        untracked(() => void this.ouvrirDepuisLeLien(deLEspace, parametres.get('plan')));
-      }
+      untracked(() => void (deLEspace ? this.ouvrirDepuisLeLien(deLEspace, plan) : this.chargerLesUsagers()));
     });
   }
 
@@ -1190,7 +1233,7 @@ export class PlansDIntervention {
     }
   }
 
-  /** L'usager nommé par le lien, puis le plan s'il en nomme un; un lien périmé laisse la recherche affichée. */
+  /** L'usager de l'espace, puis le plan si l'adresse en nomme un; un usager hors de portée ne montre aucun plan. */
   private async ouvrirDepuisLeLien(identifiant: string, plan: string | null): Promise<void> {
     try {
       await this.choisir(await this.service.usager(identifiant));

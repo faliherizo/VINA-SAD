@@ -55,6 +55,8 @@ export const LIBELLES_DES_TITRES = {
   'titre.apercu-du-dossier': 'Aperçu du dossier',
   'titre.plans-de-l-usager': "Plans de l'usager",
   'titre.formulaires-et-notes': 'Formulaires et notes',
+  'titre.notes-et-formulaires': 'Notes et formulaires',
+  'titre.sante-de-l-usager': "Santé de l'usager",
   'titre.services-de-l-usager': "Services de l'usager",
   'titre.documents-du-dossier': 'Documents du dossier',
   'titre.partenaires-de-l-usager': "Partenaires de l'usager",

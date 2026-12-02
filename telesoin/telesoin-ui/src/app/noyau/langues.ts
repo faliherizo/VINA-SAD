@@ -156,7 +156,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/usagers/:identifiant/apercu', 'fonctionnalites/espace-du-dossier/apercu-du-dossier.ts'],
   ['/usagers/:identifiant/documents', 'fonctionnalites/espace-du-dossier/onglet-documents.ts'],
   ['/usagers/:identifiant/partenaires', 'fonctionnalites/espace-du-dossier/onglet-de-renvoi.ts'],
-  ['/usagers/:identifiant/plans', 'fonctionnalites/plans-d-intervention/plans-d-intervention.ts'],
+  ['/usagers/:identifiant/plans', 'fonctionnalites/espace-du-dossier/onglet-plans.ts'],
   ['/usagers/:identifiant/services', 'fonctionnalites/espace-du-dossier/onglet-de-renvoi.ts'],
   ['/usagers/:identifiant/chronologie', 'fonctionnalites/fiche-usager/dossier-chronologique.ts'],
   ['/usagers/:identifiant/fiche', 'fonctionnalites/fiche-usager/fiche-usager.ts'],

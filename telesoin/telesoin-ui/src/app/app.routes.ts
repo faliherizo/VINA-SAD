@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-import { identifiantDeLEspace, ongletDeLEspace } from './fonctionnalites/espace-du-dossier/routage-de-l-espace';
+import { ongletDeLEspace, renvoiVersLOngletPlans } from './fonctionnalites/espace-du-dossier/routage-de-l-espace';
 import { NavigationOfferte, titreDeLaRubrique } from './noyau/navigation-offerte';
 
 import { gardeAuthentification } from './noyau/garde-authentification';
@@ -513,16 +513,14 @@ const declarees: Routes = [
           import('./fonctionnalites/espace-du-dossier/onglet-sante').then((module) => module.OngletSante),
       }),
       ongletDeLEspace({
-        // Critères 4.2, 4.8 et 4.11 (ADR-0030) : les plans de l'usager, sans la recherche d'usager de l'écran
-        // transversal — on y arrive par l'espace.
+        // US-572 (maquette E08; critères 4.2, 4.8 et 4.11, ADR-0030) : les plans de l'usager, l'étape de leur circuit
+        // de signatures, la remise en PDF et les partenaires au PSI, sans la recherche d'usager de l'écran
+        // transversal — on y arrive par l'espace. « ?plan=… » ouvre le plan nommé.
         path: 'plans',
         title: "Plans de l'usager — VINA TÉLÉSOIN",
         canActivate: [gardePermission('dossier-sante.plans.consulter', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE')],
-        resolve: { usagerDeLEspace: identifiantDeLEspace },
         loadComponent: () =>
-          import('./fonctionnalites/plans-d-intervention/plans-d-intervention').then(
-            (module) => module.PlansDIntervention,
-          ),
+          import('./fonctionnalites/espace-du-dossier/onglet-plans').then((module) => module.OngletPlans),
       }),
       // US-571 (Q-E07-1) : l'onglet s'appelle « Notes et formulaires »; son ancienne adresse y mène, fragment compris.
       { path: 'formulaires', redirectTo: 'notes-et-formulaires' },
@@ -659,10 +657,12 @@ const declarees: Routes = [
       import('./fonctionnalites/consentements/consentements').then((module) => module.Consentements),
   },
   {
-    // Critères 4.2 et 4.11 — plans d'intervention, leurs versions et leur comparaison (ADR-0030).
+    // Critères 4.2 et 4.11 — plans d'intervention, leurs versions et leur comparaison (ADR-0030). L'adresse qui
+    // nomme un usager (« ?usager=…&plan=… ») renvoie à l'onglet « Plans » de son espace (US-572); sans usager, la
+    // recherche et la configuration des types et des gabarits restent ici.
     path: 'plans-d-intervention',
     title: 'Plans d’intervention — VINA TÉLÉSOIN',
-    canActivate: [gardeAuthentification],
+    canActivate: [gardeAuthentification, renvoiVersLOngletPlans],
     loadComponent: () =>
       import('./fonctionnalites/plans-d-intervention/plans-d-intervention').then(
         (module) => module.PlansDIntervention,

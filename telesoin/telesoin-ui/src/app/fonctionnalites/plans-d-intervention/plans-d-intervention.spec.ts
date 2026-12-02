@@ -87,7 +87,7 @@ describe('Plans d’intervention', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  function creer(lien?: Record<string, string>): void {
+  function creer(lien?: Record<string, string>, usagerDeLEspace?: string): void {
     TestBed.configureTestingModule({
       imports: [PlansDIntervention],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
@@ -101,6 +101,9 @@ describe('Plans d’intervention', () => {
       (permission: string) => permission === 'dossier-sante.plans.configurer' ? peutCibler : peutRediger);
     fixture = TestBed.createComponent(PlansDIntervention);
     ecran = fixture.componentInstance as never;
+    if (usagerDeLEspace) {
+      fixture.componentRef.setInput('usagerDeLEspace', usagerDeLEspace);
+    }
     fixture.detectChanges();
   }
 
@@ -472,56 +475,71 @@ describe('Plans d’intervention', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('a[href^="/demandes/"]')).toBeNull();
   });
 
-  it('un lien depuis une demande ouvre l’usager et le plan qu’il nomme', async () => {
-    serveur.verify();
-    TestBed.resetTestingModule();
-    creer({ usager: 'u1', plan: 'p1' });
-    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
-    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
-    await new Promise((resolution) => setTimeout(resolution, 0));
-    serveur.expectOne(plans).flush([]);
-    await new Promise((resolution) => setTimeout(resolution, 0));
-    serveur.expectOne(`${plans}/p1`).flush(plan);
-    await stabiliser();
-    expect(texte()).toContain('Plans de Gagnon, Paul');
-    expect(texte()).toContain('PTI de M. Gagnon');
-  });
+  /** US-572 : dans l'espace, l'usager est donné; « ?plan=… » (où renvoie le lien d'une demande) ouvre le plan. */
+  describe('onglet « Plans » de l’espace de l’usager', () => {
+    function page(): HTMLElement {
+      return fixture.nativeElement as HTMLElement;
+    }
 
-  it('un lien vers un usager hors d’accès laisse la recherche, sans plan', async () => {
-    serveur.verify();
-    TestBed.resetTestingModule();
-    creer({ usager: 'u9' });
-    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 1 });
-    serveur.expectOne(urlApi('/api/registre-usagers/u9')).flush({}, { status: 404, statusText: 'Introuvable' });
-    await stabiliser();
-    expect(texte()).not.toContain('Plans de');
-  });
+    function dansLEspace(lien?: Record<string, string>): void {
+      serveur.verify();
+      TestBed.resetTestingModule();
+      peutCibler = true;
+      creer(lien, 'u1');
+    }
 
-  it('un lien qui ne nomme que l’usager ouvre ses plans, sans en lire un', async () => {
-    serveur.verify();
-    TestBed.resetTestingModule();
-    creer({ usager: 'u1' });
-    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
-    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
-    await new Promise((resolution) => setTimeout(resolution, 0));
-    serveur.expectOne(plans).flush([]);
-    await stabiliser();
-    expect(texte()).toContain('Plans de Gagnon, Paul');
-  });
+    it('ouvre l’usager et le plan nommé par l’adresse, sans recherche, sans h1 ni configuration', async () => {
+      dansLEspace({ plan: 'p1' });
+      serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      serveur.expectOne(plans).flush([]);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      serveur.expectOne(`${plans}/p1`).flush({ ...plan, type: { ...plan.type, intersectoriel: true } });
+      await stabiliser();
+      expect(texte()).toContain('Plans de Gagnon, Paul');
+      expect(texte()).toContain('PTI de M. Gagnon');
+      expect(page().querySelector('#plans-terme')).toBeNull();
+      expect(page().querySelector('h1')).toBeNull();
+      expect(page().querySelector('ts-ciblage-des-types-de-plan')).toBeNull();
+      expect(fixture.componentInstance.sectionsAffichees()).toEqual(['plans-de-l-usager', 'plan-affiche',
+        'signature-de-la-version', 'remise-du-plan', 'chronologie-des-versions', 'partenaires-au-plan']);
+      for (const section of fixture.componentInstance.sectionsAffichees()) {
+        expect(page().querySelector(`#${section}`)).withContext(section).not.toBeNull();
+      }
+      // Le PSI lit ses partenaires (ADR-0178) : leurs propres essais en décrivent la carte.
+      for (const lecture of serveur.match((r) => r.url.includes('/partenaires'))) {
+        lecture.flush({}, { status: 503, statusText: 'Indisponible' });
+      }
+    });
 
-  it('onglet « Plans » de l’espace de l’usager (US-569) : ses plans, sans la recherche d’usager', async () => {
-    serveur.verify();
-    TestBed.resetTestingModule();
-    creer();
-    serveur.expectOne((r) => r.url === registre).flush({ elements: [], numeroPage: 0, taillePage: 25, total: 0 });
-    fixture.componentRef.setInput('usagerDeLEspace', 'u1');
-    fixture.detectChanges();
-    serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
-    await new Promise((resolution) => setTimeout(resolution, 0));
-    serveur.expectOne(plans).flush([]);
-    await stabiliser();
-    expect(texte()).toContain('Plans de Gagnon, Paul');
-    expect((fixture.nativeElement as HTMLElement).querySelector('#plans-terme')).toBeNull();
+    it('sans plan nommé, la liste seule; le plan choisi est marqué courant', async () => {
+      dansLEspace();
+      expect(fixture.componentInstance.sectionsAffichees()).toEqual([]);
+      serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush(usager);
+      await new Promise((resolution) => setTimeout(resolution, 0));
+      serveur.expectOne(plans).flush([{
+        identifiant: 'p1', type: 'PTI', titre: 'PTI de M. Gagnon', ouvertPar: 'inf.tremblay',
+        ouvertA: '2027-03-01T15:00:00Z', versionEnVigueur: 2, derniereVersion: 2, reviseA: '2027-03-20T15:00:00Z',
+        elementsActifs: 1,
+      }]);
+      await stabiliser();
+      expect(fixture.componentInstance.sectionsAffichees()).toEqual(['plans-de-l-usager']);
+      expect(page().querySelector('ts-avancement-de-la-signature')).not.toBeNull();
+      expect(page().querySelector('[aria-current]')).toBeNull();
+
+      await lireLePlan();
+      expect(page().querySelector('#plans-de-l-usager [aria-current="true"]')?.getAttribute('aria-label'))
+        .toContain('PTI de M. Gagnon');
+      expect(fixture.componentInstance.sectionsAffichees()).not.toContain('partenaires-au-plan');
+    });
+
+    it('un usager hors d’accès ne montre aucun plan', async () => {
+      dansLEspace({ plan: 'p1' });
+      serveur.expectOne(urlApi('/api/registre-usagers/u1')).flush({}, { status: 404, statusText: 'Introuvable' });
+      await stabiliser();
+      expect(texte()).not.toContain('Plans de');
+      expect(fixture.componentInstance.sectionsAffichees()).toEqual([]);
+    });
   });
 
   describe('selon un gabarit (ADR-0142)', () => {
