@@ -1,7 +1,6 @@
 package ca.vinaitsolution.telesoin.application.travaux;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.travaux.DepotFenetresDeTravaux;
 import ca.vinaitsolution.telesoin.domain.travaux.EnvironnementDesTravaux;
 import ca.vinaitsolution.telesoin.domain.travaux.FenetreDeTravaux;
@@ -17,7 +16,8 @@ import java.util.UUID;
  * toucheront l'environnement où elle travaille et son établissement, dans les trente jours, et ceux en cours.
  *
  * <p>Aucune habilitation particulière : une indisponibilité annoncée concerne autant l'usager à domicile que
- * l'intervenant. L'exploitation, qui n'appartient à aucun établissement, voit toutes les fenêtres de l'environnement.
+ * l'intervenant. L'exploitation suit la même règle : la liste complète des fenêtres est à son écran « Travaux
+ * planifiés »; le bandeau ne lit aucun rôle codé (cliquet de {@code PermissionsDesModelesTest}, ADR-0007).
  */
 public class ConsulterLesTravauxAnnonces {
 
@@ -42,12 +42,11 @@ public class ConsulterLesTravauxAnnonces {
 
     public List<TravauxAnnonces> consulter(ContexteAutorisation contexte) {
         Instant maintenant = horloge.instant();
-        boolean exploitation = contexte.possede(Role.ROLE_TS_SUPER_ADMIN);
         return depot.toutes().stream()
                 .filter(fenetre -> fenetre.estAnnonceeA(maintenant))
                 .filter(fenetre -> fenetre.annonce().environnement() == environnementServi)
                 .filter(fenetre -> fenetre.annonce().plage().debut().isBefore(maintenant.plus(HORIZON)))
-                .filter(fenetre -> exploitation || fenetre.annonce().portee().touche(contexte.etablissement()))
+                .filter(fenetre -> fenetre.annonce().portee().touche(contexte.etablissement()))
                 .sorted(Comparator.comparing(fenetre -> fenetre.annonce().plage().debut()))
                 .map(fenetre -> versVue(fenetre, maintenant))
                 .toList();

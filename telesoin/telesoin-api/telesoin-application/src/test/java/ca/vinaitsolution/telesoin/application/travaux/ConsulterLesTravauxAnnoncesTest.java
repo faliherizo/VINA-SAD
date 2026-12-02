@@ -67,8 +67,10 @@ class ConsulterLesTravauxAnnoncesTest {
                         EnvironnementDesTravaux.PRODUCTION, bientot.annonce().plage().debut(),
                         bientot.annonce().plage().fin(), "Mise à niveau", "Upgrade", false));
 
-        ContexteAutorisation exploitation = new ContexteAutorisation("exploitant", CAPITALE, Set.of(),
+        ContexteAutorisation exploitation = new ContexteAutorisation("exploitant", GASPESIE, Set.of(),
                 Set.of(Role.ROLE_TS_SUPER_ADMIN));
-        assertThat(bandeau.consulter(exploitation)).hasSize(3);
+        assertThat(bandeau.consulter(exploitation)).as("même règle que pour toute personne connectée")
+                .extracting(ConsulterLesTravauxAnnonces.TravauxAnnonces::identifiant)
+                .doesNotContain(bientot.identifiant()).contains(enCours.identifiant()).hasSize(2);
     }
 }
