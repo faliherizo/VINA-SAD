@@ -1,0 +1,333 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.antivirus.EtatDAnalyse;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.Adresse;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.DepotEchanges;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.Fil;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.FormatDePiece;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.MessageDEchange;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.NatureDuFil;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.Participation;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.PieceDEchange;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.Reaction;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.ReactionPosee;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.RoleDansLeFil;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.Suppression;
+import ca.vinaitsolution.telesoin.domain.communication.echanges.VersionDuTexte;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Fils d'échanges entre intervenants, messages, accusés et réactions (addenda 1, Q35; ADR-0182, Liquibase 224), en
+ * ajout seul : une clôture, un archivage, une suppression et un accusé s'inscrivent une fois dans leur table, à clé
+ * primaire; une version ou un geste de réaction s'ajoute; rien ne se réécrit.
+ */
+@Repository
+public class DepotEchangesJdbc implements DepotEchanges {
+
+    private static final String FILS = "select f.identifiant, f.etablissement, f.nature, f.nom, f.equipe_id, f.cree_par, "
+            + "f.cree_le, a.archive_le from fil_d_echange f left join archivage_de_fil_d_echange a on a.fil_id = f.identifiant "
+            + "where f.etablissement = :etab ";
+    private static final String PARTICIPATIONS = "select p.identifiant, p.fil_id, p.compte, p.role, p.partenaire_id, "
+            + "p.depuis, f.jusqua from participation_a_un_fil p left join fin_de_participation_a_un_fil f "
+            + "on f.participation_id = p.identifiant where p.etablissement = :etab and p.fil_id in (:fils) "
+            + "order by p.depuis, p.identifiant";
+    private static final String MESSAGES = "select m.identifiant, m.etablissement, m.fil_id, m.auteur, m.prive_a, "
+            + "m.repond_a, m.envoye_le, s.supprime_par, s.supprime_le from message_d_echange m "
+            + "left join suppression_de_message_d_echange s on s.message_id = m.identifiant where m.etablissement = :etab ";
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public DepotEchangesJdbc(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    @Transactional
+    public void creer(Fil fil) {
+        int inscrit = jdbc.update("insert into fil_d_echange (identifiant, etablissement, nature, nom, equipe_id, "
+                        + "cree_par, cree_le) values (:id, :etab, :nature, :nom, :equipe, :par, :le) on conflict do nothing",
+                new MapSqlParameterSource("id", fil.identifiant()).addValue("etab", fil.etablissement().code())
+                        .addValue("nature", fil.nature().name()).addValue("nom", fil.nom().orElse(null))
+                        .addValue("equipe", fil.equipe().map(IdentifiantEquipe::valeur).orElse(null))
+                        .addValue("par", fil.creePar()).addValue("le", utc(fil.creeLe())));
+        if (inscrit == 1) {
+            fil.participations().forEach(participation -> ajouter(fil.identifiant(), fil.etablissement(), participation));
+        }
+    }
+
+    @Override
+    @Transactional
+    public void ajouter(UUID fil, IdentifiantEtablissement etablissement, Participation participation) {
+        jdbc.update("insert into participation_a_un_fil (identifiant, etablissement, fil_id, compte, role, "
+                        + "partenaire_id, depuis) values (:id, :etab, :fil, :compte, :role, :partenaire, :depuis)",
+                new MapSqlParameterSource("id", participation.identifiant()).addValue("etab", etablissement.code())
+                        .addValue("fil", fil).addValue("compte", participation.compte())
+                        .addValue("role", participation.role().name())
+                        .addValue("partenaire", participation.partenaire().orElse(null))
+                        .addValue("depuis", utc(participation.depuis())));
+        participation.jusqua().ifPresent(fin -> clore(fil, etablissement, participation));
+    }
+
+    @Override
+    @Transactional
+    public void clore(UUID fil, IdentifiantEtablissement etablissement, Participation close) {
+        jdbc.update("insert into fin_de_participation_a_un_fil (participation_id, etablissement, fil_id, jusqua) "
+                        + "values (:id, :etab, :fil, :jusqua) on conflict do nothing",
+                new MapSqlParameterSource("id", close.identifiant()).addValue("etab", etablissement.code())
+                        .addValue("fil", fil).addValue("jusqua", utc(close.jusqua().orElseThrow())));
+    }
+
+    @Override
+    @Transactional
+    public void archiver(Fil archive, String par) {
+        jdbc.update("insert into archivage_de_fil_d_echange (fil_id, etablissement, archive_par, archive_le) "
+                        + "values (:id, :etab, :par, :le) on conflict do nothing",
+                new MapSqlParameterSource("id", archive.identifiant()).addValue("etab", archive.etablissement().code())
+                        .addValue("par", par).addValue("le", utc(archive.archiveLe().orElseThrow())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Fil> fil(ContexteAutorisation contexte, UUID identifiant) {
+        return fils(contexte, FILS + "and f.identifiant = :id", etab(contexte).addValue("id", identifiant))
+                .stream().findFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Fil> filDEquipe(ContexteAutorisation contexte, IdentifiantEquipe equipe) {
+        return fils(contexte, FILS + "and f.equipe_id = :equipe", etab(contexte).addValue("equipe", equipe.valeur()))
+                .stream().findFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Fil> filsDe(ContexteAutorisation contexte, String compte) {
+        return fils(contexte, FILS + "and f.nature <> 'EQUIPE' and exists (select 1 from participation_a_un_fil p "
+                        + "where p.fil_id = f.identifiant and p.compte = :compte) order by f.cree_le, f.identifiant",
+                etab(contexte).addValue("compte", compte));
+    }
+
+    private List<Fil> fils(ContexteAutorisation contexte, String requete, MapSqlParameterSource parametres) {
+        List<Fil.Etat> etats = new ArrayList<>();
+        Map<UUID, Optional<Instant>> archives = new HashMap<>();
+        jdbc.query(requete, parametres, ligne -> {
+            Fil.Etat etat = etat(ligne);
+            etats.add(etat);
+            archives.put(etat.identifiant(), Optional.ofNullable(ligne.getObject("archive_le", LocalDateTime.class))
+                    .map(le -> le.toInstant(ZoneOffset.UTC)));
+        });
+        if (etats.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, List<Participation>> participations = new HashMap<>();
+        jdbc.query(PARTICIPATIONS, etab(contexte).addValue("fils", etats.stream().map(Fil.Etat::identifiant).toList()),
+                ligne -> {
+                    participations.computeIfAbsent(ligne.getObject("fil_id", UUID.class), cle -> new ArrayList<>())
+                            .add(participation(ligne));
+                });
+        return etats.stream().map(etat -> Fil.reconstituer(etat,
+                participations.getOrDefault(etat.identifiant(), List.of()), archives.get(etat.identifiant())))
+                .toList();
+    }
+
+    private static Fil.Etat etat(ResultSet ligne) throws SQLException {
+        UUID equipe = ligne.getObject("equipe_id", UUID.class);
+        return new Fil.Etat(ligne.getObject("identifiant", UUID.class),
+                new IdentifiantEtablissement(ligne.getString("etablissement")),
+                NatureDuFil.valueOf(ligne.getString("nature")), ligne.getString("nom"),
+                Optional.ofNullable(equipe).map(IdentifiantEquipe::new), ligne.getString("cree_par"),
+                instant(ligne, "cree_le"));
+    }
+
+    private static Participation participation(ResultSet ligne) throws SQLException {
+        return new Participation(ligne.getObject("identifiant", UUID.class), ligne.getString("compte"),
+                RoleDansLeFil.valueOf(ligne.getString("role")),
+                Optional.ofNullable(ligne.getObject("partenaire_id", UUID.class)), instant(ligne, "depuis"),
+                Optional.ofNullable(ligne.getObject("jusqua", LocalDateTime.class)).map(le -> le.toInstant(ZoneOffset.UTC)));
+    }
+
+    @Override
+    @Transactional
+    public void envoyer(MessageDEchange message) {
+        jdbc.update("insert into message_d_echange (identifiant, etablissement, fil_id, auteur, prive_a, repond_a, "
+                        + "envoye_le) values (:id, :etab, :fil, :auteur, :prive, :repond, :le)",
+                new MapSqlParameterSource("id", message.identifiant())
+                        .addValue("etab", message.etablissement().code()).addValue("fil", message.fil())
+                        .addValue("auteur", message.auteur())
+                        .addValue("prive", message.adresse().priveA().orElse(null))
+                        .addValue("repond", message.adresse().repondA().orElse(null))
+                        .addValue("le", utc(message.envoyeLe())));
+        message.versions().forEach(version -> modifier(message, version));
+        for (PieceDEchange piece : message.pieces()) {
+            jdbc.update("insert into piece_d_echange (identifiant, etablissement, message_id, nom, format, taille, "
+                            + "empreinte, verdict_antivirus) values (:id, :etab, :message, :nom, :format, :taille, "
+                            + ":empreinte, :analyse)",
+                    new MapSqlParameterSource("id", piece.identifiant())
+                            .addValue("etab", message.etablissement().code())
+                            .addValue("message", message.identifiant()).addValue("nom", piece.nom())
+                            .addValue("format", piece.format().name()).addValue("taille", piece.taille())
+                            .addValue("empreinte", piece.empreinte()).addValue("analyse", piece.analyse().name()));
+        }
+        message.suppression().ifPresent(suppression -> supprimer(message, suppression));
+    }
+
+    @Override
+    @Transactional
+    public void modifier(MessageDEchange message, VersionDuTexte version) {
+        jdbc.update("insert into version_de_message_d_echange (message_id, numero, etablissement, texte, ecrite_le) "
+                        + "values (:message, :numero, :etab, :texte, :le)",
+                new MapSqlParameterSource("message", message.identifiant()).addValue("numero", version.numero())
+                        .addValue("etab", message.etablissement().code()).addValue("texte", version.texte())
+                        .addValue("le", utc(version.ecriteLe())));
+    }
+
+    @Override
+    @Transactional
+    public void supprimer(MessageDEchange message, Suppression suppression) {
+        jdbc.update("insert into suppression_de_message_d_echange (message_id, etablissement, supprime_par, "
+                        + "supprime_le) values (:message, :etab, :par, :le) on conflict do nothing",
+                new MapSqlParameterSource("message", message.identifiant())
+                        .addValue("etab", message.etablissement().code()).addValue("par", suppression.par())
+                        .addValue("le", utc(suppression.le())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MessageDEchange> messages(ContexteAutorisation contexte, UUID fil) {
+        return messages(contexte, MESSAGES + "and m.fil_id = :fil order by m.envoye_le, m.identifiant",
+                etab(contexte).addValue("fil", fil));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<MessageDEchange> message(ContexteAutorisation contexte, UUID identifiant) {
+        return messages(contexte, MESSAGES + "and m.identifiant = :id", etab(contexte).addValue("id", identifiant))
+                .stream().findFirst();
+    }
+
+    private List<MessageDEchange> messages(ContexteAutorisation contexte, String requete,
+                                           MapSqlParameterSource parametres) {
+        List<LigneDeMessage> lignes = jdbc.query(requete, parametres, (ligne, rang) -> ligneDeMessage(ligne));
+        if (lignes.isEmpty()) {
+            return List.of();
+        }
+        MapSqlParameterSource cles = etab(contexte).addValue("messages",
+                lignes.stream().map(ligne -> ligne.identite().identifiant()).toList());
+        Map<UUID, List<VersionDuTexte>> versions = new HashMap<>();
+        jdbc.query("select message_id, numero, texte, ecrite_le from version_de_message_d_echange where "
+                + "etablissement = :etab and message_id in (:messages) order by numero", cles, ligne -> {
+                    versions.computeIfAbsent(ligne.getObject("message_id", UUID.class), cle -> new ArrayList<>())
+                            .add(new VersionDuTexte(ligne.getInt("numero"), ligne.getString("texte"),
+                                    instant(ligne, "ecrite_le")));
+                });
+        Map<UUID, List<PieceDEchange>> pieces = new HashMap<>();
+        jdbc.query("select identifiant, message_id, nom, format, taille, empreinte, verdict_antivirus from piece_d_echange "
+                + "where etablissement = :etab and message_id in (:messages) order by nom, identifiant", cles, ligne -> {
+                    pieces.computeIfAbsent(ligne.getObject("message_id", UUID.class), cle -> new ArrayList<>())
+                            .add(new PieceDEchange(ligne.getObject("identifiant", UUID.class), ligne.getString("nom"),
+                                    FormatDePiece.valueOf(ligne.getString("format")), ligne.getLong("taille"),
+                                    ligne.getString("empreinte"), EtatDAnalyse.valueOf(ligne.getString("verdict_antivirus"))));
+                });
+        return lignes.stream().map(ligne -> MessageDEchange.reconstituer(ligne.identite(), ligne.adresse(),
+                versions.getOrDefault(ligne.identite().identifiant(), List.of()),
+                pieces.getOrDefault(ligne.identite().identifiant(), List.of()), ligne.suppression())).toList();
+    }
+
+    private record LigneDeMessage(MessageDEchange.Identite identite, Adresse adresse,
+                                  Optional<Suppression> suppression) {
+    }
+
+    private static LigneDeMessage ligneDeMessage(ResultSet ligne) throws SQLException {
+        String supprimePar = ligne.getString("supprime_par");
+        return new LigneDeMessage(new MessageDEchange.Identite(ligne.getObject("identifiant", UUID.class),
+                ligne.getObject("fil_id", UUID.class), new IdentifiantEtablissement(ligne.getString("etablissement")),
+                ligne.getString("auteur"), instant(ligne, "envoye_le")),
+                new Adresse(Optional.ofNullable(ligne.getString("prive_a")),
+                        Optional.ofNullable(ligne.getObject("repond_a", UUID.class))),
+                supprimePar == null ? Optional.empty()
+                        : Optional.of(new Suppression(supprimePar, instant(ligne, "supprime_le"))));
+    }
+
+    @Override
+    @Transactional
+    public void accuser(Accuse accuse) {
+        jdbc.update("insert into accuse_de_message_d_echange (message_id, compte, lu, etablissement, fil_id, accuse_le) "
+                        + "values (:message, :compte, :lu, :etab, :fil, :le) on conflict do nothing",
+                new MapSqlParameterSource("message", accuse.message()).addValue("compte", accuse.compte())
+                        .addValue("lu", accuse.lu()).addValue("etab", accuse.etablissement().code())
+                        .addValue("fil", accuse.fil()).addValue("le", utc(accuse.le())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Accuse> accuses(ContexteAutorisation contexte, Set<UUID> fils) {
+        if (fils.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("select message_id, compte, lu, etablissement, fil_id, accuse_le from "
+                        + "accuse_de_message_d_echange where etablissement = :etab and fil_id in (:fils)",
+                etab(contexte).addValue("fils", List.copyOf(fils)), (ligne, rang) -> new Accuse(
+                        new IdentifiantEtablissement(ligne.getString("etablissement")),
+                        ligne.getObject("fil_id", UUID.class), ligne.getObject("message_id", UUID.class),
+                        ligne.getString("compte"), ligne.getBoolean("lu"), instant(ligne, "accuse_le")));
+    }
+
+    @Override
+    @Transactional
+    public void reagir(GesteDeReaction geste) {
+        jdbc.update("insert into reaction_a_un_echange (identifiant, etablissement, fil_id, message_id, compte, "
+                        + "reaction, posee, geste_le) values (:id, :etab, :fil, :message, :compte, :reaction, :posee, :le)",
+                new MapSqlParameterSource("id", geste.identifiant()).addValue("etab", geste.etablissement().code())
+                        .addValue("fil", geste.fil()).addValue("message", geste.reaction().message())
+                        .addValue("compte", geste.reaction().compte())
+                        .addValue("reaction", geste.reaction().reaction().name()).addValue("posee", geste.posee())
+                        .addValue("le", utc(geste.le())));
+    }
+
+    /** La réaction en vigueur est le dernier geste de chaque compte sur chaque message, pour chaque réaction. */
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReactionPosee> reactions(ContexteAutorisation contexte, Set<UUID> fils) {
+        if (fils.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("select message_id, compte, reaction from (select distinct on (message_id, compte, reaction) "
+                        + "message_id, compte, reaction, posee, geste_le from reaction_a_un_echange where etablissement "
+                        + "= :etab and fil_id in (:fils) order by message_id, compte, reaction, geste_le desc) dernier "
+                        + "where posee order by geste_le",
+                etab(contexte).addValue("fils", List.copyOf(fils)), (ligne, rang) -> new ReactionPosee(
+                        ligne.getObject("message_id", UUID.class), ligne.getString("compte"),
+                        Reaction.valueOf(ligne.getString("reaction"))));
+    }
+
+    private static MapSqlParameterSource etab(ContexteAutorisation contexte) {
+        return new MapSqlParameterSource("etab", contexte.etablissement().code());
+    }
+
+    private static LocalDateTime utc(Instant instant) {
+        return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    private static Instant instant(ResultSet ligne, String colonne) throws SQLException {
+        return ligne.getObject(colonne, LocalDateTime.class).toInstant(ZoneOffset.UTC);
+    }
+}

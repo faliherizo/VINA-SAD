@@ -57,6 +57,9 @@ public class ConfigurationNavigation {
                 web("/mes-acces", "espace-usager", ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE),
                 web("/messagerie", "communication", ROLE_TS_USAGER, ROLE_TS_PROCHE, ROLE_TS_MILIEU_VIE,
                         ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE).ouvertPar("communication.messages.echanger"),
+                // Addenda 1, Q35 (ADR-0182) : échanges entre intervenants — groupes d'équipe, transverses, à deux, appels.
+                web("/echanges", "communication", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
+                        .ouvertPar("communication.echanges.participer"),
                 web("/tableau-bord", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("telesurveillance.alertes.consulter"),
                 web("/cohorte", TELESURVEILLANCE, ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT,

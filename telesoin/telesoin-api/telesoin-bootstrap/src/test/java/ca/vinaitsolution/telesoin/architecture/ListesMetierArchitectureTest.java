@@ -217,6 +217,14 @@ class ListesMetierArchitectureTest {
             Map.entry("communication/CanalCommunication", "chaque canal aiguille vers une passerelle d'envoi codée "
                     + "(PasserelleDEnvoi.canal()), et AD-18 fixe ceux qui peuvent porter du clinique : un canal "
                     + "créé par l'établissement n'aurait ni transport ni garantie"),
+            // Addenda 1, Q35 (ADR-0182) : les échanges entre intervenants.
+            Map.entry("communication/echanges/NatureDuFil", "chaque nature a sa règle de composition, lue par le code "
+                    + "(équipe : l'organisation; transverse : ses modérateurs; à deux : deux personnes)"),
+            Map.entry("communication/echanges/RoleDansLeFil", "le modérateur tient la liste et supprime un message : "
+                    + "un rôle ajouté n'aurait aucun droit codé"),
+            Map.entry("communication/echanges/Reaction", "ensemble fermé : une réaction libre deviendrait un second "
+                    + "canal de messages (ADR-0182)"),
+            Map.entry("communication/echanges/FormatDePiece", "formats reconnus au contenu par une signature codée"),
             Map.entry("communication/RoleCorrespondant", "titre calculé par le code selon la provenance du "
                     + "correspondant (l'usager, l'équipe de l'épisode, un consentement — par l'attribut "
                     + "titreDuCorrespondant de son type de bénéficiaire), jamais saisi : une valeur ajoutée ne serait "
@@ -436,6 +444,9 @@ class ListesMetierArchitectureTest {
                     + " réalisée, consignée, corrigée par addendum (ADR-0176)"),
             Map.entry("parc/EtatAppareil", "US-208"),
             Map.entry("communication/EtatAppel", "US-208"),
+            Map.entry("communication/echanges/EtatDeLAppelDeFil", "US-208 — sonne, en cours, terminé, manqué : les "
+                    + "transitions sont celles de la session d'appel (ADR-0182)"),
+            Map.entry("communication/echanges/EtatDeLInvite", "US-208 — invité, présent, parti, ignoré (ADR-0182)"),
             Map.entry("interpretation/RevueProfessionnelle.Statut", "US-208"),
             Map.entry("consentement/EtatDuConsentement", "état calculé par la dernière déclaration de l'historique"
                     + " d'un consentement par finalité (ADR-0028), jamais saisi"),

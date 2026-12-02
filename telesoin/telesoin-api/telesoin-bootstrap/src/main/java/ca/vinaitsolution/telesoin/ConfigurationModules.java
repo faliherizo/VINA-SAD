@@ -597,7 +597,9 @@ public class ConfigurationModules {
         return DescripteurDeModule.declarer("communication", VERSION, Set.of(MODULE_PRISE_EN_CHARGE),
                 Set.of("communication"), false)
                 .avecPermissions("messages.echanger", "messages.ecrire-au-dossier", "appels.ouvrir", "appels.participer",
-                        "appels.compter", "domicile.consulter")
+                        "appels.compter", "domicile.consulter",
+                        // Addenda 1, Q35 (ADR-0182) : échanger entre intervenants; créer et animer un groupe transverse.
+                        "echanges.participer", "echanges.animer")
                 .avecReferentiels("nature-d-appel")
                 .avecFonctionnalites(MessagerieAvecLUsager.FONCTIONNALITE.nom());
     }

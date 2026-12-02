@@ -130,6 +130,8 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         PartenairesDEssai.peupler(jdbc, etablissement, usager, marque);
         OperationsDeTerrainDEssai.peupler(jdbc, etablissement, usager, marque);
         FormatsDeFactureDEssai.peupler(jdbc, etablissement, marque);
+        // Addenda 1, Q35 (224, ADR-0182) : un groupe d'échanges, ses messages, accusés, réactions et appels.
+        EchangesDEssai.peupler(jdbc, etablissement, marque);
     }
 
     private static Map<String, byte[]> decompresser(byte[] archive) throws IOException {
@@ -289,6 +291,21 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(texte(paquet, "donnees/retrait_acces_partenaire_au_plan.csv")).contains("retrait-acces-" + marqueIci);
         assertThat(texte(paquet, "donnees/consultation_plan_partenaire.csv")).contains("lecteur-" + marqueIci);
         assertThat(texte(paquet, "donnees/fiche_usager.csv").lines().count()).as("une ligne d'en-tête, une fiche").isEqualTo(2);
+        // Addenda 1, Q35 (224, ADR-0182) : les échanges entre intervenants partent avec l'établissement.
+        assertThat(texte(paquet, "donnees/fil_d_echange.csv")).contains("groupe-" + marqueIci)
+                .doesNotContain("groupe-" + marqueVoisin);
+        assertThat(texte(paquet, "donnees/participation_a_un_fil.csv")).contains("membre-" + marqueIci);
+        assertThat(texte(paquet, "donnees/fin_de_participation_a_un_fil.csv").lines().count()).isEqualTo(2);
+        assertThat(texte(paquet, "donnees/archivage_de_fil_d_echange.csv")).contains("archiviste-" + marqueIci);
+        assertThat(texte(paquet, "donnees/message_d_echange.csv")).contains("auteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/version_de_message_d_echange.csv")).contains("texte-" + marqueIci,
+                "corrige-" + marqueIci);
+        assertThat(texte(paquet, "donnees/suppression_de_message_d_echange.csv")).contains("moderateur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/piece_d_echange.csv")).contains("piece-" + marqueIci);
+        assertThat(texte(paquet, "donnees/accuse_de_message_d_echange.csv")).contains("lecteur-" + marqueIci);
+        assertThat(texte(paquet, "donnees/reaction_a_un_echange.csv")).contains("reagit-" + marqueIci);
+        assertThat(texte(paquet, "donnees/appel_de_fil.csv")).contains("appelant-" + marqueIci);
+        assertThat(texte(paquet, "donnees/invite_a_un_appel_de_fil.csv")).contains("invite-" + marqueIci);
         assertThat(texte(paquet, "donnees/choix_moteur_ia.csv")).contains("motif-" + marqueIci, "interpretation-local");
         // Lot C1 (076) : demandes, historique, orientations, commentaires et listes d'attente partent avec l'établissement.
         assertThat(texte(paquet, "donnees/demande_service.csv")).contains("objet-" + marqueIci);
