@@ -47,7 +47,7 @@ import { LIBELLES_PAGE_DE_L_ADMINISTRATION } from './libelles-page-de-l-administ
             <h2>
               <button type="button" class="famille__bouton" [attr.aria-expanded]="estDepliee(offerte.famille)"
                       [attr.aria-controls]="'famille-' + offerte.famille" (click)="basculer(offerte.famille)">
-                <span class="famille__nom">{{ t('ecran.page-de-l-administration.famille.' + offerte.famille) }}</span>
+                <span class="famille__nom">{{ nomDeLaFamille(offerte.famille) }}</span>
                 <span class="famille__nombre">{{ t('ecran.page-de-l-administration.nombre', { nombre: offerte.reglages.length }) }}</span>
               </button>
             </h2>
@@ -235,6 +235,10 @@ export class PageDeLAdministration {
   protected chercher(evenement: Event): void {
     this.terme.set((evenement.target as HTMLInputElement).value);
     this.repliees.set(new Set());
+  }
+
+  protected nomDeLaFamille(famille: FamilleDeLAdministration): string {
+    return this.t(`ecran.page-de-l-administration.famille.${famille}` as const);
   }
 
   protected estDepliee(famille: FamilleDeLAdministration): boolean {
