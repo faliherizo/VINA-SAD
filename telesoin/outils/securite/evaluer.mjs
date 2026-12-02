@@ -214,6 +214,17 @@ export function rendreMarkdown(decision, contexte = {}, { detail = true } = {}) 
 
 const NIVEAU_SARIF = { bloquant: 'error', accepte: 'note', signale: 'warning', ignore: 'none' };
 
+// Code Scanning refuse un emplacement dont le schéma n'est ni « file » ni web : Trivy nomme une image
+// « telesoin-api:analyse (alpine …) », lu comme le schéma « telesoin-api ». Le constat est alors rattaché au
+// Dockerfile qui produit l'image, le seul fichier du dépôt où le corriger.
+const SOURCES_DES_IMAGES = { 'image-api': 'telesoin/telesoin-api/Dockerfile', 'image-ui': 'telesoin/telesoin-ui/Dockerfile' };
+
+export function emplacementSarif(constat) {
+  const emplacement = constat.emplacement || constat.cible;
+  if (/^https?:/i.test(emplacement) || !/^[a-z][a-z0-9+.-]*:/i.test(emplacement)) return emplacement;
+  return SOURCES_DES_IMAGES[constat.cible] ?? constat.cible;
+}
+
 export function rendreSarif(decision) {
   const regles = [...new Map(decision.constats.map((c) => [c.identifiant, { id: c.identifiant, shortDescription: { text: c.titre || c.identifiant } }])).values()];
   return {
@@ -224,7 +235,7 @@ export function rendreSarif(decision) {
       results: decision.constats.map((c) => ({
         ruleId: c.identifiant, level: NIVEAU_SARIF[c.statut],
         message: { text: `${c.outil} · ${c.cible} · ${c.composant} ${c.version} · ${c.severite} · ${c.statut}${c.correctif ? ` · correctif : ${c.correctif}` : ''}` },
-        locations: [{ physicalLocation: { artifactLocation: { uri: c.emplacement || c.cible } } }],
+        locations: [{ physicalLocation: { artifactLocation: { uri: emplacementSarif(c) } } }],
       })),
     }],
   };

@@ -40,6 +40,10 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 FROM eclipse-temurin:21-jre-alpine AS execution
 
+# Les correctifs Alpine (OpenSSL notamment) paraissent avant l'image de base reconstruite : la porte de sécurité
+# (ADR-0106) bloque une vulnérabilité élevée corrigeable, on prend donc les paquets corrigés à la construction.
+RUN apk upgrade --no-cache
+
 # Aucun processus applicatif ne tourne sous root.
 RUN addgroup --system telesoin && adduser --system --ingroup telesoin telesoin
 
