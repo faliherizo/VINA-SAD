@@ -476,9 +476,16 @@ class DestructionTest {
             JournalDEffacement journal = JournalDEffacement.etablir(DestructionTest.finDeContrat(), "exploitation",
                     effacement(0), VANCOUVER);
 
+            /*
+             * L'heure attendue est lue aux règles du fuseau de la JVM qui exécute l'essai : la base des fuseaux évolue
+             * (la Colombie-Britannique y passe à l'heure avancée permanente), et l'essai ne doit dépendre que de ceci —
+             * l'heure est dite au fuseau de l'établissement, jamais en temps universel.
+             */
+            java.time.format.DateTimeFormatter heure = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             assertThat(texte(AttestationDeDestruction.de("Capitale-Nationale", journal)))
-                    .contains("Début : 2026-11-17 07:00:00", "Fin : 2026-11-17 07:00:02")
-                    .doesNotContain("10:00:00");
+                    .contains("Début : " + heure.format(DEBUT.atZone(VANCOUVER)),
+                            "Fin : " + heure.format(FIN.atZone(VANCOUVER)))
+                    .doesNotContain("15:00:00");
         }
 
         @Test
