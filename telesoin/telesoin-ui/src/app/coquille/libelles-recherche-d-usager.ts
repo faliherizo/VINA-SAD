@@ -1,0 +1,25 @@
+/** Libellés de la recherche d'usager de la barre (US-568, critère 3.3), par clé de `i18n/interface_fr.properties`. */
+export const LIBELLES_RECHERCHE_D_USAGER = {
+  'coquille.recherche.libelle': 'Rechercher un usager',
+  'coquille.recherche.exemple': 'Rechercher un usager (nom, naissance, NAM)… Ctrl+K',
+  'coquille.recherche.indication':
+    'Nom, prénom et nom, date de naissance (AAAA-MM-JJ), NAM ou numéro de dossier. Raccourci : Ctrl+K, ou Commande+K sur Mac.',
+  'coquille.recherche.ouvrir': 'Rechercher',
+  'coquille.recherche.fermer': 'Fermer la recherche',
+  'coquille.recherche.resultats': 'Usagers trouvés',
+  'coquille.recherche.en-cours': 'Recherche en cours…',
+  'coquille.recherche.trop-court': 'Saisissez au moins deux caractères.',
+  'coquille.recherche.aucun': 'Aucun usager ne correspond, par {{critere}}.',
+  'coquille.recherche.un': '1 usager trouvé, par {{critere}}. Flèches pour choisir, Entrée pour ouvrir.',
+  'coquille.recherche.plusieurs': '{{nombre}} usagers trouvés, par {{critere}}. Flèches pour choisir, Entrée pour ouvrir.',
+  'coquille.recherche.autres': '{{nombre}} autres : précisez la recherche.',
+  'coquille.recherche.echec': 'La recherche n’a pas abouti. Réessayez dans un instant.',
+  'coquille.recherche.critere.nom': 'nom',
+  'coquille.recherche.critere.nom-et-prenom': 'prénom et nom',
+  'coquille.recherche.critere.date-de-naissance': 'date de naissance',
+  'coquille.recherche.critere.nam': 'numéro d’assurance maladie',
+  'coquille.recherche.critere.numero-de-dossier': 'numéro de dossier',
+  'coquille.recherche.ne-le': 'Né(e) le {{date}}',
+  'coquille.recherche.nam': 'NAM {{nam}}',
+  'coquille.recherche.dossier': 'Dossier {{numero}}',
+} as const;

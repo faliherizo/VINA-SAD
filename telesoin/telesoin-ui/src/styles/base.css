@@ -26,13 +26,14 @@ html {
 }
 
 /*
- * À partir de la tablette couchée, l'en-tête reste collé en haut de la page (deux étages, 9 rem au
- * plus) : le document réserve sa hauteur au défilement, pour que le contrôle focalisé ne passe pas
- * dessous (2.4.11). Plus étroit, l'en-tête défile avec la page (app.ts).
+ * À partir de 1024 px, l'en-tête reste collé en haut de la page (US-568) : le document réserve sa hauteur au
+ * défilement, pour que le contrôle focalisé ne passe pas dessous (2.4.11). La hauteur est mesurée par la
+ * coquille (« --ts-hauteur-entete », app.ts) : elle grandit quand le panneau du compte ou les résultats de
+ * recherche s'ouvrent. Plus étroit, l'en-tête défile avec la page.
  */
-@media (min-width: 48.0625rem) {
+@media (min-width: 64rem) {
   html {
-    scroll-padding-top: 9rem;
+    scroll-padding-top: calc(var(--ts-hauteur-entete) + var(--ts-espace-2));
   }
 }
 

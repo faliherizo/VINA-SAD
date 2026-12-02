@@ -192,6 +192,8 @@ import { LIBELLES_TACHES } from '../fonctionnalites/taches/libelles-taches';
 import { LIBELLES_UTILISATION } from '../fonctionnalites/utilisation/libelles-utilisation';
 import { LIBELLES_VITRINE } from '../fonctionnalites/vitrine/libelles-vitrine';
 import { LIBELLES_DE_LA_COQUILLE } from './libelles-de-la-coquille';
+import { LIBELLES_DES_RUBRIQUES } from './libelles-des-rubriques';
+import { LIBELLES_RECHERCHE_D_USAGER } from '../coquille/libelles-recherche-d-usager';
 import { LIBELLES_DES_REFUS } from './libelles-des-refus';
 import { LIBELLES_DES_TITRES } from './libelles-des-titres';
 import { LIBELLES_ANALYSE_ANTIVIRUS } from '../partage/libelles-analyse-antivirus';
@@ -430,6 +432,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_UTILISATION,
     LIBELLES_VITRINE,
     LIBELLES_DE_LA_COQUILLE,
+    LIBELLES_DES_RUBRIQUES,
+    LIBELLES_RECHERCHE_D_USAGER,
     LIBELLES_DES_REFUS,
     LIBELLES_DES_TITRES,
     LIBELLES_ANALYSE_ANTIVIRUS,

@@ -1,0 +1,198 @@
+import { Component } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
+import { App } from './app';
+import { ContexteUtilisateur, Role } from './noyau/contexte-utilisateur';
+import { LibellesDeLInterface } from './noyau/libelles';
+import { Notifications } from './noyau/notifications';
+import { Session } from './noyau/session';
+import { ThemeDeLInterface } from './noyau/theme-de-l-interface';
+
+@Component({ template: '<h1>Écran</h1>' })
+class Ecran {}
+
+/** US-568 (ADR-0181) : la coquille — barre, rail repliable, panneau du compte, évitement, langue, messages. */
+describe('Coquille de l’application', () => {
+  let fixture: ComponentFixture<App>;
+  let decalage: () => [number, number];
+
+  const element = () => fixture.nativeElement as HTMLElement;
+  const bouton = (id: string) => element().querySelector<HTMLButtonElement>(`#${id}`)!;
+
+  async function stabiliser(): Promise<void> {
+    await new Promise((resolution) => setTimeout(resolution, 0));
+    fixture.detectChanges();
+  }
+
+  async function ouvrir(adresse: string, ...roles: Role[]): Promise<void> {
+    if (roles.length > 0) {
+      TestBed.inject(ContexteUtilisateur).definir({
+        identifiant: 'u', nomAffichage: 'Julie Tremblay', etablissement: 'E', nomEtablissement: 'CISSS de la Gaspésie', roles,
+      });
+    }
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl(adresse);
+    await stabiliser();
+  }
+
+  function echap(): void {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', component: Ecran }])],
+    });
+    spyOn(TestBed.inject(Session), 'demarrer');
+    spyOn(TestBed.inject(ViewportScroller), 'setOffset').and.callFake((offset) => {
+      decalage = offset as () => [number, number];
+    });
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('sans session : la marque, la langue et le thème, sans rail ni compte', async () => {
+    await ouvrir('/connexion');
+    expect(element().querySelector('.marque__precision')?.textContent?.trim()).toBe('Soins virtuels et télésurveillance');
+    expect(element().querySelector('ts-rail-de-navigation')).toBeNull();
+    expect(element().querySelector('#bouton-menu')).toBeNull();
+    expect(element().querySelector('#bouton-compte')).toBeNull();
+    expect(element().querySelector('ts-recherche-d-usager')).toBeNull();
+
+    const theme = [...element().querySelectorAll('button')].find((candidat) => candidat.textContent?.includes('Thème'))!;
+    theme.click();
+    expect(TestBed.inject(ThemeDeLInterface).theme()).toBe('clair');
+    expect(TestBed.inject(Session).demarrer).toHaveBeenCalled();
+  });
+
+  it('sur l’écran de connexion, change de langue par les seuls libellés lus sans session', async () => {
+    await ouvrir('/connexion');
+    const libelles = TestBed.inject(LibellesDeLInterface);
+    const avant = spyOn(libelles, 'choisirAvantConnexion').and.resolveTo();
+    const apres = spyOn(libelles, 'choisirLaLangue').and.resolveTo();
+    const langue = element().querySelector<HTMLButtonElement>('button[lang]')!;
+    expect(langue.textContent?.trim()).toBe('English');
+    langue.click();
+    expect(avant).toHaveBeenCalledWith('en');
+    expect(apres).not.toHaveBeenCalled();
+  });
+
+  it('connecté : l’établissement, la recherche, le rail, et la langue choisie au profil', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    expect(element().querySelector('.marque__precision')?.textContent?.trim()).toBe('CISSS de la Gaspésie');
+    expect(element().querySelector('ts-recherche-d-usager')).not.toBeNull();
+    expect(element().querySelector('#rail nav')).not.toBeNull();
+    expect(element().querySelector('ts-fil-d-ariane')).not.toBeNull();
+    const choisir = spyOn(TestBed.inject(LibellesDeLInterface), 'choisirLaLangue').and.resolveTo();
+    element().querySelector<HTMLButtonElement>('button[lang]')!.click();
+    expect(choisir).toHaveBeenCalledWith('en');
+  });
+
+  it('ne propose la recherche d’usager qu’à qui le registre est offert', async () => {
+    await ouvrir('/portail-partenaire', 'ROLE_TS_PARTENAIRE');
+    expect(element().querySelector('ts-recherche-d-usager')).toBeNull();
+    expect(element().querySelector('#rail')).not.toBeNull();
+  });
+
+  it('déplie le rail par « Menu », y porte le focus, et le replie à Échap en rendant le focus au bouton', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const menu = bouton('bouton-menu');
+    expect(menu.getAttribute('aria-controls')).toBe('rail');
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    menu.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect(element().querySelector('.corps')?.classList).toContain('corps--menu-ouvert');
+    await stabiliser();
+    expect(document.activeElement).toBe(element().querySelector('#rail a'));
+
+    echap();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menu);
+
+    menu.click();
+    menu.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ouvre le panneau du compte dans le flux, le referme à Échap, et toute navigation referme les panneaux', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const compte = bouton('bouton-compte');
+    const panneau = element().querySelector<HTMLElement>('#panneau-du-compte')!;
+    expect(compte.textContent).toContain('Julie Tremblay');
+    expect(compte.textContent).toContain('Votre compte');
+    expect(panneau.hidden).toBeTrue();
+
+    compte.click();
+    fixture.detectChanges();
+    expect(compte.getAttribute('aria-expanded')).toBe('true');
+    expect(panneau.hidden).toBeFalse();
+    echap();
+    expect(panneau.hidden).toBeTrue();
+    expect(document.activeElement).toBe(compte);
+
+    echap();
+    expect(compte.getAttribute('aria-expanded')).toBe('false');
+
+    compte.click();
+    await TestBed.inject(Router).navigateByUrl('/taches');
+    await stabiliser();
+    expect(panneau.hidden).toBeTrue();
+  });
+
+  it('le lien d’évitement porte le focus sur le contenu, sans navigation par ancre', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const clic = new MouseEvent('click', { cancelable: true });
+    element().querySelector('.ts-evitement')!.dispatchEvent(clic);
+    expect(clic.defaultPrevented).toBeTrue();
+    expect(document.activeElement?.id).toBe('contenu');
+  });
+
+  it('la page publique n’a ni en-tête ni rail, et son contenu prend toute la largeur', async () => {
+    await ouvrir('/', 'ROLE_TS_INTERVENANT');
+    expect(element().querySelector('.entete')).toBeNull();
+    expect(element().querySelector('#rail')).toBeNull();
+    expect(element().querySelector('main')?.classList).toContain('contenu--pleine-largeur');
+    expect(decalage()).toEqual([0, 0]);
+  });
+
+  it('décale l’ancre de la hauteur de l’en-tête seulement quand il est collé, et publie cette hauteur', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const entete = element().querySelector<HTMLElement>('.entete')!;
+    entete.style.position = 'sticky';
+    expect(decalage()[1]).toBe(entete.getBoundingClientRect().height + 8);
+    entete.style.position = 'static';
+    expect(decalage()).toEqual([0, 0]);
+
+    await new Promise((resolution) => requestAnimationFrame(() => resolution(undefined)));
+    await stabiliser();
+    expect(document.documentElement.style.getPropertyValue('--ts-hauteur-entete')).toMatch(/px$/);
+  });
+
+  it('montre le bandeau d’environnement hors production, et les messages avec leur lien', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    expect(element().querySelector('.bandeau-environnement')?.textContent).toContain('les données affichées ne sont pas réelles');
+
+    const notifications = TestBed.inject(Notifications);
+    notifications.information('Nouveau message', 'De Louise', { chemin: '/messagerie', libelle: 'Aller le lire' });
+    notifications.erreur('Refus', 'Écran non accessible');
+    fixture.detectChanges();
+    const messages = [...element().querySelectorAll('.message')];
+    expect(messages.length).toBe(2);
+    expect(messages[0].querySelector('a')?.textContent).toBe('Aller le lire');
+    messages[0].querySelector<HTMLAnchorElement>('a')!.click();
+    messages[1].querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    expect(element().querySelectorAll('.message').length).toBe(0);
+  });
+});

@@ -50,3 +50,27 @@ l'intégration de la refonte qui en découle.
 - Trois questions restent à l'organisme ou au responsable du produit (Q-E16-2 : échanges entre intervenants, Q35;
   Q-E09-1 : routes visibles de l'intervenante; Q-E12-1 : place des formats de factures) — elles ne bloquent pas
   l'intégration.
+
+## Notes d'intégration
+
+1. **Coquille (US-568, 2026-12-01).**
+   - *Rubriques* : le rail ne remplace pas le plan de navigation (`plan-de-navigation.ts`, clés `navigation.*`); un
+     rangement (`noyau/rubriques.ts`) range chaque destination du plan dans une rubrique — Ma journée (libellée
+     « Coordination » pour la coordination, « Accueil » pour les autres), Demandes, Usagers, Agenda et tournées,
+     Services rendus, Partenaires, Indicateurs, puis Administration en bas; « Nouveautés » et « Demandes de soutien »
+     vont au panneau du compte. Une rubrique n'a pas de droits propres : elle apparaît dès qu'une de ses destinations
+     est offerte par `/api/navigation`. Un essai Karma exige que chaque destination du plan soit rangée une fois, et
+     qu'aucun rôle ne voie plus de sept rubriques dans le rail.
+   - *Destinations atteignables* : la rubrique courante déplie ses destinations dans le rail; chaque rubrique de plus
+     d'une destination a une page d'atterrissage (`/rubriques/<cle>`) qui les liste avec leur phrase. Option écartée :
+     des sous-menus flottants à chaque rubrique — ils recouvraient le contenu (règle § 5.2).
+   - *Recherche globale* : le serveur refuse qu'on devine un critère (`CriteresDeRecherche`). La barre ne lit donc que
+     ce qui ne se confond pas — date complète, NAM (4 lettres et 8 chiffres), numéro de dossier (il porte un chiffre),
+     nom (sans chiffre; deux mots dans les deux ordres) — et annonce la lecture retenue (« 3 usagers trouvés, par date
+     de naissance »). Aucun ajout côté serveur : elle appelle `/api/registre-usagers/recherche`.
+   - *Panneaux dans le flux* : le panneau du compte, la liste des résultats et le rail replié (sous 1024 px) s'insèrent
+     dans le flux et repoussent le contenu; sous 600 px, la recherche dépliée remplace le contenu. L'en-tête n'est
+     collé qu'à partir de 1024 px; sa hauteur mesurée (`--ts-hauteur-entete`) place le rail collé et la marge de
+     défilement au focus.
+   - *Conséquence* : les sélecteurs e2e de l'ancien en-tête (menus déroulants « Suivi », « Configuration »…, bouton
+     « Mode d'emploi » et thème dans l'en-tête) changent; les scénarios sont repris à la passe finale.
