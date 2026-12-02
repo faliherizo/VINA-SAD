@@ -38,6 +38,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -63,6 +64,7 @@ import org.springframework.messaging.tcp.TcpConnection;
 import org.springframework.messaging.tcp.TcpConnectionHandler;
 import org.springframework.messaging.tcp.reactor.ReactorNettyTcpClient;
 import org.springframework.messaging.Message;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.socket.WebSocketHttpHeaders;
@@ -84,6 +86,10 @@ import org.testcontainers.containers.wait.strategy.Wait;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "telesoin.securite.entetes-de-developpement=false")
 @DisplayName("Temps réel sur deux instances par un courtier externe en TLS (ADR-0131)")
+// Le contexte de l'instance A n'appartient qu'à cette classe (son courtier n'existe que pendant elle) : gardé au
+// cache, son relais STOMP survivrait au courtier arrêté et tenterait de s'y reconnecter jusqu'à la fin de la JVM,
+// une ligne « TCP connection failure » toutes les cinq secondes dans le journal de la construction.
+@DirtiesContext
 class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
 
     private static final String MOT_DE_PASSE = "Telesoin2026!";
@@ -101,6 +107,7 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
     private static ConfigurableApplicationContext instanceB;
     private static TestRestTemplate httpB;
     private static int portB;
+    private static boolean courtierLieAuContexteDeA;
 
     @LocalServerPort private int portA;
     @Autowired private TestRestTemplate http;
@@ -109,6 +116,7 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
     @Autowired private EmpreinteMotDePasse empreintes;
     @Autowired private DepotUsagers usagers;
     @Autowired private CourtierDesDiffusions courtierDeA;
+    @Autowired private ConfigurableApplicationContext contexteDeA;
 
     /** Courtier et relais TLS, démarrés une fois avant le contexte qui les désigne. */
     @SuppressWarnings("resource") // arrêtés en fin de classe
@@ -166,6 +174,13 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
 
     @BeforeEach
     void demarrerLInstanceB() {
+        if (!courtierLieAuContexteDeA) {
+            // Le courtier s'arrête à la fermeture du contexte A, en destruction de singletons : après l'arrêt des
+            // composants à cycle de vie, donc après son relais STOMP, qui ne le cherche plus.
+            ((DefaultSingletonBeanRegistry) contexteDeA.getBeanFactory()).registerDisposableBean(
+                    "courtierDEssaiDesDeuxInstances", TempsReelSurPlusieursInstancesTest::arreterLeCourtier);
+            courtierLieAuContexteDeA = true;
+        }
         if (instanceB != null) {
             return;
         }
@@ -197,6 +212,14 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
             instanceB.close();
             instanceB = null;
         }
+        if (!courtierLieAuContexteDeA) {
+            arreterLeCourtier();
+        }
+    }
+
+    /** Courtier, relais TLS, outillage et autorités d'essai : après les deux instances qui s'y relient. */
+    private static void arreterLeCourtier() throws Exception {
+        courtierLieAuContexteDeA = false;
         for (GenericContainer<?> conteneur : new GenericContainer<?>[] {relais, courtier, outillage}) {
             if (conteneur != null) {
                 conteneur.stop();
