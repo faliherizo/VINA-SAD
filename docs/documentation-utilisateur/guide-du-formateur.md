@@ -968,6 +968,7 @@ Après une période sans activité fixée par votre établissement, la session s
 - **Qui je suis** — Votre photo, votre nom et votre établissement. « Modifier mon nom et mon métier » change ce que votre équipe voit.
 - **Qui a accès à mes données** — La liste des personnes que vous avez autorisées. « Retirer cet accès » vous demande pourquoi, puis le retire ; un accès retiré reste affiché avec sa date.
 - **Mot de passe** — « Si j'oublie mon mot de passe » : rédigez vos questions de récupération. « Changer mon mot de passe » le remplace.
+- **Mes consentements** — Pour la personne suivie, dans son propre dossier : « Mes consentements » montre chaque usage de vos renseignements et votre position, datée. « J'accepte », « Je refuse » ou « Je retire mon accord » s'inscrit tout de suite à votre dossier, avec sa date ; l'historique reste affiché. Il faut le réseau : rien n'est gardé sur le téléphone pour partir plus tard.
 - **Mode d'emploi** — Le mode d'emploi de l'application s'ouvre depuis cet onglet.
 - **Fermer la session** — « Me déconnecter ». Les mesures prises sans réseau restent conservées sur l'appareil et partiront à votre prochaine ouverture.
 

@@ -97,6 +97,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -263,6 +264,8 @@ public final class ValeursCodeesDesVues extends SimpleModule {
             // Titres « Résolution — … », « Début — … », « Arrêt — … » de la chronologie du dossier de santé.
             new PhraseDeVue(ConsulterLaChronologie.Entree.class, "titre", "titreRedige"));
 
+    /** Le constructeur que Spring retient : l'autre, à trois arguments, ne sert qu'aux essais. */
+    @Autowired
     public ValeursCodeesDesVues(LibellesDesValeurs libelles) {
         this(libelles, VALEURS, PHRASES);
     }
