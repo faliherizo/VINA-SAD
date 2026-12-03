@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.planification.AcceptationDesConflits;
 import ca.vinaitsolution.telesoin.domain.planification.AssignationEnConflit;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
+import ca.vinaitsolution.telesoin.domain.planification.Deplacement;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.Participant;
@@ -32,7 +33,8 @@ import java.util.Set;
  * consigné sur chaque participant avec les avertissements qu'il lève. Rien n'est écrit tant que la
  * décision n'est pas prise pour toutes les occurrences : une série n'est jamais à moitié assignée.
  *
- * <p>Déplacer une occurrence refait les contrôles pour ses participants, sous la même règle.
+ * <p>Déplacer une occurrence refait les contrôles pour ses participants, sous la même règle; le déplacement se
+ * consigne avec les conflits qu'il accepte, leur gravité et leur motif (ADR-0184), que le journal ne reçoit pas.
  *
  * <p>Un conflit bloquant se lève par une dérogation (US-585, ADR-0184) : demandée dans la commande, permise par
  * {@code planification.conflits.deroger}, motivée; elle est consignée sur le participant avec sa gravité, et
@@ -117,16 +119,22 @@ public class AssignerLesIntervenants {
         Instant debut = commande.debut().atZone(acces.fuseau(contexte)).toInstant();
         OccurrenceDIntervention deplacee = trouvee.deplacer(new Intervalle(debut,
                 debut.plus(trouvee.periode().duree())), acces.fuseau(contexte), acces.horloge(contexte).instant());
-        List<Placement> placements = deplacee.intervenants().stream().sorted()
-                .map(intervenant -> new Placement(deplacee, intervenant)).toList();
-        List<Conflit> conflits = controleur.controler(contexte, placements,
-                intervention(contexte, deplacee).caracteristiques().competencesRequises())
-                .values().stream().flatMap(List::stream).toList();
-        List<Conflit> acceptes = trancher(contexte, conflits,
+        List<Conflit> acceptes = trancher(contexte, conflitsDesParticipants(contexte, deplacee),
                 acceptation(contexte, commande.motifDAcceptation(), commande.derogation()));
-        acces.sources().interventions().enregistrer(deplacee);
+        acces.sources().interventions().deplacer(deplacee, new Deplacement(trouvee.periode(), deplacee.periode(),
+                contexte.identifiantUtilisateur(), acces.horloge(contexte).instant(), commande.motifDAcceptation(),
+                acceptes));
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of(deplacee));
         return new VueDeplacement(lecture.vue(deplacee), acceptes.stream().map(lecture::vueConflit).toList());
+    }
+
+    /** Les conflits que rencontrent, à la nouvelle période, les participants d'une occurrence déplacée. */
+    private List<Conflit> conflitsDesParticipants(ContexteAutorisation contexte, OccurrenceDIntervention deplacee) {
+        List<Placement> placements = deplacee.intervenants().stream().sorted()
+                .map(intervenant -> new Placement(deplacee, intervenant)).toList();
+        return controleur.controler(contexte, placements,
+                intervention(contexte, deplacee).caracteristiques().competencesRequises())
+                .values().stream().flatMap(List::stream).toList();
     }
 
     /** Le motif, et la dérogation si elle est demandée : la permission de déroger se lit ici, jamais à l'écran. */

@@ -228,7 +228,7 @@ const MARGE_SOUS_L_ENTETE = 8;
           </div>
           <button
             type="button"
-            class="ts-bouton ts-bouton--discret ts-bouton--compact"
+            class="ts-bouton ts-bouton--discret ts-bouton--compact message__fermer"
             [attr.aria-label]="t('coquille.message.fermer')"
             (click)="notifications.fermer(message.identifiant)"
           >
@@ -437,6 +437,14 @@ const MARGE_SOUS_L_ENTETE = 8;
       border-left: 4px solid var(--ts-information);
       border-radius: var(--ts-rayon-m);
       box-shadow: var(--ts-ombre-3);
+    }
+
+    /* La notification paraît aussi dans l'espace de l'usager, destiné au grand public : sa fermeture est une
+       cible de 44 px, et non les 32 px du bouton compact. */
+    .message__fermer {
+      min-width: 44px;
+      min-height: 44px;
+      flex: none;
     }
 
     .message__texte {

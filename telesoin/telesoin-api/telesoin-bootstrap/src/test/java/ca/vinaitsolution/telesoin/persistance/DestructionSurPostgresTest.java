@@ -757,6 +757,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
                         "intervention_planifiee", "intervention_competence_requise", "participant_occurrence",
                         "avertissement_accepte",
+                        // US-585, suite (241, ADR-0184) : déplacements et conflits qu'ils acceptent, en ajout seul;
+                        // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
+                        "deplacement_occurrence", "conflit_accepte_au_deplacement",
                         // Lot A4 (087) : règles et actes de signature; les signatures partent avec l'usager ou
                         // l'établissement, les règles avec l'établissement seulement.
                         "regle_de_signature", "document_signe", "acte_de_signature",

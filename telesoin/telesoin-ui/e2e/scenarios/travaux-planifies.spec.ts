@@ -25,7 +25,7 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
     await verifierAucunDebordement(page, `${ecran} — ${nom}`);
     await verifierAucunRecouvrementGeneral(page, `${ecran} — ${nom}`);
     await verifierAucunTexteRecouvert(page, `${ecran} — ${nom}`);
-    // L'écran porte ses cibles à 44 px; la coquille (fermeture d'une notification) garde le minimum AA de 24 px.
+    // Minimum AA de 24 px sur toute la page; l'écran et le bandeau sont contrôlés à 44 px juste après.
     await verifierLesCibles(page, `${ecran} — ${nom}`, 24);
     await verifierLesCiblesDeLEcran(page, `${ecran} — ${nom}`);
     await verifierAucunElementColle(page, `${ecran} — ${nom}`);

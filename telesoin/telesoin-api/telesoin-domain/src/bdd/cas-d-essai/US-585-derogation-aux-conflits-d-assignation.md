@@ -18,3 +18,17 @@
 | CE-585-04 | Un blocage; la personne peut déroger | Demander la dérogation avec le motif « Seule infirmière de garde » | Le conflit est rendu pour être consigné, **gravité BLOCAGE gardée** | La trace dit qu'on a dérogé à la règle |
 | CE-585-05 | Le conflit levé en CE-585-04 | Consigner le participant avec son motif | Le participant est une dérogation | Qui, quand, quoi, pourquoi restent sur l'assignation |
 | CE-585-06 | Un avertissement de chevauchement; la personne peut déroger | Demander la dérogation sans motif | Attente de motif, non bloquée | La dérogation ne dispense pas du motif des avertissements |
+
+## Suite — le motif d'un déplacement conservé (2026-12-02, écart relevé après US-585)
+
+- **Écart comblé** : un déplacement vérifiait le motif de ses conflits acceptés ou levés sans le garder en base; seule
+  l'entrée de journal en nommait les conflits. Désormais, chaque déplacement se consigne (`Deplacement` : de, vers,
+  qui, quand, motif, conflits acceptés avec leur gravité), en ajout seul (Liquibase 241). Le journal, lui, ne reçoit
+  toujours pas le texte du motif.
+- **Objet essayé** : `Deplacement`, `Deplacement.estUneDerogation`.
+
+| Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
+|---|---|---|---|---|
+| CE-585-07 | Un blocage d'indisponibilité levé par dérogation au déplacement, motif « Seule infirmière de garde » | Consigner le déplacement | Le déplacement garde le motif et le conflit **en gravité BLOCAGE**; il est une dérogation | Le motif d'un déplacement se conserve comme celui d'une assignation |
+| CE-585-08 | Un avertissement accepté au déplacement | Consigner le déplacement sans motif | Refus : « le motif est obligatoire » | Un conflit accepté dit pourquoi, au déplacement aussi |
+| CE-585-09 | Un déplacement sans conflit, motif « Inutile » saisi quand même | Consigner le déplacement | Consigné **sans motif**, et ce n'est pas une dérogation | Seul un conflit accepté appelle un motif; rien d'inutile n'est gardé |

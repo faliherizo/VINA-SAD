@@ -14,9 +14,11 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
+import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
 import ca.vinaitsolution.telesoin.domain.route.CategoriesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.route.CompositionDesRoutes;
@@ -50,9 +52,9 @@ import java.util.stream.Collectors;
 
 /**
  * Planifier les routes d'une équipe pour un jour (critères 6.1, 6.2, 6.5, 6.6, 6.7; ADR-0062) : les interventions
- * prévues de l'équipe, leurs lieux localisés, les intervenants disponibles ce jour-là — leur quart, leurs compétences,
- * leur point de départ —, les verrous du répartiteur; l'optimiseur propose, et la proposition s'ajoute au plan comme
- * une version qui ne se réécrit pas. Ce qui n'a pu être placé est nommé avec sa raison, pour le répartiteur.
+ * prévues de l'équipe, leurs lieux localisés, les intervenants disponibles ce jour-là — leur quart, leurs compétences
+ * encore valides ce jour-là (ADR-0185), leur point de départ —, les verrous du répartiteur; l'optimiseur propose, et
+ * la proposition s'ajoute au plan comme une version qui ne se réécrit pas. Ce qui n'a pu être placé est nommé avec sa raison, pour le répartiteur.
  *
  * <p>Seules des coordonnées et des durées quittent la plateforme : ni nom d'usager ni rien du dossier.
  */
@@ -311,8 +313,7 @@ public class PlanifierLesRoutes {
                 membre, CompositionDesRoutes.Categorie.INCONNUE))).collect(Collectors.toCollection(TreeSet::new));
         Map<String, DisponibiliteEffective> disponibilites = acces.sources().controles().disponibilites()
                 .de(contexte, membres, jour, jour);
-        Map<String, Set<ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur>> competences = acces.sources()
-                .competences().deChacun(contexte, membres);
+        Map<String, Set<IdentifiantValeur>> competences = validesLe(contexte, membres, jour);
         List<ProblemeDeRoutes.Ressource> ressources = new ArrayList<>();
         for (String membre : membres) {
             DisponibiliteEffective disponibilite = disponibilites.get(membre);
@@ -328,6 +329,19 @@ public class PlanifierLesRoutes {
                     categories.getOrDefault(membre, CompositionDesRoutes.Categorie.INCONNUE)))));
         }
         return ressources;
+    }
+
+    /**
+     * Les compétences que chacun tient encore ce jour-là (US-582, ADR-0185) : la règle de l'assignation, date de
+     * validité incluse, jugée au jour des occurrences routées. Une compétence échue ne propose plus l'intervenant; si
+     * on l'assigne quand même, le contrôle d'assignation la signale.
+     */
+    private Map<String, Set<IdentifiantValeur>> validesLe(ContexteAutorisation contexte, Set<String> membres,
+                                                          LocalDate jour) {
+        return acces.sources().competences().reconnuesDeChacun(contexte, membres).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, siennes -> siennes.getValue().stream()
+                        .filter(competence -> competence.estValideLe(jour)).map(CompetenceDIntervenant::competence)
+                        .collect(Collectors.toSet())));
     }
 
     /** Le point de service du port d'attache de l'intervenant, à défaut celui de son équipe, localisé. */

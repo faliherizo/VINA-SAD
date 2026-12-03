@@ -192,6 +192,9 @@ describe('Coquille de l’application', () => {
     const messages = [...element().querySelectorAll('.message')];
     expect(messages.length).toBe(2);
     expect(messages[0].querySelector('a')?.textContent).toBe('Aller le lire');
+    const fermer = messages[1].querySelector<HTMLButtonElement>('.message__fermer')!;
+    expect(fermer.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(fermer.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
     messages[0].querySelector<HTMLAnchorElement>('a')!.click();
     messages[1].querySelector<HTMLButtonElement>('button')!.click();
     fixture.detectChanges();

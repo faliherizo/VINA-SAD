@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,7 +31,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * US-585 (ADR-0184) — la dérogation à un conflit bloquant, de bout en bout sur la vraie base : refusée puis offerte
  * (422, {@code derogeable}), levée avec un motif, consignée avec sa gravité dans la table en ajout seul, relue telle
  * quelle, et nommée dans l'entrée de journal de l'acte — refus compris. Un rôle qui n'a pas la permission ne se la
- * voit pas offrir.
+ * voit pas offrir. Un déplacement levé par dérogation se consigne de même, avec son motif, hors du journal (Liquibase
+ * 241).
  */
 @AutoConfigureMockMvc
 @DisplayName("Dérogation tracée à un conflit d'assignation sur PostgreSQL (US-585)")
@@ -93,20 +95,26 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
         return equipe;
     }
 
-    @Test
-    @DisplayName("refusée, offerte, levée avec un motif, consignée avec sa gravité et nommée au journal")
-    void derogation() throws Exception {
-        IdentifiantEtablissement ici = nouvelEtablissement();
-        UUID equipe = organiser(ici);
-        LocalDate jour = LocalDate.now(FUSEAU).plusDays(7);
+    /** Une occurrence, dans sept jours de 9 h à 10 h, qui exige le permis de conduire que personne ne détient. */
+    private String occurrenceExigeantLePermis(IdentifiantEtablissement ici, UUID equipe, LocalDate jour)
+            throws Exception {
         Map<String, Object> commande = new HashMap<>(Map.of("equipe", equipe.toString(),
                 "service", valeur(ici, "service-offert", "SOINS_INFIRMIERS"),
                 "mode", valeur(ici, "mode-d-intervention", "RENCONTRE_INTERPROFESSIONNELLE"),
                 "priorite", valeur(ici, "priorite-d-intervention", "REGULIERE"), "lieu", "CLSC de Gaspé",
                 "dureeMinutes", 60, "fenetreDebut", "09:00", "fenetreFin", "11:00", "premierJour", jour.toString()));
         commande.put("competences", List.of(valeur(ici, "competence", "PERMIS_DE_CONDUIRE")));
-        String occurrence = lire(pilote(post("/api/planification/interventions"), ici)
+        return lire(pilote(post("/api/planification/interventions"), ici)
                 .content(JSON.writeValueAsString(commande))).get("occurrences").get(0).get("identifiant").asText();
+    }
+
+    @Test
+    @DisplayName("refusée, offerte, levée avec un motif, consignée avec sa gravité et nommée au journal")
+    void derogation() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID equipe = organiser(ici);
+        LocalDate jour = LocalDate.now(FUSEAU).plusDays(7);
+        String occurrence = occurrenceExigeantLePermis(ici, equipe, jour);
         String adresse = "/api/planification/occurrences/" + occurrence;
         Map<String, Object> assignation = new HashMap<>(Map.of("intervenants", List.of(INTERVENANTE),
                 "toutesLesOccurrencesAVenir", false, "motifDAcceptation", "Seule infirmière de garde"));
@@ -139,5 +147,51 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
                         .contains(leve))
                 .anySatisfy(precision -> assertThat(precision).startsWith("Dérogation, conflits levés : ")
                         .contains(leve));
+    }
+
+    @Test
+    @DisplayName("un déplacement levé par dérogation garde son motif et la gravité de ses conflits, en ajout seul, "
+            + "sans que le motif n'entre au journal")
+    void deplacementParDerogation() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID equipe = organiser(ici);
+        LocalDate jour = LocalDate.now(FUSEAU).plusDays(7);
+        String occurrence = occurrenceExigeantLePermis(ici, equipe, jour);
+        String adresse = "/api/planification/occurrences/" + occurrence;
+        mvc.perform(pilote(post(adresse + "/assignation"), ici).content(JSON.writeValueAsString(Map.of(
+                        "intervenants", List.of(INTERVENANTE), "toutesLesOccurrencesAVenir", false,
+                        "motifDAcceptation", "Seule infirmière de garde", "derogation", true))))
+                .andExpect(status().isOk());
+        String motif = "Rendez-vous médical de l'usagère déplacé";
+        Map<String, Object> deplacement = new HashMap<>(Map.of("debut", jour.atTime(13, 0).toString(),
+                "motifDAcceptation", motif));
+
+        mvc.perform(pilote(post(adresse + "/deplacement"), ici).content(JSON.writeValueAsString(deplacement)))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.derogeable").value(true));
+        assertThat(jdbc.queryForObject("select count(*) from deplacement_occurrence where etablissement = ?",
+                Integer.class, ici.code())).as("un refus ne consigne rien").isZero();
+        deplacement.put("derogation", true);
+        mvc.perform(pilote(post(adresse + "/deplacement"), ici).content(JSON.writeValueAsString(deplacement)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.debut").value("13:00"));
+
+        Map<String, Object> consigne = jdbc.queryForMap("select identifiant, deplace_par, motif_acceptation, "
+                + "nouveau_debut, debut_quitte from deplacement_occurrence where etablissement = ? and occurrence_id = ?",
+                ici.code(), UUID.fromString(occurrence));
+        assertThat(consigne.get("deplace_par")).isEqualTo(PILOTE);
+        assertThat(consigne.get("motif_acceptation")).isEqualTo(motif);
+        assertThat(consigne.get("nouveau_debut").toString()).isNotEqualTo(consigne.get("debut_quitte").toString());
+        assertThat(jdbc.queryForList("select intervenant || ' ' || nature || ' ' || gravite from "
+                + "conflit_accepte_au_deplacement where deplacement_id = ? order by rang", String.class,
+                consigne.get("identifiant"))).containsExactly(INTERVENANTE + " COMPETENCE_MANQUANTE BLOCAGE",
+                INTERVENANTE + " PERMISSION_MANQUANTE AVERTISSEMENT");
+        assertThat(jdbc.queryForList("select j::text from journal_utilisation j where etablissement = ? "
+                + "and acte = 'DEPLACER_UNE_OCCURRENCE'", String.class, ici.code()))
+                .as("le journal nomme les conflits, jamais le motif")
+                .anySatisfy(entree -> assertThat(entree).contains("Dérogation, conflits levés : "))
+                .allSatisfy(entree -> assertThat(entree).doesNotContain(motif));
+        assertThatThrownBy(() -> jdbc.update("update deplacement_occurrence set motif_acceptation = 'réécrit' "
+                + "where etablissement = ?", ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from conflit_accepte_au_deplacement where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
     }
 }

@@ -12,7 +12,6 @@ import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Si
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -135,12 +134,6 @@ class CompetencesAEcheanceTest {
             @Override
             public List<CompetenceDIntervenant> de(ContexteAutorisation contexte, String intervenant) {
                 return intervenant.equals("inf.a") ? List.of(permis) : List.of();
-            }
-
-            @Override
-            public Map<String, Set<IdentifiantValeur>> deChacun(ContexteAutorisation contexte,
-                                                                Collection<String> intervenants) {
-                return Map.of();
             }
 
             @Override
