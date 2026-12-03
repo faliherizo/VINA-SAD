@@ -29,6 +29,7 @@ obligations contractuelles sont, eux, engageables.
 1. **Décider** : [synthèse §1.7-1.8](01_analyse/01_synthese_appel_offres.md) — risques bloquants (Devis, Bordereau, TGV).
 2. **Soumettre** : [liste de contrôle](01_analyse/02_exigences_soumissionnaire.md#25-liste-de-contrôle-du-dépôt) et questions avant le **8 décembre 2026**.
 3. **Construire** : [écarts](06_ecarts/01_analyse_ecarts_solution_actuelle.md) → [roadmap](03_roadmap_stories/01_roadmap.md) → [backlog](03_roadmap_stories/02_backlog_stories.md).
+4. **Mettre en service** : [ce qui reste à faire](reste-a-faire.md) — configuration, déploiement OVH et Azure, APK et magasins, décisions attendues.
 
 ## Outillage
 

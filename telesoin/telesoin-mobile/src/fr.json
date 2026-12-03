@@ -1,3 +1,5 @@
 {
-  "CFBundleDisplayName": "VINA TÉLÉSOIN"
+  "ios": {
+    "CFBundleDisplayName": "VINA TÉLÉSOIN"
+  }
 }
