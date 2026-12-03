@@ -119,10 +119,13 @@ jobs:
       registre: ${{ needs.parametres.outputs.registre }}
     secrets: inherit
 
+  # Un job sauté n'est ni en échec ni annulé : sans la condition sur « images », un palier partait sans manifeste
+  # quand la porte de sécurité, annulée, faisait sauter la construction des images (exécution 47050034705).
+  # Seule la promotion d'un manifeste existant (rien à construire) se passe d'images neuves.
   dev:
     name: Palier dev
     needs: [parametres, qualite, images]
-    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.dev == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.dev == 'true' && (needs.images.result == 'success' || needs.parametres.outputs.construire != 'true') }}
     uses: ./.github/workflows/gabarit-deploiement.yml
     permissions:
       contents: read
@@ -137,7 +140,7 @@ jobs:
   preprod:
     name: Palier preprod
     needs: [parametres, images, dev]
-    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.preprod == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.preprod == 'true' && (needs.images.result == 'success' || needs.parametres.outputs.construire != 'true') }}
     uses: ./.github/workflows/gabarit-deploiement.yml
     permissions:
       contents: read
@@ -152,7 +155,7 @@ jobs:
   prod:
     name: Palier prod
     needs: [parametres, images, preprod]
-    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.prod == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.prod == 'true' && (needs.images.result == 'success' || needs.parametres.outputs.construire != 'true') }}
     uses: ./.github/workflows/gabarit-deploiement.yml
     permissions:
       contents: read
