@@ -30,9 +30,11 @@ import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.route.AdresseNormalisee;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
@@ -105,6 +107,7 @@ class RoutesApplicationTest {
     private SourcesDeLaPlanification sources;
     private final RoutesEnMemoire.Avis avisEmis = new RoutesEnMemoire.Avis();
     private final NotificationsEnMemoire.Boite boite = new NotificationsEnMemoire.Boite();
+    private final PlanificationEnMemoire.Competences reconnues = new PlanificationEnMemoire.Competences();
     private UUID sad;
     private IdentifiantUsager louise;
 
@@ -133,7 +136,6 @@ class RoutesApplicationTest {
                     List.of(DayOfWeek.TUESDAY).stream().map(jour -> new CommandeQuart(jour, LocalTime.of(8, 0),
                             LocalTime.of(16, 0), List.of())).toList(), List.of()));
         }
-        PlanificationEnMemoire.Competences competences = new PlanificationEnMemoire.Competences();
         PorteeDAccesAuDossier portee = new PorteeDAccesAuDossier() {
             @Override
             public UsagerInscrit exigerLEcriture(ContexteAutorisation contexte, String permission,
@@ -154,7 +156,7 @@ class RoutesApplicationTest {
             }
         };
         sources = new SourcesDeLaPlanification(new PlanificationEnMemoire.Interventions(),
-                competences, organisation, referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
+                reconnues, organisation, referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
                         // Seule « inf.b », parmi les membres, planifie aussi : elle est responsable de l'équipe.
@@ -233,6 +235,37 @@ class RoutesApplicationTest {
         router.optimiser(pilote, sad, MARDI, null);
         assertThat(geocodees).as("seule l'adresse introuvable est redemandée").hasSize(appels + 1);
         assertThat(boite.tous()).as("chaque version laissant des interventions avise de nouveau").hasSize(4);
+    }
+
+    @Test
+    @DisplayName("US-582 (ADR-0185) : une compétence échue au jour des routes ne qualifie plus; valide ce jour-là, "
+            + "date incluse, ou sans échéance, elle qualifie")
+    void competencesAEcheance() {
+        String code = referentiels.consultation().referentiel(ICI, ReferentielsDeLaPlanification.COMPETENCE)
+                .valeurs().getFirst().code();
+        UUID specialisee = visite("150, avenue Rouleau", code);
+        IdentifiantValeur requise = new IdentifiantValeur(referentiels.valeur(ICI,
+                ReferentielsDeLaPlanification.COMPETENCE, code));
+
+        reconnaitreAInfA(requise, Optional.of(MARDI));
+        assertThat(router.optimiser(pilote, sad, MARDI, null).routes()).as("valide jusqu'au jour même, inclus")
+                .flatExtracting(PlanifierLesRoutes.VueRoute::etapes).extracting(PlanifierLesRoutes.VueEtape::occurrence)
+                .containsExactly(specialisee.toString());
+
+        reconnaitreAInfA(requise, Optional.of(MARDI.minusDays(1)));
+        PlanifierLesRoutes.VuePlan echue = router.optimiser(pilote, sad, MARDI, null);
+        assertThat(echue.routes()).flatExtracting(PlanifierLesRoutes.VueRoute::etapes).isEmpty();
+        assertThat(echue.nonAffectees()).extracting(PlanifierLesRoutes.VueNonAffectee::raison)
+                .as("échue la veille, elle ne propose plus inf.a").containsExactly("AUCUN_INTERVENANT_COMPETENT");
+
+        reconnaitreAInfA(requise, Optional.empty());
+        assertThat(router.optimiser(pilote, sad, MARDI, null).nonAffectees()).as("sans échéance").isEmpty();
+    }
+
+    /** Reconnaît la compétence à inf.a, ou la renouvelle à cette date, comme le fait la gestion des compétences. */
+    private void reconnaitreAInfA(IdentifiantValeur competence, Optional<LocalDate> valideJusquau) {
+        reconnues.attribuer(new CompetenceDIntervenant(ICI, "inf.a", competence, "pilote", MAINTENANT,
+                valideJusquau));
     }
 
     @Test

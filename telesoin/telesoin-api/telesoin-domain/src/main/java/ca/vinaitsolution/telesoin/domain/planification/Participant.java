@@ -1,6 +1,5 @@
 package ca.vinaitsolution.telesoin.domain.planification;
 
-import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.util.List;
@@ -14,8 +13,6 @@ import java.util.List;
 public record Participant(String intervenant, String assignePar, Instant assigneA, String motifDAcceptation,
                           List<Conflit> avertissementsAcceptes) {
 
-    static final int MOTIF_MAXIMAL = 512;
-
     public Participant {
         if (intervenant == null || intervenant.isBlank()) {
             throw new RegleMetierViolee("refus.domaine.planification.participant-nomme-son-intervenant",
@@ -27,17 +24,7 @@ public record Participant(String intervenant, String assignePar, Instant assigne
         }
         intervenant = intervenant.strip();
         avertissementsAcceptes = avertissementsAcceptes == null ? List.of() : List.copyOf(avertissementsAcceptes);
-        boolean sansMotif = motifDAcceptation == null || motifDAcceptation.isBlank();
-        if (!avertissementsAcceptes.isEmpty() && sansMotif) {
-            throw new RegleMetierViolee("refus.domaine.planification.avertissement-accepte-dit-pourquoi-motif",
-                    "Un avertissement accepté dit pourquoi : le motif est obligatoire.");
-        }
-        motifDAcceptation = sansMotif || avertissementsAcceptes.isEmpty() ? null : motifDAcceptation.strip();
-        if (motifDAcceptation != null && motifDAcceptation.length() > MOTIF_MAXIMAL) {
-            throw new RegleMetierViolee("refus.domaine.planification.motif-tient-caracteres",
-                    "Le motif tient en {{motifMaximal}} caractères.",
-                    ParametreDeRefus.texte("motifMaximal", String.valueOf(MOTIF_MAXIMAL)));
-        }
+        motifDAcceptation = MotifDAcceptation.retenu(motifDAcceptation, avertissementsAcceptes);
     }
 
     /**

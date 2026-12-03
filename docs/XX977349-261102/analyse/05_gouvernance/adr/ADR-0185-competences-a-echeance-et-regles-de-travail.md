@@ -88,3 +88,14 @@ l'écran le dise.
   par le même contrôle : l'écart y est signalé de même.
 - Négatives : la composition des routes (`PlanifierLesRoutes`) lit encore toutes les compétences reconnues, échues
   comprises, pour proposer des intervenants : la vérification à l'assignation reste le garde-fou.
+
+## Note du 2026-12-02 — la composition des routes applique l'échéance des compétences
+
+L'écart signalé aux conséquences (« la composition des routes lit encore toutes les compétences reconnues, échues
+comprises ») est comblé : `PlanifierLesRoutes` lit les compétences par `reconnuesDeChacun` et ne garde, pour chaque
+intervenant, que celles valides **au jour routé** (`CompetenceDIntervenant.estValideLe`, date de validité incluse) —
+la règle même de l'assignation. Échue, une compétence ne propose plus l'intervenant : la visite qui l'exige reste hors
+des routes, avec la raison `AUCUN_INTERVENANT_COMPETENT`. Le contrôle d'assignation demeure le garde-fou d'un plan
+appliqué. La lecture `deChacun` (compétences sans date), devenue sans appelant, est retirée du port
+`DepotCompetencesDesIntervenants` et de ses adaptateurs. Preuves : `RoutesApplicationTest` › compétences à échéance;
+BDD CE-582-R1 à R3 (`competences-echues-aux-routes.feature`).

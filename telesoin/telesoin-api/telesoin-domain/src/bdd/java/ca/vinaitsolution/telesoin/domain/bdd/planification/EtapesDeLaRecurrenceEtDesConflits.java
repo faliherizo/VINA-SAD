@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation;
 import ca.vinaitsolution.telesoin.domain.planification.ControleDeLAssignation.Situation;
+import ca.vinaitsolution.telesoin.domain.planification.Deplacement;
 import ca.vinaitsolution.telesoin.domain.planification.EcheanceDeCompetence;
 import ca.vinaitsolution.telesoin.domain.planification.EcheancesDesCompetences;
 import ca.vinaitsolution.telesoin.domain.planification.Effectif;
@@ -51,7 +52,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585), de « Compétences à échéance » (US-582) et de
+ * Étapes de « Récurrence bornée et conflits d'assignation » (US-405, CE-01 à CE-12), de « Dérogation tracée » (US-585,
+ * déplacement consigné compris), de « Compétences à échéance » (US-582) et de
  * « Règles de travail » (US-583), sur le domaine seul.
  * Instants fixes : le domaine reçoit le temps, il ne le lit pas.
  */
@@ -85,6 +87,7 @@ public class EtapesDeLaRecurrenceEtDesConflits {
     private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
     private final List<Intervalle> dejaPrevues = new java.util.ArrayList<>();
     private String motifDonne;
+    private Deplacement deplacement;
 
     @Etantdonné("une visite de {int} minutes entre {word} et {word} à compter du {string}")
     public void uneVisite(int minutes, String debut, String fin, String jour) {
@@ -316,6 +319,49 @@ public class EtapesDeLaRecurrenceEtDesConflits {
         Participant participant = new Participant("inf.a", "pilote", NEUF_HEURES, motifDonne, acceptes);
         assertThat(participant.estUneDerogation()).isTrue();
         assertThat(participant.motifDAcceptation()).isEqualTo(motifDonne);
+    }
+
+    @Etantdonné("un blocage d'indisponibilité au déplacement")
+    public void blocageAuDeplacement() {
+        aTrancher = new Conflit("inf.a", NatureDeConflit.INDISPONIBILITE, GraviteDeConflit.BLOCAGE,
+                List.of(VISITE), Set.of());
+    }
+
+    @Alors("le déplacement consigné garde le motif {string} et le conflit en gravité {word}")
+    public void deplacementConsigne(String motif, String gravite) {
+        assertThat(refus).isNull();
+        deplacement = new Deplacement(VISITE, QUART, "pilote", NEUF_HEURES, motifDonne, acceptes);
+        assertThat(deplacement.motifDAcceptation()).isEqualTo(motif);
+        assertThat(deplacement.conflitsAcceptes()).singleElement().satisfies(conflit -> assertThat(conflit.gravite())
+                .isEqualTo(GraviteDeConflit.valueOf(gravite)));
+    }
+
+    @Alors("ce déplacement est une dérogation")
+    public void deplacementDerogation() {
+        assertThat(deplacement.estUneDerogation()).isTrue();
+    }
+
+    @Quand("le déplacement est consigné sans motif avec ce conflit accepté")
+    public void deplacementSansMotif() {
+        refus = capturer(() -> deplacement = new Deplacement(VISITE, QUART, "pilote", NEUF_HEURES, null,
+                List.of(aTrancher)));
+    }
+
+    @Alors("le déplacement est refusé : le motif est obligatoire")
+    public void deplacementRefuse() {
+        assertThat(refus).hasMessageContaining("le motif est obligatoire");
+        assertThat(deplacement).isNull();
+    }
+
+    @Quand("un déplacement sans conflit est consigné avec le motif {string}")
+    public void deplacementSansConflit(String motif) {
+        deplacement = new Deplacement(VISITE, QUART, "pilote", NEUF_HEURES, motif, List.of());
+    }
+
+    @Alors("le déplacement est consigné sans motif, et ce n'est pas une dérogation")
+    public void deplacementSansMotifGarde() {
+        assertThat(deplacement.motifDAcceptation()).isNull();
+        assertThat(deplacement.estUneDerogation()).isFalse();
     }
 
     @Etantdonné("une intervenante dont le permis est valide jusqu'au {string}")

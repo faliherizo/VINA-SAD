@@ -33,6 +33,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
@@ -578,6 +579,19 @@ class PlanificationApplicationTest {
             assertThat(faite.occurrence().debut()).isEqualTo("18:00");
             assertThat(faite.precisionAuJournal())
                     .isEqualTo("Dérogation, conflits levés : inf.a INDISPONIBILITE (BLOCAGE)");
+            assertThat(faite.precisionAuJournal()).as("le motif reste hors du journal").doesNotContain("Demande");
+            assertThat(depot.deplacements.get(UUID.fromString(occurrence.identifiant()))).as("le motif et la gravité "
+                    + "se consignent avec le déplacement").singleElement().satisfies(consigne -> {
+                        assertThat(consigne.motifDAcceptation()).isEqualTo("Demande");
+                        assertThat(consigne.estUneDerogation()).isTrue();
+                        assertThat(consigne.conflitsAcceptes()).singleElement().satisfies(conflit -> {
+                            assertThat(conflit.intervenant()).isEqualTo("inf.a");
+                            assertThat(conflit.nature()).isEqualTo(NatureDeConflit.INDISPONIBILITE);
+                            assertThat(conflit.gravite()).isEqualTo(GraviteDeConflit.BLOCAGE);
+                        });
+                        assertThat(consigne.deplacePar()).isEqualTo("pilote");
+                        assertThat(consigne.deplaceA()).isEqualTo(MAINTENANT);
+                    });
         }
 
         @Test
@@ -696,6 +710,17 @@ class PlanificationApplicationTest {
             assertThat(deplacee.libelleStatut()).isEqualTo("Déplacée");
             assertThat(deplacee.debut()).isEqualTo("18:00");
             assertThat(deplacee.fin()).isEqualTo("18:45");
+            assertThat(depot.deplacements.get(UUID.fromString(occurrence.identifiant()))).as("le refus n'a rien "
+                    + "consigné; le déplacement fait, si").singleElement().satisfies(consigne -> {
+                        assertThat(consigne.motifDAcceptation()).isEqualTo("À la demande de l'usagère");
+                        assertThat(consigne.estUneDerogation()).isFalse();
+                        assertThat(consigne.conflitsAcceptes()).extracting(conflit -> conflit.gravite())
+                                .containsExactly(GraviteDeConflit.AVERTISSEMENT);
+                        assertThat(consigne.de()).isEqualTo(new Intervalle(Instant.parse("2026-11-24T14:00:00Z"),
+                                Instant.parse("2026-11-24T14:45:00Z")));
+                        assertThat(consigne.vers()).isEqualTo(new Intervalle(Instant.parse("2026-11-24T23:00:00Z"),
+                                Instant.parse("2026-11-24T23:45:00Z")));
+                    });
         }
 
         @Test
@@ -715,6 +740,11 @@ class PlanificationApplicationTest {
             assertThat(sansParticipant.occurrence().jour()).as("sans participant, rien à recontrôler")
                     .isEqualTo("2026-11-25");
             assertThat(sansParticipant.precisionAuJournal()).as("rien d'accepté, rien à préciser").isNull();
+            assertThat(depot.deplacements.get(UUID.fromString(id))).as("consigné sans motif ni conflit")
+                    .singleElement().satisfies(consigne -> {
+                        assertThat(consigne.motifDAcceptation()).isNull();
+                        assertThat(consigne.conflitsAcceptes()).isEmpty();
+                    });
         }
     }
 

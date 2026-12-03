@@ -68,3 +68,28 @@ manques :
   blocage (à étendre au besoin par la même `AcceptationDesConflits`).
 - Les natures de conflit qu'ajoutent US-582 (compétence échue) et US-583 (règle de travail) héritent de la dérogation
   sans code de plus (ADR-0185).
+
+## Note du 2026-12-02 — le motif d'un déplacement conservé en base
+
+L'écart signalé aux conséquences (« le motif d'un déplacement n'est conservé qu'au retour de l'API ») est comblé, sans
+changer la décision :
+
+- **Domaine** : `Deplacement` (période quittée, nouvelle période, auteur, instant, motif, conflits acceptés) applique
+  la même règle du motif que `Participant` — obligatoire dès qu'un conflit est accepté ou levé, 512 caractères au
+  plus, oublié s'il n'y a rien à justifier —, règle désormais commune (`MotifDAcceptation`). `estUneDerogation()` dit,
+  comme pour le participant, qu'un conflit bloquant a été levé; chaque conflit garde sa gravité.
+- **Port** : `DepotInterventionsPlanifiees.deplacer(occurrence, deplacement)` inscrit l'occurrence déplacée et son
+  déplacement dans la même écriture. `AssignerLesIntervenants.deplacer` l'appelle après la décision du domaine : un
+  refus ne consigne rien.
+- **Base** : Liquibase **241**, deux tables en **ajout seul** (déclencheur `deplacement_en_ajout_seul`, seules les
+  destructions consignées effacent), cloisonnées par établissement (ADR-0090) : `deplacement_occurrence` (périodes,
+  auteur, instant, `motif_acceptation`) et `conflit_accepte_au_deplacement` (rang, intervenant, nature, **gravité**,
+  preuve au format de `avertissement_accepte`). Chaque déplacement est consigné, avec ou sans conflit : le motif n'y
+  figure que s'il a justifié un conflit. Aucune table existante n'est réécrite.
+- **Journal** : inchangé — l'entrée `DEPLACER_UNE_OCCURRENCE` nomme les conflits (intervenant, nature, gravité), jamais
+  le motif; `DerogationAuxConflitsSurPostgresTest` le vérifie sur l'entrée entière.
+- **API et écran** : inchangés (aucune adresse ni valeur codée nouvelle); la trace se lit à l'export des données de
+  l'établissement.
+- **Preuves** : `DeplacementTest`; BDD CE-585-07 à 09; `PlanificationApplicationTest` (déplacement accepté, levé par
+  dérogation, sans conflit); `DerogationAuxConflitsSurPostgresTest` (refus sans trace, dérogation consignée, motif hors
+  du journal, ajout seul).

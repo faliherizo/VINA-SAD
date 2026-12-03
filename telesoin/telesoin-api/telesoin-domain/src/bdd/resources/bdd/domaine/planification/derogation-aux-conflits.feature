@@ -34,3 +34,19 @@ Fonctionnalité: Dérogation tracée à un conflit d'assignation (Devis 5.3, 5.5
     Et une personne qui a la permission de déroger
     Quand elle demande la dérogation sans motif
     Alors l'assignation attend un motif, sans être bloquée
+
+  Scénario: CE-585-07 — un déplacement levé par dérogation garde son motif et la gravité du conflit
+    Étant donné un blocage d'indisponibilité au déplacement
+    Et une personne qui a la permission de déroger
+    Quand elle demande la dérogation avec le motif "Seule infirmière de garde"
+    Alors le déplacement consigné garde le motif "Seule infirmière de garde" et le conflit en gravité BLOCAGE
+    Et ce déplacement est une dérogation
+
+  Scénario: CE-585-08 — un conflit accepté au déplacement exige un motif
+    Étant donné un avertissement de chevauchement
+    Quand le déplacement est consigné sans motif avec ce conflit accepté
+    Alors le déplacement est refusé : le motif est obligatoire
+
+  Scénario: CE-585-09 — un déplacement sans conflit ne garde aucun motif
+    Quand un déplacement sans conflit est consigné avec le motif "Inutile"
+    Alors le déplacement est consigné sans motif, et ce n'est pas une dérogation

@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
+import ca.vinaitsolution.telesoin.domain.planification.Deplacement;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
@@ -17,8 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -33,6 +32,8 @@ public final class PlanificationEnMemoire {
 
         public final Map<UUID, InterventionPlanifiee> interventions = new LinkedHashMap<>();
         public final Map<UUID, OccurrenceDIntervention> occurrences = new LinkedHashMap<>();
+        /** Les déplacements consignés, par occurrence, dans l'ordre où ils l'ont été (ADR-0184). */
+        public final Map<UUID, List<Deplacement>> deplacements = new LinkedHashMap<>();
 
         @Override
         public void planifier(InterventionPlanifiee intervention, List<OccurrenceDIntervention> nouvelles) {
@@ -43,6 +44,12 @@ public final class PlanificationEnMemoire {
         @Override
         public void enregistrer(OccurrenceDIntervention occurrence) {
             occurrences.put(occurrence.identifiant(), occurrence);
+        }
+
+        @Override
+        public void deplacer(OccurrenceDIntervention deplacee, Deplacement deplacement) {
+            enregistrer(deplacee);
+            deplacements.computeIfAbsent(deplacee.identifiant(), cle -> new ArrayList<>()).add(deplacement);
         }
 
         @Override
@@ -103,15 +110,6 @@ public final class PlanificationEnMemoire {
         public List<CompetenceDIntervenant> de(ContexteAutorisation contexte, String intervenant) {
             return contenu.stream().filter(competence -> competence.etablissement().equals(contexte.etablissement()))
                     .filter(competence -> competence.intervenant().equals(intervenant)).toList();
-        }
-
-        @Override
-        public Map<String, Set<IdentifiantValeur>> deChacun(ContexteAutorisation contexte,
-                                                            Collection<String> intervenants) {
-            Map<String, Set<IdentifiantValeur>> resultat = new TreeMap<>();
-            intervenants.forEach(intervenant -> resultat.put(intervenant, de(contexte, intervenant).stream()
-                    .map(CompetenceDIntervenant::competence).collect(Collectors.toSet())));
-            return resultat;
         }
 
         @Override

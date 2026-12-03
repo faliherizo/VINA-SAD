@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.Caracteristiques;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
+import ca.vinaitsolution.telesoin.domain.planification.Deplacement;
 import ca.vinaitsolution.telesoin.domain.planification.EcartALaRegleDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.DepotInterventionsPlanifiees;
@@ -47,8 +48,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Adaptateur JDBC des interventions planifiées et de leurs occurrences (critères 5.2, 5.3 et 5.8,
  * Liquibase 086). L'intervention et ses compétences requises s'écrivent une fois; l'occurrence se
- * met à jour (période, annulation); ses participants et leurs avertissements acceptés s'ajoutent — la base,
- * sur PostgreSQL, refuse de les réécrire.
+ * met à jour (période, annulation); ses participants et leurs avertissements acceptés s'ajoutent, comme ses
+ * déplacements et les conflits qu'ils acceptent (Liquibase 241) — la base, sur PostgreSQL, refuse de les réécrire.
  */
 @Repository
 public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlanifiees {
@@ -129,6 +130,41 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         ajouterLesRetraits(occurrence);
     }
 
+    @Override
+    @Transactional
+    public void deplacer(OccurrenceDIntervention deplacee, Deplacement deplacement) {
+        enregistrer(deplacee);
+        UUID ligne = UUID.randomUUID();
+        MapSqlParameterSource cle = new MapSqlParameterSource("etablissement", deplacee.etablissement().code())
+                .addValue("usager", deplacee.usager().map(IdentifiantUsager::valeur).orElse(null));
+        jdbc.update("insert into deplacement_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "debut_quitte, fin_quittee, nouveau_debut, nouvelle_fin, deplace_par, deplace_a, motif_acceptation) "
+                + "values (:ligne, :occurrence, :etablissement, :usager, :debutQuitte, :finQuittee, :nouveauDebut, "
+                + ":nouvelleFin, :par, :le, :motif)", new MapSqlParameterSource(cle.getValues())
+                .addValue("ligne", ligne).addValue("occurrence", deplacee.identifiant())
+                .addValue("debutQuitte", InstantsEnBase.versBase(deplacement.de().debut()))
+                .addValue("finQuittee", InstantsEnBase.versBase(deplacement.de().fin()))
+                .addValue("nouveauDebut", InstantsEnBase.versBase(deplacement.vers().debut()))
+                .addValue("nouvelleFin", InstantsEnBase.versBase(deplacement.vers().fin()))
+                .addValue("par", deplacement.deplacePar())
+                .addValue("le", InstantsEnBase.versBase(deplacement.deplaceA()))
+                .addValue("motif", deplacement.motifDAcceptation()));
+        ajouterLesConflitsAcceptes(ligne, cle, deplacement.conflitsAcceptes());
+    }
+
+    /** Les conflits qu'un déplacement accepte ou lève, dans l'ordre du contrôle, avec leur intervenant (ADR-0184). */
+    private void ajouterLesConflitsAcceptes(UUID deplacement, MapSqlParameterSource cle, List<Conflit> conflits) {
+        int rang = 0;
+        for (Conflit conflit : conflits) {
+            jdbc.update("insert into conflit_accepte_au_deplacement (identifiant, deplacement_id, etablissement, "
+                    + "usager_id, rang, intervenant, nature, gravite, periodes, competences, consignes, ecarts) values "
+                    + "(:identifiant, :deplacement, :etablissement, :usager, :rang, :intervenant, :nature, :gravite, "
+                    + ":periodes, :competences, :consignes, :ecarts)", preuve(conflit, cle)
+                    .addValue("identifiant", UUID.randomUUID()).addValue("deplacement", deplacement)
+                    .addValue("rang", ++rang).addValue("intervenant", conflit.intervenant()));
+        }
+    }
+
     /** Les retraits que la base n'a pas encore (Liquibase 090, ADR-0044) : un retrait ne se réécrit jamais. */
     private void ajouterLesRetraits(OccurrenceDIntervention occurrence) {
         if (occurrence.retraits().isEmpty()) {
@@ -190,21 +226,27 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                 jdbc.update("insert into avertissement_accepte (identifiant, participant_id, etablissement, usager_id, "
                         + "rang, nature, gravite, periodes, competences, consignes, ecarts) values (:identifiant, "
                         + ":participant, :etablissement, :usager, :rang, :nature, :gravite, :periodes, :competences, "
-                        + ":consignes, :ecarts)",
-                        new MapSqlParameterSource(cle.getValues()).addValue("identifiant", UUID.randomUUID())
-                                .addValue("participant", ligne).addValue("rang", ++rang)
-                                .addValue("nature", conflit.nature().name())
-                                .addValue("gravite", conflit.gravite().name())
-                                .addValue("periodes", texteOuRien(conflit.periodes().stream()
-                                        .map(periode -> periode.debut() + "/" + periode.fin()).toList()))
-                                .addValue("competences", texteOuRien(conflit.competences().stream()
-                                        .map(competence -> competence.valeur().toString()).sorted().toList()))
-                                .addValue("consignes", conflit.consignes().isEmpty() ? null
-                                        : String.join(LIGNE, conflit.consignes()))
-                                .addValue("ecarts", texteOuRien(conflit.ecarts().stream()
-                                        .map(DepotInterventionsPlanifieesJdbc::ecartEnBase).toList())));
+                        + ":consignes, :ecarts)", preuve(conflit, cle).addValue("identifiant", UUID.randomUUID())
+                        .addValue("participant", ligne).addValue("rang", ++rang));
             }
         }
+    }
+
+    /**
+     * La nature, la gravité et la preuve d'un conflit accepté, telles que les gardent {@code avertissement_accepte}
+     * et {@code conflit_accepte_au_deplacement} : périodes, compétences, consignes, écarts.
+     */
+    private static MapSqlParameterSource preuve(Conflit conflit, MapSqlParameterSource cle) {
+        return new MapSqlParameterSource(cle.getValues())
+                .addValue("nature", conflit.nature().name())
+                .addValue("gravite", conflit.gravite().name())
+                .addValue("periodes", texteOuRien(conflit.periodes().stream()
+                        .map(periode -> periode.debut() + "/" + periode.fin()).toList()))
+                .addValue("competences", texteOuRien(conflit.competences().stream()
+                        .map(competence -> competence.valeur().toString()).sorted().toList()))
+                .addValue("consignes", conflit.consignes().isEmpty() ? null : String.join(LIGNE, conflit.consignes()))
+                .addValue("ecarts", texteOuRien(conflit.ecarts().stream()
+                        .map(DepotInterventionsPlanifieesJdbc::ecartEnBase).toList()));
     }
 
     /** « HEURES_PAR_JOUR|480|510|2026-11-24 » : la règle, la limite et le constaté en minutes, le jour (US-583). */

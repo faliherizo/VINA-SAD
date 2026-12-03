@@ -9,11 +9,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -80,23 +78,6 @@ public class DepotCompetencesDesIntervenantsJdbc implements DepotCompetencesDesI
                 new IdentifiantValeur(ligne.getObject("competence_valeur_id", UUID.class)),
                 ligne.getString("attribuee_par"), InstantsEnBase.lire(ligne, "attribuee_a"),
                 Optional.ofNullable(ligne.getObject("valide_jusqu_au", LocalDate.class)));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Map<String, Set<IdentifiantValeur>> deChacun(ContexteAutorisation contexte, Collection<String> intervenants) {
-        Map<String, Set<IdentifiantValeur>> resultat = new TreeMap<>();
-        intervenants.forEach(intervenant -> resultat.put(intervenant, new HashSet<>()));
-        if (intervenants.isEmpty()) {
-            return resultat;
-        }
-        jdbc.query("select intervenant, competence_valeur_id from competence_intervenant where etablissement = "
-                + ":etablissement and intervenant in (:intervenants)", new MapSqlParameterSource("etablissement",
-                contexte.etablissement().code()).addValue("intervenants", intervenants), ligne -> {
-                    resultat.get(ligne.getString("intervenant"))
-                            .add(new IdentifiantValeur(ligne.getObject("competence_valeur_id", UUID.class)));
-                });
-        return resultat;
     }
 
     @Override

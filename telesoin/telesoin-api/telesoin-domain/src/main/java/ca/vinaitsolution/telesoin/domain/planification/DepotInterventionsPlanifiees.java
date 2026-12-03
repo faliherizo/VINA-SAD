@@ -24,6 +24,12 @@ public interface DepotInterventionsPlanifiees {
     /** Inscrit l'état de l'occurrence : période, annulation, et les participants qui n'y sont pas encore. */
     void enregistrer(OccurrenceDIntervention occurrence);
 
+    /**
+     * Inscrit l'occurrence déplacée et, dans la même écriture, son déplacement — périodes, auteur, instant, motif et
+     * conflits acceptés avec leur gravité (ADR-0184) —, en ajout seul.
+     */
+    void deplacer(OccurrenceDIntervention deplacee, Deplacement deplacement);
+
     Optional<InterventionPlanifiee> intervention(ContexteAutorisation contexte, UUID identifiant);
 
     /** Les interventions demandées, par identifiant; celles d'un autre établissement n'y sont pas. */

@@ -82,7 +82,8 @@ class RattachementsEtCompetencesSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
-    @DisplayName("une compétence reconnue deux fois ne fait qu'une ligne; une liste vide ne lit rien")
+    @DisplayName("une compétence reconnue deux fois ne fait qu'une ligne; une liste vide ne lit rien; retirée, elle "
+            + "ne l'est qu'une fois")
     void competences() {
         UUID valeur = UUID.randomUUID();
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
@@ -95,10 +96,13 @@ class RattachementsEtCompetencesSurPostgresTest extends SurPostgresReel {
         competences.attribuer(reconnue);
 
         assertThat(competences.de(contexte, "inf.tremblay")).hasSize(1);
-        assertThat(competences.deChacun(contexte, List.of("inf.tremblay", "inf.gagnon")))
-                .containsEntry("inf.tremblay", Set.of(plaie))
-                .containsEntry("inf.gagnon", Set.of());
-        assertThat(competences.deChacun(contexte, List.of())).isEmpty();
+        assertThat(competences.reconnuesDeChacun(contexte, List.of("inf.tremblay", "inf.gagnon")))
+                .containsEntry("inf.tremblay", List.of(reconnue))
+                .containsEntry("inf.gagnon", List.of());
+        assertThat(competences.reconnuesDeChacun(contexte, List.of())).isEmpty();
+        assertThat(competences.retirer(contexte, "inf.tremblay", plaie)).as("retirée").isTrue();
+        assertThat(competences.retirer(contexte, "inf.tremblay", plaie)).as("déjà retirée").isFalse();
+        assertThat(competences.de(contexte, "inf.tremblay")).isEmpty();
     }
 
     @Test
