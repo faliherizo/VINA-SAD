@@ -1526,17 +1526,19 @@
           }
         },
         {
-          "faire": "accepterLaBoite",
-          "valeur": "inf.gagnon"
-        },
-        {
           "faire": "cliquer",
           "nom": "Ajouter un membre",
           "dernier": true
         },
         {
-          "faire": "boiteLue",
-          "texte": "Identifiant à ajouter à « Équipe de soins palliatifs »"
+          "faire": "remplir",
+          "champ": "Identifiant à ajouter à « Équipe de soins palliatifs »",
+          "valeur": "inf.gagnon"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Ajouter le membre",
+          "exact": true
         },
         {
           "faire": "voir",
@@ -1555,15 +1557,17 @@
           "nom": "Retirer inf.gagnon de Équipe de soins palliatifs"
         },
         {
-          "faire": "accepterLaBoite"
-        },
-        {
           "faire": "cliquer",
           "nom": "Retirer inf.roy de Équipe de soins palliatifs"
         },
         {
-          "faire": "boiteLue",
+          "faire": "voir",
           "texte": "Retirer inf.roy de « Équipe de soins palliatifs » ?"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer le retrait",
+          "exact": true
         },
         {
           "faire": "voir",
@@ -1583,11 +1587,8 @@
           "texte": "membres changés"
         },
         {
-          "faire": "accepterLaBoite"
-        },
-        {
           "faire": "cliquer",
-          "nom": "Désactiver",
+          "nom": "Désactiver « Équipe de soins palliatifs »",
           "exact": true,
           "dans": {
             "role": "region",
@@ -1597,8 +1598,13 @@
           "dernier": true
         },
         {
-          "faire": "boiteLue",
-          "texte": "Équipe de soins palliatifs"
+          "faire": "voir",
+          "texte": "Elle cessera de recevoir des tâches"
+        },
+        {
+          "faire": "cliquer",
+          "nom": "Confirmer la désactivation",
+          "exact": true
         },
         {
           "faire": "voir",
