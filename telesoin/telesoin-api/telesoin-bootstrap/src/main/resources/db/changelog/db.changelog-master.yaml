@@ -376,3 +376,5 @@ databaseChangeLog:
       file: db/changelog/231-travaux-planifies.sql
   - include:
       file: db/changelog/241-motif-des-deplacements.sql
+  - include:
+      file: db/changelog/242-modules-d-origine-deja-en-vigueur.sql

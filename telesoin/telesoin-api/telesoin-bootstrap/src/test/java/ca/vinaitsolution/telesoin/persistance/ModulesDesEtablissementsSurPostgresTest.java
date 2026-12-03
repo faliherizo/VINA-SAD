@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -29,6 +31,17 @@ class ModulesDesEtablissementsSurPostgresTest extends SurPostgresReel {
     private static final String SUPER_ADMIN = "ROLE_TS_SUPER_ADMIN";
 
     @Autowired private MockMvc mvc;
+    @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    @DisplayName("les modules offerts à l'installation sont en vigueur dès l'installation, quel que soit le fuseau")
+    void modulesDOrigineDejaEnVigueur() {
+        // Daté du jour UTC, un module n'était pas encore en vigueur le soir à Québec (migration 242).
+        assertThat(jdbc.queryForObject("""
+                select count(*) from tenant_module
+                where etablissement = ? and module_cle = 'telesurveillance' and effectif_du < current_date
+                """, Integer.class, IdentifiantEtablissement.capitaleNationale().code())).isEqualTo(1);
+    }
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement,
