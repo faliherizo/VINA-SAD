@@ -80,9 +80,9 @@ class RoutesControllerTest {
         AppliquerLePlanDeRoutes.VueApplication vue = mock(AppliquerLePlanDeRoutes.VueApplication.class);
         when(fournisseur.depuis(requete)).thenReturn(contexte);
         when(application.appliquer(contexte, equipe, new AppliquerLePlanDeRoutes.CommandeApplication(jour, motif,
-                "Grippe", "Validé"))).thenReturn(vue);
+                "Grippe", "Validé", true))).thenReturn(vue);
         assertThat(controleur.appliquer(requete, equipe, new RoutesController.DemandeApplication(jour, motif, "Grippe",
-                "Validé"))).isSameAs(vue);
+                "Validé", true))).isSameAs(vue);
     }
 
     @Test

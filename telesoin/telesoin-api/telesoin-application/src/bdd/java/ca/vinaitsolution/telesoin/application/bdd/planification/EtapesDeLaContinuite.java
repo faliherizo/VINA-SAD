@@ -47,6 +47,7 @@ import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import io.cucumber.java.fr.Alors;
@@ -101,6 +102,9 @@ public class EtapesDeLaContinuite {
     private VueApercu apercu;
     private VueTransfert transfert;
     private RuntimeException refus;
+    /** Les consignes de sécurité qui exigent deux intervenants, par usager (ADR-0055). */
+    private final java.util.Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> consignes =
+            new java.util.HashMap<>();
 
     private static ContexteAutorisation en(String identifiant, Role role) {
         return new ContexteAutorisation(identifiant, ICI, Set.of(), Set.of(role));
@@ -136,7 +140,7 @@ public class EtapesDeLaContinuite {
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xC2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
                         (contexte, intervenant, permission) -> true, etablissement -> RegleDesConflits.parDefaut(),
-                        (contexte, lesUsagers) -> java.util.Map.of()),
+                        (contexte, lesUsagers) -> java.util.Map.copyOf(consignes)),
                 new SourcesDeLaPlanification.Dossiers(usagers, new PorteeDAccesAuDossier() {
                     @Override
                     public UsagerInscrit exigerLEcriture(ContexteAutorisation contexte, String permission,
@@ -456,5 +460,108 @@ public class EtapesDeLaContinuite {
     public void refuseAvec(String texte) {
         assertThat(refus).isNotNull();
         assertThat(refus.getMessage()).contains(texte);
+    }
+
+    /* US-585 : la dérogation aux conflits bloquants, au remplacement et au transfert. */
+
+    private static final String MOTIF_DE_DEROGATION = "Seule infirmière de garde";
+
+    /** Le pilotage, sans la permission de déroger : il remplace et transfère, il ne lève aucun blocage. */
+    private final ContexteAutorisation piloteSansDerogation = en("pilote", Role.ROLE_TS_PILOTAGE)
+            .avecPermissions(Set.of("planification.continuite.gerer", "planification.interventions.planifier"));
+
+    @Etantdonné("une consigne de sécurité qui exige deux intervenants chez Louise")
+    public void deuxIntervenants() {
+        consignes.put(louise, List.of(new ConsigneExigeantDeuxIntervenants(
+                "Intervention à deux : usager au comportement imprévisible", LUNDI, Optional.empty())));
+    }
+
+    private RemplacerUnIntervenant.CommandeRemplacement versInfBParDerogation(String motif) {
+        return new RemplacerUnIntervenant.CommandeRemplacement("inf.a", "inf.b",
+                valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "ABSENCE_DE_L_INTERVENANT"), null, false,
+                motif, true);
+    }
+
+    @Quand("le pilotage remplace inf.a par inf.b avec un motif, sans demander la dérogation")
+    public void remplacementSansDerogation() {
+        tenter(() -> remplacer.remplacer(pilote, visite, versInfB(MOTIF_DE_DEROGATION)));
+    }
+
+    @Quand("le pilotage remplace inf.a par inf.b en demandant la dérogation sans motif")
+    public void derogationSansMotif() {
+        tenter(() -> remplacer.remplacer(pilote, visite, versInfBParDerogation(null)));
+    }
+
+    @Quand("le pilotage remplace inf.a par inf.b en demandant la dérogation avec un motif")
+    public void remplacementParDerogation() {
+        remplacement = remplacer.remplacer(pilote, visite, versInfBParDerogation(MOTIF_DE_DEROGATION));
+    }
+
+    @Quand("un pilotage sans permission de déroger remplace inf.a par inf.b en demandant la dérogation avec un motif")
+    public void derogationSansPermission() {
+        tenter(() -> remplacer.remplacer(piloteSansDerogation, visite, versInfBParDerogation(MOTIF_DE_DEROGATION)));
+    }
+
+    @Alors("le geste est bloqué, et la dérogation est offerte")
+    public void bloqueDerogeable() {
+        assertThat(refus).isInstanceOf(AssignationRefusee.class);
+        assertThat(((AssignationRefusee) refus).estBloquee()).isTrue();
+        assertThat(((AssignationRefusee) refus).estDerogeable()).isTrue();
+    }
+
+    @Alors("le geste est bloqué, sans dérogation possible")
+    public void bloqueSansDerogation() {
+        assertThat(refus).isInstanceOf(AssignationRefusee.class);
+        assertThat(((AssignationRefusee) refus).estBloquee()).isTrue();
+        assertThat(((AssignationRefusee) refus).estDerogeable()).isFalse();
+    }
+
+    @Alors("inf.b est consignée sur la visite par dérogation, avec le motif et le conflit {string} en gravité BLOCAGE")
+    public void consigneeParDerogation(String nature) {
+        assertThat(laVisite().participants()).singleElement().satisfies(participant -> {
+            assertThat(participant.intervenant()).isEqualTo("inf.b");
+            assertThat(participant.estUneDerogation()).isTrue();
+            assertThat(participant.motifDAcceptation()).isEqualTo(MOTIF_DE_DEROGATION);
+            assertThat(participant.avertissementsAcceptes()).anySatisfy(conflit -> {
+                assertThat(conflit.nature().name()).isEqualTo(nature);
+                assertThat(conflit.estBloquant()).isTrue();
+            });
+        });
+    }
+
+    private TransfererLaCharge.CommandeTransfert enBlocParDerogation(String motif) {
+        return new TransfererLaCharge.CommandeTransfert("inf.a", "inf.b", null, MARDI,
+                valeur(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, "DEPART_DE_L_INTERVENANT"), null, motif,
+                null, true);
+    }
+
+    @Quand("le pilotage demande l'aperçu du transfert en bloc d'inf.a à inf.b dès mardi, par dérogation")
+    public void apercuParDerogation() {
+        apercu = transferer.apercu(pilote, enBlocParDerogation(null));
+    }
+
+    @Quand("un pilotage sans permission de déroger demande l'aperçu du transfert en bloc d'inf.a à inf.b dès mardi")
+    public void apercuSansPermission() {
+        apercu = transferer.apercu(piloteSansDerogation, enBloc(null));
+    }
+
+    @Alors("l'aperçu offre la dérogation")
+    public void apercuDerogeable() {
+        assertThat(apercu.derogeable()).isTrue();
+    }
+
+    @Alors("l'aperçu n'offre pas la dérogation")
+    public void apercuNonDerogeable() {
+        assertThat(apercu.derogeable()).isFalse();
+    }
+
+    @Quand("le pilotage transfère en bloc la charge d'inf.a à inf.b dès mardi par dérogation, avec un motif")
+    public void transfertParDerogation() {
+        transfert = transferer.transferer(pilote, enBlocParDerogation(MOTIF_DE_DEROGATION));
+    }
+
+    @Quand("le pilotage transfère en bloc la charge d'inf.a à inf.b dès mardi par dérogation, sans motif")
+    public void transfertParDerogationSansMotif() {
+        tenter(() -> transferer.transferer(pilote, enBlocParDerogation(null)));
     }
 }

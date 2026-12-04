@@ -496,6 +496,35 @@ class RoutesApplicationTest {
         }
 
         @Test
+        @DisplayName("US-585 : le blocage s'offre à la dérogation; demandée et motivée, le plan s'applique, le conflit "
+                + "levé consigné avec sa gravité et nommé au journal")
+        void derogation() {
+            String competence = referentiels.consultation().referentiel(ICI, ReferentielsDeLaPlanification.COMPETENCE)
+                    .valeurs().getFirst().code();
+            UUID specialisee = visite("150, avenue Rouleau", competence);
+            planDuJour("inf.b", specialisee);
+            AssignationRefusee offerte = org.assertj.core.api.Assertions.catchThrowableOfType(AssignationRefusee.class,
+                    () -> appliquer(null));
+            assertThat(offerte.estDerogeable()).isTrue();
+            AssignationRefusee sansMotif = org.assertj.core.api.Assertions.catchThrowableOfType(
+                    AssignationRefusee.class, () -> appliquerParDerogation(null));
+            assertThat(sansMotif.estDerogeable()).as("une dérogation sans motif ne lève rien").isTrue();
+            assertThat(intervenantsDe(specialisee)).isEmpty();
+
+            AppliquerLePlanDeRoutes.VueApplication faite = appliquerParDerogation("Seule disponible ce jour");
+
+            assertThat(intervenantsDe(specialisee)).containsExactly("inf.b");
+            assertThat(faite.avertissementsAcceptes()).extracting(conflit -> conflit.gravite()).contains("BLOCAGE");
+            assertThat(faite.precisionAuJournal()).startsWith("Dérogation, conflits levés : inf.b ");
+        }
+
+        private AppliquerLePlanDeRoutes.VueApplication appliquerParDerogation(String acceptation) {
+            return new AppliquerLePlanDeRoutes(sources, routes, avisEmis, NotificationsEnMemoire.ecriture(boite))
+                    .appliquer(pilote, sad, new AppliquerLePlanDeRoutes.CommandeApplication(MARDI,
+                            motif("ABSENCE_DE_L_INTERVENANT"), null, acceptation, true));
+        }
+
+        @Test
         @DisplayName("une intervenante n'applique pas un plan")
         void permission() {
             assertThatThrownBy(() -> new AppliquerLePlanDeRoutes(sources, routes, avisEmis,

@@ -26,7 +26,7 @@ describe('Continuité des suivis', () => {
 
   const transfert: CommandeTransfert = {
     sortant: 'inf.a', entrant: 'inf.b', usager: null, dateDEffet: '2026-11-24', motif: 'm1', precision: null,
-    motifDAcceptation: null, jusquAu: null,
+    motifDAcceptation: null, jusquAu: null, derogation: false,
   };
 
   beforeEach(() => {
@@ -61,7 +61,7 @@ describe('Continuité des suivis', () => {
     expect((await proposes)[0].intervenant).toBe('inf.b');
 
     const commande = { sortant: 'inf.a', entrant: 'inf.b', motif: 'm1', precision: 'Congé',
-      toutesLesOccurrencesAVenir: true, motifDAcceptation: null };
+      toutesLesOccurrencesAVenir: true, motifDAcceptation: null, derogation: true };
     const remplace = service.remplacer('o1', commande);
     const ecriture = http.expectOne(urlApi('/api/planification/occurrences/o1/remplacement'));
     expect(ecriture.request.method).toBe('POST');
@@ -99,7 +99,7 @@ describe('Continuité des suivis', () => {
     lecture.flush([{ absence: 'a-1', voie: 'TRANSFERT_TEMPORAIRE' }]);
     expect((await lues)[0].voie).toBe('TRANSFERT_TEMPORAIRE');
 
-    const commande = { motif: 'm1', precision: null, motifDAcceptation: null };
+    const commande = { motif: 'm1', precision: null, motifDAcceptation: 'Seule disponible', derogation: true };
     const rendu = service.rendre('t 1', commande);
     const rendre = http.expectOne(urlApi('/api/planification/transferts/t%201/retour'));
     expect(rendre.request.method).toBe('POST');

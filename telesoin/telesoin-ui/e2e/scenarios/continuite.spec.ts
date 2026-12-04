@@ -77,8 +77,10 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
       await expect(proposes).toContainText('inf.gagnon — proposable');
       await expect(proposes).toContainText('pilote.clinique — bloqué');
       await expect(proposes).toContainText('Compétence ou qualification manquante');
-      await expect(page.getByLabel('Remplaçant', { exact: true }).locator('option', { hasText: 'pilote.clinique' }))
-        .toHaveCount(0);
+      // US-585 : le remplaçant bloqué ne se choisit que par dérogation, à part des proposables.
+      await expect(page.getByLabel('Remplaçant', { exact: true })
+        .locator('optgroup[label="Bloqués — par dérogation seulement"] option', { hasText: 'pilote.clinique' }))
+        .toHaveCount(1);
       await page.getByLabel('Remplaçant', { exact: true }).selectOption('inf.gagnon');
       await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: 'Absence de l\'intervenant' });
       await page.getByRole('button', { name: 'Remplacer', exact: true }).click();

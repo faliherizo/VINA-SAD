@@ -669,6 +669,103 @@ class ContinuiteApplicationTest {
                         .contains(CONSIGNE);
             });
         }
+
+        /** Le pilotage, sans la permission de déroger : il remplace et transfère, il ne lève aucun blocage. */
+        private final ContexteAutorisation sansDerogation = en("pilote", Role.ROLE_TS_PILOTAGE)
+                .avecPermissions(Set.of(AccesALaPlanification.CONTINUITE, AccesALaPlanification.PLANIFIER));
+
+        @Test
+        @DisplayName("US-585 : le remplacement bloqué s'offre à la dérogation; demandée et motivée, elle passe, "
+                + "consignée avec sa gravité et nommée au journal")
+        void remplacerParDerogation() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            assertThat(refus(() -> remplacer.remplacer(pilote, occurrence.identifiant(), versInfB(ACCEPTE, false)))
+                    .estDerogeable()).as("offerte à qui peut déroger").isTrue();
+            AssignationRefusee sansMotif = refus(() -> remplacer.remplacer(pilote, occurrence.identifiant(),
+                    parDerogation(null)));
+            assertThat(sansMotif.estBloquee()).as("une dérogation sans motif ne lève rien").isTrue();
+            assertThat(sansMotif.estDerogeable()).isTrue();
+
+            VueAssignation faite = remplacer.remplacer(pilote, occurrence.identifiant(), parDerogation(ACCEPTE));
+
+            assertThat(faite.avertissementsAcceptes()).extracting(conflit -> conflit.nature(),
+                    conflit -> conflit.gravite()).contains(org.assertj.core.groups.Tuple.tuple(
+                    "DEUX_INTERVENANTS_REQUIS", "BLOCAGE"));
+            assertThat(faite.precisionAuJournal()).startsWith("Dérogation, conflits levés : inf.b ");
+            assertThat(lire(occurrence.identifiant()).o().participants()).singleElement().satisfies(participant -> {
+                assertThat(participant.intervenant()).isEqualTo("inf.b");
+                assertThat(participant.estUneDerogation()).isTrue();
+                assertThat(participant.motifDAcceptation()).isEqualTo(ACCEPTE);
+            });
+        }
+
+        @Test
+        @DisplayName("US-585 : sans la permission de déroger, le remplacement bloqué tient même demandé et motivé")
+        void remplacerSansPermissionDeDeroger() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            AssignationRefusee blocage = refus(() -> remplacer.remplacer(sansDerogation, occurrence.identifiant(),
+                    parDerogation(ACCEPTE)));
+            assertThat(blocage.estBloquee()).isTrue();
+            assertThat(blocage.estDerogeable()).isFalse();
+            assertThat(lire(occurrence.identifiant()).o().intervenants()).containsExactly("inf.a");
+        }
+
+        @Test
+        @DisplayName("US-585 : au transfert, l'aperçu offre la dérogation; demandée, l'occurrence bloquée passe avec "
+                + "ses conflits, et l'exécution motivée la consigne")
+        void transfererParDerogation() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            assertThat(transferer.apercu(pilote, transfert(null, false)).derogeable()).isTrue();
+            VueApercu derogee = transferer.apercu(pilote, transfert(null, true));
+            assertThat(derogee.transferables()).isEqualTo(1);
+            assertThat(derogee.avertissements()).as("le conflit bloquant est à trancher").isPositive();
+            assertThat(derogee.elements()).singleElement().satisfies(element -> {
+                assertThat(element.transferable()).isTrue();
+                assertThat(element.avertissements()).extracting(conflit -> conflit.nature())
+                        .contains("DEUX_INTERVENANTS_REQUIS");
+            });
+            AssignationRefusee sansMotif = refus(() -> transferer.transferer(pilote, transfert(null, true)));
+            assertThat(sansMotif.estBloquee()).isTrue();
+            assertThat(sansMotif.estDerogeable()).isTrue();
+            assertThat(lire(occurrence.identifiant()).o().intervenants()).as("rien n'est écrit")
+                    .containsExactly("inf.a");
+
+            VueTransfert fait = transferer.transferer(pilote, transfert(ACCEPTE, true));
+
+            assertThat(fait.transferes()).isEqualTo(1);
+            assertThat(lire(occurrence.identifiant()).o().participants()).singleElement().satisfies(participant -> {
+                assertThat(participant.intervenant()).isEqualTo("inf.b");
+                assertThat(participant.estUneDerogation()).isTrue();
+            });
+        }
+
+        @Test
+        @DisplayName("US-585 : sans la permission, l'aperçu n'offre rien et la dérogation demandée est refusée; sans "
+                + "dérogation, l'occurrence bloquée reste en place")
+        void transfererSansPermissionDeDeroger() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            aDeuxPourLouise();
+            assertThat(transferer.apercu(sansDerogation, transfert(null, false)).derogeable()).isFalse();
+            AssignationRefusee blocage = refus(() -> transferer.transferer(sansDerogation, transfert(ACCEPTE, true)));
+            assertThat(blocage.estDerogeable()).isFalse();
+            assertThatThrownBy(() -> transferer.transferer(sansDerogation, transfert(null, false)))
+                    .as("sans dérogation, l'occurrence bloquée reste en place : rien ne passe")
+                    .hasMessageContaining("Rien à transférer");
+            assertThat(lire(occurrence.identifiant()).o().intervenants()).containsExactly("inf.a");
+        }
+
+        private CommandeRemplacement parDerogation(String motif) {
+            return new CommandeRemplacement("inf.a", "inf.b", motif("ABSENCE_DE_L_INTERVENANT"), "Congé de maladie",
+                    false, motif, true);
+        }
+
+        private CommandeTransfert transfert(String motifDAcceptation, boolean derogation) {
+            return new CommandeTransfert("inf.a", "inf.b", null, MARDI, motif("DEPART_DE_L_INTERVENANT"), null,
+                    motifDAcceptation, null, derogation);
+        }
     }
 
     @Nested

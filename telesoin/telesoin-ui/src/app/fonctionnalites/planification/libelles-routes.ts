@@ -28,6 +28,9 @@ export const LIBELLES_ROUTES = {
   'ecran.routes.requis-seulement-si-les-controles':
     "Requis seulement si les contrôles d'assignation lèvent des avertissements.",
   'ecran.routes.appliquer-aux-assignations': 'Appliquer aux assignations',
+  'ecran.routes.derogation-possible': 'Un conflit bloque l’application. Vous pouvez y déroger : le motif d’acceptation devient le motif de la dérogation, consignée sur chaque assignation et au journal, à votre nom.',
+  'ecran.routes.deroger-et-appliquer': 'Déroger et appliquer',
+  'ecran.routes.motif-de-derogation-obligatoire': 'Donnez le motif de la dérogation avant de déroger.',
   'ecran.routes.version-appliquee-intervention-s-reaffectee':
     'Version {{version}} appliquée : {{changements}} intervention(s) réaffectée(s), {{avisEmis}} avis envoyé(s).',
   'ecran.routes.interventions-laissees-telles-quelles': 'Interventions laissées telles quelles',

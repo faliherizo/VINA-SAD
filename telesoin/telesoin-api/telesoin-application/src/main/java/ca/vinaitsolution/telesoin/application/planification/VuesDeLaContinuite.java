@@ -61,10 +61,13 @@ public final class VuesDeLaContinuite {
      *
      * @param naturesNonOffertes ce que le transfert ne peut pas déplacer pour la personne — module inactif
      *                           ou droit absent —, dit pour que rien ne paraisse oublié
+     * @param derogeable         vrai si une occurrence est bloquée et que la personne peut y déroger avec un motif
+     *                           (US-585) : la dérogation demandée la ferait passer
      */
     public record VueApercu(String sortant, String entrant, String usager, String dateDEffet, boolean enBloc,
                             List<VueElement> elements, long transferables, long laissesEnPlace,
-                            long avertissements, List<String> naturesNonOffertes, String jusquAu) {
+                            long avertissements, List<String> naturesNonOffertes, String jusquAu,
+                            boolean derogeable) {
     }
 
     /**

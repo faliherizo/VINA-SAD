@@ -137,20 +137,18 @@ public class AssignerLesIntervenants {
                 .values().stream().flatMap(List::stream).toList();
     }
 
-    /** Le motif, et la dérogation si elle est demandée : la permission de déroger se lit ici, jamais à l'écran. */
-    private static AcceptationDesConflits acceptation(ContexteAutorisation contexte, String motif, boolean derogation) {
+    /**
+     * Le motif, et la dérogation si elle est demandée : la permission de déroger se lit ici, jamais à l'écran. Partagé
+     * par l'assignation, le déplacement, le remplacement, le transfert de charge et l'application d'un plan de routes
+     * (US-585).
+     */
+    static AcceptationDesConflits acceptation(ContexteAutorisation contexte, String motif, boolean derogation) {
         return new AcceptationDesConflits(motif, derogation, AccesALaPlanification.peutDeroger(contexte));
     }
 
     private List<Conflit> trancher(ContexteAutorisation contexte, List<Conflit> conflits,
                                    AcceptationDesConflits acceptation) {
         return trancher(acces, contexte, conflits, acceptation);
-    }
-
-    /** La décision du domaine, sans dérogation (remplacement, transfert, routes). */
-    static List<Conflit> trancher(AccesALaPlanification acces, ContexteAutorisation contexte, List<Conflit> conflits,
-                                  String motif) {
-        return trancher(acces, contexte, conflits, AcceptationDesConflits.motif(motif));
     }
 
     /**

@@ -204,7 +204,7 @@ Le détail (critères, comportement de base déjà livré) est dans
 | **Rapport de disponibilité** (17.1) | Calcul et exclusions livrés; la mesure attend la production |
 | **Plusieurs instances** (17.5) | Sessions, verrous, quotas, diffusions et présence partagés (ADR-0191, Liquibase 243), essayés sur deux instances réelles; reste un **essai de charge** multi-instances, puis les bascules de nœud et de zone sur AKS (⛔ abonnement) |
 | **Microsoft Edge** (23.4) | Mise en page et navigation essayées sous Edge pour Linux (919 contrôles), job `interface-edge` en CI; reste l'essai sur le **poste Windows de l'organisme** (Q-23.4) |
-| **Dérogation aux conflits bloquants** (US-585) | Livrée pour l'assignation et le déplacement; pas encore pour le **remplacement**, le **transfert de charge de cas** ni l'**application d'un plan de route** |
+| Dérogation aux conflits bloquants (US-585) | **Fait** (2026-12-04) : assignation, déplacement, remplacement, transfert de charge et son retour, application d'un plan de routes (ADR-0184, note du 2026-12-04) |
 | Motif d'un déplacement d'occurrence | **Fait** (2026-12-04) : section « Déplacements » du panneau de l'occurrence (ADR-0184, note du 2026-12-04) |
 | Port des compétences | La méthode `deChacun` a été retirée (aucun appelant) ; à rétablir si un écran en a besoin |
 | Traductions anglaises | Interface et mode d'emploi **non relus** par une personne de langue anglaise (ADR-0122) |

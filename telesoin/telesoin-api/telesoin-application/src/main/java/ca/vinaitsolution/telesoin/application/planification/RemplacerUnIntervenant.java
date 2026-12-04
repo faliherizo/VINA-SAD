@@ -55,9 +55,18 @@ public class RemplacerUnIntervenant {
      * du remplaçant, s'il y en a.
      *
      * @param toutesLesOccurrencesAVenir cette occurrence et les suivantes de la série où l'intervenant figure
+     * @param derogation                 vrai si la personne demande de lever les conflits bloquants du remplaçant
+     *                                   (US-585)
      */
     public record CommandeRemplacement(String sortant, String entrant, UUID motif, String precision,
-                                       boolean toutesLesOccurrencesAVenir, String motifDAcceptation) {
+                                       boolean toutesLesOccurrencesAVenir, String motifDAcceptation,
+                                       boolean derogation) {
+
+        /** Un remplacement sans dérogation. */
+        public CommandeRemplacement(String sortant, String entrant, UUID motif, String precision,
+                                    boolean toutesLesOccurrencesAVenir, String motifDAcceptation) {
+            this(sortant, entrant, motif, precision, toutesLesOccurrencesAVenir, motifDAcceptation, false);
+        }
     }
 
     /**
@@ -134,7 +143,8 @@ public class RemplacerUnIntervenant {
                 PlanifierLesInterventions.intervention(acces, contexte, depart).caracteristiques()
                         .competencesRequises());
         List<Conflit> acceptes = AssignerLesIntervenants.trancher(acces, contexte,
-                conflits.values().stream().flatMap(List::stream).toList(), commande.motifDAcceptation());
+                conflits.values().stream().flatMap(List::stream).toList(), AssignerLesIntervenants.acceptation(contexte,
+                        commande.motifDAcceptation(), commande.derogation()));
         Instant maintenant = acces.horloge(contexte).instant();
         String par = contexte.identifiantUtilisateur();
         List<OccurrenceDIntervention> remplacees = conflits.entrySet().stream().map(entree -> {

@@ -16,7 +16,9 @@ import { EQUIPE_DE_PLANIFICATION, SANS_HORAIRE } from './planification-simulee';
  * bloque; une suspension ne commence pas dans le passé et une reprise pas avant son début; un transfert va
  * d'un intervenant à un autre, et son aperçu n'écrit rien. Les absences d'un intervenant viennent avec la voie que
  * propose le seuil de leur type (US-584, `donnees/seuil-par-type-d-absence.json`); un transfert temporaire ne vise que
- * sa période, et se rend une fois.
+ * sa période, et se rend une fois. Un conflit bloquant ne se lève que par une dérogation demandée et motivée du
+ * pilotage (US-585) : le refus 422 la dit possible (`derogeable`), l'aperçu l'offre, et la dérogation demandée fait
+ * passer l'occurrence bloquée.
  */
 
 export const USAGER_DE_LA_CONTINUITE = '9629ae7d-c43e-47d5-bb40-74b3af9d01a8';
@@ -91,15 +93,29 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
   const pilote = () => (identiteDuScenario()?.roles ?? []).includes('ROLE_TS_PILOTAGE');
   const moi = () => identiteDuScenario()?.identifiant ?? 'pilote.clinique';
 
+  /** US-585 : un blocage ne se lève que demandé, motivé, et par qui peut déroger — le pilotage. */
+  const bloque = (conflits: { gravite: string }[]) => conflits.some((c) => c.gravite === 'BLOCAGE');
+  const refusDuBlocage = (route: Route, conflits: object[]) =>
+    refus(route, 422, 'Assignation refusée : un conflit la bloque selon la règle de l\'établissement. Vous pouvez y '
+      + 'déroger en donnant un motif; la dérogation est consignée.', { title: 'Conflit bloquant', conflits,
+      derogeable: pilote() });
+
   const apercu = (saisie: Record<string, unknown>) => {
     const sortant = String(saisie['sortant'] ?? '');
     const entrant = String(saisie['entrant'] ?? '');
     const jusquAu = (saisie['jusquAu'] as string | null) ?? null;
+    const derogation = saisie['derogation'] === true;
     const siennes = occurrences.filter((o) => o.participants.includes(sortant) && (!jusquAu || o.jour <= jusquAu));
+    const bloquees = siennes.filter((o) => bloque(conflitsDe(entrant, o)));
     const elements = [
-      ...siennes.map((o) => ({ nature: 'OCCURRENCE', libelleNature: 'Intervention planifiée', identifiant: o.identifiant,
-        usager: USAGER_DE_LA_CONTINUITE, libelle: `Visite à domicile — ${o.jour} à ${o.debut}`, transferable: true,
-        empechement: null, avertissements: conflitsDe(entrant, o) })),
+      ...siennes.map((o) => {
+        const conflits = conflitsDe(entrant, o);
+        const passe = derogation || !bloque(conflits);
+        return { nature: 'OCCURRENCE', libelleNature: 'Intervention planifiée', identifiant: o.identifiant,
+          usager: USAGER_DE_LA_CONTINUITE, libelle: `Visite à domicile — ${o.jour} à ${o.debut}`, transferable: passe,
+          empechement: passe ? null : `${conflits[0].libelle} : ${conflits[0].detail}`,
+          avertissements: passe ? conflits : [] };
+      }),
       { nature: 'TACHE', libelleNature: 'Tâche', identifiant: 'e6400000-0000-4000-8000-000000000001',
         usager: USAGER_DE_LA_CONTINUITE, libelle: 'Rappeler la fille de l\'usagère', transferable: true,
         empechement: null, avertissements: [] },
@@ -121,7 +137,7 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       dateDEffet: String(saisie['dateDEffet']), enBloc: !saisie['usager'], elements, transferables: passent.length,
       laissesEnPlace: elements.length - passent.length,
       avertissements: passent.reduce((total, e) => total + e.avertissements.length, 0), naturesNonOffertes: [],
-      jusquAu };
+      jusquAu, derogeable: bloquees.length > 0 && pilote() };
   };
 
   /** Le refus d'un transfert mal formé, en clair, ou rien s'il se tient. */
@@ -206,6 +222,9 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
         return refus(route, 422, 'Une valeur de « motif-de-transfert » est obligatoire.');
       }
       const conflits = conflitsDe(entrant, visee);
+      if (bloque(conflits) && !(saisie['derogation'] === true && saisie['motifDAcceptation'] && pilote())) {
+        return refusDuBlocage(route, conflits);
+      }
       if (conflits.length && !saisie['motifDAcceptation']) {
         return refus(route, 409, 'Assignation en attente : acceptez les avertissements en donnant un motif.',
           { title: 'Avertissements à accepter', conflits });
@@ -268,12 +287,13 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       if (refuse) return refus(route, 422, refuse);
       const vu = apercu(saisie);
       const conflits = vu.elements.flatMap((e) => (e.transferable ? e.avertissements : []));
+      if (bloque(conflits) && !(saisie['motifDAcceptation'] && pilote())) return refusDuBlocage(route, conflits);
       if (conflits.length && !saisie['motifDAcceptation']) {
         return refus(route, 409, 'Assignation en attente : acceptez les avertissements en donnant un motif.',
           { title: 'Avertissements à accepter', conflits });
       }
-      occurrences.filter((o) => o.participants.includes(vu.sortant) && (!vu.jusquAu || o.jour <= vu.jusquAu))
-        .forEach((o) => { o.participants = [vu.entrant]; });
+      const passees = new Set(vu.elements.filter((e) => e.transferable).map((e) => e.identifiant));
+      occurrences.filter((o) => passees.has(o.identifiant)).forEach((o) => { o.participants = [vu.entrant]; });
       const fait = { identifiant: nouvelId(), sortant: vu.sortant, entrant: vu.entrant, usager: vu.usager,
         dateDEffet: vu.dateDEffet, enBloc: vu.enBloc,
         motif: choix(MOTIFS_DE_TRANSFERT.find((m) => m.id === saisie['motif'])!),

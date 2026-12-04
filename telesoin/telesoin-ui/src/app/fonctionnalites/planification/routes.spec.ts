@@ -235,6 +235,41 @@ describe('Routes de l’équipe', () => {
     refusee.flush({ detail: 'Avertissements' }, { status: 409, statusText: 'Conflit' });
     await stabiliser();
     expect(bouton('Appliquer aux assignations').disabled).toBeFalse();
+    expect(bouton('Déroger et appliquer')).withContext('un refus sans dérogation possible n’en offre pas').toBeUndefined();
+    expect(application.request.body.derogation).toBeFalse();
+  });
+
+  it('US-585 : un blocage dérogeable ouvre « Déroger et appliquer », qui exige le motif et porte la dérogation', async () => {
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(plan);
+    await stabiliser();
+    const motif = racine().querySelector<HTMLSelectElement>('#application-motif')!;
+    motif.value = 'm-1';
+    motif.dispatchEvent(new Event('change'));
+    await stabiliser();
+    bouton('Appliquer aux assignations').click();
+    http.expectOne(`${routes}/application`).flush({ detail: 'Bloqué', derogeable: true, conflits: [] },
+      { status: 422, statusText: 'Bloqué' });
+    await stabiliser();
+    expect(racine().querySelector('#application-acceptation-aide')?.textContent).toContain('Vous pouvez y déroger');
+
+    bouton('Déroger et appliquer').click();
+    await stabiliser();
+    http.expectNone(`${routes}/application`);
+    expect(racine().querySelector('[role="alert"]')?.textContent?.trim())
+      .toBe('Donnez le motif de la dérogation avant de déroger.');
+
+    const acceptation = racine().querySelector<HTMLInputElement>('#application-acceptation')!;
+    acceptation.value = 'Seule infirmière de garde';
+    acceptation.dispatchEvent(new Event('input'));
+    await stabiliser();
+    bouton('Déroger et appliquer').click();
+    const derogee = http.expectOne(`${routes}/application`);
+    expect(derogee.request.body).toEqual(jasmine.objectContaining({ motifDAcceptation: 'Seule infirmière de garde',
+      derogation: true }));
+    derogee.flush({ version: 1, changements: [], maintenues: [], avertissementsAcceptes: [], avisEmis: 0 });
+    await stabiliser();
+    expect(bouton('Déroger et appliquer')).toBeUndefined();
   });
 
   it('sans plan, le dit; une lecture refusée laisse l’écran sans plan', async () => {

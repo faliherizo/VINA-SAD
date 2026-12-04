@@ -1284,6 +1284,9 @@
    },
    "CommandeRemplacement": {
     "properties": {
+     "derogation": {
+      "type": "boolean"
+     },
      "entrant": {
       "type": "string"
      },
@@ -1320,6 +1323,9 @@
    },
    "CommandeRetour": {
     "properties": {
+     "derogation": {
+      "type": "boolean"
+     },
      "motif": {
       "format": "uuid",
       "type": "string"
@@ -1432,6 +1438,9 @@
      "dateDEffet": {
       "format": "date",
       "type": "string"
+     },
+     "derogation": {
+      "type": "boolean"
      },
      "entrant": {
       "type": "string"
@@ -9268,6 +9277,9 @@
      },
      "dateDEffet": {
       "type": "string"
+     },
+     "derogeable": {
+      "type": "boolean"
      },
      "elements": {
       "items": {

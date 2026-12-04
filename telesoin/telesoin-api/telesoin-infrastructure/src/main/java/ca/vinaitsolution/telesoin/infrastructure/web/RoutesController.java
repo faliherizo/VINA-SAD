@@ -49,10 +49,11 @@ public class RoutesController {
 
     /**
      * Appliquer la dernière version du plan aux assignations (critère 6.5) : le motif de la réaffectation, sa
-     * précision, et le motif qui accepte les avertissements des contrôles.
+     * précision, le motif qui accepte les avertissements des contrôles, et la dérogation aux conflits bloquants
+     * (US-585).
      */
     public record DemandeApplication(@NotNull LocalDate jour, UUID motif, @Size(max = 500) String precision,
-                                     @Size(max = 512) String motifDAcceptation) {
+                                     @Size(max = 512) String motifDAcceptation, boolean derogation) {
     }
 
     /** Une optimisation; un motif en fait une réaffectation (absence, urgence, imprévu). */
@@ -88,7 +89,7 @@ public class RoutesController {
                                                             @Valid @RequestBody DemandeApplication demande) {
         return application.appliquer(fournisseurContexte.depuis(requete), equipe,
                 new AppliquerLePlanDeRoutes.CommandeApplication(demande.jour(), demande.motif(), demande.precision(),
-                        demande.motifDAcceptation()));
+                        demande.motifDAcceptation(), demande.derogation()));
     }
 
     @PostMapping("/modification")

@@ -104,3 +104,38 @@ portée) : `GET /api/planification/occurrences/{occurrence}/deplacements`, port
 l'agenda. Preuves : `PlanificationApplicationTest` (« ses déplacements se lisent… »), `DerogationAuxConflitsSurPostgresTest`
 (lecture par l'API, 404 d'un autre établissement), Karma `occurrence-choisie.spec.ts`, e2e
 `planification-et-agenda.spec.ts` (état « déplacements consignés » contrôlé par axe-core aux quatre largeurs).
+
+## Note du 2026-12-04 — la dérogation au remplacement, au transfert et à l'application d'un plan de routes
+
+**Contexte.** La dérogation ne valait que pour l'assignation et le déplacement. Le remplacement d'un intervenant,
+le transfert d'une charge (et son retour) et l'application d'un plan de routes tranchaient encore sans elle : un
+conflit bloquant refusait le remplacement et le plan, et laissait l'occurrence en place au transfert, même pour une
+personne autorisée.
+
+**Décision.** Les trois gestes passent par la même décision du domaine, `ControleDeLAssignation.trancherSelon`, avec
+l'`AcceptationDesConflits` que compose `AssignerLesIntervenants.acceptation` (demande, motif, permission lue côté
+serveur). La surcharge « sans dérogation » de `trancher` est retirée : aucun geste ne tranche plus autrement.
+
+- **Commandes** : `derogation` (booléen, faux par défaut) s'ajoute à `CommandeRemplacement`, `CommandeTransfert`,
+  `CommandeRetour`, `CommandeApplication` et `RoutesController.DemandeApplication`. Les constructeurs sans
+  dérogation restent : un appel existant garde son sens.
+- **Transfert** : la dérogation demandée fait passer les occurrences bloquées au lieu de les laisser en place; leurs
+  conflits rejoignent ceux à trancher (`Calcul.conflitsATrancher`). Si la permission ou le motif manque, le transfert
+  entier est refusé (422, `derogeable` selon la permission) : une dérogation demandée n'est jamais ignorée en silence.
+  L'aperçu dit `derogeable` (une occurrence bloquée, et la permission) : l'écran n'offre la case « Déroger aux
+  conflits bloquants » que dans ce cas.
+- **Journal** : `VueApplication` nomme ses conflits acceptés ou levés, comme l'assignation (`PrecisionAuJournal`); le
+  remplacement le faisait déjà par `VueAssignation`. Le transfert garde son rapport, et chaque participant consigné
+  porte ses conflits avec leur gravité.
+- **Base** : inchangée — le participant consigné porte déjà ses conflits et leur gravité (Liquibase 225).
+- **Écrans** : continuité — un remplaçant bloqué se choisit sous « Bloqués — par dérogation seulement », et le refus
+  dérogeable ouvre « Motif de la dérogation » et « Déroger et remplacer »; l'aperçu du transfert offre la case; le
+  retour, « Déroger et rendre »; routes — « Déroger et appliquer ». Le geste ordinaire ne déroge jamais.
+
+**Options écartées.** Laisser le transfert ignorer une dérogation non permise et laisser les occurrences en place :
+la personne croirait avoir dérogé. Exposer la permission à l'écran : le serveur reste seul juge, par `derogeable`.
+
+**Preuves.** `ContinuiteApplicationTest` (remplacement et transfert, avec et sans permission, sans motif),
+`RoutesApplicationTest.Application.derogation`, `RoutesControllerTest`; BDD application CE-585-10 à 18
+(`derogation-a-la-continuite.feature`); Karma `continuite.spec.ts`, `routes.spec.ts`, `service-continuite.spec.ts`;
+e2e CE-585-E4 à E9 (`derogation-a-la-continuite.spec.ts`, axe-core aux quatre largeurs).

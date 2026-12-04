@@ -8,7 +8,7 @@ import { ConsigneSignalee, ConsignesSignalees } from '../../partage/consignes-si
 import { Notifications } from '../../noyau/notifications';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Choix } from '../organisation/service-organisation';
-import { EquipeDePlanification, ServicePlanification } from './service-planification';
+import { EquipeDePlanification, ServicePlanification, refusDAssignation } from './service-planification';
 import { AnomaliesDePlanification } from './anomalies-de-planification';
 import { RouteExecutee } from './route-executee';
 import { MOTIF_DE_TRANSFERT } from './service-continuite';
@@ -220,13 +220,21 @@ const MARGE = 24;
             <input id="application-acceptation" class="ts-champ__controle" maxlength="512" [value]="acceptation()"
                    (input)="acceptation.set($any($event.target).value)" aria-describedby="application-acceptation-aide" />
             <p id="application-acceptation-aide" class="precision">
-              {{ t('ecran.routes.requis-seulement-si-les-controles') }}
+              {{ t(applicationDerogeable() ? 'ecran.routes.derogation-possible' : 'ecran.routes.requis-seulement-si-les-controles') }}
             </p>
           </div>
+          @if (sansMotifDeDerogation()) {
+            <p class="precision plein" role="alert">{{ t('ecran.routes.motif-de-derogation-obligatoire') }}</p>
+          }
           <div class="actions">
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifDApplication() || enCours()">
               {{ t('ecran.routes.appliquer-aux-assignations') }}
             </button>
+            @if (applicationDerogeable()) {
+              <button type="button" class="ts-bouton" [disabled]="!motifDApplication() || enCours()" (click)="appliquer(true)">
+                {{ t('ecran.routes.deroger-et-appliquer') }}
+              </button>
+            }
           </div>
         </form>
         @if (resultat(); as r) {
@@ -483,6 +491,9 @@ export class Routes implements OnInit {
   protected readonly motifDApplication = signal('');
   protected readonly precision = signal('');
   protected readonly acceptation = signal('');
+  /** Vrai si le serveur a refusé l'application pour un blocage que la personne peut lever (US-585). */
+  protected readonly applicationDerogeable = signal(false);
+  protected readonly sansMotifDeDerogation = signal(false);
   protected readonly resultat = signal<VueApplication | null>(null);
   protected readonly affichage = signal<Affichage>('plan');
   /** Les routes repliées, par intervenant : toutes dépliées d'abord. */
@@ -657,18 +668,26 @@ export class Routes implements OnInit {
     }
   }
 
-  protected async appliquer(): Promise<void> {
+  /** `derogation` : lever les conflits bloquants avec le motif d'acceptation (US-585); jamais sans le geste exprès. */
+  protected async appliquer(derogation = false): Promise<void> {
+    this.sansMotifDeDerogation.set(derogation && !this.acceptation().trim());
+    if (this.sansMotifDeDerogation()) {
+      return;
+    }
     this.enCours.set(true);
     try {
       const resultat = await firstValueFrom(this.http.post<VueApplication>(
         urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/application`),
         { jour: this.jour(), motif: this.motifDApplication(), precision: this.precision().trim() || null,
-          motifDAcceptation: this.acceptation().trim() || null }));
+          motifDAcceptation: this.acceptation().trim() || null, derogation }));
+      this.applicationDerogeable.set(false);
       this.resultat.set(resultat);
       this.notifications.succes(this.t('ecran.routes.plan-applique'),
         this.t('ecran.routes.intervention-s-reaffectee-s-avis-envoye', { changements: resultat.changements.length, avisEmis: resultat.avisEmis }));
-    } catch {
-      // Le refus du serveur (avertissements à accepter, conflit bloquant, aucun plan) est affiché par l'intercepteur.
+    } catch (erreur) {
+      // Le refus du serveur (avertissements à accepter, conflit bloquant, aucun plan) est affiché par l'intercepteur;
+      // un blocage que la personne peut lever ouvre en plus le geste exprès de dérogation.
+      this.applicationDerogeable.set(refusDAssignation(erreur)?.derogeable === true);
     } finally {
       this.enCours.set(false);
     }

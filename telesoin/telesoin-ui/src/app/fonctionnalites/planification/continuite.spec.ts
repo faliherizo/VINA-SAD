@@ -62,6 +62,7 @@ function apercu(valeurs: Partial<ApercuDeTransfert> = {}): ApercuDeTransfert {
         transferable: false, empechement: 'Déjà rendue', avertissements: [{ ...AVERTISSEMENT, libelle: 'Ignoré' }] }),
     ],
     transferables: 1, laissesEnPlace: 1, avertissements: 1, naturesNonOffertes: ['Plan d’intervention'], jusquAu: null,
+    derogeable: false,
     ...valeurs,
   };
 }
@@ -263,7 +264,9 @@ describe('Continuité des suivis', () => {
       ]);
       expect(textes(`${possibles} .conflits li`)).toEqual(['Hors quart : Le quart finit à 08:00.', 'Absent : Congé']);
       expect(textes(`${possibles} .detail`)).toEqual(['Aucun conflit.']);
-      expect(textes('#remplacement-entrant option')).toEqual(['Choisir…', 'inf.roy', 'ts.cote']);
+      expect(textes('#remplacement-entrant option')).toEqual(['Choisir…', 'inf.roy', 'ts.cote', 'inf.gagnon']);
+      expect(page().querySelector('#remplacement-entrant optgroup')?.getAttribute('label'))
+        .withContext('un remplaçant bloqué ne se choisit que par dérogation').toBe('Bloqués — par dérogation seulement');
     });
 
     it('sans remplaçant, le dit; des remplaçants illisibles sont dits sans ouvrir le formulaire', async () => {
@@ -300,13 +303,53 @@ describe('Continuité des suivis', () => {
         await cliquer(bouton('Remplacer'));
         expect(continuite.remplacer).toHaveBeenCalledWith('o-1', {
           sortant: 'inf.tremblay', entrant: 'inf.roy', motif: 'depart', precision: null, toutesLesOccurrencesAVenir: true,
-          motifDAcceptation: 'Aucun autre infirmier disponible',
+          motifDAcceptation: 'Aucun autre infirmier disponible', derogation: false,
         });
         expect(succes).toHaveBeenCalledWith('Intervenant remplacé.');
         expect(statut()).toBe('inf.roy remplace inf.tremblay.');
         expect(page().querySelector('#titre-remplacement')).toBeNull();
         expect(continuite.aRemplacer).toHaveBeenCalledWith('inf.tremblay', null, null);
       });
+
+    it('US-585 : un blocage dérogeable ouvre le motif de la dérogation et le geste exprès, qui exige le motif',
+      async () => {
+        const bloquer = new HttpErrorResponse({ status: 422, error: { detail: 'Assignation refusée : un conflit la bloque.',
+          derogeable: true, conflits: [REMPLACANTS[2].conflits[0]] } });
+        continuite.remplacer.and.rejectWith(bloquer);
+        await afficherLesInterventions();
+        await cliquer(bouton('Remplaçants pour le 2026-12-01 à 08:30'));
+        expect(bouton('Déroger et remplacer')).withContext('aucune dérogation avant le refus du serveur').toBeUndefined();
+        await saisir('#remplacement-entrant', 'inf.gagnon');
+        await saisir('#remplacement-motif', 'depart');
+        await cliquer(bouton('Remplacer'));
+        expect(textes('label[for="remplacement-acceptation"]')).toEqual(['Motif de la dérogation']);
+        expect(page().querySelector('#remplacement-acceptation')?.getAttribute('aria-describedby'))
+          .toBe('aide-derogation-remplacement');
+        expect(textes('#aide-derogation-remplacement')[0]).toContain('Vous pouvez déroger à cette règle');
+
+        continuite.remplacer.calls.reset();
+        await cliquer(bouton('Déroger et remplacer'));
+        expect(continuite.remplacer).withContext('une dérogation sans motif ne part pas').not.toHaveBeenCalled();
+        expect(textes('form[aria-labelledby="titre-remplacement"] [role="alert"]'))
+          .toEqual(['Donnez le motif de la dérogation avant de déroger.']);
+
+        continuite.remplacer.and.resolveTo({ occurrences: [], avertissementsAcceptes: [] });
+        await saisir('#remplacement-acceptation', 'Seule infirmière de garde');
+        await cliquer(bouton('Déroger et remplacer'));
+        expect(continuite.remplacer).toHaveBeenCalledWith('o-1', jasmine.objectContaining({
+          entrant: 'inf.gagnon', motifDAcceptation: 'Seule infirmière de garde', derogation: true }));
+        expect(succes).toHaveBeenCalledWith('Intervenant remplacé.');
+      });
+
+    it('US-585 : un blocage non dérogeable n’offre aucune dérogation', async () => {
+      continuite.remplacer.and.rejectWith(new HttpErrorResponse({ status: 422, error: { detail: 'Refusée.',
+        derogeable: false, conflits: [REMPLACANTS[2].conflits[0]] } }));
+      await afficherLesInterventions();
+      await cliquer(bouton('Remplaçants pour le 2026-12-01 à 08:30'));
+      await cliquer(bouton('Remplacer'));
+      expect(textes('label[for="remplacement-acceptation"]')).toEqual(['Motif d\'acceptation des avertissements']);
+      expect(bouton('Déroger et remplacer')).toBeUndefined();
+    });
 
     it('un refus sans conflit est dit sans liste de conflits', async () => {
       continuite.remplacer.and.rejectWith(new Error('réseau'));
@@ -426,7 +469,7 @@ describe('Continuité des suivis', () => {
       await cliquer(bouton('Voir l\'aperçu'));
       expect(continuite.apercu).toHaveBeenCalledWith({
         sortant: 'inf.tremblay', entrant: 'inf.roy', usager: null, dateDEffet: '2026-12-07', motif: 'depart',
-        precision: 'Retraite', motifDAcceptation: null, jusquAu: null,
+        precision: 'Retraite', motifDAcceptation: null, jusquAu: null, derogation: false,
       });
       expect(statut()).toContain('Aperçu du transfert affiché');
       expect(page().querySelector('#titre-apercu')?.textContent?.trim())
@@ -463,6 +506,60 @@ describe('Continuité des suivis', () => {
       expect(page().querySelector('#transfert-acceptation')).toBeNull();
       expect(page().querySelector('form[aria-labelledby="titre-apercu"] .note')).toBeNull();
       expect(bouton('Transférer').disabled).withContext('rien à transférer').toBeTrue();
+    });
+
+    it('US-585 : l’aperçu dérogeable offre la case; cochée, l’aperçu est refait par dérogation et le transfert la porte',
+      async () => {
+        const bloquee = element('el-2', { nature: 'OCCURRENCE', libelleNature: 'Intervention', libelle: '2026-12-08 à 09:00',
+          transferable: false, empechement: 'Absent : Congé', avertissements: [] });
+        continuite.apercu.and.resolveTo(apercu({ elements: [bloquee], transferables: 0, avertissements: 0,
+          naturesNonOffertes: [], derogeable: true }));
+        await monter();
+        await preparerLeTransfert();
+        await cliquer(bouton('Voir l\'aperçu'));
+        const caseADeroger = page().querySelector<HTMLInputElement>('#transfert-derogation')!;
+        expect(caseADeroger.checked).toBeFalse();
+        expect(caseADeroger.getAttribute('aria-describedby')).toBe('aide-derogation-transfert');
+        expect(page().querySelector('#transfert-acceptation')).toBeNull();
+
+        const conflit: Conflit = { ...AVERTISSEMENT, gravite: 'BLOCAGE', libelle: 'Absent', detail: 'Congé' };
+        continuite.apercu.and.resolveTo(apercu({ elements: [{ ...bloquee, transferable: true, empechement: null,
+          avertissements: [conflit] }], transferables: 1, laissesEnPlace: 0, avertissements: 1, naturesNonOffertes: [],
+          derogeable: true }));
+        caseADeroger.checked = true;
+        caseADeroger.dispatchEvent(new Event('change'));
+        await stabiliser();
+        expect(continuite.apercu).toHaveBeenCalledWith(jasmine.objectContaining({ derogation: true }));
+        expect(statut()).toBe('Aperçu par dérogation affiché; rien n’est encore transféré.');
+        expect(page().querySelector<HTMLInputElement>('#transfert-derogation')!.checked).toBeTrue();
+        expect(textes('label[for="transfert-acceptation"]')).toEqual(['Motif de la dérogation']);
+
+        await saisir('#transfert-acceptation', 'Seule infirmière de garde');
+        await cliquer(bouton('Transférer'));
+        expect(continuite.transferer).toHaveBeenCalledWith(jasmine.objectContaining({
+          motifDAcceptation: 'Seule infirmière de garde', derogation: true }));
+
+        continuite.apercu.and.rejectWith(new HttpErrorResponse({ status: 503 }));
+        await cliquer(bouton('Voir l\'aperçu'));
+        expect(continuite.apercu).toHaveBeenCalledWith(jasmine.objectContaining({ derogation: false }));
+      });
+
+    it('US-585 : la case retirée refait l’aperçu sans dérogation; un refus de l’aperçu est dit', async () => {
+      continuite.apercu.and.resolveTo(apercu({ derogeable: true }));
+      await monter();
+      await preparerLeTransfert();
+      await cliquer(bouton('Voir l\'aperçu'));
+      const caseADeroger = page().querySelector<HTMLInputElement>('#transfert-derogation')!;
+      caseADeroger.checked = true;
+      caseADeroger.dispatchEvent(new Event('change'));
+      await stabiliser();
+      continuite.apercu.and.rejectWith(new HttpErrorResponse({ status: 422, error: { detail: 'Même intervenant.' } }));
+      caseADeroger.checked = false;
+      caseADeroger.dispatchEvent(new Event('change'));
+      await stabiliser();
+      expect(continuite.apercu).toHaveBeenCalledWith(jasmine.objectContaining({ derogation: false }));
+      expect(textes('form[aria-label="Préparer un transfert de charge"] [role="alert"]')).toEqual(['Même intervenant.']);
+      expect(page().querySelector('#titre-apercu')).withContext('l’aperçu affiché reste en place').not.toBeNull();
     });
 
     it('un aperçu refusé est dit, sans aperçu', async () => {
@@ -565,11 +662,32 @@ describe('Continuité des suivis', () => {
       await saisir('#retour-acceptation', 'Seule disponible');
       await cliquer(bouton('Rendre'));
       expect(continuite.rendre).toHaveBeenCalledWith('t-3', { motif: 'depart', precision: 'Retour de vacances',
-        motifDAcceptation: 'Seule disponible' });
+        motifDAcceptation: 'Seule disponible', derogation: false });
       expect(succes).toHaveBeenCalledWith('Charge rendue.');
       expect(statut()).toBe('1 élément(s) rendu(s) à inf.tremblay.');
       expect(page().querySelector('#retour-t-3')).toBeNull();
       expect(continuite.transferts).toHaveBeenCalled();
+    });
+
+    it('US-585 : un retour bloqué et dérogeable offre « Déroger et rendre », qui exige le motif', async () => {
+      continuite.transferts.and.resolveTo([TEMPORAIRE]);
+      await monter();
+      await cliquer(bouton('Rendre la charge de inf.roy à inf.tremblay'));
+      await saisir('#retour-motif', 'depart');
+      continuite.rendre.and.rejectWith(new HttpErrorResponse({ status: 422, error: { detail: 'Bloqué.', derogeable: true,
+        conflits: [AVERTISSEMENT] } }));
+      await cliquer(bouton('Rendre'));
+      continuite.rendre.calls.reset();
+      await cliquer(bouton('Déroger et rendre'));
+      expect(continuite.rendre).not.toHaveBeenCalled();
+      expect(textes('#retour-t-3 [role="alert"]')).toEqual(['Donnez le motif de la dérogation avant de déroger.']);
+
+      continuite.rendre.and.resolveTo(RETOUR);
+      await saisir('#retour-acceptation', 'Seule disponible');
+      await cliquer(bouton('Déroger et rendre'));
+      expect(continuite.rendre).toHaveBeenCalledWith('t-3', jasmine.objectContaining({ derogation: true,
+        motifDAcceptation: 'Seule disponible' }));
+      expect(succes).toHaveBeenCalledWith('Charge rendue.');
     });
 
     it('referme le formulaire de retour au second clic', async () => {

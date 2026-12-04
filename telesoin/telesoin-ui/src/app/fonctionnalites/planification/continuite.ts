@@ -190,6 +190,13 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                       <option [value]="remplacant.intervenant">{{ remplacant.intervenant }}</option>
                     }
                   }
+                  @if (remplacantsBloques().length) {
+                    <optgroup [label]="t('ecran.continuite.bloques-par-derogation-seulement')">
+                      @for (remplacant of remplacantsBloques(); track remplacant.intervenant) {
+                        <option [value]="remplacant.intervenant">{{ remplacant.intervenant }}</option>
+                      }
+                    </optgroup>
+                  }
                 </select>
               </div>
               <div class="champ">
@@ -219,9 +226,15 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                 }
               </ul>
               <div class="champ">
-                <label for="remplacement-acceptation">{{ t('ecran.continuite.motif-d-acceptation-des-avertissements') }}</label>
+                @if (remplacementDerogeable()) {
+                  <p id="aide-derogation-remplacement" class="detail">{{ t('ecran.continuite.derogation-possible') }}</p>
+                }
+                <label for="remplacement-acceptation">
+                  {{ t(remplacementDerogeable() ? 'ecran.continuite.motif-de-la-derogation' : 'ecran.continuite.motif-d-acceptation-des-avertissements') }}
+                </label>
                 <textarea id="remplacement-acceptation" class="ts-champ__controle" name="acceptation" maxlength="500"
-                          [(ngModel)]="acceptationDeRemplacement"></textarea>
+                          [(ngModel)]="acceptationDeRemplacement"
+                          [attr.aria-describedby]="remplacementDerogeable() ? 'aide-derogation-remplacement' : null"></textarea>
               </div>
             }
             @if (erreurDeRemplacement()) {
@@ -229,6 +242,11 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
             }
             <div class="actions">
               <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.remplacer-2') }}</button>
+              @if (remplacementDerogeable()) {
+                <button type="button" class="ts-bouton" (click)="remplacer(ligne, true)">
+                  {{ t('ecran.continuite.deroger-et-remplacer') }}
+                </button>
+              }
             </div>
           </form>
         }
@@ -462,9 +480,20 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
             @if (a.naturesNonOffertes.length) {
               <p class="note">{{ t('ecran.continuite.ne-peut-pas-etre-deplace-ici', { naturesNonOffertes: a.naturesNonOffertes.join(', ') }) }}</p>
             }
+            @if (a.derogeable) {
+              <label class="case" for="transfert-derogation">
+                <input id="transfert-derogation" type="checkbox" name="derogation" [checked]="derogationDeTransfert()"
+                       (change)="basculerLaDerogation($any($event.target).checked)"
+                       aria-describedby="aide-derogation-transfert" />
+                {{ t('ecran.continuite.deroger-aux-conflits-bloquants') }}
+              </label>
+              <p id="aide-derogation-transfert" class="detail">{{ t('ecran.continuite.derogation-au-transfert') }}</p>
+            }
             @if (avertissements().length) {
               <div class="champ">
-                <label for="transfert-acceptation">{{ t('ecran.continuite.motif-d-acceptation-des-avertissements') }}</label>
+                <label for="transfert-acceptation">
+                  {{ t(derogationDeTransfert() ? 'ecran.continuite.motif-de-la-derogation' : 'ecran.continuite.motif-d-acceptation-des-avertissements') }}
+                </label>
                 <textarea id="transfert-acceptation" class="ts-champ__controle" name="acceptation" maxlength="500"
                           [(ngModel)]="acceptationDeTransfert" required></textarea>
               </div>
@@ -531,6 +560,11 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                   }
                   <div class="actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.rendre') }}</button>
+                    @if (retourDerogeable()) {
+                      <button type="button" class="ts-bouton" (click)="rendre(fait, true)">
+                        {{ t('ecran.continuite.deroger-et-rendre') }}
+                      </button>
+                    }
                   </div>
                 </form>
               </li>
@@ -563,6 +597,10 @@ export class Continuite {
   protected readonly remplacants = signal<readonly Remplacant[]>([]);
   protected readonly conflitsDeRemplacement = signal<readonly Conflit[]>([]);
   protected readonly erreurDeRemplacement = signal('');
+  /** Les remplaçants bloqués : choisis, seule une dérogation motivée les fait passer (US-585). */
+  protected readonly remplacantsBloques = computed(() => this.remplacants().filter((remplacant) => !remplacant.proposable));
+  /** Vrai si le serveur a refusé le remplacement pour un blocage que la personne peut lever (US-585). */
+  protected readonly remplacementDerogeable = signal(false);
 
   protected readonly trouves = signal<readonly UsagerTrouve[]>([]);
   protected readonly rechercheFaite = signal(false);
@@ -577,10 +615,14 @@ export class Continuite {
     return apercu ? avertissementsDeLApercu(apercu) : [];
   });
   protected readonly erreurDeTransfert = signal('');
+  /** Vrai si la personne a demandé, à l'aperçu, de faire passer les occurrences bloquées (US-585). */
+  protected readonly derogationDeTransfert = signal(false);
   protected readonly transferts = signal<readonly Transfert[]>([]);
   /** Le transfert temporaire dont le formulaire de retour est ouvert, ou rien. */
   protected readonly aRendre = signal<string | null>(null);
   protected readonly erreurDeRetour = signal('');
+  /** Vrai si le serveur a refusé le retour pour un blocage que la personne peut lever (US-585). */
+  protected readonly retourDerogeable = signal(false);
   private readonly route = inject(ActivatedRoute);
 
   protected sortant = '';
@@ -648,16 +690,22 @@ export class Continuite {
 
   protected ouvrirLeRetour(transfert: Transfert): void {
     this.erreurDeRetour.set('');
+    this.retourDerogeable.set(false);
     this.aRendre.set(this.aRendre() === transfert.identifiant ? null : transfert.identifiant);
   }
 
-  protected async rendre(transfert: Transfert): Promise<void> {
+  protected async rendre(transfert: Transfert, derogation = false): Promise<void> {
     this.erreurDeRetour.set('');
+    if (derogation && !texteOuRien(this.acceptationDeRetour)) {
+      this.erreurDeRetour.set(this.t('ecran.continuite.motif-de-derogation-obligatoire'));
+      return;
+    }
     try {
       const retour = await this.service.rendre(transfert.identifiant, {
         motif: this.motifDeRetour, precision: texteOuRien(this.precisionDeRetour),
-        motifDAcceptation: texteOuRien(this.acceptationDeRetour),
+        motifDAcceptation: texteOuRien(this.acceptationDeRetour), derogation,
       });
+      this.retourDerogeable.set(false);
       this.notifications.succes(this.t('ecran.continuite.charge-rendue'));
       this.annonce.set(this.t('ecran.continuite.element-s-rendu-s', { transferes: retour.transferes, entrant: retour.entrant }));
       this.aRendre.set(null);
@@ -665,6 +713,7 @@ export class Continuite {
       this.acceptationDeRetour = '';
       await this.relireLesTransferts();
     } catch (erreur) {
+      this.retourDerogeable.set(refusDAssignation(erreur)?.derogeable === true);
       this.erreurDeRetour.set(refusDeContinuite(erreur, this.t));
     }
   }
@@ -720,6 +769,7 @@ export class Continuite {
   protected async proposer(ligne: OccurrenceARemplacer): Promise<void> {
     this.erreurDeRemplacement.set('');
     this.conflitsDeRemplacement.set([]);
+    this.remplacementDerogeable.set(false);
     this.entrant = '';
     try {
       this.remplacants.set(await this.service.remplacants(ligne.occurrence.identifiant, this.sortantAffiche()));
@@ -730,14 +780,19 @@ export class Continuite {
     }
   }
 
-  protected async remplacer(ligne: OccurrenceARemplacer): Promise<void> {
+  protected async remplacer(ligne: OccurrenceARemplacer, derogation = false): Promise<void> {
     this.erreurDeRemplacement.set('');
+    if (derogation && !texteOuRien(this.acceptationDeRemplacement)) {
+      this.erreurDeRemplacement.set(this.t('ecran.continuite.motif-de-derogation-obligatoire'));
+      return;
+    }
     try {
       await this.service.remplacer(ligne.occurrence.identifiant, {
         sortant: this.sortantAffiche(), entrant: this.entrant, motif: this.motifDeRemplacement,
         precision: texteOuRien(this.precisionDeRemplacement), toutesLesOccurrencesAVenir: this.suivantes,
-        motifDAcceptation: texteOuRien(this.acceptationDeRemplacement),
+        motifDAcceptation: texteOuRien(this.acceptationDeRemplacement), derogation,
       });
+      this.remplacementDerogeable.set(false);
       this.notifications.succes(this.t('ecran.continuite.intervenant-remplace'));
       this.annonce.set(this.t('ecran.continuite.remplace', { entrant: this.entrant, sortantAffiche: this.sortantAffiche() }));
       this.choisie.set(null);
@@ -747,6 +802,7 @@ export class Continuite {
     } catch (erreur) {
       const refus = refusDAssignation(erreur);
       this.conflitsDeRemplacement.set(refus?.conflits ?? []);
+      this.remplacementDerogeable.set(refus?.derogeable === true);
       this.erreurDeRemplacement.set(refusDeContinuite(erreur, this.t));
     }
   }
@@ -807,10 +863,26 @@ export class Continuite {
 
   protected async apercevoir(): Promise<void> {
     this.erreurDeTransfert.set('');
+    this.derogationDeTransfert.set(false);
     this.apercu.set(null);
     try {
       this.apercu.set(await this.service.apercu(this.commandeDeTransfert()));
       this.annonce.set(this.t('ecran.continuite.apercu-du-transfert-affiche-rien-n-est-encore'));
+    } catch (erreur) {
+      this.erreurDeTransfert.set(refusDeContinuite(erreur, this.t));
+    }
+  }
+
+  /**
+   * Demander, ou retirer, la dérogation aux conflits bloquants (US-585) : l'aperçu est refait en place, pour montrer
+   * ce qui passerait; rien n'est écrit. L'aperçu affiché reste en place pendant la relecture : le focus ne se perd pas.
+   */
+  protected async basculerLaDerogation(active: boolean): Promise<void> {
+    this.erreurDeTransfert.set('');
+    this.derogationDeTransfert.set(active);
+    try {
+      this.apercu.set(await this.service.apercu(this.commandeDeTransfert()));
+      this.annonce.set(this.t(active ? 'ecran.continuite.apercu-par-derogation' : 'ecran.continuite.apercu-du-transfert-affiche-rien-n-est-encore'));
     } catch (erreur) {
       this.erreurDeTransfert.set(refusDeContinuite(erreur, this.t));
     }
@@ -823,6 +895,7 @@ export class Continuite {
       this.notifications.succes(this.t('ecran.continuite.charge-transferee'));
       this.annonce.set(this.t('ecran.continuite.element-s-transfere', { transferes: fait.transferes, entrant: fait.entrant }));
       this.apercu.set(null);
+      this.derogationDeTransfert.set(false);
       this.acceptationDeTransfert = '';
       await this.relireLesTransferts();
     } catch (erreur) {
@@ -837,6 +910,7 @@ export class Continuite {
       usager: usager && this.seulementLUsager ? usager.identifiant : null, dateDEffet: this.dateDEffet,
       motif: this.motifDeTransfert, precision: texteOuRien(this.precisionDeTransfert),
       motifDAcceptation: texteOuRien(this.acceptationDeTransfert), jusquAu: this.jusquAu || null,
+      derogation: this.derogationDeTransfert(),
     };
   }
 

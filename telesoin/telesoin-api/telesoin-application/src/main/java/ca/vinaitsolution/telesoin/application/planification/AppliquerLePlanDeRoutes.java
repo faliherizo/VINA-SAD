@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
+import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.planification.ControleurDesAssignations.Placement;
@@ -63,9 +64,16 @@ public class AppliquerLePlanDeRoutes {
 
     /**
      * Le jour du plan, le motif de la réaffectation (référentiel « motif-de-transfert ») et sa précision, et le motif
-     * qui accepte les avertissements des contrôles, s'il y en a.
+     * qui accepte les avertissements des contrôles, s'il y en a; la dérogation, si la personne demande de lever les
+     * conflits bloquants (US-585).
      */
-    public record CommandeApplication(LocalDate jour, UUID motif, String precision, String motifDAcceptation) {
+    public record CommandeApplication(LocalDate jour, UUID motif, String precision, String motifDAcceptation,
+                                      boolean derogation) {
+
+        /** Une application sans dérogation. */
+        public CommandeApplication(LocalDate jour, UUID motif, String precision, String motifDAcceptation) {
+            this(jour, motif, precision, motifDAcceptation, false);
+        }
     }
 
     public record VueChangement(String occurrence, String sortant, String entrant) {
@@ -74,8 +82,18 @@ public class AppliquerLePlanDeRoutes {
     public record VueMaintien(String occurrence, String intervenant, String raison, String enClair) {
     }
 
+    /**
+     * Ce que l'application a changé, et les conflits acceptés pour le faire : avertissements, et conflits bloquants
+     * levés par dérogation (US-585), que le journal nomme comme à l'assignation.
+     */
     public record VueApplication(int version, List<VueChangement> changements, List<VueMaintien> maintenues,
-                                 List<VueConflit> avertissementsAcceptes, int avisEmis) {
+                                 List<VueConflit> avertissementsAcceptes, int avisEmis) implements PrecisionAuJournal {
+
+        @Override
+        public String precisionAuJournal() {
+            return ConflitsAuJournal.precision(ConflitsAuJournal.titreDesAcceptes(avertissementsAcceptes),
+                    avertissementsAcceptes);
+        }
     }
 
     @Journalise(ActeJournalise.APPLIQUER_LE_PLAN_DE_ROUTES)
@@ -99,7 +117,8 @@ public class AppliquerLePlanDeRoutes {
                 maintenant));
         Map<Placement, List<Conflit>> conflits = controler(contexte, resultat.changements(), occurrences);
         List<Conflit> acceptes = AssignerLesIntervenants.trancher(acces, contexte,
-                conflits.values().stream().flatMap(List::stream).toList(), commande.motifDAcceptation());
+                conflits.values().stream().flatMap(List::stream).toList(), AssignerLesIntervenants.acceptation(contexte,
+                        commande.motifDAcceptation(), commande.derogation()));
         String raison = enClair(motif, changement);
         List<AvisDAffectation> emis = transaction.executer(() -> ecrire(contexte, conflits, changement, raison,
                 commande.motifDAcceptation()));

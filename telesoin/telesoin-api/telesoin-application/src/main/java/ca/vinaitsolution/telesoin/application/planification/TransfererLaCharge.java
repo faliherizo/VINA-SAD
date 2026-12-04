@@ -80,26 +80,58 @@ public class TransfererLaCharge {
     /**
      * Un transfert : de qui, à qui, pour quel usager (aucun : en bloc), à compter de quand, pourquoi; le
      * motif d'acceptation accepte les avertissements des remplacements, s'il y en a.
+     *
+     * @param derogation vrai si la personne demande de lever les conflits bloquants (US-585) : les occurrences qu'ils
+     *                   bloquent passent alors avec les autres, au lieu de rester en place
      */
     public record CommandeTransfert(String sortant, String entrant, UUID usager, LocalDate dateDEffet, UUID motif,
-                                    String precision, String motifDAcceptation, LocalDate jusquAu) {
+                                    String precision, String motifDAcceptation, LocalDate jusquAu,
+                                    boolean derogation) {
+
+        /** Un transfert sans dérogation. */
+        public CommandeTransfert(String sortant, String entrant, UUID usager, LocalDate dateDEffet, UUID motif,
+                                 String precision, String motifDAcceptation, LocalDate jusquAu) {
+            this(sortant, entrant, usager, dateDEffet, motif, precision, motifDAcceptation, jusquAu, false);
+        }
     }
 
-    /** Le retour d'un transfert temporaire : pourquoi, et le motif qui accepte ses avertissements s'il y en a. */
-    public record CommandeRetour(UUID motif, String precision, String motifDAcceptation) {
+    /**
+     * Le retour d'un transfert temporaire : pourquoi, le motif qui accepte ses avertissements s'il y en a, et la
+     * dérogation aux conflits bloquants si la personne la demande (US-585).
+     */
+    public record CommandeRetour(UUID motif, String precision, String motifDAcceptation, boolean derogation) {
+
+        /** Un retour sans dérogation. */
+        public CommandeRetour(UUID motif, String precision, String motifDAcceptation) {
+            this(motif, precision, motifDAcceptation, false);
+        }
     }
 
-    /** Ce que le transfert déplacerait, calculé une fois pour l'aperçu comme pour l'exécution. */
+    /**
+     * Ce que le transfert déplacerait, calculé une fois pour l'aperçu comme pour l'exécution.
+     *
+     * @param derogation vrai si la dérogation est demandée : une occurrence bloquée passe, ses conflits à trancher
+     */
     private record Calcul(PerimetreDuTransfert perimetre, MotifDeChangement motif,
                           Map<OccurrenceDIntervention, Optional<List<Conflit>>> occurrences,
                           List<ElementDeCharge> elements,
-                          List<ChargeDUnAutreModule> offertes, List<String> nonOffertes, LectureDeLAgenda lecture) {
+                          List<ChargeDUnAutreModule> offertes, List<String> nonOffertes, LectureDeLAgenda lecture,
+                          boolean derogation) {
 
-        /** Les avertissements des occurrences qui passeront; une occurrence bloquée ou écartée reste en place. */
-        List<Conflit> avertissements() {
+        /**
+         * Les conflits des occurrences qui passeront, à trancher; sans dérogation, une occurrence bloquée reste en
+         * place et ne compte pas. Une occurrence écartée reste toujours en place.
+         */
+        List<Conflit> conflitsATrancher() {
             return occurrences.values().stream().flatMap(Optional::stream)
-                    .filter(conflits -> conflits.stream().noneMatch(Conflit::estBloquant))
+                    .filter(conflits -> derogation || conflits.stream().noneMatch(Conflit::estBloquant))
                     .flatMap(List::stream).toList();
+        }
+
+        /** Vrai si une occurrence contrôlée est bloquée : une dérogation la ferait passer (US-585). */
+        boolean aDesBlocages() {
+            return occurrences.values().stream().flatMap(Optional::stream).flatMap(List::stream)
+                    .anyMatch(Conflit::estBloquant);
         }
     }
 
@@ -112,8 +144,9 @@ public class TransfererLaCharge {
         return new VueApercu(perimetre.sortant(), perimetre.entrant(),
                 perimetre.usager().map(IdentifiantUsager::toString).orElse(null), perimetre.dateDEffet().toString(),
                 perimetre.estEnBloc(), elements, elements.stream().filter(VueElement::transferable).count(),
-                elements.stream().filter(element -> !element.transferable()).count(), calcul.avertissements().size(),
-                calcul.nonOffertes(), perimetre.jusquAu().map(LocalDate::toString).orElse(null));
+                elements.stream().filter(element -> !element.transferable()).count(), calcul.conflitsATrancher().size(),
+                calcul.nonOffertes(), perimetre.jusquAu().map(LocalDate::toString).orElse(null),
+                calcul.aDesBlocages() && AccesALaPlanification.peutDeroger(contexte));
     }
 
     @Journalise(ActeJournalise.TRANSFERER_UNE_CHARGE)
@@ -121,7 +154,8 @@ public class TransfererLaCharge {
         AccesALaPlanification.exigerLaContinuite(contexte);
         return continuite.transaction().executer(() -> {
             Calcul calcul = calculer(contexte, commande);
-            AssignerLesIntervenants.trancher(acces, contexte, calcul.avertissements(), commande.motifDAcceptation());
+            AssignerLesIntervenants.trancher(acces, contexte, calcul.conflitsATrancher(),
+                    AssignerLesIntervenants.acceptation(contexte, commande.motifDAcceptation(), commande.derogation()));
             return executer(contexte, calcul, commande.motifDAcceptation(), Optional.empty());
         });
     }
@@ -150,8 +184,9 @@ public class TransfererLaCharge {
             }
             PerimetreDuTransfert retour = origine.perimetre().retour(acces.aujourdHui(contexte));
             Calcul calcul = calculer(contexte, couvert(contexte, retour), motif(contexte, commande.motif(),
-                    commande.precision()), aRendre::contains);
-            AssignerLesIntervenants.trancher(acces, contexte, calcul.avertissements(), commande.motifDAcceptation());
+                    commande.precision()), aRendre::contains, commande.derogation());
+            AssignerLesIntervenants.trancher(acces, contexte, calcul.conflitsATrancher(),
+                    AssignerLesIntervenants.acceptation(contexte, commande.motifDAcceptation(), commande.derogation()));
             return executer(contexte, calcul, commande.motifDAcceptation(), Optional.of(origine.identifiant()));
         });
     }
@@ -196,7 +231,8 @@ public class TransfererLaCharge {
                 acces.intervenantCouvert(contexte, commande.sortant(), AccesALaPlanification.CONTINUITE),
                 acces.intervenantCouvert(contexte, commande.entrant(), AccesALaPlanification.CONTINUITE), usager,
                 commande.dateDEffet(), Optional.ofNullable(commande.jusquAu())));
-        return calculer(contexte, perimetre, motif(contexte, commande.motif(), commande.precision()), element -> true);
+        return calculer(contexte, perimetre, motif(contexte, commande.motif(), commande.precision()), element -> true,
+                commande.derogation());
     }
 
     /** Le périmètre, à venir, sur des intervenants et un usager que la portée couvre. */
@@ -215,15 +251,16 @@ public class TransfererLaCharge {
 
     /**
      * Ce que le périmètre déplacerait; {@code retenu} écarte d'avance ce qu'un retour n'a pas à rendre — la charge
-     * propre de l'intervenant qui avait reçu.
+     * propre de l'intervenant qui avait reçu. La dérogation demandée laisse passer les occurrences bloquées.
      */
     private Calcul calculer(ContexteAutorisation contexte, PerimetreDuTransfert perimetre, MotifDeChangement motif,
-                            Predicate<UUID> retenu) {
+                            Predicate<UUID> retenu, boolean derogation) {
         Map<OccurrenceDIntervention, Optional<List<Conflit>>> occurrences = occurrences(contexte, perimetre);
         occurrences.keySet().removeIf(occurrence -> !retenu.test(occurrence.identifiant()));
         List<ElementDeCharge> elements = new ArrayList<>();
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.copyOf(occurrences.keySet()));
-        occurrences.forEach((occurrence, conflits) -> elements.add(element(lecture, occurrence, conflits)));
+        occurrences.forEach((occurrence, conflits) -> elements.add(element(lecture, occurrence, conflits,
+                derogation)));
         List<ChargeDUnAutreModule> offertes = new ArrayList<>();
         List<String> nonOffertes = new ArrayList<>();
         for (ChargeDUnAutreModule source : continuite.autresCharges()) {
@@ -235,7 +272,8 @@ public class TransfererLaCharge {
                 nonOffertes.add(source.nature().libelle());
             }
         }
-        return new Calcul(perimetre, motif, occurrences, List.copyOf(elements), offertes, nonOffertes, lecture);
+        return new Calcul(perimetre, motif, occurrences, List.copyOf(elements), offertes, nonOffertes, lecture,
+                derogation);
     }
 
     /**
@@ -281,7 +319,7 @@ public class TransfererLaCharge {
     }
 
     private ElementDeCharge element(LectureDeLAgenda lecture, OccurrenceDIntervention occurrence,
-                                    Optional<List<Conflit>> controle) {
+                                    Optional<List<Conflit>> controle, boolean derogation) {
         var vue = lecture.vue(occurrence);
         String libelle = "%s — %s, %s %s".formatted(vue.mode().libelle(), vue.service().libelle(), vue.jour(),
                 vue.debut());
@@ -290,6 +328,9 @@ public class TransfererLaCharge {
         if (controle.isEmpty()) {
             return element.empeche("Hors de vos équipes, ou l'intervenant qui reçoit y figure déjà : à revoir à "
                     + "l'agenda.");
+        }
+        if (derogation) {
+            return element;
         }
         return controle.get().stream().filter(Conflit::estBloquant).findFirst()
                 .map(bloquant -> element.empeche(lecture.libelle(bloquant))).orElse(element);

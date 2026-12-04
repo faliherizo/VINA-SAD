@@ -74,6 +74,11 @@ export interface ApercuDeTransfert {
   readonly naturesNonOffertes: readonly string[];
   /** Dernier jour d'un transfert temporaire (US-584), ou rien sans terme. */
   readonly jusquAu: string | null;
+  /**
+   * Vrai si une occurrence est bloquée et que la personne peut y déroger avec un motif (US-585) : le serveur seul en
+   * décide; l'écran n'offre la dérogation que dans ce cas.
+   */
+  readonly derogeable: boolean;
 }
 
 export interface Transfert {
@@ -123,6 +128,8 @@ export interface CommandeRetour {
   readonly motif: string;
   readonly precision: string | null;
   readonly motifDAcceptation: string | null;
+  /** Lever les conflits bloquants avec le motif donné (US-585); jamais vrai sans le geste exprès. */
+  readonly derogation: boolean;
 }
 
 export interface CommandeRemplacement {
@@ -132,6 +139,8 @@ export interface CommandeRemplacement {
   readonly precision: string | null;
   readonly toutesLesOccurrencesAVenir: boolean;
   readonly motifDAcceptation: string | null;
+  /** Lever les conflits bloquants du remplaçant avec le motif donné (US-585); jamais vrai sans le geste exprès. */
+  readonly derogation: boolean;
 }
 
 export interface CommandeSuspension {
@@ -154,6 +163,8 @@ export interface CommandeTransfert {
   readonly motifDAcceptation: string | null;
   /** Dernier jour d'un transfert temporaire; rien pour un transfert sans terme. */
   readonly jusquAu: string | null;
+  /** Faire passer les occurrences bloquées en levant leurs conflits avec le motif donné (US-585). */
+  readonly derogation: boolean;
 }
 
 /**

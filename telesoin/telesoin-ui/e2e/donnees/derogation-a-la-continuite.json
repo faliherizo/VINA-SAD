@@ -1,0 +1,27 @@
+{
+  "_description": "US-585 (ADR-0184, note du 2026-12-04) : dérogation motivée au remplacement et au transfert d'une charge, sur la doublure de la continuité (librairie/continuite-simulee.ts). pilote.clinique n'a pas la compétence « Soins de plaies » requise. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "sortant": "inf.tremblay",
+  "bloque": "pilote.clinique",
+  "groupeDesBloques": "Bloqués — par dérogation seulement",
+  "intervention": "Remplaçants pour le 2026-11-25 à 09:00",
+  "motifDeRemplacement": "Absence de l'intervenant",
+  "alerteDerogeable": "Vous pouvez y déroger en donnant un motif",
+  "aideDeLaDerogation": "consignée sur l’assignation et au journal, à votre nom.",
+  "motifObligatoire": "Donnez le motif de la dérogation avant de déroger.",
+  "motifDeLaDerogation": "Seule infirmière de garde ce jour-là",
+  "annonceDuRemplacement": "pilote.clinique remplace inf.tremblay.",
+  "dateDEffet": "2026-11-24",
+  "motifDeTransfert": "Départ de l'intervenant",
+  "resteEnPlace": "Reste en place : Bloquant — Compétence ou qualification manquante : Soins de plaies",
+  "aideAuTransfert": "Les occurrences bloquées passent aussi, avec leurs conflits.",
+  "annonceDeLApercu": "Aperçu par dérogation affiché; rien n’est encore transféré.",
+  "passe": "Passe à pilote.clinique.",
+  "motifDuTransfert": "Départ, seule disponible",
+  "transfertFait": "inf.tremblay → pilote.clinique, à compter du 2026-11-24 (en bloc)"
+}
