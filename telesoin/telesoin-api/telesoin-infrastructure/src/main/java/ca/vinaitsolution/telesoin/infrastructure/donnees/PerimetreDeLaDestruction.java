@@ -72,6 +72,9 @@ public class PerimetreDeLaDestruction {
             Map.entry("spring_session_attributes", SESSIONS),
             Map.entry("verrou_ordonnanceur", "Verrou des tâches planifiées de la plateforme (ADR-0049) : un nom de tâche, des "
                     + "instants et un nom d'hôte, sans renseignement personnel."),
+            Map.entry("presence_temps_reel", "Présence temps réel partagée (ADR-0191) : une ligne par connexion ouverte, "
+                    + "effacée à la déconnexion et au plus 60 s après l'arrêt de son instance; la session d'un compte "
+                    + "détruit étant fermée, ses connexions tombent avec elle."),
             Map.entry("compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
                     + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin."),
             Map.entry("empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "

@@ -6,14 +6,13 @@ import java.util.Set;
  * Qui est connecté en ce moment.
  *
  * <p>Port délibérément minuscule : la présence est la seule donnée de la plateforme qui soit
- * <strong>vraie une seconde et fausse la suivante</strong>. La conserver en base la rendrait fausse
- * au premier arrêt brutal — un onglet fermé, un réseau coupé, un serveur redémarré laissent des
- * personnes « en ligne » pour toujours. Elle vit donc là où vivent les connexions, et disparaît avec
- * elles.
+ * <strong>vraie une seconde et fausse la suivante</strong>. Elle naît des connexions temps réel
+ * elles-mêmes et disparaît avec elles : jamais d'un « dernier accès », qui retarde la vérité.
  *
- * <p>Conséquence assumée : la présence ne survit pas au redémarrage, et ne se partage pas entre
- * plusieurs instances. C'est la même limite que celle du courtier de messages, et elle se lèvera au
- * même moment.
+ * <p>Une seule instance de l'API la tient en mémoire; plusieurs la partagent par une table que chacune
+ * renouvelle, et d'où les connexions d'une instance arrêtée sans prévenir sortent d'elles-mêmes passé
+ * leur validité (ADR-0191). Le contrat est le même : une personne est en ligne tant qu'une de ses
+ * connexions est ouverte, sur n'importe quelle instance.
  */
 public interface RegistreDePresence {
 

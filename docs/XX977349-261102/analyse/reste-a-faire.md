@@ -54,6 +54,7 @@ valeurs vivent au Key Vault ([`07-secrets-et-configuration-entra-id.md`](../../d
 | Supervision | `TELESOIN_SUPERVISION_JETON`, `TELESOIN_ALERTMANAGER_JETON`, `TELESOIN_GRAFANA_MOT_DE_PASSE` | Exploitation |
 | Sauvegardes, coffre, clés | `TELESOIN_SAUVEGARDE_*`, `TELESOIN_COFFRE_*`, `TELESOIN_CLES_*`, `TELESOIN_DOCUMENTS_*` | Exploitation; sur Azure : Blob, Key Vault (E-12) |
 | Notifications mobiles | `TELESOIN_NOTIFICATIONS_EXPO_ADRESSE` | Exploitation, après E-16 (identifiants APNs/FCM) |
+| Plusieurs instances de l'API (17.5) | `TELESOIN_TEMPSREEL_COURTIER_*` : renseigné, il partage diffusions **et présence** (ADR-0131, ADR-0191); `TELESOIN_TEMPSREEL_PRESENCE_VALIDITE` (défaut `PT60S`) et `…_PRESENCE_RENOUVELLEMENT_MS` (défaut `20000`) n'ont pas à changer | Exploitation |
 
 ### 2.2 Paramètres d'établissement (écran « Paramètres », sans redéploiement)
 
@@ -193,6 +194,8 @@ Le détail (critères, comportement de base déjà livré) est dans
 | Point | État |
 |---|---|
 | **Rapport de disponibilité** (17.1) | Calcul et exclusions livrés; la mesure attend la production |
+| **Plusieurs instances** (17.5) | Sessions, verrous, quotas, diffusions et présence partagés (ADR-0191, Liquibase 243), essayés sur deux instances réelles; reste un **essai de charge** multi-instances, puis les bascules de nœud et de zone sur AKS (⛔ abonnement) |
+| **Microsoft Edge** (23.4) | Mise en page et navigation essayées sous Edge pour Linux (919 contrôles), job `interface-edge` en CI; reste l'essai sur le **poste Windows de l'organisme** (Q-23.4) |
 | **Dérogation aux conflits bloquants** (US-585) | Livrée pour l'assignation et le déplacement; pas encore pour le **remplacement**, le **transfert de charge de cas** ni l'**application d'un plan de route** |
 | **Motif d'un déplacement d'occurrence** | Consigné en base (Liquibase 241), **affiché sur aucun écran** |
 | Port des compétences | La méthode `deChacun` a été retirée (aucun appelant) ; à rétablir si un écran en a besoin |

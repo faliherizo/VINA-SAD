@@ -396,6 +396,12 @@ telesoin:
       utilisateur: ${TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR:}
       mot-de-passe: ${TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE:}
       autorite: ${TELESOIN_TEMPSREEL_COURTIER_AUTORITE:}
+    # Présence partagée entre les instances (ADR-0191), utilisée dès qu'un courtier externe est désigné : chaque
+    # instance renouvelle ses connexions toutes les « renouvellement-ms »; une connexion non renouvelée depuis
+    # « validite » ne compte plus (instance arrêtée sans prévenir). La validité dépasse largement l'intervalle.
+    presence:
+      validite: ${TELESOIN_TEMPSREEL_PRESENCE_VALIDITE:PT60S}
+      renouvellement-ms: ${TELESOIN_TEMPSREEL_PRESENCE_RENOUVELLEMENT_MS:20000}
   liens-internes:
     # Devis 16.9 (ADR-0131) : exige TLS vers l'antivirus et le courtier temps réel quand ils sont utilisés; sinon
     # l'application ne démarre pas. Vrai sous le profil « prod ».

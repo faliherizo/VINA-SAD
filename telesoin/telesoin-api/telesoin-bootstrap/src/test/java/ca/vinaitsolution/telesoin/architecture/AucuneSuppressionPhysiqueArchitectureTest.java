@@ -92,6 +92,8 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("AnomaliesReleveesJdbc", "Devis 6.7 (ADR-0117) : une anomalie relevée par la veille s'oublie dès que "
                     + "son intervention a commencé; état technique de la veille (empreinte, rang), sans usager ni "
                     + "donnée clinique"),
+            Map.entry("RegistreDePresenceEnBase", "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance arrêtée "
+                    + "au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé"),
             Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
                     + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
                     + "clinique"),

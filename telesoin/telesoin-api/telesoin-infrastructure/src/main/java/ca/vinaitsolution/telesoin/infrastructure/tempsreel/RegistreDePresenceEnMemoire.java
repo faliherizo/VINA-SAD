@@ -5,8 +5,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.context.event.EventListener;
-import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
-import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
@@ -23,23 +21,22 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
  * refermer un onglet la déclarerait hors ligne alors qu'elle est devant l'autre.
  *
  * <p>Le registre est <strong>en mémoire</strong> et disparaît au redémarrage : c'est correct, une
- * connexion ne survit pas davantage. Il ne se partage pas entre plusieurs instances — même limite
- * que le courtier de messages, et elle se lèvera au même moment.
+ * connexion ne survit pas davantage. Il ne se partage pas entre plusieurs instances : il sert quand le
+ * courtier est lui-même en mémoire (une instance seule); sinon, {@link RegistreDePresenceEnBase} (ADR-0191).
  */
-@Component
 public class RegistreDePresenceEnMemoire implements RegistreDePresence {
 
     private final Map<String, Integer> sessionsParUtilisateur = new ConcurrentHashMap<>();
 
     @EventListener
     public void surConnexion(SessionConnectedEvent evenement) {
-        identifiantDe(evenement.getMessage()).ifPresent(utilisateur ->
+        ConnexionTempsReel.utilisateurDe(evenement.getMessage()).ifPresent(utilisateur ->
                 sessionsParUtilisateur.merge(utilisateur, 1, Integer::sum));
     }
 
     @EventListener
     public void surDeconnexion(SessionDisconnectEvent evenement) {
-        identifiantDe(evenement.getMessage()).ifPresent(utilisateur ->
+        ConnexionTempsReel.utilisateurDe(evenement.getMessage()).ifPresent(utilisateur ->
                 sessionsParUtilisateur.computeIfPresent(utilisateur,
                         (ignore, compte) -> compte <= 1 ? null : compte - 1));
     }
@@ -53,18 +50,5 @@ public class RegistreDePresenceEnMemoire implements RegistreDePresence {
     @Override
     public Set<String> enLigne() {
         return Set.copyOf(sessionsParUtilisateur.keySet());
-    }
-
-    /**
-     * Retrouve l'identité posée à la connexion.
-     *
-     * <p>Le <em>principal</em> est établi par l'intercepteur de la trame CONNECT ; il est le seul
-     * endroit où l'identité soit disponible à la déconnexion, où plus aucun en-tête ne voyage.
-     */
-    private java.util.Optional<String> identifiantDe(org.springframework.messaging.Message<?> message) {
-        StompHeaderAccessor accesseur = StompHeaderAccessor.wrap(message);
-        return java.util.Optional.ofNullable(accesseur.getUser())
-                .map(java.security.Principal::getName)
-                .filter(nom -> !nom.isBlank());
     }
 }

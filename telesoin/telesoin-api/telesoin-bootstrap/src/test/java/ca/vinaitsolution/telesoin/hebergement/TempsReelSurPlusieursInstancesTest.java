@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.ApplicationTelesoin;
+import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
@@ -18,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierDesDiffusions;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RegistreDePresenceEnBase;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RelaisVersUnCourtierExterne;
 import ca.vinaitsolution.telesoin.infrastructure.transport.AutoriteDesLiensInternes;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
@@ -116,6 +118,7 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
     @Autowired private EmpreinteMotDePasse empreintes;
     @Autowired private DepotUsagers usagers;
     @Autowired private CourtierDesDiffusions courtierDeA;
+    @Autowired private RegistreDePresence presenceDeA;
     @Autowired private ConfigurableApplicationContext contexteDeA;
 
     /** Courtier et relais TLS, démarrés une fois avant le contexte qui les désigne. */
@@ -344,6 +347,34 @@ class TempsReelSurPlusieursInstancesTest extends SurPostgresReel {
         assertThat(diffuserDepuisBJusquaReception(fil, () -> diffuseurDeB.diffuserUnMessage(usager.toString(),
                 Map.of("contenu", "Publié par l'instance B")))).containsEntry("contenu", "Publié par l'instance B");
         surA.disconnect();
+    }
+
+    @Test
+    @Timeout(240)
+    @DisplayName("la présence est partagée : connectée à B, la personne est joignable vue de A; déconnectée, elle ne l'est plus (ADR-0191)")
+    void presencePartageeEntreLesInstances() throws Exception {
+        assertThat(presenceDeA).isInstanceOf(RegistreDePresenceEnBase.class);
+        assertThat(instanceB.getBean(RegistreDePresence.class)).isInstanceOf(RegistreDePresenceEnBase.class);
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String intervenante = compte(ici, "inf.presence");
+        assertThat(presenceDeA.estEnLigne(intervenante)).isFalse();
+
+        StompSession surB = connecter(portB, temoinDeSession(httpB, intervenante), new SessionObservee());
+        attendreQue(() -> presenceDeA.estEnLigne(intervenante));
+        assertThat(presenceDeA.enLigne()).contains(intervenante);
+
+        surB.disconnect();
+        attendreQue(() -> !presenceDeA.estEnLigne(intervenante));
+        assertThat(presenceDeA.enLigne()).doesNotContain(intervenante);
+    }
+
+    /** La connexion et la déconnexion sont traitées par B après la réponse du client : on les attend, bornées. */
+    private static void attendreQue(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!condition.getAsBoolean()) {
+            assertThat(System.nanoTime()).as("condition atteinte dans les 20 s").isLessThan(limite);
+            Thread.sleep(100);
+        }
     }
 
     @Test

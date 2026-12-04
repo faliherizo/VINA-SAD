@@ -230,3 +230,39 @@ jobs:
         run: |
           npm test
           npm run build
+
+  # Critère 23.4 : les contrôles de mise en page (aucun débordement, aucun chevauchement, alignement, cibles, axe-core,
+  # contraste, à chaque largeur de référence) et la navigation par ancre, rejoués dans Microsoft Edge — le navigateur
+  # de l'organisme. L'API est simulée par les essais : seul le serveur de l'interface démarre.
+  interface-edge:
+    name: Interface — Microsoft Edge (23.4)
+    runs-on: ubuntu-latest
+    # 919 contrôles (chaque écran à chaque largeur de référence) : 45 min sur deux exécutants en conteneur.
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: telesoin/telesoin-ui/package-lock.json
+      - name: Dépendances
+        working-directory: telesoin/telesoin-ui
+        run: npm ci
+      - name: Microsoft Edge (installé s'il manque à l'image)
+        working-directory: telesoin/telesoin-ui
+        run: |
+          if [ ! -x /opt/microsoft/msedge/msedge ]; then npx playwright install --with-deps msedge; fi
+          /opt/microsoft/msedge/msedge --version
+      - name: Mise en page et navigation par ancre dans Edge
+        working-directory: telesoin/telesoin-ui
+        env:
+          E2E_EDGE: "1"
+          E2E_DELAI_SERVEUR: "300000"
+        run: npx playwright test --project=msedge
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-edge
+          retention-days: 7
+          path: telesoin/telesoin-ui/playwright-report
