@@ -93,3 +93,14 @@ changer la décision :
 - **Preuves** : `DeplacementTest`; BDD CE-585-07 à 09; `PlanificationApplicationTest` (déplacement accepté, levé par
   dérogation, sans conflit); `DerogationAuxConflitsSurPostgresTest` (refus sans trace, dérogation consignée, motif hors
   du journal, ajout seul).
+
+## Note du 2026-12-04 — la trace se relit à l'écran
+
+Le motif d'un déplacement n'était lisible qu'à l'export. Il se relit désormais au panneau de l'occurrence choisie,
+section « Déplacements », pour une occurrence déplacée : période quittée et nouvelle (heure locale), auteur, instant,
+motif, dérogation et conflits acceptés. Lecture seule, sous les droits de l'occurrence (introuvable hors de sa
+portée) : `GET /api/planification/occurrences/{occurrence}/deplacements`, port
+`DepotInterventionsPlanifiees.deplacementsDe`, cas `LireUneOccurrence.deplacements`, journalisée comme la lecture de
+l'agenda. Preuves : `PlanificationApplicationTest` (« ses déplacements se lisent… »), `DerogationAuxConflitsSurPostgresTest`
+(lecture par l'API, 404 d'un autre établissement), Karma `occurrence-choisie.spec.ts`, e2e
+`planification-et-agenda.spec.ts` (état « déplacements consignés » contrôlé par axe-core aux quatre largeurs).

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.planification;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueChoix;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConflit;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueConsigne;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacementConsigne;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueParticipant;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueRemplacement;
@@ -14,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.Conflit;
+import ca.vinaitsolution.telesoin.domain.planification.Deplacement;
 import ca.vinaitsolution.telesoin.domain.planification.EcartALaRegleDeTravail;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
@@ -147,6 +149,14 @@ final class LectureDeLAgenda {
         return new VueRemplacement(retrait.intervenant(), retrait.remplacant(),
                 libelle(ReferentielsDeLaPlanification.MOTIF_DE_TRANSFERT, retrait.motif().motif()),
                 retrait.motif().precision().orElse(null), retrait.par(), le.toLocalDate() + " " + HEURE.format(le));
+    }
+
+    /** Un déplacement en heure locale : « 2026-11-24 09:00–10:00 » quitté pour la nouvelle période. */
+    VueDeplacementConsigne vueDeplacement(Deplacement deplacement) {
+        LocalDateTime le = LocalDateTime.ofInstant(deplacement.deplaceA(), fuseau);
+        return new VueDeplacementConsigne(periodeEnClair(deplacement.de()), periodeEnClair(deplacement.vers()),
+                deplacement.deplacePar(), le.toLocalDate() + " " + HEURE.format(le), deplacement.motifDAcceptation(),
+                deplacement.estUneDerogation(), deplacement.conflitsAcceptes().stream().map(this::vueConflit).toList());
     }
 
     private int rang(InterventionPlanifiee intervention) {

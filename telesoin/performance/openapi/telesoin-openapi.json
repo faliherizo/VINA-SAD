@@ -11461,6 +11461,35 @@
     },
     "type": "object"
    },
+   "VueDeplacementConsigne": {
+    "properties": {
+     "conflits": {
+      "items": {
+       "$ref": "#/components/schemas/VueConflit"
+      },
+      "type": "array"
+     },
+     "derogation": {
+      "type": "boolean"
+     },
+     "le": {
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "nouvelle": {
+      "type": "string"
+     },
+     "par": {
+      "type": "string"
+     },
+     "quitte": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueDepot": {
     "properties": {
      "analyse": {
@@ -18783,7 +18812,7 @@
   },
   "/api/administration/comptes": {
    "get": {
-    "operationId": "lister_14",
+    "operationId": "lister_15",
     "responses": {
      "200": {
       "content": {
@@ -18959,7 +18988,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_29",
+    "operationId": "consulter_30",
     "parameters": [
      {
       "in": "path",
@@ -19376,7 +19405,7 @@
   },
   "/api/administration/libelles": {
    "get": {
-    "operationId": "lister_19",
+    "operationId": "lister_20",
     "parameters": [
      {
       "in": "query",
@@ -19526,7 +19555,7 @@
   },
   "/api/administration/parametres": {
    "get": {
-    "operationId": "lister_18",
+    "operationId": "lister_19",
     "responses": {
      "200": {
       "content": {
@@ -19954,7 +19983,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "responses": {
      "200": {
       "content": {
@@ -20045,7 +20074,7 @@
   },
   "/api/administration/roles": {
    "get": {
-    "operationId": "lister_12",
+    "operationId": "lister_13",
     "responses": {
      "200": {
       "content": {
@@ -20096,7 +20125,7 @@
   },
   "/api/administration/roles/incompatibilites": {
    "get": {
-    "operationId": "lister_13",
+    "operationId": "lister_14",
     "responses": {
      "200": {
       "content": {
@@ -21099,7 +21128,7 @@
   },
   "/api/appels/{identifiant}/annulation": {
    "post": {
-    "operationId": "annuler_3",
+    "operationId": "annuler_4",
     "parameters": [
      {
       "in": "path",
@@ -22607,7 +22636,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "parameters": [
      {
       "in": "path",
@@ -23033,7 +23062,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "responses": {
      "200": {
       "content": {
@@ -23202,7 +23231,7 @@
   },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes": {
    "get": {
-    "operationId": "lister_11",
+    "operationId": "lister_12",
     "parameters": [
      {
       "in": "path",
@@ -24796,7 +24825,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "path",
@@ -25089,7 +25118,7 @@
   },
   "/api/exploitation/etablissements": {
    "get": {
-    "operationId": "lister_9",
+    "operationId": "lister_10",
     "responses": {
      "200": {
       "content": {
@@ -25242,7 +25271,7 @@
   },
   "/api/exploitation/etablissements/{code}/administrateurs": {
    "get": {
-    "operationId": "lister_10",
+    "operationId": "lister_11",
     "parameters": [
      {
       "in": "path",
@@ -26337,7 +26366,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "path",
@@ -26611,7 +26640,7 @@
   },
   "/api/exploitation/etablissements/{code}/modules": {
    "get": {
-    "operationId": "lister_17",
+    "operationId": "lister_18",
     "parameters": [
      {
       "in": "path",
@@ -26842,7 +26871,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -27199,7 +27228,7 @@
   },
   "/api/exploitation/lecture-analytique/comptes": {
    "get": {
-    "operationId": "lister_16",
+    "operationId": "lister_17",
     "responses": {
      "200": {
       "content": {
@@ -27222,7 +27251,7 @@
   },
   "/api/exploitation/modeles-de-parametrage": {
    "get": {
-    "operationId": "lister_8",
+    "operationId": "lister_9",
     "responses": {
      "200": {
       "content": {
@@ -27313,7 +27342,7 @@
   },
   "/api/exploitation/modules": {
    "get": {
-    "operationId": "lister_15",
+    "operationId": "lister_16",
     "responses": {
      "200": {
       "content": {
@@ -27336,7 +27365,7 @@
   },
   "/api/exploitation/notes-de-version": {
    "get": {
-    "operationId": "lister_7",
+    "operationId": "lister_8",
     "responses": {
      "200": {
       "content": {
@@ -27664,7 +27693,7 @@
   "/api/exploitation/vue-d-ensemble": {
    "get": {
     "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "query",
@@ -31842,7 +31871,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "header",
@@ -33338,7 +33367,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -34496,6 +34525,39 @@
     ]
    }
   },
+  "/api/planification/occurrences/{occurrence}/deplacements": {
+   "get": {
+    "operationId": "deplacements",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "occurrence",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueDeplacementConsigne"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "occurrence-de-l-agenda-controller"
+    ]
+   }
+  },
   "/api/planification/occurrences/{occurrence}/remplacants": {
    "get": {
     "operationId": "remplacants",
@@ -35549,7 +35611,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "responses": {
      "200": {
       "content": {
@@ -38736,7 +38798,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -39229,7 +39291,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -40619,7 +40681,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -41127,7 +41189,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -42087,7 +42149,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -43332,12 +43394,6 @@
  "security": [
   {
    "sessionParTemoin": []
-  }
- ],
- "servers": [
-  {
-   "description": "Serveur courant",
-   "url": "/"
   }
  ],
  "tags": [

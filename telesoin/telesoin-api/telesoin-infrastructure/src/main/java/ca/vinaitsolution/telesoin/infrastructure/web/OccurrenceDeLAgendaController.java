@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.planification.LireUneOccurrence;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,5 +31,12 @@ public class OccurrenceDeLAgendaController {
     public VuesDeLaPlanification.VueOccurrence occurrenceDeLAgenda(HttpServletRequest requete,
                                                                    @PathVariable String occurrence) {
         return lire.lire(fournisseurContexte.depuis(requete), occurrence);
+    }
+
+    /** Ses déplacements consignés, avec leur motif et leurs conflits acceptés (ADR-0184); mêmes droits. */
+    @GetMapping("/deplacements")
+    public List<VuesDeLaPlanification.VueDeplacementConsigne> deplacements(HttpServletRequest requete,
+                                                                    @PathVariable String occurrence) {
+        return lire.deplacements(fournisseurContexte.depuis(requete), occurrence);
     }
 }

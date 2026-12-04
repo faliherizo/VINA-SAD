@@ -37,6 +37,12 @@ public interface DepotInterventionsPlanifiees {
 
     Optional<OccurrenceDIntervention> occurrence(ContexteAutorisation contexte, UUID identifiant);
 
+    /**
+     * Les déplacements consignés de l'occurrence, du plus ancien au plus récent, avec leur motif et leurs conflits
+     * acceptés (ADR-0184); vide pour une occurrence jamais déplacée ou d'un autre établissement.
+     */
+    List<Deplacement> deplacementsDe(ContexteAutorisation contexte, UUID occurrence);
+
     /** Les occurrences d'une intervention, par début croissant. */
     List<OccurrenceDIntervention> occurrencesDe(ContexteAutorisation contexte, UUID intervention);
 

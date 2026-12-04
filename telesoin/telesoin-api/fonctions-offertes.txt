@@ -324,6 +324,7 @@ http GET /api/planification/intervenants/{intervenant}/occurrences-a-remplacer
 http GET /api/planification/intervenants/{intervenant}/propositions-de-continuite
 http GET /api/planification/mes-avis-d-affectation
 http GET /api/planification/occurrences/{occurrence}
+http GET /api/planification/occurrences/{occurrence}/deplacements
 http GET /api/planification/occurrences/{occurrence}/remplacants
 http GET /api/planification/transferts
 http GET /api/planification/usagers/{usager}/lieu-par-defaut

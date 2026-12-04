@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueDeplacementConsigne;
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
@@ -31,15 +32,30 @@ public class LireUneOccurrence {
 
     @Journalise(ActeJournalise.CONSULTER_L_AGENDA)
     public VueOccurrence lire(ContexteAutorisation contexte, String identifiant) {
+        List<OccurrenceDIntervention> une = List.of(visibleOuIntrouvable(contexte, identifiant));
+        return LectureDeLAgenda.pour(acces, contexte, une).vues(une).getFirst();
+    }
+
+    /**
+     * Les déplacements consignés de l'occurrence, du plus ancien au plus récent (critères 5.3 et 5.5, ADR-0184) :
+     * périodes, auteur, instant, motif et conflits acceptés ou levés par dérogation. Mêmes droits que l'occurrence.
+     */
+    @Journalise(ActeJournalise.CONSULTER_L_AGENDA)
+    public List<VueDeplacementConsigne> deplacements(ContexteAutorisation contexte, String identifiant) {
+        OccurrenceDIntervention trouvee = visibleOuIntrouvable(contexte, identifiant);
+        LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of(trouvee));
+        return acces.sources().interventions().deplacementsDe(contexte, trouvee.identifiant()).stream()
+                .map(lecture::vueDeplacement).toList();
+    }
+
+    private OccurrenceDIntervention visibleOuIntrouvable(ContexteAutorisation contexte, String identifiant) {
         AccesALaPlanification.exigerSonAgenda(contexte);
-        OccurrenceDIntervention trouvee = acces.sources().interventions()
+        return acces.sources().interventions()
                 .occurrence(contexte, AccesALaPlanification.cle(identifiant, "Occurrence"))
                 .filter(occurrence -> visible(contexte, occurrence))
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.planification.occurrence-introuvable",
                         "Occurrence introuvable : {{identifiant}}",
                         ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
-        List<OccurrenceDIntervention> une = List.of(trouvee);
-        return LectureDeLAgenda.pour(acces, contexte, une).vues(une).getFirst();
     }
 
     private boolean visible(ContexteAutorisation contexte, OccurrenceDIntervention occurrence) {

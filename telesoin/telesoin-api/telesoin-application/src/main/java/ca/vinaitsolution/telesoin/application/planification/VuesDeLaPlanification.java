@@ -51,6 +51,16 @@ public final class VuesDeLaPlanification {
                                   String par, String le) {
     }
 
+    /**
+     * Un déplacement d'occurrence consigné (critères 5.3 et 5.5, ADR-0184) : la période quittée et la nouvelle, en
+     * heure locale de l'établissement, qui l'a décidé et quand, le motif qui accepte ses conflits et ces conflits.
+     *
+     * @param derogation vrai si l'un de ses conflits était bloquant : levé par dérogation (US-585)
+     */
+    public record VueDeplacementConsigne(String quitte, String nouvelle, String par, String le, String motif,
+                                         boolean derogation, List<VueConflit> conflits) {
+    }
+
     public record VueJour(String date, String libelle, List<VueOccurrence> occurrences) {
     }
 

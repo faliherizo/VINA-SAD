@@ -84,6 +84,20 @@ export interface Conflit {
   readonly detail: string;
 }
 
+/**
+ * Un déplacement consigné de l'occurrence (critères 5.3 et 5.5, ADR-0184) : périodes en heure locale de
+ * l'établissement, auteur, instant, motif et conflits acceptés — levés par dérogation si l'un bloquait (US-585).
+ */
+export interface DeplacementConsigne {
+  readonly quitte: string;
+  readonly nouvelle: string;
+  readonly par: string;
+  readonly le: string;
+  readonly motif: string | null;
+  readonly derogation: boolean;
+  readonly conflits: readonly Conflit[];
+}
+
 export interface Assignation {
   readonly occurrences: readonly Occurrence[];
   readonly avertissementsAcceptes: readonly Conflit[];
@@ -213,6 +227,13 @@ export class ServicePlanification {
   occurrence(identifiant: string): Promise<Occurrence> {
     return firstValueFrom(this.http.get<Occurrence>(
       urlApi(`/api/planification/occurrences/${encodeURIComponent(identifiant)}`),
+    ));
+  }
+
+  /** Les déplacements consignés de l'occurrence, du plus ancien au plus récent, sous les droits de l'occurrence. */
+  deplacements(identifiant: string): Promise<DeplacementConsigne[]> {
+    return firstValueFrom(this.http.get<DeplacementConsigne[]>(
+      urlApi(`/api/planification/occurrences/${encodeURIComponent(identifiant)}/deplacements`),
     ));
   }
 

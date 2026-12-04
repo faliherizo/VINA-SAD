@@ -71,6 +71,12 @@ public final class PlanificationEnMemoire {
         }
 
         @Override
+        public List<Deplacement> deplacementsDe(ContexteAutorisation contexte, UUID occurrence) {
+            return occurrence(contexte, occurrence).map(trouvee -> List.copyOf(
+                    deplacements.getOrDefault(occurrence, List.of()))).orElse(List.of());
+        }
+
+        @Override
         public List<OccurrenceDIntervention> occurrencesDe(ContexteAutorisation contexte, UUID intervention) {
             return selection(contexte, occurrence -> occurrence.intervention().equals(intervention));
         }

@@ -153,6 +153,10 @@ test.describe('Planification et assignation (critères 5.2 et 5.3)', () => {
       const visite = mardi.getByRole('button').filter({ hasText: 'Visite à domicile' });
       await expect(visite).toHaveAccessibleName(/10:30 à 11:15/);
       await expect(visite).toContainText('Déplacée');
+      // ADR-0184 : le déplacement consigné se relit au panneau — qui, quand, d'où vers où.
+      const historique = panneau(page).getByRole('region', { name: 'Déplacements' });
+      await expect(historique).toContainText(/l’a déplacée du 2026-11-24 \d{2}:\d{2}–\d{2}:\d{2} au 2026-11-24 10:30–11:15\./);
+      await verifierLEtat(page, 'Agenda — déplacements consignés');
 
       await gestes(page).getByRole('button', { name: 'Annuler' }).click();
       await verifierLEtat(page, 'Agenda — annulation ouverte');

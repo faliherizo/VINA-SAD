@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 
 import { ANNULEE, RENCONTRE, VISITE } from './agenda-d-essai.spec';
 import { OccurrenceChoisie } from './occurrence-choisie';
-import { Occurrence, ServicePlanification } from './service-planification';
+import { DeplacementConsigne, Occurrence, ServicePlanification } from './service-planification';
 
 /** US-575 (maquette E09 ⑥) : le panneau de l'occurrence choisie, ses gestes dans le flux, ses conflits. */
 describe('Occurrence choisie', () => {
@@ -15,7 +15,8 @@ describe('Occurrence choisie', () => {
   let fermetures: number;
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<ServicePlanification>('ServicePlanification', ['assigner', 'deplacer', 'annuler']);
+    service = jasmine.createSpyObj<ServicePlanification>('ServicePlanification', ['assigner', 'deplacer', 'annuler', 'deplacements']);
+    service.deplacements.and.resolveTo([]);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: ServicePlanification, useValue: service }],
     });
@@ -262,5 +263,61 @@ describe('Occurrence choisie', () => {
     await cliquer('Déroger et déplacer');
     expect(service.deplacer).toHaveBeenCalledWith('o-1', '2026-12-01T08:30', 'Visite urgente', true);
     expect(modifiees).toEqual(['Occurrence déplacée par dérogation.']);
+  });
+  describe('déplacements consignés (ADR-0184)', () => {
+    const DEPLACEE: Occurrence = { ...VISITE, statut: 'DEPLACEE', libelleStatut: 'Déplacée' };
+    const PAR_DEROGATION: DeplacementConsigne = {
+      quitte: '2026-11-24 09:00–09:45', nouvelle: '2026-11-24 18:00–18:45', par: 'coord.gagnon',
+      le: '2026-11-23 08:15', motif: 'Rendez-vous médical de l’usagère déplacé', derogation: true,
+      conflits: [{ intervenant: 'inf.tremblay', nature: 'COMPETENCE_MANQUANTE', gravite: 'BLOCAGE',
+        libelle: 'Bloquant — Compétence manquante', detail: 'Soins de plaies' }],
+    };
+
+    it('une occurrence déplacée montre qui l’a déplacée, quand, d’où vers où, le motif et les conflits levés', async () => {
+      service.deplacements.and.resolveTo([PAR_DEROGATION]);
+      await monter(DEPLACEE);
+
+      expect(service.deplacements).toHaveBeenCalledOnceWith(DEPLACEE.identifiant);
+      const section = page().querySelector('section[aria-labelledby="titre-deplacements"]');
+      expect(texte(section?.querySelector('h3'))).toBe('Déplacements');
+      expect(texte(section)).toContain('Le 2026-11-23 08:15, coord.gagnon l’a déplacée du 2026-11-24 09:00–09:45 au 2026-11-24 18:00–18:45.');
+      expect(texte(section)).toContain('Motif : Rendez-vous médical de l’usagère déplacé');
+      expect(texte(section)).toContain('Par dérogation : un conflit bloquant a été levé.');
+      expect(texte(section)).toContain('Conflits acceptés');
+      expect(texte(section)).toContain('Soins de plaies');
+    });
+
+    it('sans motif ni conflit, seul le déplacement se dit', async () => {
+      service.deplacements.and.resolveTo([{ ...PAR_DEROGATION, motif: null, derogation: false, conflits: [] }]);
+      await monter(DEPLACEE);
+
+      const section = page().querySelector('section[aria-labelledby="titre-deplacements"]');
+      expect(texte(section)).not.toContain('Motif');
+      expect(texte(section)).not.toContain('Par dérogation');
+      expect(texte(section)).not.toContain('Conflits acceptés');
+    });
+
+    it('une occurrence jamais déplacée ne les demande pas; une lecture refusée laisse le panneau sans section', async () => {
+      await monter(VISITE);
+      expect(service.deplacements).not.toHaveBeenCalled();
+      expect(page().querySelector('#titre-deplacements')).toBeNull();
+
+      service.deplacements.and.rejectWith(new HttpErrorResponse({ status: 404 }));
+      await monter(DEPLACEE);
+      expect(page().querySelector('#titre-deplacements')).toBeNull();
+    });
+
+    it('les déplacements d’une occurrence quittée entre-temps ne s’affichent pas sur la suivante', async () => {
+      let livrer!: (lus: DeplacementConsigne[]) => void;
+      service.deplacements.and.returnValue(new Promise((suite) => (livrer = suite)));
+      await monter(DEPLACEE);
+      fixture.componentRef.setInput('occurrence', { ...DEPLACEE, identifiant: 'autre' });
+      service.deplacements.and.resolveTo([]);
+      await stabiliser();
+      livrer([PAR_DEROGATION]);
+      await stabiliser();
+
+      expect(page().querySelector('#titre-deplacements')).toBeNull();
+    });
   });
 });

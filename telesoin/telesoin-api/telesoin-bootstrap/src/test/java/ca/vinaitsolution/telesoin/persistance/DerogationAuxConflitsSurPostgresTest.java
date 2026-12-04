@@ -184,6 +184,18 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
                 + "conflit_accepte_au_deplacement where deplacement_id = ? order by rang", String.class,
                 consigne.get("identifiant"))).containsExactly(INTERVENANTE + " COMPETENCE_MANQUANTE BLOCAGE",
                 INTERVENANTE + " PERMISSION_MANQUANTE AVERTISSEMENT");
+        mvc.perform(pilote(get(adresse + "/deplacements"), ici))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nouvelle").value(jour + " 13:00–14:00"))
+                .andExpect(jsonPath("$[0].par").value(PILOTE))
+                .andExpect(jsonPath("$[0].motif").value(motif))
+                .andExpect(jsonPath("$[0].derogation").value(true))
+                .andExpect(jsonPath("$[0].conflits[0].nature").value("COMPETENCE_MANQUANTE"))
+                .andExpect(jsonPath("$[0].conflits[0].gravite").value("BLOCAGE"))
+                .andExpect(jsonPath("$[1]").doesNotExist());
+        mvc.perform(pilote(get(adresse + "/deplacements"), nouvelEtablissement()))
+                .andExpect(status().isNotFound());
         assertThat(jdbc.queryForList("select j::text from journal_utilisation j where etablissement = ? "
                 + "and acte = 'DEPLACER_UNE_OCCURRENCE'", String.class, ici.code()))
                 .as("le journal nomme les conflits, jamais le motif")

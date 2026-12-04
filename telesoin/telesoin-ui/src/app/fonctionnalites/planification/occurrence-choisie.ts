@@ -5,6 +5,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -22,6 +23,7 @@ import { LIBELLES_OCCURRENCE_CHOISIE } from './libelles-occurrence-choisie';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
 import {
   Conflit,
+  DeplacementConsigne,
   Occurrence,
   ServicePlanification,
   participantsEnClair,
@@ -103,6 +105,16 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
         min-height: 5rem;
       }
 
+      .deplacements h3 {
+        margin: 0 0 var(--ts-espace-2);
+        font-size: var(--ts-taille-m);
+      }
+
+      .deplacements p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
       /* Les cases des intervenants, hautes de 44 px, se touchaient : un écart les sépare (WCAG 2.5.8). */
       .case + .case {
         margin-top: var(--ts-espace-2);
@@ -156,6 +168,32 @@ export type GesteSurLOccurrence = 'assigner' | 'deplacer' | 'annuler';
           </div>
         </dl>
         <ts-consignes-signalees [consignes]="occurrence().consignes ?? []" />
+        @if (deplacements().length) {
+          <section class="deplacements" aria-labelledby="titre-deplacements">
+            <h3 id="titre-deplacements">{{ t('ecran.occurrence-choisie.deplacements') }}</h3>
+            <ol class="conflits">
+              @for (deplacement of deplacements(); track $index) {
+                <li>
+                  <p>{{ t('ecran.occurrence-choisie.deplacement', { le: deplacement.le, par: deplacement.par, quitte: deplacement.quitte, nouvelle: deplacement.nouvelle }) }}</p>
+                  @if (deplacement.motif) {
+                    <p>{{ t('ecran.occurrence-choisie.deplacement-motif', { motif: deplacement.motif }) }}</p>
+                  }
+                  @if (deplacement.derogation) {
+                    <p class="statut">{{ t('ecran.occurrence-choisie.deplacement-par-derogation') }}</p>
+                  }
+                  @if (deplacement.conflits.length) {
+                    <p class="ligne__meta">{{ t('ecran.occurrence-choisie.deplacement-conflits-acceptes') }}</p>
+                    <ul class="conflits">
+                      @for (conflit of deplacement.conflits; track $index) {
+                        <li>{{ enClair(conflit) }}</li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
         @for (participant of occurrence().participants; track participant.intervenant) {
           @if (participant.motifDAcceptation) {
             <p class="ligne__meta">
@@ -326,6 +364,32 @@ export class OccurrenceChoisie {
   protected readonly derogeable = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
   protected readonly sansMotifDeDerogation = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
   protected readonly sansChoix = linkedSignal<string, boolean>({ source: this.identifiant, computation: () => false });
+  /**
+   * Les déplacements consignés (ADR-0184) : qui, quand, d'où vers où, et le motif qui accepte ses conflits. Lus pour
+   * une occurrence déplacée seulement, et relus après un geste; vides le temps de la lecture, ou si elle échoue —
+   * l'intercepteur affiche alors l'erreur.
+   */
+  protected readonly deplacements = linkedSignal<Occurrence, readonly DeplacementConsigne[]>({
+    source: this.occurrence,
+    computation: () => [],
+  });
+
+  constructor() {
+    effect(() => {
+      const occurrence = this.occurrence();
+      if (occurrence.statut === 'DEPLACEE') {
+        this.service.deplacements(occurrence.identifiant)
+          .then((lus) => {
+            // Une autre occurrence choisie entre-temps ne reçoit pas les déplacements de la précédente.
+            if (this.occurrence() === occurrence) {
+              this.deplacements.set(lus);
+            }
+          })
+          .catch(() => undefined);
+      }
+    });
+  }
+
   protected choisis: string[] = [];
   protected serie = false;
   protected motif = '';

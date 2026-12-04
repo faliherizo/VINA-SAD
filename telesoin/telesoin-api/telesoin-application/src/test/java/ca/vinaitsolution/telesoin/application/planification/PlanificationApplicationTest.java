@@ -915,6 +915,33 @@ class PlanificationApplicationTest {
         }
 
         @Test
+        @DisplayName("ses déplacements se lisent en heure locale, avec leur auteur, leur motif et leurs conflits "
+                + "acceptés, sous les droits de l'occurrence (ADR-0184)")
+        void deplacements() {
+            VueOccurrence visite = unique(MARDI, "09:00-11:00");
+            assertThat(lire.deplacements(pilote, visite.identifiant())).as("jamais déplacée").isEmpty();
+            assigner.assigner(pilote, visite.identifiant(), pour(null, "inf.a"));
+            assigner.deplacer(pilote, visite.identifiant(),
+                    new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 18, 0), "À la demande de l'usagère"));
+
+            assertThat(lire.deplacements(infA, visite.identifiant())).as("la participante la lit")
+                    .singleElement().satisfies(deplacement -> {
+                        assertThat(deplacement.quitte()).isEqualTo("2026-11-24 09:00–09:45");
+                        assertThat(deplacement.nouvelle()).isEqualTo("2026-11-24 18:00–18:45");
+                        assertThat(deplacement.par()).isEqualTo(pilote.identifiantUtilisateur());
+                        assertThat(deplacement.le()).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}");
+                        assertThat(deplacement.motif()).isEqualTo("À la demande de l'usagère");
+                        assertThat(deplacement.derogation()).isFalse();
+                        assertThat(deplacement.conflits()).extracting(VueConflit::nature)
+                                .containsExactly("INDISPONIBILITE");
+                    });
+            assertThatThrownBy(() -> lire.deplacements(en("inf.b", Role.ROLE_TS_INTERVENANT), visite.identifiant()))
+                    .as("hors de ses droits, introuvable comme l'occurrence")
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> lire.deplacements(parc, visite.identifiant())).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
         @DisplayName("sans permission d'agenda, refusée; malformée, inconnue ou d'un autre établissement, introuvable")
         void refus() {
             VueOccurrence visite = unique(MARDI, "09:00-11:00");

@@ -159,6 +159,9 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       .sort((a, b) => a.jours - b.jours || a.intervenant.localeCompare(b.intervenant));
     return { aujourdHui: LUNDI, horizon: jours, echeances };
   };
+  // ADR-0184 : comme le serveur, chaque déplacement se consigne — périodes, auteur, instant et motif —, en ajout seul.
+  const deplacements = new Map<string, { quitte: string; nouvelle: string; par: string; le: string;
+    motif: string | null; derogation: boolean; conflits: [] }[]>();
   const occurrences: OccurrenceSimulee[] = [
     {
       identifiant: 'e3100000-0000-4000-8000-000000000001', intervention: 'e3200000-0000-4000-8000-000000000001',
@@ -336,6 +339,13 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
       }
       return route.fulfill({ json: vue(trouvee) });
     }
+    const historique = /^\/occurrences\/([^/]+)\/deplacements$/.exec(chemin);
+    if (historique && methode === 'GET') {
+      if (!occurrences.some((o) => o.identifiant === historique[1])) {
+        return refus(route, 404, `Occurrence introuvable : ${historique[1]}`);
+      }
+      return route.fulfill({ json: deplacements.get(historique[1]) ?? [] });
+    }
     const occurrence = /^\/occurrences\/([^/]+)\/(assignation|deplacement|annulation)$/.exec(chemin);
     if (occurrence && methode === 'POST') {
       const trouvee = occurrences.find((o) => o.identifiant === occurrence[1]);
@@ -349,10 +359,15 @@ export async function simulerLaPlanification(page: Page): Promise<void> {
         return route.fulfill({ json: vue(trouvee) });
       }
       const debut = String(corps(route)['debut'] ?? '');
+      const quitte = `${trouvee.jour} ${trouvee.debut}–${trouvee.fin}`;
+      const motifDuDeplacement = String(corps(route)['motifDAcceptation'] ?? '').trim() || null;
       trouvee.jour = debut.slice(0, 10);
       trouvee.debut = debut.slice(11, 16);
       trouvee.fin = heurePlus(trouvee.debut, trouvee.dureeMinutes);
       trouvee.statut = 'DEPLACEE';
+      deplacements.set(trouvee.identifiant, [...(deplacements.get(trouvee.identifiant) ?? []), {
+        quitte, nouvelle: `${trouvee.jour} ${trouvee.debut}–${trouvee.fin}`, par: moi, le: `${LUNDI} 08:00`,
+        motif: motifDuDeplacement, derogation: false, conflits: [] }]);
       return route.fulfill({ json: vue(trouvee) });
     }
     if (chemin === '/competences/echeances' && methode === 'GET') {

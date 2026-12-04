@@ -22,6 +22,11 @@ export const LIBELLES_OCCURRENCE_CHOISIE = {
   'ecran.occurrence-choisie.etat': 'État',
   'ecran.occurrence-choisie.assigne-malgre-motif':
     '{{intervenant}} assigné malgré : {{avertissementsAcceptes}} — motif : {{motifDAcceptation}}',
+  'ecran.occurrence-choisie.deplacements': 'Déplacements',
+  'ecran.occurrence-choisie.deplacement': 'Le {{le}}, {{par}} l’a déplacée du {{quitte}} au {{nouvelle}}.',
+  'ecran.occurrence-choisie.deplacement-motif': 'Motif : {{motif}}',
+  'ecran.occurrence-choisie.deplacement-par-derogation': 'Par dérogation : un conflit bloquant a été levé.',
+  'ecran.occurrence-choisie.deplacement-conflits-acceptes': 'Conflits acceptés',
   'ecran.occurrence-choisie.gestes': 'Gestes sur l’occurrence',
   'ecran.occurrence-choisie.assigner': 'Assigner',
   'ecran.occurrence-choisie.deplacer': 'Déplacer',

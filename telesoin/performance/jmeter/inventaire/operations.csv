@@ -451,6 +451,7 @@ GET,/api/planification/occurrences/{occurrence},lecture,SLO-3,occurrence-de-l-ag
 POST,/api/planification/occurrences/{occurrence}/annulation,ecriture,SLO-4,planification,cible-inexistante
 POST,/api/planification/occurrences/{occurrence}/assignation,ecriture,SLO-4,planification,cible-inexistante
 POST,/api/planification/occurrences/{occurrence}/deplacement,ecriture,SLO-4,planification,cible-inexistante
+GET,/api/planification/occurrences/{occurrence}/deplacements,lecture,SLO-3,occurrence-de-l-agenda,identifiants-recenses
 GET,/api/planification/occurrences/{occurrence}/remplacants,lecture,SLO-3,continuite,identifiants-recenses
 POST,/api/planification/occurrences/{occurrence}/remplacement,ecriture,SLO-4,continuite,cible-inexistante
 POST,/api/planification/routes/traces/reprise,ecriture,SLO-4,reprise-des-traces,creation

@@ -337,6 +337,37 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
 
     @Override
     @Transactional(readOnly = true)
+    public List<Deplacement> deplacementsDe(ContexteAutorisation contexte, UUID occurrence) {
+        MapSqlParameterSource parametres = new MapSqlParameterSource("etablissement", contexte.etablissement().code())
+                .addValue("occurrence", occurrence);
+        Map<UUID, List<Conflit>> conflits = new HashMap<>();
+        jdbc.query("select c.deplacement_id, c.intervenant, c.nature, c.gravite, c.periodes, c.competences, "
+                + "c.consignes, c.ecarts from conflit_accepte_au_deplacement c join deplacement_occurrence d "
+                + "on d.identifiant = c.deplacement_id and d.etablissement = c.etablissement "
+                + "where c.etablissement = :etablissement and d.occurrence_id = :occurrence order by c.rang",
+                parametres, ligne -> {
+                    conflits.computeIfAbsent(ligne.getObject("deplacement_id", UUID.class), cle -> new ArrayList<>())
+                            .add(new Conflit(ligne.getString("intervenant"),
+                                    NatureDeConflit.valueOf(ligne.getString("nature")),
+                                    GraviteDeConflit.valueOf(ligne.getString("gravite")),
+                                    periodes(ligne.getString("periodes")), competences(ligne.getString("competences")),
+                                    consignes(ligne.getString("consignes")), ecarts(ligne.getString("ecarts"))));
+                });
+        return jdbc.query("select identifiant, debut_quitte, fin_quittee, nouveau_debut, nouvelle_fin, deplace_par, "
+                + "deplace_a, motif_acceptation from deplacement_occurrence where etablissement = :etablissement "
+                + "and occurrence_id = :occurrence order by deplace_a, identifiant", parametres,
+                (ligne, rang) -> new Deplacement(
+                        new Intervalle(InstantsEnBase.lire(ligne, "debut_quitte"),
+                                InstantsEnBase.lire(ligne, "fin_quittee")),
+                        new Intervalle(InstantsEnBase.lire(ligne, "nouveau_debut"),
+                                InstantsEnBase.lire(ligne, "nouvelle_fin")),
+                        ligne.getString("deplace_par"), InstantsEnBase.lire(ligne, "deplace_a"),
+                        ligne.getString("motif_acceptation"),
+                        conflits.getOrDefault(ligne.getObject("identifiant", UUID.class), List.of())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<OccurrenceDIntervention> occurrencesDe(ContexteAutorisation contexte, UUID intervention) {
         return occurrences(contexte, "where o.etablissement = :etablissement and o.intervention_id = :intervention",
                 new MapSqlParameterSource("intervention", intervention));
