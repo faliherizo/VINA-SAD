@@ -89,7 +89,10 @@ ouvrables, 14.8) n'est pas un paramètre administrable — à ajouter quand l'or
   `docker-compose.courriel.yml` (Mailpit : le canal « courriel » des notifications et invitations, sans rien relayer
   vers Internet), `docker-compose.bi.yml` (Metabase sur les vues analytiques, ADR-0139),
   `docker-compose.dossier-clinique.yml` (HAPI FHIR chargé des identités fictives : l'inscription puise dans un vrai
-  serveur FHIR), `docker-compose.banc-hl7.yml` (flux ADT ouvert au banc VINA HL7).
+  serveur FHIR), `docker-compose.banc-hl7.yml` (flux ADT ouvert au banc VINA HL7),
+  `docker-compose.index-patient.yml` (VINA Index patient : l'inscription interroge un vrai index par `QBP^Q22`;
+  image à construire depuis `~/project/vina-index-patient`, mot de passe `TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE`
+  dans `.env`).
 - **À déployer ensuite** : la version de `develop` (migrations jusqu'à 242).
 
 ### 3.2 Azure — production (Canada Central, relève Canada East)

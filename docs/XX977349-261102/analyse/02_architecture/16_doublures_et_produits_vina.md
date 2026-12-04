@@ -185,6 +185,7 @@ Chemins relatifs à `telesoin/telesoin-api/` sauf mention. `inf` = `telesoin-inf
 | Valeur hors Télésoin | Produits VINA multi-établissements (identités partagées entre VinaMedic, Transport, GePS), petits réseaux sans index |
 | Risques | **Confusion avec l'index régional** : nommer, afficher et identifier (`MSH-3 = VINA-IPM`) le produit comme VINA, jamais comme l'index du réseau; un index de production porte des renseignements de santé (Loi 25, R-22.1) : hébergement au Canada, EFVP, journalisation. **Alternative libre à évaluer d'abord** : SanteMPI (SanteSuite, Apache-2.0, conforme OpenHIE, FHIR) — la prise en charge de PDQ HL7 v2 reste **à vérifier** dans sa documentation; OpenCR (FHIR seulement). Si SanteMPI couvre `QBP^Q22` et l'émission des ADT, la classe devient (a) |
 | Preuve d'acceptation | `IndexPatientSurPostgresTest`, BDD `interrogation-index-patient.feature` et `index-patient-et-doublons.feature`, avec `telesoin.interfaces.index-patient.*` pointé vers le produit |
+| **Livré (2026-12-04)** | **0.1.0** dans `~/project/vina-index-patient` : PDQ `QBP^Q22` → `RSP^K22` sur MLLP, registre PostgreSQL (Liquibase, contexte `demonstration` = identités de l'annuaire de démonstration), API d'administration sous jeton en refus par défaut, image `vina-index-patient:0.1.0`. Preuve : `IndexPatientSurVinaIndexPatientTest` (bootstrap) — `EmetteurMllp` et `InterrogationQbp` de Télésoin contre l'image, 3/3. Reste au MVP : diffusion ADT aux abonnés, fusion décidée par une personne, mode banc, TLS (feuille de route du produit) |
 
 ### 4.5 `vina-dossier-clinique` — récepteur de documents cliniques
 
@@ -271,3 +272,9 @@ d'administration de SanteDB (OAuth), d'ajouter à Télésoin un secret en MSH-8 
 et d'exploiter un serveur .NET dont l'image n'a pas bougé depuis plus de trois ans. Le critère du § 5 (« construire
 seulement si l'évaluation échoue ») est atteint : **`vina-index-patient` se construit**, au protocole IHE PDQ
 (ITI-21) et au flux ADT d'identité que Télésoin emploie déjà, éprouvé contre `IndexPatientSurPostgresTest`.
+
+**Suite (même jour)** : `vina-index-patient` 0.1.0 construit (stories VIP-001 à VIP-004, un ADR chacune) et éprouvé
+par Télésoin lui-même : `IndexPatientSurVinaIndexPatientTest` lance l'image avec sa base, et l'interrogation de
+production (NAM, nom sans accents, identifiant de l'index, NF, identité incomplète) passe. La surcharge
+`telesoin/docker-compose.index-patient.yml` branche la pile de démonstration sur le produit (autorité `IPM`, le code
+du système d'identifiants du jeu de démonstration).

@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — index patient maître de démonstration : VINA Index patient (critère 19.9, ADR-0111, document 16)
+# surcharge de : docker-compose.yml
+#
+#   docker build --build-context banc=../vina-banc-hl7 -t vina-index-patient:0.1.0 ~/project/vina-index-patient
+#   docker compose -f docker-compose.yml -f docker-compose.index-patient.yml up -d
+#
+# L'inscription d'un usager interroge l'index par QBP^Q22 sur MLLP (InterrogationQbp) et propose les personnes
+# qu'il rend. L'index est chargé des identités fictives de l'annuaire de démonstration (contexte « demonstration »),
+# sous l'autorité IPM, le code du système d'identifiants que porte le jeu de démonstration (Liquibase 203).
+# Rien n'est publié hors du réseau interne de la pile.
+#
+# Démonstration seulement : en production, TELESOIN_INDEX_PATIENT_HOTE désigne l'index de l'établissement, en TLS
+# (ADR-0152), et cette surcharge n'est pas utilisée.
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    environment:
+      TELESOIN_INDEX_PATIENT_HOTE: index-patient
+      TELESOIN_INDEX_PATIENT_PORT: "2575"
+    depends_on:
+      index-patient:
+        condition: service_healthy
+
+  index-patient-base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: index_patient
+      POSTGRES_USER: index_patient
+      POSTGRES_PASSWORD: ${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:?le mot de passe de la base de l'index doit être défini dans .env}
+    volumes:
+      - donnees-index-patient:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U index_patient -d index_patient"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  index-patient:
+    image: vina-index-patient:0.1.0
+    environment:
+      VIP_BD_URL: jdbc:postgresql://index-patient-base:5432/index_patient
+      VIP_BD_UTILISATEUR: index_patient
+      VIP_BD_MOT_DE_PASSE: ${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:?le mot de passe de la base de l'index doit être défini dans .env}
+      VIP_CONTEXTES: demonstration
+      VIP_AUTORITE: IPM
+    depends_on:
+      index-patient-base:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+volumes:
+  donnees-index-patient:
