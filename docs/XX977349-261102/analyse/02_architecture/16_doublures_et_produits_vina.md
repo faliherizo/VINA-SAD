@@ -257,7 +257,17 @@ serveur avait trouvé pour « cote ». Suite : la surcharge `docker-compose.doss
 identités fictives, chargement rejouable) remplace l'annuaire codé dans la démonstration. **Aucun produit VINA** pour
 C5; le **récepteur de notes** (C4, MDM sur MLLP) reste éprouvé par `vina-banc-hl7`.
 
-### SanteMPI (C3, index patient) — à mener
+### 2026-12-04 — SanteMPI comme index patient (C3) : **écarté**, `vina-index-patient` à construire
 
-Image publique `santesuite/santedb-mpi` : dernière version publiée `2.5.12`, le 2023-07-04 (aucune depuis). À
-éprouver par `QBP^Q22` / `RSP^K22` (IHE PDQ, ITI-21) tels que Télésoin les émet (`InterrogationQbp`).
+`santesuite/santedb-mpi:2.5.12` (dernière image publiée, 2023-07-04), avec PostgreSQL 16 et les fonctions de la
+documentation de l'image (`HL7`, `FHIR`, `MDM`, `MATCHING`) : démarrage en trois minutes environ, écoute MLLP sur le
+port 2100. Le `QBP^Q22` de Télésoin, tel que `InterrogationQbp.composer` l'écrit, reçoit
+`MSA|AR|…|207^Error authenticating application`; avec l'application d'essai fournie (`fiddler`, secret en MSH-8),
+le même refus, assorti d'une erreur interne (« String reference not set to an instance of a String »). La réponse
+d'erreur est un `RSP^K21`, et non le `RSP^K22` que Télésoin lit.
+
+Conclusion : brancher SanteMPI exigerait d'inscrire chaque application émettrice et son appareil par l'API
+d'administration de SanteDB (OAuth), d'ajouter à Télésoin un secret en MSH-8 qu'aucun index du réseau n'a demandé,
+et d'exploiter un serveur .NET dont l'image n'a pas bougé depuis plus de trois ans. Le critère du § 5 (« construire
+seulement si l'évaluation échoue ») est atteint : **`vina-index-patient` se construit**, au protocole IHE PDQ
+(ITI-21) et au flux ADT d'identité que Télésoin emploie déjà, éprouvé contre `IndexPatientSurPostgresTest`.
