@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -72,13 +73,53 @@ public class RapportController {
         return produireUnRapport.catalogue(contexte(requete));
     }
 
-    /** Période, territoire, filtres et tri d'une demande de rapport, tels que l'adresse les porte. */
+    /**
+     * Période, territoire, filtres et tri d'une demande de rapport, tels que l'adresse les porte.
+     *
+     * <p>Lue paramètre par paramètre, nommément, et non liée par le {@code DataBinder} de Spring MVC : la liaison
+     * implicite accepte des chemins de propriétés fournis par l'appelant (CVE-2026-59282, déni de service, corrigée
+     * seulement dans une révision commerciale de Spring Framework 6.2; registre C-2026-007). Une valeur mal écrite
+     * est refusée en 400, comme la liaison le faisait.
+     */
     public record Demande(Instant debut, Instant fin, Integer jours, String territoire, List<String> filtre,
                           String tri, String sens) {
+
+        static Demande depuis(HttpServletRequest requete) {
+            String[] filtres = requete.getParameterValues("filtre");
+            return new Demande(instant(requete, "debut"), instant(requete, "fin"), entier(requete, "jours"),
+                    requete.getParameter("territoire"), filtres == null ? null : List.of(filtres),
+                    requete.getParameter("tri"), requete.getParameter("sens"));
+        }
+
+        private static Instant instant(HttpServletRequest requete, String nom) {
+            String saisi = requete.getParameter(nom);
+            if (saisi == null || saisi.isBlank()) {
+                return null;
+            }
+            try {
+                return Instant.parse(saisi);
+            } catch (DateTimeParseException illisible) {
+                throw new IllegalArgumentException("Paramètre « " + nom + " » : instant ISO-8601 attendu.", illisible);
+            }
+        }
+
+        private static Integer entier(HttpServletRequest requete, String nom) {
+            String saisi = requete.getParameter(nom);
+            if (saisi == null || saisi.isBlank()) {
+                return null;
+            }
+            try {
+                return Integer.valueOf(saisi.trim());
+            } catch (NumberFormatException illisible) {
+                throw new IllegalArgumentException("Paramètre « " + nom + " » : nombre entier attendu.", illisible);
+            }
+        }
     }
 
     @GetMapping("/{code}")
-    public VueRapport produire(HttpServletRequest requete, @PathVariable String code, Demande demande) {
+    @ParametresDUneDemandeDeRapport
+    public VueRapport produire(HttpServletRequest requete, @PathVariable String code) {
+        Demande demande = Demande.depuis(requete);
         TypeRapport type = typeDepuis(code);
         Rapport rapport = produireUnRapport.executer(contexte(requete), type, portefeuille(demande),
                 affichage(demande));
@@ -96,21 +137,24 @@ public class RapportController {
      * que le rapport déclare.
      */
     @GetMapping("/{code}/detail")
+    @ParametresDUneDemandeDeRapport
     public ForerUnIndicateur.VueDuDetail detail(HttpServletRequest requete, @PathVariable String code,
-                                                Demande demande, @RequestParam Map<String, String> parametres) {
+                                                @RequestParam Map<String, String> parametres) {
         Map<String, String> ligne = new LinkedHashMap<>();
         parametres.forEach((nom, valeur) -> {
             if (nom.startsWith(PREFIXE_DE_LIGNE)) {
                 ligne.put(nom.substring(PREFIXE_DE_LIGNE.length()), valeur);
             }
         });
-        return forerUnIndicateur.detail(contexte(requete), typeDepuis(code), portefeuille(demande), ligne);
+        return forerUnIndicateur.detail(contexte(requete), typeDepuis(code), portefeuille(Demande.depuis(requete)),
+                ligne);
     }
 
     @GetMapping(value = "/{code}/csv", produces = "text/csv;charset=UTF-8")
+    @ParametresDUneDemandeDeRapport
     public void csv(HttpServletRequest requete, HttpServletResponse reponse,
-                    @PathVariable String code, Demande demande) throws IOException {
-
+                    @PathVariable String code) throws IOException {
+        Demande demande = Demande.depuis(requete);
         TypeRapport type = typeDepuis(code);
         Rapport rapport = produireUnRapport.executer(contexte(requete), type, portefeuille(demande),
                 affichage(demande));

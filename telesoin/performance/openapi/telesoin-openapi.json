@@ -37878,11 +37878,76 @@
       }
      },
      {
+      "name": "debut",
       "in": "query",
-      "name": "demande",
-      "required": true,
+      "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
+      "required": false,
       "schema": {
-       "$ref": "#/components/schemas/Demande"
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "description": "Fin de la période (instant ISO-8601).",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "jours",
+      "in": "query",
+      "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "name": "territoire",
+      "in": "query",
+      "description": "Territoire à retenir.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filtre",
+      "in": "query",
+      "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "tri",
+      "in": "query",
+      "description": "Colonne de tri.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sens",
+      "in": "query",
+      "description": "Sens du tri.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "CROISSANT",
+        "DECROISSANT"
+       ]
       }
      }
     ],
@@ -37916,11 +37981,76 @@
       }
      },
      {
+      "name": "debut",
       "in": "query",
-      "name": "demande",
-      "required": true,
+      "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
+      "required": false,
       "schema": {
-       "$ref": "#/components/schemas/Demande"
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "description": "Fin de la période (instant ISO-8601).",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "jours",
+      "in": "query",
+      "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "name": "territoire",
+      "in": "query",
+      "description": "Territoire à retenir.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filtre",
+      "in": "query",
+      "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "tri",
+      "in": "query",
+      "description": "Colonne de tri.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sens",
+      "in": "query",
+      "description": "Sens du tri.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "CROISSANT",
+        "DECROISSANT"
+       ]
       }
      }
     ],
@@ -37947,11 +38077,76 @@
       }
      },
      {
+      "name": "debut",
       "in": "query",
-      "name": "demande",
-      "required": true,
+      "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
+      "required": false,
       "schema": {
-       "$ref": "#/components/schemas/Demande"
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "fin",
+      "in": "query",
+      "description": "Fin de la période (instant ISO-8601).",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "jours",
+      "in": "query",
+      "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "name": "territoire",
+      "in": "query",
+      "description": "Territoire à retenir.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filtre",
+      "in": "query",
+      "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "tri",
+      "in": "query",
+      "description": "Colonne de tri.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sens",
+      "in": "query",
+      "description": "Sens du tri.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "CROISSANT",
+        "DECROISSANT"
+       ]
       }
      },
      {
