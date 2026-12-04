@@ -141,12 +141,10 @@
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-security-keyvault-keys</artifactId>
-      <version>4.10.7</version>
     </dependency>
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-identity</artifactId>
-      <version>1.15.4</version>
     </dependency>
     <!-- Transfert sécurisé de fichiers (Devis 19.3; ADR-0064) : dépôt SFTP des lots I-CLSC, client Apache MINA SSHD;
          le serveur s'authentifie par l'empreinte SHA-256 de sa clé d'hôte. -->
@@ -160,7 +158,6 @@
     <dependency>
       <groupId>com.azure</groupId>
       <artifactId>azure-storage-blob</artifactId>
-      <version>12.29.1</version>
     </dependency>
     <!-- Archive d'export chiffrée pour la clé publique du destinataire (Devis 20.2, 22.1; ADR-0083) : OpenPGP
          (RFC 4880), déchiffrable par GnuPG. bcutil et bcprov sont déclarés : le POM de bcpg omet bcutil, dont il a

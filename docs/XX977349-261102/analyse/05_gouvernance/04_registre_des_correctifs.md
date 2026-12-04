@@ -105,6 +105,20 @@
 | Mesure compensatoire | Aucune requise pour la confidentialité (RLS); écart rapporté à chaque exécution de la matrice |
 | État | **Corrigé** (2026-11-27; validation par la matrice PostgreSQL à rejouer) |
 
+### C-2026-007 — Dépendances de l'API (Dependency-Check, première exécution avec la clé NVD)
+
+| Champ | Contenu |
+|---|---|
+| Sources | OWASP Dependency-Check 12.1.3, base NVD interrogée avec clé d'API, chaîne de livraison du 2026-12-04 (exécution sur 4067fff0) : 42 constats bloquants (CVSS ≥ 7) sur 15 bibliothèques de l'API |
+| Composant | HttpClient 5.5.2 (client Anthropic), log4j-api 2.24.3 (pont vers SLF4J), Key Vault Keys 4.10.7, SDK Azure (azure-core, azure-core-http-netty, azure-identity, azure-json), kotlin-stdlib 1.9.25 (client Anthropic), Spring Framework 6.2.19 (`spring-core`, `spring-web`), Spring Security 6.5.11 (`core`, `web`, `oauth2-resource-server`) |
+| Classe | Critiques et élevées (outil). Triage : **corrigeables** — CVE-2026-71290 (HttpClient), CVE-2026-34479 (log4j-api), CVE-2026-85922 (Key Vault Keys); **atteignable, mitigée dans le code** — CVE-2026-59282 (déni de service par chemins de propriétés de la liaison de données Spring MVC : seul `RapportController` liait implicitement un objet, désormais lu nommément); **non atteignables** (code vulnérable absent, recherche du 2026-12-04) — Spring Framework : CVE-2026-47884 (XsltView), -47885 (multipart WebFlux), -47886 (SpEL fourni par l'appelant), -47888 (RSocket), -47889 (WebFlux sur Jetty), -47890 (SSE à fragments), -47891 (WebFlux avec Aalto), -47892 (points d'entrée fonctionnels WebFlux), -47893 (WebSocket WebFlux), -59283 (compilateur de `SimpleEvaluationContext`), -59313 (SSE fonctionnel MVC) : aucun WebFlux, WebClient, RSocket, Jetty, Aalto, `RouterFunction`, `SseEmitter` ni analyseur SpEL dans le code; Spring Security : CVE-2026-59270 (serveur LDAP UnboundID embarqué), -41707 (rejeu DPoP), -47841 (WebAuthn) : aucun des trois n'est employé; Kotlin : CVE-2026-53914 vise le cache de construction du compilateur, pas la bibliothèque d'exécution; **faux positifs** — CVE-2026-33117 rattachée par la CPE `azure_sdk_for_java < 4.10.6` à tout artefact du SDK selon son propre numéro de version (azure-core 1.60.0 < 4.10.6), alors qu'elle vise Key Vault Keys avant 4.10.6; CVE-2023-36415 (azure-identity) corrigée en Java depuis 1.10.2 |
+| Échéance | Critique : 2026-12-07 (72 h) pour les corrigeables; revue des acceptations au **2027-01-31**, comme C-2026-003 |
+| Correctif | HttpClient **5.6.5**, log4j **2.25.6**, nomenclature du SDK Azure **1.3.9** (Key Vault Keys **4.11.3**, azure-core 1.60.0, azure-identity 1.18.7, azure-storage-blob 12.36.0; Netty reste en 4.1.141); `RapportController.Demande.depuis` remplace la liaison implicite (essai `DemandeDeRapportTest`). Spring Framework 6.2.20 et Spring Security 6.5.12 ne sont publiés que sous support commercial : la correction libre passe par Spring Boot 4 (**montée majeure**, à planifier, non faite ici) |
+| Validation | 2026-12-04, poste : essais unitaires ciblés (rapports, Key Vault sur Lowkey Vault, coffre des ancrages Azure Blob, immuabilité Azure); puis familles d'essais une à une avant la fusion |
+| Production | — |
+| Mesure compensatoire | Code vulnérable non atteignable; toute introduction de WebFlux, d'une vue serveur, de SSE, de SpEL alimenté par l'appelant, de LDAP embarqué, de DPoP ou de WebAuthn rouvre l'entrée; toute nouvelle liaison implicite d'un objet depuis l'adresse rouvre CVE-2026-59282 |
+| État | **Corrigé** pour les corrigeables et CVE-2026-59282; **accepté jusqu'au 2027-01-31** pour le reste, triage à valider (responsable de la sécurité) — `telesoin/outils/securite/exceptions.tsv` |
+
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 
 OWASP Dependency-Check 12.1.3 sur les dépendances livrées de l'API (106 fichiers analysés) : **aucune
