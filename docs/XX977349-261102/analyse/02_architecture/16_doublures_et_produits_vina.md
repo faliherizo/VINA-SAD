@@ -242,3 +242,22 @@ l'index régional (E-02), codes ADT réels (E-03), point d'entrée du DCI (E-04)
 Sources externes consultées le 2026-11-27 : licence de SanteMPI ([Digital Public Goods Alliance](https://www.digitalpublicgoods.net/r/santesuite)),
 passage de Mirth Connect 4.6 en licence propriétaire ([NextGen](https://www.nextgen.com/products-and-services/mirth-connect-downloads)),
 fourche [Open Integration Engine](https://github.com/openintegrationengine/engine).
+
+## 7. Évaluations menées
+
+### 2026-12-04 — HAPI FHIR JPA comme annuaire du dossier clinique (C5) : **retenu, classe (a)**
+
+`AnnuaireDossierCliniqueSurHapiFhirTest` branche l'adaptateur `AnnuaireFhirDossierClinique` sur HAPI FHIR JPA
+Server (`hapiproject/hapi:v8.12.0-2`, Apache-2.0) chargé des cinq identités de démonstration : recherche par nom de
+famille, par prénom, sans égard aux accents, par numéro d'assurance maladie entier, et lecture exacte par numéro —
+4 cas sur 4. L'évaluation a révélé **deux défauts de l'adaptateur**, corrigés dans le même changement : un numéro
+entier partait en recherche par nom (`name=`, qu'un serveur réel ne rapproche d'aucun identifiant) — il part
+désormais en `identifier=`, normalisé; et le filtre côté client, sensible aux accents, écartait « Côté » que le
+serveur avait trouvé pour « cote ». Suite : la surcharge `docker-compose.dossier-clinique.yml` (HAPI chargé des
+identités fictives, chargement rejouable) remplace l'annuaire codé dans la démonstration. **Aucun produit VINA** pour
+C5; le **récepteur de notes** (C4, MDM sur MLLP) reste éprouvé par `vina-banc-hl7`.
+
+### SanteMPI (C3, index patient) — à mener
+
+Image publique `santesuite/santedb-mpi` : dernière version publiée `2.5.12`, le 2023-07-04 (aucune depuis). À
+éprouver par `QBP^Q22` / `RSP^K22` (IHE PDQ, ITI-21) tels que Télésoin les émet (`InterrogationQbp`).

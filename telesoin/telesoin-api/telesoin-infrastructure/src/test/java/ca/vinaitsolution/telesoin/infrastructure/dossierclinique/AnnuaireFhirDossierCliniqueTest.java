@@ -34,6 +34,8 @@ class AnnuaireFhirDossierCliniqueTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private HttpServer serveur;
+    /** La chaîne de requête de la dernière recherche reçue par le serveur d'essai. */
+    private volatile String derniereRequete;
 
     @AfterEach
     void arreter() {
@@ -46,6 +48,7 @@ class AnnuaireFhirDossierCliniqueTest {
     private String demarrer(String bundle) throws IOException {
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serveur.createContext("/Patient", echange -> {
+            derniereRequete = echange.getRequestURI().getQuery();
             byte[] corps = bundle.getBytes(StandardCharsets.UTF_8);
             echange.getResponseHeaders().add("Content-Type", "application/fhir+json");
             echange.sendResponseHeaders(200, corps.length);
@@ -90,6 +93,9 @@ class AnnuaireFhirDossierCliniqueTest {
             assertThat(annuaire.rechercher("tremblay")).hasSize(1);
             assertThat(annuaire.rechercher("louise")).hasSize(1);
             assertThat(annuaire.rechercher("TREL")).hasSize(1);
+            assertThat(annuaire.rechercher("cote")).as("sans égard aux accents")
+                    .extracting(Usager.Identite::nom).containsExactly("Côté");
+            assertThat(annuaire.rechercher("CÔTÉ")).hasSize(1);
             assertThat(annuaire.rechercher("personne-inexistante")).isEmpty();
         }
 
@@ -132,6 +138,25 @@ class AnnuaireFhirDossierCliniqueTest {
                 assertThat(identite.telephone()).isEqualTo("418-555-0148");
                 assertThat(identite.courriel()).isEqualTo("l.t@example.test");
             });
+        }
+
+        @Test
+        @DisplayName("un numéro entier se cherche par l'identifiant, normalisé; un nom, par le nom")
+        void parametreDeRecherche() throws IOException {
+            String adresse = demarrer("""
+                    {"resourceType":"Bundle","type":"searchset","entry":[
+                      {"resource":{"resourceType":"Patient",
+                        "identifier":[{"type":{"coding":[{"code":"JHN"}]},"value":"GAGR52110518"}],
+                        "name":[{"use":"official","family":"Gagnon","given":["Robert"]}]}}
+                    ]}""");
+            AnnuaireFhirDossierClinique annuaire = new AnnuaireFhirDossierClinique(JSON, adresse);
+
+            assertThat(annuaire.rechercher("gagr 5211 0518")).extracting(Usager.Identite::nom).containsExactly("Gagnon");
+            assertThat(derniereRequete).isEqualTo("identifier=GAGR52110518");
+            assertThat(annuaire.rechercher("Gagnon")).hasSize(1);
+            assertThat(derniereRequete).isEqualTo("name=Gagnon");
+            annuaire.rechercher("GAGR");
+            assertThat(derniereRequete).as("un fragment de numéro n'est pas un numéro").isEqualTo("name=GAGR");
         }
 
         @Test

@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — annuaire d'identités du dossier clinique sur un vrai serveur FHIR R4 (document 16, C5)
+# surcharge de : docker-compose.yml
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dossier-clinique.yml up -d
+#
+# HAPI FHIR JPA Server (libre, Apache-2.0), dans l'image qu'éprouve AnnuaireDossierCliniqueSurHapiFhirTest, chargé
+# au démarrage des cinq identités fictives de l'annuaire de démonstration (outils/dossier-clinique). L'API
+# l'interroge par Patient?name= et Patient?identifier= et se dit « raccordée » au dossier clinique. Le serveur se
+# lit à http://127.0.0.1:8090/fhir, sur la boucle locale de l'hôte seulement.
+#
+# Démonstration seulement : en production, l'adresse est celle du dossier clinique de l'établissement
+# (TELESOIN_DOSSIER_CLINIQUE_URL), qui ne reçoit jamais ces identités fictives.
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    environment:
+      TELESOIN_DOSSIER_CLINIQUE_URL: http://dossier-clinique:8080/fhir
+    depends_on:
+      dossier-clinique-chargement:
+        condition: service_completed_successfully
+
+  dossier-clinique:
+    image: hapiproject/hapi:v8.12.0-2
+    environment:
+      hapi.fhir.fhir_version: R4
+    ports:
+      - "127.0.0.1:8090:8080"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  # Attend que le serveur réponde, puis y verse les identités en une transaction FHIR (PUT : rejouable sans doublon).
+  dossier-clinique-chargement:
+    image: curlimages/curl:8.23.0
+    depends_on:
+      dossier-clinique:
+        condition: service_started
+    volumes:
+      - ./outils/dossier-clinique/identites-de-demonstration.json:/identites.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        n=0;
+        until curl -sf -o /dev/null http://dossier-clinique:8080/fhir/metadata;
+        do n=$$((n+1)); [ $$n -ge 60 ] && exit 1; sleep 5; done;
+        curl -sf -o /dev/null -X POST -H 'Content-Type: application/fhir+json'
+        --data-binary @/identites.json http://dossier-clinique:8080/fhir
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]

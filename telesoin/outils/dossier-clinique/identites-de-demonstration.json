@@ -1,0 +1,205 @@
+{
+ "resourceType": "Bundle",
+ "type": "transaction",
+ "entry": [
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "dci-1",
+    "identifier": [
+     {
+      "type": {
+       "coding": [
+        {
+         "code": "JHN"
+        }
+       ]
+      },
+      "value": "TREL48031212"
+     }
+    ],
+    "name": [
+     {
+      "use": "official",
+      "family": "Tremblay",
+      "given": [
+       "Louise"
+      ]
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1948-03-12",
+    "telecom": [
+     {
+      "system": "phone",
+      "value": "418-555-0148"
+     }
+    ]
+   },
+   "request": {
+    "method": "PUT",
+    "url": "Patient/dci-1"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "dci-2",
+    "identifier": [
+     {
+      "type": {
+       "coding": [
+        {
+         "code": "JHN"
+        }
+       ]
+      },
+      "value": "GAGR52110518"
+     }
+    ],
+    "name": [
+     {
+      "use": "official",
+      "family": "Gagnon",
+      "given": [
+       "Robert"
+      ]
+     }
+    ],
+    "gender": "male",
+    "birthDate": "1952-11-05",
+    "telecom": [
+     {
+      "system": "phone",
+      "value": "418-555-0152"
+     }
+    ]
+   },
+   "request": {
+    "method": "PUT",
+    "url": "Patient/dci-2"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "dci-3",
+    "identifier": [
+     {
+      "type": {
+       "coding": [
+        {
+         "code": "JHN"
+        }
+       ]
+      },
+      "value": "BOUS73062012"
+     }
+    ],
+    "name": [
+     {
+      "use": "official",
+      "family": "Boucher",
+      "given": [
+       "Sophie"
+      ]
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1973-06-20",
+    "telecom": [
+     {
+      "system": "phone",
+      "value": "581-555-0173"
+     }
+    ]
+   },
+   "request": {
+    "method": "PUT",
+    "url": "Patient/dci-3"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "dci-4",
+    "identifier": [
+     {
+      "type": {
+       "coding": [
+        {
+         "code": "JHN"
+        }
+       ]
+      },
+      "value": "COTM60071513"
+     }
+    ],
+    "name": [
+     {
+      "use": "official",
+      "family": "Côté",
+      "given": [
+       "Marguerite"
+      ]
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1960-07-15",
+    "telecom": [
+     {
+      "system": "phone",
+      "value": "418-555-0160"
+     }
+    ]
+   },
+   "request": {
+    "method": "PUT",
+    "url": "Patient/dci-4"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "dci-5",
+    "identifier": [
+     {
+      "type": {
+       "coding": [
+        {
+         "code": "JHN"
+        }
+       ]
+      },
+      "value": "ROYN90101013"
+     }
+    ],
+    "name": [
+     {
+      "use": "official",
+      "family": "Roy",
+      "given": [
+       "Nathalie"
+      ]
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1990-10-10",
+    "telecom": [
+     {
+      "system": "phone",
+      "value": "581-555-0190"
+     },
+     {
+      "system": "email",
+      "value": "n.roy@example.test"
+     }
+    ]
+   },
+   "request": {
+    "method": "PUT",
+    "url": "Patient/dci-5"
+   }
+  }
+ ]
+}

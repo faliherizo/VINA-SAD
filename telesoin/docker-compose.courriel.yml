@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — courriel des notifications vers une boîte de démonstration (ADR-0059, ADR-0095)
+# surcharge de : docker-compose.yml
+#
+#   docker compose -f docker-compose.yml -f docker-compose.courriel.yml up -d
+#
+# Ouvre le canal « courriel » de l'API (invitations du portail partenaire, notifications des usagers, courrier des
+# travaux planifiés) sur Mailpit, relais SMTP auto-hébergé qui garde chaque message dans sa boîte et n'en relaie
+# aucun vers Internet. La boîte se lit à http://127.0.0.1:8025, sur la boucle locale de l'hôte seulement.
+#
+# Fichier distinct, et non variables de la pile par défaut : le canal « courriel » exige un relais et une adresse
+# d'expédition, et l'API refuse de démarrer sans eux plutôt que de croire notifier. En production, le relais est
+# celui de l'établissement (SPRING_MAIL_HOST et ses identifiants, en TLS), jamais cette boîte.
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    environment:
+      TELESOIN_NOTIFICATIONS_CANAL: courriel
+      TELESOIN_NOTIFICATIONS_EXPEDITEUR: ${TELESOIN_NOTIFICATIONS_EXPEDITEUR:-telesoin@demonstration.invalid}
+      SPRING_MAIL_HOST: courriel
+      SPRING_MAIL_PORT: "1025"
+    depends_on:
+      courriel:
+        condition: service_healthy
+
+  courriel:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_MAX_MESSAGES: "5000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "false"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "false"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]

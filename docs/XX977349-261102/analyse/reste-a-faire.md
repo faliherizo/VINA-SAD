@@ -85,6 +85,11 @@ ouvrables, 14.8) n'est pas un paramètre administrable — à ajouter quand l'or
 - **Par la chaîne** (au choix, point 1.3) : environnement GitHub du palier avec `TELESOIN_OVH_HOTE`,
   `TELESOIN_OVH_UTILISATEUR`, `TELESOIN_OVH_PORT`, `TELESOIN_OVH_RACINE`, `TELESOIN_OVH_PROJET`,
   `TELESOIN_OVH_NGINX`, `TELESOIN_OVH_KNOWN_HOSTS` (variables) et `TELESOIN_OVH_CLE_SSH` (secret).
+- **Surcharges de démonstration** (facultatives, ports sur la boucle locale seulement) :
+  `docker-compose.courriel.yml` (Mailpit : le canal « courriel » des notifications et invitations, sans rien relayer
+  vers Internet), `docker-compose.bi.yml` (Metabase sur les vues analytiques, ADR-0139),
+  `docker-compose.dossier-clinique.yml` (HAPI FHIR chargé des identités fictives : l'inscription puise dans un vrai
+  serveur FHIR), `docker-compose.banc-hl7.yml` (flux ADT ouvert au banc VINA HL7).
 - **À déployer ensuite** : la version de `develop` (migrations jusqu'à 242).
 
 ### 3.2 Azure — production (Canada Central, relève Canada East)

@@ -219,6 +219,10 @@ telesoin:
     geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
     itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
     optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
+  dossier-clinique:
+    # Annuaire d'identités du dossier clinique informatisé, FHIR R4 (Patient?name=, Patient?identifier=). Vide :
+    # annuaire de démonstration, que l'écran nomme comme tel. Surcharge docker-compose.dossier-clinique.yml : HAPI FHIR.
+    url: ${TELESOIN_DOSSIER_CLINIQUE_URL:}
   notifications:
     # Notifications poussées (critères 6.5 et 6.7, ADR-0095). Canal mobile par la passerelle Expo Push
     # (https://exp.host, qui relaie à APNs et FCM avec les identifiants de l'organisme). Adresse vide : le canal

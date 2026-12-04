@@ -5,9 +5,11 @@ import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,14 +57,20 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
     public List<Usager.Identite> rechercher(String terme) {
         String recherche = terme == null ? "" : terme.trim();
 
+        /*
+         * Un numéro d'assurance maladie entier se cherche par l'identifiant : la recherche FHIR par nom ne porte que
+         * sur les noms, et un serveur réel ne rendrait rien pour un numéro (document 16, évaluation de HAPI FHIR).
+         */
+        boolean parNumero = NumeroAssuranceMaladie.estValide(recherche);
+        String critere = parNumero ? NumeroAssuranceMaladie.normaliser(recherche) : recherche;
         List<Usager.Identite> identites = estRaccorde()
-                ? convertir(interroger("name", recherche))
+                ? convertir(interroger(parNumero ? "identifier" : "name", critere))
                 : demonstration();
 
         if (recherche.isEmpty()) {
             return identites.stream().limit(RESULTATS_MAXIMUM).toList();
         }
-        String aiguille = recherche.toLowerCase();
+        String aiguille = critere.toLowerCase();
         return identites.stream()
                 .filter(identite -> correspond(identite, aiguille))
                 .limit(RESULTATS_MAXIMUM)
@@ -98,8 +106,13 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
                 || contient(identite.prenom(), aiguille);
     }
 
+    /** Sans égard à la casse ni aux accents, comme la recherche par nom d'un serveur FHIR : « cote » trouve « Côté ». */
     private static boolean contient(String valeur, String aiguille) {
-        return valeur != null && valeur.toLowerCase().contains(aiguille);
+        return valeur != null && sansAccents(valeur).contains(sansAccents(aiguille));
+    }
+
+    private static String sansAccents(String texte) {
+        return Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**
