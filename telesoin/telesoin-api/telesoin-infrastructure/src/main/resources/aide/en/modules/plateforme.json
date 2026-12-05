@@ -286,6 +286,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/jours-feries",
+      "titre": "Contract holidays",
+      "pourQui": "Platform operations",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Maintain the list of contract holidays: these days count neither in support hours (pickup and resolution deadlines of requests) nor in the 20 or 30 business-day notice of planned work. The list applies to the whole platform and is extended without redeployment."
+        },
+        {
+          "titre": "How far the list runs",
+          "texte": "The top of the screen gives the last day entered. If it falls less than six months away, the screen urges you to extend the list: beyond the last day entered, deadlines are counted as if no day were a holiday."
+        },
+        {
+          "titre": "Adding a holiday",
+          "texte": "Choose the “Day”, enter its “Name” and, if you wish, its English name, then “Add”. Only a future day can be added: today and past days are refused, because deadlines have already been counted with them. A day already entered is refused too."
+        },
+        {
+          "titre": "Removing a holiday",
+          "texte": "“Remove” asks for confirmation below the row. Only a future day can be removed; a day that has arrived or passed is marked “Past”. To change a day's name, remove it and add it again."
+        },
+        {
+          "titre": "Who sees what",
+          "texte": "Only operations reads and changes the list. Every addition and removal is recorded in the log; other instances of the application reread the list within a minute."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/incidents",
       "titre": "Operational incidents",
       "pourQui": "Platform operations",

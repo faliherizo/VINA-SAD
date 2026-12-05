@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.incident.RespectDeLaCible;
 import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Duration;
 import java.time.Instant;
@@ -100,8 +101,10 @@ class DelaisDuSoutienTest {
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new CalendrierDeSoutien(QUEBEC, LocalTime.of(17, 0), LocalTime.of(8, 0),
                     Set.of())).isInstanceOf(RegleMetierViolee.class);
-            assertThat(new CalendrierDeSoutien(QUEBEC, LocalTime.of(8, 0), LocalTime.of(17, 0), null).joursFeries())
-                    .isEmpty();
+            assertThat(new CalendrierDeSoutien(QUEBEC, LocalTime.of(8, 0), LocalTime.of(17, 0), (JoursFeries) null)
+                    .joursFeries().dates()).isEmpty();
+            assertThat(new CalendrierDeSoutien(QUEBEC, LocalTime.of(8, 0), LocalTime.of(17, 0), (Set<LocalDate>) null)
+                    .joursFeries().dates()).isEmpty();
         }
     }
 

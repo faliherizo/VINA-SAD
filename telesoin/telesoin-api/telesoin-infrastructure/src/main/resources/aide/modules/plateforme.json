@@ -286,6 +286,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/exploitation/jours-feries",
+      "titre": "Jours fériés du contrat",
+      "pourQui": "Exploitation de la plateforme",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Tenir la liste des jours fériés du contrat : ces jours ne comptent ni dans les heures de soutien (délais de prise en charge et de résolution des demandes) ni dans le préavis de 20 ou 30 jours ouvrables des travaux planifiés. La liste vaut pour toute la plateforme et se prolonge sans redéploiement."
+        },
+        {
+          "titre": "Jusqu'à quand la liste porte",
+          "texte": "Le haut de l'écran dit le dernier jour inscrit. S'il tombe dans moins de six mois, l'écran presse de prolonger la liste : au-delà du dernier jour inscrit, les délais se comptent comme si aucun jour n'était férié."
+        },
+        {
+          "titre": "Inscrire un jour férié",
+          "texte": "Choisir le « Jour », saisir son « Nom » et, si on le souhaite, son nom en anglais, puis « Inscrire ». Seul un jour à venir s'inscrit : aujourd'hui et le passé sont refusés, parce que des délais ont déjà été comptés avec eux. Un jour déjà inscrit est refusé aussi."
+        },
+        {
+          "titre": "Retirer un jour férié",
+          "texte": "« Retirer » demande une confirmation sous la ligne. Seul un jour à venir se retire; un jour arrivé ou passé est marqué « Passé ». Pour changer le nom d'un jour, le retirer puis l'inscrire de nouveau."
+        },
+        {
+          "titre": "Qui voit quoi",
+          "texte": "L'exploitation seule lit et change la liste. Chaque inscription et chaque retrait sont inscrits au journal; les autres instances de l'application relisent la liste dans la minute."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/exploitation/incidents",
       "titre": "Incidents d'exploitation",
       "pourQui": "Exploitation de la plateforme",

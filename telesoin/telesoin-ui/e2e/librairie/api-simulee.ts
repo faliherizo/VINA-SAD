@@ -764,7 +764,7 @@ const ECRANS_WEB: readonly string[] = [
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
-  '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
+  '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/exploitation/jours-feries', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];

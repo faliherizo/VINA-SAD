@@ -798,6 +798,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Suivre et annuler** — « Fenêtres annoncées » montre chaque fenêtre avec son état, sa portée, les avis remis ou non remis et les établissements sans contact, qui n'ont pas été avisés. « Annuler » demande une confirmation sous la fenêtre, puis envoie un avis d'annulation; une fenêtre commencée ne s'annule plus.
 - **Exclusions du mois** — Choisir l'environnement et le mois, puis « Afficher » : les minutes que le rapport de disponibilité du mois exclut, fenêtre par fenêtre — seules les fenêtres annoncées à temps et non annulées.
 
+### Écran « Jours fériés du contrat » — web, `/exploitation/jours-feries`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Tenir la liste des jours fériés du contrat : ces jours ne comptent ni dans les heures de soutien (délais de prise en charge et de résolution des demandes) ni dans le préavis de 20 ou 30 jours ouvrables des travaux planifiés. La liste vaut pour toute la plateforme et se prolonge sans redéploiement.
+- **Jusqu'à quand la liste porte** — Le haut de l'écran dit le dernier jour inscrit. S'il tombe dans moins de six mois, l'écran presse de prolonger la liste : au-delà du dernier jour inscrit, les délais se comptent comme si aucun jour n'était férié.
+- **Inscrire un jour férié** — Choisir le « Jour », saisir son « Nom » et, si on le souhaite, son nom en anglais, puis « Inscrire ». Seul un jour à venir s'inscrit : aujourd'hui et le passé sont refusés, parce que des délais ont déjà été comptés avec eux. Un jour déjà inscrit est refusé aussi.
+- **Retirer un jour férié** — « Retirer » demande une confirmation sous la ligne. Seul un jour à venir se retire; un jour arrivé ou passé est marqué « Passé ». Pour changer le nom d'un jour, le retirer puis l'inscrire de nouveau.
+- **Qui voit quoi** — L'exploitation seule lit et change la liste. Chaque inscription et chaque retrait sont inscrits au journal; les autres instances de l'application relisent la liste dans la minute.
+
 ### Écran « Incidents d'exploitation » — web, `/exploitation/incidents`
 
 - **Ouvert à** : Exploitation de la plateforme

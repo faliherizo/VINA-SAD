@@ -55,7 +55,7 @@ public record VueDuRapportDuSoutien(String mois, String fuseau, Instant debut, I
         CalendrierDeSoutien heures = regles.calendrier();
         return new VueDuRapportDuSoutien(mois.toString(), heures.fuseau().getId(), synthese.periode().debut(),
                 synthese.periode().fin(), "%s à %s, du lundi au vendredi, hors %d jour(s) férié(s) paramétré(s)"
-                        .formatted(heures.ouverture(), heures.fermeture(), heures.joursFeries().size()),
+                        .formatted(heures.ouverture(), heures.fermeture(), heures.joursFeries().dates().size()),
                 synthese.billets().size(),
                 synthese.parPriorite().entrySet().stream().map(compte -> new Compte(compte.getKey(), compte.getValue()))
                         .toList(),

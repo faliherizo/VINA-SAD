@@ -380,3 +380,5 @@ databaseChangeLog:
       file: db/changelog/242-modules-d-origine-deja-en-vigueur.sql
   - include:
       file: db/changelog/243-presence-partagee-entre-les-instances.sql
+  - include:
+      file: db/changelog/244-jours-feries-administres.sql

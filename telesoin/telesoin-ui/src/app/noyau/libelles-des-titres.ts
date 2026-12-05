@@ -106,6 +106,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.catalogue-des-modules': 'Catalogue des modules',
   'titre.notes-de-version': 'Notes de version',
   'titre.travaux-planifies': 'Travaux planifiés',
+  'titre.jours-feries': 'Jours fériés du contrat',
   'titre.registre-des-etablissements': 'Registre des établissements',
   'titre.console-d-essai-des-objets-connectes': "Console d'essai des objets connectés",
   'titre.connecter-un-appareil': 'Connecter un appareil',

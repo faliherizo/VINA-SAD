@@ -40,8 +40,8 @@ messages en dur, une seule portée (toute la plateforme) et sans avis aux contac
    calcul »), `EnvironnementDesTravaux` (`ESSAI_ET_FORMATION` : 20 jours ouvrables; `PRODUCTION` : 30).
 2. **Politique** (`PolitiqueDesTravaux`) : (a) des travaux s'annoncent avant leur début; (b) hors urgence, le jour des
    travaux suit d'au moins N jours ouvrables entiers le jour de l'avis — les deux jours exclus, au calendrier du fuseau
-   de la plateforme, hors samedis, dimanches et jours fériés paramétrés (`telesoin.travaux.jours-feries`, par défaut
-   ceux du soutien, ADR-0105); (c) une fenêtre exclue du calcul s'annonce au moins 7 jours civils à l'avance; (d) les
+   de la plateforme, hors samedis, dimanches et jours fériés du contrat (d'abord
+   `telesoin.travaux.jours-feries`; depuis ADR-0192, la liste tenue par l'exploitation, commune au soutien); (c) une fenêtre exclue du calcul s'annonce au moins 7 jours civils à l'avance; (d) les
    fenêtres exclues, non annulées, d'un même environnement ne dépassent pas 240 minutes par mois civil du fuseau; une
    fenêtre à cheval compte dans chaque mois pour sa part. Les deux refus métier sont typés (`AvisTropTardif`,
    `PlafondMensuelDepasse`, réponse 422), les fautes de forme sont des `RegleMetierViolee`; tous portent leur clé
@@ -76,7 +76,8 @@ messages en dur, une seule portée (toute la plateforme) et sans avis aux contac
   (domaine, BDD, PostgreSQL), non plus seulement écrits.
 - La fenêtre hebdomadaire de 4 h prévue par `08 §8.5` (dimanche 1 h-5 h) ne peut plus être exclue du calcul chaque
   semaine : la plateforme refuse la deuxième fenêtre exclue du mois au-delà de 240 minutes.
-- Les jours fériés doivent être tenus à jour dans la configuration (liste du contrat), comme pour le soutien.
+- Les jours fériés doivent être tenus à jour (liste du contrat), comme pour le soutien : depuis ADR-0192, à l'écran
+  « Jours fériés du contrat », sans redéploiement; la propriété `telesoin.travaux.jours-feries` est retirée.
 - Le rapport de disponibilité, quand la mesure sera en service, lira la rubrique des exclusions sans la recalculer.
 - Écarts avec Urgences-santé : délais et plafond du Devis plutôt que 72 h ou nature du changement; portée par
   établissement; avis aux contacts avec trace; bandeau filtré par environnement et par établissement; pas de message

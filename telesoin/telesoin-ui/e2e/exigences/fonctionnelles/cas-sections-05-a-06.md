@@ -79,7 +79,7 @@ et, de bout en bout réseau, par le banc VINA HL7 (`~/project/vina-banc-hl7`, sc
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
-| EF-5.5-1 | pilote | inf.tremblay a deux interventions à venir | `/continuite` : afficher ses interventions, voir les remplaçants du 2026-11-25 09:00, choisir inf.gagnon et un motif; remplacer; puis remplacer avec un motif d'acceptation | pilote.clinique « bloqué » et non proposé; **refus** tant que l'avertissement n'est pas accepté (« acceptez les avertissements »); après acceptation, une seule intervention reste à remplacer |
+| EF-5.5-1 | pilote | inf.tremblay a deux interventions à venir | `/continuite` : afficher ses interventions, voir les remplaçants du 2026-11-25 09:00, choisir inf.gagnon et un motif; remplacer; puis remplacer avec un motif d'acceptation | pilote.clinique « bloqué » : absent des remplaçants proposables, offert seulement parmi ceux qu'une dérogation motivée fait passer (US-585); **refus** tant que l'avertissement n'est pas accepté (« acceptez les avertissements »); après acceptation, une seule intervention reste à remplacer |
 | EF-5.5-2 | intervenant | Tâche « Rappeler pour la saturation », motif de réassignation exigé | Réassigner à inf.lavoie sans motif, puis avec « Congé de l'infirmière » | Bouton « Réassigner » inactif sans motif; avec motif, la demande transmet `{ assigneA, motif }` |
 | EF-5.5-3 | intervenant | — | Tenter `/continuite` | **Refus** : « Continuité des suivis » n'est pas offerte |
 

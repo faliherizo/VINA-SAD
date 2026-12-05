@@ -104,6 +104,8 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
                     + "planification (ADR-0040) : qualification administrative, sans usager ni donnée clinique; "
                     + "l'acte est journalisé (GERER_LES_COMPETENCES)"),
+            Map.entry("JoursFeriesJdbc", "jours fériés du contrat retirés par l'exploitation avant d'arriver "
+                    + "(ADR-0192) : calendrier de la plateforme, sans usager ni établissement; le retrait est journalisé"),
             Map.entry("DepotContactsJdbc", "contacts de l'organisme (fonction, nom, courriel, téléphone) remplacés "
                     + "en bloc par l'exploitation (US-548, ADR-0148) : renseignements administratifs, sans usager ni "
                     + "donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"),

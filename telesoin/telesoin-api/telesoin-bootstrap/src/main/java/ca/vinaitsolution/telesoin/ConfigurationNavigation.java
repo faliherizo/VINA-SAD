@@ -227,6 +227,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/notes-de-version", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 14.8, 17.1 (ADR-0187) : fenêtres de travaux planifiés et avis aux établissements.
                 web("/exploitation/travaux-planifies", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // Devis 14.1, 14.8 (US-588, ADR-0192) : jours fériés du contrat, tenus par l'exploitation.
+                web("/exploitation/jours-feries", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/evenements-de-securite", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 13.8, 14.4 (ADR-0100) : rapport d'exploitation, incidents reçus d'Alertmanager.
                 web("/exploitation/incidents", PLATEFORME, ROLE_TS_SUPER_ADMIN),

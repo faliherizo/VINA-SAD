@@ -7,8 +7,10 @@ import static ca.vinaitsolution.telesoin.domain.travaux.TravauxDEssai.plage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +23,19 @@ class CalendrierEtPlageTest {
     void calendrier() {
         assertThat(cle(catchThrowable(() -> new CalendrierOuvrable(null, Set.of()))))
                 .isEqualTo("refus.domaine.travaux.calendrier-sans-fuseau");
-        assertThat(new CalendrierOuvrable(MONTREAL, null).joursFeries()).isEmpty();
+        assertThat(new CalendrierOuvrable(MONTREAL, (JoursFeries) null).joursFeries().dates()).isEmpty();
+        assertThat(new CalendrierOuvrable(MONTREAL, (Set<LocalDate>) null).joursFeries().dates()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("la liste des jours fériés est relue à chaque calcul : une inscription vaut sans redémarrage")
+    void listeRelue() {
+        Set<LocalDate> liste = new HashSet<>();
+        CalendrierOuvrable calendrier = new CalendrierOuvrable(MONTREAL, () -> Set.copyOf(liste));
+        LocalDate lundi = LocalDate.of(2027, 1, 4);
+        assertThat(calendrier.estOuvrable(lundi)).isTrue();
+        liste.add(lundi);
+        assertThat(calendrier.estOuvrable(lundi)).isFalse();
     }
 
     @Test

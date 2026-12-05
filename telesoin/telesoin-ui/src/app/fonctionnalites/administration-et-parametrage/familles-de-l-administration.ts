@@ -67,6 +67,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
       '/exploitation/lecture-analytique',
       '/exploitation/notes-de-version',
       '/exploitation/travaux-planifies',
+      '/exploitation/jours-feries',
     ],
   },
 ];

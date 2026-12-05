@@ -2045,7 +2045,7 @@
         {
           "action": "compter",
           "cible": {
-            "css": "option",
+            "css": ":scope > option",
             "filtre": "pilote.clinique",
             "dans": {
               "libelle": "Remplaçant",
@@ -2053,6 +2053,18 @@
             }
           },
           "nombre": 0
+        },
+        {
+          "action": "compter",
+          "cible": {
+            "css": "optgroup option",
+            "filtre": "pilote.clinique",
+            "dans": {
+              "libelle": "Remplaçant",
+              "exact": true
+            }
+          },
+          "nombre": 1
         },
         {
           "action": "choisir",

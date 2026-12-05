@@ -3048,6 +3048,29 @@
     ],
     "type": "object"
    },
+   "DemandeDeJourFerie": {
+    "properties": {
+     "jour": {
+      "format": "date",
+      "type": "string"
+     },
+     "libelle": {
+      "maxLength": 120,
+      "minLength": 0,
+      "type": "string"
+     },
+     "libelleEnAnglais": {
+      "maxLength": 120,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "jour",
+     "libelle"
+    ],
+    "type": "object"
+   },
    "DemandeDeLangue": {
     "properties": {
      "langue": {
@@ -11663,6 +11686,25 @@
     },
     "type": "object"
    },
+   "VueDesJoursFeries": {
+    "properties": {
+     "aujourdHui": {
+      "format": "date",
+      "type": "string"
+     },
+     "couvertJusquAu": {
+      "format": "date",
+      "type": "string"
+     },
+     "jours": {
+      "items": {
+       "$ref": "#/components/schemas/VueJourFerie"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "VueDesLicences": {
     "properties": {
      "definitionRetenue": {
@@ -14463,6 +14505,31 @@
        "$ref": "#/components/schemas/VueMembreDuJour"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "VueJourFerie": {
+    "properties": {
+     "inscritA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "inscritPar": {
+      "type": "string"
+     },
+     "jour": {
+      "format": "date",
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "libelleEnAnglais": {
+      "type": "string"
+     },
+     "retirable": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -18824,7 +18891,7 @@
   },
   "/api/administration/comptes": {
    "get": {
-    "operationId": "lister_15",
+    "operationId": "lister_16",
     "responses": {
      "200": {
       "content": {
@@ -19417,7 +19484,7 @@
   },
   "/api/administration/libelles": {
    "get": {
-    "operationId": "lister_20",
+    "operationId": "lister_21",
     "parameters": [
      {
       "in": "query",
@@ -19567,7 +19634,7 @@
   },
   "/api/administration/parametres": {
    "get": {
-    "operationId": "lister_19",
+    "operationId": "lister_20",
     "responses": {
      "200": {
       "content": {
@@ -20086,7 +20153,7 @@
   },
   "/api/administration/roles": {
    "get": {
-    "operationId": "lister_13",
+    "operationId": "lister_14",
     "responses": {
      "200": {
       "content": {
@@ -20137,7 +20204,7 @@
   },
   "/api/administration/roles/incompatibilites": {
    "get": {
-    "operationId": "lister_14",
+    "operationId": "lister_15",
     "responses": {
      "200": {
       "content": {
@@ -22798,7 +22865,7 @@
   },
   "/api/demandes/{identifiant}/liste-d-attente": {
    "post": {
-    "operationId": "inscrire_5",
+    "operationId": "inscrire_6",
     "parameters": [
      {
       "in": "path",
@@ -23243,7 +23310,7 @@
   },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes": {
    "get": {
-    "operationId": "lister_12",
+    "operationId": "lister_13",
     "parameters": [
      {
       "in": "path",
@@ -25130,7 +25197,7 @@
   },
   "/api/exploitation/etablissements": {
    "get": {
-    "operationId": "lister_10",
+    "operationId": "lister_11",
     "responses": {
      "200": {
       "content": {
@@ -25151,7 +25218,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire_3",
+    "operationId": "inscrire_4",
     "requestBody": {
      "content": {
       "application/json": {
@@ -25252,7 +25319,7 @@
   },
   "/api/exploitation/etablissements/{code}/acces-locaux/{compte}": {
    "delete": {
-    "operationId": "retirer_11",
+    "operationId": "retirer_12",
     "parameters": [
      {
       "in": "path",
@@ -25283,7 +25350,7 @@
   },
   "/api/exploitation/etablissements/{code}/administrateurs": {
    "get": {
-    "operationId": "lister_11",
+    "operationId": "lister_12",
     "parameters": [
      {
       "in": "path",
@@ -25390,7 +25457,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire_4",
+    "operationId": "inscrire_5",
     "parameters": [
      {
       "in": "path",
@@ -26652,7 +26719,7 @@
   },
   "/api/exploitation/etablissements/{code}/modules": {
    "get": {
-    "operationId": "lister_18",
+    "operationId": "lister_19",
     "parameters": [
      {
       "in": "path",
@@ -27238,9 +27305,81 @@
     ]
    }
   },
+  "/api/exploitation/jours-feries": {
+   "get": {
+    "operationId": "lister_10",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueDesJoursFeries"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "jours-feries-controller"
+    ]
+   },
+   "post": {
+    "operationId": "inscrire_3",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeJourFerie"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueJourFerie"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "jours-feries-controller"
+    ]
+   }
+  },
+  "/api/exploitation/jours-feries/{jour}": {
+   "delete": {
+    "operationId": "retirer_11",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "jour",
+      "required": true,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "jours-feries-controller"
+    ]
+   }
+  },
   "/api/exploitation/lecture-analytique/comptes": {
    "get": {
-    "operationId": "lister_17",
+    "operationId": "lister_18",
     "responses": {
      "200": {
       "content": {
@@ -27354,7 +27493,7 @@
   },
   "/api/exploitation/modules": {
    "get": {
-    "operationId": "lister_16",
+    "operationId": "lister_17",
     "responses": {
      "200": {
       "content": {
@@ -37890,76 +38029,69 @@
       }
      },
      {
-      "name": "debut",
-      "in": "query",
       "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
-      "required": false,
+      "in": "query",
+      "name": "debut",
       "schema": {
-       "type": "string",
-       "format": "date-time"
+       "format": "date-time",
+       "type": "string"
       }
      },
      {
-      "name": "fin",
-      "in": "query",
       "description": "Fin de la période (instant ISO-8601).",
-      "required": false,
+      "in": "query",
+      "name": "fin",
       "schema": {
-       "type": "string",
-       "format": "date-time"
+       "format": "date-time",
+       "type": "string"
       }
      },
      {
-      "name": "jours",
-      "in": "query",
       "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
-      "required": false,
+      "in": "query",
+      "name": "jours",
       "schema": {
-       "type": "integer",
-       "format": "int32"
+       "format": "int32",
+       "type": "integer"
       }
      },
      {
-      "name": "territoire",
-      "in": "query",
       "description": "Territoire à retenir.",
-      "required": false,
+      "in": "query",
+      "name": "territoire",
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "filtre",
-      "in": "query",
       "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
-      "required": false,
+      "in": "query",
+      "name": "filtre",
       "schema": {
-       "type": "array",
        "items": {
         "type": "string"
-       }
+       },
+       "type": "array"
       }
      },
      {
-      "name": "tri",
-      "in": "query",
       "description": "Colonne de tri.",
-      "required": false,
+      "in": "query",
+      "name": "tri",
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "sens",
-      "in": "query",
       "description": "Sens du tri.",
-      "required": false,
+      "in": "query",
+      "name": "sens",
       "schema": {
-       "type": "string",
        "enum": [
         "CROISSANT",
         "DECROISSANT"
-       ]
+       ],
+       "type": "string"
       }
      }
     ],
@@ -37993,76 +38125,69 @@
       }
      },
      {
-      "name": "debut",
-      "in": "query",
       "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
-      "required": false,
+      "in": "query",
+      "name": "debut",
       "schema": {
-       "type": "string",
-       "format": "date-time"
+       "format": "date-time",
+       "type": "string"
       }
      },
      {
-      "name": "fin",
-      "in": "query",
       "description": "Fin de la période (instant ISO-8601).",
-      "required": false,
+      "in": "query",
+      "name": "fin",
       "schema": {
-       "type": "string",
-       "format": "date-time"
+       "format": "date-time",
+       "type": "string"
       }
      },
      {
-      "name": "jours",
-      "in": "query",
       "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
-      "required": false,
+      "in": "query",
+      "name": "jours",
       "schema": {
-       "type": "integer",
-       "format": "int32"
+       "format": "int32",
+       "type": "integer"
       }
      },
      {
-      "name": "territoire",
-      "in": "query",
       "description": "Territoire à retenir.",
-      "required": false,
+      "in": "query",
+      "name": "territoire",
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "filtre",
-      "in": "query",
       "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
-      "required": false,
+      "in": "query",
+      "name": "filtre",
       "schema": {
-       "type": "array",
        "items": {
         "type": "string"
-       }
+       },
+       "type": "array"
       }
      },
      {
-      "name": "tri",
-      "in": "query",
       "description": "Colonne de tri.",
-      "required": false,
+      "in": "query",
+      "name": "tri",
       "schema": {
        "type": "string"
       }
      },
      {
-      "name": "sens",
-      "in": "query",
       "description": "Sens du tri.",
-      "required": false,
+      "in": "query",
+      "name": "sens",
       "schema": {
-       "type": "string",
        "enum": [
         "CROISSANT",
         "DECROISSANT"
-       ]
+       ],
+       "type": "string"
       }
      }
     ],
@@ -38089,79 +38214,6 @@
       }
      },
      {
-      "name": "debut",
-      "in": "query",
-      "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "format": "date-time"
-      }
-     },
-     {
-      "name": "fin",
-      "in": "query",
-      "description": "Fin de la période (instant ISO-8601).",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "format": "date-time"
-      }
-     },
-     {
-      "name": "jours",
-      "in": "query",
-      "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
-      "required": false,
-      "schema": {
-       "type": "integer",
-       "format": "int32"
-      }
-     },
-     {
-      "name": "territoire",
-      "in": "query",
-      "description": "Territoire à retenir.",
-      "required": false,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filtre",
-      "in": "query",
-      "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
-      "required": false,
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     },
-     {
-      "name": "tri",
-      "in": "query",
-      "description": "Colonne de tri.",
-      "required": false,
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "sens",
-      "in": "query",
-      "description": "Sens du tri.",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "enum": [
-        "CROISSANT",
-        "DECROISSANT"
-       ]
-      }
-     },
-     {
       "in": "query",
       "name": "parametres",
       "required": true,
@@ -38170,6 +38222,72 @@
         "type": "string"
        },
        "type": "object"
+      }
+     },
+     {
+      "description": "Début de la période (instant ISO-8601); avec « fin », l'emporte sur « jours ».",
+      "in": "query",
+      "name": "debut",
+      "schema": {
+       "format": "date-time",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Fin de la période (instant ISO-8601).",
+      "in": "query",
+      "name": "fin",
+      "schema": {
+       "format": "date-time",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Période glissante en jours, à défaut de bornes; trente par défaut.",
+      "in": "query",
+      "name": "jours",
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Territoire à retenir.",
+      "in": "query",
+      "name": "territoire",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "Filtre colonne:OPERATEUR:valeur, répétable.",
+      "in": "query",
+      "name": "filtre",
+      "schema": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     {
+      "description": "Colonne de tri.",
+      "in": "query",
+      "name": "tri",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "Sens du tri.",
+      "in": "query",
+      "name": "sens",
+      "schema": {
+       "enum": [
+        "CROISSANT",
+        "DECROISSANT"
+       ],
+       "type": "string"
       }
      }
     ],

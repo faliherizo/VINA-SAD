@@ -2,9 +2,11 @@ package ca.vinaitsolution.telesoin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.travaux.CourrierDesTravaux;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -12,7 +14,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
-/** US-586 (ADR-0187) — jours fériés du préavis, et courrier des avis selon le canal configuré. */
+/** US-586 (ADR-0187, ADR-0192) — jours fériés du préavis, et courrier des avis selon le canal configuré. */
 @DisplayName("Configuration des travaux planifiés (US-586)")
 class ConfigurationTravauxPlanifiesTest {
 
@@ -20,11 +22,10 @@ class ConfigurationTravauxPlanifiesTest {
     private final ConfigurationTravauxPlanifies configuration = new ConfigurationTravauxPlanifies();
 
     @Test
-    @DisplayName("les jours fériés se lisent d'une liste séparée par des virgules; une liste vide n'en donne aucun")
+    @DisplayName("le préavis saute les jours fériés de la liste que l'exploitation tient (ADR-0192)")
     void joursFeries() {
-        assertThat(ConfigurationTravauxPlanifies.jours(" 2027-06-24, ,2027-07-01 "))
-                .containsExactlyInAnyOrder(LocalDate.parse("2027-06-24"), LocalDate.parse("2027-07-01"));
-        assertThat(configuration.politiqueDesTravaux(MONTREAL, "").calendrier().joursFeries()).isEmpty();
+        JoursFeries feries = JoursFeries.parmi(Set.of(LocalDate.parse("2027-06-24")));
+        assertThat(configuration.politiqueDesTravaux(MONTREAL, feries).calendrier().joursFeries()).isSameAs(feries);
     }
 
     @Test

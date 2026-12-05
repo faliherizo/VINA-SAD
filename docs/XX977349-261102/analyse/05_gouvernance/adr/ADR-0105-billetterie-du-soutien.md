@@ -162,7 +162,7 @@ Aucun adaptateur tiers n'est réalisé : aucun outil n'est désigné.
   calculés en heures de soutien et jugés en continu; les alertes P1/P2 ouvrent une demande d'elles-mêmes; le rapport
   13.8 a enfin une source pour les **délais de prise en charge** (ADR-0100 n'avait que le rétablissement).
 - Négatives : deux tables de plus en ajout seul (volume : quelques milliers de demandes par an); les jours fériés sont
-  à prolonger chaque année dans le réglage; les demandes de la supervision écrivent sous le contournement
+  à prolonger chaque année (à l'écran « Jours fériés du contrat » depuis ADR-0192); les demandes de la supervision écrivent sous le contournement
   `EXPLOITATION`, inventorié; la liste « non fermées » relit l'historique complet de chaque demande.
 - Reste — **organisation** : la **ligne sans frais**, l'adresse et le portail de soutien (Q-14.1), les **heures de
   soutien technique** et l'**astreinte** des niveaux 1 et 2 (Q-14.2), le **personnel** francophone, les noms de la

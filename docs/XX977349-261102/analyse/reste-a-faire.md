@@ -1,6 +1,6 @@
 # Ce qui reste à faire — configuration, déploiement, application mobile
 
-- **Date** : 2026-12-03 · branche `develop` à `c4ce4559`
+- **Date** : 2026-12-05 · branche `develop` après `95ac3a1e` (US-588)
 - **Objet** : la liste de ce qui sépare la solution d'une mise en service, **classée par qui peut agir**. Le code
   ne bloque plus rien de ce qui suit : chaque point attend un compte, une décision, une valeur ou une signature.
 - **Sources** : matrice [`01_analyse/10_exigences_du_devis.md`](01_analyse/10_exigences_du_devis.md),
@@ -21,9 +21,8 @@ Aucun critère absent. Les 🟡 ont presque tous un comportement de base livré 
 
 **Chaîne de livraison** (GitHub, « Livraison par paliers ») : construction, essais unitaires, BDD, intégration
 (3 tranches), Karma et porte de couverture **verts** sur `develop`. La **porte de sécurité** tourne avec la clé NVD
-(point 1.1, fait) : verte sur f1208deb (0 bloquante, 43 acceptées, C-2026-007); sur 4131826a, Trivy a lu Netty en
-4.1.135 par la nomenclature Azure, corrigé par C-2026-008. Tant qu'elle échoue, aucune image n'est construite et aucun
-palier ne se déploie — c'est voulu.
+(point 1.1, fait). Sur 95ac3a1e, la **porte de sécurité** et les **images** sont vertes (C-2026-008 à
+C-2026-010). Le **palier dev** échoue faute des variables `AZURE_*` du dépôt (⛔ § 3.2 : rien n'est provisionné).
 
 ## 1. À faire maintenant — par le propriétaire du dépôt, sans attendre personne
 
@@ -71,8 +70,10 @@ Livrés **éteints ou vides par défaut** : chaque établissement les règle à 
 | `plateforme` | `fuseauHoraire` (DYN-05) | Fuseau de la plateforme (`America/Toronto`) |
 | Planification | seuil de transfert par type d'absence (`seuilDeTransfertJours`, défaut 5), règles de travail, compétences et échéances (US-582 à US-585) | Valeurs de départ |
 
-**Manque encore à la configuration** : la **liste des jours fériés du contrat** (calcul des délais en jours
-ouvrables, 14.8) n'est pas un paramètre administrable — à ajouter quand l'organisme l'aura fournie.
+**Jours fériés du contrat** (calcul des délais en jours ouvrables, 14.1 et 14.8) : administrés à l'écran
+« Jours fériés du contrat » par l'exploitation depuis le 2026-12-05 (ADR-0192, US-588), sans redéploiement; la
+liste de départ porte les jours fériés du Québec 2026-2027. Reste à y reporter la liste officielle du contrat
+quand l'organisme l'aura fournie (Q-14.1).
 
 ## 3. Déploiement
 
@@ -111,7 +112,8 @@ Tranché (E-10, ADR-0133), **rien n'est provisionné**. Il faut, dans l'ordre :
 3. Renseigner `configuration-entra.exemple.json` par palier et les variables `TELESOIN_AKS_*` de la chaîne.
 4. Fournir les sept éléments de [`07-secrets-et-configuration-entra-id.md`](../../deploiement/07-secrets-et-configuration-entra-id.md) § 7
    (clé d'attestation, signataires des étiquettes de production, certificats internes…).
-5. Écrire l'**adaptateur Azure Blob** des témoins du journal derrière `CoffreDesAncrages` (Blob ne parle pas S3).
+5. ~~Écrire l'adaptateur Azure Blob~~ des témoins du journal derrière `CoffreDesAncrages` : **fait** (essayé sur
+   Azurite, `CoffreDesAncragesAzureBlobSurAzuriteTest`); reste à le brancher sur le compte de stockage réel.
 6. Mener les essais sur l'hébergement réel : bascule de zone, relève, restauration mesurée, RPO du scénario
    rançongiciel avec la copie immuable en Canada East.
 7. Obtenir de Microsoft l'engagement de sous-traitance et les attestations SOC 2 / ISO; qualification Pb-E-M (QR-30).

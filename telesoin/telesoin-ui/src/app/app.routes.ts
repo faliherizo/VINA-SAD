@@ -970,6 +970,13 @@ const declarees: Routes = [
       import('./fonctionnalites/exploitation/travaux-planifies').then((module) => module.TravauxPlanifies),
   },
   {
+    // Devis 14.1, 14.8 (US-588, ADR-0192) — jours fériés du contrat, que le soutien et le préavis des travaux sautent.
+    path: 'exploitation/jours-feries',
+    title: 'Jours fériés du contrat — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () => import('./fonctionnalites/exploitation/jours-feries').then((module) => module.JoursFeries),
+  },
+  {
     // Devis 15.3 — notes de version rédigées et publiées avant la mise à jour (ADR-0038).
     path: 'exploitation/notes-de-version',
     title: 'Notes de version — VINA TÉLÉSOIN',

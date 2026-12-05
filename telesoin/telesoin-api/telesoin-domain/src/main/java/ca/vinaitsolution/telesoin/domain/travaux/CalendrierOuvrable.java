@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.travaux;
 
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -8,22 +9,26 @@ import java.util.Set;
 
 /**
  * Les jours ouvrables du Québec qui comptent le préavis des travaux (Devis 14.8, ADR-0187) : du lundi au vendredi,
- * hors des jours fériés paramétrés. Les jours fériés ne se calculent pas : ils se déclarent, comme ceux du soutien
- * (ADR-0105), parce que la liste qui lie l'organisme est celle de son contrat.
+ * hors des jours fériés du contrat, que l'exploitation administre (ADR-0192) et que le soutien partage (ADR-0105).
  */
-public record CalendrierOuvrable(ZoneId fuseau, Set<LocalDate> joursFeries) {
+public record CalendrierOuvrable(ZoneId fuseau, JoursFeries joursFeries) {
 
     public CalendrierOuvrable {
         if (fuseau == null) {
             throw new RegleMetierViolee("refus.domaine.travaux.calendrier-sans-fuseau",
                     "Le calendrier des travaux a un fuseau.");
         }
-        joursFeries = Set.copyOf(joursFeries == null ? Set.of() : joursFeries);
+        joursFeries = joursFeries == null ? JoursFeries.aucun() : joursFeries;
+    }
+
+    /** Un calendrier aux jours fériés figés. */
+    public CalendrierOuvrable(ZoneId fuseau, Set<LocalDate> joursFeries) {
+        this(fuseau, JoursFeries.parmi(joursFeries));
     }
 
     public boolean estOuvrable(LocalDate jour) {
         DayOfWeek semaine = jour.getDayOfWeek();
-        return semaine != DayOfWeek.SATURDAY && semaine != DayOfWeek.SUNDAY && !joursFeries.contains(jour);
+        return semaine != DayOfWeek.SATURDAY && semaine != DayOfWeek.SUNDAY && !joursFeries.contient(jour);
     }
 
     /**

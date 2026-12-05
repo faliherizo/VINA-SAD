@@ -247,6 +247,9 @@ POST,/api/exploitation/etablissements/{code}/suspension,ecriture,SLO-4,etablisse
 GET,/api/exploitation/evenements-de-securite,lecture,SLO-3,evenements-de-securite,identifiants-recenses
 GET,/api/exploitation/incidents,lecture,SLO-3,incidents-d-exploitation,identifiants-recenses
 GET,/api/exploitation/journal,lecture,SLO-3,journal-de-l-exploitation,identifiants-recenses
+GET,/api/exploitation/jours-feries,lecture,SLO-3,jours-feries,identifiants-recenses
+POST,/api/exploitation/jours-feries,ecriture,SLO-4,jours-feries,creation
+DELETE,/api/exploitation/jours-feries/{jour},ecriture,SLO-4,jours-feries,donnee-creee-par-le-plan
 GET,/api/exploitation/lecture-analytique/comptes,lecture,SLO-3,comptes-de-lecture-analytique,identifiants-recenses
 GET,/api/exploitation/modeles-de-parametrage,lecture,SLO-3,modeles,identifiants-recenses
 POST,/api/exploitation/modeles-de-parametrage,ecriture,SLO-4,modeles,creation

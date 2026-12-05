@@ -45,6 +45,7 @@ ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
 ecran WEB /exploitation/incidents
 ecran WEB /exploitation/journal
+ecran WEB /exploitation/jours-feries
 ecran WEB /exploitation/lecture-analytique
 ecran WEB /exploitation/modeles-de-parametrage
 ecran WEB /exploitation/modules
@@ -106,6 +107,7 @@ ecran WEB /utilisation
 http DELETE /api/administration/libelles/{cle}/{langue}
 http DELETE /api/administration/roles/{id}/comptes/{compte}
 http DELETE /api/exploitation/etablissements/{code}/acces-locaux/{compte}
+http DELETE /api/exploitation/jours-feries/{jour}
 http DELETE /api/formulaires/usagers/{usager}/saisies/{saisie}
 http DELETE /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
@@ -226,6 +228,7 @@ http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
 http GET /api/exploitation/incidents
 http GET /api/exploitation/journal
+http GET /api/exploitation/jours-feries
 http GET /api/exploitation/lecture-analytique/comptes
 http GET /api/exploitation/modeles-de-parametrage
 http GET /api/exploitation/modules
@@ -569,6 +572,7 @@ http POST /api/exploitation/etablissements/{code}/nom
 http POST /api/exploitation/etablissements/{code}/reactivation
 http POST /api/exploitation/etablissements/{code}/soutien
 http POST /api/exploitation/etablissements/{code}/suspension
+http POST /api/exploitation/jours-feries
 http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
 http POST /api/exploitation/notes-de-version

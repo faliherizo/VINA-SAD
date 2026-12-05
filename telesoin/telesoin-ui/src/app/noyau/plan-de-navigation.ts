@@ -553,6 +553,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Annoncer les fenêtres de maintenance aux établissements touchés',
       },
       {
+        libelle: 'Jours fériés du contrat',
+        chemin: '/exploitation/jours-feries',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Les jours que le soutien et le préavis des travaux sautent',
+      },
+      {
         libelle: 'Incidents d’exploitation',
         chemin: '/exploitation/incidents',
         roles: ['ROLE_TS_SUPER_ADMIN'],

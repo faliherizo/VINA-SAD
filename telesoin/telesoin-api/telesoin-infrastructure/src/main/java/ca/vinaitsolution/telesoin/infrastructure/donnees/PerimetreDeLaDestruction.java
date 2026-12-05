@@ -85,6 +85,9 @@ public class PerimetreDeLaDestruction {
             Map.entry("fenetre_de_travaux", "Fenêtres de travaux planifiés de la plateforme (Devis 14.8, 17.1; ADR-0187) : "
                     + "environnement, plage, motif et comptes d'exploitation, sans renseignement personnel ni donnée de "
                     + "l'établissement; sa portée et les avis adressés à l'établissement sont effacés."),
+            Map.entry("jour_ferie", "Jours fériés du contrat (Devis 14.1, 14.8; ADR-0192) : un jour, ses libellés et le "
+                    + "compte d'exploitation qui l'a inscrit, communs à la plateforme, sans renseignement personnel ni donnée "
+                    + "de l'établissement."),
             Map.entry("signal_d_alerte", "Registre des incidents d'exploitation de la plateforme (ADR-0100) : une alerte vise "
                     + "une instance, la base ou une sonde, jamais un établissement ni une personne."),
             Map.entry("tentative_sur_compte_inconnu", "Registre d'exploitation des tentatives sur un compte inconnu (US-474) : "

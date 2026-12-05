@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.billetterie.EtatDuBillet;
 import ca.vinaitsolution.telesoin.domain.billetterie.PrioriteDeSoutien;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.billetterie.ReglesDuSoutienParametrees;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
@@ -56,7 +57,7 @@ class BilletterieControllersTest {
         BilletterieEnMemoire billetterie = new BilletterieEnMemoire();
         PortesDeLaBilletterie portes = new PortesDeLaBilletterie(billetterie, billetterie,
                 ReglesDuSoutienParametrees.lire(Map.of("telesoin.billetterie.prise-en-charge-generale",
-                        "ouvrables:PT2H")::get, ZoneId.of("America/Toronto")),
+                        "ouvrables:PT2H")::get, ZoneId.of("America/Toronto"), JoursFeries.aucun()),
                 Clock.fixed(Instant.parse("2026-11-24T15:00:00Z"), ZoneOffset.UTC), UUID::randomUUID);
         DemandesDeSoutienController etablissement = new DemandesDeSoutienController(new DemanderDuSoutien(portes),
                 session("louise", Role.ROLE_TS_INTERVENANT));

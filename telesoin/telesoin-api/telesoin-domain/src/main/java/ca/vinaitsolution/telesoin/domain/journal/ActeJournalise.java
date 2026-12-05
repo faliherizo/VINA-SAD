@@ -834,7 +834,10 @@ public enum ActeJournalise {
      * l'avis parti aux contacts des établissements touchés.
      */
     PLANIFIER_DES_TRAVAUX("Fenêtre de travaux planifiés inscrite et annoncée aux établissements", false),
-    ANNULER_DES_TRAVAUX("Fenêtre de travaux planifiés annulée et annulation annoncée", false);
+    ANNULER_DES_TRAVAUX("Fenêtre de travaux planifiés annulée et annulation annoncée", false),
+    /* Devis 14.1 et 14.8 (ADR-0192) : la liste des jours fériés du contrat, tenue par l'exploitation. */
+    INSCRIRE_UN_JOUR_FERIE("Jour férié du contrat inscrit par l'exploitation", false),
+    RETIRER_UN_JOUR_FERIE("Jour férié du contrat retiré par l'exploitation", false);
 
     private final String libelle;
     private final boolean clinique;

@@ -125,9 +125,7 @@ telesoin:
     # de soutien technique du Contrat restent à confirmer par l'organisme (Q-14.2) : ce sont des réglages.
     ouverture: ${TELESOIN_SOUTIEN_OUVERTURE:08:00}
     fermeture: ${TELESOIN_SOUTIEN_FERMETURE:17:00}
-    # Jours fériés du Québec (Loi sur les normes du travail, art. 60; Loi sur la fête nationale), 2026 et 2027 :
-    # à prolonger chaque année, et à remplacer par le calendrier convenu avec l'organisme s'il diffère.
-    jours-feries: ${TELESOIN_SOUTIEN_JOURS_FERIES:2026-01-01,2026-04-03,2026-05-18,2026-06-24,2026-07-01,2026-09-07,2026-10-12,2026-12-25,2027-01-01,2027-03-26,2027-05-24,2027-06-24,2027-07-01,2027-09-06,2027-10-11,2027-12-25}
+    # Les jours fériés ne sont plus un réglage : l'exploitation en tient la liste (Liquibase 244, ADR-0192).
     # Devis 14.1 : « prise en charge dans un délai maximal de deux (2) heures ouvrables », toute demande.
     prise-en-charge-generale: ouvrables:PT2H
     # Contrat 10.19.03 : délai de réponse par niveau de priorité.

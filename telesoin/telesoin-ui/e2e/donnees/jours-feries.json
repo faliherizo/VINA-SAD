@@ -1,0 +1,50 @@
+{
+  "aujourdHui": "2027-06-01",
+  "jours": [
+    {
+      "jour": "2027-05-24",
+      "libelle": "Journée nationale des patriotes",
+      "libelleEnAnglais": "National Patriots' Day",
+      "inscritPar": "liquibase",
+      "inscritA": "2026-12-05T00:00:00Z",
+      "retirable": false
+    },
+    {
+      "jour": "2027-06-24",
+      "libelle": "Fête nationale du Québec",
+      "libelleEnAnglais": "Quebec National Holiday",
+      "inscritPar": "liquibase",
+      "inscritA": "2026-12-05T00:00:00Z",
+      "retirable": true
+    },
+    {
+      "jour": "2027-07-01",
+      "libelle": "Fête du Canada",
+      "libelleEnAnglais": "Canada Day",
+      "inscritPar": "liquibase",
+      "inscritA": "2026-12-05T00:00:00Z",
+      "retirable": true
+    },
+    {
+      "jour": "2027-12-25",
+      "libelle": "Noël",
+      "libelleEnAnglais": "Christmas Day",
+      "inscritPar": "liquibase",
+      "inscritA": "2026-12-05T00:00:00Z",
+      "retirable": true
+    }
+  ],
+  "saisie": {
+    "jour": "2027-12-26",
+    "libelle": "Lendemain de Noël",
+    "libelleEnAnglais": "Boxing Day"
+  },
+  "inscritPar": "exploitation.vina",
+  "refusDejaInscrit": {
+    "type": "about:blank",
+    "title": "Règle métier violée",
+    "status": 422,
+    "detail": "Le 2027-12-25 est déjà inscrit comme jour férié.",
+    "langue": "fr"
+  }
+}

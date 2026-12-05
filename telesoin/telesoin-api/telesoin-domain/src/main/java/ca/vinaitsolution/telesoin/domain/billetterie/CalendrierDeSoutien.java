@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.billetterie;
 
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -17,14 +18,19 @@ import java.util.Set;
  *
  * <p>Les heures se comptent à l'horloge murale du fuseau : un changement d'heure survient la nuit, hors de la plage.
  */
-public record CalendrierDeSoutien(ZoneId fuseau, LocalTime ouverture, LocalTime fermeture, Set<LocalDate> joursFeries) {
+public record CalendrierDeSoutien(ZoneId fuseau, LocalTime ouverture, LocalTime fermeture, JoursFeries joursFeries) {
 
     public CalendrierDeSoutien {
         if (fuseau == null || ouverture == null || fermeture == null || !ouverture.isBefore(fermeture)) {
             throw new RegleMetierViolee("refus.domaine.billetterie.heures-soutien-ont-fuseau-ouvrent-avant-fermer",
                     "Les heures de soutien ont un fuseau, et ouvrent avant de fermer.");
         }
-        joursFeries = Set.copyOf(joursFeries == null ? Set.of() : joursFeries);
+        joursFeries = joursFeries == null ? JoursFeries.aucun() : joursFeries;
+    }
+
+    /** Des heures de soutien aux jours fériés figés. */
+    public CalendrierDeSoutien(ZoneId fuseau, LocalTime ouverture, LocalTime fermeture, Set<LocalDate> joursFeries) {
+        this(fuseau, ouverture, fermeture, JoursFeries.parmi(joursFeries));
     }
 
     /** Vrai si l'instant tombe pendant les heures de soutien. */
@@ -36,7 +42,7 @@ public record CalendrierDeSoutien(ZoneId fuseau, LocalTime ouverture, LocalTime 
 
     public boolean estOuvrable(LocalDate jour) {
         DayOfWeek semaine = jour.getDayOfWeek();
-        return semaine != DayOfWeek.SATURDAY && semaine != DayOfWeek.SUNDAY && !joursFeries.contains(jour);
+        return semaine != DayOfWeek.SATURDAY && semaine != DayOfWeek.SUNDAY && !joursFeries.contient(jour);
     }
 
     /** L'instant où s'achève la durée donnée, comptée en heures de soutien à partir de l'instant donné. */

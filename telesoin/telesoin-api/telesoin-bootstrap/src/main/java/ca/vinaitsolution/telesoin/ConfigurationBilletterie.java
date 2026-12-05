@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.billetterie.PortesDeLaBilletterie;
 import ca.vinaitsolution.telesoin.application.billetterie.TraiterLesDemandesDeSoutien;
 import ca.vinaitsolution.telesoin.domain.billetterie.Billetterie;
 import ca.vinaitsolution.telesoin.domain.billetterie.SuiviDesBillets;
+import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.infrastructure.billetterie.ReglesDuSoutienParametrees;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -19,7 +20,8 @@ import org.springframework.core.env.Environment;
 /**
  * Billetterie du soutien (Devis 14.1, 14.2, 13.8; ADR-0105) : demandes de l'établissement, traitement par le soutien
  * de la plateforme, rapport des délais, et demandes ouvertes par la supervision. Les règles (heures de soutien,
- * jours fériés, cibles) sont des réglages de la plateforme ({@code telesoin.billetterie.*}, {@code application.yml}).
+ * cibles) sont des réglages de la plateforme ({@code telesoin.billetterie.*}, {@code application.yml}); les jours
+ * fériés, la liste que l'exploitation tient (ADR-0192).
  *
  * <p>La billetterie tenue par Télésoin est la réalisation par défaut des ports {@link Billetterie} et
  * {@link SuiviDesBillets}; l'outil de billetterie de l'organisme s'y substituerait par un autre adaptateur, sans
@@ -32,9 +34,10 @@ public class ConfigurationBilletterie {
     private final PortesDeLaBilletterie portes;
 
     public ConfigurationBilletterie(Billetterie billetterie, SuiviDesBillets suivi, Environment reglages,
-                                    Clock horloge, @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau) {
+                                    Clock horloge, @Value("${telesoin.fuseau-horaire:America/Toronto}") ZoneId fuseau,
+                                    JoursFeries feries) {
         this.portes = new PortesDeLaBilletterie(billetterie, suivi,
-                ReglesDuSoutienParametrees.lire(reglages::getProperty, fuseau), horloge, UUID::randomUUID);
+                ReglesDuSoutienParametrees.lire(reglages::getProperty, fuseau, feries), horloge, UUID::randomUUID);
     }
 
     @Bean
