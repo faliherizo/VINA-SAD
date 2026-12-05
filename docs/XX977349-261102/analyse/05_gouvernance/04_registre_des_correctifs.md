@@ -133,6 +133,20 @@
 | Mesure compensatoire | Sans objet : la version livrée n'est pas vulnérable |
 | État | **Corrigé**, à confirmer par la porte de sécurité de la chaîne sur la révision fusionnée |
 
+### C-2026-009 — Images de la base et de l'outillage (Trivy, étape « Images » de la chaîne)
+
+| Champ | Contenu |
+|---|---|
+| Sources | Trivy 0.58.1 sur les images poussées au registre, chaîne de livraison du 2026-12-05 (exécution sur f65fb9d3, première à franchir la porte de sécurité) : 43 constats bloquants, 40 dans `telesoin-base`, 3 dans `telesoin-outillage` |
+| Composant | `telesoin-base` (PostgreSQL 16 officiel sur Alpine 3.24) : `gosu` compilé avec Go 1.24.6 (31 CVE de la bibliothèque standard, dont une critique), OpenSSL 3.5.9, libxml2 2.13.9-r2, BusyBox 1.37.0-r31. `telesoin-outillage` (Alpine 3.20) : musl 1.2.5-r3; client objet `mc` (golang.org/x/net 0.60.0, CVE-2026-78661) |
+| Classe | Critiques et élevées, correctif publié — sauf CVE-2026-78661 : déni de service par HTML malveillant dans `x/net/html`, sans reconstruction corrigée publiée du client |
+| Échéance | Critique : 2026-12-08 (72 h) |
+| Correctif | `apk upgrade` à la construction des deux images; `gosu` retiré (couche distincte) au profit de `su-exec`, paquet signé d'Alpine en C, appelé sous le même nom par le point d'entrée officiel (`gosu postgres <commande>`); empreinte du client objet portée à la reconstruction Chainguard du 2026-12-05. CVE-2026-78661 acceptée pour la seule image d'outillage (`exceptions.tsv`) |
+| Validation | 2026-12-05, poste : images reconstruites et réanalysées (base : 0 constat critique ou élevé; outillage : CVE-2026-78661 seule), décision de la porte rejouée (réussite, 1 acceptée); base démarrée en root, servie par `postgres` (uid 70); essais d'hébergement `SauvegardesImmuablesEtRestaurationTest` (4), `AncrageDuJournalSurMinioTest` (7), `EntrepotDeDocumentsSurMinioTest` (10) : aucun échec |
+| Production | — |
+| Mesure compensatoire | `mc` ne sert qu'aux tâches ponctuelles de préparation et d'épreuve du coffre de sauvegarde, qui ne joignent que le stockage objet de l'établissement; aucun service exposé |
+| État | **Corrigé** pour la base et musl; **accepté jusqu'au 2026-12-31** pour CVE-2026-78661 (reprendre l'empreinte du client dès sa reconstruction corrigée) |
+
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 
 OWASP Dependency-Check 12.1.3 sur les dépendances livrées de l'API (106 fichiers analysés) : **aucune
