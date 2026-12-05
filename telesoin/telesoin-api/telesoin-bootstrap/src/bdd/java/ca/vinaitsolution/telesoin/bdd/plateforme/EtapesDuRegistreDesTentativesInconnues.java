@@ -94,7 +94,13 @@ public class EtapesDuRegistreDesTentativesInconnues {
 
     @Alors("rien du registre n'est rendu")
     public void rienRendu() throws Exception {
-        assertThat(reponse.getContentAsString(StandardCharsets.UTF_8)).doesNotContain("tentatives", "empreinte");
+        // Le refus est une réponse de problème dont « instance » reprend l'adresse demandée : c'est le contenu du
+        // registre qui ne doit pas sortir, pas le mot qui figure dans l'adresse (C-2026-010).
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        JsonNode vue = JSON.readTree(corps);
+        assertThat(vue.has("tentatives")).isFalse();
+        assertThat(vue.has("total")).isFalse();
+        assertThat(corps).doesNotContain("empreinte");
         assertThat(traces(true)).isZero();
     }
 

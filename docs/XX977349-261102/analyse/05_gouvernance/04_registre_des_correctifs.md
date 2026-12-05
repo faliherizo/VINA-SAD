@@ -147,6 +147,20 @@
 | Mesure compensatoire | `mc` ne sert qu'aux tâches ponctuelles de préparation et d'épreuve du coffre de sauvegarde, qui ne joignent que le stockage objet de l'établissement; aucun service exposé |
 | État | **Corrigé** pour la base et musl; **accepté jusqu'au 2026-12-31** pour CVE-2026-78661 (reprendre l'empreinte du client dès sa reconstruction corrigée) |
 
+### C-2026-010 — Injection SQL signalée par ZAP sur des refus anonymes (règle 40018)
+
+| Champ | Contenu |
+|---|---|
+| Sources | OWASP ZAP 2.16.1, balayage actif anonyme de l'API (`zap-api-scan.py`), chaîne de livraison du 2026-12-05 (exécution sur ae29ab1b) : 21 instances « SQL Injection » (risque élevé, confiance moyenne) sur des écritures `POST` (`/api/demandes`, `/api/aide/questions`, `/api/conservation/calendrier`, `/api/administration/…`) |
+| Composant | Réponses de refus de la chaîne de sécurité : jeton anti-rejeu absent ou périmé → 403 rendu par la page d'erreur générique, horodatée à la milliseconde |
+| Classe | **Faux positif, intermittent** (absent des exécutions précédentes sur le même code). Anonymes, ces écritures sont refusées avant tout contrôleur : 401 vide quand le jeton accompagne la requête, 403 horodaté quand il manque. ZAP compare la réponse d'origine, celle de « AND 1=1 » et celle de « AND 1=2 » : il suffit qu'une seule bascule de 401 à 403 pour qu'il conclue à une réponse manipulée. Aucune requête SQL n'est atteinte; les injections authentifiées sont éprouvées sur PostgreSQL réel par `BalayageDesPointsDEntreeSurPostgresTest` et `IntrusionHttpSurPostgresTest` (PT-C01) |
+| Échéance | Élevée : avant la prochaine livraison |
+| Correctif | Refus d'accès rendus en problème RFC 9457 invariable (`ConfigurationSecurite` → `ReponseProbleme`, 403 « Accès refusé », sans horodatage ni détail — l'interface garde son message traduit). Deux refus identiques sont désormais identiques à l'octet. La règle 40018 reste bloquante, sans exception |
+| Validation | 2026-12-05 : `AuthentificationHttpTest › Refus d'accès` (deux charges « AND 1=1 » / « AND 1=2 » → corps identiques), `IntrusionHttpSurPostgresTest` (15), `SecondFacteurParHttpTest` (8); scénario US-508 CE-02 ajusté (« rien du registre n'est rendu » vérifie l'absence des champs du registre, non plus celle du mot « tentatives », que l'adresse reprise en `instance` contient); puis familles d'essais une à une; la porte de sécurité de la chaîne fait foi pour ZAP |
+| Production | — |
+| Mesure compensatoire | Sans objet |
+| État | **Corrigé**, à confirmer par la porte de sécurité de la chaîne |
+
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 
 OWASP Dependency-Check 12.1.3 sur les dépendances livrées de l'API (106 fichiers analysés) : **aucune

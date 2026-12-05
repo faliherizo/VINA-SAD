@@ -61,6 +61,37 @@ class AuthentificationHttpTest {
     }
 
     @Nested
+    @DisplayName("Refus d'accès")
+    class RefusDAcces {
+
+        private ResponseEntity<String> ecrireSansJeton(String corps) {
+            HttpHeaders entetes = new HttpHeaders();
+            entetes.setContentType(MediaType.APPLICATION_JSON);
+            return client.exchange("/api/demandes", HttpMethod.POST, new HttpEntity<>(corps, entetes), String.class);
+        }
+
+        @Test
+        @DisplayName("sans jeton anti-rejeu : problème RFC 9457 invariable, quel que soit le corps envoyé")
+        void refusInvariable() throws Exception {
+            // Deux corps qui ne diffèrent que par une charge d'injection : un refus qui varierait (horodatage)
+            // se lirait comme une réponse manipulée par la charge (ZAP 40018, C-2026-010).
+            ResponseEntity<String> premier = ecrireSansJeton("{\"service\":\"John Doe AND 1=1 -- \"}");
+            ResponseEntity<String> second = ecrireSansJeton("{\"service\":\"John Doe AND 1=2 -- \"}");
+
+            assertThat(premier.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(MediaType.APPLICATION_PROBLEM_JSON.isCompatibleWith(premier.getHeaders().getContentType())).isTrue();
+            assertThat(second.getBody()).isEqualTo(premier.getBody());
+            JsonNode probleme = JSON.readTree(premier.getBody());
+            assertThat(probleme.path("status").asInt()).isEqualTo(403);
+            assertThat(probleme.path("title").asText()).isEqualTo("Accès refusé");
+            assertThat(probleme.path("instance").asText()).isEqualTo("/api/demandes");
+            // Ni horodatage ni détail : le client garde son message traduit.
+            assertThat(probleme.has("timestamp")).isFalse();
+            assertThat(probleme.has("detail")).isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("Ouverture de session")
     class Ouverture {
 

@@ -30,7 +30,10 @@ public final class ReponseProbleme {
         probleme.put("type", "about:blank");
         probleme.put("title", titre);
         probleme.put("status", statut.value());
-        probleme.put("detail", detail);
+        // Sans détail, le client garde son propre message, traduit : un refus d'accès n'a rien à dire de plus.
+        if (detail != null) {
+            probleme.put("detail", detail);
+        }
         probleme.put("instance", requete.getRequestURI());
         reponse.setStatus(statut.value());
         reponse.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

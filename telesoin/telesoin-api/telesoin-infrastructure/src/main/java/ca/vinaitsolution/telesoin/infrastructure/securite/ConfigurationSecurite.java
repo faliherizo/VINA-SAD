@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.securite;
 
 import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
+import ca.vinaitsolution.telesoin.infrastructure.web.ReponseProbleme;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
@@ -489,8 +490,13 @@ public class ConfigurationSecurite {
                         .anyRequest().authenticated())
                 // Un défaut d'authentification renvoie 401 sans page de connexion : l'API ne
                 // redirige jamais, elle répond.
+                // Un refus d'accès (jeton anti-rejeu absent ou périmé, rôle insuffisant) est un problème RFC 9457
+                // invariable : la page d'erreur générique y mettait un horodatage à la milliseconde, et deux refus
+                // identiques différaient — ce qu'un balayeur lit comme une réponse manipulée (ZAP 40018, C-2026-010).
                 .exceptionHandling(gestion -> gestion
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler((requete, reponse, refus) -> ReponseProbleme.ecrire(
+                                requete, reponse, HttpStatus.FORBIDDEN, "Accès refusé", null)))
                 // Dès le contexte chargé de la session, avant toute autre décision : la session d'un
                 // compte détruit n'a plus rien à demander.
                 .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur, fermeture), SecurityContextHolderFilter.class)
