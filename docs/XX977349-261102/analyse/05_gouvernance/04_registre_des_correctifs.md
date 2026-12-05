@@ -119,6 +119,20 @@
 | Mesure compensatoire | Code vulnérable non atteignable; toute introduction de WebFlux, d'une vue serveur, de SSE, de SpEL alimenté par l'appelant, de LDAP embarqué, de DPoP ou de WebAuthn rouvre l'entrée; toute nouvelle liaison implicite d'un objet depuis l'adresse rouvre CVE-2026-59282 |
 | État | **Corrigé** pour les corrigeables et CVE-2026-59282; **accepté jusqu'au 2027-01-31** pour le reste, triage à valider (responsable de la sécurité) — `telesoin/outils/securite/exceptions.tsv` |
 
+### C-2026-008 — Netty lu en 4.1.135 par l'analyse statique du dépôt (Trivy)
+
+| Champ | Contenu |
+|---|---|
+| Sources | Trivy 0.58.1 sur le dépôt (`telesoin/telesoin-api/pom.xml`), chaîne de livraison du 2026-12-05 (exécution sur 4131826a, relancée après une indisponibilité de la NVD, code 524) : 5 constats bloquants nouvellement publiés — CVE-2026-75595 (`netty-handler`, critique), CVE-2026-59901 (`netty-codec`), CVE-2026-55831, -55833, -56745 (`netty-codec-http`) |
+| Composant | Netty 4.1.135.Final, version gérée par la nomenclature du SDK Azure 1.3.9 (C-2026-007) |
+| Classe | **Faux positif de résolution** : Maven retient `netty.version` = **4.1.141.Final** (parent Spring Boot), version où toutes ces CVE sont corrigées (correctifs 4.1.136 et 4.1.137); `mvn dependency:tree` le montre pour chaque module Netty. La lecture statique du POM suivait la nomenclature Azure |
+| Échéance | Critique : 2026-12-08 (72 h) |
+| Correctif | `io.netty:netty-bom:${netty.version}` importée dans la gestion des dépendances de l'API **avant** la nomenclature Azure : la version déclarée et la version résolue coïncident pour tout lecteur du POM. Arbre de dépendances Maven inchangé (32 artefacts Netty en 4.1.141.Final) |
+| Validation | 2026-12-05, poste : arbre Maven comparé avant/après, construction complète sans essais; la porte de sécurité de la chaîne fait foi pour Trivy (le dépôt Maven central refuse les lectures répétées depuis le poste, code 429) |
+| Production | — |
+| Mesure compensatoire | Sans objet : la version livrée n'est pas vulnérable |
+| État | **Corrigé**, à confirmer par la porte de sécurité de la chaîne sur la révision fusionnée |
+
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
 
 OWASP Dependency-Check 12.1.3 sur les dépendances livrées de l'API (106 fichiers analysés) : **aucune

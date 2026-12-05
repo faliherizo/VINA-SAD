@@ -20,14 +20,16 @@ Aucun critère absent. Les 🟡 ont presque tous un comportement de base livré 
 (section 5) ; la colonne « Reste » de la matrice dit, critère par critère, ce qui manque.
 
 **Chaîne de livraison** (GitHub, « Livraison par paliers ») : construction, essais unitaires, BDD, intégration
-(3 tranches), Karma et porte de couverture **verts** sur `develop`. La **porte de sécurité** n'aboutit pas faute de
-clé NVD (point 1.1) : tant qu'elle échoue, aucune image n'est construite et aucun palier ne se déploie — c'est voulu.
+(3 tranches), Karma et porte de couverture **verts** sur `develop`. La **porte de sécurité** tourne avec la clé NVD
+(point 1.1, fait) : verte sur f1208deb (0 bloquante, 43 acceptées, C-2026-007); sur 4131826a, Trivy a lu Netty en
+4.1.135 par la nomenclature Azure, corrigé par C-2026-008. Tant qu'elle échoue, aucune image n'est construite et aucun
+palier ne se déploie — c'est voulu.
 
 ## 1. À faire maintenant — par le propriétaire du dépôt, sans attendre personne
 
 | # | Action | Pourquoi | Comment |
 |---|---|---|---|
-| 1.1 | **Clé API NVD** dans les secrets GitHub (`NVD_API_KEY`) | Sans clé, Dependency-Check télécharge la base NVD au débit bridé et dépasse les 60 min du job : porte de sécurité annulée, aucun déploiement | Demande gratuite sur nvd.nist.gov (*Request an API key*), puis *Settings → Secrets and variables → Actions → New repository secret*. Relancer : `gh run rerun <id> --failed` |
+| 1.1 | ✅ **Fait le 2026-12-04** — **Clé API NVD** dans les secrets GitHub (`NVD_API_KEY`) | Sans clé, Dependency-Check télécharge la base NVD au débit bridé et dépasse les 60 min du job : porte de sécurité annulée, aucun déploiement | Demande gratuite sur nvd.nist.gov (*Request an API key*), puis *Settings → Secrets and variables → Actions → New repository secret*. Relancer : `gh run rerun <id> --failed` |
 | 1.2 | **Protection des branches** `develop` et `main` (aujourd'hui : aucune) | Rendre obligatoires les vérifications de la chaîne avant fusion | *Settings → Branches* : exiger les jobs « Construction et essais », « Porte de couverture », « Porte de sécurité », « Qualité de la chaîne »; interdire la poussée forcée |
 | 1.3 | **Mode de déploiement OVH** (démonstration) à choisir | La chaîne sait déployer sur OVH (`cible: ovh`, ADR-0133) mais attend ses variables; le déploiement manuel reste possible | Soit renseigner les variables `TELESOIN_OVH_*` et le secret `TELESOIN_OVH_CLE_SSH` de l'environnement GitHub (voir § 3.1), soit déployer à la main (`deploiement/repeter-ovh.sh` d'abord) |
 | 1.4 | **Compte Expo (EAS)** et `eas init` | `app.json` porte `extra.eas.projectId = "à-renseigner-par-eas-init"` : toute construction EAS échoue tant qu'il y est | Voir § 4.2 |

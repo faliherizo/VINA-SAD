@@ -71,6 +71,16 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- Netty déclaré avant la nomenclature Azure, qui en gère une version antérieure (4.1.135) : Maven retient déjà
+           ${netty.version} par le parent Spring Boot, mais une lecture statique du POM (Trivy) suivait l'import Azure
+           et signalait des CVE corrigées dans la version réellement livrée (registre C-2026-008). -->
+      <dependency>
+        <groupId>io.netty</groupId>
+        <artifactId>netty-bom</artifactId>
+        <version>${netty.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>com.azure</groupId>
         <artifactId>azure-sdk-bom</artifactId>
