@@ -23,6 +23,11 @@ export TELESOIN_DOCUMENTS_RACINE_CLE="${TELESOIN_DOCUMENTS_RACINE_CLE:-racine-de
 export TELESOIN_DOCUMENTS_RACINE_SECRET="${TELESOIN_DOCUMENTS_RACINE_SECRET:-secret-de-validation}"
 # Base de l'index patient de démonstration (docker-compose.index-patient.yml).
 export TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE="${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:-secret-de-validation}"
+# Jeton de contrôle du banc de notifications de démonstration (docker-compose.poussee.yml).
+export TELESOIN_POUSSEE_BANC_JETON="${TELESOIN_POUSSEE_BANC_JETON:-jeton-de-validation}"
+# Compte du banc d'objets connectés de démonstration (docker-compose.banc-objets.yml).
+export TELESOIN_BANC_OBJETS_IDENTIFIANT="${TELESOIN_BANC_OBJETS_IDENTIFIANT:-compte-de-validation}"
+export TELESOIN_BANC_OBJETS_MOT_DE_PASSE="${TELESOIN_BANC_OBJETS_MOT_DE_PASSE:-secret-de-validation}"
 # Images promues que la surcharge de livraison exige (.env.livraison, ADR-0162) : empreinte de validation.
 EMPREINTE_DE_VALIDATION="sha256:$(printf '0%.0s' {1..64})"
 for image in API UI BASE OUTILLAGE; do

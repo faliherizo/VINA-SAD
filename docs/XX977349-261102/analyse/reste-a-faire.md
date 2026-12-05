@@ -92,7 +92,11 @@ ouvrables, 14.8) n'est pas un paramètre administrable — à ajouter quand l'or
   serveur FHIR), `docker-compose.banc-hl7.yml` (flux ADT ouvert au banc VINA HL7),
   `docker-compose.index-patient.yml` (VINA Index patient : l'inscription interroge un vrai index par `QBP^Q22`;
   image à construire depuis `~/project/vina-index-patient`, mot de passe `TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE`
-  dans `.env`).
+  dans `.env`), `docker-compose.poussee.yml` (VINA Poussée en mode banc : le canal mobile livre et relit ses reçus
+  sans rien envoyer à Apple ni à Google; image depuis `~/project/vina-poussee`, jeton `TELESOIN_POUSSEE_BANC_JETON`),
+  `docker-compose.banc-objets.yml` (VINA Banc d'objets connectés, exécution unique au profil `banc-objets` : tout le
+  catalogue confronté au décodeur de production; image depuis `~/project/vina-banc-objets`, compte
+  `TELESOIN_BANC_OBJETS_IDENTIFIANT` et `TELESOIN_BANC_OBJETS_MOT_DE_PASSE`).
 - **À déployer ensuite** : la version de `develop` (migrations jusqu'à 242).
 
 ### 3.2 Azure — production (Canada Central, relève Canada East)

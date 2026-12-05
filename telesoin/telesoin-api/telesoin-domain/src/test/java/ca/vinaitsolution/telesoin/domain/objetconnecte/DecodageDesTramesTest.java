@@ -100,11 +100,21 @@ class DecodageDesTramesTest {
         @Test
         @DisplayName("convertit un poids transmis en livres")
         void poidsLivres() {
-            // Indicateurs 0x01 : livres. 0x4E20 = 20000 → 200,00 lb → 90,72 kg.
+            // Indicateurs 0x01 : livres. 0x4E20 = 20000 → 200,00 lb → 90,718474 kg, lu au gramme.
             List<LectureDecodee> lectures =
                     DecodeurGattBinaire.decoder(0x2A9D, octets("01 20 4E"));
 
-            assertThat(lectures.getFirst().valeur()).isEqualByComparingTo(new BigDecimal("90.72"));
+            assertThat(lectures.getFirst().valeur()).isEqualTo(new BigDecimal("90.718"));
+        }
+
+        @Test
+        @DisplayName("garde le pas de 5 grammes : 77,925 kg ne devient pas 77,93 (relevé par VINA Banc d'objets)")
+        void poidsAuPasDeCinqGrammes() {
+            // 0x3CE1 = 15585 → 15585 × 0,005 = 77,925 kg. Arrondie au centième, la pesée était majorée de 5 g.
+            List<LectureDecodee> lectures =
+                    DecodeurGattBinaire.decoder(0x2A9D, octets("00 E1 3C"));
+
+            assertThat(lectures.getFirst().valeur()).isEqualTo(new BigDecimal("77.925"));
         }
 
         @Test

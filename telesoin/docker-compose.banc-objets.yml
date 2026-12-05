@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — banc d'objets connectés de démonstration : VINA Banc d'objets connectés (section 9 de l'avis,
+# document 16, C2)
+# surcharge de : docker-compose.yml
+#
+#   docker build -t vina-banc-objets:0.1.0 ~/project/vina-banc-objets
+#   docker compose -f docker-compose.yml -f docker-compose.banc-objets.yml --profile banc-objets \
+#       run --rm banc-objets
+#
+# Exécution unique, à la demande : le banc imite tout le catalogue d'appareils aux formats réels (BLE GATT,
+# Cayenne LPP, Zigbee IAS, JSON de fabricant), ouvre une session sous un compte de l'établissement et confronte
+# chaque valeur que le décodeur de production de l'API rend (banc d'essai du récepteur, sans appairage ni dépôt) à
+# la valeur qu'il a émise. Sortie 0 : décodage juste; 1 : écart ou refus inattendu; 3 : API injoignable ou
+# identifiants refusés. Pour déposer comme une passerelle au domicile, remplacer la commande par
+# « executer --cible telesoin --usager <identifiant> … » (voir le README du produit).
+#
+# Démonstration et recette seulement : en production, les trames viennent des passerelles réelles.
+# ---------------------------------------------------------------------------
+
+services:
+  banc-objets:
+    image: vina-banc-objets:0.1.0
+    profiles: [banc-objets]
+    environment:
+      VBO_IDENTIFIANT: ${TELESOIN_BANC_OBJETS_IDENTIFIANT:?le compte du banc d'objets doit être défini dans .env}
+      VBO_MOT_DE_PASSE: ${TELESOIN_BANC_OBJETS_MOT_DE_PASSE:?le mot de passe du compte du banc d'objets doit être défini dans .env}
+    command: ["executer", "--cible", "telesoin-verification", "--adresse", "http://api:8080/api",
+              "--tout", "--cycles", "8", "--graine", "7", "--depart", "2026-08-18T09:30:00+00:00"]
+    depends_on:
+      api:
+        condition: service_started
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]

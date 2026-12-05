@@ -139,6 +139,7 @@ Chemins relatifs à `telesoin/telesoin-api/` sauf mention. `inf` = `telesoin-inf
 | Valeur hors Télésoin | VINA GePS (alertes critiques, critère 18), VINA Transport et `bus-ecole`, toute application mobile VINA |
 | Risques | Marque : ne jamais se présenter comme Expo; compatibilité de protocole seulement. Alerte critique iOS : droit Apple accordé au cas par cas. Alternative libre : **Gorush** (APNs/FCM, licence MIT) avec son propre protocole — un adaptateur Télésoin derrière `CanalDeNotification` suffirait; `vina-poussee` ne se justifie que par la compatibilité de contrat et les reçus |
 | Preuve d'acceptation | `CanalExpoPushTest`, `RecusExpoPushTest`, `NotificationsSurPostgresTest`, suites `ContratDuCanalDeNotification` et `ContratDeLaPasserelleDesRecus`, BDD `veille-et-recus-de-livraison.feature`, avec `TELESOIN_NOTIFICATIONS_EXPO_ADRESSE` pointée vers `vina-poussee`; scénarios de `SimulateurExpoPushTest` rejoués contre lui |
+| **Branché (2026-12-04)** | Image `vina-poussee:0.1.0` (`~/project/vina-poussee`), surcharge `docker-compose.poussee.yml` (mode banc, aucune base, aucun envoi réel; `TELESOIN_NOTIFICATIONS_EXPO_ADRESSE=http://poussee:8080`). Preuve : `CanalExpoPushSurVinaPousseeTest` (infrastructure) — `CanalExpoPush` de Télésoin contre l'image, les **deux contrats de port** (`ContratDuCanalDeNotification`, `ContratDeLaPasserelleDesRecus`) et le jeton périmé retiré : 9/9; minimisation vérifiée sur les requêtes relues au banc. Reste : envois réels APNs/FCM (⛔ VPO-ADR-014, comptes Apple et Firebase), jeton natif côté mobile |
 
 ### 4.2 `vina-banc-objets` — banc d'objets connectés
 
@@ -154,6 +155,7 @@ Chemins relatifs à `telesoin/telesoin-api/` sauf mention. `inf` = `telesoin-inf
 | Valeur hors Télésoin | Tout produit qui reçoit des mesures (télésurveillance, VinaMedic s'il reçoit des signes vitaux), formation des équipes de soutien |
 | Risques | Ne pas nommer de marque d'appareil réel; les profils GATT sont normalisés, les JSON de fabricant restent génériques. Un banc ne certifie pas un appareil réel |
 | Preuve d'acceptation | `SimulationAllerRetourTest`, `AppairageEtFicheTest`, `InvariantesDesObjetsConnectesTest` côté Télésoin, et une exécution `--tout --cycles` contre la pile Docker sans trame refusée |
+| **Branché (2026-12-04)** | Image `vina-banc-objets:0.1.0` (`~/project/vina-banc-objets`), surcharge `docker-compose.banc-objets.yml` (exécution unique, profil `banc-objets`). Preuve : `ObjetsConnectesSurVinaBancObjetsTest` (bootstrap, PostgreSQL) — le produit ouvre une session sur Télésoin démarré et confronte, pour tout le catalogue et huit cycles, chaque valeur du **décodeur de production** à la valeur émise; trames tronquées toutes refusées; identifiants refusés → sortie 3 : 3/3. **Défaut relevé et corrigé** : le poids (`0x2A9D`) était arrondi au centième — une pesée sur deux majorée de 5 g (77,925 → 77,93); il est désormais lu au gramme (`DecodeurGattBinaire`, colonne `numeric(12, 3)`). Reste : retirer `telesoin/simulateur-objets/` au profit du produit dans les scénarios de bout en bout `pile-reelle` et `demonstration` |
 
 ### 4.3 `vina-banc-hl7` — banc d'interfaces HL7 v2 et de dépôt de fichiers
 

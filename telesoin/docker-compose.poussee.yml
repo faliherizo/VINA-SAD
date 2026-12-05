@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — passerelle de notifications mobiles de démonstration : VINA Poussée (critères 6.5 et 6.7,
+# ADR-0095, ADR-0109, document 16)
+# surcharge de : docker-compose.yml
+#
+#   docker build -t vina-poussee:0.1.0 ~/project/vina-poussee
+#   docker compose -f docker-compose.yml -f docker-compose.poussee.yml up -d
+#
+# Le canal mobile de l'API (CanalExpoPush) livre au contrat public send / getReceipts, et relit les reçus, auprès
+# de VINA Poussée en mode banc : téléphones simulés, aucun envoi vers Apple ni Google, aucune base. Les règles du
+# banc reproduisent les refus du contrat (jeton « Perime » à l'envoi, « Desinstalle » au reçu). Le point de
+# contrôle du banc (/banc/**) exige son jeton; rien n'est publié hors du réseau interne de la pile.
+#
+# Démonstration seulement : en production, TELESOIN_NOTIFICATIONS_EXPO_ADRESSE désigne la passerelle retenue par
+# l'organisme (E-16) et cette surcharge n'est pas utilisée.
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    environment:
+      TELESOIN_NOTIFICATIONS_EXPO_ADRESSE: http://poussee:8080
+    depends_on:
+      poussee:
+        condition: service_healthy
+
+  poussee:
+    image: vina-poussee:0.1.0
+    environment:
+      SPRING_PROFILES_ACTIVE: banc
+      VINA_POUSSEE_BANC_JETON: ${TELESOIN_POUSSEE_BANC_JETON:?le jeton de contrôle du banc de notifications doit être défini dans .env}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
+      interval: 5s
+      retries: 30
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]

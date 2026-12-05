@@ -90,6 +90,11 @@ public final class DecodeurGattBinaire {
      *
      * <p>Indicateurs : bit 0 — unité (0 kilogramme, 1 livre) ; bit 1 — horodatage présent. La valeur
      * est un entier non signé sur 16 bits, avec une résolution de 5 grammes en kilogrammes.
+     *
+     * <p>Arrondi au gramme (trois décimales, l'échelle de la colonne {@code mesure.valeur}) : arrondie au centième,
+     * une pesée de 77,925 kg se lisait 77,93 — une sur deux majorée de 5 g, biais relevé par VINA Banc d'objets
+     * connectés (document 16, C2). Au gramme, le pas de 5 g reste exact, et le pas de 0,01 lb (4,5 g) n'est pas
+     * appauvri.
      */
     private static List<LectureDecodee> poids(byte[] trame) {
         int indicateurs = octet(trame, 0);
@@ -101,7 +106,7 @@ public final class DecodeurGattBinaire {
                         .multiply(new BigDecimal("0.45359237"));
 
         Instant priseA = (indicateurs & 0x02) != 0 ? horodatage(trame, 3) : null;
-        return List.of(new LectureDecodee(Parametre.POIDS, arrondir(valeur, 2), priseA));
+        return List.of(new LectureDecodee(Parametre.POIDS, arrondir(valeur, 3), priseA));
     }
 
     /**
