@@ -218,10 +218,18 @@ const NIVEAU_SARIF = { bloquant: 'error', accepte: 'note', signale: 'warning', i
 // « telesoin-api:analyse (alpine …) », lu comme le schéma « telesoin-api ». Le constat est alors rattaché au
 // Dockerfile qui produit l'image, le seul fichier du dépôt où le corriger.
 const SOURCES_DES_IMAGES = { 'image-api': 'telesoin/telesoin-api/Dockerfile', 'image-ui': 'telesoin/telesoin-ui/Dockerfile' };
+// GitHub (code scanning) refuse un emplacement SARIF en « http(s) » : seul un fichier du dépôt est admis. Un constat ZAP
+// se rattache au fichier qui décrit ce qui a été balayé; l'adresse reste dans le message (composant = site balayé).
+const SOURCES_DES_BALAYAGES = { api: 'telesoin/performance/openapi/telesoin-openapi.json', base: 'telesoin/telesoin-ui/nginx.conf' };
+const SOURCES_DES_DEPENDANCES = { 'telesoin-api': 'telesoin/telesoin-api/pom.xml' };
+const SOURCE_PAR_DEFAUT = 'telesoin/outils/securite/analyser.sh';
 
 export function emplacementSarif(constat) {
   const emplacement = constat.emplacement || constat.cible;
-  if (/^https?:/i.test(emplacement) || !/^[a-z][a-z0-9+.-]*:/i.test(emplacement)) return emplacement;
+  if (/^https?:/i.test(emplacement)) return SOURCES_DES_BALAYAGES[constat.cible] ?? SOURCE_PAR_DEFAUT;
+  // Un chemin absolu hors du dépôt (bibliothèque du dépôt Maven local, relevée par Dependency-Check) : le POM qui l'amène.
+  if (emplacement.startsWith('/')) return SOURCES_DES_DEPENDANCES[constat.cible] ?? SOURCE_PAR_DEFAUT;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(emplacement)) return emplacement;
   return SOURCES_DES_IMAGES[constat.cible] ?? constat.cible;
 }
 

@@ -244,7 +244,13 @@ describe('rendus', () => {
     assert.equal(emplacementSarif({ cible: 'image-api', emplacement: image }), 'telesoin/telesoin-api/Dockerfile');
     assert.equal(emplacementSarif({ cible: 'image-ui', emplacement: 'telesoin-ui:analyse' }), 'telesoin/telesoin-ui/Dockerfile');
     assert.equal(emplacementSarif({ cible: 'autre', emplacement: 'autre:etiquette' }), 'autre');
-    assert.equal(emplacementSarif({ cible: 'zap-api', emplacement: 'https://telesoin.test/api' }), 'https://telesoin.test/api');
+    // Code scanning refuse un emplacement « http » (le schéma doit être celui du dépôt) : le fichier de ce qui est balayé.
+    assert.equal(emplacementSarif({ cible: 'api', emplacement: 'https://telesoin.test/api' }),
+      'telesoin/performance/openapi/telesoin-openapi.json');
+    assert.equal(emplacementSarif({ cible: 'base', emplacement: 'http://ui:8080' }), 'telesoin/telesoin-ui/nginx.conf');
+    assert.equal(emplacementSarif({ cible: 'telesoin-api', emplacement: '/home/runner/.m2/x.jar' }), 'telesoin/telesoin-api/pom.xml');
+    assert.equal(emplacementSarif({ cible: 'autre', emplacement: '/ailleurs/x.jar' }), 'telesoin/outils/securite/analyser.sh');
+    assert.equal(emplacementSarif({ cible: 'autre', emplacement: 'http://ailleurs' }), 'telesoin/outils/securite/analyser.sh');
     assert.equal(emplacementSarif({ cible: 'depot', emplacement: 'telesoin-ui/package-lock.json' }), 'telesoin-ui/package-lock.json');
   });
 });
