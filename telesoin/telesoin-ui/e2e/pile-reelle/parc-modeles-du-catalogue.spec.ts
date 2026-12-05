@@ -9,9 +9,9 @@ import { BASE, ouvrirUneSessionApi, seConnecter } from './connexion-reelle';
  * rendrait sa fixture, et validerait une liste que le vrai décodeur ignore.
  *
  * <p>Chaque code offert ici est un code que l'appairage acceptera — c'est la même liste, tenue au
- * même endroit. Ce que le simulateur d'objets connectés éprouve en plus, et qu'aucun essai
+ * même endroit. Ce que VINA Banc d'objets connectés éprouve en plus, et qu'aucun essai
  * d'interface ne peut établir : que la trame réelle de chacun de ces modèles est effectivement
- * décodée (« ./simulateur.py --tout --une-fois », qui sort en erreur au premier refus).
+ * décodée (objets-connectes-catalogue.spec.ts; le banc sort en erreur au premier refus).
  */
 
 
@@ -21,8 +21,12 @@ test('les modèles offerts sont ceux du catalogue du serveur', async ({ page }) 
   await page.goto(`${BASE}/parc`);
   await page.getByRole('button', { name: 'Entrer un appareil' }).click();
 
-  const codesOfferts = await page
-    .getByLabel('Modèle', { exact: true })
+  // Le catalogue arrive du serveur après l'ouverture du formulaire : lire les options avant lui
+  // rendrait une liste vide, et l'essai échouerait sur sa propre hâte.
+  const modele = page.getByLabel('Modèle', { exact: true });
+  await expect(modele.locator('option:not([value=""]):not([value="hors-catalogue"])').first()).toBeAttached();
+
+  const codesOfferts = await modele
     .locator('option')
     .evaluateAll((options) =>
       options.map((option) => (option as HTMLOptionElement).value).filter((valeur) =>

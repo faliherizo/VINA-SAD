@@ -25,10 +25,9 @@ const CONTROLEURS = join(
 const CONSOMMATEURS = [
   join(RACINE, 'telesoin-ui/src/app'),
   join(RACINE, 'telesoin-mobile/src'),
-  // Le simulateur d'objets connectés et les essais de bout en bout appellent l'API directement :
-  // une adresse qu'eux seuls exercent n'est pas orpheline, elle est technique.
+  // Les essais de bout en bout appellent l'API directement : une adresse qu'eux seuls exercent
+  // n'est pas orpheline, elle est technique.
   join(RACINE, 'telesoin-ui/e2e'),
-  join(RACINE, 'simulateur-objets'),
 ];
 
 /**
@@ -45,7 +44,7 @@ const DEROGATIONS = new Map([
       + '(telesoin/outils/supervision/alertmanager.yml) sous son propre jeton porteur, jamais par un écran; '
       + 'éprouvé par SupervisionDeBoutEnBoutSurPostgresTest (Alertmanager réel en conteneur)',
   ],
-  ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et simulateur, jamais un écran'],
+  ['POST /api/ingestion/mesures', 'ingestion machine : passerelles et VINA Banc d’objets connectés, jamais un écran'],
   [
     'POST /api/integrations/vinasign/evenements',
     'point d’entrée de système (ADR-0126) : les webhooks signés HMAC de VinaSign, émis par son serveur, jamais par '
@@ -92,7 +91,7 @@ function fichiers(racine, extensions) {
     try {
       entrees = readdirSync(chemin);
     } catch {
-      return; // Un dossier absent — le simulateur par exemple — n'est pas une erreur.
+      return; // Un dossier absent — l'application mobile non installée par exemple — n'est pas une erreur.
     }
     for (const entree of entrees) {
       if (entree === 'node_modules' || entree === 'target' || entree.startsWith('.')) {

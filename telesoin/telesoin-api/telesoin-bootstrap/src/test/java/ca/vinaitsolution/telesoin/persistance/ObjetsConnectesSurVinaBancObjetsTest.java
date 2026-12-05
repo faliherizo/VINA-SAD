@@ -36,7 +36,7 @@ import org.testcontainers.utility.DockerImageName;
  * pour tout le catalogue. Une valeur décodée fausse, un appareil refusé ou une trame altérée acceptée font sortir le
  * banc en erreur (VBO-ADR-006, VBO-ADR-007) : son code de sortie est la décision de l'essai.
  *
- * <p>L'image se construit dans ~/project/vina-banc-objets ({@code docker build -t vina-banc-objets:0.1.0 .});
+ * <p>L'image se construit dans ~/project/vina-banc-objets ({@code docker build -t vina-banc-objets:0.1.1 .});
  * absente (CI), l'essai ne s'exécute pas.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -44,7 +44,7 @@ import org.testcontainers.utility.DockerImageName;
 @DisplayName("Objets connectés : VINA Banc d'objets éprouve le décodeur de production de Télésoin démarré")
 class ObjetsConnectesSurVinaBancObjetsTest extends SurPostgresReel {
 
-    static final String IMAGE = "vina-banc-objets:0.1.0";
+    static final String IMAGE = "vina-banc-objets:0.1.1";
     private static final String MOT_DE_PASSE = "MotDePasseAssezLong!";
     /* Graine et horloge simulée : l'exécution se rejoue à l'octet près. */
     private static final String[] REJEU = {"--graine", "7", "--depart", "2026-08-18T09:30:00+00:00"};

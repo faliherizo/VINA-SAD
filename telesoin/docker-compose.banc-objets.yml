@@ -3,7 +3,7 @@
 # document 16, C2)
 # surcharge de : docker-compose.yml
 #
-#   docker build -t vina-banc-objets:0.1.0 ~/project/vina-banc-objets
+#   docker build -t vina-banc-objets:0.1.1 ~/project/vina-banc-objets
 #   docker compose -f docker-compose.yml -f docker-compose.banc-objets.yml --profile banc-objets \
 #       run --rm banc-objets
 #
@@ -14,17 +14,20 @@
 # identifiants refusés. Pour déposer comme une passerelle au domicile, remplacer la commande par
 # « executer --cible telesoin --usager <identifiant> … » (voir le README du produit).
 #
+# L'API pose son témoin de session « Secure » (TLS terminé au relais) : joint ici en HTTP sur le réseau interne, le
+# banc doit le renvoyer quand même (--temoins-securises-sur-http, produit 0.1.1). Jamais à travers un réseau ouvert.
+#
 # Démonstration et recette seulement : en production, les trames viennent des passerelles réelles.
 # ---------------------------------------------------------------------------
 
 services:
   banc-objets:
-    image: vina-banc-objets:0.1.0
+    image: vina-banc-objets:0.1.1
     profiles: [banc-objets]
     environment:
       VBO_IDENTIFIANT: ${TELESOIN_BANC_OBJETS_IDENTIFIANT:?le compte du banc d'objets doit être défini dans .env}
       VBO_MOT_DE_PASSE: ${TELESOIN_BANC_OBJETS_MOT_DE_PASSE:?le mot de passe du compte du banc d'objets doit être défini dans .env}
-    command: ["executer", "--cible", "telesoin-verification", "--adresse", "http://api:8080/api",
+    command: ["executer", "--cible", "telesoin-verification", "--adresse", "http://api:8080/api", "--temoins-securises-sur-http",
               "--tout", "--cycles", "8", "--graine", "7", "--depart", "2026-08-18T09:30:00+00:00"]
     depends_on:
       api:
