@@ -260,6 +260,13 @@ localisation **pendant l'utilisation** est déclarée depuis l'ADR-0103, avec le
 confirmation géolocalisée d'une visite, si l'établissement l'active, relève la position une seule fois, à la
 demande de l'intervenant; seuls le constat et la distance arrondie à 50 m ou plus sont conservés par le serveur.
 
+La photo de « Mon compte » se choisit dans le **sélecteur du système** (`PickVisualMedia` sur Android, PHPicker sur
+iOS), qui ne remet que la photo choisie : aucune permission n'est demandée. `blockedPermissions` retire donc aussi
+`READ_MEDIA_IMAGES` — que Google Play refuse pour un choix ponctuel —, l'ancien stockage
+(`READ_`/`WRITE_EXTERNAL_STORAGE`) et la superposition (`SYSTEM_ALERT_WINDOW`), que le gabarit de `expo prebuild`
+ajoute. `src/local/essais/permissions.test.ts` garde ces listes; `.maestro/08-photo-sans-permission.yaml` le vérifie
+sur l'émulateur.
+
 ### Construire et déposer
 
 ```bash

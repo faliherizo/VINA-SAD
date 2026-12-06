@@ -1,0 +1,25 @@
+# PH-01, PH-02 (reste-à-faire § 4.1) : le choix d'une photo ouvre le sélecteur du système sans demander de permission.
+appId: ca.vinaitsolution.telesoin
+name: PH-01 PH-02 photo choisie sans permission
+tags: [permissions]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Ma tournée"
+    timeout: 120000
+- tapOn: "Compte"
+- scrollUntilVisible:
+    element: "Ajouter ma photo"
+    direction: DOWN
+- tapOn: "Ajouter ma photo"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "Ajouter ma photo"
+- assertNotVisible: "(?i).*(autoriser|allow).*"
+- takeScreenshot: PH-01-selecteur
+- back
+- extendedWaitUntil:
+    visible: "Ajouter ma photo"
+    timeout: 15000
+- assertNotVisible: ".*n'a pas été autorisé.*"
+- takeScreenshot: PH-02-retour

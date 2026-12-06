@@ -144,21 +144,10 @@ export function MonCompte({ session, onDeconnexion, onChangerDePersonne, onOuvri
   const choisirUnePhoto = async () => {
     setEchecPhoto(null);
     /*
-     * La permission est demandée au moment du geste, non au démarrage.
-     *
-     * Une application qui réclame l'accès aux photos avant qu'on lui en ait demandé quoi que ce
-     * soit se fait refuser — et la personne ne saura plus comment revenir dessus. Demandée ici,
-     * la raison est évidente : elle vient d'appuyer sur « Choisir une photo ».
+     * Aucune permission n'est demandée : le sélecteur du système (Android, et PHPicker sur iOS 14
+     * et plus) ne remet que la photo choisie. Demander la photothèque entière déclarerait des
+     * permissions que Google Play refuse pour un choix ponctuel (reste-a-faire § 4.1).
      */
-    const permission = await SelecteurDImage.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setEchecPhoto(
-        "L'accès à vos photos n'a pas été autorisé. Vous pouvez le permettre dans les réglages "
-          + 'de votre téléphone.',
-      );
-      return;
-    }
-
     const choix = await SelecteurDImage.launchImageLibraryAsync({
       // Le tableau, non l'énumération « MediaTypeOptions » : celle-ci est dépréciée depuis le
       // SDK 52 et disparaîtra. Aucune vidéo : un profil porte un visage, pas un film.

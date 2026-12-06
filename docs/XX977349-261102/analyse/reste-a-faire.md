@@ -156,10 +156,14 @@ La première construction a révélé un défaut corrigé : `src/fr.json` décla
 toutes les plateformes; Android le recevait sans valeur par défaut et la vérification `lintVitalRelease` refusait la
 construction de version — EAS aurait échoué de même. La clé est désormais limitée à iOS.
 
-**À revoir avant un dépôt en magasin** : le manifeste fusionné déclare `SYSTEM_ALERT_WINDOW` et les anciennes
-permissions de stockage (`READ_`/`WRITE_EXTERNAL_STORAGE`, jusqu'à Android 12) qu'aucun code n'emploie — elles viennent
-des dépendances. Les ajouter à `blockedPermissions` d'`app.json` après vérification sur appareil (`READ_MEDIA_IMAGES`
-reste justifiée : choix de photo de « Mon compte »).
+**Permissions ramenées à l'usage (2026-12-05)** : le manifeste fusionné déclarait `SYSTEM_ALERT_WINDOW` et les
+anciennes permissions de stockage, venues du gabarit de `expo prebuild`, et `READ_MEDIA_IMAGES` était déclarée pour la
+photo de « Mon compte ». Or le sélecteur du système (`PickVisualMedia` sur Android, PHPicker sur iOS) remet la photo
+choisie sans aucune permission, et Google Play refuse `READ_MEDIA_IMAGES` pour un choix ponctuel. « Mon compte »
+n'en demande donc plus aucune; `app.json` bloque superposition, stockage ancien et photothèque. Manifeste de version
+relu après `prebuild` : seules restent la localisation pendant l'utilisation et les permissions normales des
+dépendances (réseau, notifications, biométrie de SecureStore, pastilles). Essais : `src/local/essais/permissions.test.ts`
+et parcours Maestro `08-photo-sans-permission.yaml` (PH-01, PH-02).
 
 ### 4.2 Construction officielle (EAS) et dépôt aux magasins
 

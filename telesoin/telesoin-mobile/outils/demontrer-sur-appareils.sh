@@ -291,6 +291,7 @@ demontrer_sur_android() {
     SUFFIXE=-$orientation jouer android "$serie" 07-orientation-tournee.yaml "ORIENTATION=$orientation" "NOM=$orientation"
     hierarchie android "$serie" "tournee-$orientation" "$densite"
   done
+  jouer android "$serie" 08-photo-sans-permission.yaml
   oublier
   "$ADB" -s "$serie" logcat -d >"$SORTIES/android/logcat.log" 2>&1
   kill "$PID_VEILLE" 2>/dev/null
