@@ -1,15 +1,23 @@
 {
-  "compte": { "identifiant": "inf.roy", "motDePasse": "Telesoin2026!" },
+  "compte": {
+    "identifiant": "inf.roy",
+    "motDePasse": "Telesoin2026!"
+  },
   "session": {
     "identifiant": "22222222-2222-4222-8222-222222222222",
     "nomAffichage": "Anne Roy",
     "etablissement": "SQ-CN",
     "nomEtablissement": "Capitale-Nationale",
-    "roles": ["ROLE_TS_INTERVENANT"],
+    "roles": [
+      "ROLE_TS_INTERVENANT"
+    ],
     "motDePasseAChanger": false,
     "jetonAntiRejeu": "jeton-de-demonstration"
   },
-  "navigation": ["tournee", "compte"],
+  "navigation": [
+    "tournee",
+    "compte"
+  ],
   "modules": [],
   "tournee": {
     "intervenant": "inf.roy",
@@ -19,20 +27,47 @@
     "expireA": "2099-01-01T00:00:00Z",
     "visites": [
       {
-        "occurrence": "o-1", "jour": "AUJOURDHUI", "debut": "09:00", "fin": "09:45", "mode": "Domicile",
-        "service": "Soins infirmiers", "lieu": null, "usager": "u-1", "annulee": false, "versionDuService": 0
+        "occurrence": "o-1",
+        "jour": "AUJOURDHUI",
+        "debut": "09:00",
+        "fin": "09:45",
+        "mode": "Domicile",
+        "service": "Soins infirmiers",
+        "lieu": null,
+        "usager": "u-1",
+        "annulee": false,
+        "versionDuService": 0
       }
     ],
     "dossiers": [
       {
-        "usager": "u-1", "nom": "Tremblay, Louise", "adresse": "12 rue des Érables, Rimouski",
-        "consignes": ["Chien dans la cour : sonner avant d'entrer"], "plans": []
+        "usager": "u-1",
+        "nom": "Tremblay, Louise",
+        "adresse": "12 rue des Érables, Rimouski",
+        "consignes": [
+          "Chien dans la cour : sonner avant d'entrer"
+        ],
+        "plans": []
       }
     ],
     "listes": {
-      "statuts": [{ "id": "st-1", "libelle": "Réalisé", "nature": "REALISE", "precisionExigee": false }],
+      "statuts": [
+        {
+          "id": "st-1",
+          "libelle": "Réalisé",
+          "nature": "REALISE",
+          "precisionExigee": false
+        }
+      ],
       "motifs": [],
-      "typesDeNote": [{ "id": "tn-1", "libelle": "Visite", "nature": null, "precisionExigee": false }]
+      "typesDeNote": [
+        {
+          "id": "tn-1",
+          "libelle": "Visite",
+          "nature": null,
+          "precisionExigee": false
+        }
+      ]
     },
     "trajet": null
   },
@@ -55,5 +90,176 @@
     "effacee": "Votre organisation a effacé de cet appareil la tournée, les saisies en attente et la session.",
     "serveurImpose": "Serveur réglé par votre organisation : https://telesoin.exemple.ca",
     "refusRacine": "Réglage de votre organisation écarté — racineApi"
+  },
+  "equipe": {
+    "description": "US-589 à US-593 (ADR-0193) : la journée, les tâches et les messages de l'intervenante sur l'appareil (parcours 09). Échéances en décalage de jours depuis la démonstration.",
+    "onglets": [
+      "journee",
+      "tournee",
+      "taches-intervenante",
+      "messages-equipe",
+      "compte"
+    ],
+    "taches": [
+      {
+        "identifiant": "t-retard",
+        "usager": "u-1",
+        "nomUsager": "Tremblay, Louise",
+        "libelle": "Rappeler la pharmacie",
+        "decalageEnJours": -2,
+        "heure": "17:00",
+        "etat": "A_FAIRE",
+        "libelleEtat": "À faire",
+        "enRetard": true,
+        "transitions": [
+          {
+            "code": "realiser",
+            "libelle": "Réalisée",
+            "motifExige": false,
+            "realisationExigee": true
+          },
+          {
+            "code": "reporter",
+            "libelle": "Reportée",
+            "motifExige": true,
+            "realisationExigee": false
+          }
+        ]
+      },
+      {
+        "identifiant": "t-jour",
+        "usager": "u-1",
+        "nomUsager": "Tremblay, Louise",
+        "libelle": "Commander le matériel de plaie",
+        "decalageEnJours": 0,
+        "heure": "23:00",
+        "etat": "EN_COURS",
+        "libelleEtat": "En cours",
+        "enRetard": false,
+        "transitions": [
+          {
+            "code": "realiser",
+            "libelle": "Réalisée",
+            "motifExige": false,
+            "realisationExigee": true
+          },
+          {
+            "code": "refuser",
+            "libelle": "Refusée",
+            "motifExige": true,
+            "realisationExigee": false
+          }
+        ]
+      }
+    ],
+    "discussions": [
+      {
+        "identifiant": "f-groupe",
+        "nature": "TRANSVERSE",
+        "nom": "Comité des soins de plaie",
+        "nonLus": 0,
+        "dernierMessageLe": "2026-12-06T14:00:00Z",
+        "dernierAuteur": "Côté, Gilles",
+        "apercu": "Rencontre jeudi",
+        "archive": false,
+        "appelEnCours": false
+      },
+      {
+        "identifiant": "f-equipe",
+        "nature": "EQUIPE",
+        "nom": "Équipe SAD Gaspé",
+        "nonLus": 0,
+        "dernierMessageLe": "2026-12-06T13:00:00Z",
+        "dernierAuteur": "Gagnon, Rita",
+        "apercu": "Bonne fin de semaine",
+        "archive": false,
+        "appelEnCours": false
+      },
+      {
+        "identifiant": "f-a-deux",
+        "nature": "A_DEUX",
+        "nom": "Gagnon, Rita",
+        "nonLus": 2,
+        "dernierMessageLe": "2026-12-05T13:00:00Z",
+        "dernierAuteur": "Gagnon, Rita",
+        "apercu": "Mme Tremblay passe à 15 h",
+        "archive": false,
+        "appelEnCours": false
+      }
+    ],
+    "fils": {
+      "f-a-deux": {
+        "identifiant": "f-a-deux",
+        "nature": "A_DEUX",
+        "nom": "Gagnon, Rita",
+        "archive": false,
+        "moi": "inf.roy",
+        "participants": [],
+        "messages": [
+          {
+            "identifiant": "m-1",
+            "fil": "f-a-deux",
+            "auteur": "rita.gagnon",
+            "nomAuteur": "Gagnon, Rita",
+            "texte": "Mme Tremblay est déplacée à 15 h, sa fille sera présente.",
+            "envoyeLe": "2026-12-05T12:58:00Z",
+            "modification": null,
+            "destination": null,
+            "pieces": [],
+            "reactions": []
+          },
+          {
+            "identifiant": "m-2",
+            "fil": "f-a-deux",
+            "auteur": "rita.gagnon",
+            "nomAuteur": "Gagnon, Rita",
+            "texte": null,
+            "envoyeLe": "2026-12-05T13:00:00Z",
+            "modification": {
+              "modifie": false,
+              "supprime": true
+            },
+            "destination": null,
+            "pieces": [],
+            "reactions": []
+          }
+        ],
+        "appel": null,
+        "droits": {
+          "ecrire": true,
+          "gerer": false,
+          "appeler": true
+        }
+      },
+      "f-groupe": {
+        "identifiant": "f-groupe",
+        "nature": "TRANSVERSE",
+        "nom": "Comité des soins de plaie",
+        "archive": false,
+        "moi": "inf.roy",
+        "participants": [],
+        "messages": [
+          {
+            "identifiant": "m-9",
+            "fil": "f-groupe",
+            "auteur": "gilles.cote",
+            "nomAuteur": "Côté, Gilles",
+            "texte": "Rencontre jeudi",
+            "envoyeLe": "2026-12-06T14:00:00Z",
+            "modification": null,
+            "destination": null,
+            "pieces": [],
+            "reactions": []
+          }
+        ],
+        "appel": null,
+        "droits": {
+          "ecrire": false,
+          "gerer": false,
+          "appeler": false
+        }
+      }
+    },
+    "reponse": "Je serai chez Mme Tremblay à 15 h."
   }
 }

@@ -1,0 +1,82 @@
+# IN-01 à IN-05 (US-589 à US-593, ADR-0193) : les écrans de l'intervenante sur l'appareil — la journée d'abord, la visite
+# en écran poussé, les tâches, les messages de l'équipe et le témoin des envois. Le script ouvre les cinq onglets à la
+# doublure (POST /__controle/navigation) avant ce parcours.
+appId: ca.vinaitsolution.telesoin
+name: IN-01 à IN-05 écrans de l'intervenante
+tags: [us-589, us-590, us-592, us-593]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+  REPONSE: Je serai chez Mme Tremblay à 15 h.
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: sous-parcours/se-connecter.yaml
+# IN-01 : la journée s'ouvre d'abord, ses compteurs sont des boutons nommés.
+- extendedWaitUntil:
+    visible: "Ma journée"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Tâches : 2 .*"
+    timeout: 30000
+- assertVisible: "État des envois : tout est envoyé"
+- takeScreenshot: IN-01-journee
+# IN-02 : la visite s'ouvre en écran poussé; « Je suis sur place » note l'heure; le retour est nommé.
+- tapOn: "Ma tournée"
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+- extendedWaitUntil:
+    visible: "Visite — Tremblay, Louise"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Je suis sur place"
+    direction: DOWN
+- tapOn: "Je suis sur place"
+- extendedWaitUntil:
+    visible: "Sur place depuis .*"
+    timeout: 10000
+- takeScreenshot: IN-02-visite-sur-place
+- scrollUntilVisible:
+    element: "Retour à ma tournée"
+    direction: UP
+- tapOn: "Retour à ma tournée"
+- assertNotVisible: "Visite — Tremblay, Louise"
+# IN-03 : les tâches, la tâche en retard dite.
+- tapOn: "Mes tâches"
+- extendedWaitUntil:
+    visible: ".*Rappeler la pharmacie.*"
+    timeout: 20000
+- assertVisible: ".*En retard.*"
+- takeScreenshot: IN-03-taches
+# IN-04 : les messages de l'équipe; le fil à deux s'ouvre, une réponse part.
+- tapOn: "Messages de l'équipe"
+- extendedWaitUntil:
+    visible: "Gagnon, Rita, 2 non lus"
+    timeout: 20000
+- tapOn: "Gagnon, Rita, 2 non lus"
+- extendedWaitUntil:
+    visible: "Mme Tremblay est déplacée à 15 h, sa fille sera présente\\."
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Votre réponse"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Votre réponse"
+- inputText: ${REPONSE}
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
+- tapOn: "Envoyer"
+- takeScreenshot: IN-04-reponse
+# IN-05 : le témoin ouvre « Envois et hors ligne »; « Retour » ramène.
+- tapOn: "État des envois : tout est envoyé"
+- extendedWaitUntil:
+    visible: "Envois et hors ligne"
+    timeout: 10000
+- assertVisible: "En ligne : vos saisies partent dès qu’elles sont enregistrées\\."
+- takeScreenshot: IN-05-envois
+- tapOn: "Retour"
+- assertNotVisible: "Envois et hors ligne"

@@ -22,12 +22,16 @@ env:
 - tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
 - assertVisible: ".*Chien dans la cour.*"
 - takeScreenshot: AP-01-fiche
+# Le champ est centré avant d'être touché : au bas de l'écran, il frôle la barre d'onglets. Le clavier se ferme en
+# touchant le libellé « Type de note », un texte que rien ne capte (keyboardShouldPersistTaps="handled") :
+# « hideKeyboard » se traduit sur Android en « retour » quand le clavier n'est pas encore affiché.
 - scrollUntilVisible:
     element: "Texte de la note"
     direction: DOWN
+    centerElement: true
 - tapOn: "Texte de la note"
 - inputText: ${BROUILLON}
-- hideKeyboard
+- tapOn: "Type de note"
 - scrollUntilVisible:
     element: "Note en cours gardée chiffrée sur l’appareil.*"
     direction: DOWN
