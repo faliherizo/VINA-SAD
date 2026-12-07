@@ -10,7 +10,7 @@ import { verifierAucunDebordement, verifierAucunRecouvrementGeneral } from '../l
  * US-594 (ADR-0193; Devis 5.8, 4.3, 10.1, 4.2) — l'accueil de la personne suivie (M11) et l'onglet « Fiches » qui réunit
  * fiches et questionnaires (M15).
  *
- * <p>Cas : `telesoin-mobile/src/local/essais/cas-d-essai-accueil.md` (AC-01 à AC-07); données :
+ * <p>Cas : `telesoin-mobile/src/local/essais/cas-d-essai-accueil.md` (AC-01 à AC-08); données :
  * `donnees/accueil-de-la-personne.json`. Rendu web d'Expo à la taille d'un téléphone, serveur simulé, horloge fixée.
  */
 
@@ -138,6 +138,22 @@ test.describe('US-594 — accueil de la personne suivie (M11)', () => {
     await expect(fiches).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('button', { name: 'Lire la fiche « Bien prendre sa tension »' })).toBeVisible();
     await verifierLEtat(page, 'fiches et questionnaires — fiches');
+  });
+
+  test('AC-08 : les fiches s’ouvrent sur « À lire »; « Toutes » montre aussi les lues (US-595)', async ({ page }) => {
+    await simuler(page, { visites: [], espace: DONNEES.espace.avecMesures });
+    await seConnecter(page);
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click();
+    await page.getByRole('radio', { name: 'Fiches d’information (1 à lire)' }).click();
+    await expect(page.getByRole('radio', { name: 'À lire (1)' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'Lire la fiche « Bien prendre sa tension »' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lire la fiche « Réduire le sel »' })).toHaveCount(0);
+    await verifierLEtat(page, 'fiches — à lire');
+    await page.getByRole('radio', { name: 'Toutes (2)' }).click();
+    await expect(page.getByRole('radio', { name: 'Toutes (2)' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'Lire la fiche « Réduire le sel »' })).toBeVisible();
+    await expect(page.getByText(/^Déjà lue · remise le/)).toBeVisible();
+    await verifierLEtat(page, 'fiches — toutes');
   });
 
   test('AC-07 : couché, l’accueil reste lisible et sans recouvrement', async ({ page }) => {

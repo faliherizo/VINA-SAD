@@ -103,7 +103,10 @@ Réunit ce que l'équipe remet : plans, fiches d'enseignement, questionnaires.
 | ② | Fiches d'enseignement : titre, **Lue** / **À lire** | Lecture marquée à l'ouverture |
 | ③ | Questionnaires à remplir : nom, nombre de questions, échéance; « Remplir » | 4.3; reprise possible (brouillon) |
 
-Filtres **À lire (n)** / **Tous**.
+Filtres **À lire (n)** / **Toutes (n)** sur les fiches (US-595).
+**Réalisation** (US-594, US-595) : onglet « Fiches » (« Mes fiches et questionnaires »), section choisie en tête. La zone ①
+n'est pas construite : ADR-0179 a écarté la remise du plan par l'espace usager (addenda 1, Q19); le plan se remet en
+PDF/A-2b depuis l'écran des plans de l'intervenante.
 **Exigences** : 4.2, 4.3, 3.7. **Points d'entrée** : `GET /api/education/usagers/{id}/remises`,
 `POST /api/education/remises/{remise}/lecture`, `GET /api/plans-d-intervention/usagers/{usager}/{plan}/remise`,
 `POST /api/espace-usager/{id}/questionnaires/{code}`.

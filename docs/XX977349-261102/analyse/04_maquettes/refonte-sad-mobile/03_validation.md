@@ -19,7 +19,7 @@
 | 3.6 Notes chronologiques | M04 | paquet de tournée | U `tournee.test.ts` | R : ordre chronologique inverse, « Toutes les notes » |
 | 3.7 Documents et photos joints | M04, M05, M15 | `POST /api/profils/moi/photo` (profil); pièces de visite par `synchronisations` | U `permissions.test.ts`; M `08-photo-sans-permission` | M : joindre une photo à la visite sans permission (sur le modèle de PH-01, PH-02) |
 | 4.1 Documenter | M05, M12 | `POST /api/terrain/synchronisations`; `POST /api/espace-usager/{id}/mesures` | U `saisie.test.ts`, `valeur-de-mesure.test.ts`, `file-des-mesures.test.ts`; M `02-brouillon-repris`, `03-saisie-hors-ligne` | R : M05 et M12 dans chaque état |
-| 4.2 Plans (PTI…) | M04, M07, M14, M15 | `…/plans-d-intervention/usagers/{usager}/{plan}/remise`; signatures | R `exigences-fonctionnelles-mobiles` | R : plan remis lu et confirmé (M15 ①) |
+| 4.2 Plans (PTI…) | M04, M07, M14, M15 | `…/plans-d-intervention/usagers/{usager}/{plan}/remise`; signatures | R `exigences-fonctionnelles-mobiles`; U `fiches.test.ts` FI-01 à FI-04, R `accueil-de-la-personne` AC-06, AC-08 (US-595) | Conforme par ADR-0179 : le plan se remet en PDF depuis l'écran des plans (Q19 : un espace usager n'est pas exigé); M15 ① n'est pas construit |
 | 4.3 Formulaires configurables | M05, M11, M15 | `synchronisations`; `POST …/questionnaires/{code}` | U `formulaires.test.ts`, `langage-d-expressions.test.ts` | R : champ obligatoire vide → message et focus |
 | 4.4 Préremplissage | M05 | paquet de tournée | U `formulaires.test.ts` | R : « 6 champs sur 6 », relecture exigée avant envoi |
 | 4.5 Brouillon et reprise | M05 | appareil (coffre) | U `brouillons-de-note.test.ts`; M `02-brouillon-repris` | — (repris) |

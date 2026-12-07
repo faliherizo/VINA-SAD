@@ -1,4 +1,4 @@
-# Cas d'essai — accueil de la personne suivie et onglet « Fiches » (US-594)
+# Cas d'essai — accueil de la personne suivie et onglet « Fiches » (US-594, US-595)
 
 - **Exigences** : Devis 5.8 (visites à venir), 4.3 (ce qui est attendu de la personne), 10.1 (messages), 4.2 (fiches
   remises).
@@ -9,7 +9,8 @@
     de la personne suivie »), et de bout en bout sur PostgreSQL (`ProchainesVisitesSurPostgresTest`);
   - téléphone : `src/local/accueil.ts` (unitaires, `accueil.test.ts`, CE-01 à CE-06); écrans `src/ecrans/Accueil.tsx`
     et `src/ecrans/MesDocuments.tsx` par leur rendu web (`telesoin-ui/e2e/mobile-natif/accueil-de-la-personne.spec.ts`,
-    AC-01 à AC-07, données `donnees/accueil-de-la-personne.json`).
+    AC-01 à AC-08, données `donnees/accueil-de-la-personne.json`); filtres des fiches `src/local/fiches.ts`
+    (unitaires, `fiches.test.ts`, FI-01 à FI-04).
 - **Écarts avec la maquette** :
   - ni nom ni prénom de l'intervenante, seulement son métier : le profil ne tient qu'un nom affiché d'un seul tenant;
   - pas de bouton « Appeler mon équipe » : aucun numéro d'équipe n'est servi au téléphone (écart E-M8);
@@ -17,7 +18,10 @@
     chiffré, et une visite est une donnée de santé. L'écran le dit;
   - l'onglet s'intitule « Fiches » sur la barre, « Mes fiches et questionnaires » à l'oreille et en titre, parce que
     « Documents » ne tient pas en six onglets sur 320 px;
-  - les plans remis et les filtres « À lire / Tous » de M15 restent à faire (US-595).
+  - M15 ① (plan de soins remis dans l'application de la personne) n'est pas construit : ADR-0179 a écarté la remise
+    par l'espace usager (addenda 1, Q19 : « un espace usager n'est pas exigé »); le plan se remet en PDF/A-2b depuis
+    l'écran des plans de l'intervenante;
+  - « Toutes » plutôt que « Tous » : le filtre porte sur des fiches.
 
 ## Serveur
 
@@ -40,6 +44,10 @@
 | CE-04 | Visite annulée | « La visite de demain, vers 9 h, est annulée. » |
 | CE-05 | Mesures attendues | « Tension — en retard », « Poids » |
 | CE-06 | Messages non lus | Aucun, singulier, pluriel |
+| FI-01 | Fiches lues et non lues (`fiches.test.ts`) | À lire : sans date de lecture, champ omis ou nul |
+| FI-02 | Filtre à l'ouverture | « À lire » s'il en reste, sinon « Toutes »; un choix fait demeure |
+| FI-03 | Filtrer | « À lire » garde l'ordre et retire les lues; « Toutes » rend tout |
+| FI-04 | Libellés | « À lire (2) », « Toutes (3) » |
 
 ## Rendu (AC) — téléphone 390 × 844, horloge fixée au lundi 23 novembre 2026, axe-core, mise en page, cibles de 44 px
 
@@ -51,4 +59,5 @@
 | AC-04 | Aucune visite, rien d'attendu | Se connecter; « Lire et répondre » | « Aucune visite prévue… Votre équipe vous appellera. »; « Rien n'est attendu… »; l'onglet Messages s'ouvre |
 | AC-05 | Le serveur ne rend pas les visites (503) | Se connecter; « Envoyer une mesure » | « Vos visites n'ont pas pu être lues… » annoncé; le reste de l'accueil demeure; l'onglet Mesures s'ouvre |
 | AC-06 | Questionnaires et fiches ouverts, une fiche non lue | Onglet « Fiches »; choisir « Fiches d'information (1 à lire) » | Questionnaires d'abord; le choix est un groupe de boutons radio, coché annoncé; la fiche paraît |
+| AC-08 | Deux fiches, l'une déjà lue (US-595) | Section « Fiches d'information »; « Toutes (2) » | « À lire (1) » coché d'abord, la lue absente; puis les deux, « Déjà lue » écrit |
 | AC-07 | Téléphone couché (844 × 390) | Se connecter | L'accueil lisible, sans débordement ni recouvrement |

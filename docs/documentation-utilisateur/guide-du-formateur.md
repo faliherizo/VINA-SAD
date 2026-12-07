@@ -1133,6 +1133,7 @@ Après une période sans activité fixée par votre établissement, la session s
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
 - **Où les trouver** — Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Fiches d'information »; le nombre de fiches à lire est écrit sur le choix de la section.
+- **À lire ou toutes** — La liste s'ouvre sur « À lire » tant qu'une fiche attend votre lecture; « Toutes » montre aussi celles que vous avez déjà lues.
 - **À quoi sert l'onglet** — Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues.
 - **Lire une fiche** — « Lire », puis « J'ai lu cette fiche » : l'indiquer évite qu'on vous la réexplique au téléphone. « Revenir » ramène à la liste.
 - **En cas de difficulté** — Les fiches ne sont pas disponibles hors connexion : elles reviennent avec le réseau. « Votre équipe ne vous a pas encore remis de fiche » : il n'y a rien à lire pour l'instant.

@@ -1,12 +1,12 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
+import { FiltreDesFiches, fichesSelon, filtreRetenu, libellesDesFiches, nombreALire } from '../local/fiches';
 import { Ecran } from '../navigation';
 import { chargerLesFiches, marquerLaFicheLue } from '../services/api';
 import { FicheRemise } from '../services/contrats';
 import { theme } from '../theme';
-
 
 /** Dans « Documents » (US-594, M15), la liste prend le titre de l'onglet et, en tête, le choix de la section. */
 interface ProprietesDeLaListe {
@@ -31,6 +31,8 @@ export function MesFiches({ titre = 'Mes fiches', entete = null }: ProprietesDeL
   const [indisponible, setIndisponible] = useState(false);
   /** L'accusé de lecture n'est pas parti (US-552) : le taire laisserait croire l'enseignement reçu. */
   const [accuseEnEchec, setAccuseEnEchec] = useState(false);
+  /** Le filtre choisi par la personne; tant qu'elle n'a rien choisi, celui qu'impose ce qui reste à lire. */
+  const [filtreChoisi, setFiltreChoisi] = useState<FiltreDesFiches | null>(null);
 
   const rafraichir = useCallback(async () => {
     try {
@@ -99,7 +101,10 @@ export function MesFiches({ titre = 'Mes fiches', entete = null }: ProprietesDeL
           Votre équipe ne vous a pas encore remis de fiche d'information.
         </Text>
       ) : (
-        fiches.map((candidate) => (
+        <Filtres fiches={fiches} filtre={filtreRetenu(fiches, filtreChoisi)} choisir={setFiltreChoisi} />
+      )}
+      {indisponible || fiches.length === 0 ? null : (
+        fichesSelon(fiches, filtreRetenu(fiches, filtreChoisi)).map((candidate) => (
           <View key={candidate.identifiant} style={styles.carte}>
             <Text style={styles.titre}>{candidate.titre}</Text>
             {candidate.resume ? (
@@ -117,7 +122,35 @@ export function MesFiches({ titre = 'Mes fiches', entete = null }: ProprietesDeL
           </View>
         ))
       )}
+      {!indisponible && fiches.length > 0 && fichesSelon(fiches, filtreRetenu(fiches, filtreChoisi)).length === 0 ? (
+        <Text style={styles.precision}>{libellesDesFiches.aucuneALire}</Text>
+      ) : null}
     </Ecran>
+  );
+}
+
+function Filtres({ fiches, filtre, choisir }: {
+  readonly fiches: readonly FicheRemise[];
+  readonly filtre: FiltreDesFiches;
+  readonly choisir: (filtre: FiltreDesFiches) => void;
+}) {
+  const options: readonly [FiltreDesFiches, string][] = [
+    ['a-lire', libellesDesFiches.aLire(nombreALire(fiches))],
+    ['toutes', libellesDesFiches.toutes(fiches.length)],
+  ];
+  return (
+    <View style={styles.filtres} accessibilityRole="radiogroup" accessibilityLabel={libellesDesFiches.filtre}>
+      {options.map(([valeur, libelle]) => {
+        const coche = valeur === filtre;
+        return (
+          <Pressable key={valeur} accessibilityRole="radio" accessibilityState={{ checked: coche }} aria-checked={coche}
+            accessibilityLabel={libelle} style={[styles.filtre, coche && styles.filtreCoche]}
+            onPress={() => choisir(valeur)}>
+            <Text style={[styles.texteDuFiltre, coche && styles.texteDuFiltreCoche]}>{libelle}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -134,4 +167,18 @@ const styles = StyleSheet.create({
   contenu: { fontSize: theme.tailleTexte, color: theme.texte, lineHeight: 26 },
   precision: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
   echec: { fontSize: theme.tailleTexte - 2, color: theme.vigilance, fontWeight: '700' },
+  filtres: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.espace2 },
+  filtre: {
+    flexGrow: 1,
+    minHeight: theme.cibleMinimale,
+    justifyContent: 'center',
+    paddingHorizontal: theme.espace3,
+    borderRadius: theme.rayon,
+    borderWidth: 1,
+    borderColor: theme.bordureControle,
+    backgroundColor: theme.surface,
+  },
+  filtreCoche: { borderWidth: 3, borderColor: theme.accent },
+  texteDuFiltre: { fontSize: theme.tailleTexte, color: theme.texte, textAlign: 'center' },
+  texteDuFiltreCoche: { fontWeight: '700', color: theme.accentFort },
 });

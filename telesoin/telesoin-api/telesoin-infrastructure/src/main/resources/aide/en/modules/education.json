@@ -11,6 +11,10 @@
           "texte": "In the \"Sheets\" tab (My sheets and questionnaires), \"Information sheets\" section; the number of sheets to read is written on the section choice."
         },
         {
+          "titre": "To read or all",
+          "texte": "The list opens on \"To read\" while a sheet is waiting for you; \"All\" also shows the ones you have already read."
+        },
+        {
           "titre": "What the tab is for",
           "texte": "The information sheets your team has given you, new or already read."
         },

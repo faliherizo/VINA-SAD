@@ -11,6 +11,10 @@
           "texte": "Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Fiches d'information »; le nombre de fiches à lire est écrit sur le choix de la section."
         },
         {
+          "titre": "À lire ou toutes",
+          "texte": "La liste s'ouvre sur « À lire » tant qu'une fiche attend votre lecture; « Toutes » montre aussi celles que vous avez déjà lues."
+        },
+        {
           "titre": "À quoi sert l'onglet",
           "texte": "Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues."
         },

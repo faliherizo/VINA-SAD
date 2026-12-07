@@ -175,6 +175,15 @@
       "resume": "Assis, au calme, le bras appuyé.",
       "contenu": "Asseyez-vous cinq minutes avant la mesure.",
       "remiseA": "2026-11-20T10:00:00Z"
+    },
+    {
+      "identifiant": "r-2",
+      "codeFiche": "SEL",
+      "numeroVersion": 2,
+      "titre": "Réduire le sel",
+      "contenu": "Goûtez avant de saler.",
+      "remiseA": "2026-11-10T10:00:00Z",
+      "lueA": "2026-11-12T15:00:00Z"
     }
   ]
 }
