@@ -150,9 +150,21 @@ function deployerAzure({ palier, manifeste, verifier }, d) {
   }, { executeur: d.executeur, verifier, journal: d.erreur });
 }
 
+// Lancé depuis telesoin/, « git archive » écrit les chemins relatifs à ce dossier (« docker-compose.yml »,
+// « deploiement/… »). L'hôte extrait avec --strip-components=1 (ovh.mjs) : sans dossier de tête, il retirait le premier
+// niveau utile — docker-compose.yml disparaissait, deploiement/ et outils/ s'aplatissaient (livraison du 2026-12-07).
+// Le préfixe donne à l'archive le dossier de tête qu'ôte l'extraction.
+export const PREFIXE_DU_PAQUET_OVH = 'livraison/';
+
+/** La commande qui produit le paquet de composition dans ce fichier (essayée telle quelle par livraison.test.mjs). */
+export function commandeDuPaquetOvh(fichier, revision = 'HEAD') {
+  return ['git', '-C', RACINE_TELESOIN, 'archive', '--format=tar.gz', `--prefix=${PREFIXE_DU_PAQUET_OVH}`, '-o', fichier,
+    revision, '--', ...FICHIERS_DU_PAQUET_OVH.map((f) => `:(top)${f}`)];
+}
+
 function paquetOvh(d) {
   const fichier = join(d.dossierTemporaire(), 'paquet-ovh.tar.gz');
-  const { code, erreur } = d.executeur.executer(['git', '-C', RACINE_TELESOIN, 'archive', '--format=tar.gz', '-o', fichier, 'HEAD', '--', ...FICHIERS_DU_PAQUET_OVH.map((f) => `:(top)${f}`)]);
+  const { code, erreur } = d.executeur.executer(commandeDuPaquetOvh(fichier));
   if (code !== 0) throw new Error(`paquet de composition : git archive en échec ${erreur.trim()}`);
   return d.lireOctets(fichier);
 }
