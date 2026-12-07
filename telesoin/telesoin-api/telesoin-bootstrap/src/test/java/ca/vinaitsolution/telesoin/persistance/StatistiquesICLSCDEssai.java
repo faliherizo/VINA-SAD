@@ -124,6 +124,22 @@ public final class StatistiquesICLSCDEssai {
         return rendu;
     }
 
+    /** Un autre intervenant assigné à l'occurrence du service rendu : une visite à plusieurs (addenda 2, Q25). */
+    public void participant(UUID rendu, String intervenant) {
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) select ?, occurrence_id, etablissement, usager_id, ?, "
+                + "'chef.equipe', ? from service_rendu where identifiant = ?", UUID.randomUUID(), intervenant,
+                Timestamp.from(JOUR), rendu);
+    }
+
+    /** Le retrait d'un intervenant de l'occurrence, remplacé par un autre : il n'a pas pris part à la visite. */
+    public void retrait(UUID rendu, String intervenant, String remplacant) {
+        jdbc.update("insert into retrait_participant (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, remplacant, motif_valeur_id, retire_par, retire_a) select ?, occurrence_id, "
+                + "etablissement, usager_id, ?, ?, ?, 'chef.equipe', ? from service_rendu where identifiant = ?",
+                UUID.randomUUID(), intervenant, remplacant, autre, Timestamp.from(JOUR), rendu);
+    }
+
     /** Une correction du service rendu, approuvée, refusée ou encore à décider ({@code null}). */
     public UUID correction(UUID rendu, int numero, String nature, Boolean approuvee) {
         UUID usager = jdbc.queryForObject("select usager_id from service_rendu where identifiant = ?", UUID.class, rendu);
