@@ -1122,6 +1122,14 @@ Après une période sans activité fixée par votre établissement, la session s
 
 ## Application mobile de l'intervenant : tournée hors ligne et synchronisation (module `terrain`)
 
+### Écran « Ma journée » — mobile, onglet `journee`
+
+- **Ouvert à** : Intervenant clinique
+- **À quoi sert l'écran** — C'est l'écran d'ouverture sur le téléphone : la prochaine visite avec son adresse et ses consignes de sécurité, le compte de vos visites, de vos tâches, des documents à signer et des messages non lus, puis ce qui a changé à votre tournée depuis ce matin.
+- **Partir vers la prochaine visite** — La carte « Prochaine visite » montre la visite en cours ou la suivante, jamais une visite annulée. Lisez la consigne avant d'entrer, puis « Ouvrir la tournée » pour la fiche, la note et la confirmation du service.
+- **Ce qui a changé depuis ce matin** — Le premier téléchargement du jour sert de repère : une visite ajoutée, retirée, déplacée (avec l'heure d'avant) ou annulée depuis s'affiche ici, dans l'ordre de l'horaire. Le repère est gardé chiffré sur l'appareil et s'efface avec la tournée.
+- **Sans réseau** — La prochaine visite, le compte des visites et les changements viennent de la tournée gardée sur l'appareil, et l'écran le dit. Les tâches, les documents à signer et les messages exigent le serveur : chacun dit qu'il n'a pas pu être lu, sans masquer les autres.
+
 ### Écran « Ma tournée » — mobile, onglet `tournee`
 
 - **Ouvert à** : Intervenant clinique

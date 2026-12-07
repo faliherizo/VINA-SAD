@@ -11,6 +11,7 @@
 
 ecran MOBILE compte
 ecran MOBILE fiches
+ecran MOBILE journee
 ecran MOBILE messages
 ecran MOBILE questionnaires
 ecran MOBILE sante

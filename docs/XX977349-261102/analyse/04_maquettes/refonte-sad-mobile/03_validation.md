@@ -32,7 +32,7 @@
 | 5.8 Visites, appels, téléconsultations | M11, M13 | **prochaines visites : à ajouter** (E-M1); `/api/appels/usagers/{id}/ouverts` | R `parcours-a-z-mobile` (appel) | API + U + R : prochaine visite de l'usager; « Rejoindre » dix minutes avant |
 | 6.3 Carte de la route | M02, M03 | tuiles PMTiles | U `carte-de-tournee.test.ts` | R : carte absente hors réseau → bascule sur la liste |
 | 6.4 Horaire et renseignements | M01, M02, M04 | `GET /api/terrain/tournee` | U `tournee.test.ts`; M `01-connexion-et-tournee` | R : M01 ②; M : ouvrir la visite depuis la journée |
-| 6.5 Réaffectation rapide | M01, M09 | `GET /api/terrain/tournee`; `/api/echanges` | — | U : différence de deux paquets → liste des changements; R : M01 ④ annoncé |
+| 6.5 Réaffectation rapide | M01, M09 | `GET /api/terrain/tournee`; `/api/echanges` | U `journee.test.ts` CE-03, CE-04; R `journee-de-l-intervenante` JO-03 (US-590) | R : M09 (US-592) |
 | 6.6 Route exécutée et écarts | M02 | `synchronisations` | U `synchronisation.test.ts` | U : motif d'écart joint à la route exécutée; R : bandeau M02 ③ |
 | 6.8 Hors ligne sécurisé | M01 à M07, M10 | appareil (coffre chiffré) | U `coffre.test.ts`; M `03-saisie-hors-ligne`, US-513 | R : chaque écran M01 à M07 en état hors ligne |
 | 6.9 Synchronisation au retour | M05, M06, M10, M12 | `synchronisations`, `reconciliations` | U `synchronisation.test.ts`; M `04-retour-du-reseau`, `05-serveur-impose`, `05-serveur-refuse` | R : M10 ② et ③ |
@@ -54,9 +54,9 @@ la refonte web ([`../refonte-sad/03_validation.md`](../refonte-sad/03_validation
 |---|---|---|
 | **E-M1** Prochaines visites de l'usager | Aucun point d'entrée ne donne à la personne suivie ses visites à venir : `GET /api/planification/agenda` est l'agenda de l'intervenante (`monAgenda`, `agendaDe`), `EspaceUsagerController` n'en offre pas | Story API : `GET /api/espace-usager/{id}/prochaines-visites` (jour, heure approximative, profession, service; **sans** adresse ni nom de famille de l'intervenante), autorisé à l'usager et au proche selon le consentement; tests de contrat et d'autorisation |
 | **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures et messages : clients et écrans M07, M09 (US-591, US-592) |
-| **E-M3** Journée de l'intervenante | Aucun écran d'ouverture : l'intervenante arrive sur la tournée | M01 assemblé côté application à partir des quatre points d'entrée, sans nouvel appel serveur |
+| **E-M3** Journée de l'intervenante | Aucun écran d'ouverture : l'intervenante arrive sur la tournée | **Comblé** (US-590, 2026-12-07) : M01 assemblé côté application, sans nouveau point d'entrée |
 | **E-M4** Visite en écran poussé | La visite est une fiche dépliée dans la liste (`MaTournee`) | M04 en écran poussé, M05 et M06 depuis lui; `FormulairesDeVisite` et `ConfirmerAvecPreuve` réutilisés |
-| **E-M5** Différence de deux paquets | Aucun calcul des changements de tournée (6.5) | Fonction pure sous `src/intervenant`, essayée en U |
+| **E-M5** Différence de deux paquets | Aucun calcul des changements de tournée (6.5) | **Comblé** (US-590) : `changementsDepuis`, repère du premier paquet du jour gardé chiffré au coffre |
 | **E-M6** Statut « Annulé » | Non offert sur le terrain (M06) : l'annulation vient de la planification | Conforme à 7.2 par la planification web; affiché en M02 |
 
 ## 3. Contrôle des schémas

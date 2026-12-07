@@ -31,6 +31,7 @@ import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../i
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
+import { PortDeLaJournee } from '../intervenant/journee';
 
 /**
  * Accès à l'API de la plateforme.
@@ -896,4 +897,14 @@ export const TACHES_EN_LIGNE: PortDesTaches = {
   transiter: (identifiant, code, corps) => ecrireEnExpliquant(
     `/api/taches/${encodeURIComponent(identifiant)}/transitions/${encodeURIComponent(code)}`, corps),
   ouvrir: (corps) => ecrireEnExpliquant('/api/taches', corps),
+};
+
+/**
+ * Les compteurs de la journée de l'intervenante (US-590, ADR-0193) : tâches, documents à signer, messages non lus, par
+ * les adresses que l'écran web emploie déjà. Chacun se lit pour soi.
+ */
+export const JOURNEE_EN_LIGNE: PortDeLaJournee = {
+  compteursDesTaches: () => TACHES_EN_LIGNE.compteurs(),
+  documentsATraiter: () => lire<readonly unknown[]>('/api/signatures/a-traiter'),
+  echanges: () => lire<{ readonly nonLus: number }>('/api/echanges'),
 };

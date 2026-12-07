@@ -2,6 +2,30 @@
   "ecrans": [
     {
       "surface": "MOBILE",
+      "chemin": "journee",
+      "titre": "Ma journée",
+      "pourQui": "Intervenant à domicile",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "C'est l'écran d'ouverture sur le téléphone : la prochaine visite avec son adresse et ses consignes de sécurité, le compte de vos visites, de vos tâches, des documents à signer et des messages non lus, puis ce qui a changé à votre tournée depuis ce matin."
+        },
+        {
+          "titre": "Partir vers la prochaine visite",
+          "texte": "La carte « Prochaine visite » montre la visite en cours ou la suivante, jamais une visite annulée. Lisez la consigne avant d'entrer, puis « Ouvrir la tournée » pour la fiche, la note et la confirmation du service."
+        },
+        {
+          "titre": "Ce qui a changé depuis ce matin",
+          "texte": "Le premier téléchargement du jour sert de repère : une visite ajoutée, retirée, déplacée (avec l'heure d'avant) ou annulée depuis s'affiche ici, dans l'ordre de l'horaire. Le repère est gardé chiffré sur l'appareil et s'efface avec la tournée."
+        },
+        {
+          "titre": "Sans réseau",
+          "texte": "La prochaine visite, le compte des visites et les changements viennent de la tournée gardée sur l'appareil, et l'écran le dit. Les tâches, les documents à signer et les messages exigent le serveur : chacun dit qu'il n'a pas pu être lu, sans masquer les autres."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "tournee",
       "titre": "Ma tournée",
       "pourQui": "Intervenant à domicile",

@@ -257,6 +257,9 @@ public class ConfigurationNavigation {
                 domicile("sante", "dossier-sante"),
                 domicile("fiches", "education"),
                 domicile("compte", "identite"),
+                // Devis 6.4, 6.5 (US-590, ADR-0193) : la journée de l'intervenante, écran d'ouverture sur le téléphone.
+                mobile("journee", ReglesDeLaTourneeDeLEtablissement.MODULE, ROLE_TS_INTERVENANT)
+                        .ouvertPar("terrain.tournee.consulter"),
                 // Lot F (critères 6.4, 6.8 et 6.9, ADR-0050) : la tournée hors ligne de l'intervenant.
                 mobile("tournee", ReglesDeLaTourneeDeLEtablissement.MODULE, ROLE_TS_INTERVENANT)
                         .ouvertPar("terrain.tournee.consulter"),

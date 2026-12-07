@@ -26,9 +26,11 @@ import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
 import { TachesDeLIntervenante } from './ecrans/TachesDeLIntervenante';
+import { JourneeDeLIntervenante } from './ecrans/JourneeDeLIntervenante';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
 import { libellesDesTaches } from './intervenant/libelles-des-taches';
+import { libellesDeLaJournee } from './intervenant/libelles-de-la-journee';
 import { personnesDeLaTournee } from './intervenant/taches';
 import { obtenirLaTournee } from './intervenant/tournee';
 import { passerelleDeLAppareil } from './intervenant/notifications-de-l-appareil';
@@ -53,7 +55,7 @@ import { estAccompagnant } from './local/accompagnement';
 import { messagerieAMontrer } from './local/messagerie-offerte';
 import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
-import { TACHES_EN_LIGNE, VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
+import { JOURNEE_EN_LIGNE, TACHES_EN_LIGNE, VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
 import {
   AUCUNE_CONFIGURATION_GEREE,
@@ -530,6 +532,13 @@ function Application() {
    * cinq (Journée, Tournée, Tâches, Messages, Compte), ajoutés story par story; le serveur décide de ceux qui sont offerts.
    */
   const declaresIntervenant: readonly [Onglet, ...Onglet[]] = [
+    {
+      cle: 'journee',
+      libelle: libellesDeLaJournee.onglet,
+      libelleComplet: libellesDeLaJournee.ongletComplet,
+      icone: '☀️',
+      rendu: () => <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif} />,
+    },
     {
       cle: 'tournee',
       libelle: libellesDeLaTournee.onglet,

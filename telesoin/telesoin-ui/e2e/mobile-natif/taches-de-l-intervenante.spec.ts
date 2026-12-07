@@ -70,6 +70,8 @@ async function simuler(page: Page, simulation: Simulation = {}): Promise<Envoi[]
     if (url.pathname.startsWith('/api/session')) return route.fulfill(json(TOURNEE.session));
     if (url.pathname.startsWith('/api/terrain/tournee')) return route.fulfill(json(TOURNEE.tournee));
     if (url.pathname.startsWith('/api/terrain/synchronisations')) return route.fulfill(json({ resultats: [] }));
+    // Les compteurs servent la journée (US-590), rendue un instant avant que le serveur dise quels onglets il offre.
+    if (url.pathname === '/api/taches/compteurs') return route.fulfill(json({ ouvertes: 3, enRetard: 1, faitesTrenteJours: 0 }));
     if (url.pathname.startsWith('/api/taches')) {
       if (requete.method() === 'POST') {
         envois.push({ adresse: url.pathname, corps: requete.postDataJSON() });

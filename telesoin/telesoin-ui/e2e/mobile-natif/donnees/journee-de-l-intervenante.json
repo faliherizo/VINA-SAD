@@ -1,0 +1,32 @@
+{
+  "description": "US-590 (ADR-0193) : la journée de l'intervenante (M01). Les visites sont placées aujourd'hui par l'essai, à un décalage en minutes de l'heure courante : la prochaine visite et les changements dépendent du moment où l'essai s'exécute.",
+  "onglets": ["journee", "tournee", "taches-intervenante", "compte"],
+  "dossiers": [
+    { "usager": "u-1", "nom": "Tremblay, Louise", "adresse": "12, rue des Érables, Gaspé", "consignes": ["chien à attacher"], "plans": [] },
+    { "usager": "u-2", "nom": "Gagnon, Roger", "adresse": "4, chemin du Quai, Gaspé", "consignes": [], "plans": [] },
+    { "usager": "u-3", "nom": "Côté, Gilles", "adresse": "88, boulevard York, Gaspé", "consignes": [], "plans": [] }
+  ],
+  "matin": [
+    { "occurrence": "o-passee", "usager": "u-2", "service": "Pansement", "decalageEnMinutes": -120, "dureeEnMinutes": 30 },
+    { "occurrence": "o-prochaine", "usager": "u-1", "service": "Soins de plaie", "decalageEnMinutes": 30, "dureeEnMinutes": 45 },
+    { "occurrence": "o-apres", "usager": "u-2", "service": "Prise de sang", "decalageEnMinutes": 120, "dureeEnMinutes": 20 }
+  ],
+  "apresMidi": [
+    { "occurrence": "o-passee", "usager": "u-2", "service": "Pansement", "decalageEnMinutes": -120, "dureeEnMinutes": 30 },
+    { "occurrence": "o-prochaine", "usager": "u-1", "service": "Soins de plaie", "decalageEnMinutes": 30, "dureeEnMinutes": 45, "annulee": true },
+    { "occurrence": "o-apres", "usager": "u-2", "service": "Prise de sang", "decalageEnMinutes": 180, "dureeEnMinutes": 20 },
+    { "occurrence": "o-ajoutee", "usager": "u-3", "service": "Évaluation", "decalageEnMinutes": 60, "dureeEnMinutes": 30 }
+  ],
+  "compteurs": {
+    "taches": { "ouvertes": 3, "enRetard": 1, "faitesTrenteJours": 12 },
+    "aTraiter": [{ "document": "d-1" }, { "document": "d-2" }],
+    "echanges": { "discussions": [], "nonLus": 4, "peutCreerUnGroupe": false, "peutEcrireADeux": true }
+  },
+  "attendus": {
+    "visites": "3 aujourd'hui · 2 à venir",
+    "taches": "3 ouvertes · 1 en retard",
+    "aSigner": "2 documents en attente",
+    "messages": "4 non lus",
+    "indisponible": "Non lu : réseau ou serveur indisponible"
+  }
+}

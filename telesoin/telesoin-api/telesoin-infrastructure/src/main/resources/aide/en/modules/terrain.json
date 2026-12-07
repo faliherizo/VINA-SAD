@@ -2,6 +2,30 @@
   "ecrans": [
     {
       "surface": "MOBILE",
+      "chemin": "journee",
+      "titre": "My day",
+      "pourQui": "Home care worker",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "It is the opening screen on the phone: the next visit with its address and safety instructions, the count of your visits, your tasks, documents to sign and unread messages, then what has changed on your rounds since this morning."
+        },
+        {
+          "titre": "Head to the next visit",
+          "texte": "The “Next visit” card shows the visit in progress or the next one, never a cancelled visit. Read the instruction before going in, then “Open the rounds” for the record, the note and the service confirmation."
+        },
+        {
+          "titre": "What has changed since this morning",
+          "texte": "The first download of the day serves as the reference: a visit added, removed, moved (with the previous time) or cancelled since then appears here, in schedule order. The reference is kept encrypted on the device and is erased with the rounds."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "The next visit, the visit count and the changes come from the rounds kept on the device, and the screen says so. Tasks, documents to sign and messages require the server: each one says it could not be read, without hiding the others."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "tournee",
       "titre": "My rounds",
       "pourQui": "Home care worker",
