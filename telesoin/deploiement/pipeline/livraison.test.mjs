@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { COMMANDES, ErreurDUsage, FICHIERS_DU_PAQUET_OVH, SIGNATAIRES_PAR_DEFAUT, executerLaCommande } from './livraison.mjs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { COMMANDES, ErreurDUsage, FICHIERS_DU_PAQUET_OVH, SIGNATAIRES_PAR_DEFAUT, commandeDuPaquetOvh, executerLaCommande } from './livraison.mjs';
+import { CommandesOvh } from './ovh.mjs';
 import { TYPE_DE_PREDICAT } from './promotion.mjs';
 import { ExecuteurDeDoublure, enveloppe, manifeste, reponse } from './essais/doublures.mjs';
 
@@ -152,6 +158,7 @@ describe('deployer', () => {
     const archive = d.executeur.appels[0].argv;
     assert.deepEqual(archive.slice(0, 2), ['git', '-C']);
     assert.deepEqual(archive.slice(-FICHIERS_DU_PAQUET_OVH.length), FICHIERS_DU_PAQUET_OVH.map((f) => `:(top)${f}`));
+    assert.ok(archive.includes('--prefix=livraison/'), 'un dossier de tête, celui qu\'ôte --strip-components=1');
     const distant = d.executeur.appels.slice(1);
     assert.ok(distant.every((a) => a.argv[0] === 'ssh' && a.argv.includes('StrictHostKeyChecking=yes') && a.argv.includes('UserKnownHostsFile=/kh')));
     assert.ok(distant.some((a) => a.argv.at(-1).startsWith('test -f telesoin-preprod/.env')));
@@ -177,6 +184,25 @@ describe('deployer', () => {
   it('OVH : jeton du registre sans utilisateur refusé', async () => {
     const d = dependances({ env: { ...ENV_OVH, TELESOIN_REGISTRE_JETON: 'j' }, fichiers: FICHIERS });
     await assert.rejects(executerLaCommande(deployer('dev', 'ovh'), d), /TELESOIN_REGISTRE_UTILISATEUR/);
+  });
+
+  it('OVH : le paquet réel, extrait par la commande même de l\'hôte, pose la composition à la racine de la livraison', () => {
+    // Livraison du 2026-12-07 : extrait sur l'hôte, le paquet n'avait plus de docker-compose.yml. Essai sur le vrai git.
+    const dossier = mkdtempSync(join(tmpdir(), 'paquet-ovh-'));
+    try {
+      const fichier = join(dossier, 'paquet.tar.gz');
+      const [programme, ...argv] = commandeDuPaquetOvh(fichier);
+      execFileSync(programme, argv);
+      const extraction = new CommandesOvh({ racine: 'hote', projet: 'telesoin' }).depotDuPaquet('v1');
+      execFileSync('sh', ['-c', `cd "${dossier}" && ${extraction} < "${fichier}"`]);
+      const livraison = join(dossier, 'hote/versions/v1');
+      for (const chemin of ['docker-compose.yml', 'deploiement/ovh/docker-compose.production.yml',
+        'deploiement/ovh/docker-compose.livraison.yml', 'media/livekit.yaml', 'outils']) {
+        assert.ok(existsSync(join(livraison, chemin)), `${chemin} absent de la livraison extraite`);
+      }
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 
   it('OVH : git archive en échec', async () => {
