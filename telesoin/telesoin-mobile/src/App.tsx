@@ -27,9 +27,11 @@ import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
 import { TachesDeLIntervenante } from './ecrans/TachesDeLIntervenante';
 import { DocumentsASigner } from './ecrans/DocumentsASigner';
+import { MessagesDeLEquipe } from './ecrans/MessagesDeLEquipe';
 import { JourneeDeLIntervenante } from './ecrans/JourneeDeLIntervenante';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
+import { libellesDesEchanges } from './intervenant/libelles-des-echanges';
 import { libellesDesTaches } from './intervenant/libelles-des-taches';
 import { libellesDeLaJournee } from './intervenant/libelles-de-la-journee';
 import { personnesDeLaTournee } from './intervenant/taches';
@@ -57,6 +59,7 @@ import { messagerieAMontrer } from './local/messagerie-offerte';
 import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
 import {
+  ECHANGES_EN_LIGNE,
   JOURNEE_EN_LIGNE,
   SIGNATURES_EN_LIGNE,
   TACHES_EN_LIGNE,
@@ -569,6 +572,13 @@ function Application() {
       rendu: () => (
         <TachesDeLIntervenante port={TACHES_EN_LIGNE} moi={session.identifiantUtilisateur} personnes={personnesDeMaTournee} />
       ),
+    },
+    {
+      cle: 'messages-equipe',
+      libelle: libellesDesEchanges.onglet,
+      libelleComplet: libellesDesEchanges.ongletComplet,
+      icone: '💬',
+      rendu: () => <MessagesDeLEquipe port={ECHANGES_EN_LIGNE} coffre={tournee.coffre} />,
     },
     compte,
   ];

@@ -268,7 +268,10 @@ public class ConfigurationNavigation {
                  * dont le modèle porte la permission (DYN-09). L'application n'en fait un onglet que pour l'intervenante.
                  */
                 mobile("taches-intervenante", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
-                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("prise-en-charge.taches.consulter")));
+                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("prise-en-charge.taches.consulter"),
+                // Devis 10.1, 6.5 (US-592, ADR-0193) : les messages de l'équipe sur le téléphone, mêmes rôles que « /echanges ».
+                mobile("messages-equipe", "communication", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
+                        .ouvertPar("communication.echanges.participer")));
     }
 
     /**

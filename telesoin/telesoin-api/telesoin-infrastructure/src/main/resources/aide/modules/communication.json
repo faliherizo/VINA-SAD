@@ -90,6 +90,26 @@
     },
     {
       "surface": "MOBILE",
+      "chemin": "messages-equipe",
+      "titre": "Messages de l'équipe",
+      "pourQui": "Intervenant à domicile",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les fils d'échanges dont vous êtes membre : le groupe de votre équipe, les groupes transverses, les fils à deux. Seuls les membres d'un fil le lisent. Les fils qui ont des messages non lus viennent en tête, avec « Non lu » écrit."
+        },
+        {
+          "titre": "Lire et répondre",
+          "texte": "Touchez un fil pour lire ses messages : il est alors marqué lu. Écrivez votre réponse, puis « Envoyer ». Un fil que vous pouvez seulement lire le dit."
+        },
+        {
+          "titre": "Sans réseau",
+          "texte": "La réponse écrite sans réseau attend sur l'appareil, chiffrée, et l'écran indique combien de réponses attendent. Elles partent dans l'ordre à la prochaine ouverture des messages avec du réseau. La liste des fils, elle, exige le réseau."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "messages",
       "titre": "Messages",
       "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",

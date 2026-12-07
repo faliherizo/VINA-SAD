@@ -107,7 +107,7 @@ interface ProprietesDesCompteurs {
   readonly ouvrirLesSignatures: () => void;
 }
 
-/** Chaque compteur qui mène quelque part est un bouton (M01 ③); celui des messages le deviendra avec M09 (US-592). */
+/** Chaque compteur est un bouton vers son écran (M01 ③) : tournée, tâches, documents à signer, messages. */
 function Compteurs({ paquet, compteurs, aller, ouvrirLesSignatures }: ProprietesDesCompteurs) {
   const visites = paquet ? compterLesVisites(paquet, momentDeLEtablissement(new Date(), paquet.fuseau)) : null;
   const ou = <T,>(valeur: T | null | undefined, dire: (v: T) => string) =>
@@ -120,7 +120,8 @@ function Compteurs({ paquet, compteurs, aller, ouvrirLesSignatures }: Proprietes
         enRetard={(compteurs?.taches?.enRetard ?? 0) > 0} ouvrir={() => aller('taches-intervenante')} />
       <Compteur titre={libelles.aSigner} detail={ou(compteurs?.aSigner, libelles.aSignerDetail)}
         ouvrir={ouvrirLesSignatures} />
-      <Compteur titre={libelles.messages} detail={ou(compteurs?.nonLus, libelles.messagesDetail)} />
+      <Compteur titre={libelles.messages} detail={ou(compteurs?.nonLus, libelles.messagesDetail)}
+        ouvrir={() => aller('messages-equipe')} />
     </View>
   );
 }

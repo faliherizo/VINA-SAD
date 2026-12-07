@@ -80,6 +80,13 @@ Une partie par module. Pour chaque **écran** : où il se trouve, les rôles qui
 - **Règles** — Courriel et texto n'envoient qu'une invitation neutre, sans renseignement clinique : tout se lit ici. Un avis n'est lu que si son écran vous est ouvert; les corrections, seulement si vous pouvez les trancher.
 - **En cas de difficulté** — « Rien à traiter. » : aucun avis ne vous attend. « Certains avis n'ont pu être lus » nomme les sources en panne; « Relire les avis » les relit, les autres restent affichés.
 
+### Écran « Messages de l'équipe » — mobile, onglet `messages-equipe`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **À quoi sert l'écran** — Les fils d'échanges dont vous êtes membre : le groupe de votre équipe, les groupes transverses, les fils à deux. Seuls les membres d'un fil le lisent. Les fils qui ont des messages non lus viennent en tête, avec « Non lu » écrit.
+- **Lire et répondre** — Touchez un fil pour lire ses messages : il est alors marqué lu. Écrivez votre réponse, puis « Envoyer ». Un fil que vous pouvez seulement lire le dit.
+- **Sans réseau** — La réponse écrite sans réseau attend sur l'appareil, chiffrée, et l'écran indique combien de réponses attendent. Elles partent dans l'ordre à la prochaine ouverture des messages avec du réseau. La liste des fils, elle, exige le réseau.
+
 ### Écran « Messages » — mobile, onglet `messages`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie

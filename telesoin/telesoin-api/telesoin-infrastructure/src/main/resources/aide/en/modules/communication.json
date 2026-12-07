@@ -90,6 +90,26 @@
     },
     {
       "surface": "MOBILE",
+      "chemin": "messages-equipe",
+      "titre": "Team messages",
+      "pourQui": "Home care worker",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "The message threads you belong to: your team's group, cross-team groups, one-to-one threads. Only a thread's members can read it. Threads with unread messages come first, with “Unread” written out."
+        },
+        {
+          "titre": "Read and reply",
+          "texte": "Tap a thread to read its messages: it is then marked as read. Write your reply, then “Send”. A thread you can only read says so."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "A reply written without a network waits on the device, encrypted, and the screen shows how many replies are waiting. They are sent in order the next time the messages are opened with a network. The thread list itself requires a network."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "messages",
       "titre": "Messages",
       "pourQui": "Patient, family caregiver, living-environment staff",

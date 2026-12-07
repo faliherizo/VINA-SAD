@@ -40,7 +40,7 @@
 | 7.2 Statuts du service | M06 | `synchronisations` | R `confirmer-avec-preuve` | R : cinq statuts exclusifs (rôle `radio`) |
 | 7.3 Justification exigée | M06 | `synchronisations` | R `confirmer-avec-preuve` | R : sans motif → focus sur le champ, message |
 | 7.6 Mécanismes de confirmation | M06 | `synchronisations` (preuve) | U `preuves.test.ts`; R `confirmer-avec-preuve` | — (repris) |
-| 10.1 Communications protégées | M01, M09, M11, M13, M16 | `/api/echanges`; `/api/communication/…` | U `messagerie-offerte.test.ts` | U : notification sans contenu; R : M09 et M13 |
+| 10.1 Communications protégées | M01, M09, M11, M13, M16 | `/api/echanges`; `/api/communication/…` | U `messagerie-offerte.test.ts`, `echanges.test.ts` CE-01 à CE-05; R `messages-de-l-equipe` ME-01 à ME-07 (US-592) | R : M13 (aucune notification d'échange n'est envoyée : rien sur l'écran verrouillé) |
 | 16.11 Données sur l'appareil | M10 | appareil | U `coffre.test.ts`, `appareil-sans-webcrypto.test.ts`; M `06-effacement-selectif` | R : M10 ④ |
 | 16.18 Proche aidant | M16 | `GET /api/espace-usager/mes-acces`, consentements | U `accompagnement.test.ts`, `mes-consentements.test.ts` | R : bandeau « Vous consultez » sur chaque onglet; onglet non consenti absent |
 
@@ -53,7 +53,7 @@ la refonte web ([`../refonte-sad/03_validation.md`](../refonte-sad/03_validation
 | Écart | Constat | Suite proposée |
 |---|---|---|
 | **E-M1** Prochaines visites de l'usager | Aucun point d'entrée ne donne à la personne suivie ses visites à venir : `GET /api/planification/agenda` est l'agenda de l'intervenante (`monAgenda`, `agendaDe`), `EspaceUsagerController` n'en offre pas | Story API : `GET /api/espace-usager/{id}/prochaines-visites` (jour, heure approximative, profession, service; **sans** adresse ni nom de famille de l'intervenante), autorisé à l'usager et au proche selon le consentement; tests de contrat et d'autorisation |
-| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures : **comblé** (US-591, 2026-12-07; sans réseau, aucun acte : chaque acte consomme une preuve d'identité vérifiée au serveur, ADR-0041). Messages : client et écran M09 (US-592) |
+| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures : **comblé** (US-591, 2026-12-07; sans réseau, aucun acte : chaque acte consomme une preuve d'identité vérifiée au serveur, ADR-0041). Messages : **comblé** (US-592, 2026-12-07; réponse sans réseau gardée chiffrée et envoyée au retour; pas de fil par dossier au serveur, ADR-0182) |
 | **E-M3** Journée de l'intervenante | Aucun écran d'ouverture : l'intervenante arrive sur la tournée | **Comblé** (US-590, 2026-12-07) : M01 assemblé côté application, sans nouveau point d'entrée |
 | **E-M4** Visite en écran poussé | La visite est une fiche dépliée dans la liste (`MaTournee`) | M04 en écran poussé, M05 et M06 depuis lui; `FormulairesDeVisite` et `ConfirmerAvecPreuve` réutilisés |
 | **E-M5** Différence de deux paquets | Aucun calcul des changements de tournée (6.5) | **Comblé** (US-590) : `changementsDepuis`, repère du premier paquet du jour gardé chiffré au coffre |

@@ -32,6 +32,7 @@ import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuve
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
+import { DiscussionsDeLEquipe, FilDEchange, PortDesEchanges } from '../intervenant/echanges';
 import {
   ActionDeSignature,
   CleDuDocument,
@@ -913,7 +914,7 @@ export const TACHES_EN_LIGNE: PortDesTaches = {
 export const JOURNEE_EN_LIGNE: PortDeLaJournee = {
   compteursDesTaches: () => TACHES_EN_LIGNE.compteurs(),
   documentsATraiter: () => lire<readonly unknown[]>('/api/signatures/a-traiter'),
-  echanges: () => lire<{ readonly nonLus: number }>('/api/echanges'),
+  echanges: () => ECHANGES_EN_LIGNE.discussions(),
 };
 
 const SUITE_DE_L_ACTION: Readonly<Record<ActionDeSignature, string>> = {
@@ -937,4 +938,17 @@ export const SIGNATURES_EN_LIGNE: PortDesSignatures = {
   reauthentifier: (preuve) => ecrireEnExpliquant('/api/session/reauthentification', preuve),
   agir: (cle, action) => ecrireEnExpliquant(`${adresseDuDocument(cle)}/${SUITE_DE_L_ACTION[action]}`, {}),
   refuser: (cle, etape, motif) => ecrireEnExpliquant(`${adresseDuDocument(cle)}/refus`, { etape, motif }),
+};
+
+const adresseDuFil = (fil: string) => `/api/echanges/fils/${encodeURIComponent(fil)}`;
+
+/**
+ * Les messages de l'équipe (US-592, ADR-0193, ADR-0182), par les adresses que l'écran web emploie déjà : les fils de
+ * la personne, un fil, sa lecture et la réponse.
+ */
+export const ECHANGES_EN_LIGNE: PortDesEchanges = {
+  discussions: () => lire<DiscussionsDeLEquipe>('/api/echanges'),
+  fil: (fil) => lire<FilDEchange>(adresseDuFil(fil)),
+  marquerLu: (fil) => ecrireEnExpliquant(`${adresseDuFil(fil)}/lecture`, {}),
+  envoyer: (fil, texte) => ecrireEnExpliquant(`${adresseDuFil(fil)}/messages`, { texte }),
 };

@@ -1,0 +1,46 @@
+{
+  "description": "US-592 (ADR-0193) : les messages de l'équipe sur le téléphone de l'intervenante (M09). Un fil à deux non lu, le groupe de l'équipe, un groupe transverse en lecture seule, un fil archivé qui ne se montre pas.",
+  "onglets": ["journee", "tournee", "taches-intervenante", "messages-equipe", "compte"],
+  "moi": "inf.roy",
+  "discussions": [
+    { "identifiant": "f-groupe", "nature": "TRANSVERSE", "nom": "Comité des soins de plaie", "nonLus": 0,
+      "dernierMessageLe": "2026-12-06T14:00:00Z", "dernierAuteur": "Côté, Gilles", "apercu": "Rencontre jeudi",
+      "archive": false, "appelEnCours": false },
+    { "identifiant": "f-equipe", "nature": "EQUIPE", "nom": "Équipe SAD Gaspé", "nonLus": 0,
+      "dernierMessageLe": "2026-12-06T13:00:00Z", "dernierAuteur": "Gagnon, Rita", "apercu": "Bonne fin de semaine",
+      "archive": false, "appelEnCours": false },
+    { "identifiant": "f-a-deux", "nature": "A_DEUX", "nom": "Gagnon, Rita", "nonLus": 2,
+      "dernierMessageLe": "2026-12-05T13:00:00Z", "dernierAuteur": "Gagnon, Rita", "apercu": "Mme Tremblay passe à 15 h",
+      "archive": false, "appelEnCours": false },
+    { "identifiant": "f-archive", "nature": "EQUIPE", "nom": "Ancienne équipe", "nonLus": 4,
+      "dernierMessageLe": "2026-11-01T13:00:00Z", "dernierAuteur": null, "apercu": null,
+      "archive": true, "appelEnCours": false }
+  ],
+  "fils": {
+    "f-a-deux": {
+      "identifiant": "f-a-deux", "nature": "A_DEUX", "nom": "Gagnon, Rita", "archive": false, "moi": "inf.roy",
+      "participants": [],
+      "messages": [
+        { "identifiant": "m-1", "fil": "f-a-deux", "auteur": "rita.gagnon", "nomAuteur": "Gagnon, Rita",
+          "texte": "Mme Tremblay est déplacée à 15 h, sa fille sera présente.", "envoyeLe": "2026-12-05T12:58:00Z",
+          "modification": null, "destination": null, "pieces": [], "reactions": [] },
+        { "identifiant": "m-2", "fil": "f-a-deux", "auteur": "rita.gagnon", "nomAuteur": "Gagnon, Rita",
+          "texte": null, "envoyeLe": "2026-12-05T13:00:00Z",
+          "modification": { "modifie": false, "supprime": true }, "destination": null, "pieces": [], "reactions": [] }
+      ],
+      "appel": null, "droits": { "ecrire": true, "gerer": false, "appeler": true }
+    },
+    "f-groupe": {
+      "identifiant": "f-groupe", "nature": "TRANSVERSE", "nom": "Comité des soins de plaie", "archive": false,
+      "moi": "inf.roy", "participants": [],
+      "messages": [
+        { "identifiant": "m-9", "fil": "f-groupe", "auteur": "gilles.cote", "nomAuteur": "Côté, Gilles",
+          "texte": "Rencontre jeudi", "envoyeLe": "2026-12-06T14:00:00Z", "modification": null,
+          "destination": null, "pieces": [], "reactions": [] }
+      ],
+      "appel": null, "droits": { "ecrire": false, "gerer": false, "appeler": false }
+    }
+  },
+  "reponse": "Bien reçu, je passe à 15 h.",
+  "reponseHorsLigne": "Je serai en retard de dix minutes."
+}
