@@ -43,5 +43,9 @@ demande pourtant aucune preuve : sa porte de promotion n'exige d'attestation d'a
   version refusée ne monte jamais en preprod ni en prod. L'échec reste visible dans l'exécution.
 - Les images de dev ne sont signées qu'à la fin de l'analyse, après leur déploiement : dev n'en vérifie aucune
   signature (inchangé), preprod et prod les vérifient par l'attestation du palier inférieur (inchangé).
+- La démonstration OVH sert l'environnement `production` (bandeau « données non réelles » masqué) alors que le palier
+  dev attend `developpement` : la variable `TELESOIN_ENVIRONNEMENT_SERVI` de l'environnement GitHub `dev` fixe ce que
+  l'essai de fumée attend. Elle n'est admise qu'au palier dev; à preprod et prod, l'environnement servi reste la preuve
+  de la cible.
 - **Azure DevOps** (`azure-pipelines.yml`) garde l'enchaînement d'ADR-0162; le même découpage s'y fera quand le
   projet Azure DevOps du client sera en place.

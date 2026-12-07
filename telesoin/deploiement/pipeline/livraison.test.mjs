@@ -5,7 +5,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { COMMANDES, ErreurDUsage, FICHIERS_DU_PAQUET_OVH, SIGNATAIRES_PAR_DEFAUT, commandeDuPaquetOvh, executerLaCommande } from './livraison.mjs';
+import { COMMANDES, ErreurDUsage, FICHIERS_DU_PAQUET_OVH, SIGNATAIRES_PAR_DEFAUT, commandeDuPaquetOvh, environnementAttendu, executerLaCommande } from './livraison.mjs';
+import { Palier } from './paliers.mjs';
 import { CommandesOvh } from './ovh.mjs';
 import { TYPE_DE_PREDICAT } from './promotion.mjs';
 import { ExecuteurDeDoublure, enveloppe, manifeste, reponse } from './essais/doublures.mjs';
@@ -179,6 +180,16 @@ describe('deployer', () => {
     assert.ok(d.executeur.appels[1].argv.includes('2222'));
     assert.equal(d.executeur.appels.find((a) => a.argv.at(-1).startsWith('docker login acrtelesoin.azurecr.io -u vina')).entree, 'jeton');
     assert.match(d.erreurs.join('\n'), /issue : impossible/, 'premier déploiement : aucun retour possible');
+  });
+
+  it('OVH : la démonstration du palier dev peut déclarer un autre environnement, jamais preprod ni prod', async () => {
+    const repondre = (argv) => (argv.at(-1).includes('docker inspect') ? { sortie: 'healthy' } : {});
+    const d = dependances({ env: { ...ENV_OVH, TELESOIN_ENVIRONNEMENT_SERVI: 'recette' }, fichiers: FICHIERS, repondre });
+    assert.equal(await executerLaCommande(deployer('dev', 'ovh'), d), 0, 'servi « recette », attendu « recette »');
+    assert.equal(environnementAttendu(Palier.depuis('dev'), {}), 'developpement');
+    assert.equal(environnementAttendu(Palier.depuis('dev'), { TELESOIN_ENVIRONNEMENT_SERVI: '' }), 'developpement');
+    assert.throws(() => environnementAttendu(Palier.depuis('preprod'), { TELESOIN_ENVIRONNEMENT_SERVI: 'production' }), /qu'au palier dev, pas au palier preprod/);
+    await assert.rejects(executerLaCommande(deployer('preprod', 'ovh'), dependances({ env: { ...ENV_OVH, TELESOIN_ENVIRONNEMENT_SERVI: 'recette' }, fichiers: FICHIERS })), /TELESOIN_ENVIRONNEMENT_SERVI/);
   });
 
   it('OVH : jeton du registre sans utilisateur refusé', async () => {
