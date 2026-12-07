@@ -27,8 +27,8 @@
 | 4.7 Auteur, date, heure | M05, M06 | `synchronisations` | U `synchronisation.test.ts` | R : « Consigné par … » après envoi; heure corrigée gardée avec l'heure relevée |
 | 4.8 Signature, cosignature | M01, M07 | `GET /api/signatures/a-traiter`; `…/signature`, `…/cosignature`, `…/refus` | U `signature-hors-ligne.test.ts`; P (VinaSign, branche `lot-signature-usager`) | U : geste offert selon le rôle; R : M07 dans chaque état; M : signer une note sur émulateur |
 | 4.9 Gabarits par profession | M05 | paquet de tournée | U `formulaires.test.ts` | R : gabarit retiré → brouillon gardé avec avis |
-| 5.6 Suivi des tâches | M01, M08 | `GET /api/taches`, `…/compteurs`, `…/transitions/{transition}` | — (web : EF-5.6-*) | U : client des tâches (transitions, motif exigé); R : M08 dans chaque état |
-| 5.7 Tâche ponctuelle | M08 | `POST /api/taches` | — (web : EF-5.7-*) | R : « + Ajouter », échéance exigée |
+| 5.6 Suivi des tâches | M01, M08 | `GET /api/taches`, `…/compteurs`, `…/transitions/{transition}` | U `taches.test.ts` CE-01, CE-02, CE-04; R `taches-de-l-intervenante` TA-01 à TA-08 (US-589) | M : file et transition sur émulateur |
+| 5.7 Tâche ponctuelle | M08 | `POST /api/taches` | U `taches.test.ts` CE-03, CE-06; R TA-09 (US-589) | — |
 | 5.8 Visites, appels, téléconsultations | M11, M13 | **prochaines visites : à ajouter** (E-M1); `/api/appels/usagers/{id}/ouverts` | R `parcours-a-z-mobile` (appel) | API + U + R : prochaine visite de l'usager; « Rejoindre » dix minutes avant |
 | 6.3 Carte de la route | M02, M03 | tuiles PMTiles | U `carte-de-tournee.test.ts` | R : carte absente hors réseau → bascule sur la liste |
 | 6.4 Horaire et renseignements | M01, M02, M04 | `GET /api/terrain/tournee` | U `tournee.test.ts`; M `01-connexion-et-tournee` | R : M01 ②; M : ouvrir la visite depuis la journée |
@@ -53,7 +53,7 @@ la refonte web ([`../refonte-sad/03_validation.md`](../refonte-sad/03_validation
 | Écart | Constat | Suite proposée |
 |---|---|---|
 | **E-M1** Prochaines visites de l'usager | Aucun point d'entrée ne donne à la personne suivie ses visites à venir : `GET /api/planification/agenda` est l'agenda de l'intervenante (`monAgenda`, `agendaDe`), `EspaceUsagerController` n'en offre pas | Story API : `GET /api/espace-usager/{id}/prochaines-visites` (jour, heure approximative, profession, service; **sans** adresse ni nom de famille de l'intervenante), autorisé à l'usager et au proche selon le consentement; tests de contrat et d'autorisation |
-| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Clients et écrans M07 à M09; leur hors-ligne se limite à la lecture datée |
+| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures et messages : clients et écrans M07, M09 (US-591, US-592) |
 | **E-M3** Journée de l'intervenante | Aucun écran d'ouverture : l'intervenante arrive sur la tournée | M01 assemblé côté application à partir des quatre points d'entrée, sans nouvel appel serveur |
 | **E-M4** Visite en écran poussé | La visite est une fiche dépliée dans la liste (`MaTournee`) | M04 en écran poussé, M05 et M06 depuis lui; `FormulairesDeVisite` et `ConfirmerAvecPreuve` réutilisés |
 | **E-M5** Différence de deux paquets | Aucun calcul des changements de tournée (6.5) | Fonction pure sous `src/intervenant`, essayée en U |
