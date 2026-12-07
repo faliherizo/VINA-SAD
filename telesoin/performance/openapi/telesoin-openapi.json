@@ -6970,6 +6970,39 @@
     },
     "type": "object"
    },
+   "ProchaineVisite": {
+    "properties": {
+     "annulee": {
+      "type": "boolean"
+     },
+     "deplacee": {
+      "type": "boolean"
+     },
+     "dureeMinutes": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "jour": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "vers": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "ProprietesDeModele": {
     "properties": {
      "afficherSi": {
@@ -24634,6 +24667,40 @@
     },
     "tags": [
      "espace-usager-controller"
+    ]
+   }
+  },
+  "/api/espace-usager/{identifiantUsager}/prochaines-visites": {
+   "get": {
+    "operationId": "prochainesVisites",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProchaineVisite"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "prochaines-visites-controller"
     ]
    }
   },
@@ -43719,6 +43786,12 @@
  "security": [
   {
    "sessionParTemoin": []
+  }
+ ],
+ "servers": [
+  {
+   "description": "Serveur courant",
+   "url": "/"
   }
  ],
  "tags": [

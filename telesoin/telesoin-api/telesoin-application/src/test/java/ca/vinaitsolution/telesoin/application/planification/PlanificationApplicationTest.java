@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.FormulairesEnrichisEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
@@ -51,6 +52,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
+import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.ReglesDeTravail;
@@ -123,6 +126,7 @@ class PlanificationApplicationTest {
     private GererLesCompetences competences;
     private final Set<String> sansPermission = new HashSet<>(Set.of("inf.c"));
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
+    private final Set<String> sansAccesAuDossier = new HashSet<>();
     private RegleDesConflits regle = RegleDesConflits.parDefaut();
     private ReglesDeTravail reglesDeTravail = ReglesDeTravail.aucune();
     private SourcesDeLaPlanification sources;
@@ -172,6 +176,9 @@ class PlanificationApplicationTest {
             @Override
             public void exigerLAcces(ContexteAutorisation contexte, IdentifiantUsager usager,
                                      AccesAuDossier.Action action) {
+                if (sansAccesAuDossier.contains(contexte.identifiantUtilisateur())) {
+                    throw new AccesRefuse("Aucun titre d'accès à ce dossier.");
+                }
                 exiger(contexte, action.permission(), usager);
             }
 
@@ -1261,5 +1268,103 @@ class PlanificationApplicationTest {
         UUID identifiant = UUID.randomUUID();
         plans.put(identifiant, usager);
         return identifiant;
+    }
+
+    @Nested
+    @DisplayName("Prochaines visites de la personne suivie (US-594, M11; Devis 5.8; E-M1)")
+    class ProchainesVisites {
+
+        private final ContexteAutorisation laPersonne = en("louise", Role.ROLE_TS_USAGER);
+        private FormulairesEnrichisEnMemoire.Profils profils;
+        private ConsulterMesProchainesVisites prochaines;
+
+        @BeforeEach
+        void preparerLaLecture() {
+            profils = new FormulairesEnrichisEnMemoire.Profils();
+            prochaines = new ConsulterMesProchainesVisites(sources, profils);
+        }
+
+        @Test
+        @DisplayName("à venir seulement, par début : jour, heure « vers » la demi-heure, durée, service, mode et métier")
+        void aVenirEnClair() {
+            unique(LUNDI, "08:00-09:00");
+            VueOccurrence mardi = unique(MARDI, "09:20-10:20");
+            unique(MERCREDI, "13:40-14:40");
+            assigner.assigner(pilote, mardi.identifiant(), pour(null, "inf.a"));
+            profils.enregistrer(ProfilUtilisateur.reconstituer("inf.a", ICI, "Infirmière Anne Tremblay",
+                    new IdentifiantValeur(referentiels.profession(ICI, "INFIRMIERE")), null, null, MAINTENANT));
+
+            List<ConsulterMesProchainesVisites.ProchaineVisite> lues = prochaines.pourLaPersonne(laPersonne, louise);
+
+            assertThat(lues).extracting(ConsulterMesProchainesVisites.ProchaineVisite::jour,
+                    ConsulterMesProchainesVisites.ProchaineVisite::vers)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple("2026-11-24", "09:00"),
+                            org.assertj.core.groups.Tuple.tuple("2026-11-25", "13:30"));
+            ConsulterMesProchainesVisites.ProchaineVisite premiere = lues.getFirst();
+            assertThat(premiere.identifiant()).isEqualTo(mardi.identifiant());
+            assertThat(premiere.dureeMinutes()).isEqualTo(mardi.dureeMinutes());
+            assertThat(premiere.service()).isEqualTo("Soins infirmiers");
+            assertThat(premiere.mode()).isEqualTo(mardi.mode().libelle());
+            assertThat(premiere.profession()).isEqualTo("Infirmière ou infirmier");
+            assertThat(premiere.deplacee()).isFalse();
+            assertThat(premiere.annulee()).isFalse();
+            assertThat(lues.get(1).profession()).as("personne n'est encore assigné").isNull();
+            assertThat(premiere.toString()).doesNotContain("Tremblay", "Érables", "inf.a");
+        }
+
+        @Test
+        @DisplayName("une visite en cours est encore à venir; une visite annulée reste dite, signalée")
+        void enCoursEtAnnulee() {
+            unique(LUNDI, "09:30-10:30");
+            VueOccurrence annulee = unique(MARDI, "09:00-10:00");
+            planifier.annuler(pilote, annulee.identifiant(), "Usager hospitalisé");
+
+            assertThat(prochaines.pourLaPersonne(laPersonne, louise))
+                    .extracting(ConsulterMesProchainesVisites.ProchaineVisite::annulee).containsExactly(false, true);
+        }
+
+        @Test
+        @DisplayName("le métier non déclaré ni générique reste absent; l'heure déplacée est signalée")
+        void metierAbsentEtDeplacement() {
+            VueOccurrence visite = unique(MARDI, "09:00-10:00");
+            assigner.assigner(pilote, visite.identifiant(), pour(null, "inf.a"));
+            assigner.deplacer(pilote, visite.identifiant(),
+                    new CommandeDeplacement(LocalDateTime.of(2026, 11, 24, 11, 0), null));
+
+            ConsulterMesProchainesVisites.ProchaineVisite lue = prochaines.pourLaPersonne(laPersonne, louise)
+                    .getFirst();
+
+            assertThat(lue.deplacee()).isTrue();
+            assertThat(lue.vers()).isEqualTo("11:00");
+            assertThat(lue.profession()).isNull();
+        }
+
+        @Test
+        @DisplayName("au plus dix visites, même d'une série qui en compte davantage")
+        void auPlusDix() {
+            planifier.planifier(pilote, visite(MARDI, "09:00-10:00",
+                    new CommandeRecurrence(FrequenceDeRecurrence.QUOTIDIENNE, 1, null, null, 14)));
+
+            assertThat(prochaines.pourLaPersonne(laPersonne, louise)).hasSize(ConsulterMesProchainesVisites.AU_PLUS);
+        }
+
+        @Test
+        @DisplayName("rien à venir : une liste vide, sans lire les profils")
+        void rienAVenir() {
+            unique(LUNDI, "07:00-08:00");
+
+            assertThat(prochaines.pourLaPersonne(laPersonne, paul)).isEmpty();
+            assertThat(prochaines.pourLaPersonne(laPersonne, louise)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("sans titre d'accès au dossier, refus; rien n'est lu")
+        void refus() {
+            unique(MARDI, "09:00-10:00");
+            sansAccesAuDossier.add("voisin");
+
+            assertThatThrownBy(() -> prochaines.pourLaPersonne(en("voisin", Role.ROLE_TS_USAGER), louise))
+                    .isInstanceOf(AccesRefuse.class);
+        }
     }
 }

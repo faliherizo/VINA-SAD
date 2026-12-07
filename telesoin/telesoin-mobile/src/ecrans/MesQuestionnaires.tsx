@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
@@ -11,6 +11,13 @@ import { questionsPosees } from '../local/parcours';
 import { QuestionADEmander, QuestionnaireAremplir } from '../services/contrats';
 import { theme } from '../theme';
 
+
+/** Dans « Documents » (US-594, M15), la liste prend le titre de l'onglet et, en tête, le choix de la section. */
+interface ProprietesDeLaListe {
+  readonly titre?: string;
+  readonly entete?: ReactNode;
+}
+
 /**
  * Questionnaires à remplir.
  *
@@ -21,7 +28,7 @@ import { theme } from '../theme';
  * qui l'appelle est cochée, et disparaît si l'usager se ravise. Poser à tout le monde les mêmes
  * questions est le meilleur moyen qu'un questionnaire ne soit pas rempli.
  */
-export function MesQuestionnaires() {
+export function MesQuestionnaires({ titre = 'Questionnaires', entete = null }: ProprietesDeLaListe = {}) {
   const [questionnaires, setQuestionnaires] = useState<readonly QuestionnaireAremplir[]>([]);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [reponses, setReponses] = useState<Record<string, string>>({});
@@ -117,7 +124,8 @@ export function MesQuestionnaires() {
   }
 
   return (
-    <Ecran titre="Questionnaires">
+    <Ecran titre={titre}>
+      {entete}
       {/* Annoncé (US-552) : réussi ou non, l'envoi ramène à la liste, et le lecteur d'écran doit l'entendre. */}
       {message ? <Text style={styles.confirmation} accessibilityRole="alert">{message}</Text> : null}
 

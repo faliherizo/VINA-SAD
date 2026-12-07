@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
@@ -6,6 +6,13 @@ import { Ecran } from '../navigation';
 import { chargerLesFiches, marquerLaFicheLue } from '../services/api';
 import { FicheRemise } from '../services/contrats';
 import { theme } from '../theme';
+
+
+/** Dans « Documents » (US-594, M15), la liste prend le titre de l'onglet et, en tête, le choix de la section. */
+interface ProprietesDeLaListe {
+  readonly titre?: string;
+  readonly entete?: ReactNode;
+}
 
 /**
  * Fiches d'information remises par l'équipe.
@@ -18,7 +25,7 @@ import { theme } from '../theme';
  * s'affiche différemment sur le téléphone et sur le web n'est plus la même fiche, et la version
  * présentée est consignée au dossier.
  */
-export function MesFiches() {
+export function MesFiches({ titre = 'Mes fiches', entete = null }: ProprietesDeLaListe = {}) {
   const [fiches, setFiches] = useState<readonly FicheRemise[]>([]);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [indisponible, setIndisponible] = useState(false);
@@ -81,7 +88,8 @@ export function MesFiches() {
   }
 
   return (
-    <Ecran titre="Mes fiches">
+    <Ecran titre={titre}>
+      {entete}
       {indisponible ? (
         <Text style={styles.precision}>
           Les fiches ne sont pas disponibles hors connexion. Elles reviendront avec le réseau.

@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.application.planification.EcritureNotifiee;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
+import ca.vinaitsolution.telesoin.application.planification.ConsulterMesProchainesVisites;
 import ca.vinaitsolution.telesoin.application.planification.GererLesCompetences;
 import ca.vinaitsolution.telesoin.application.planification.InterventionsAuDossier;
 import ca.vinaitsolution.telesoin.application.planification.LireUneOccurrence;
@@ -236,6 +237,12 @@ public class ConfigurationPlanification {
     @Bean
     public LireUneOccurrence lireUneOccurrence() {
         return new LireUneOccurrence(sources);
+    }
+
+    /** Les prochaines visites de la personne suivie, pour elle ou son proche consenti (US-594, M11; E-M1). */
+    @Bean
+    public ConsulterMesProchainesVisites consulterMesProchainesVisites(DepotProfils profils) {
+        return new ConsulterMesProchainesVisites(sources, profils);
     }
 
     /** Les interventions planifiées de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */

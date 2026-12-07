@@ -74,6 +74,11 @@ export interface Onglet {
   readonly libelleComplet?: string;
   readonly icone: string;
   readonly enAttente?: number;
+  /**
+   * Les chemins du serveur qui l'ouvrent, quand il en réunit plusieurs (« Documents » : questionnaires et fiches,
+   * US-594) : il s'offre si l'un d'eux est ouvert. À défaut, sa clé.
+   */
+  readonly ouvertPar?: readonly string[];
   readonly rendu: () => ReactNode;
 }
 
@@ -206,7 +211,8 @@ export function ongletsOfferts<T extends Onglet>(
   if (ouverts === null) {
     return onglets;
   }
-  const retenus = onglets.filter((onglet) => onglet.cle === toujours || ouverts.has(onglet.cle));
+  const retenus = onglets.filter((onglet) => onglet.cle === toujours
+    || (onglet.ouvertPar ?? [onglet.cle]).some((chemin) => ouverts.has(chemin)));
   return retenus.length > 0 ? (retenus as unknown as readonly [T, ...T[]]) : onglets;
 }
 

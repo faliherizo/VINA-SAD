@@ -24,11 +24,11 @@ const FORMATS = [
 
 /** Chaque onglet de l'usager, par le nom que le lecteur d'écran annonce, et le titre de son écran. */
 const ONGLETS = [
+  { nom: /Accueil/, titre: /Prochaine visite/ },
   { nom: /Mes mesures/, titre: /Bonjour/ },
-  { nom: /Questions/, titre: /questionnaire/i },
   { nom: /Messages/, titre: /message/i },
   { nom: /Ma santé/, titre: /Ma santé/ },
-  { nom: /Mes fiches/, titre: /fiche/i },
+  { nom: /Mes fiches et questionnaires/, titre: /Mes fiches et questionnaires/ },
   { nom: /Mon compte/, titre: /compte/i },
 ] as const;
 
@@ -65,7 +65,12 @@ const DECISION = {
 
 function reponsePour(url: string): unknown {
   if (url.includes('/api/navigation')) {
-    return ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'].map((chemin) => ({ chemin, module: 'simule' }));
+    return ['accueil', 'taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte']
+      .map((chemin) => ({ chemin, module: 'simule' }));
+  }
+  if (url.includes('/prochaines-visites')) {
+    return [{ identifiant: 'o-1', jour: '2026-11-24', vers: '09:00', dureeMinutes: 45, service: 'Soins infirmiers',
+      mode: 'Visite à domicile', profession: 'Infirmière ou infirmier', deplacee: false, annulee: false }];
   }
   if (url.includes('/api/session')) return SESSION;
   if (url.includes('/messages')) return { elements: [], page: 0, taille: 50, total: 0 };

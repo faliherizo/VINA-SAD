@@ -20,7 +20,7 @@ const TOURNEE = JSON.parse(readFileSync(join(__dirname, 'donnees/confirmer-avec-
 const json = (corps: unknown, statut = 200) =>
   ({ status: statut, contentType: 'application/json', body: JSON.stringify(corps) });
 
-const ONGLETS_USAGER = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+const ONGLETS_USAGER = ['accueil', 'taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
 const COMPTE = {
   identifiant: 'compte', nomAffichage: 'Compte', etablissement: 'Capitale-Nationale', estUnUsager: true,
@@ -100,6 +100,7 @@ test.describe('US-552 — « Mes mesures » dit quoi corriger', () => {
   test.beforeEach(async ({ page }) => {
     await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
     await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Mes mesures/ }).click({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Saisir ma mesure' }).click({ timeout: 20_000 });
   });
 
@@ -144,11 +145,12 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
   });
 });
 
-test.describe('US-552 — « Mes fiches » et « Questions » : boutons nommés, accusé en échec dit', () => {
+test.describe('US-552, US-594 — « Mes fiches et questionnaires », boutons nommés, accusé en échec dit', () => {
   test('FI-01 : chaque « Lire » nomme sa fiche', async ({ page }) => {
     await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
     await seConnecter(page, 'louise.tremblay');
-    await page.getByRole('tab', { name: /Mes fiches/ }).click({ timeout: 20_000 });
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click({ timeout: 20_000 });
+    await page.getByRole('radio', { name: /Fiches d’information/ }).click();
     for (const fiche of DONNEES.usager.fiches as { titre: string }[]) {
       await expect(page.getByRole('button', { name: `Lire la fiche « ${fiche.titre} »` })).toBeVisible();
     }
@@ -157,7 +159,8 @@ test.describe('US-552 — « Mes fiches » et « Questions » : boutons nommés,
   test('FI-02 : un accusé de lecture qui ne part pas est annoncé, et s’efface en revenant', async ({ page }) => {
     await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER, accuseDisponible: false });
     await seConnecter(page, 'louise.tremblay');
-    await page.getByRole('tab', { name: /Mes fiches/ }).click({ timeout: 20_000 });
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click({ timeout: 20_000 });
+    await page.getByRole('radio', { name: /Fiches d’information/ }).click();
     await page.getByRole('button', { name: `Lire la fiche « ${DONNEES.usager.fiches[0].titre} »` }).click();
     await page.getByRole('button', { name: "J'ai lu cette fiche" }).click();
     await expect(alerte(page, /accusé de lecture n'a pas pu partir/)).toBeVisible();
@@ -170,7 +173,7 @@ test.describe('US-552 — « Mes fiches » et « Questions » : boutons nommés,
   test('QU-01 : chaque « Répondre » nomme son questionnaire', async ({ page }) => {
     await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
     await seConnecter(page, 'louise.tremblay');
-    await page.getByRole('tab', { name: /Questions/ }).click({ timeout: 20_000 });
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click({ timeout: 20_000 });
     for (const questionnaire of DONNEES.usager.espace.questionnaires as { titre: string }[]) {
       await expect(page.getByRole('button', { name: `Répondre au questionnaire « ${questionnaire.titre} »` })).toBeVisible();
     }
@@ -239,7 +242,7 @@ test.describe('US-553 — le proche aidant change de personne sans se déconnect
     await expect(page.getByRole('tablist')).toBeVisible();
     await page.getByRole('button', { name: 'Changer de personne accompagnée' }).click();
     await page.getByRole('button', { name: 'Continuer avec Gagnon, Roger' }).click();
-    await expect(page.getByRole('tab', { name: /Mes mesures/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Accueil/ })).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => lus.at(-1)).toBe('Gagnon, Roger');
   });
 
@@ -270,6 +273,7 @@ test.describe('US-553 — le proche aidant change de personne sans se déconnect
       await ouvrirCommeProche(page);
       await verifierLaMiseEnPage(page, `proche — choix — ${nom}`);
       await page.getByRole('button', { name: 'Continuer avec Tremblay, Louise' }).click();
+      await page.getByRole('tab', { name: /Mes mesures/ }).click({ timeout: 20_000 });
       await page.getByRole('button', { name: 'Saisir ma mesure' }).click({ timeout: 20_000 });
       await page.getByRole('button', { name: 'Envoyer' }).click();
       await expect(alerte(page, DONNEES.valeurs.invalides[0].message)).toBeVisible();

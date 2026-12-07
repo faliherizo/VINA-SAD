@@ -9,6 +9,7 @@
 #     retrait <entrée> | décision : <référence de la décision écrite (ADR, procès-verbal, avis)>
 #   Sans décision consignée, la construction échoue.
 
+ecran MOBILE accueil
 ecran MOBILE compte
 ecran MOBILE fiches
 ecran MOBILE journee
@@ -203,6 +204,7 @@ http GET /api/education/usagers/{identifiantUsager}/remises
 http GET /api/espace-usager/mes-acces
 http GET /api/espace-usager/{identifiantUsager}
 http GET /api/espace-usager/{identifiantUsager}/consentement-aide
+http GET /api/espace-usager/{identifiantUsager}/prochaines-visites
 http GET /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http GET /api/espace-usager/{identifiantUsager}/sante
 http GET /api/evenements-de-securite

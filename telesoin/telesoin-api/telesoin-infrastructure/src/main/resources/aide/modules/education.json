@@ -7,6 +7,10 @@
       "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
       "etapes": [
         {
+          "titre": "Où les trouver",
+          "texte": "Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Fiches d'information »; le nombre de fiches à lire est écrit sur le choix de la section."
+        },
+        {
           "titre": "À quoi sert l'onglet",
           "texte": "Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues."
         },

@@ -36,7 +36,8 @@ de moi ?*, *ai-je un message ?*
 annulée (« La visite de 9 h est annulée » écrit, et la suivante); hors ligne (dernière information connue, datée).
 **Exigences** : 5.8, 10.1, 4.3. **Points d'entrée** : `GET /api/espace-usager/{id}`,
 `GET /api/communication/usagers/{id}/rappels`, `GET /api/communication/usagers/{id}/messages`;
-**prochaines visites : point d'entrée à ajouter** (écart E-M1, [`03_validation.md`](03_validation.md) § 2).
+`GET /api/espace-usager/{id}/prochaines-visites` (US-594, écart E-M1 comblé, [`03_validation.md`](03_validation.md) § 2).
+« Appeler mon équipe » attend un numéro d'équipe servi au téléphone (écart E-M8).
 
 ---
 

@@ -1,3 +1,4 @@
+import { ProchaineVisite } from '../local/accueil';
 import {
   AccesAccorde,
   Correspondant,
@@ -663,6 +664,11 @@ export async function marquerLaFicheLue(identifiantRemise: string): Promise<void
  * le téléphone d'une personne suivie n'est pas le lieu où l'on consigne un diagnostic. Le serveur
  * n'expose d'ailleurs aucune adresse d'écriture ici.
  */
+/** Les prochaines visites de la personne (US-594, M11) : minimisées au serveur, ni adresse ni nom d'intervenante. */
+export async function chargerMesProchainesVisites(): Promise<readonly ProchaineVisite[]> {
+  return lire<ProchaineVisite[]>(`/api/espace-usager/${configuration.identifiantUsager}/prochaines-visites`);
+}
+
 export async function chargerMaSante(): Promise<MaSante> {
   return lire<MaSante>(`/api/espace-usager/${configuration.identifiantUsager}/sante`);
 }

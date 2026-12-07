@@ -95,9 +95,9 @@ test.describe('Application mobile — barre d’onglets', () => {
   };
 
   /** Onglets que le serveur ouvre (US-105) : tous, sauf quand un essai en ferme. */
-  let ongletsOuverts = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+  let ongletsOuverts = ['accueil', 'taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
   test.afterEach(() => {
-    ongletsOuverts = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
+    ongletsOuverts = ['accueil', 'taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
   });
 
   function reponsePour(url: string): unknown {
@@ -106,6 +106,7 @@ test.describe('Application mobile — barre d’onglets', () => {
     // à zéro — et l'essai qui la vérifie ne vérifiait alors plus rien.
     if (url.includes('/messages')) return { elements: MESSAGES, page: 0, taille: 50, total: MESSAGES.length };
     if (url.includes('/remises')) return [];
+    if (url.includes('/prochaines-visites')) return [];
     if (url.includes('/ouverts')) return [];
     if (url.includes('mes-acces')) return [];
     if (url.includes('/mon-compte') || url.includes('/profils/moi')) return {};
@@ -162,8 +163,8 @@ test.describe('Application mobile — barre d’onglets', () => {
 
     const onglets = page.getByRole('tab');
     await expect(onglets).toHaveCount(4);
-    await expect(page.getByRole('tab', { name: /Mes fiches/ })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: /Questions/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Mes fiches et questionnaires/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Accueil/ })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: /Mon compte/ })).toBeVisible();
     await verifierAucunDebordement(page, 'Mobile — onglets réduits par les modules');
   });

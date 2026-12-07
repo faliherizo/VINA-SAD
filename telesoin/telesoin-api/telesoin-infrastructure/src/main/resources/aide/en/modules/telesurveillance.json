@@ -74,6 +74,30 @@
     },
     {
       "surface": "MOBILE",
+      "chemin": "accueil",
+      "titre": "Home",
+      "pourQui": "Patient, family caregiver, living environment staff",
+      "etapes": [
+        {
+          "titre": "What the tab is for",
+          "texte": "The opening screen: your next visit, what your team expects from you today, and your unread messages."
+        },
+        {
+          "titre": "The next visit",
+          "texte": "The day, the approximate time (\"around 9\": the route may run a little early or late), the worker's profession, the service and the length. \"Worker to be confirmed\": nobody is assigned yet. A cancelled visit is written out; \"The time has changed\" flags a move. \"All my visits\" shows the following ones."
+        },
+        {
+          "titre": "Today and messages",
+          "texte": "\"Send a measurement\" opens the Measurements tab; \"Read and reply\" opens your messages."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "Without a network, visits cannot be read: they come back with the network. The app is not for emergencies: call 911; for health advice, Info-Santé 811."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "taches",
       "titre": "My measurements",
       "pourQui": "Patient, family caregiver, living environment staff",

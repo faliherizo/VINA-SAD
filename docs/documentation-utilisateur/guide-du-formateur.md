@@ -129,6 +129,14 @@ Non. Un compte rattaché à un partenaire actif n'entre que dans un groupe trans
 - **Publier** — « Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route.
 - **En cas de difficulté** — Un protocole sans paramètre ne collecte rien ; sans règle, il collecte sans jamais rien signaler. Le code doit rester court et stable : il figurera dans les dossiers.
 
+### Écran « Accueil » — mobile, onglet `accueil`
+
+- **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **À quoi sert l'onglet** — L'écran d'ouverture : votre prochaine visite, ce que l'équipe attend de vous aujourd'hui, et vos messages non lus.
+- **La prochaine visite** — Le jour, l'heure approximative (« vers 9 h » : la tournée peut avancer ou reculer un peu), le métier de l'intervenante, le service et la durée. « Intervenante à confirmer » : personne n'est encore assigné. Une visite annulée est écrite en toutes lettres; « L'heure a changé » signale un déplacement. « Toutes mes visites » déplie les suivantes.
+- **Aujourd'hui et les messages** — « Envoyer une mesure » ouvre l'onglet Mesures; « Lire et répondre » ouvre vos messages.
+- **En cas de difficulté** — Sans réseau, les visites ne se lisent pas : elles reviennent au retour du réseau. L'application ne sert pas aux urgences : composez le 911; pour un conseil santé, Info-Santé 811.
+
 ### Écran « Mes mesures » — mobile, onglet `taches`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
@@ -654,6 +662,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 ### Écran « Questionnaires » — mobile, onglet `questionnaires`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Où les trouver** — Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Questionnaires ».
 - **Répondre** — « Répondre » ouvre un questionnaire. « Envoyer mes réponses » reste inactif tant qu'une question attend sa réponse ; « Revenir » referme.
 - **En cas de difficulté** — « Aucun questionnaire à remplir aujourd'hui » : il n'y a rien à faire. Les questionnaires ne sont pas disponibles hors connexion ; si l'envoi échoue, réessayez quand le réseau sera revenu.
 
@@ -1123,6 +1132,7 @@ Après une période sans activité fixée par votre établissement, la session s
 ### Écran « Mes fiches » — mobile, onglet `fiches`
 
 - **Ouvert à** : Personnel de milieu de vie, Proche aidant, Personne suivie
+- **Où les trouver** — Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Fiches d'information »; le nombre de fiches à lire est écrit sur le choix de la section.
 - **À quoi sert l'onglet** — Les fiches d'information que votre équipe vous a remises, nouvelles ou déjà lues.
 - **Lire une fiche** — « Lire », puis « J'ai lu cette fiche » : l'indiquer évite qu'on vous la réexplique au téléphone. « Revenir » ramène à la liste.
 - **En cas de difficulté** — Les fiches ne sont pas disponibles hors connexion : elles reviennent avec le réseau. « Votre équipe ne vous a pas encore remis de fiche » : il n'y a rien à lire pour l'instant.

@@ -7,6 +7,10 @@
       "pourQui": "Patient, family caregiver, living environment staff",
       "etapes": [
         {
+          "titre": "Where to find them",
+          "texte": "In the \"Sheets\" tab (My sheets and questionnaires), \"Information sheets\" section; the number of sheets to read is written on the section choice."
+        },
+        {
           "titre": "What the tab is for",
           "texte": "The information sheets your team has given you, new or already read."
         },

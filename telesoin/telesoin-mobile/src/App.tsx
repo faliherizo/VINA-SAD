@@ -20,8 +20,8 @@ import {
 import { ChangerMotDePasse } from './ecrans/ChangerMotDePasse';
 import { ChoisirLaPersonne } from './ecrans/ChoisirLaPersonne';
 import { Connexion } from './ecrans/Connexion';
-import { MesFiches } from './ecrans/MesFiches';
-import { MesQuestionnaires } from './ecrans/MesQuestionnaires';
+import { Accueil } from './ecrans/Accueil';
+import { MesDocuments } from './ecrans/MesDocuments';
 import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
@@ -123,7 +123,7 @@ function Application() {
   const [geree, setGeree] = useState<ConfigurationGeree>(AUCUNE_CONFIGURATION_GEREE);
   const [configurationLue, setConfigurationLue] = useState(false);
   const [avisDEffacement, setAvisDEffacement] = useState(false);
-  const [ongletActif, setOngletActif] = useState('taches');
+  const [ongletActif, setOngletActif] = useState('accueil');
   /**
    * Écran poussé de l'intervenante, sans onglet à lui : les documents à signer (M07), ouverts depuis la journée, et
    * les envois (M10), ouverts par le témoin depuis tout écran. Changer d'onglet le referme.
@@ -236,7 +236,7 @@ function Application() {
       if (etat.effacement === 'efface') {
         setSession(null);
         setAvisDEffacement(true);
-        setOngletActif('taches');
+        setOngletActif('accueil');
         setMessagesNonLus(0);
         setFichesNonLues(0);
         setMessageArrive(null);
@@ -389,7 +389,7 @@ function Application() {
     setSession(null);
     setChoixDePersonne(undefined);
     setConsentementsOuverts(false);
-    setOngletActif('taches');
+    setOngletActif('accueil');
     setMessagesNonLus(0);
     setFichesNonLues(0);
     setMessageArrive(null);
@@ -408,7 +408,7 @@ function Application() {
     ]).then(() => {
       setSession(null);
       setAvisDeRevocation(true);
-      setOngletActif('taches');
+      setOngletActif('accueil');
       setMessagesNonLus(0);
       setFichesNonLues(0);
       setMessageArrive(null);
@@ -446,7 +446,7 @@ function Application() {
     }
     await ouvrirLaSession({ ...session, identifiantUsager: personne.usager, etablissement: personne.etablissement });
     setChoixDePersonne(undefined);
-    setOngletActif('taches');
+    setOngletActif('accueil');
     setMessagesNonLus(0);
     setFichesNonLues(0);
     setMessageArrive(null);
@@ -588,14 +588,18 @@ function Application() {
     },
     compte,
   ];
+  const sectionsDesDocuments = (['questionnaires', 'fiches'] as const)
+    .filter((section) => ongletsOuverts === null || ongletsOuverts.has(section));
+  // M11 à M15 (US-594, ADR-0149) : six onglets au plus — l'accueil d'abord, les documents réunis.
   const declaresUsager: readonly [Onglet, ...Onglet[]] = [
-    { cle: 'taches', libelle: 'Mesures', libelleComplet: 'Mes mesures', icone: '📋', rendu: () => <MesTaches /> },
     {
-      cle: 'questionnaires',
-      libelle: 'Questions',
-      icone: '📝',
-      rendu: () => <MesQuestionnaires />,
+      cle: 'accueil',
+      libelle: 'Accueil',
+      icone: '🏠',
+      rendu: () => <Accueil aller={setOngletActif} messagesNonLus={messagesNonLus}
+        offerts={new Set(onglets.map((onglet) => onglet.cle))} />,
     },
+    { cle: 'taches', libelle: 'Mesures', libelleComplet: 'Mes mesures', icone: '📋', rendu: () => <MesTaches /> },
     {
       cle: 'messages',
       libelle: 'Messages',
@@ -611,12 +615,14 @@ function Application() {
       rendu: () => <MaSanteEcran />,
     },
     {
-      cle: 'fiches',
+      cle: 'documents',
+      // « Documents » ne tient pas en six onglets sur 320 px; le nom dit entier ce que l'onglet réunit (2.5.3).
       libelle: 'Fiches',
-      libelleComplet: 'Mes fiches',
+      libelleComplet: 'Mes fiches et questionnaires',
       icone: '📖',
       enAttente: fichesNonLues,
-      rendu: () => <MesFiches />,
+      ouvertPar: ['questionnaires', 'fiches'],
+      rendu: () => <MesDocuments sections={sectionsDesDocuments} fichesNonLues={fichesNonLues} />,
     },
     compte,
   ];

@@ -1,0 +1,180 @@
+{
+  "maintenant": "2026-11-23T10:00:00-05:00",
+  "onglets": [
+    "accueil",
+    "taches",
+    "questionnaires",
+    "messages",
+    "sante",
+    "fiches",
+    "compte"
+  ],
+  "session": {
+    "identifiant": "11111111-1111-4111-8111-111111111111",
+    "nomAffichage": "Madame Tremblay",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_USAGER"
+    ],
+    "motDePasseAChanger": false,
+    "jetonAntiRejeu": "jeton-d-essai"
+  },
+  "visites": {
+    "deux": [
+      {
+        "identifiant": "o-1",
+        "jour": "2026-11-24",
+        "vers": "09:00",
+        "dureeMinutes": 45,
+        "service": "Soins infirmiers",
+        "mode": "Visite à domicile",
+        "profession": "Infirmière ou infirmier",
+        "deplacee": false,
+        "annulee": false
+      },
+      {
+        "identifiant": "o-2",
+        "jour": "2026-11-26",
+        "vers": "13:30",
+        "dureeMinutes": 60,
+        "service": "Aide à domicile",
+        "mode": "Visite à domicile",
+        "profession": "Préposée aux bénéficiaires",
+        "deplacee": false,
+        "annulee": false
+      }
+    ],
+    "annuleeEtDeplacee": [
+      {
+        "identifiant": "o-1",
+        "jour": "2026-11-24",
+        "vers": "09:00",
+        "dureeMinutes": 45,
+        "service": "Soins infirmiers",
+        "mode": "Visite à domicile",
+        "profession": "Infirmière ou infirmier",
+        "deplacee": false,
+        "annulee": true
+      },
+      {
+        "identifiant": "o-2",
+        "jour": "2026-11-25",
+        "vers": "11:00",
+        "dureeMinutes": 45,
+        "service": "Soins infirmiers",
+        "mode": "Visite à domicile",
+        "deplacee": true,
+        "annulee": false
+      }
+    ],
+    "trois": [
+      {
+        "identifiant": "o-1",
+        "jour": "2026-11-24",
+        "vers": "09:00",
+        "dureeMinutes": 45,
+        "service": "Soins infirmiers",
+        "mode": "Visite à domicile",
+        "profession": "Infirmière ou infirmier",
+        "deplacee": false,
+        "annulee": false
+      },
+      {
+        "identifiant": "o-2",
+        "jour": "2026-11-26",
+        "vers": "13:30",
+        "dureeMinutes": 60,
+        "service": "Aide à domicile",
+        "mode": "Visite à domicile",
+        "profession": "Préposée aux bénéficiaires",
+        "deplacee": false,
+        "annulee": false
+      },
+      {
+        "identifiant": "o-3",
+        "jour": "2026-12-01",
+        "vers": "10:00",
+        "dureeMinutes": 30,
+        "service": "Réadaptation",
+        "mode": "Téléconsultation",
+        "profession": "Ergothérapeute",
+        "deplacee": false,
+        "annulee": false
+      }
+    ]
+  },
+  "espace": {
+    "avecMesures": {
+      "usager": "Tremblay, Louise",
+      "codeProtocole": "MPOC",
+      "taches": [
+        {
+          "identifiant": "t-1",
+          "parametre": "TENSION",
+          "libelle": "Tension artérielle",
+          "unite": "mmHg",
+          "echeance": "2026-11-23T08:00:00-05:00",
+          "enRetard": true
+        },
+        {
+          "identifiant": "t-2",
+          "parametre": "POIDS",
+          "libelle": "Poids",
+          "unite": "kg",
+          "echeance": "2026-11-23T18:00:00-05:00",
+          "enRetard": false
+        }
+      ],
+      "dernieresMesures": [],
+      "toutEstFait": false,
+      "questionnaires": [
+        {
+          "code": "EQ5D",
+          "numeroVersion": 1,
+          "titre": "Votre qualité de vie",
+          "questions": []
+        }
+      ]
+    },
+    "rienAFaire": {
+      "usager": "Tremblay, Louise",
+      "codeProtocole": "MPOC",
+      "taches": [],
+      "dernieresMesures": [],
+      "toutEstFait": true,
+      "questionnaires": []
+    }
+  },
+  "messages": [
+    {
+      "identifiant": "m-1",
+      "contenu": "Bonjour madame Tremblay.",
+      "auteur": "inf.roy",
+      "roleAuteur": "INTERVENANT",
+      "libelleRoleAuteur": "Infirmière",
+      "envoyeA": "2026-11-23T08:00:00Z",
+      "lu": false
+    },
+    {
+      "identifiant": "m-2",
+      "contenu": "Avez-vous pu vous peser ?",
+      "auteur": "inf.roy",
+      "roleAuteur": "INTERVENANT",
+      "libelleRoleAuteur": "Infirmière",
+      "envoyeA": "2026-11-23T09:00:00Z",
+      "lu": false
+    }
+  ],
+  "fiches": [
+    {
+      "identifiant": "r-1",
+      "codeFiche": "TENSION",
+      "numeroVersion": 1,
+      "titre": "Bien prendre sa tension",
+      "resume": "Assis, au calme, le bras appuyé.",
+      "contenu": "Asseyez-vous cinq minutes avant la mesure.",
+      "remiseA": "2026-11-20T10:00:00Z"
+    }
+  ]
+}

@@ -63,6 +63,10 @@
       "pourQui": "Patient, family caregiver, living environment staff",
       "etapes": [
         {
+          "titre": "Where to find them",
+          "texte": "In the \"Sheets\" tab (My sheets and questionnaires), \"Questionnaires\" section."
+        },
+        {
           "titre": "Answer",
           "texte": "“Answer” opens a questionnaire. “Send my answers” remains inactive as long as a question is waiting for its answer; “Back” closes it."
         },

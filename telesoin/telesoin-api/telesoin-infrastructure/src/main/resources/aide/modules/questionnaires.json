@@ -63,6 +63,10 @@
       "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
       "etapes": [
         {
+          "titre": "Où les trouver",
+          "texte": "Dans l'onglet « Fiches » (Mes fiches et questionnaires), section « Questionnaires »."
+        },
+        {
           "titre": "Répondre",
           "texte": "« Répondre » ouvre un questionnaire. « Envoyer mes réponses » reste inactif tant qu'une question attend sa réponse ; « Revenir » referme."
         },

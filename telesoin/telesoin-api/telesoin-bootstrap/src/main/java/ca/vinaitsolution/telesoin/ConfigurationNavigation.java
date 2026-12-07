@@ -251,6 +251,8 @@ public class ConfigurationNavigation {
                  * exemple) n'en reçoive qu'une partie. Ce qu'on y lit reste décidé, adresse par
                  * adresse, par le titre d'accès au dossier — soi-même ou le proche consenti.
                  */
+                // Devis 5.8, 4.3, 10.1 (US-594, ADR-0193) : l'accueil de la personne, ouvert avec ce qu'on attend d'elle.
+                domicile("accueil", TELESURVEILLANCE),
                 domicile("taches", TELESURVEILLANCE),
                 domicile("questionnaires", "questionnaires"),
                 domicile("messages", "communication"),

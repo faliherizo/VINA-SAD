@@ -46,7 +46,12 @@ describe('Chaque écran reste utilisable en paysage', () => {
       const hotes = autonomes.filter((hote) =>
         new RegExp(`<${composant}\\b`).test(lire(join(ECRANS, hote))),
       );
-      assert.ok(hotes.length > 0, `${nom} ne défile pas et aucun écran défilant ne l'accueille`);
+      // Un écran qui ne fait que choisir lequel montrer (« Documents », US-594) défile par l'écran qu'il rend.
+      const rendus = autonomes.filter((rendu) =>
+        new RegExp(`<${rendu.replace(/\.tsx$/, '')}\\b`).test(lire(join(ECRANS, nom))),
+      );
+      assert.ok(hotes.length > 0 || rendus.length > 0,
+        `${nom} ne défile pas, ne rend aucun écran défilant, et aucun écran défilant ne l'accueille`);
     }
     assert.ok(autonomes.length >= 9, `${autonomes.length} écrans défilants seulement`);
   });

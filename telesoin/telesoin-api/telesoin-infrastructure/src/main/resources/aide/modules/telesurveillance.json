@@ -74,6 +74,30 @@
     },
     {
       "surface": "MOBILE",
+      "chemin": "accueil",
+      "titre": "Accueil",
+      "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'onglet",
+          "texte": "L'écran d'ouverture : votre prochaine visite, ce que l'équipe attend de vous aujourd'hui, et vos messages non lus."
+        },
+        {
+          "titre": "La prochaine visite",
+          "texte": "Le jour, l'heure approximative (« vers 9 h » : la tournée peut avancer ou reculer un peu), le métier de l'intervenante, le service et la durée. « Intervenante à confirmer » : personne n'est encore assigné. Une visite annulée est écrite en toutes lettres; « L'heure a changé » signale un déplacement. « Toutes mes visites » déplie les suivantes."
+        },
+        {
+          "titre": "Aujourd'hui et les messages",
+          "texte": "« Envoyer une mesure » ouvre l'onglet Mesures; « Lire et répondre » ouvre vos messages."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Sans réseau, les visites ne se lisent pas : elles reviennent au retour du réseau. L'application ne sert pas aux urgences : composez le 911; pour un conseil santé, Info-Santé 811."
+        }
+      ]
+    },
+    {
+      "surface": "MOBILE",
       "chemin": "taches",
       "titre": "Mes mesures",
       "pourQui": "Personne suivie, proche aidant, personnel de milieu de vie",
