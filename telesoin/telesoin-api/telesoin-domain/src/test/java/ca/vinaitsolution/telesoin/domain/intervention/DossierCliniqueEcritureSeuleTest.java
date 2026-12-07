@@ -264,6 +264,20 @@ class DossierCliniqueEcritureSeuleTest {
                     "inf.tremblay", MAINTENANT.plus(Duration.ofDays(1)), MAINTENANT))
                     .isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("réalisée après avoir été consignée");
+            assertThatThrownBy(() -> NoteIntervention.consigner(USAGER, SQ_CN,
+                    TYPE_D_INTERVENTION, "Au-delà de la dérive", Duration.ofMinutes(5), null,
+                    "inf.tremblay", MAINTENANT.plus(NoteIntervention.DERIVE_D_HORLOGE_TOLEREE).plusSeconds(1), MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("admet l'horloge d'un appareil en avance de la dérive tolérée, sans changer l'instant déclaré")
+        void deriveDHorlogeToleree() {
+            Instant enAvance = MAINTENANT.plus(NoteIntervention.DERIVE_D_HORLOGE_TOLEREE);
+            NoteIntervention note = NoteIntervention.consigner(USAGER, SQ_CN, TYPE_D_INTERVENTION,
+                    "Téléphone en avance", Duration.ofMinutes(5), null, "inf.tremblay", enAvance, MAINTENANT);
+            assertThat(note.realiseeA()).isEqualTo(enAvance);
+            assertThat(note.consigneeA()).isEqualTo(MAINTENANT);
         }
 
         @Test
