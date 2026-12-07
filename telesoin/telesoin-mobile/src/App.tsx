@@ -26,6 +26,7 @@ import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
 import { TachesDeLIntervenante } from './ecrans/TachesDeLIntervenante';
+import { DocumentsASigner } from './ecrans/DocumentsASigner';
 import { JourneeDeLIntervenante } from './ecrans/JourneeDeLIntervenante';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
@@ -55,7 +56,14 @@ import { estAccompagnant } from './local/accompagnement';
 import { messagerieAMontrer } from './local/messagerie-offerte';
 import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
-import { JOURNEE_EN_LIGNE, TACHES_EN_LIGNE, VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
+import {
+  JOURNEE_EN_LIGNE,
+  SIGNATURES_EN_LIGNE,
+  TACHES_EN_LIGNE,
+  VEILLE_DE_REVOCATION,
+  etatDeLaSessionCourante,
+  fermerLaSessionServeur,
+} from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
 import {
   AUCUNE_CONFIGURATION_GEREE,
@@ -110,6 +118,8 @@ function Application() {
   const [configurationLue, setConfigurationLue] = useState(false);
   const [avisDEffacement, setAvisDEffacement] = useState(false);
   const [ongletActif, setOngletActif] = useState('taches');
+  /** Dans l'onglet « Journée », les documents à signer (M07) s'ouvrent par-dessus la journée, sans onglet à eux. */
+  const [signaturesOuvertes, setSignaturesOuvertes] = useState(false);
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [fichesNonLues, setFichesNonLues] = useState(0);
   const [appelEntrant, setAppelEntrant] = useState<string | null>(null);
@@ -537,7 +547,12 @@ function Application() {
       libelle: libellesDeLaJournee.onglet,
       libelleComplet: libellesDeLaJournee.ongletComplet,
       icone: '☀️',
-      rendu: () => <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif} />,
+      rendu: () => (signaturesOuvertes
+        ? <DocumentsASigner port={SIGNATURES_EN_LIGNE} retour={() => setSignaturesOuvertes(false)} />
+        : (
+          <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif}
+            ouvrirLesSignatures={() => setSignaturesOuvertes(true)} />
+        )),
     },
     {
       cle: 'tournee',
@@ -597,7 +612,14 @@ function Application() {
     : declares;
   const onglets = ongletsOfferts(retenus, ongletsOuverts, 'compte');
   const courant = onglets.find((onglet) => onglet.cle === ongletActif) ?? onglets[0];
-  const barre = <BarreDOnglets onglets={onglets} actif={courant.cle} onChanger={setOngletActif} />;
+  const barre = <BarreDOnglets
+      onglets={onglets}
+      actif={courant.cle}
+      onChanger={(cle) => {
+        setSignaturesOuvertes(false);
+        setOngletActif(cle);
+      }}
+    />;
 
   return (
     <SafeAreaView style={styles.racine}>

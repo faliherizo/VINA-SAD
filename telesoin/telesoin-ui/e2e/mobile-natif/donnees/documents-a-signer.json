@@ -1,0 +1,38 @@
+{
+  "description": "US-591 (ADR-0193) : les documents à signer de l'intervenante (M07). Un PTI à cosigner à l'étape 2, une fiche à approuver; le premier a déjà la signature de son autrice.",
+  "onglets": ["journee", "tournee", "taches-intervenante", "compte"],
+  "aTraiter": [
+    {
+      "usager": "11111111-1111-4111-8111-111111111111", "nomDeLUsager": "Tremblay, Louise", "type": "PTI",
+      "libelleDuType": "Plan thérapeutique infirmier", "document": "pti-1", "titre": "PTI du 1er décembre",
+      "auteur": "Roy, Nadia", "signeLe": "2026-12-01T19:05:00Z", "signeLeLocal": "2026-12-01 14:05",
+      "etape": "COSIGNATURE", "role": { "code": "INF_CLIN", "libelle": "Infirmière clinicienne" }, "rang": 2
+    },
+    {
+      "usager": "22222222-2222-4222-8222-222222222222", "nomDeLUsager": "Gagnon, Roger", "type": "FICHE",
+      "libelleDuType": "Fiche de suivi", "document": "fiche-7", "titre": "Fiche de suivi du 3 décembre",
+      "auteur": "Côté, Gilles", "signeLe": "2026-12-03T15:00:00Z", "signeLeLocal": "2026-12-03 10:00",
+      "etape": "APPROBATION", "role": { "code": "CHEF", "libelle": "Cheffe d'équipe" }, "rang": 0
+    }
+  ],
+  "documents": {
+    "pti-1": {
+      "type": "PTI", "libelleDuType": "Plan thérapeutique infirmier", "document": "pti-1",
+      "titre": "PTI du 1er décembre", "auteur": "Roy, Nadia", "etat": "SIGNE",
+      "empreinte": "9f2c4e1ab7d03c58", "integre": true,
+      "actes": [
+        { "etape": "SIGNATURE", "issue": "SIGNE", "identifiant": "inf.roy", "nom": "Roy, Nadia",
+          "leLocal": "2026-12-01 14:05", "motif": null, "rang": 1 }
+      ],
+      "actions": ["COSIGNER"], "signaturePersonnelle": null
+    },
+    "fiche-7": {
+      "type": "FICHE", "libelleDuType": "Fiche de suivi", "document": "fiche-7",
+      "titre": "Fiche de suivi du 3 décembre", "auteur": "Côté, Gilles", "etat": "SIGNE",
+      "empreinte": "77ab01", "integre": true, "actes": [],
+      "actions": ["APPROUVER"], "signaturePersonnelle": { "exigee": true }
+    }
+  },
+  "motDePasse": "Telesoin2026!",
+  "motif": "La fréquence des pansements ne correspond pas à l'évaluation du 30 novembre."
+}

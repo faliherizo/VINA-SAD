@@ -56,11 +56,15 @@ interface ProprietesDeChamp {
   readonly changer: (valeur: string) => void;
   readonly multiligne?: boolean;
   readonly numerique?: boolean;
+  /** Mot de passe : caché à l'écran, jamais proposé à la correction automatique. */
+  readonly secret?: boolean;
   readonly erreur?: string | null;
 }
 
 /** Champ de saisie : étiquette visible au-dessus, bord à 3,5:1 (1.4.11), correction écrite dessous. */
-export function Champ({ libelle, valeur, changer, multiligne = false, numerique = false, erreur }: ProprietesDeChamp) {
+export function Champ(
+  { libelle, valeur, changer, multiligne = false, numerique = false, secret = false, erreur }: ProprietesDeChamp,
+) {
   return (
     <View style={styles.bloc}>
       <Text style={styles.etiquette}>{libelle}</Text>
@@ -70,9 +74,38 @@ export function Champ({ libelle, valeur, changer, multiligne = false, numerique 
         onChangeText={changer}
         multiline={multiligne}
         keyboardType={numerique ? 'number-pad' : 'default'}
+        secureTextEntry={secret}
+        autoCorrect={!secret}
+        autoCapitalize={secret ? 'none' : 'sentences'}
         accessibilityLabel={libelle}
         aria-invalid={erreur ? true : undefined}
       />
+      {erreur ? <Text style={styles.erreur} accessibilityRole="alert">{erreur}</Text> : null}
+    </View>
+  );
+}
+
+interface ProprietesDeCase {
+  readonly libelle: string;
+  readonly coche: boolean;
+  readonly changer: (coche: boolean) => void;
+  readonly erreur?: string | null;
+}
+
+/** Case à cocher : cible pleine largeur, état annoncé (`checkbox`, `aria-checked`) et écrit (☑ / ☐). */
+export function CaseACocher({ libelle, coche, changer, erreur }: ProprietesDeCase) {
+  return (
+    <View style={styles.bloc}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: coche }}
+        aria-checked={coche}
+        accessibilityLabel={libelle}
+        onPress={() => changer(!coche)}
+        style={[styles.option, coche && styles.optionChoisie]}
+      >
+        <Text style={styles.texte}>{coche ? '☑' : '☐'} {libelle}</Text>
+      </Pressable>
       {erreur ? <Text style={styles.erreur} accessibilityRole="alert">{erreur}</Text> : null}
     </View>
   );

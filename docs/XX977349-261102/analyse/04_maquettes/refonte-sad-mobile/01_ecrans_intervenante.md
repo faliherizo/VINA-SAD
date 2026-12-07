@@ -145,7 +145,7 @@ Atteint depuis le compteur « À signer » de M01. Aujourd'hui sur le web seulem
 | Zone | Contenu | Règle |
 |---|---|---|
 | ① | Liste : document, personne, auteur, **échéance écrite**; « Lire et signer » ou « Lire et cosigner » selon le rôle | 4.8 : le geste offert dépend du rôle et du type de document, tel que le serveur le dit (`regles`) |
-| ② | Signature : le document se lit en entier avant le geste; « Je confirme être l'autrice de cette note »; « Signer » ou « Refuser… » (motif exigé) | La signature date et scelle (empreinte vérifiable, VinaSign); hors réseau, gardée et envoyée au retour |
+| ② | Signature : le document se lit en entier avant le geste; « Je confirme être l'autrice de cette note »; « Signer » ou « Refuser… » (motif exigé) | La signature date et scelle (empreinte vérifiable, VinaSign); chaque acte redemande le mot de passe et exige le réseau (preuve d'identité consommée par l'acte, ADR-0041) — la note de visite, elle, se signe hors ligne (ADR-0171) |
 
 **États** : rien à signer (« Aucun document en attente de votre signature »); document modifié depuis l'ouverture
 (signature refusée par le serveur, message « Le document a changé : relisez-le »); refus (motif affiché à l'auteur).

@@ -27,7 +27,7 @@
 | Cas | Situation de départ | Geste | Résultat attendu |
 |---|---|---|---|
 | JO-01 | Intervenante, paquet du matin | Se connecter | « Ma journée » est l'onglet choisi; prochaine visite avec personne, service, adresse et consigne écrite; compteurs Visites, Tâches, À signer, Messages; « Aucun changement… » |
-| JO-02 | Journée ouverte | « Ouvrir la tournée », puis « Voir mes tâches » | L'onglet correspondant est choisi |
+| JO-02 | Journée ouverte | « Ouvrir la tournée », puis les compteurs « Tâches » et « Visites » | L'onglet correspondant est choisi (le compteur « À signer » ouvre M07 : SI-01) |
 | JO-03 | Le serveur sert le paquet de l'après-midi | Quitter puis revenir à la journée | Trois lignes dans l'ordre de l'horaire : annulée (Tremblay), ajoutée (Côté), déplacée avec l'heure d'avant (Gagnon) |
 | JO-04 | Les signatures répondent 503 | Se connecter | « À signer : Non lu : réseau ou serveur indisponible »; les autres compteurs lus |
 | JO-05 | Réseau coupé après la connexion | Revenir à la journée | « Hors ligne : la journée vient de la tournée gardée sur l'appareil. »; prochaine visite lisible; compteurs dits indisponibles |

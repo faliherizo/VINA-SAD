@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { TourneeDeLAppareil } from '../intervenant/appareil';
@@ -26,6 +26,8 @@ interface Proprietes {
   readonly port: PortDeLaJournee;
   /** Change d'onglet : la journée mène à la tournée et aux tâches. */
   readonly aller: (onglet: string) => void;
+  /** Ouvre les documents à signer (M07), écran atteint depuis la journée et non un onglet. */
+  readonly ouvrirLesSignatures: () => void;
 }
 
 interface Journee {
@@ -41,7 +43,7 @@ interface Journee {
  * réseau; les compteurs du serveur se lisent chacun pour soi, et celui qui ne répond pas le dit sans masquer les
  * autres.
  */
-export function JourneeDeLIntervenante({ tournee, port, aller }: Proprietes) {
+export function JourneeDeLIntervenante({ tournee, port, aller, ouvrirLesSignatures }: Proprietes) {
   const [journee, setJournee] = useState<Journee | null>(null);
   const [compteurs, setCompteurs] = useState<CompteursDeLaJournee | null>(null);
 
@@ -73,7 +75,7 @@ export function JourneeDeLIntervenante({ tournee, port, aller }: Proprietes) {
       ) : (
         <Text style={styles.alerte} accessibilityRole="alert">{libelles.aucunPaquet}</Text>
       )}
-      <Compteurs paquet={paquet} compteurs={compteurs} voirMesTaches={() => aller('taches-intervenante')} />
+      <Compteurs paquet={paquet} compteurs={compteurs} aller={aller} ouvrirLesSignatures={ouvrirLesSignatures} />
       {paquet ? <Changements paquet={paquet} changements={journee.changements} /> : null}
     </Ecran>
   );
@@ -101,31 +103,51 @@ function ProchaineVisite({ paquet, ouvrir }: { readonly paquet: PaquetDeTournee;
 interface ProprietesDesCompteurs {
   readonly paquet: PaquetDeTournee | null;
   readonly compteurs: CompteursDeLaJournee | null;
-  readonly voirMesTaches: () => void;
+  readonly aller: (onglet: string) => void;
+  readonly ouvrirLesSignatures: () => void;
 }
 
-function Compteurs({ paquet, compteurs, voirMesTaches }: ProprietesDesCompteurs) {
+/** Chaque compteur qui mène quelque part est un bouton (M01 ③); celui des messages le deviendra avec M09 (US-592). */
+function Compteurs({ paquet, compteurs, aller, ouvrirLesSignatures }: ProprietesDesCompteurs) {
   const visites = paquet ? compterLesVisites(paquet, momentDeLEtablissement(new Date(), paquet.fuseau)) : null;
   const ou = <T,>(valeur: T | null | undefined, dire: (v: T) => string) =>
     (valeur === null || valeur === undefined ? libelles.indisponible : dire(valeur));
   return (
     <View style={styles.grille}>
-      <Compteur titre={libelles.visites} detail={ou(visites, (v) => libelles.visitesDetail(v.total, v.aVenir))} />
+      <Compteur titre={libelles.visites} detail={ou(visites, (v) => libelles.visitesDetail(v.total, v.aVenir))}
+        ouvrir={() => aller('tournee')} />
       <Compteur titre={libelles.taches} detail={ou(compteurs?.taches, (t) => libelles.tachesDetail(t.ouvertes, t.enRetard))}
-        enRetard={(compteurs?.taches?.enRetard ?? 0) > 0} />
-      <Compteur titre={libelles.aSigner} detail={ou(compteurs?.aSigner, libelles.aSignerDetail)} />
+        enRetard={(compteurs?.taches?.enRetard ?? 0) > 0} ouvrir={() => aller('taches-intervenante')} />
+      <Compteur titre={libelles.aSigner} detail={ou(compteurs?.aSigner, libelles.aSignerDetail)}
+        ouvrir={ouvrirLesSignatures} />
       <Compteur titre={libelles.messages} detail={ou(compteurs?.nonLus, libelles.messagesDetail)} />
-      <GrosBouton libelle={libelles.voirMesTaches} variante="efface" onPress={voirMesTaches} />
     </View>
   );
 }
 
-function Compteur({ titre, detail, enRetard = false }: { titre: string; detail: string; enRetard?: boolean }) {
-  return (
-    <View style={[styles.compteur, enRetard && styles.compteurEnRetard]} accessible accessibilityLabel={`${titre} : ${detail}`}>
-      <Text style={styles.titreDeCarte}>{titre}</Text>
+interface ProprietesDuCompteur {
+  readonly titre: string;
+  readonly detail: string;
+  readonly enRetard?: boolean;
+  readonly ouvrir?: () => void;
+}
+
+function Compteur({ titre, detail, enRetard = false, ouvrir }: ProprietesDuCompteur) {
+  const contenu = (
+    <>
+      <Text style={styles.titreDeCarte}>{titre}{ouvrir ? ' ›' : ''}</Text>
       <Text style={styles.discret}>{detail}</Text>
-    </View>
+    </>
+  );
+  const style = [styles.compteur, enRetard && styles.compteurEnRetard];
+  if (!ouvrir) {
+    return <View style={style} accessible accessibilityLabel={`${titre} : ${detail}`}>{contenu}</View>;
+  }
+  return (
+    <Pressable style={({ pressed }) => [...style, pressed && styles.compteurPresse]} accessibilityRole="button"
+      accessibilityLabel={`${titre} : ${detail}`} onPress={ouvrir}>
+      {contenu}
+    </Pressable>
   );
 }
 
@@ -177,6 +199,7 @@ const styles = StyleSheet.create({
     gap: theme.espace1,
   },
   compteurEnRetard: { borderLeftWidth: 6, borderLeftColor: theme.urgente },
+  compteurPresse: { backgroundColor: theme.surfaceAttenuee },
   avertissement: {
     fontSize: theme.tailleTexte - 2,
     color: theme.texte,

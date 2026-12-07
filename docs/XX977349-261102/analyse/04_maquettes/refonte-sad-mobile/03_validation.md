@@ -25,7 +25,7 @@
 | 4.5 Brouillon et reprise | M05 | appareil (coffre) | U `brouillons-de-note.test.ts`; M `02-brouillon-repris` | — (repris) |
 | 4.6 Addenda sans masquer | M05, M04 | `synchronisations` | — | U : l'addenda référence la note sans la remplacer; R : mode Addenda |
 | 4.7 Auteur, date, heure | M05, M06 | `synchronisations` | U `synchronisation.test.ts` | R : « Consigné par … » après envoi; heure corrigée gardée avec l'heure relevée |
-| 4.8 Signature, cosignature | M01, M07 | `GET /api/signatures/a-traiter`; `…/signature`, `…/cosignature`, `…/refus` | U `signature-hors-ligne.test.ts`; P (VinaSign, branche `lot-signature-usager`) | U : geste offert selon le rôle; R : M07 dans chaque état; M : signer une note sur émulateur |
+| 4.8 Signature, cosignature | M01, M07 | `GET /api/signatures/a-traiter`; `…/signature`, `…/cosignature`, `…/refus` | U `signature-hors-ligne.test.ts`, `signatures.test.ts` CE-01 à CE-05; R `documents-a-signer` SI-01 à SI-09 (US-591); P (VinaSign, branche `lot-signature-usager`) | M : signer une note sur émulateur |
 | 4.9 Gabarits par profession | M05 | paquet de tournée | U `formulaires.test.ts` | R : gabarit retiré → brouillon gardé avec avis |
 | 5.6 Suivi des tâches | M01, M08 | `GET /api/taches`, `…/compteurs`, `…/transitions/{transition}` | U `taches.test.ts` CE-01, CE-02, CE-04; R `taches-de-l-intervenante` TA-01 à TA-08 (US-589) | M : file et transition sur émulateur |
 | 5.7 Tâche ponctuelle | M08 | `POST /api/taches` | U `taches.test.ts` CE-03, CE-06; R TA-09 (US-589) | — |
@@ -53,7 +53,7 @@ la refonte web ([`../refonte-sad/03_validation.md`](../refonte-sad/03_validation
 | Écart | Constat | Suite proposée |
 |---|---|---|
 | **E-M1** Prochaines visites de l'usager | Aucun point d'entrée ne donne à la personne suivie ses visites à venir : `GET /api/planification/agenda` est l'agenda de l'intervenante (`monAgenda`, `agendaDe`), `EspaceUsagerController` n'en offre pas | Story API : `GET /api/espace-usager/{id}/prochaines-visites` (jour, heure approximative, profession, service; **sans** adresse ni nom de famille de l'intervenante), autorisé à l'usager et au proche selon le consentement; tests de contrat et d'autorisation |
-| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures et messages : clients et écrans M07, M09 (US-591, US-592) |
+| **E-M2** Tâches, signatures et messages de l'intervenante | Points d'entrée existants (`/api/taches`, `/api/signatures/a-traiter`, `/api/echanges`) jamais appelés par l'application mobile | Tâches : **comblé** (US-589, 2026-12-07). Signatures : **comblé** (US-591, 2026-12-07; sans réseau, aucun acte : chaque acte consomme une preuve d'identité vérifiée au serveur, ADR-0041). Messages : client et écran M09 (US-592) |
 | **E-M3** Journée de l'intervenante | Aucun écran d'ouverture : l'intervenante arrive sur la tournée | **Comblé** (US-590, 2026-12-07) : M01 assemblé côté application, sans nouveau point d'entrée |
 | **E-M4** Visite en écran poussé | La visite est une fiche dépliée dans la liste (`MaTournee`) | M04 en écran poussé, M05 et M06 depuis lui; `FormulairesDeVisite` et `ConfirmerAvecPreuve` réutilisés |
 | **E-M5** Différence de deux paquets | Aucun calcul des changements de tournée (6.5) | **Comblé** (US-590) : `changementsDepuis`, repère du premier paquet du jour gardé chiffré au coffre |

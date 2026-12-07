@@ -32,6 +32,13 @@ import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuve
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
+import {
+  ActionDeSignature,
+  CleDuDocument,
+  DocumentATraiter,
+  DocumentDeSignature,
+  PortDesSignatures,
+} from '../intervenant/signatures';
 
 /**
  * Accès à l'API de la plateforme.
@@ -907,4 +914,27 @@ export const JOURNEE_EN_LIGNE: PortDeLaJournee = {
   compteursDesTaches: () => TACHES_EN_LIGNE.compteurs(),
   documentsATraiter: () => lire<readonly unknown[]>('/api/signatures/a-traiter'),
   echanges: () => lire<{ readonly nonLus: number }>('/api/echanges'),
+};
+
+const SUITE_DE_L_ACTION: Readonly<Record<ActionDeSignature, string>> = {
+  SIGNER: 'signature',
+  COSIGNER: 'cosignature',
+  APPROUVER: 'approbation',
+};
+
+function adresseDuDocument(cle: CleDuDocument): string {
+  return `/api/signatures/usagers/${encodeURIComponent(cle.usager)}/documents/${encodeURIComponent(cle.type)}/`
+    + encodeURIComponent(cle.document);
+}
+
+/**
+ * La signature des documents cliniques par l'intervenante (US-591, ADR-0193, ADR-0041), par les adresses que l'écran
+ * web emploie déjà. La réauthentification précède chaque acte : le serveur consomme la preuve à l'acte.
+ */
+export const SIGNATURES_EN_LIGNE: PortDesSignatures = {
+  aTraiter: () => lire<readonly DocumentATraiter[]>('/api/signatures/a-traiter'),
+  document: (cle) => lire<DocumentDeSignature>(adresseDuDocument(cle)),
+  reauthentifier: (preuve) => ecrireEnExpliquant('/api/session/reauthentification', preuve),
+  agir: (cle, action) => ecrireEnExpliquant(`${adresseDuDocument(cle)}/${SUITE_DE_L_ACTION[action]}`, {}),
+  refuser: (cle, etape, motif) => ecrireEnExpliquant(`${adresseDuDocument(cle)}/refus`, { etape, motif }),
 };

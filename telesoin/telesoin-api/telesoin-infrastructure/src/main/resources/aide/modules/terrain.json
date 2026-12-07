@@ -19,6 +19,10 @@
           "texte": "Le premier téléchargement du jour sert de repère : une visite ajoutée, retirée, déplacée (avec l'heure d'avant) ou annulée depuis s'affiche ici, dans l'ordre de l'horaire. Le repère est gardé chiffré sur l'appareil et s'efface avec la tournée."
         },
         {
+          "titre": "Les compteurs mènent à l'écran",
+          "texte": "Touchez « Visites » pour la tournée, « Tâches » pour vos tâches, « À signer » pour les documents qui attendent votre cosignature ou votre approbation. Lisez le document, cochez « J'ai lu le document en entier », choisissez de signer ou de refuser (motif exigé, transmis à l'auteur), puis entrez votre mot de passe : chaque signature le redemande, et elle exige le réseau. Un document qui exige votre signature personnelle se signe sur le poste."
+        },
+        {
           "titre": "Sans réseau",
           "texte": "La prochaine visite, le compte des visites et les changements viennent de la tournée gardée sur l'appareil, et l'écran le dit. Les tâches, les documents à signer et les messages exigent le serveur : chacun dit qu'il n'a pas pu être lu, sans masquer les autres."
         }

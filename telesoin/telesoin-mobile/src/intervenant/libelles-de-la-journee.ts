@@ -23,7 +23,6 @@ export const libellesDeLaJournee = {
   messages: 'Messages',
   messagesDetail: (nombre: number) => (nombre > 0 ? `${nombre} non lu${nombre > 1 ? 's' : ''}` : 'Aucun non lu'),
   indisponible: 'Non lu : réseau ou serveur indisponible',
-  voirMesTaches: 'Voir mes tâches',
   changements: 'Changements depuis ce matin',
   aucunChangement: 'Aucun changement à votre tournée depuis ce matin.',
 } as const;

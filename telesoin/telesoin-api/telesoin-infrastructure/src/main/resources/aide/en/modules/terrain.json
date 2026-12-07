@@ -19,6 +19,10 @@
           "texte": "The first download of the day serves as the reference: a visit added, removed, moved (with the previous time) or cancelled since then appears here, in schedule order. The reference is kept encrypted on the device and is erased with the rounds."
         },
         {
+          "titre": "The counters lead to the screen",
+          "texte": "Tap “Visits” for your rounds, “Tasks” for your tasks, “To sign” for documents awaiting your co-signature or approval. Read the document, check “I have read the whole document”, choose to sign or to refuse (reason required, sent to the author), then enter your password: each signature asks for it again, and it requires a network. A document that requires your personal signature is signed on the workstation."
+        },
+        {
           "titre": "Without a network",
           "texte": "The next visit, the visit count and the changes come from the rounds kept on the device, and the screen says so. Tasks, documents to sign and messages require the server: each one says it could not be read, without hiding the others."
         }

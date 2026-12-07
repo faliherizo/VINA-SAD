@@ -124,14 +124,17 @@ test.describe('US-590 — « Ma journée » de l’intervenante (M01)', () => {
     await verifierLEtat(page, 'journée — matin');
   });
 
-  test('JO-02 : la journée mène à la tournée et aux tâches', async ({ page }) => {
+  test('JO-02 : la journée et ses compteurs mènent à la tournée et aux tâches', async ({ page }) => {
     await simuler(page, { paquet: paquet(DONNEES.matin) });
     await seConnecter(page);
     await page.getByRole('button', { name: 'Ouvrir la tournée' }).click();
     await expect(page.getByRole('tab', { name: /Ma tournée/ })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: /Ma journée/ }).click();
-    await page.getByRole('button', { name: 'Voir mes tâches' }).click();
+    await page.getByRole('button', { name: `Tâches : ${DONNEES.attendus.taches}` }).click();
     await expect(page.getByRole('tab', { name: /Mes tâches/ })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: /Ma journée/ }).click();
+    await page.getByRole('button', { name: `Visites : ${DONNEES.attendus.visites}` }).click();
+    await expect(page.getByRole('tab', { name: /Ma tournée/ })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('JO-03 : les changements depuis le premier paquet du jour, dans l’ordre de l’horaire', async ({ page }) => {
