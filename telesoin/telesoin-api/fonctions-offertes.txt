@@ -15,6 +15,7 @@ ecran MOBILE messages
 ecran MOBILE questionnaires
 ecran MOBILE sante
 ecran MOBILE taches
+ecran MOBILE taches-intervenante
 ecran MOBILE tournee
 ecran WEB /administration
 ecran WEB /agenda

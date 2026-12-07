@@ -300,6 +300,14 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Réconcilier une saisie de terrain** — Une tâche « Saisie hors ligne à réconcilier » naît quand une saisie faite sans réseau n'a pas pu s'appliquer au retour du réseau. « Réconcilier la saisie » ouvre côte à côte ce que l'intervenant a saisi et ce que le serveur sait de la visite. « Appliquer la saisie » la verse au dossier sous la version du service affichée : si quelqu'un l'a changée entre-temps, rien n'est appliqué et l'écran se relit. « Écarter la saisie » demande un motif, que l'intervenant pourra lire. La décision ne se prend qu'une fois, reste consignée et achève la tâche ; la saisie elle-même n'est jamais effacée.
 - **En cas de difficulté** — « Aucune tâche » : rien ne correspond aux critères. Le filtre d'état est sur « À faire » par défaut ; « Toutes » et « En retard seulement » élargissent ou restreignent la liste.
 
+### Écran « Mes tâches » — mobile, onglet `taches-intervenante`
+
+- **Ouvert à** : Intervenant clinique
+- **À quoi sert l'écran** — Vos tâches ouvertes à votre nom, sur le téléphone : en retard d'abord, puis celles du jour, puis les suivantes, chacune par échéance. « En retard » est le jugement du serveur, non celui de l'horloge du téléphone.
+- **Changer l'état d'une tâche** — Touchez « Changer l'état » sous la tâche : les états proposés sont ceux que le cycle de vie de l'établissement permet pour cette tâche. Un motif est demandé quand l'état l'exige; une tâche achevée demande ce qui a été fait et, si vous la notez, sa durée en minutes. Puis « Enregistrer l'état ». Un refus du serveur dit pourquoi, et votre saisie reste à l'écran.
+- **Ajouter une tâche ponctuelle** — « Ajouter une tâche » : choisissez la personne parmi celles de votre tournée, décrivez ce qu'il faut faire, puis l'échéance (AAAA-MM-JJ, à 17 h ce jour-là). La tâche est à votre nom. Pour une personne hors de votre tournée, ajoutez-la depuis le poste.
+- **Sans réseau** — La liste exige le serveur : sans réseau, l'écran dit qu'elle n'a pas pu être lue et offre de réessayer. Votre tournée, elle, reste lisible hors ligne.
+
 ### Écran « Import des dossiers de démarrage » — web, `/import-de-demarrage`
 
 - **Ouvert à** : Administration des comptes

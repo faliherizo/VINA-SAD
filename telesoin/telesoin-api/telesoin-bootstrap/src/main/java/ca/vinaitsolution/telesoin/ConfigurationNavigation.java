@@ -259,7 +259,10 @@ public class ConfigurationNavigation {
                 domicile("compte", "identite"),
                 // Lot F (critères 6.4, 6.8 et 6.9, ADR-0050) : la tournée hors ligne de l'intervenant.
                 mobile("tournee", ReglesDeLaTourneeDeLEtablissement.MODULE, ROLE_TS_INTERVENANT)
-                        .ouvertPar("terrain.tournee.consulter")));
+                        .ouvertPar("terrain.tournee.consulter"),
+                // Devis 5.6, 5.7 (US-589, ADR-0193) : les tâches de l'intervenante sur le téléphone.
+                mobile("taches-intervenante", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT)
+                        .ouvertPar("prise-en-charge.taches.consulter")));
     }
 
     /**

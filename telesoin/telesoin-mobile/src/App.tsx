@@ -25,8 +25,12 @@ import { MesQuestionnaires } from './ecrans/MesQuestionnaires';
 import { MaSanteEcran } from './ecrans/MaSante';
 import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
+import { TachesDeLIntervenante } from './ecrans/TachesDeLIntervenante';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
 import { libelles as libellesDeLaTournee } from './intervenant/libelles';
+import { libellesDesTaches } from './intervenant/libelles-des-taches';
+import { personnesDeLaTournee } from './intervenant/taches';
+import { obtenirLaTournee } from './intervenant/tournee';
 import { passerelleDeLAppareil } from './intervenant/notifications-de-l-appareil';
 import { activerLesNotificationsPoussees } from './intervenant/notifications-poussees';
 import { Messagerie } from './ecrans/Messagerie';
@@ -49,7 +53,7 @@ import { estAccompagnant } from './local/accompagnement';
 import { messagerieAMontrer } from './local/messagerie-offerte';
 import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
-import { VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
+import { TACHES_EN_LIGNE, VEILLE_DE_REVOCATION, etatDeLaSessionCourante, fermerLaSessionServeur } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
 import {
   AUCUNE_CONFIGURATION_GEREE,
@@ -129,6 +133,9 @@ function Application() {
    * (aucun trousseau sécurisé), et le recréer à chaque changement d'onglet perdrait la file.
    */
   const [tournee] = useState(creerLaTourneeDeLAppareil);
+  /* Les personnes de la tournée, pour une tâche ponctuelle (US-589) : une fonction stable, lue à l'ouverture du formulaire. */
+  const [personnesDeMaTournee] = useState(() => async () =>
+    personnesDeLaTournee((await obtenirLaTournee(tournee.coffre, tournee.charger)).paquet?.dossiers));
   const disposition = useDisposition();
 
   /*
@@ -519,8 +526,8 @@ function Application() {
     ),
   };
   /*
-   * L'intervenant n'a que sa tournée et son compte : les onglets de l'usager ne le concernent pas, et un
-   * septième onglet ne tiendrait pas dans la barre (voir « BarreDOnglets »).
+   * L'intervenant a ses onglets à lui (ADR-0193) : les onglets de l'usager ne le concernent pas. La refonte en compte
+   * cinq (Journée, Tournée, Tâches, Messages, Compte), ajoutés story par story; le serveur décide de ceux qui sont offerts.
    */
   const declaresIntervenant: readonly [Onglet, ...Onglet[]] = [
     {
@@ -529,6 +536,15 @@ function Application() {
       libelleComplet: libellesDeLaTournee.titre,
       icone: '🧭',
       rendu: () => <MaTournee tournee={tournee} />,
+    },
+    {
+      cle: 'taches-intervenante',
+      libelle: libellesDesTaches.onglet,
+      libelleComplet: libellesDesTaches.ongletComplet,
+      icone: '✅',
+      rendu: () => (
+        <TachesDeLIntervenante port={TACHES_EN_LIGNE} moi={session.identifiantUtilisateur} personnes={personnesDeMaTournee} />
+      ),
     },
     compte,
   ];

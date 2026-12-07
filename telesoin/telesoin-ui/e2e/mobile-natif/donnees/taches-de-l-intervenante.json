@@ -1,0 +1,62 @@
+{
+  "description": "US-589 (ADR-0193) : tâches de l'intervenante sur le téléphone. Les échéances sont des décalages en jours depuis aujourd'hui, à l'heure donnée, calculés par l'essai : le groupement dépend du jour courant.",
+  "onglets": ["tournee", "taches-intervenante", "compte"],
+  "taches": [
+    {
+      "identifiant": "t-retard",
+      "usager": "u-1",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Rappeler la pharmacie",
+      "decalageEnJours": -2,
+      "heure": "17:00",
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "enRetard": true,
+      "transitions": [
+        { "code": "realiser", "libelle": "Réalisée", "motifExige": false, "realisationExigee": true },
+        { "code": "reporter", "libelle": "Reportée", "motifExige": true, "realisationExigee": false }
+      ]
+    },
+    {
+      "identifiant": "t-jour",
+      "usager": "u-1",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Commander le matériel de plaie",
+      "decalageEnJours": 0,
+      "heure": "23:00",
+      "etat": "EN_COURS",
+      "libelleEtat": "En cours",
+      "enRetard": false,
+      "transitions": [
+        { "code": "realiser", "libelle": "Réalisée", "motifExige": false, "realisationExigee": true },
+        { "code": "refuser", "libelle": "Refusée", "motifExige": true, "realisationExigee": false }
+      ]
+    },
+    {
+      "identifiant": "t-plus-tard",
+      "usager": "u-1",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Réévaluer le risque de chute",
+      "decalageEnJours": 3,
+      "heure": "17:00",
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "enRetard": false,
+      "transitions": []
+    }
+  ],
+  "refus": {
+    "statut": 409,
+    "detail": "Cette tâche a changé d'état entre-temps : relisez la file."
+  },
+  "saisies": {
+    "motif": "Usager hospitalisé",
+    "dureeInvalide": "vingt",
+    "constat": "Matériel commandé à la pharmacie",
+    "duree": "20",
+    "nouvelle": {
+      "libelle": "Apporter le glucomètre",
+      "decalageEnJours": 2
+    }
+  }
+}

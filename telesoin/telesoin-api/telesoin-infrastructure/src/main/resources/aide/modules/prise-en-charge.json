@@ -37,6 +37,30 @@
       ]
     },
     {
+      "surface": "MOBILE",
+      "chemin": "taches-intervenante",
+      "titre": "Mes tâches",
+      "pourQui": "Intervenante à domicile",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Vos tâches ouvertes à votre nom, sur le téléphone : en retard d'abord, puis celles du jour, puis les suivantes, chacune par échéance. « En retard » est le jugement du serveur, non celui de l'horloge du téléphone."
+        },
+        {
+          "titre": "Changer l'état d'une tâche",
+          "texte": "Touchez « Changer l'état » sous la tâche : les états proposés sont ceux que le cycle de vie de l'établissement permet pour cette tâche. Un motif est demandé quand l'état l'exige; une tâche achevée demande ce qui a été fait et, si vous la notez, sa durée en minutes. Puis « Enregistrer l'état ». Un refus du serveur dit pourquoi, et votre saisie reste à l'écran."
+        },
+        {
+          "titre": "Ajouter une tâche ponctuelle",
+          "texte": "« Ajouter une tâche » : choisissez la personne parmi celles de votre tournée, décrivez ce qu'il faut faire, puis l'échéance (AAAA-MM-JJ, à 17 h ce jour-là). La tâche est à votre nom. Pour une personne hors de votre tournée, ajoutez-la depuis le poste."
+        },
+        {
+          "titre": "Sans réseau",
+          "texte": "La liste exige le serveur : sans réseau, l'écran dit qu'elle n'a pas pu être lue et offre de réessayer. Votre tournée, elle, reste lisible hors ligne."
+        }
+      ]
+    },
+    {
       "surface": "WEB",
       "chemin": "/import-de-demarrage",
       "titre": "Import des dossiers de démarrage",

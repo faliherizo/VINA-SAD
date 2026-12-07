@@ -30,6 +30,7 @@ import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
+import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
 
 /**
  * Accès à l'API de la plateforme.
@@ -858,3 +859,41 @@ export async function confirmerLOccurrence(
   }
   return (await reponse.json()) as OccurrenceEnLigne;
 }
+
+/**
+ * Écriture dont le refus garde l'explication du serveur (« detail » du problème RFC 9457) : une transition de tâche
+ * refusée doit dire pourquoi, sur place, et la saisie reste à l'écran pour être corrigée.
+ */
+async function ecrireEnExpliquant(chemin: string, corps: unknown): Promise<void> {
+  const reponse = await appeler(`${configuration.racineApi}${chemin}`, {
+    ...AVEC_SESSION,
+    method: 'POST',
+    headers: entetesDEcriture(),
+    body: JSON.stringify(corps),
+  });
+  if (!reponse.ok) {
+    let detail = '';
+    try {
+      detail = String(((await reponse.json()) as { detail?: unknown }).detail ?? '');
+    } catch {
+      detail = '';
+    }
+    throw new ErreurApi(detail || `Envoi refusé (${reponse.status})`, reponse.status);
+  }
+}
+
+/** Taille d'une page de la file : celle que le téléphone montre sans pagination. */
+const TACHES_PAR_PAGE = 50;
+
+/**
+ * Les tâches de l'intervenante (US-589, ADR-0193; Devis 5.6, 5.7), par les adresses que l'écran web emploie déjà :
+ * sa file par état, les compteurs, les transitions du cycle de vie et l'ouverture d'une tâche ponctuelle.
+ */
+export const TACHES_EN_LIGNE: PortDesTaches = {
+  mesTaches: (moi, etat) => lire<PageDeTaches>(
+    `/api/taches?assigneA=${encodeURIComponent(moi)}&etat=${encodeURIComponent(etat)}&taille=${TACHES_PAR_PAGE}`),
+  compteurs: () => lire<CompteursDeTaches>('/api/taches/compteurs'),
+  transiter: (identifiant, code, corps) => ecrireEnExpliquant(
+    `/api/taches/${encodeURIComponent(identifiant)}/transitions/${encodeURIComponent(code)}`, corps),
+  ouvrir: (corps) => ecrireEnExpliquant('/api/taches', corps),
+};

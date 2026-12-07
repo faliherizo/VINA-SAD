@@ -37,6 +37,30 @@
       ]
     },
     {
+      "surface": "MOBILE",
+      "chemin": "taches-intervenante",
+      "titre": "My tasks",
+      "pourQui": "Home care worker",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Your open tasks assigned to you, on the phone: overdue first, then today's, then the following ones, each by due date. “Overdue” is the server's judgement, not that of the phone's clock."
+        },
+        {
+          "titre": "Change a task's status",
+          "texte": "Tap “Change status” under the task: the statuses offered are those the establishment's life cycle allows for this task. A reason is asked for when the status requires one; a completed task asks what was done and, if you note it, its duration in minutes. Then “Save status”. A refusal from the server says why, and your entry stays on screen."
+        },
+        {
+          "titre": "Add a one-off task",
+          "texte": "“Add a task”: choose the person among those on your rounds, describe what needs to be done, then the due date (YYYY-MM-DD, at 5 p.m. that day). The task is assigned to you. For a person outside your rounds, add it from the workstation."
+        },
+        {
+          "titre": "Without a network",
+          "texte": "The list requires the server: without a network, the screen says it could not be read and offers to try again. Your rounds remain readable offline."
+        }
+      ]
+    },
+    {
       "surface": "WEB",
       "chemin": "/import-de-demarrage",
       "titre": "Start-up record import",
