@@ -260,9 +260,12 @@ public class ConfigurationNavigation {
                 // Lot F (critères 6.4, 6.8 et 6.9, ADR-0050) : la tournée hors ligne de l'intervenant.
                 mobile("tournee", ReglesDeLaTourneeDeLEtablissement.MODULE, ROLE_TS_INTERVENANT)
                         .ouvertPar("terrain.tournee.consulter"),
-                // Devis 5.6, 5.7 (US-589, ADR-0193) : les tâches de l'intervenante sur le téléphone.
-                mobile("taches-intervenante", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT)
-                        .ouvertPar("prise-en-charge.taches.consulter")));
+                /*
+                 * Devis 5.6, 5.7 (US-589, ADR-0193) : les tâches sur le téléphone. Mêmes rôles que « /taches » : ceux
+                 * dont le modèle porte la permission (DYN-09). L'application n'en fait un onglet que pour l'intervenante.
+                 */
+                mobile("taches-intervenante", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
+                        ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("prise-en-charge.taches.consulter")));
     }
 
     /**

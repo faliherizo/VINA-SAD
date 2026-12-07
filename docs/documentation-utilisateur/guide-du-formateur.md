@@ -302,7 +302,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ### Écran « Mes tâches » — mobile, onglet `taches-intervenante`
 
-- **Ouvert à** : Intervenant clinique
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Gestion du parc
 - **À quoi sert l'écran** — Vos tâches ouvertes à votre nom, sur le téléphone : en retard d'abord, puis celles du jour, puis les suivantes, chacune par échéance. « En retard » est le jugement du serveur, non celui de l'horloge du téléphone.
 - **Changer l'état d'une tâche** — Touchez « Changer l'état » sous la tâche : les états proposés sont ceux que le cycle de vie de l'établissement permet pour cette tâche. Un motif est demandé quand l'état l'exige; une tâche achevée demande ce qui a été fait et, si vous la notez, sa durée en minutes. Puis « Enregistrer l'état ». Un refus du serveur dit pourquoi, et votre saisie reste à l'écran.
 - **Ajouter une tâche ponctuelle** — « Ajouter une tâche » : choisissez la personne parmi celles de votre tournée, décrivez ce qu'il faut faire, puis l'échéance (AAAA-MM-JJ, à 17 h ce jour-là). La tâche est à votre nom. Pour une personne hors de votre tournée, ajoutez-la depuis le poste.
