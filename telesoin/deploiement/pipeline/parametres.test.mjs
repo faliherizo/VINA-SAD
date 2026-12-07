@@ -33,9 +33,9 @@ describe('paliersDeLaLivraison', () => {
 describe('parametresDeLaLivraison', () => {
   const base = { evenement: 'poussee', reference: 'refs/tags/v1.4.0', commit: 'abcdef1', depot: 'vina/soins-virtuel' };
 
-  it('construit : version de l\'étiquette, cible azure par défaut, registre GHCR du dépôt', () => {
+  it('construit : version de l\'étiquette, cible ovh par défaut (démonstration), registre GHCR du dépôt', () => {
     assert.deepEqual(parametresDeLaLivraison(base), {
-      version: '1.4.0', cible: 'azure', registre: 'ghcr.io/vina/soins-virtuel', construire: 'true', dev: 'true', preprod: 'true', prod: 'true',
+      version: '1.4.0', cible: 'ovh', registre: 'ghcr.io/vina/soins-virtuel', construire: 'true', dev: 'true', preprod: 'true', prod: 'true',
     });
   });
 
@@ -45,7 +45,7 @@ describe('parametresDeLaLivraison', () => {
   });
 
   it('prend la cible par défaut de l\'environnement, et refuse une cible inconnue', () => {
-    assert.equal(parametresDeLaLivraison({ ...base, cibleParDefaut: 'ovh' }).cible, 'ovh');
+    assert.equal(parametresDeLaLivraison({ ...base, cibleParDefaut: 'azure' }).cible, 'azure');
     assert.throws(() => parametresDeLaLivraison({ ...base, cible: 'gcp' }), /cible inconnue/);
   });
 });

@@ -47,7 +47,9 @@ export function parametresDeLaLivraison(entree) {
   const paliers = paliersDeLaLivraison(entree);
   return {
     version: manifeste ? manifeste.version : versionDeLaReference(entree.reference, entree.commit),
-    cible: verifierLaCible(entree.cible || entree.cibleParDefaut || 'azure'),
+    // Démonstration sur OVH pour l'instant (hébergeur de production : Azure, à l'adjudication) : sans cible demandée ni
+    // variable TELESOIN_CIBLE, la livraison va à OVH.
+    cible: verifierLaCible(entree.cible || entree.cibleParDefaut || 'ovh'),
     registre: entree.registre || registreParDefaut(entree.depot),
     construire: String(!manifeste),
     ...Object.fromEntries(Palier.tous().map((p) => [p.nom, String(paliers.includes(p.nom))])),

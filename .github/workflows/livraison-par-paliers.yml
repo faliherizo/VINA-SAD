@@ -24,8 +24,8 @@ on:
       cible:
         description: "Cible du déploiement"
         type: choice
-        options: [azure, ovh]
-        default: azure
+        options: [ovh, azure]
+        default: ovh
       depuis:
         description: "Premier palier à déployer"
         type: choice

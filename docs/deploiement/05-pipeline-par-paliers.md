@@ -102,7 +102,7 @@ Variables et secrets **par environnement** de palier :
 | `TELESOIN_OVH_RACINE`, `TELESOIN_OVH_PROJET`, `TELESOIN_OVH_NGINX` | variables (facultatives) | OVH | défauts du tableau du § 1 et `vina_nginx` |
 | `TELESOIN_REGISTRE_UTILISATEUR`, `TELESOIN_REGISTRE_JETON` | variable, secret (facultatifs) | OVH avec ACR | jeton ACR **de tirage seul** (scope map `content/read`); avec GHCR, le jeton de lecture de l'exécution suffit |
 
-Au niveau du dépôt : variables `TELESOIN_CIBLE` (`azure` ou `ovh`, défaut `azure`) et `TELESOIN_REGISTRE` (vide :
+Au niveau du dépôt : variables `TELESOIN_CIBLE` (`azure` ou `ovh`, défaut `ovh` : la démonstration tourne sur OVH tant que l'hébergeur de production, Azure, n'est pas en place) et `TELESOIN_REGISTRE` (vide :
 `ghcr.io/<dépôt>`; sinon `<nom>.azurecr.io`). Règle de protection des étiquettes `v*` (*Rules › Rulesets* : création
 réservée aux mainteneurs, signatures exigées) et de `main` / `develop` (demande de fusion, vérifications requises :
 « Qualité de la chaîne », « Sécurité »).
