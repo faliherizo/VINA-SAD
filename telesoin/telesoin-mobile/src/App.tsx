@@ -36,6 +36,7 @@ import { libellesDesEchanges } from './intervenant/libelles-des-echanges';
 import { libellesDesTaches } from './intervenant/libelles-des-taches';
 import { libellesDeLaJournee } from './intervenant/libelles-de-la-journee';
 import { personnesDeLaTournee } from './intervenant/taches';
+import { envoyerLesChangementsEnAttente } from './intervenant/taches-hors-ligne';
 import { obtenirLaTournee } from './intervenant/tournee';
 import { passerelleDeLAppareil } from './intervenant/notifications-de-l-appareil';
 import { activerLesNotificationsPoussees } from './intervenant/notifications-poussees';
@@ -383,6 +384,7 @@ function Application() {
      * rien de la tournée de la personne précédente.
      */
     await tournee.synchroniseur.synchroniser().catch(() => undefined);
+    await envoyerLesChangementsEnAttente(TACHES_EN_LIGNE, tournee.coffre).catch(() => undefined);
     await tournee.coffre.effacerTout();
     await fermerLaSessionServeur();
     await fermerLaSession();
@@ -576,7 +578,8 @@ function Application() {
       libelleComplet: libellesDesTaches.ongletComplet,
       icone: '✅',
       rendu: () => (
-        <TachesDeLIntervenante port={TACHES_EN_LIGNE} moi={session.identifiantUtilisateur} personnes={personnesDeMaTournee} />
+        <TachesDeLIntervenante port={TACHES_EN_LIGNE} moi={session.identifiantUtilisateur} personnes={personnesDeMaTournee}
+          coffre={tournee.coffre} />
       ),
     },
     {

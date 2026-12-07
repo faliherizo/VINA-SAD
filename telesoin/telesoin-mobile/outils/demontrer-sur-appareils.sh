@@ -115,6 +115,16 @@ saisie_recue() {
 }
 
 # La réponse écrite dans le fil à deux (parcours 10) est arrivée une fois à la doublure.
+# TH-03 : le changement d'état fait hors ligne arrive une fois, avec son motif.
+transition_recue() {
+  doublure GET etat | node -e '
+    const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const recues = etat.transitions.filter((t) => t.tache === "t-retard" && t.code === "reporter");
+    if (recues.length !== 1) throw new Error(`${recues.length} changement(s) reçu(s)`);
+    if (!(recues[0].motif ?? "").startsWith(process.argv[1])) throw new Error(`motif : ${recues[0].motif}`);' \
+    "$(donnee marqueurs.motifHorsLigne)"
+}
+
 reponse_recue() {
   doublure GET etat | node -e '
     const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
@@ -122,7 +132,8 @@ reponse_recue() {
     if (recues.length !== 1) throw new Error(`${recues.length} réponse(s) reçue(s)`);' "Je serai chez Mme Tremblay"
 }
 
-# Les écrans de l'intervenante (US-589 à US-593) : les cinq onglets ouverts à la doublure le temps du parcours 10.
+# Les écrans de l'intervenante (US-589 à US-593, US-597) : les cinq onglets ouverts à la doublure le temps des
+# parcours 10 à 12.
 ecrans_de_l_intervenante() {
   local plateforme=$1 appareil=$2 racine=$3 densite=$4
   doublure POST reinitialiser >/dev/null
@@ -131,6 +142,12 @@ ecrans_de_l_intervenante() {
   jouer "$plateforme" "$appareil" 10-ecrans-de-l-intervenante.yaml "RACINE=$racine"
   controler "[$plateforme] IN-04 réponse reçue une fois dans son fil" reponse_recue
   hierarchie "$plateforme" "$appareil" journee "$densite"
+  # US-597 : la doublure coupée (une requête sans réponse, comme un réseau absent), sur les deux plateformes.
+  doublure POST hors-ligne '{"actif":true}' >/dev/null
+  jouer "$plateforme" "$appareil" 11-taches-hors-ligne.yaml "MOTIF=$(donnee marqueurs.motifHorsLigne)"
+  doublure POST hors-ligne '{"actif":false}' >/dev/null
+  jouer "$plateforme" "$appareil" 12-taches-au-retour-du-reseau.yaml
+  controler "[$plateforme] TH-03 changement reçu une fois, avec son motif" transition_recue
   doublure POST navigation '{"onglets":null}' >/dev/null
 }
 

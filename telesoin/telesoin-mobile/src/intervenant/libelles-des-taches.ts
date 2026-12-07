@@ -10,6 +10,14 @@ export const libellesDesTaches = {
   echec: "Vos tâches n'ont pas pu être lues.",
   reessayer: 'Réessayer',
   aJour: (heure: string) => `À jour à ${heure}`,
+  horsLigne: (heure: string) => `Hors ligne : vos tâches telles que lues à ${heure}. Vos changements partiront au retour du réseau.`,
+  gardee: 'Changement gardé sur l’appareil : il partira au retour du réseau.',
+  enAttente: (libelle: string) => `En attente d’envoi : ${libelle}`,
+  envoyes: (nombre: number) => (nombre > 1
+    ? `${nombre} changements faits hors ligne ont été envoyés.`
+    : '1 changement fait hors ligne a été envoyé.'),
+  refuse: (libelleTache: string, libelleTransition: string) =>
+    `Refusé par le serveur : « ${libelleTransition} » pour « ${libelleTache} ». La tâche a peut-être changé entre-temps.`,
   ajouter: 'Ajouter une tâche',
   echeance: (texte: string) => `échéance ${texte}`,
   changerLEtat: "Changer l'état",

@@ -1,0 +1,13 @@
+# TH-03 (US-597) : la doublure rétablie par le script; à la lecture suivante de « Mes tâches », le changement part.
+appId: ca.vinaitsolution.telesoin
+name: TH-03 tâches au retour du réseau
+tags: [us-597]
+---
+- tapOn: "Messages de l'équipe"
+- tapOn: "Mes tâches"
+- extendedWaitUntil:
+    visible: "1 changement fait hors ligne a été envoyé\\."
+    timeout: 30000
+- assertVisible: "À jour à .*"
+- assertNotVisible: "En attente d’envoi : Reportée"
+- takeScreenshot: TH-03-changement-envoye

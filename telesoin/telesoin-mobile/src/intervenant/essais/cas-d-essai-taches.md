@@ -1,11 +1,12 @@
-# Cas d'essai — tâches de l'intervenante sur le téléphone (US-589)
+# Cas d'essai — tâches de l'intervenante sur le téléphone (US-589, US-597)
 
 - **Exigences** : Devis 5.6 (suivre les tâches planifiées, réalisées, partiellement réalisées, refusées, reportées),
-  5.7 (ajouter une tâche ponctuelle, son échéance, documenter sa réalisation).
+  5.7 (ajouter une tâche ponctuelle, son échéance, documenter sa réalisation); 6.8 et addenda 2, Q10 (« consulter et
+  mettre à jour les tâches et leur statut en contexte de mobilité […] y compris en mode hors ligne », US-597).
 - **Décision** : ADR-0193; maquette M08 (`docs/XX977349-261102/analyse/04_maquettes/refonte-sad-mobile/`).
 - **Objets essayés** : `src/intervenant/taches.ts`, `src/intervenant/libelles-des-taches.ts` (unitaires, `taches.test.ts`,
-  CE-01 à CE-06); écran `src/ecrans/TachesDeLIntervenante.tsx` par son rendu web
-  (`telesoin-ui/e2e/mobile-natif/taches-de-l-intervenante.spec.ts`, TA-01 à TA-09, données
+  CE-01 à CE-06); `src/intervenant/taches-hors-ligne.ts` (unitaires, `taches-hors-ligne.test.ts`, HL-01 à HL-06); écran `src/ecrans/TachesDeLIntervenante.tsx` par son rendu web
+  (`telesoin-ui/e2e/mobile-natif/taches-de-l-intervenante.spec.ts`, TA-01 à TA-12, données
   `donnees/taches-de-l-intervenante.json`).
 - **Hors de portée** : TalkBack et VoiceOver sur appareil; le serveur réel (cycle de vie, autorisations), éprouvé par
   les essais BDD et d'intégration des tâches (US-208, DYN-08).
@@ -21,6 +22,17 @@
 | CE-05 | Libellés | Chaque groupe nommé; chaque champ a sa correction; échéance du jour avec l'heure, autre jour avec la date |
 | CE-06 | Personnes de la tournée | Une fois chacune, par nom; aucune sans tournée |
 
+## Unitaires hors ligne (HL, US-597)
+
+| Cas | Situation | Résultat attendu |
+|---|---|---|
+| HL-01 | Réseau présent | Le changement d'état part; rien ne reste au coffre |
+| HL-02 | Réseau absent (erreur sans code HTTP), deux changements | Les deux se gardent au coffre chiffré de la tournée, dans l'ordre des demandes |
+| HL-03 | Le serveur refuse (409) | Le refus est rendu tel quel; rien n'est gardé : le renvoyer n'y changerait rien |
+| HL-04 | Trois changements en attente, le deuxième refusé au retour du réseau | Envoyés dans l'ordre; deux envoyés, le refusé rendu avec le libellé de sa tâche, aucun renvoi; coffre vide |
+| HL-05 | Trois en attente, le réseau retombe après le premier | Un envoyé, les deux suivants restent dans leur ordre; file vide : rien d'écrit au coffre |
+| HL-06 | Lecture gardée; changements en attente sur une tâche | La lecture se relit avec son heure; la tâche en attente montre le dernier changement demandé et n'offre plus de transition |
+
 ## Rendu (TA) — téléphone 390 × 844, axe-core et mise en page dans chaque état
 
 | Cas | Situation de départ | Geste | Résultat attendu |
@@ -34,3 +46,8 @@
 | TA-07 | Serveur injoignable (503) | Ouvrir l'onglet, puis « Réessayer » serveur revenu | Message d'échec et « Réessayer »; puis la file |
 | TA-08 | Aucune tâche ouverte | Ouvrir l'onglet | « Aucune tâche ouverte à votre nom. » |
 | TA-09 | Personnes de la tournée | « Ajouter une tâche », envoyer vide, puis remplir | Corrections écrites; puis l'envoi porte la personne choisie, la description, l'échéance et `assigneA` = soi; « Tâche ajoutée. » annoncé |
+| TA-10 | File lue en ligne, puis réseau coupé (requête sans réponse) | Changer d'onglet aller-retour; reporter « Rappeler la pharmacie » avec un motif | « Hors ligne : vos tâches telles que lues à … » en alerte; la tâche reste dans sa file; « Changement gardé sur l’appareil… » annoncé, « En attente d’envoi : Reportée » sur la carte, aucune transition offerte; rien d'envoyé; aucune violation, aucun recouvrement |
+| TA-11 | Le changement de TA-10 en attente | Réseau rétabli; relire la file, puis la relire encore | « 1 changement fait hors ligne a été envoyé. »; « À jour à … »; un seul envoi, avec le motif; rien renvoyé à la lecture suivante |
+| TA-12 | Le changement de TA-10 en attente; le serveur le refuse (409) | Réseau rétabli; relire la file, puis la relire encore | « Refusé par le serveur : « Reportée » pour « Rappeler la pharmacie ». … » en alerte; plus d'attente sur la carte; un seul envoi, jamais renvoyé |
+
+Sur l'appareil : TH-01 à TH-03 (`.maestro/cas-d-essai/US-597-taches-hors-ligne-sur-appareil.md`).
