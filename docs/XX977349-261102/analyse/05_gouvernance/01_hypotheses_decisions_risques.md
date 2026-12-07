@@ -43,7 +43,7 @@
 |---|---|---|---|---|
 | Devis manquant ou tardif | Élevée | Critique | Questions P0 avant le 8 déc.; socle dynamique indépendant du Devis | Resp. soumission |
 | Rejet automatique (bordereau, intégrité, français, SEAO) | Faible | Critique | Liste de contrôle §2.5 de 02; double revue | Resp. soumission |
-| TGV non obtenue à temps | Moyenne/élevée | Critique | Dossier dès R2; plan en annexe 7.00 | Direction |
+| TGV non obtenue à temps — **exigée à l'adjudication** (addenda 2, Q19), sans report du 31 mars 2027 (Q17) | Élevée | Critique | Dossier dès R2; plan en annexe 7.00 dont l'échéancier aboutit **avant l'adjudication** | Direction |
 | Adjudication au plus bas prix | Élevée | Élevé | Coût d'exploitation réduit par l'instance partagée et la configuration sans développement | Finance |
 | Pénalité 25 % si qualifié d'« Entreprise américaine » | Faible | Élevé | Vérifier l'établissement au Québec / Canada | Juridique |
 | SLA P1/P2 (30 min / 3 h) hors heures | Moyenne | Élevé | Astreinte, supervision, procédures | Exploitation |
