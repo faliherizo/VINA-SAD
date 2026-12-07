@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">M05 — Documenter la visite</title>
+  <desc id="desc">Note d'évolution selon le gabarit de la profession et formulaires préremplis; brouillon gardé chiffré sur l'appareil; une note déjà envoyée se complète par un addenda, sans la remplacer.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- En-tête de l'écran -->
+  <rect x="0" y="0" width="390" height="104" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="4" width="162" height="44" fill="none"/>
+  <text x="16" y="32" font-size="14" font-weight="650" fill="#0d6270">‹ Louise Tremblay</text>
+  <text x="16" y="76" font-size="24" font-weight="650" fill="#16242e">Documenter</text>
+  <rect x="290" y="10" width="84" height="44" rx="22" fill="#dff1ea" stroke="#14634a"/>
+  <text x="302" y="37" font-size="12" font-weight="650" fill="#14634a">Envois ✓</text>
+  <rect x="16" y="112" width="60" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="30" y="139" font-size="13" font-weight="650" fill="#094c57">Note</text>
+  <rect x="88" y="112" width="137" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="102" y="139" font-size="13" fill="#16242e">Formulaires (2)</text>
+  <rect x="237" y="112" width="79" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="251" y="139" font-size="13" fill="#16242e">Addenda</text>
+  <circle cx="352" cy="134" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="138" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <text x="16" y="184" font-size="13" font-weight="650" fill="#16242e">Gabarit</text>
+  <rect x="16" y="192" width="358" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="220" font-size="14" fill="#16242e">Soins de plaie — infirmière</text>
+  <text x="350" y="220" font-size="14" fill="#4d626f">▾</text>
+  <text x="16" y="264" font-size="13" font-weight="650" fill="#16242e">Observation</text>
+  <rect x="16" y="272" width="358" height="132" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="28" y="298" font-size="14" fill="#16242e">Plaie propre, bords rosés, 1,5 cm.</text>
+  <text x="28" y="320" font-size="14" fill="#16242e">Pansement refait. Douleur 2/10.</text>
+  <text x="16" y="424" font-size="13" fill="#4d626f">Brouillon gardé chiffré sur l'appareil · 09 h 21</text>
+  <circle cx="352" cy="286" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="290" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="440" width="358" height="132" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="468" font-size="16" font-weight="650" fill="#16242e">Formulaire : échelle de Braden</text>
+  <text x="32" y="492" font-size="13" fill="#4d626f">Prérempli depuis l'évaluation du 2 déc.</text>
+  <text x="32" y="516" font-size="14" fill="#16242e">6 champs sur 6 · score 17</text>
+  <text x="32" y="548" font-size="14" font-weight="650" fill="#0d6270">Revoir et confirmer ›</text>
+  <circle cx="352" cy="454" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="458" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="16" y="592" width="358" height="48" rx="10" fill="#0d6270"/>
+  <text x="195.0" y="622.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Enregistrer la note</text>
+  <text x="16" y="664" font-size="13" fill="#4d626f">Elle part à l'envoi suivant; hors réseau,</text>
+  <text x="16" y="684" font-size="13" fill="#4d626f">elle attend sur l'appareil.</text>
+  <circle cx="352" cy="616" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="620" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- Barre d'onglets -->
+  <rect x="0" y="772" width="390" height="72" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="0" y="772" width="78" height="72" fill="none"/>
+  <rect x="27" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="39.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Journée</text>
+  <rect x="78" y="772" width="78" height="72" fill="none"/>
+  <rect x="86" y="772" width="62" height="4" fill="#0d6270"/>
+  <rect x="105" y="786" width="24" height="24" rx="12" fill="#dceef1"/>
+  <text x="117.0" y="830" font-size="12" font-weight="650" fill="#094c57" text-anchor="middle">Tournée</text>
+  <rect x="156" y="772" width="78" height="72" fill="none"/>
+  <rect x="183" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="195.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Tâches</text>
+  <rect x="201" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="211" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">3</text>
+  <rect x="234" y="772" width="78" height="72" fill="none"/>
+  <rect x="261" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="273.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Messages</text>
+  <rect x="279" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="289" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="312" y="772" width="78" height="72" fill="none"/>
+  <rect x="339" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="351.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Compte</text>
+</svg>

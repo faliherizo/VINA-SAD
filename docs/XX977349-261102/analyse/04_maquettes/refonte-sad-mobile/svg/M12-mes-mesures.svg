@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">M12 — Mes mesures (usager)</title>
+  <desc id="desc">Saisie d'une mesure en gros caractères, valeur et unité écrites, confirmation immédiate. Hors réseau, la mesure attend et le témoin le dit.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- En-tête de l'écran -->
+  <rect x="0" y="0" width="390" height="104" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="52" font-size="24" font-weight="650" fill="#16242e">Mes mesures</text>
+  <text x="16" y="80" font-size="13" fill="#4d626f">Envoyées à votre équipe</text>
+  <rect x="261" y="10" width="113" height="44" rx="22" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="273" y="37" font-size="12" font-weight="650" fill="#8a5a00">1 en attente</text>
+  <circle cx="352" cy="92" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="96" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="16" y="116" width="93" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="30" y="143" font-size="15" font-weight="650" fill="#094c57">Tension</text>
+  <rect x="120" y="116" width="70" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="134" y="143" font-size="15" fill="#16242e">Poids</text>
+  <rect x="206" y="116" width="95" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="220" y="143" font-size="15" fill="#16242e">Glycémie</text>
+  <rect x="16" y="176" width="358" height="268" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="204" font-size="16" font-weight="650" fill="#16242e">Nouvelle tension</text>
+  <text x="32" y="236" font-size="13" font-weight="650" fill="#16242e">Haute (systolique)</text>
+  <rect x="32" y="244" width="150" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="44" y="272" font-size="14" fill="#16242e">132</text>
+  <text x="198" y="236" font-size="13" font-weight="650" fill="#16242e">Basse (diastolique)</text>
+  <rect x="198" y="244" width="160" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="210" y="272" font-size="14" fill="#16242e">84</text>
+  <text x="32" y="312" font-size="13" font-weight="650" fill="#16242e">Pouls</text>
+  <rect x="32" y="320" width="150" height="44" rx="8" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="44" y="348" font-size="14" fill="#16242e">72</text>
+  <text x="198" y="348" font-size="13" fill="#4d626f">mm Hg · battements/min</text>
+  <rect x="32" y="372" width="326" height="56" rx="10" fill="#0d6270"/>
+  <text x="195.0" y="406.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Envoyer à mon équipe</text>
+  <circle cx="352" cy="190" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="194" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="460" width="358" height="188" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="488" font-size="16" font-weight="650" fill="#16242e">Dernières mesures</text>
+  <text x="32" y="510" font-size="13" fill="#4d626f">Aujourd'hui 07 h 40</text>
+  <text x="32" y="530" font-size="16" font-weight="650" fill="#16242e">128 / 82 · 70</text>
+  <rect x="262" y="508" width="96" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="274" y="525" font-size="12" font-weight="650" fill="#8a5a00">En attente</text>
+  <text x="32" y="556" font-size="13" fill="#4d626f">Hier 07 h 35</text>
+  <text x="32" y="576" font-size="16" font-weight="650" fill="#16242e">134 / 86 · 74</text>
+  <rect x="262" y="554" width="96" height="24" rx="12" fill="#dff1ea"/>
+  <text x="274" y="571" font-size="12" font-weight="650" fill="#14634a">Reçue</text>
+  <text x="32" y="602" font-size="13" fill="#4d626f">Samedi 07 h 50</text>
+  <text x="32" y="622" font-size="16" font-weight="650" fill="#16242e">130 / 80 · 68</text>
+  <rect x="262" y="600" width="96" height="24" rx="12" fill="#dff1ea"/>
+  <text x="274" y="617" font-size="12" font-weight="650" fill="#14634a">Reçue</text>
+  <circle cx="352" cy="474" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="478" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="16" y="676" font-size="13" fill="#4d626f">Pas de réseau : la mesure part dès le retour.</text>
+  <!-- Barre d'onglets -->
+  <rect x="0" y="772" width="390" height="72" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="0" y="772" width="65" height="72" fill="none"/>
+  <rect x="20" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="32.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Accueil</text>
+  <rect x="65" y="772" width="65" height="72" fill="none"/>
+  <rect x="73" y="772" width="49" height="4" fill="#0d6270"/>
+  <rect x="86" y="786" width="24" height="24" rx="12" fill="#dceef1"/>
+  <text x="97.5" y="830" font-size="11" fill="#094c57" text-anchor="middle">Mesures</text>
+  <rect x="130" y="772" width="65" height="72" fill="none"/>
+  <rect x="150" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="162.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Messages</text>
+  <rect x="168" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="178" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="195" y="772" width="65" height="72" fill="none"/>
+  <rect x="216" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="227.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Santé</text>
+  <rect x="260" y="772" width="65" height="72" fill="none"/>
+  <rect x="280" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="292.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Documents</text>
+  <rect x="298" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="308" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="325" y="772" width="65" height="72" fill="none"/>
+  <rect x="346" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="357.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Compte</text>
+</svg>

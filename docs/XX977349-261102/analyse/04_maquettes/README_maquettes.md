@@ -1,5 +1,11 @@
 # Maquettes UI — conceptuelles
 
+> Révision 2026-12-07 : **refonte SAD de l'application mobile** — maquette cible par exigence, seize écrans SVG
+> (intervenante M01 à M10, usager et proche aidant M11 à M16) et leur traçabilité exigence → écran → point d'entrée
+> → essai : [refonte-sad-mobile/00_refonte_sad_mobile.md](refonte-sad-mobile/00_refonte_sad_mobile.md). Elle
+> prolonge la refonte web ([refonte-sad/00_refonte_sad.md](refonte-sad/00_refonte_sad.md)); les maquettes mobiles
+> ci-dessous décrivent l'existant jusqu'à l'intégration de chaque écran.
+>
 > Révision 2026-11-27 : l'**application mobile** (Expo, Android et iOS) a ses maquettes par profil, chaque écran
 > marqué « existant » ou « à faire », et leur validation exigence → écran → essai (ADR-0149) :
 > [maquettes_mobile.md](maquettes_mobile.md) (index, conventions, écrans communs),

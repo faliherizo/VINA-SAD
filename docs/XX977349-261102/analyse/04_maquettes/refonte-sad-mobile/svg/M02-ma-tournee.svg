@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">M02 — Ma tournée, liste ordonnée</title>
+  <desc id="desc">Les visites du jour dans l'ordre de la route : heure, personne, service, temps de déplacement, état écrit. Bascule Liste et Carte. Un ordre modifié demande un motif (écart de route).</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- En-tête de l'écran -->
+  <rect x="0" y="0" width="390" height="104" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="52" font-size="24" font-weight="650" fill="#16242e">Ma tournée</text>
+  <text x="16" y="80" font-size="13" fill="#4d626f">6 visites · 48 km · à jour à 08 h 12</text>
+  <rect x="290" y="10" width="84" height="44" rx="22" fill="#dff1ea" stroke="#14634a"/>
+  <text x="302" y="37" font-size="12" font-weight="650" fill="#14634a">Envois ✓</text>
+  <rect x="16" y="116" width="68" height="44" rx="22" fill="#dceef1" stroke="#0d6270"/>
+  <text x="30" y="143" font-size="13" font-weight="650" fill="#094c57">Liste</text>
+  <rect x="90" y="116" width="64" height="44" rx="22" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="104" y="143" font-size="13" fill="#16242e">Carte</text>
+  <circle cx="352" cy="138" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="142" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="16" y="176" width="358" height="100" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="16" y="176" width="6" height="100" rx="3" fill="#14634a"/>
+  <text x="32" y="206" font-size="16" font-weight="650" fill="#0d6270">1. 08 h 00</text>
+  <rect x="274" y="188" width="84" height="24" rx="12" fill="#dff1ea"/>
+  <text x="286" y="205" font-size="12" font-weight="650" fill="#14634a">Faite</text>
+  <text x="32" y="232" font-size="16" font-weight="650" fill="#16242e">Roger Gagnon</text>
+  <text x="32" y="256" font-size="13" fill="#4d626f">Pansement · 30 min</text>
+  <rect x="16" y="288" width="358" height="100" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="318" font-size="16" font-weight="650" fill="#0d6270">2. 09 h 00</text>
+  <rect x="274" y="300" width="84" height="24" rx="12" fill="#dceef1"/>
+  <text x="286" y="317" font-size="12" font-weight="650" fill="#094c57">À faire</text>
+  <text x="32" y="344" font-size="16" font-weight="650" fill="#16242e">Louise Tremblay</text>
+  <text x="32" y="368" font-size="13" fill="#4d626f">Soins de plaie · 45 min</text>
+  <text x="358" y="368" font-size="13" fill="#4d626f" text-anchor="end">12 min</text>
+  <rect x="16" y="400" width="358" height="100" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="430" font-size="16" font-weight="650" fill="#0d6270">3. 10 h 40</text>
+  <rect x="274" y="412" width="84" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="286" y="429" font-size="12" font-weight="650" fill="#8a5a00">Ajoutée</text>
+  <text x="32" y="456" font-size="16" font-weight="650" fill="#16242e">Gilles Côté</text>
+  <text x="32" y="480" font-size="13" fill="#4d626f">Prise de sang · 20 min</text>
+  <text x="358" y="480" font-size="13" fill="#4d626f" text-anchor="end">16 min</text>
+  <rect x="16" y="512" width="358" height="100" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="542" font-size="16" font-weight="650" fill="#0d6270">4. 13 h 15</text>
+  <rect x="274" y="524" width="84" height="24" rx="12" fill="#dceef1"/>
+  <text x="286" y="541" font-size="12" font-weight="650" fill="#094c57">À faire</text>
+  <text x="32" y="568" font-size="16" font-weight="650" fill="#16242e">Anne Pelletier</text>
+  <text x="32" y="592" font-size="13" fill="#4d626f">Évaluation · 60 min</text>
+  <text x="358" y="592" font-size="13" fill="#4d626f" text-anchor="end">20 min</text>
+  <circle cx="352" cy="232" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="236" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="628" width="358" height="32" rx="6" fill="#fdf1dc" stroke="#8a5a00"/>
+  <text x="28" y="647" font-size="13" font-weight="650" fill="#8a5a00">Ordre changé : 3 avant 2 — dites pourquoi</text>
+  <rect x="16" y="668" width="358" height="48" rx="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="195.0" y="698.0" font-size="16" font-weight="650" fill="#0d6270" text-anchor="middle">Indiquer le motif de l'écart</text>
+  <circle cx="352" cy="692" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="696" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <text x="16" y="742" font-size="13" fill="#4d626f">Hors réseau, la liste reste lisible.</text>
+  <!-- Barre d'onglets -->
+  <rect x="0" y="772" width="390" height="72" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="0" y="772" width="78" height="72" fill="none"/>
+  <rect x="27" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="39.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Journée</text>
+  <rect x="78" y="772" width="78" height="72" fill="none"/>
+  <rect x="86" y="772" width="62" height="4" fill="#0d6270"/>
+  <rect x="105" y="786" width="24" height="24" rx="12" fill="#dceef1"/>
+  <text x="117.0" y="830" font-size="12" font-weight="650" fill="#094c57" text-anchor="middle">Tournée</text>
+  <rect x="156" y="772" width="78" height="72" fill="none"/>
+  <rect x="183" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="195.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Tâches</text>
+  <rect x="201" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="211" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">3</text>
+  <rect x="234" y="772" width="78" height="72" fill="none"/>
+  <rect x="261" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="273.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Messages</text>
+  <rect x="279" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="289" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="312" y="772" width="78" height="72" fill="none"/>
+  <rect x="339" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="351.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Compte</text>
+</svg>

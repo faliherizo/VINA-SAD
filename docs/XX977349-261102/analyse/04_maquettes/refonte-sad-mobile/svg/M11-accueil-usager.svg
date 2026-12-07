@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">M11 — Accueil (usager)</title>
+  <desc id="desc">Ce qui compte pour la personne suivie : la prochaine visite (qui, quand), ce qu'on attend d'elle aujourd'hui, un message non lu, puis appeler l'équipe en un geste.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- En-tête de l'écran -->
+  <rect x="0" y="0" width="390" height="104" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="16" y="52" font-size="24" font-weight="650" fill="#16242e">Bonjour Louise</text>
+  <text x="16" y="80" font-size="13" fill="#4d626f">Lundi 7 décembre</text>
+  <rect x="16" y="96" width="358" height="168" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="124" font-size="16" font-weight="650" fill="#16242e">Prochaine visite</text>
+  <text x="32" y="150" font-size="20" font-weight="650" fill="#0d6270">Aujourd'hui, vers 9 h 00</text>
+  <text x="32" y="178" font-size="16" fill="#16242e">Isabelle Roy, infirmière</text>
+  <text x="32" y="202" font-size="14" fill="#4d626f">Soins de plaie · environ 45 min</text>
+  <text x="32" y="240" font-size="16" font-weight="650" fill="#0d6270">Toutes mes visites ›</text>
+  <rect x="28" y="212" width="220" height="44" fill="none"/>
+  <circle cx="352" cy="110" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="114" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="16" y="280" width="358" height="196" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="308" font-size="16" font-weight="650" fill="#16242e">À faire aujourd'hui</text>
+  <rect x="32" y="316" width="236" height="44" fill="none"/>
+  <rect x="32" y="328" width="20" height="20" rx="4" fill="#0d6270" stroke="#7b8c99"/>
+  <text x="36" y="344" font-size="14" font-weight="650" fill="#ffffff">✓</text>
+  <text x="62" y="344" font-size="14" fill="#16242e">Prendre ma tension (matin)</text>
+  <rect x="32" y="362" width="291" height="44" fill="none"/>
+  <rect x="32" y="374" width="20" height="20" rx="4" fill="#ffffff" stroke="#7b8c99"/>
+  <text x="62" y="390" font-size="14" fill="#16242e">Répondre au questionnaire douleur</text>
+  <rect x="32" y="412" width="326" height="56" rx="10" fill="#0d6270"/>
+  <text x="195.0" y="446.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Envoyer une mesure</text>
+  <circle cx="352" cy="294" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="298" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <rect x="16" y="492" width="358" height="108" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="520" font-size="16" font-weight="650" fill="#16242e">Message de l'équipe · 08 h 05</text>
+  <text x="32" y="548" font-size="15" fill="#16242e">« Je passerai vers 9 h. Isabelle »</text>
+  <text x="32" y="580" font-size="15" font-weight="650" fill="#0d6270">Lire et répondre ›</text>
+  <circle cx="352" cy="506" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="510" font-size="12" font-weight="650" fill="#0d6270">3</text>
+  <rect x="16" y="616" width="358" height="56" rx="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="195.0" y="650.0" font-size="16" font-weight="650" fill="#0d6270" text-anchor="middle">Appeler mon équipe</text>
+  <text x="16" y="696" font-size="14" font-weight="650" fill="#16242e">Urgence : composez le 911.</text>
+  <text x="16" y="720" font-size="14" fill="#4d626f">Info-Santé : 811.</text>
+  <circle cx="352" cy="644" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="648" font-size="12" font-weight="650" fill="#0d6270">4</text>
+  <!-- Barre d'onglets -->
+  <rect x="0" y="772" width="390" height="72" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="0" y="772" width="65" height="72" fill="none"/>
+  <rect x="8" y="772" width="49" height="4" fill="#0d6270"/>
+  <rect x="20" y="786" width="24" height="24" rx="12" fill="#dceef1"/>
+  <text x="32.5" y="830" font-size="11" fill="#094c57" text-anchor="middle">Accueil</text>
+  <rect x="65" y="772" width="65" height="72" fill="none"/>
+  <rect x="86" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="97.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Mesures</text>
+  <rect x="130" y="772" width="65" height="72" fill="none"/>
+  <rect x="150" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="162.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Messages</text>
+  <rect x="168" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="178" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="195" y="772" width="65" height="72" fill="none"/>
+  <rect x="216" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="227.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Santé</text>
+  <rect x="260" y="772" width="65" height="72" fill="none"/>
+  <rect x="280" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="292.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Documents</text>
+  <rect x="298" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="308" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="325" y="772" width="65" height="72" fill="none"/>
+  <rect x="346" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="357.5" y="830" font-size="11" fill="#16242e" text-anchor="middle">Compte</text>
+</svg>

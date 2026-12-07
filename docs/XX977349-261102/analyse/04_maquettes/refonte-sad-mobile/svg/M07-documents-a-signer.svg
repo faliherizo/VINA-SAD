@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" role="img" aria-labelledby="titre desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="titre">M07 — Documents à signer</title>
+  <desc id="desc">Documents qui attendent la signature, la cosignature ou l'approbation de l'intervenante, avec leur échéance; lecture du document, signature ou refus motivé; hors réseau, signature gardée.</desc>
+  <rect x="0" y="0" width="390" height="844" fill="#f5f7f9"/>
+  <!-- En-tête de l'écran -->
+  <rect x="0" y="0" width="390" height="104" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="12" y="4" width="119" height="44" fill="none"/>
+  <text x="16" y="32" font-size="14" font-weight="650" fill="#0d6270">‹ Ma journée</text>
+  <text x="16" y="76" font-size="24" font-weight="650" fill="#16242e">À signer</text>
+  <rect x="290" y="10" width="84" height="44" rx="22" fill="#dff1ea" stroke="#14634a"/>
+  <text x="302" y="37" font-size="12" font-weight="650" fill="#14634a">Envois ✓</text>
+  <rect x="16" y="112" width="358" height="152" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="16" y="112" width="6" height="152" rx="3" fill="#8a5a00"/>
+  <text x="32" y="140" font-size="16" font-weight="650" fill="#16242e">Note d'évolution du 4 déc.</text>
+  <text x="32" y="164" font-size="13" fill="#4d626f">Louise Tremblay · votre note</text>
+  <rect x="32" y="174" width="173" height="24" rx="12" fill="#fdf1dc"/>
+  <text x="44" y="191" font-size="12" font-weight="650" fill="#8a5a00">Échéance aujourd'hui</text>
+  <rect x="32" y="210" width="200" height="44" rx="10" fill="#0d6270"/>
+  <text x="132.0" y="238.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Lire et signer</text>
+  <rect x="16" y="276" width="358" height="152" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="304" font-size="16" font-weight="650" fill="#16242e">PTI de Roger Gagnon</text>
+  <text x="32" y="328" font-size="13" fill="#4d626f">Rédigé par Marie Dubé, inf.</text>
+  <rect x="32" y="338" width="150" height="24" rx="12" fill="#eef2f5"/>
+  <text x="44" y="355" font-size="12" font-weight="650" fill="#4d626f">Échéance mercredi</text>
+  <rect x="32" y="374" width="200" height="44" rx="10" fill="#0d6270"/>
+  <text x="132.0" y="402.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Lire et cosigner</text>
+  <circle cx="352" cy="126" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="130" font-size="12" font-weight="650" fill="#0d6270">1</text>
+  <rect x="16" y="452" width="358" height="228" rx="12" fill="#ffffff" stroke="#d4dee5"/>
+  <text x="32" y="480" font-size="16" font-weight="650" fill="#16242e">Signer la note du 4 déc.</text>
+  <text x="32" y="504" font-size="14" fill="#16242e">Je confirme être l'autrice de cette note.</text>
+  <text x="32" y="528" font-size="13" fill="#4d626f">La signature date et scelle le document.</text>
+  <rect x="32" y="548" width="150" height="44" rx="10" fill="#0d6270"/>
+  <text x="107.0" y="576.0" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">Signer</text>
+  <rect x="194" y="548" width="164" height="44" rx="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="276.0" y="576.0" font-size="16" font-weight="650" fill="#0d6270" text-anchor="middle">Refuser…</text>
+  <text x="32" y="624" font-size="13" fill="#4d626f">Hors réseau : gardée sur l'appareil,</text>
+  <text x="32" y="644" font-size="13" fill="#4d626f">envoyée au retour du réseau.</text>
+  <circle cx="352" cy="466" r="10" fill="#ffffff" stroke="#0d6270"/>
+  <text x="348" y="470" font-size="12" font-weight="650" fill="#0d6270">2</text>
+  <!-- Barre d'onglets -->
+  <rect x="0" y="772" width="390" height="72" fill="#ffffff" stroke="#d4dee5"/>
+  <rect x="0" y="772" width="78" height="72" fill="none"/>
+  <rect x="8" y="772" width="62" height="4" fill="#0d6270"/>
+  <rect x="27" y="786" width="24" height="24" rx="12" fill="#dceef1"/>
+  <text x="39.0" y="830" font-size="12" font-weight="650" fill="#094c57" text-anchor="middle">Journée</text>
+  <rect x="78" y="772" width="78" height="72" fill="none"/>
+  <rect x="105" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="117.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Tournée</text>
+  <rect x="156" y="772" width="78" height="72" fill="none"/>
+  <rect x="183" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="195.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Tâches</text>
+  <rect x="201" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="211" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">3</text>
+  <rect x="234" y="772" width="78" height="72" fill="none"/>
+  <rect x="261" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="273.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Messages</text>
+  <rect x="279" y="780" width="20" height="18" rx="9" fill="#a8420b"/>
+  <text x="289" y="793" font-size="11" font-weight="650" fill="#ffffff" text-anchor="middle">1</text>
+  <rect x="312" y="772" width="78" height="72" fill="none"/>
+  <rect x="339" y="786" width="24" height="24" rx="12" fill="#eef2f5"/>
+  <text x="351.0" y="830" font-size="12" fill="#16242e" text-anchor="middle">Compte</text>
+</svg>

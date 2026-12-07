@@ -3,7 +3,9 @@
 > Révision 2026-12-01. Maquette **cible** de l'interface web (`telesoin/telesoin-ui`) refondue autour des besoins
 > fonctionnels du soutien à domicile (Devis, sections 1 à 12; addenda no 1). Elle part des exigences, non des écrans
 > existants : chaque écran cité ici dit quelles exigences il sert, et chaque exigence fonctionnelle a son écran.
-> L'application mobile (usager, proche, tournée) garde ses maquettes ([`../maquettes_mobile.md`](../maquettes_mobile.md)).
+> L'application mobile (usager, proche, tournée) a sa propre refonte
+> ([`../refonte-sad-mobile/00_refonte_sad_mobile.md`](../refonte-sad-mobile/00_refonte_sad_mobile.md)); ses maquettes
+> actuelles ([`../maquettes_mobile.md`](../maquettes_mobile.md)) décrivent l'existant.
 >
 > Documents de la maquette :
 >
@@ -150,8 +152,8 @@ deux thèmes — et en précise l'usage :
 | **E15** Administration et paramétrage | Administration | 1.2, 1.3, 4.10, 11.4, 12.1, 12.2 | référentiels, modèles, formulaires, gabarits, modules |
 | **E16** Messages et notifications | Tous | 10.1, 8.6 | messagerie, avis |
 
-La tournée de l'intervenante (6.4, 6.8, 6.9) est servie par l'application mobile; la maquette web n'en donne que la
-vue de suivi (E09 et E11).
+La tournée de l'intervenante (6.4, 6.8, 6.9) est servie par l'application mobile (refonte : M01 à M10); la maquette
+web n'en donne que la vue de suivi (E09 et E11).
 
 ## 8. Suite
 
