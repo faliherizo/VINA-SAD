@@ -254,7 +254,8 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
 
     /**
      * La clause {@code from … where …} d'une recherche et ses paramètres. Chaque critère donné ajoute un
-     * fragment constant; le nom, le prénom et l'adresse se cherchent par leur début, jokers échappés.
+     * fragment constant; le nom, le prénom et l'adresse se cherchent par leur début, jokers échappés, sans égard aux
+     * accents (US-601, {@link PliageDesAccents}).
      */
     record RechercheDUsagers(String clauses, MapSqlParameterSource parametres) {
 
@@ -262,12 +263,12 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
             StringBuilder clauses = new StringBuilder("from usager u where u.etablissement = :etablissement");
             MapSqlParameterSource parametres = new MapSqlParameterSource("etablissement", etablissement.code());
             criteres.nom().ifPresent(nom -> {
-                clauses.append(" and lower(u.nom) like :nom escape '\\'");
-                parametres.addValue("nom", prefixe(nom));
+                clauses.append(" and " + PliageDesAccents.colonne("u.nom") + " like :nom escape '\\'");
+                parametres.addValue("nom", prefixe(PliageDesAccents.plier(nom)));
             });
             criteres.prenom().ifPresent(prenom -> {
-                clauses.append(" and lower(u.prenom) like :prenom escape '\\'");
-                parametres.addValue("prenom", prefixe(prenom));
+                clauses.append(" and " + PliageDesAccents.colonne("u.prenom") + " like :prenom escape '\\'");
+                parametres.addValue("prenom", prefixe(PliageDesAccents.plier(prenom)));
             });
             criteres.dateDeNaissance().ifPresent(date -> {
                 clauses.append(" and u.date_naissance = :naissance");
@@ -284,10 +285,11 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
             });
             criteres.adresse().ifPresent(adresse -> {
                 clauses.append(" and exists (select 1 from fiche_usager_adresse a where a.usager_id = u.identifiant "
-                        + "and a.etablissement = u.etablissement and (lower(a.adresse_civique) like :adresse escape '\\' "
-                        + "or lower(a.municipalite) like :adresse escape '\\' "
+                        + "and a.etablissement = u.etablissement and ("
+                        + PliageDesAccents.colonne("a.adresse_civique") + " like :adresse escape '\\' "
+                        + "or " + PliageDesAccents.colonne("a.municipalite") + " like :adresse escape '\\' "
                         + "or replace(a.code_postal, ' ', '') like :codePostal escape '\\'))");
-                parametres.addValue("adresse", prefixe(adresse))
+                parametres.addValue("adresse", prefixe(PliageDesAccents.plier(adresse)))
                         .addValue("codePostal", prefixe(adresse.replace(" ", "").toUpperCase(Locale.ROOT)));
             });
             criteres.identifiantSource().ifPresent(valeur -> {

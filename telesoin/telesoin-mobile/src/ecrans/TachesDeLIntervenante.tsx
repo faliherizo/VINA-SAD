@@ -19,6 +19,16 @@ import {
   preparerLaTransition,
   preparerLOuverture,
 } from '../intervenant/taches';
+import {
+  RangementDesTaches,
+  TacheAMontrer,
+  envoyerLesChangementsEnAttente,
+  garderLaLecture,
+  lectureGardee,
+  tachesAMontrer,
+  transiterOuGarder,
+  transitionsEnAttente,
+} from '../intervenant/taches-hors-ligne';
 import { Ecran } from '../navigation';
 import { theme } from '../theme';
 
@@ -30,6 +40,9 @@ interface Proprietes {
   readonly fuseau?: string;
   /** Les personnes de sa tournée, lues à l'ouverture du formulaire d'ajout. */
   readonly personnes: () => Promise<readonly PersonneDeLaTournee[]>;
+  /** Le coffre chiffré de la tournée : dernière lecture et changements faits sans réseau (US-597). */
+  readonly coffre: RangementDesTaches;
+  readonly horloge?: () => Date;
 }
 
 type Lecture = 'chargement' | 'pret' | 'echec';
@@ -43,33 +56,63 @@ function messageDuRefus(erreur: unknown): string {
   return erreur instanceof Error && erreur.message ? erreur.message : libelles.echec;
 }
 
+/** Hors du composant : une horloge recréée à chaque rendu relancerait la lecture à chaque rendu. */
+const HORLOGE_DE_L_APPAREIL = () => new Date();
+
 /**
- * Mes tâches (M08, US-589; Devis 5.6, 5.7) : la file de l'intervenante sur le téléphone.
+ * Mes tâches (M08, US-589, US-597; Devis 5.6, 5.7, 6.8; addenda 2, Q10) : la file de l'intervenante sur le téléphone.
  *
  * <p>Les états proposés sont ceux du cycle de vie que le serveur rend pour chaque tâche; l'écran n'en connaît aucun.
- * La liste exige le serveur : hors réseau, l'écran le dit et offre de réessayer, sans rien inventer.
+ * Sans réseau, l'écran montre la dernière lecture gardée au coffre et dit de quand elle date; un changement d'état y
+ * attend et part au retour du réseau. Ce que le serveur refuse alors est dit, jamais renvoyé.
  */
-export function TachesDeLIntervenante({ port, moi, fuseau, personnes }: Proprietes) {
-  const [taches, setTaches] = useState<readonly TacheDeLIntervenante[]>([]);
+export function TachesDeLIntervenante({ port, moi, fuseau, personnes, coffre, horloge = HORLOGE_DE_L_APPAREIL }: Proprietes) {
+  const [taches, setTaches] = useState<readonly TacheAMontrer[]>([]);
   const [lecture, setLecture] = useState<Lecture>('chargement');
   const [luA, setLuA] = useState<Date | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
   const [annonce, setAnnonce] = useState('');
+  const [refuses, setRefuses] = useState<readonly string[]>([]);
 
   const relire = useCallback(async () => {
+    const envoi = await envoyerLesChangementsEnAttente(port, coffre);
+    setRefuses(envoi.refuses.map((c) => libelles.refuse(c.libelleTache, c.libelleTransition)));
+    if (envoi.envoyes > 0) {
+      setAnnonce(libelles.envoyes(envoi.envoyes));
+    }
+    const attente = await transitionsEnAttente(coffre);
     try {
-      setTaches(await lireMesTachesOuvertes(port, moi));
-      setLuA(new Date());
+      const lues: readonly TacheDeLIntervenante[] = await lireMesTachesOuvertes(port, moi);
+      const maintenant = horloge();
+      await garderLaLecture(coffre, { taches: lues, lueLe: maintenant.toISOString() });
+      setTaches(tachesAMontrer(lues, attente));
+      setLuA(maintenant);
+      setHorsLigne(false);
       setLecture('pret');
     } catch {
-      setLecture('echec');
+      const gardee = await lectureGardee(coffre);
+      if (!gardee) {
+        setLecture('echec');
+        return;
+      }
+      setTaches(tachesAMontrer(gardee.taches, attente));
+      setLuA(new Date(gardee.lueLe));
+      setHorsLigne(true);
+      setLecture('pret');
     }
-  }, [port, moi]);
+  }, [port, moi, coffre, horloge]);
 
   useEffect(() => {
     void relire();
   }, [relire]);
+
+  const changer = async (tache: TacheAMontrer, code: string, libelleTransition: string,
+    corps: Parameters<PortDesTaches['transiter']>[2]) => transiterOuGarder(port, coffre, {
+    tache: tache.identifiant, libelleTache: tache.libelle, code, libelleTransition, corps,
+    demandeeLe: horloge().toISOString(),
+  });
 
   const apresEnvoi = (message: string) => {
     setAnnonce(message);
@@ -80,7 +123,9 @@ export function TachesDeLIntervenante({ port, moi, fuseau, personnes }: Propriet
 
   return (
     <Ecran titre={libelles.titre}>
-      {luA ? <Text style={styles.discret}>{libelles.aJour(heureDe(luA))}</Text> : null}
+      {luA && !horsLigne ? <Text style={styles.discret}>{libelles.aJour(heureDe(luA))}</Text> : null}
+      {luA && horsLigne ? <Text style={styles.alerte} accessibilityRole="alert">{libelles.horsLigne(heureDe(luA))}</Text> : null}
+      {refuses.map((phrase) => <Text key={phrase} style={styles.alerte} accessibilityRole="alert">{phrase}</Text>)}
       <Text style={styles.annonce} accessibilityLiveRegion="polite">{annonce}</Text>
       {ajout ? (
         <FormulaireDAjout port={port} moi={moi} personnes={personnes} fermer={() => setAjout(false)}
@@ -88,26 +133,30 @@ export function TachesDeLIntervenante({ port, moi, fuseau, personnes }: Propriet
       ) : (
         <GrosBouton libelle={libelles.ajouter} variante="efface" onPress={() => { setAnnonce(''); setAjout(true); }} />
       )}
-      <Contenu lecture={lecture} taches={taches} fuseau={fuseau} ouverte={ouverte} port={port}
+      <Contenu lecture={lecture} taches={taches} fuseau={fuseau} ouverte={ouverte} changer={changer}
         basculer={(identifiant) => { setAnnonce(''); setOuverte(ouverte === identifiant ? null : identifiant); }}
         reessayer={() => { setLecture('chargement'); void relire(); }}
-        apresEnvoi={() => apresEnvoi(libelles.enregistre)} />
+        apresEnvoi={(gardee) => apresEnvoi(gardee ? libelles.gardee : libelles.enregistre)} />
     </Ecran>
   );
 }
 
+type Changer = (tache: TacheAMontrer, code: string, libelleTransition: string,
+  corps: Parameters<PortDesTaches['transiter']>[2]) => ReturnType<typeof transiterOuGarder>;
+
 interface ProprietesDuContenu {
   readonly lecture: Lecture;
-  readonly taches: readonly TacheDeLIntervenante[];
+  readonly taches: readonly TacheAMontrer[];
   readonly fuseau?: string;
   readonly ouverte: string | null;
-  readonly port: PortDesTaches;
+  readonly changer: Changer;
   readonly basculer: (identifiant: string) => void;
   readonly reessayer: () => void;
-  readonly apresEnvoi: () => void;
+  /** Vrai si le changement attend au coffre, faute de réseau. */
+  readonly apresEnvoi: (gardee: boolean) => void;
 }
 
-function Contenu({ lecture, taches, fuseau, ouverte, port, basculer, reessayer, apresEnvoi }: ProprietesDuContenu) {
+function Contenu({ lecture, taches, fuseau, ouverte, changer, basculer, reessayer, apresEnvoi }: ProprietesDuContenu) {
   if (lecture === 'chargement') {
     return <Text style={styles.texte}>{libelles.chargement}</Text>;
   }
@@ -132,7 +181,7 @@ function Contenu({ lecture, taches, fuseau, ouverte, port, basculer, reessayer, 
           </Text>
           {duGroupe.map((tache) => (
             <CarteDeTache key={tache.identifiant} tache={tache} maintenant={maintenant} ouverte={ouverte === tache.identifiant}
-              port={port} basculer={() => basculer(tache.identifiant)} apresEnvoi={apresEnvoi} />
+              changer={changer} basculer={() => basculer(tache.identifiant)} apresEnvoi={apresEnvoi} />
           ))}
         </View>
       ))}
@@ -141,15 +190,15 @@ function Contenu({ lecture, taches, fuseau, ouverte, port, basculer, reessayer, 
 }
 
 interface ProprietesDeCarte {
-  readonly tache: TacheDeLIntervenante;
+  readonly tache: TacheAMontrer;
   readonly maintenant: Date;
   readonly ouverte: boolean;
-  readonly port: PortDesTaches;
+  readonly changer: Changer;
   readonly basculer: () => void;
-  readonly apresEnvoi: () => void;
+  readonly apresEnvoi: (gardee: boolean) => void;
 }
 
-function CarteDeTache({ tache, maintenant, ouverte, port, basculer, apresEnvoi }: ProprietesDeCarte) {
+function CarteDeTache({ tache, maintenant, ouverte, changer, basculer, apresEnvoi }: ProprietesDeCarte) {
   return (
     <View style={[styles.carte, tache.enRetard && styles.carteEnRetard]}>
       <Text style={styles.titre}>{tache.libelle}</Text>
@@ -157,20 +206,23 @@ function CarteDeTache({ tache, maintenant, ouverte, port, basculer, apresEnvoi }
         {[tache.nomUsager, libelles.echeance(echeanceLisible(tache.echeance, maintenant))].filter(Boolean).join(' · ')}
       </Text>
       <Text style={styles.discret}>{libelles.etatActuel(tache.libelleEtat)}</Text>
+      {tache.changementEnAttente
+        ? <Text style={styles.attente}>{libelles.enAttente(tache.changementEnAttente)}</Text>
+        : null}
       <GrosBouton libelle={ouverte ? libelles.fermer : libelles.changerLEtat} variante="efface"
         nomAccessible={`${ouverte ? libelles.fermer : libelles.changerLEtat} : ${tache.libelle}`} onPress={basculer} />
-      {ouverte ? <ChangementDEtat tache={tache} port={port} apresEnvoi={apresEnvoi} /> : null}
+      {ouverte ? <ChangementDEtat tache={tache} changer={changer} apresEnvoi={apresEnvoi} /> : null}
     </View>
   );
 }
 
 interface ProprietesDuChangement {
-  readonly tache: TacheDeLIntervenante;
-  readonly port: PortDesTaches;
-  readonly apresEnvoi: () => void;
+  readonly tache: TacheAMontrer;
+  readonly changer: Changer;
+  readonly apresEnvoi: (gardee: boolean) => void;
 }
 
-function ChangementDEtat({ tache, port, apresEnvoi }: ProprietesDuChangement) {
+function ChangementDEtat({ tache, changer, apresEnvoi }: ProprietesDuChangement) {
   const [code, setCode] = useState('');
   const [saisie, setSaisie] = useState({ motif: '', constat: '', duree: '' });
   const [champ, setChamp] = useState<ChampDeLaTache | null>(null);
@@ -193,10 +245,12 @@ function ChangementDEtat({ tache, port, apresEnvoi }: ProprietesDuChangement) {
     }
     setEnCours(true);
     try {
-      await port.transiter(tache.identifiant, transition.code, verdict.corps);
-      apresEnvoi();
-    } catch (refusDuServeur) {
-      setRefus(messageDuRefus(refusDuServeur));
+      const resultat = await changer(tache, transition.code, transition.libelle, verdict.corps);
+      if (resultat.issue === 'refuse') {
+        setRefus(messageDuRefus(resultat.erreur));
+        return;
+      }
+      apresEnvoi(resultat.issue === 'en-attente');
     } finally {
       setEnCours(false);
     }
@@ -309,4 +363,5 @@ const styles = StyleSheet.create({
   discret: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
   annonce: { fontSize: theme.tailleTexte - 2, color: theme.succes, fontWeight: '700' },
   alerte: { fontSize: theme.tailleTexte - 2, color: theme.critique, fontWeight: '700' },
+  attente: { fontSize: theme.tailleTexte - 2, color: theme.texte, fontWeight: '700' },
 });

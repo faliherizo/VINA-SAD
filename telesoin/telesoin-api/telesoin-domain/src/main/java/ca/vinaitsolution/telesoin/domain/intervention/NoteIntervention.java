@@ -42,6 +42,14 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
                                UUID noteRectifiee, String motifRectification, String auteur,
                                Instant realiseeA, Instant consigneeA, IdentifiantValeur serviceOffert) {
 
+    /**
+     * Dérive tolérée entre l'horloge de l'appareil, qui date la réalisation, et celle du serveur, qui date la
+     * consignation : une note synchronisée aussitôt depuis un téléphone en avance de quelques secondes paraissait
+     * « réalisée après avoir été consignée » et partait en réconciliation (constat sur l'API OVH, 2026-12-07). La même
+     * dérive que pour la date d'une saisie de terrain (OperationDeTerrain); au-delà, l'incohérence reste refusée.
+     */
+    public static final Duration DERIVE_D_HORLOGE_TOLEREE = Duration.ofMinutes(5);
+
     /** Une note sans service : celles d'avant le critère 3.6, et celles dont l'intervenant ne l'a pas précisé. */
     public NoteIntervention(UUID identifiant, IdentifiantUsager usager, IdentifiantEtablissement etablissement,
                             IdentifiantValeur type, String resume, Duration duree, UUID alerteLiee,
@@ -98,7 +106,7 @@ public record NoteIntervention(UUID identifiant, IdentifiantUsager usager,
             throw new RegleMetierViolee("refus.domaine.intervention.horodatages-realisation-consignation-requis",
                     "Les horodatages de réalisation et de consignation sont requis.");
         }
-        if (realiseeA.isAfter(consigneeA)) {
+        if (realiseeA.isAfter(consigneeA.plus(DERIVE_D_HORLOGE_TOLEREE))) {
             throw new RegleMetierViolee(
                     "refus.domaine.intervention.intervention-peut-avoir-ete-realisee-apres-avoir", "Une intervention ne peut pas avoir été réalisée après avoir été consignée.");
         }

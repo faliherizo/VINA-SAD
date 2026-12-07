@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.domain.horaire.DisponibiliteEffective;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
@@ -18,6 +19,9 @@ import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.Retrait;
+import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
+import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
+import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -44,10 +48,27 @@ public class RemplacerUnIntervenant {
 
     private final AccesALaPlanification acces;
     private final ControleurDesAssignations controleur;
+    private final Optional<ProximiteDesRemplacants> proximite;
 
+    /**
+     * Les moteurs de la proximité des remplaçants (US-598; Devis 6.5; addenda 2, Q11) : le géocodeur et la matrice
+     * du moteur de routes (ADR-0062), le cache des lieux, les ports d'attache.
+     */
+    public record MoteursDeProximite(Geocodeur geocodeur, MatriceDeDeplacements.Calcul matrices, DepotLieux lieux,
+                                     DepotPortsDAttache portsDAttache) {
+    }
+
+    /** Sans moteurs : les remplaçants se classent par les seuls contrôles de l'assignation. */
     public RemplacerUnIntervenant(SourcesDeLaPlanification sources) {
         this.acces = new AccesALaPlanification(sources);
         this.controleur = new ControleurDesAssignations(acces);
+        this.proximite = Optional.empty();
+    }
+
+    public RemplacerUnIntervenant(SourcesDeLaPlanification sources, MoteursDeProximite moteurs) {
+        this.acces = new AccesALaPlanification(sources);
+        this.controleur = new ControleurDesAssignations(acces);
+        this.proximite = Optional.of(new ProximiteDesRemplacants(acces, moteurs));
     }
 
     /**
@@ -103,7 +124,9 @@ public class RemplacerUnIntervenant {
 
     /**
      * Les membres de l'équipe de l'occurrence qui pourraient remplacer l'intervenant, chacun avec ce que
-     * les contrôles relèvent : sans conflit d'abord, puis par nombre de conflits; les bloqués en dernier.
+     * les contrôles relèvent, son territoire et son temps de trajet (US-598) : les proposables d'abord; parmi eux,
+     * ceux du territoire de l'équipe, puis les moins de conflits, puis le trajet le plus court (inconnu en dernier);
+     * les bloqués en dernier.
      */
     @Journalise(ActeJournalise.PROPOSER_DES_REMPLACANTS)
     public List<VueRemplacant> remplacants(ContexteAutorisation contexte, String occurrence, String sortant) {
@@ -117,11 +140,23 @@ public class RemplacerUnIntervenant {
         Map<Placement, List<Conflit>> conflits = controleur.controler(contexte, placements,
                 PlanifierLesInterventions.intervention(acces, contexte, trouvee).caracteristiques().competencesRequises());
         LectureDeLAgenda lecture = LectureDeLAgenda.pour(acces, contexte, List.of());
-        return conflits.entrySet().stream().map(entree -> new VueRemplacant(entree.getKey().intervenant(),
-                        entree.getValue().stream().noneMatch(Conflit::estBloquant),
-                        entree.getValue().stream().map(lecture::vueConflit).toList()))
+        Map<String, ProximiteDesRemplacants.Proximite> proximites = proximite.map(evaluation -> evaluation.evaluer(
+                contexte, trouvee, equipe, PlanifierLesInterventions.intervention(acces, contexte, trouvee)
+                        .caracteristiques().lieu(), placements.stream().map(Placement::intervenant).toList()))
+                .orElse(Map.of());
+        return conflits.entrySet().stream().map(entree -> {
+                    ProximiteDesRemplacants.Proximite sienne = proximites.getOrDefault(entree.getKey().intervenant(),
+                            ProximiteDesRemplacants.Proximite.INCONNUE);
+                    return new VueRemplacant(entree.getKey().intervenant(),
+                            entree.getValue().stream().noneMatch(Conflit::estBloquant),
+                            entree.getValue().stream().map(lecture::vueConflit).toList(), sienne.memeTerritoire(),
+                            sienne.trajetMinutes().isPresent() ? sienne.trajetMinutes().getAsLong() : null);
+                })
                 .sorted(Comparator.comparing((VueRemplacant vue) -> !vue.proposable())
-                        .thenComparing(vue -> vue.conflits().size()).thenComparing(VueRemplacant::intervenant))
+                        .thenComparing(vue -> !vue.memeTerritoire())
+                        .thenComparing(vue -> vue.conflits().size())
+                        .thenComparing(VueRemplacant::trajetMinutes, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(VueRemplacant::intervenant))
                 .toList();
     }
 

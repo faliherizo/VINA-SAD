@@ -188,10 +188,19 @@ public class ConfigurationPlanification {
         return new ConsulterMesAvisDAffectation(sources, avis);
     }
 
-    /** Remplacer un intervenant sur une intervention planifiée (critères 2.7 et 5.5, ADR-0044). */
+    /**
+     * Remplacer un intervenant sur une intervention planifiée (critères 2.7, 5.5 et 6.5, ADR-0044) : les remplaçants
+     * se classent aussi par territoire et temps de trajet (US-598), par les moteurs de routes de la planification.
+     */
     @Bean
-    public RemplacerUnIntervenant remplacerUnIntervenant() {
-        return new RemplacerUnIntervenant(sources);
+    public RemplacerUnIntervenant remplacerUnIntervenant(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
+                                                         @Value("${telesoin.routes.itineraires:}") String itineraires,
+                                                         DepotLieux lieux, DepotPortsDAttache portsDAttache) {
+        java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+        return new RemplacerUnIntervenant(sources, new RemplacerUnIntervenant.MoteursDeProximite(
+                ConfigurationDesRoutes.geocodeur(geocodeur, client), ConfigurationDesRoutes.itineraires(itineraires, client),
+                lieux, portsDAttache));
     }
 
     /** Suspendre et reprendre les services d'un usager (critère 5.11, ADR-0044). */

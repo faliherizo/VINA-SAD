@@ -75,7 +75,8 @@
     "usager": "Tremblay, Louise",
     "consigne": "Chien dans la cour",
     "brouillon": "Pansement refait au talon",
-    "noteHorsLigne": "Saisie en mode avion au talon"
+    "noteHorsLigne": "Saisie en mode avion au talon",
+    "motifHorsLigne": "Pharmacie fermée, rappel demain"
   },
   "configurationGeree": {
     "racineApiImposee": "https://telesoin.exemple.ca",

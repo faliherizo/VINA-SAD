@@ -1095,34 +1095,29 @@ public final class Repositories {
         List<UsagerJpa> findByEtablissementAndIdentifiantIn(String etablissement,
                                                             Collection<UUID> identifiants);
 
+        /** Le nom ou le prénom sans égard aux accents (US-601), ou le NAM, contient le motif plié. */
+        String CORRESPOND_AU_MOTIF = "(lower(function('translate', u.nom" + PliageDesAccents.FIN + " like :motif"
+                + " or lower(function('translate', u.prenom" + PliageDesAccents.FIN + " like :motif"
+                + " or lower(u.nam) like :motif)";
+
         /**
          * Recherche par nom, prénom ou numéro d'assurance maladie.
          *
          * <p>Les trois à la fois : une intervenante cherche par le nom, un agent d'inscription
          * par le numéro figurant sur la carte, et personne ne veut choisir un mode de recherche
-         * avant de taper.
+         * avant de taper. Le nom et le prénom se comparent sans égard aux accents (US-601, {@link PliageDesAccents});
+         * le motif est plié de même par l'appelant.
          */
-        @Query("""
-                select u from UsagerJpa u
-                where u.etablissement = :etablissement
-                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
-                       or lower(u.nam) like :motif)
-                order by u.nom, u.prenom
-                """)
+        @Query("select u from UsagerJpa u where u.etablissement = :etablissement and " + CORRESPOND_AU_MOTIF
+                + " order by u.nom, u.prenom")
         org.springframework.data.domain.Page<UsagerJpa> rechercher(
                 @Param("etablissement") String etablissement,
                 @Param("motif") String motif,
                 Pageable pagination);
 
         /** La même recherche, hors de ces usagers — les dossiers archivés (ADR-0092). */
-        @Query("""
-                select u from UsagerJpa u
-                where u.etablissement = :etablissement
-                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
-                       or lower(u.nam) like :motif)
-                  and u.identifiant not in :exclus
-                order by u.nom, u.prenom
-                """)
+        @Query("select u from UsagerJpa u where u.etablissement = :etablissement and " + CORRESPOND_AU_MOTIF
+                + " and u.identifiant not in :exclus order by u.nom, u.prenom")
         org.springframework.data.domain.Page<UsagerJpa> rechercherHors(
                 @Param("etablissement") String etablissement,
                 @Param("motif") String motif,
@@ -1130,14 +1125,8 @@ public final class Repositories {
                 Pageable pagination);
 
         /** La même recherche, parmi ces usagers seulement — le filtre « archivés » (ADR-0092). */
-        @Query("""
-                select u from UsagerJpa u
-                where u.etablissement = :etablissement
-                  and (lower(u.nom) like :motif or lower(u.prenom) like :motif
-                       or lower(u.nam) like :motif)
-                  and u.identifiant in :retenus
-                order by u.nom, u.prenom
-                """)
+        @Query("select u from UsagerJpa u where u.etablissement = :etablissement and " + CORRESPOND_AU_MOTIF
+                + " and u.identifiant in :retenus order by u.nom, u.prenom")
         org.springframework.data.domain.Page<UsagerJpa> rechercherParmi(
                 @Param("etablissement") String etablissement,
                 @Param("motif") String motif,

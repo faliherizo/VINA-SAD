@@ -44,9 +44,9 @@ export interface PageDeTaches {
 
 export type Groupe = 'enRetard' | 'aujourdhui' | 'plusTard';
 
-export interface GroupeDeTaches {
+export interface GroupeDeTaches<T extends TacheDeLIntervenante = TacheDeLIntervenante> {
   readonly groupe: Groupe;
-  readonly taches: readonly TacheDeLIntervenante[];
+  readonly taches: readonly T[];
 }
 
 const ORDRE_DES_GROUPES: readonly Groupe[] = ['enRetard', 'aujourdhui', 'plusTard'];
@@ -58,11 +58,11 @@ const ORDRE_DES_GROUPES: readonly Groupe[] = ['enRetard', 'aujourdhui', 'plusTar
  * réglée ne doit pas déclarer en retard ce que le serveur tient pour à jour. « Aujourd'hui » se lit au calendrier de
  * l'établissement. Un groupe vide n'est pas rendu : l'écran n'affiche pas d'en-tête sans contenu.
  */
-export function grouperLesTaches(
-  taches: readonly TacheDeLIntervenante[],
+export function grouperLesTaches<T extends TacheDeLIntervenante>(
+  taches: readonly T[],
   maintenant: Date,
   fuseau: string | undefined,
-): readonly GroupeDeTaches[] {
+): readonly GroupeDeTaches<T>[] {
   const aujourdhui = jourDeLEtablissement(maintenant, fuseau);
   const groupeDe = (tache: TacheDeLIntervenante): Groupe => {
     if (tache.enRetard) {

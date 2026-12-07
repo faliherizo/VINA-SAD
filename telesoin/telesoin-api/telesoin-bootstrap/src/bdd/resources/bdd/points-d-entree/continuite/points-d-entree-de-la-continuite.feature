@@ -34,6 +34,11 @@ Fonctionnalité: Points d'entrée de la continuité des suivis (Devis 2.7, 5.5, 
     Alors la continuité répond 200
     Et la réponse de la continuité contient "essai.inf.b"
 
+  Scénario: CE-48 — la proximité de chaque remplaçant (US-598)
+    Quand le pilotage appelle la continuité en GET "/api/planification/occurrences/{visite}/remplacants?sortant=essai.role_ts_intervenant"
+    Alors la continuité répond 200
+    Et la réponse de la continuité contient "\"memeTerritoire\":"
+
   Scénario: CE-07 — sans intervenant à remplacer
     Quand le pilotage appelle la continuité en GET "/api/planification/occurrences/{visite}/remplacants"
     Alors la continuité répond 400

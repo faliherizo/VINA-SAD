@@ -382,3 +382,5 @@ databaseChangeLog:
       file: db/changelog/243-presence-partagee-entre-les-instances.sql
   - include:
       file: db/changelog/244-jours-feries-administres.sql
+  - include:
+      file: db/changelog/245-statistiques-iclsc-par-participant.sql

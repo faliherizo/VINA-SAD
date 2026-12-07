@@ -19,6 +19,7 @@
 | CE-04 | — | même adresse pour un intervenant inconnu | 404 | Intervenant inconnu de l'organisation |
 | CE-05 | — | même adresse sur 120 jours | 422 | Période bornée à un trimestre |
 | CE-06 | — | `GET …/occurrences/{visite}/remplacants?sortant=…` par le pilotage | 200, `essai.inf.b` proposée | Remplaçants contrôlés (2.7, 5.3) |
+| CE-48 | — | même adresse par le pilotage | 200, chaque remplaçant porte `memeTerritoire` (et `trajetMinutes` si le trajet est connu) | Proximité du remplaçant (US-598; 6.5; addenda 2, Q11) |
 | CE-07 | — | même adresse sans `sortant` | 400 | Paramètre obligatoire |
 | CE-08 | — | même adresse par l'intervenante | 403 | Refus par défaut |
 | CE-09 | — | même adresse, occurrence inconnue | 404 | Existence |

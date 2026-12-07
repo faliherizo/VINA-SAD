@@ -20,7 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
  * correction approuvée —, si le service a été réalisé (au moins en partie) à cette version ou avant, si l'occurrence
  * a un intervenant assigné, et si le service offert n'est pas marqué hors du SAD (attribut {@code prestationSad} à
  * faux). Les événements des demandes n'en produisent aucune. Directe ou indirecte : l'attribut {@code direct} du mode
- * d'intervention planifié. L'intervenant : l'auteur s'il est assigné à l'occurrence, sinon le premier assigné. Seules
+ * d'intervention planifié. L'intervenant : l'auteur s'il est assigné à l'occurrence, sinon le premier assigné non
+ * retiré. Une visite à plusieurs (addenda 2, Q25) produit en plus un fait par autre intervenant assigné et non retiré,
+ * avec la durée et les actes du service : la clé {@code SRV-PAR:<participant_occurrence>:<numéro de version>} laisse
+ * intacte celle du premier, {@code SRV-VER:<version>}, déjà transmise avant l'addenda. Seules
  * partent les statistiques d'un usager qui porte un identifiant du système source I-CLSC (référentiel
  * {@code systeme-source}, code ou code externe {@code ICLSC}); le code du service est son code externe, à défaut son
  * code.
@@ -40,15 +43,20 @@ public class SourcesICLSCJdbc implements SourcesICLSC {
                 where v.etablissement = :etablissement and v.usager_id is not null
                   and (v.numero = 1 or exists (select 1 from decision_correction_service c
                                                where c.version_id = v.identifiant and c.approuvee))),
-            statistiques as (
-                select 'SRV-VER:' || cast(v.identifiant as varchar) as cle,
+            presents as (
+                select o.identifiant, o.occurrence_id, o.intervenant from participant_occurrence o
+                where o.etablissement = :etablissement
+                  and not exists (select 1 from retrait_participant x where x.occurrence_id = o.occurrence_id
+                                  and x.intervenant = o.intervenant)),
+            premiers as (
+                select 'SRV-VER:' || cast(v.identifiant as varchar) as cle, v.numero, r.occurrence_id,
                        case when exists (select 1 from effectives e where e.service_rendu_id = v.service_rendu_id
                                          and e.numero < v.numero and e.nature in ('REALISE', 'PARTIELLEMENT_REALISE'))
                             then 'CORRECTION' else 'INTERVENTION' end as nature,
                        v.usager_id, v.service_rendu_id as objet, coalesce(v.debut, v.signee_a) as survenu,
                        coalesce(s.code_externe, s.code) as service,
                        case when m.valeur = 'true' then 'DIRECTE' else 'INDIRECTE' end as type,
-                       coalesce(a.intervenant, (select min(o.intervenant) from participant_occurrence o
+                       coalesce(a.intervenant, (select min(o.intervenant) from presents o
                                                 where o.occurrence_id = r.occurrence_id)) as intervenant,
                        v.nature as issue, coalesce(v.duree_minutes, 0) as duree
                 from effectives v
@@ -56,11 +64,18 @@ public class SourcesICLSCJdbc implements SourcesICLSC {
                 join intervention_planifiee p on p.identifiant = r.intervention_id
                 join valeur_referentiel s on s.id = v.service_valeur_id
                 left join attribut_referentiel m on m.valeur_id = p.mode_valeur_id and m.cle = 'direct'
-                left join participant_occurrence a on a.occurrence_id = r.occurrence_id and a.intervenant = v.auteur
+                left join presents a on a.occurrence_id = r.occurrence_id and a.intervenant = v.auteur
                 where exists (select 1 from effectives e where e.service_rendu_id = v.service_rendu_id
                               and e.numero <= v.numero and e.nature in ('REALISE', 'PARTIELLEMENT_REALISE'))
                   and not exists (select 1 from attribut_referentiel h where h.valeur_id = v.service_valeur_id
-                                  and h.cle = 'prestationSad' and h.valeur = 'false'))
+                                  and h.cle = 'prestationSad' and h.valeur = 'false')),
+            statistiques as (
+                select cle, nature, usager_id, objet, survenu, service, type, intervenant, issue, duree from premiers
+                union all
+                select 'SRV-PAR:' || cast(o.identifiant as varchar) || ':' || cast(p.numero as varchar), p.nature,
+                       p.usager_id, p.objet, p.survenu, p.service, p.type, o.intervenant, p.issue, p.duree
+                from premiers p join presents o on o.occurrence_id = p.occurrence_id
+                where p.intervenant is not null and o.intervenant <> p.intervenant)
             select f.cle, f.nature, f.objet, f.survenu, f.service, f.type, f.intervenant, f.issue, f.duree,
                    i.valeur as identifiant
             from statistiques f join iclsc i on i.usager_id = f.usager_id

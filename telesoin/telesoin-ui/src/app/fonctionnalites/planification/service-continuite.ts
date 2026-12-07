@@ -22,6 +22,10 @@ export interface Remplacant {
   /** Faux si un conflit bloquant l'écarte; la décision reste humaine. */
   readonly proposable: boolean;
   readonly conflits: readonly Conflit[];
+  /** Le territoire du remplaçant est celui de l'intervention (US-598). */
+  readonly memeTerritoire: boolean;
+  /** Trajet estimé jusqu'au lieu de l'intervention, en minutes; absent si l'information n'est pas disponible. */
+  readonly trajetMinutes?: number;
 }
 
 export interface Reprise {

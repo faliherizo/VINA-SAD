@@ -1,0 +1,33 @@
+# TH-01, TH-02 (US-597) : la doublure coupée par le script après le parcours 10; les tâches lues alors en ligne se
+# consultent, un changement d'état se garde sur l'appareil.
+appId: ca.vinaitsolution.telesoin
+name: TH-01 TH-02 tâches hors ligne
+tags: [us-597]
+env:
+  MOTIF: Pharmacie fermée, rappel demain
+---
+- tapOn: "Mes tâches"
+- extendedWaitUntil:
+    visible: "Hors ligne : vos tâches telles que lues à .*"
+    timeout: 30000
+- assertVisible: ".*Rappeler la pharmacie.*"
+- takeScreenshot: TH-01-taches-hors-ligne
+- tapOn: "Changer l'état : Rappeler la pharmacie"
+- tapOn: "Reportée"
+- scrollUntilVisible:
+    element: "Motif \\(exigé\\)"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Motif \\(exigé\\)"
+- inputText: ${MOTIF}
+# Fermer le clavier en touchant une étiquette : sans clavier ouvert, « hideKeyboard » vaut « Retour » sur Android.
+- tapOn: "Changer l'état"
+- scrollUntilVisible:
+    element: "Enregistrer l'état"
+    direction: DOWN
+- tapOn: "Enregistrer l'état"
+- extendedWaitUntil:
+    visible: "En attente d’envoi : Reportée"
+    timeout: 20000
+- assertVisible: "Changement gardé sur l’appareil : il partira au retour du réseau\\."
+- takeScreenshot: TH-02-changement-garde

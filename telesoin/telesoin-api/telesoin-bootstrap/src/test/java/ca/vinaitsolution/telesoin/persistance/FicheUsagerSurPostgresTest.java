@@ -253,6 +253,40 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("3.3 (US-601) — la recherche ignore les accents, dans les deux sens, aux deux recherches")
+    void rechercheSansAccents() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String helene = inscrire(ici, "Bélanger", "Hélène", nam());
+        String noel = inscrire(ici, "Noel", "Francois", nam());
+        inscrire(ici, "Tremblay", "Louise", nam());
+        mvc.perform(intervenant(put("/api/registre-usagers/{id}/fiche", helene), ici)
+                .content(JSON.writeValueAsString(fiche(ici, 0, "D-601", "ICLSC-601", "Gaspé")))).andExpect(status().isOk());
+
+        for (Map<String, String> criteres : List.of(Map.of("nom", "belanger"), Map.of("nom", "BELANGER"),
+                Map.of("prenom", "helene"), Map.of("nom", "bel", "prenom", "HÉL"), Map.of("adresse", "gaspe"),
+                Map.of("adresse", "GASPÉ"))) {
+            MockHttpServletRequestBuilder requete = get("/api/registre-usagers/recherche");
+            criteres.forEach(requete::param);
+            mvc.perform(intervenant(requete, ici))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(1))
+                    .andExpect(jsonPath("$.elements[0].identifiant").value(helene));
+        }
+        // L'inverse : un terme accentué trouve un nom saisi sans accent.
+        mvc.perform(intervenant(get("/api/registre-usagers/recherche").param("nom", "Noël").param("prenom", "François"), ici))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.elements[0].identifiant").value(noel));
+        // La recherche rapide du registre (nom, prénom ou NAM) plie de même.
+        for (String terme : List.of("belanger", "LANGER", "hélène", "noël")) {
+            mvc.perform(en(get("/api/registre-usagers").param("terme", terme), ici, "ROLE_TS_INSCRIPTION"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(1));
+        }
+        mvc.perform(en(get("/api/registre-usagers").param("terme", "bélanger"), ici, "ROLE_TS_INSCRIPTION"))
+                .andExpect(jsonPath("$.elements[0].identifiant").value(helene));
+    }
+
+    @Test
     @DisplayName("3.5 — une consigne se donne, se lit en vigueur, se retire avec motif; la base refuse toute autre réécriture")
     void consignes() throws Exception {
         IdentifiantEtablissement ici = nouvelEtablissement();

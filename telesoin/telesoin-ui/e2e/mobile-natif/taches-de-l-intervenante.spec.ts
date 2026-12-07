@@ -9,7 +9,8 @@ import { verifierAucunDebordement, verifierAucunRecouvrementGeneral } from '../l
 /**
  * US-589 (ADR-0193; Devis 5.6, 5.7) — les tâches de l'intervenante sur le téléphone, maquette M08.
  *
- * <p>Cas : `telesoin-mobile/src/intervenant/essais/cas-d-essai-taches.md` (TA-01 à TA-09); données :
+ * <p>Cas : `telesoin-mobile/src/intervenant/essais/cas-d-essai-taches.md` (TA-01 à TA-12; TA-10 à TA-12 : US-597, hors
+ * ligne, Devis 5.6, 6.8, addenda 2 Q10); données :
  * `donnees/taches-de-l-intervenante.json`. Rendu web d'Expo à la taille d'un téléphone, serveur simulé.
  */
 
@@ -50,6 +51,8 @@ interface Simulation {
   readonly fileDisponible?: () => boolean;
   /** Refus rendu à une transition. */
   readonly refus?: { readonly statut: number; readonly detail: string };
+  /** Réseau coupé (US-597) : la requête des tâches échoue sans réponse, comme en mode avion. */
+  readonly reseauCoupe?: () => boolean;
 }
 
 interface Envoi {
@@ -73,6 +76,7 @@ async function simuler(page: Page, simulation: Simulation = {}): Promise<Envoi[]
     // Les compteurs servent la journée (US-590), rendue un instant avant que le serveur dise quels onglets il offre.
     if (url.pathname === '/api/taches/compteurs') return route.fulfill(json({ ouvertes: 3, enRetard: 1, faitesTrenteJours: 0 }));
     if (url.pathname.startsWith('/api/taches')) {
+      if (simulation.reseauCoupe?.()) return route.abort('internetdisconnected');
       if (requete.method() === 'POST') {
         envois.push({ adresse: url.pathname, corps: requete.postDataJSON() });
         if (simulation.refus && url.pathname.includes('/transitions/')) {
@@ -109,6 +113,25 @@ async function verifierLEtat(page: Page, etat: string): Promise<void> {
       .filter(({ b }) => b.height > 0 && b.height < 44)
       .map(({ element, b }) => `${element.getAttribute('aria-label')} ${Math.round(b.height)}`));
   expect(petites, `${etat} : cibles sous 44 px`).toEqual([]);
+}
+
+/** Changer d'onglet aller-retour : l'écran des tâches se monte de nouveau et relit sa file. */
+async function relireMesTaches(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: /Ma tournée/ }).click();
+  await page.getByRole('tab', { name: /Mes tâches/ }).click();
+}
+
+/** Lit la file en ligne, coupe le réseau, relit, puis reporte « Rappeler la pharmacie » hors ligne. */
+async function reporterHorsLigne(page: Page, coupe: { valeur: boolean }): Promise<void> {
+  await ouvrirMesTaches(page);
+  await expect(page.getByText(/^À jour à /)).toBeVisible();
+  coupe.valeur = true;
+  await relireMesTaches(page);
+  await expect(alerte(page, /^Hors ligne : vos tâches telles que lues à /)).toBeVisible();
+  await changerLEtat(page, 'Rappeler la pharmacie');
+  await page.getByRole('radio', { name: 'Reportée' }).click();
+  await page.getByLabel('Motif (exigé)').fill(DONNEES.saisies.motif);
+  await page.getByRole('button', { name: "Enregistrer l'état" }).click();
 }
 
 const alerte = (page: Page, texte: string | RegExp) => page.getByRole('alert').filter({ hasText: texte });
@@ -242,5 +265,53 @@ test.describe('US-589 — « Mes tâches » de l’intervenante (M08)', () => {
     await ouvrirMesTaches(page);
     await expect(page.getByRole('heading', { name: 'En retard (1)' })).toBeVisible();
     await verifierLEtat(page, 'tâches — paysage');
+  });
+
+  test('TA-10 : hors ligne, la dernière lecture se consulte et un changement se garde', async ({ page }) => {
+    const coupe = { valeur: false };
+    const envois = await simuler(page, { reseauCoupe: () => coupe.valeur });
+    await reporterHorsLigne(page, coupe);
+    await expect(page.getByText('Changement gardé sur l’appareil : il partira au retour du réseau.')).toBeVisible();
+    await expect(page.getByText('En attente d’envoi : Reportée')).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Aujourd'hui (1)" })).toBeVisible();
+    expect(envois).toEqual([]);
+    await verifierLEtat(page, 'tâches — hors ligne, changement gardé');
+
+    await changerLEtat(page, 'Rappeler la pharmacie');
+    await expect(page.getByText("Aucun changement d'état n'est permis pour cette tâche.")).toBeVisible();
+  });
+
+  test('TA-11 : au retour du réseau, le changement part une fois, dans l’ordre', async ({ page }) => {
+    const coupe = { valeur: false };
+    const envois = await simuler(page, { reseauCoupe: () => coupe.valeur });
+    await reporterHorsLigne(page, coupe);
+    await expect(page.getByText('En attente d’envoi : Reportée')).toBeVisible();
+    coupe.valeur = false;
+    await relireMesTaches(page);
+    await expect(page.getByText('1 changement fait hors ligne a été envoyé.')).toBeVisible();
+    await expect(page.getByText(/^À jour à /)).toBeVisible();
+    await expect(page.getByText('En attente d’envoi : Reportée')).toHaveCount(0);
+    expect(envois).toEqual([{ adresse: '/api/taches/t-retard/transitions/reporter', corps: { motif: DONNEES.saisies.motif } }]);
+    await verifierLEtat(page, 'tâches — changement envoyé au retour du réseau');
+
+    await relireMesTaches(page);
+    await expect(page.getByText(/^À jour à /)).toBeVisible();
+    expect(envois, 'rien n’est renvoyé').toHaveLength(1);
+  });
+
+  test('TA-12 : au retour du réseau, un changement refusé est dit, non renvoyé', async ({ page }) => {
+    const coupe = { valeur: false };
+    const envois = await simuler(page, { reseauCoupe: () => coupe.valeur, refus: DONNEES.refus });
+    await reporterHorsLigne(page, coupe);
+    await expect(page.getByText('En attente d’envoi : Reportée')).toBeVisible();
+    coupe.valeur = false;
+    await relireMesTaches(page);
+    await expect(alerte(page, 'Refusé par le serveur : « Reportée » pour « Rappeler la pharmacie ».')).toBeVisible();
+    await expect(page.getByText('En attente d’envoi : Reportée')).toHaveCount(0);
+    await verifierLEtat(page, 'tâches — changement refusé au retour du réseau');
+
+    await relireMesTaches(page);
+    await expect(page.getByText(/^À jour à /)).toBeVisible();
+    expect(envois, 'le refusé n’est pas renvoyé').toHaveLength(1);
   });
 });

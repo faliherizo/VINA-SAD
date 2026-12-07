@@ -37,7 +37,8 @@ function datesDuJour(valeur, maintenant) {
 }
 
 function nouvelEtat() {
-  return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [], navigation: null, messages: [] };
+  return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [], navigation: null, messages: [],
+    transitions: [] };
 }
 
 let etat = nouvelEtat();
@@ -131,8 +132,19 @@ const ROUTES = {
   },
 };
 
-/** `GET /api/echanges/fils/{fil}`, `POST …/lecture`, `POST …/messages` : le fil de l'équipe, et ce qu'on y écrit. */
-function routeDUnFil(methode, chemin) {
+/**
+ * `GET /api/echanges/fils/{fil}`, `POST …/lecture`, `POST …/messages` : le fil de l'équipe, et ce qu'on y écrit;
+ * `POST /api/taches/{id}/transitions/{code}` : le changement d'état d'une tâche, gardé pour le contrôle (US-597).
+ */
+function routeAParametres(methode, chemin) {
+  const transition = chemin.match(/^\/api\/taches\/([^/]+)\/transitions\/([^/]+)$/);
+  if (methode === 'POST' && transition) {
+    return async (requete, reponse) => {
+      const [, tache, code] = transition.map(decodeURIComponent);
+      etat.transitions.push({ tache, code, ...(await lireLeCorps(requete)), recueA: new Date().toISOString() });
+      return repondre(reponse, 200, {});
+    };
+  }
   const trouve = chemin.match(/^\/api\/echanges\/fils\/([^/]+)(\/lecture|\/messages)?$/);
   if (!trouve) {
     return undefined;
@@ -166,7 +178,7 @@ const serveur = createServer((requete, reponse) => {
     }
   }
   console.log(new Date().toISOString(), cle);
-  const route = ROUTES[cle] ?? routeDUnFil(requete.method, chemin);
+  const route = ROUTES[cle] ?? routeAParametres(requete.method, chemin);
   if (!route) {
     return repondre(reponse, 404, { detail: `Adresse absente de la doublure : ${cle}` });
   }

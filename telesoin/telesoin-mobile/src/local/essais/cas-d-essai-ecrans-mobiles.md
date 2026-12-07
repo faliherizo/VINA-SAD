@@ -57,6 +57,7 @@
 | PA-04 | Idem | « Continuer » sur Roger | Les onglets s'ouvrent sur « Mes mesures » de Roger, sans mot de passe; pastilles et annonces remises à zéro |
 | PA-05 | Idem, serveur injoignable | « Changer de personne accompagnée » | « La liste des personnes … vient du serveur, qui ne répond pas … », annoncé; « Revenir » ramène au compte |
 | PA-06 | Choix ouvert | « Revenir » | Retour aux onglets, sur la même personne |
+| PA-08 | Proche, Louise affichée; le serveur refuse au proche le choix sur l'aide automatisée (403, constaté sur l'API OVH le 2026-12-07) | Ouvrir « Ma santé » | Allergies, problèmes et médicaments affichés; « Seule la personne suivie peut demander un rapport de santé… »; ni « Vous avez refusé cette aide » ni « Demander un rapport de santé » |
 | PA-07 | Chaque état ci-dessus | — | axe-core sans violation; aucun débordement ni recouvrement à 390 × 844 et 844 × 390; cibles ≥ 44 px |
 
 ## Mes consentements — l'usager se prononce depuis son téléphone (Devis 16.18)

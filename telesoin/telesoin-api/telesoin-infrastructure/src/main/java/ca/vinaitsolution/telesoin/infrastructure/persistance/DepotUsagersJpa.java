@@ -65,7 +65,7 @@ public class DepotUsagersJpa implements DepotUsagers {
     public Page<Usager> rechercher(ContexteAutorisation contexte, String terme,
                                    Pagination pagination) {
         // « % » n'exclut rien : c'est la valeur neutre du critère textuel, comme pour la cohorte.
-        String motif = terme == null || terme.isBlank() ? "%" : "%" + terme.trim().toLowerCase() + "%";
+        String motif = terme == null || terme.isBlank() ? "%" : "%" + PliageDesAccents.plier(terme.trim()) + "%";
 
         var resultat = usagers.rechercher(contexte.etablissement().code(), motif,
                 PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
@@ -83,7 +83,7 @@ public class DepotUsagersJpa implements DepotUsagers {
         if (restriction.usagers().isEmpty()) {
             return restriction.parmi() ? Page.de(List.of(), pagination, 0) : rechercher(contexte, terme, pagination);
         }
-        String motif = terme == null || terme.isBlank() ? "%" : "%" + terme.trim().toLowerCase() + "%";
+        String motif = terme == null || terme.isBlank() ? "%" : "%" + PliageDesAccents.plier(terme.trim()) + "%";
         List<UUID> visees = restriction.usagers().stream().map(IdentifiantUsager::valeur).toList();
         PageRequest page = PageRequest.of(pagination.numeroPage(), pagination.taillePage());
         var resultat = restriction.parmi()

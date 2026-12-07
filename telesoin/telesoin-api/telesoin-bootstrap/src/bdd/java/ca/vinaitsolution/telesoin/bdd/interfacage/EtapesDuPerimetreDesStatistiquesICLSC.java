@@ -90,6 +90,37 @@ public class EtapesDuPerimetreDesStatistiquesICLSC {
         dossier.intervention(dossier.usager(null), Intervention.realiseeParUnAssigne());
     }
 
+    @Etantdonné("l'intervenant {string} assigné aussi à la visite")
+    public void participant(String intervenant) {
+        dossier.participant(rendu, intervenant);
+    }
+
+    @Etantdonné("l'intervenant {string} retiré de la visite et remplacé par {string}")
+    public void retrait(String intervenant, String remplacant) {
+        dossier.retrait(rendu, intervenant, remplacant);
+    }
+
+    @Alors("une statistique par intervenant attend : {string} et {string}, chacune avec la durée du service")
+    public void parIntervenant(String premier, String second) {
+        List<FaitICLSC> faits = sources.enAttente(ici, LIMITE);
+        assertThat(faits).extracting(fait -> fait.prestation().intervenant()).containsExactlyInAnyOrder(premier, second);
+        assertThat(faits).allSatisfy(fait -> {
+            assertThat(fait.objet()).isEqualTo(rendu);
+            assertThat(fait.nature().name()).isEqualTo("INTERVENTION");
+            assertThat(fait.prestation().dureeMinutes()).isEqualTo(41);
+        });
+        assertThat(faits).extracting(FaitICLSC::cle).doesNotHaveDuplicates();
+    }
+
+    @Alors("la statistique de {string} garde la clé du service rendu")
+    public void cleDuPremier(String intervenant) {
+        List<FaitICLSC> faits = sources.enAttente(ici, LIMITE);
+        assertThat(faits).filteredOn(fait -> fait.prestation().intervenant().equals(intervenant))
+                .singleElement().satisfies(fait -> assertThat(fait.cle()).startsWith("SRV-VER:"));
+        assertThat(faits).filteredOn(fait -> !fait.prestation().intervenant().equals(intervenant))
+                .allSatisfy(fait -> assertThat(fait.cle()).startsWith("SRV-PAR:").hasSizeLessThanOrEqualTo(80));
+    }
+
     @Alors("aucune statistique n'attend d'être transmise")
     public void aucune() {
         assertThat(sources.enAttente(ici, LIMITE)).isEmpty();

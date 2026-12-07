@@ -57,7 +57,7 @@ describe('Continuité des suivis', () => {
     const proposes = service.remplacants('o 1', 'inf.a');
     const lecture = http.expectOne((r) => r.url === urlApi('/api/planification/occurrences/o%201/remplacants'));
     expect(lecture.request.params.get('sortant')).toBe('inf.a');
-    lecture.flush([{ intervenant: 'inf.b', proposable: true, conflits: [] }]);
+    lecture.flush([{ intervenant: 'inf.b', proposable: true, conflits: [], memeTerritoire: true }]);
     expect((await proposes)[0].intervenant).toBe('inf.b');
 
     const commande = { sortant: 'inf.a', entrant: 'inf.b', motif: 'm1', precision: 'Congé',
