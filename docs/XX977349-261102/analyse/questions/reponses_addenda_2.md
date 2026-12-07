@@ -63,8 +63,26 @@ seulement · 🛠️ écart à combler par une story · ⚠️ risque pour la so
 ## 4. Nos questions toujours sans réponse
 
 Ni l'addenda no 1 ni l'addenda no 2 ne répondent à **QM-13** et **QM-32**, transmises avec le premier envoi.
-La liste à renvoyer à l'organisme est
-[questions_sans_reponse_apres_addenda_2.md](questions_sans_reponse_apres_addenda_2.md) (et son PDF).
+La lettre [questions_sans_reponse_apres_addenda_2.md](questions_sans_reponse_apres_addenda_2.md) (et son PDF)
+les reprend.
+
+**Ajouts du 2026-12-07.** Une revue des critères fonctionnels 1.1 à 12.2 encore 🟡 a relevé six points où
+la réponse décide si le critère peut être déclaré conforme, ou ce qu'il faut construire. La lettre les
+ajoute :
+
+| # | Point | Critères | Question interne |
+|---|---|---|---|
+| 3 | Engagement d'intégration recevable au dépôt pour les critères qui dépendent des systèmes de l'établissement | 2.6, 3.1, 5.4, 8.4, 11.3 | QR-27 |
+| 4 | Spécifications HL7 d'I-CLSC et environnement d'essai Mirth : fournis, et quand | 2.6, 3.1, 5.4, 19.8 à 19.10 | QR-24 |
+| 5 | Accès au dossier limité au territoire, en plus de l'équipe | 1.3, 2.1, 5.10, 18.8 | QR-06 |
+| 6 | Route exécutée : position de l'appareil, ou ordre et heures réelles | 6.6 | — |
+| 7 | Format d'archivage : PDF/A et données, ou FHIR/CDA | 3.8 | QR-33 |
+| 8 | Comptes des partenaires : licences et authentification | 8.2, 8.3 | QR-33 |
+
+Les autres restes 🟡 ne demandent pas de question avant le dépôt. Ce sont des valeurs que l'établissement
+fixera à l'implantation (motifs, libellés, gabarits normés, calendriers de conservation, règles par type de
+partenaire), des environnements à souscrire (stockage, antivirus, carte, notifications), ou des
+démonstrations sur appareil réel.
 
 **Délai.** La Régie (1.04.01) permet d'ignorer une question reçue **5 jours ouvrables ou moins avant le
 dépôt**, soit à partir du **9 décembre 2026**. Le renvoi doit donc partir **au plus tard le 8 décembre**.
