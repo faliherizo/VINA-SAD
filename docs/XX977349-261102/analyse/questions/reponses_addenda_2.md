@@ -79,6 +79,12 @@ ajoute :
 | 7 | Format d'archivage : PDF/A et données, ou FHIR/CDA | 3.8 | QR-33 |
 | 8 | Comptes des partenaires : licences et authentification | 8.2, 8.3 | QR-33 |
 
+**Ajouts du 2026-12-07 (2).** Huit questions qui peuvent changer le prix, la recevabilité ou le périmètre :
+signature avec certificat et son prix (9), services tiers facturés à l'usage (10), visioconférence fournie
+ou non (11), distribution de l'application mobile au dépôt et en production (12), appareils et
+plateformes (13), forme des preuves de démonstration au dépôt (14), place de la reprise des données au
+bordereau (15), date d'adjudication prévue (16).
+
 Les autres restes 🟡 ne demandent pas de question avant le dépôt. Ce sont des valeurs que l'établissement
 fixera à l'implantation (motifs, libellés, gabarits normés, calendriers de conservation, règles par type de
 partenaire), des environnements à souscrire (stockage, antivirus, carte, notifications), ou des
