@@ -130,6 +130,8 @@ jobs:
           TELESOIN_OVH_RACINE: ${{ vars.TELESOIN_OVH_RACINE }}
           TELESOIN_OVH_PROJET: ${{ vars.TELESOIN_OVH_PROJET }}
           TELESOIN_OVH_NGINX: ${{ vars.TELESOIN_OVH_NGINX }}
+          # Palier dev seulement : environnement que la démonstration déclare, s'il diffère du palier (ADR-0194).
+          TELESOIN_ENVIRONNEMENT_SERVI: ${{ vars.TELESOIN_ENVIRONNEMENT_SERVI }}
           # Jeton de lecture de l'exécution (GHCR) ou jeton ACR de tirage de l'environnement : remis à l'hôte par
           # l'entrée standard de « docker login », retiré par « docker logout » après le tirage.
           TELESOIN_REGISTRE_UTILISATEUR: ${{ vars.TELESOIN_REGISTRE_UTILISATEUR || github.actor }}

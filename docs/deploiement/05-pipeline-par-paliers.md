@@ -109,6 +109,7 @@ Variables et secrets **par environnement** de palier :
 | `TELESOIN_OVH_KNOWN_HOSTS` | variable | OVH | empreinte d'hôte **épinglée** (`ssh-keyscan -t ed25519 <hôte>`, vérifiée hors bande contre la console OVH) |
 | `TELESOIN_OVH_CLE_SSH` | secret | OVH | clé privée ed25519 **propre au palier**, sans phrase de passe, autorisée sur l'hôte pour ce seul compte |
 | `TELESOIN_OVH_RACINE`, `TELESOIN_OVH_PROJET`, `TELESOIN_OVH_NGINX` | variables (facultatives) | OVH | défauts du tableau du § 1 et `vina_nginx` |
+| `TELESOIN_ENVIRONNEMENT_SERVI` | variable (facultative) | dev seulement | environnement que l'application déployée déclare s'il diffère de celui du palier — `production` sur la démonstration OVH, qui masque ainsi le bandeau « données non réelles »; refusée à preprod et prod |
 | `TELESOIN_REGISTRE_UTILISATEUR`, `TELESOIN_REGISTRE_JETON` | variable, secret (facultatifs) | OVH avec ACR | jeton ACR **de tirage seul** (scope map `content/read`); avec GHCR, le jeton de lecture de l'exécution suffit |
 
 Au niveau du dépôt : variables `TELESOIN_CIBLE` (`azure` ou `ovh`, défaut `ovh` : la démonstration tourne sur OVH tant que l'hébergeur de production, Azure, n'est pas en place) et `TELESOIN_REGISTRE` (vide :

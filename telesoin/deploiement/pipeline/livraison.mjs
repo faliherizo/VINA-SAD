@@ -135,9 +135,20 @@ function commandePromouvoir(argv, d) {
   return 1;
 }
 
+// L'environnement que l'application doit déclarer est celui du palier. Seul le premier palier (dev, sans preuve exigée)
+// peut en déclarer un autre (TELESOIN_ENVIRONNEMENT_SERVI) : la démonstration OVH sert « production » pour masquer le
+// bandeau « données non réelles » (ADR-0194). Au-dessus, l'environnement servi reste une preuve de la cible.
+export function environnementAttendu(palier, env) {
+  const servi = env.TELESOIN_ENVIRONNEMENT_SERVI;
+  if (!servi) return palier.environnement;
+  if (palier.precedent) throw new ErreurDUsage(`TELESOIN_ENVIRONNEMENT_SERVI n'est admis qu'au palier dev, pas au palier ${palier.nom}`);
+  return servi;
+}
+
 function verificateur(adresse, manifeste, palier, d) {
+  const environnement = environnementAttendu(palier, d.env);
   return () => verifierApresDeploiement(
-    { adresse, version: manifeste.version, environnement: palier.environnement },
+    { adresse, version: manifeste.version, environnement },
     { obtenir: d.obtenir, attendre: d.attendre, journal: d.erreur, ...d.reglagesDeVerification },
   );
 }
