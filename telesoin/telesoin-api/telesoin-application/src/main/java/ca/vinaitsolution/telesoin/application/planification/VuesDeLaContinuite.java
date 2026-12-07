@@ -24,8 +24,13 @@ public final class VuesDeLaContinuite {
     /**
      * Un remplaçant possible, et ce que les contrôles de l'assignation (critère 5.3) relèvent pour lui. Un
      * conflit bloquant le rend non proposable; la décision reste humaine.
+     *
+     * @param memeTerritoire vrai si son port d'attache est au territoire de l'équipe de l'intervention (US-598)
+     * @param trajetMinutes  le temps de trajet depuis sa visite précédente du jour, à défaut son port d'attache, par
+     *                       le moteur de routes; {@code null} quand l'information n'est pas disponible (addenda 2, Q11)
      */
-    public record VueRemplacant(String intervenant, boolean proposable, List<VueConflit> conflits) {
+    public record VueRemplacant(String intervenant, boolean proposable, List<VueConflit> conflits,
+                                boolean memeTerritoire, Long trajetMinutes) {
     }
 
     /** Une reprise : le jour, la note, qui et quand. */

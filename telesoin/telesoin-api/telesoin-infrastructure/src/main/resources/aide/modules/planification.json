@@ -84,7 +84,7 @@
         },
         {
           "titre": "Remplacer un intervenant",
-          "texte": "Choisissez l'intervenant à remplacer et, au besoin, une période, puis « Afficher ses interventions ». Les interventions où il est indisponible (absence, horaire, pause) sont signalées. « Remplaçants » sous une intervention liste les intervenants de vos équipes avec les conflits que la plateforme relève pour chacun (chevauchement, disponibilité, compétences, permission). Choisissez un remplaçant proposable et un motif, cochez au besoin « Cette occurrence et les suivantes de la série », puis « Remplacer »."
+          "texte": "Choisissez l'intervenant à remplacer et, au besoin, une période, puis « Afficher ses interventions ». Les interventions où il est indisponible (absence, horaire, pause) sont signalées. « Remplaçants » sous une intervention liste les intervenants de vos équipes avec les conflits que la plateforme relève pour chacun (chevauchement, disponibilité, compétences, permission), s'il travaille sur le même territoire que l'intervention et, lorsque l'information est disponible, son temps de trajet estimé jusqu'au lieu de l'intervention; les remplaçants du même territoire et les plus proches viennent en premier. Choisissez un remplaçant proposable et un motif, cochez au besoin « Cette occurrence et les suivantes de la série », puis « Remplacer »."
         },
         {
           "titre": "Avertissements et blocages",

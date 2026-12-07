@@ -84,7 +84,7 @@
         },
         {
           "titre": "Replace a worker",
-          "texte": "Choose the worker to replace and, if needed, a period, then “Show their interventions”. Interventions for which they are unavailable (absence, schedule, break) are flagged. “Possible replacements” under an intervention lists the workers of your teams with the conflicts the platform finds for each one (overlap, availability, skills, permission). Choose an eligible replacement and a reason, check “This occurrence and the following ones in the series” if needed, then “Replace”."
+          "texte": "Choose the worker to replace and, if needed, a period, then “Show their interventions”. Interventions for which they are unavailable (absence, schedule, break) are flagged. “Possible replacements” under an intervention lists the workers of your teams with the conflicts the platform finds for each one (overlap, availability, skills, permission), whether they work in the same territory as the intervention and, when the information is available, their estimated travel time to the intervention location; replacements from the same territory and the closest ones come first. Choose an eligible replacement and a reason, check “This occurrence and the following ones in the series” if needed, then “Replace”."
         },
         {
           "titre": "Warnings and blocks",

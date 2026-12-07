@@ -28,9 +28,9 @@ const AVERTISSEMENT: Conflit = { intervenant: 'inf.roy', nature: 'HORS_QUART', g
   libelle: 'Hors quart', detail: 'Le quart finit à 08:00.' };
 
 const REMPLACANTS: Remplacant[] = [
-  { intervenant: 'inf.roy', proposable: true, conflits: [AVERTISSEMENT] },
-  { intervenant: 'ts.cote', proposable: true, conflits: [] },
-  { intervenant: 'inf.gagnon', proposable: false,
+  { intervenant: 'inf.roy', proposable: true, conflits: [AVERTISSEMENT], memeTerritoire: true, trajetMinutes: 12 },
+  { intervenant: 'ts.cote', proposable: true, conflits: [], memeTerritoire: false },
+  { intervenant: 'inf.gagnon', proposable: false, memeTerritoire: false, trajetMinutes: 40,
     conflits: [{ ...AVERTISSEMENT, intervenant: 'inf.gagnon', gravite: 'BLOCAGE', libelle: 'Absent', detail: 'Congé' }] },
 ];
 
@@ -263,7 +263,10 @@ describe('Continuité des suivis', () => {
         'inf.roy — proposable', 'ts.cote — proposable', 'inf.gagnon — bloqué',
       ]);
       expect(textes(`${possibles} .conflits li`)).toEqual(['Hors quart : Le quart finit à 08:00.', 'Absent : Congé']);
-      expect(textes(`${possibles} .detail`)).toEqual(['Aucun conflit.']);
+      expect(textes(`${possibles} .detail:not(.proximite)`)).toEqual(['Aucun conflit.']);
+      expect(textes(`${possibles} .proximite`)).withContext('US-598 : territoire et trajet, « lorsque l\'information est disponible »').toEqual([
+        'même territoire · trajet estimé : 12 min', 'autre territoire · trajet non disponible', 'autre territoire · trajet estimé : 40 min',
+      ]);
       expect(textes('#remplacement-entrant option')).toEqual(['Choisir…', 'inf.roy', 'ts.cote', 'inf.gagnon']);
       expect(page().querySelector('#remplacement-entrant optgroup')?.getAttribute('label'))
         .withContext('un remplaçant bloqué ne se choisit que par dérogation').toBe('Bloqués — par dérogation seulement');

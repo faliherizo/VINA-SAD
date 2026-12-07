@@ -17225,8 +17225,15 @@
      "intervenant": {
       "type": "string"
      },
+     "memeTerritoire": {
+      "type": "boolean"
+     },
      "proposable": {
       "type": "boolean"
+     },
+     "trajetMinutes": {
+      "format": "int64",
+      "type": "integer"
      }
     },
     "type": "object"

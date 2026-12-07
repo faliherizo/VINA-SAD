@@ -164,6 +164,10 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                     <p class="ligne__titre">
                       {{ remplacant.intervenant }} — {{ t(remplacant.proposable ? 'ecran.continuite.proposable' : 'ecran.continuite.bloque') }}
                     </p>
+                    <p class="detail proximite">
+                      {{ t(remplacant.memeTerritoire ? 'ecran.continuite.meme-territoire' : 'ecran.continuite.autre-territoire') }} ·
+                      {{ remplacant.trajetMinutes === undefined ? t('ecran.continuite.trajet-inconnu') : t('ecran.continuite.trajet-estime', { minutes: remplacant.trajetMinutes }) }}
+                    </p>
                     @if (remplacant.conflits.length) {
                       <ul class="conflits">
                         @for (conflit of remplacant.conflits; track $index) {

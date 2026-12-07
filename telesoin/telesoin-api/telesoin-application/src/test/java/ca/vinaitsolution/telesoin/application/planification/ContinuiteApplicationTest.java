@@ -8,12 +8,13 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.HorairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PlanificationEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.RoutesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SocleOrganisationnelEnMemoire;
 import ca.vinaitsolution.telesoin.application.horaire.CalculerLesDisponibilites;
 import ca.vinaitsolution.telesoin.application.horaire.GererLesAbsences;
-import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires;
 import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires.CommandeHoraire;
 import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires.CommandeQuart;
+import ca.vinaitsolution.telesoin.application.horaire.GererLesHoraires;
 import ca.vinaitsolution.telesoin.application.horaire.SourcesDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.AssignerLesIntervenants.CommandeAssignation;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesInterventions.CommandeIntervention;
@@ -39,21 +40,26 @@ import ca.vinaitsolution.telesoin.domain.continuite.ElementDeCharge;
 import ca.vinaitsolution.telesoin.domain.continuite.NatureDeCharge;
 import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
+import ca.vinaitsolution.telesoin.domain.organisation.PointDeService;
+import ca.vinaitsolution.telesoin.domain.organisation.PortDAttache;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
 import ca.vinaitsolution.telesoin.domain.planification.FrequenceDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.RattachementsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDesConflits;
+import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
+import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
@@ -64,6 +70,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -122,6 +129,8 @@ class ContinuiteApplicationTest {
     private final Set<IdentifiantUsager> horsPortee = new HashSet<>();
     private final Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> aDeux = new HashMap<>();
     private UUID sad;
+    private SourcesDeLaPlanification sources;
+    private DepotsEnMemoire.Organisation organisation;
     private IdentifiantUsager louise;
     private IdentifiantUsager paul;
 
@@ -131,7 +140,7 @@ class ContinuiteApplicationTest {
 
     @BeforeEach
     void preparer() {
-        DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
+        organisation = new DepotsEnMemoire.Organisation();
         referentiels = new ReferentielsDEssai();
         sad = UUID.randomUUID();
         organisation.enregistrerEquipe(Equipe.constituer(new IdentifiantEquipe(sad), ICI, "UNITE-1", "Équipe SAD",
@@ -176,7 +185,7 @@ class ContinuiteApplicationTest {
                 }
             }
         };
-        SourcesDeLaPlanification sources = new SourcesDeLaPlanification(depot, competencesDetenues, organisation,
+        sources = new SourcesDeLaPlanification(depot, competencesDetenues, organisation,
                 referentiels.consultation(), etablissement -> Clock.fixed(MAINTENANT, TORONTO),
                 () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
@@ -274,6 +283,132 @@ class ContinuiteApplicationTest {
     }
 
     private record OccurrenceDuDepot(ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention o) {
+    }
+
+    @Nested
+    @DisplayName("Remplaçants classés par territoire et temps de trajet (US-598; 6.5; addenda 2, Q11)")
+    class ProximiteDesRemplacants {
+
+        private static final String LIEU_DE_LA_VISITE = "12, rue des Érables";
+        private static final String VISITE_PRECEDENTE = "5, avenue Précédente";
+        private static final String CLSC_NORD = "1, rue du CLSC";
+        private static final String CLSC_SUD = "9, rue du Sud";
+        private static final Coordonnees ARRIVEE = new Coordonnees(46.80, -71.20);
+        private static final Map<String, Coordonnees> CARTE = Map.of(LIEU_DE_LA_VISITE, ARRIVEE,
+                VISITE_PRECEDENTE, new Coordonnees(46.81, -71.21), CLSC_NORD, new Coordonnees(46.82, -71.22),
+                CLSC_SUD, new Coordonnees(46.70, -71.30));
+        /** Secondes de trajet de chaque point de départ jusqu'à la visite. */
+        private static final Map<Coordonnees, Long> TRAJETS = Map.of(CARTE.get(VISITE_PRECEDENTE), 590L,
+                CARTE.get(CLSC_NORD), 900L, CARTE.get(CLSC_SUD), 1_500L);
+
+        private final List<String> geocodees = new ArrayList<>();
+        private final RoutesEnMemoire.Lieux lieux = new RoutesEnMemoire.Lieux();
+        private final SocleOrganisationnelEnMemoire.Ports ports = new SocleOrganisationnelEnMemoire.Ports();
+
+        @BeforeEach
+        void territoires() {
+            organisation.enregistrerPointDeService(new PointDeService("UNITE-1", ICI, "T-NORD", "CLSC du Nord",
+                    CLSC_NORD, Optional.empty(), Set.of(), true));
+            organisation.enregistrerPointDeService(new PointDeService("UNITE-2", ICI, "T-SUD", "CLSC du Sud", CLSC_SUD,
+                    Optional.empty(), Set.of(), true));
+            ports.enregistrer(new PortDAttache(ICI, "pilote", "UNITE-2"));
+        }
+
+        private Geocodeur geocodeur() {
+            return adresse -> {
+                geocodees.add(adresse);
+                return Optional.ofNullable(CARTE.get(adresse));
+            };
+        }
+
+        private static MatriceDeDeplacements matrice(List<Coordonnees> points) {
+            int n = points.size();
+            long[][] durees = new long[n][n];
+            for (int de = 0; de < n; de++) {
+                durees[de][0] = TRAJETS.getOrDefault(points.get(de), MatriceDeDeplacements.INACCESSIBLE);
+            }
+            return new MatriceDeDeplacements(durees, new long[n][n]);
+        }
+
+        private RemplacerUnIntervenant avec(MatriceDeDeplacements.Calcul calcul) {
+            return new RemplacerUnIntervenant(sources,
+                    new RemplacerUnIntervenant.MoteursDeProximite(geocodeur(), calcul, lieux, ports));
+        }
+
+        /** Une visite d'inf.b à 7 h, avant celle d'inf.a : elle part de là. */
+        private void visitePrecedenteDeInfB() {
+            CommandeIntervention tot = new CommandeIntervention(sad, paul.valeur(),
+                    valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"),
+                    valeur(ReferentielsDeLaPlanification.MODE, "VISITE_A_DOMICILE"),
+                    valeur(ReferentielsDeLaPlanification.PRIORITE, "REGULIERE"), VISITE_PRECEDENTE, 45,
+                    LocalTime.of(7, 0), LocalTime.of(8, 0), MARDI, null, List.of(), null, null);
+            VueOccurrence occurrence = planifier.planifier(pilote, tot).occurrences().getFirst();
+            assigner.assigner(pilote, occurrence.identifiant(), new CommandeAssignation(List.of("inf.b"), false,
+                    ACCEPTE));
+        }
+
+        @Test
+        @DisplayName("le territoire d'abord, puis le trajet depuis la visite précédente, à défaut le port d'attache")
+        void classes() {
+            visitePrecedenteDeInfB();
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            List<VueRemplacant> proposes = avec(ProximiteDesRemplacants::matrice)
+                    .remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(proposes).extracting(VueRemplacant::intervenant).containsExactly("inf.b", "pilote");
+            assertThat(proposes).extracting(VueRemplacant::memeTerritoire).containsExactly(true, false);
+            // 590 s : la minute entamée compte; pilote part de son port d'attache, au territoire du Sud.
+            assertThat(proposes).extracting(VueRemplacant::trajetMinutes).containsExactly(10L, 25L);
+
+            int appels = geocodees.size();
+            avec(ProximiteDesRemplacants::matrice).remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(geocodees).as("les lieux connus se relisent du cache").hasSize(appels);
+        }
+
+        @Test
+        @DisplayName("sans visite précédente ni port d'attache, le trajet part du point de service de l'équipe")
+        void depuisLEquipe() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            List<VueRemplacant> proposes = avec(ProximiteDesRemplacants::matrice)
+                    .remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(proposes).filteredOn(vue -> vue.intervenant().equals("inf.b")).singleElement()
+                    .satisfies(vue -> assertThat(vue.trajetMinutes()).isEqualTo(15L));
+        }
+
+        @Test
+        @DisplayName("Q11, « lorsque l'information est disponible » : moteur absent, lieu introuvable, aucun chemin")
+        void informationIndisponible() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            List<VueRemplacant> sansMoteur = avec(points -> {
+                throw new IllegalStateException("Le moteur d'itinéraires ne répond pas.");
+            }).remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(sansMoteur).extracting(VueRemplacant::trajetMinutes).containsOnlyNulls();
+            assertThat(sansMoteur).extracting(VueRemplacant::intervenant).containsExactly("inf.b", "pilote");
+
+            List<VueRemplacant> sansChemin = avec(points -> matrice(List.of(points.getFirst(),
+                    new Coordonnees(0, 0), new Coordonnees(0, 0)))).remplacants(pilote, occurrence.identifiant(), "inf.a");
+            assertThat(sansChemin).extracting(VueRemplacant::trajetMinutes).containsOnlyNulls();
+
+            VueOccurrence ailleurs = planifier.planifier(pilote, new CommandeIntervention(sad, paul.valeur(),
+                    valeur(ReferentielsDeLOrganisation.SERVICE_OFFERT, "SOINS_INFIRMIERS"),
+                    valeur(ReferentielsDeLaPlanification.MODE, "VISITE_A_DOMICILE"),
+                    valeur(ReferentielsDeLaPlanification.PRIORITE, "REGULIERE"), "Rang introuvable", 45,
+                    LocalTime.of(13, 0), LocalTime.of(14, 0), MERCREDI, null, List.of(), null, null))
+                    .occurrences().getFirst();
+            assigner.assigner(pilote, ailleurs.identifiant(), new CommandeAssignation(List.of("inf.a"), false, ACCEPTE));
+            assertThat(avec(ProximiteDesRemplacants::matrice).remplacants(pilote, ailleurs.identifiant(), "inf.a"))
+                    .extracting(VueRemplacant::trajetMinutes).containsOnlyNulls();
+        }
+
+        @Test
+        @DisplayName("sans moteurs, les remplaçants se classent par les seuls contrôles, sans territoire ni trajet")
+        void sansMoteurs() {
+            VueOccurrence occurrence = visiteDeInfA(louise, MARDI);
+            assertThat(remplacer.remplacants(pilote, occurrence.identifiant(), "inf.a"))
+                    .allSatisfy(vue -> {
+                        assertThat(vue.memeTerritoire()).isFalse();
+                        assertThat(vue.trajetMinutes()).isNull();
+                    });
+        }
     }
 
     @Nested
