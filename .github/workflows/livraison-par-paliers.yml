@@ -1,8 +1,13 @@
 # Orchestrateur de la livraison par paliers (ADR-0162; docs/deploiement/05-pipeline-par-paliers.md).
 #
-#   develop          → construction, qualité, sécurité, images → palier dev (automatique)
-#   main             → … → dev → preprod (approbation humaine)
-#   étiquette v*     → … → dev → preprod (approbation) → prod (approbation, étiquette signée)
+#   develop          → images → palier dev (automatique, sans attendre les contrôles)
+#   main             → … → dev → preprod (approbation humaine, contrôles exigés)
+#   étiquette v*     → … → dev → preprod (approbation) → prod (approbation, étiquette signée, contrôles exigés)
+#
+# Chemin rapide : les images (construction et poussée, ~10 min) partent tout de suite, et le palier dev — qui ne demande
+# aucune preuve — se déploie dès qu'elles sont poussées. Qualité, construction et essais, sécurité, analyse et signature
+# des images tournent en même temps, indépendamment du déploiement de dev; leur échec n'en retire pas la livraison, il
+# bloque preprod et prod, qui les exigent tous réussis.
 #   workflow_dispatch : cible (azure | ovh), paliers « depuis » et « jusqu'à », manifeste existant à promouvoir sans
 #                       reconstruire (la porte de promotion exige alors les attestations du palier inférieur).
 #
@@ -106,9 +111,23 @@ jobs:
 
   images:
     name: Images
-    needs: [parametres, qualite, construction, securite]
+    needs: parametres
     if: needs.parametres.outputs.construire == 'true'
     uses: ./.github/workflows/gabarit-images.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      version: ${{ needs.parametres.outputs.version }}
+      registre: ${{ needs.parametres.outputs.registre }}
+    secrets: inherit
+
+  signature:
+    name: Analyse et signature des images
+    needs: [parametres, images]
+    if: needs.parametres.outputs.construire == 'true' && needs.images.result == 'success'
+    uses: ./.github/workflows/gabarit-analyse-et-signature.yml
     permissions:
       contents: read
       packages: write
@@ -116,7 +135,7 @@ jobs:
       attestations: write
     with:
       version: ${{ needs.parametres.outputs.version }}
-      registre: ${{ needs.parametres.outputs.registre }}
+      manifeste: ${{ needs.images.outputs.manifeste }}
     secrets: inherit
 
   # Un job sauté n'est ni en échec ni annulé : sans la condition sur « images », un palier partait sans manifeste
@@ -124,7 +143,7 @@ jobs:
   # Seule la promotion d'un manifeste existant (rien à construire) se passe d'images neuves.
   dev:
     name: Palier dev
-    needs: [parametres, qualite, images]
+    needs: [parametres, images]
     if: ${{ !failure() && !cancelled() && needs.parametres.outputs.dev == 'true' && (needs.images.result == 'success' || needs.parametres.outputs.construire != 'true') }}
     uses: ./.github/workflows/gabarit-deploiement.yml
     permissions:
@@ -137,10 +156,12 @@ jobs:
       manifeste: ${{ needs.images.outputs.manifeste || inputs.manifeste }}
     secrets: inherit
 
+  # Preprod exige tous les contrôles réussis : qualité, construction et essais, sécurité, analyse et signature. Sans
+  # construction (promotion d'un manifeste existant), ils ont été exigés à la livraison d'origine.
   preprod:
     name: Palier preprod
-    needs: [parametres, images, dev]
-    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.preprod == 'true' && (needs.images.result == 'success' || needs.parametres.outputs.construire != 'true') }}
+    needs: [parametres, qualite, construction, securite, images, signature, dev]
+    if: ${{ !failure() && !cancelled() && needs.parametres.outputs.preprod == 'true' && (needs.parametres.outputs.construire != 'true' || (needs.images.result == 'success' && needs.signature.result == 'success' && needs.construction.result == 'success' && needs.securite.result == 'success' && needs.qualite.result == 'success')) }}
     uses: ./.github/workflows/gabarit-deploiement.yml
     permissions:
       contents: read

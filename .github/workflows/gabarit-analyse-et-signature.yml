@@ -1,0 +1,114 @@
+# Gabarit : analyse, signature et attestations des images d'une livraison (ADR-0046, ADR-0106, ADR-0162; doc 06 § 3).
+#
+# Pour chaque image du manifeste : analyse Trivy de l'image POUSSÉE jugée par la même porte que le poste
+# (outils/securite/evaluer.mjs et le registre exceptions.tsv : aucune règle ici), signature cosign sans clé (OIDC de
+# GitHub), nomenclature CycloneDX attachée en attestation, attestation de provenance GitHub (api, ui).
+#
+# Indépendant du palier dev (qui ne demande aucune preuve) : il tourne en même temps que son déploiement. Preprod et
+# prod l'exigent réussi (livraison-par-paliers.yml).
+name: Gabarit — analyse et signature des images
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      manifeste:
+        description: "Manifeste de livraison (JSON sur une ligne)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  signature:
+    name: Analyse, signature, attestations
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: construction
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      MANIFESTE: ${{ inputs.manifeste }}
+      TRIVY_IMAGE: aquasec/trivy:0.58.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: sigstore/cosign-installer@v3
+      - name: Manifeste
+        id: manifeste
+        run: |
+          printf '%s' "$MANIFESTE" > "$RUNNER_TEMP/manifeste.json"
+          for nom in api ui; do
+            reference="$(jq -r ".images.$nom" "$RUNNER_TEMP/manifeste.json")"
+            echo "${nom}_nom=${reference%@*}" >> "$GITHUB_OUTPUT"
+            echo "${nom}_empreinte=${reference#*@}" >> "$GITHUB_OUTPUT"
+          done
+      - name: Connexion à GHCR
+        if: startsWith(fromJSON(inputs.manifeste).images.api, 'ghcr.io/')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Connexion à Azure (fédération OIDC, aucun secret)
+        if: contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Connexion à l'ACR
+        if: contains(fromJSON(inputs.manifeste).images.api, '.azurecr.io')
+        run: az acr login --name "$(jq -r '.images.api' "$RUNNER_TEMP/manifeste.json" | cut -d. -f1)"
+
+      - name: Analyse des images poussées, jugée par la porte de sécurité
+        run: |
+          dossier="$RUNNER_TEMP/analyse-images"
+          mkdir -p "$dossier"
+          for nom in api ui base outillage; do
+            reference="$(jq -r ".images.$nom" "$RUNNER_TEMP/manifeste.json")"
+            docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+              image --quiet --scanners vuln --format json "$reference" > "$dossier/trivy-image-$nom.json"
+            docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+              image --quiet --format cyclonedx "$reference" > "$dossier/sbom-$nom.cdx.json"
+          done
+          node telesoin/outils/securite/evaluer.mjs "$dossier" telesoin/outils/securite/exceptions.tsv \
+            telesoin/outils/securite/zap-regles.tsv "$(date +%F)"
+
+      - name: Signature et nomenclature attachées (cosign, sans clé)
+        run: |
+          for nom in api ui base outillage; do
+            reference="$(jq -r ".images.$nom" "$RUNNER_TEMP/manifeste.json")"
+            cosign sign --yes "$reference"
+            cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/analyse-images/sbom-$nom.cdx.json" "$reference"
+          done
+
+      - name: Provenance GitHub (api)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ steps.manifeste.outputs.api_nom }}
+          subject-digest: ${{ steps.manifeste.outputs.api_empreinte }}
+          push-to-registry: true
+      - name: Provenance GitHub (ui)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ steps.manifeste.outputs.ui_nom }}
+          subject-digest: ${{ steps.manifeste.outputs.ui_empreinte }}
+          push-to-registry: true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: images-${{ inputs.version }}
+          path: |
+            ${{ runner.temp }}/manifeste.json
+            ${{ runner.temp }}/analyse-images/
+          retention-days: 400

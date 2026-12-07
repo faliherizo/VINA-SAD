@@ -1,10 +1,10 @@
-# Gabarit : images construites UNE fois, analysées, signées, décrites (ADR-0046, ADR-0106, ADR-0162; doc 06 § 3).
+# Gabarit : images construites UNE fois et poussées par empreinte, avec provenance SLSA et nomenclature de BuildKit
+# (ADR-0046, ADR-0106, ADR-0162; doc 06 § 3). Sortie : le manifeste de livraison (version + images par empreinte), seul
+# objet promu ensuite d'un palier à l'autre.
 #
-# Pour chacune des quatre images (api, ui, base, outillage) : construction et poussée par empreinte, provenance SLSA
-# et nomenclature de BuildKit, analyse Trivy de l'image POUSSÉE jugée par la même porte que le poste
-# (outils/securite/evaluer.mjs et le registre exceptions.tsv : aucune règle ici), signature cosign sans clé (OIDC de
-# GitHub), nomenclature CycloneDX attachée en attestation, attestation de provenance GitHub. Sortie : le manifeste de
-# livraison (version + images par empreinte), seul objet promu ensuite d'un palier à l'autre.
+# L'analyse Trivy des images poussées, la signature cosign et les attestations (nomenclature, provenance) sont dans
+# gabarit-analyse-et-signature.yml : elles ne retardent pas le palier dev, qui ne demande aucune preuve; preprod et prod
+# les exigent (livraison-par-paliers.yml).
 #
 # Registre : ghcr.io/<dépôt> (jeton de l'exécution) ou un ACR (<nom>.azurecr.io, fédération OIDC de l'environnement
 # « construction », droit AcrPush seul).
@@ -29,19 +29,17 @@ permissions:
 
 jobs:
   images:
-    name: Construction, analyse, signature
+    name: Construction et poussée
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     environment: construction
     permissions:
       contents: read
       packages: write
       id-token: write
-      attestations: write
     env:
       REGISTRE: ${{ inputs.registre }}
       VERSION: ${{ inputs.version }}
-      TRIVY_IMAGE: aquasec/trivy:0.58.1
     outputs:
       manifeste: ${{ steps.manifeste.outputs.manifeste }}
     steps:
@@ -50,7 +48,6 @@ jobs:
         with:
           node-version: "22"
       - uses: docker/setup-buildx-action@v3
-      - uses: sigstore/cosign-installer@v3
       - name: Connexion à GHCR
         if: startsWith(inputs.registre, 'ghcr.io/')
         uses: docker/login-action@v3
@@ -123,46 +120,8 @@ jobs:
           echo "$manifeste" > "$RUNNER_TEMP/manifeste.json"
           echo "manifeste=$manifeste" >> "$GITHUB_OUTPUT"
 
-      - name: Analyse des images poussées, jugée par la porte de sécurité
-        run: |
-          dossier="$RUNNER_TEMP/analyse-images"
-          mkdir -p "$dossier"
-          for nom in api ui base outillage; do
-            reference="$(jq -r ".images.$nom" "$RUNNER_TEMP/manifeste.json")"
-            docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
-              image --quiet --scanners vuln --format json "$reference" > "$dossier/trivy-image-$nom.json"
-            docker run --rm -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
-              image --quiet --format cyclonedx "$reference" > "$dossier/sbom-$nom.cdx.json"
-          done
-          node telesoin/outils/securite/evaluer.mjs "$dossier" telesoin/outils/securite/exceptions.tsv \
-            telesoin/outils/securite/zap-regles.tsv "$(date +%F)"
-
-      - name: Signature et nomenclature attachées (cosign, sans clé)
-        run: |
-          for nom in api ui base outillage; do
-            reference="$(jq -r ".images.$nom" "$RUNNER_TEMP/manifeste.json")"
-            cosign sign --yes "$reference"
-            cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/analyse-images/sbom-$nom.cdx.json" "$reference"
-          done
-
-      - name: Provenance GitHub (api)
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ inputs.registre }}/telesoin-api
-          subject-digest: ${{ steps.api.outputs.digest }}
-          push-to-registry: true
-      - name: Provenance GitHub (ui)
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ inputs.registre }}/telesoin-ui
-          subject-digest: ${{ steps.ui.outputs.digest }}
-          push-to-registry: true
-
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: images-${{ inputs.version }}
-          path: |
-            ${{ runner.temp }}/manifeste.json
-            ${{ runner.temp }}/analyse-images/
+          name: manifeste-${{ inputs.version }}
+          path: ${{ runner.temp }}/manifeste.json
           retention-days: 400

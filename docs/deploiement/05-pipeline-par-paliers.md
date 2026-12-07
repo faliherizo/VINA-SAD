@@ -36,13 +36,15 @@ flowchart LR
     P[Paramètres<br/>livraison.mjs parametres] --> Q[Qualité de la chaîne<br/>essais, actionlint, shellcheck,<br/>chart, compositions]
     P --> C[Construction et essais<br/>API : construction → unitaires,<br/>intégration ×3, BDD → couverture;<br/>Karma]
     P --> S[Porte de sécurité<br/>Trivy, npm audit, DC, ZAP]
-    Q & C & S --> I[Images<br/>construites une fois, analysées,<br/>signées, SBOM + provenance]
+    P --> I[Images<br/>construites une fois,<br/>poussées par empreinte]
+    I --> SG[Analyse et signature<br/>Trivy des images, cosign,<br/>SBOM + provenance]
   end
-  I -->|manifeste par empreinte| D1
+  I -->|manifeste par empreinte,<br/>sans attendre les contrôles| D1
   subgraph DEV["Palier dev"]
     D1[Porte de promotion] --> D2[Déploiement] --> D3[Essai de fumée] --> D4[Attestation « dev »]
   end
   D4 --> A1{{Approbation humaine<br/>environnement preprod}}
+  Q & C & S & SG -->|tous réussis| A1
   A1 --> PP1
   subgraph PRE["Palier preprod"]
     PP1[Porte : attestation dev<br/>de chaque empreinte] --> PP2[Déploiement] --> PP3[Essai de fumée] --> PP4[Attestation « preprod »]
@@ -56,6 +58,13 @@ flowchart LR
   PP3 -. échec .-> R
   PR3 -. échec .-> R
 ```
+
+**Chemin rapide vers dev.** Les images se construisent et se poussent dès les paramètres calculés (~10 min), et le
+palier dev — qui ne demande aucune preuve — se déploie aussitôt. La qualité de la chaîne, la construction et les essais,
+la porte de sécurité (~30 min) et l'analyse et la signature des images (`gabarit-analyse-et-signature.yml`) tournent en
+même temps, **indépendamment** du déploiement de dev : leur échec ne retire pas dev, il **bloque preprod et prod**, qui
+les exigent tous réussis. Avant ce découpage (2026-12-07), dev attendait la porte de sécurité puis les images, soit
+environ 45 minutes par livraison.
 
 Le gabarit « Construction et essais » découpe l'API en étapes (ADR-0183) : **construction** (compilation et
 empaquetage, sans essais), puis en parallèle **essais unitaires** (profil `essais-unitaires`), **essais d'intégration**
