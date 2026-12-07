@@ -75,7 +75,9 @@ seulement · 🛠️ écart à combler par une story · ➖ retire du périmètr
 
 ## Nos questions restées sans réponse
 
-Le second addenda annoncé devrait y répondre. Ne sont pas couvertes par l'addenda no 1 :
-QM-13 (codes externes MSSS, RLS, territoires CLSC) et QM-32 (gabarits provinciaux de rôles et de listes).
+Ne sont couvertes ni par l'addenda no 1 ni par l'addenda no 2 (4 décembre 2026, voir
+[reponses_addenda_2.md](reponses_addenda_2.md)) :
+QM-13 (codes externes MSSS, RLS, territoires CLSC) et QM-32 (gabarits provinciaux de rôles et de listes),
+reprises pour envoi dans [questions_sans_reponse_apres_addenda_2.md](questions_sans_reponse_apres_addenda_2.md).
 Les questions issues de la réalisation (QR-01 à QR-33) n'ont pas été transmises; plusieurs sont
 désormais tranchées (voir l'analyse, § 4).

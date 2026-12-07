@@ -9,7 +9,9 @@
  * contrats de `src/services/contrats.ts` et `src/intervenant/contrats.ts`.
  *
  * Commandes de pilotage, hors `/api` : `POST /__controle/hors-ligne` (`{"actif":true}` : chaque requête `/api` voit
- * sa connexion coupée, comme sans réseau), `GET /__controle/etat` (saisies reçues), `POST /__controle/reinitialiser`.
+ * sa connexion coupée, comme sans réseau), `POST /__controle/navigation` (`{"onglets":[…]}` : les onglets que le
+ * serveur ouvre, pour les parcours des écrans de l'intervenante, US-589 à US-593), `GET /__controle/etat` (saisies et
+ * messages reçus), `POST /__controle/reinitialiser`.
  *
  * Usage : node outils/api-de-demonstration.mjs [port] [fichier de données]. N'écoute que 127.0.0.1.
  */
@@ -35,7 +37,7 @@ function datesDuJour(valeur, maintenant) {
 }
 
 function nouvelEtat() {
-  return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [] };
+  return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [], navigation: null, messages: [] };
 }
 
 let etat = nouvelEtat();
@@ -53,6 +55,17 @@ async function lireLeCorps(requete) {
   }
   const texte = Buffer.concat(morceaux).toString('utf8');
   return texte ? JSON.parse(texte) : null;
+}
+
+/** Les tâches de l'équipe, l'échéance placée d'après le jour de la démonstration (décalage en jours, heure locale). */
+function tachesDuJour(maintenant) {
+  return DONNEES.equipe.taches.map(({ decalageEnJours, heure, ...tache }) => {
+    const [heures, minutes] = heure.split(':').map(Number);
+    const echeance = new Date(maintenant);
+    echeance.setDate(echeance.getDate() + decalageEnJours);
+    echeance.setHours(heures, minutes, 0, 0);
+    return { ...tache, echeance: echeance.toISOString() };
+  });
 }
 
 /** Accuse chaque saisie une fois; une saisie déjà reçue (même identifiant client) est dite telle, sans doublon. */
@@ -83,7 +96,7 @@ const ROUTES = {
     return repondre(reponse, 204);
   },
   'GET /api/navigation': (_requete, reponse) =>
-    repondre(reponse, 200, DONNEES.navigation.map((chemin) => ({ chemin, module: 'demonstration' }))),
+    repondre(reponse, 200, (etat.navigation ?? DONNEES.navigation).map((chemin) => ({ chemin, module: 'demonstration' }))),
   'GET /api/navigation/modules': (_requete, reponse) => repondre(reponse, 200, DONNEES.modules),
   'GET /api/terrain/tournee': (_requete, reponse) => repondre(reponse, 200, datesDuJour(DONNEES.tournee, new Date())),
   'POST /api/terrain/synchronisations': async (requete, reponse) => {
@@ -91,6 +104,22 @@ const ROUTES = {
     return repondre(reponse, 200, { resultats: synchroniser(corps?.saisies ?? []) });
   },
   'PUT /api/notifications/appareils': (_requete, reponse) => repondre(reponse, 204),
+  'GET /api/taches/compteurs': (_requete, reponse) => {
+    const taches = tachesDuJour(new Date());
+    return repondre(reponse, 200, { ouvertes: taches.length, enRetard: taches.filter((t) => t.enRetard).length,
+      faitesTrenteJours: 0 });
+  },
+  'GET /api/taches': (requete, reponse) => {
+    const voulu = new URL(requete.url, 'http://localhost').searchParams.get('etat');
+    return repondre(reponse, 200, { elements: tachesDuJour(new Date()).filter((t) => !voulu || t.etat === voulu), page: 0 });
+  },
+  'GET /api/signatures/a-traiter': (_requete, reponse) => repondre(reponse, 200, []),
+  'GET /api/echanges': (_requete, reponse) => repondre(reponse, 200, { discussions: DONNEES.equipe.discussions,
+    nonLus: DONNEES.equipe.discussions.reduce((somme, d) => somme + d.nonLus, 0), peutCreerUnGroupe: false }),
+  'POST /__controle/navigation': async (requete, reponse) => {
+    etat.navigation = (await lireLeCorps(requete))?.onglets ?? null;
+    return repondre(reponse, 200, { navigation: etat.navigation });
+  },
   'POST /__controle/hors-ligne': async (requete, reponse) => {
     etat.horsLigne = (await lireLeCorps(requete))?.actif === true;
     return repondre(reponse, 200, { horsLigne: etat.horsLigne });
@@ -101,6 +130,29 @@ const ROUTES = {
     return repondre(reponse, 200, etat);
   },
 };
+
+/** `GET /api/echanges/fils/{fil}`, `POST …/lecture`, `POST …/messages` : le fil de l'équipe, et ce qu'on y écrit. */
+function routeDUnFil(methode, chemin) {
+  const trouve = chemin.match(/^\/api\/echanges\/fils\/([^/]+)(\/lecture|\/messages)?$/);
+  if (!trouve) {
+    return undefined;
+  }
+  const fil = decodeURIComponent(trouve[1]);
+  if (methode === 'GET' && !trouve[2]) {
+    return (_requete, reponse) => (DONNEES.equipe.fils[fil]
+      ? repondre(reponse, 200, DONNEES.equipe.fils[fil]) : repondre(reponse, 404, { detail: 'Fil introuvable' }));
+  }
+  if (methode === 'POST' && trouve[2] === '/lecture') {
+    return (_requete, reponse) => repondre(reponse, 200, {});
+  }
+  if (methode === 'POST' && trouve[2] === '/messages') {
+    return async (requete, reponse) => {
+      etat.messages.push({ fil, ...(await lireLeCorps(requete)), recuA: new Date().toISOString() });
+      return repondre(reponse, 201, {});
+    };
+  }
+  return undefined;
+}
 
 const serveur = createServer((requete, reponse) => {
   const chemin = new URL(requete.url, 'http://localhost').pathname;
@@ -114,7 +166,7 @@ const serveur = createServer((requete, reponse) => {
     }
   }
   console.log(new Date().toISOString(), cle);
-  const route = ROUTES[cle];
+  const route = ROUTES[cle] ?? routeDUnFil(requete.method, chemin);
   if (!route) {
     return repondre(reponse, 404, { detail: `Adresse absente de la doublure : ${cle}` });
   }

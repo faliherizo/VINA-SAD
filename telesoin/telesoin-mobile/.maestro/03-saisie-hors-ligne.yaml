@@ -7,6 +7,16 @@ env:
 ---
 - stopApp
 - launchApp
+# Hors ligne, la barre ne peut pas demander ses onglets au serveur : elle les offre tous, et l'intervenante ouvre sur
+# « Ma journée » (US-590). La tournée est à un onglet.
+- extendedWaitUntil:
+    visible: "État des envois : hors ligne.*"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "Ma journée"
+    commands:
+      - tapOn: "Ma tournée"
 - extendedWaitUntil:
     visible: "Hors ligne : tournée téléchargée le .*"
     timeout: 90000

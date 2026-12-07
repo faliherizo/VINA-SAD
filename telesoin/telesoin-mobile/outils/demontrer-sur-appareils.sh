@@ -114,6 +114,26 @@ saisie_recue() {
     console.log(JSON.stringify(notes[0]));' "$(donnee marqueurs.noteHorsLigne)"
 }
 
+# La réponse écrite dans le fil à deux (parcours 10) est arrivée une fois à la doublure.
+reponse_recue() {
+  doublure GET etat | node -e '
+    const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const recues = etat.messages.filter((m) => m.fil === "f-a-deux" && (m.texte ?? "").startsWith(process.argv[1]));
+    if (recues.length !== 1) throw new Error(`${recues.length} réponse(s) reçue(s)`);' "Je serai chez Mme Tremblay"
+}
+
+# Les écrans de l'intervenante (US-589 à US-593) : les cinq onglets ouverts à la doublure le temps du parcours 10.
+ecrans_de_l_intervenante() {
+  local plateforme=$1 appareil=$2 racine=$3 densite=$4
+  doublure POST reinitialiser >/dev/null
+  doublure POST navigation "$(node -e 'console.log(JSON.stringify({ onglets: require(process.argv[1]).equipe.onglets }))' \
+    "$ICI/.maestro/donnees/demonstration.json")" >/dev/null
+  jouer "$plateforme" "$appareil" 10-ecrans-de-l-intervenante.yaml "RACINE=$racine"
+  controler "[$plateforme] IN-04 réponse reçue une fois dans son fil" reponse_recue
+  hierarchie "$plateforme" "$appareil" journee "$densite"
+  doublure POST navigation '{"onglets":null}' >/dev/null
+}
+
 # ---------------------------------------------------------------------------------------------------------- iOS
 demontrer_sur_ios() {
   local udid; udid=$(xcrun simctl list devices available -j | node -e '
@@ -175,6 +195,7 @@ demontrer_sur_ios() {
     hierarchie ios "$udid" "tournee-$orientation" 1
   done
   oublier
+  ecrans_de_l_intervenante ios "$udid" "$racine" 1
   xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "VINATLSOIN"' >"$SORTIES/ios/journal.log" 2>&1
 }
 
@@ -267,7 +288,7 @@ demontrer_sur_android() {
   controler "[android] AP-04 coffre de tournée présent, chiffré; clé hors d'AsyncStorage" \
     bash -c "LC_ALL=C grep -r -a -q 'telesoin.tournee.' '$SORTIES/android/stockage/databases/' && ! LC_ALL=C grep -r -a -q 'telesoin.tournee.cle' '$SORTIES/android/stockage/databases/'"
   controler "[android] AP-04 clé du coffre au magasin de SecureStore (chiffrée par le Keystore)" \
-    LC_ALL=C grep -r -q 'telesoin.tournee.cle' "$SORTIES/android/stockage/shared_prefs/"
+    env LC_ALL=C grep -r -q 'telesoin.tournee.cle' "$SORTIES/android/stockage/shared_prefs/"
   controler "[android] AP-04 aucun texte de santé en clair dans le stockage" sans_clair "$SORTIES/android/stockage/"
 
   avion enable
@@ -293,6 +314,7 @@ demontrer_sur_android() {
   done
   jouer android "$serie" 08-photo-sans-permission.yaml
   oublier
+  ecrans_de_l_intervenante android "$serie" "$racine" "$densite"
   "$ADB" -s "$serie" logcat -d >"$SORTIES/android/logcat.log" 2>&1
   kill "$PID_VEILLE" 2>/dev/null
 }
