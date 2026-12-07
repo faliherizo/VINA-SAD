@@ -5462,6 +5462,13 @@
           "motif": "^Pas de réseau : 0 envoyée\\(s\\), 0 en conflit, 0 refusée\\(s\\), 1 en attente\\. Rien n’est perdu"
         },
         {
+          "action": "cliquer",
+          "cible": {
+            "role": "button",
+            "nom": "Retour à ma tournée"
+          }
+        },
+        {
           "action": "voir",
           "texte": "Cette tournée s’effacera de l’appareil le 2099-01-01T00:00:00Z, réseau ou non."
         },

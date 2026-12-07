@@ -43,6 +43,10 @@
           "texte": "Touchez une visite pour ouvrir sa fiche. Les consignes de sécurité sont en tête, écrites en toutes lettres : lisez-les avant d'entrer. Une visite annulée reste à l'horaire, marquée comme telle, sans fiche."
         },
         {
+          "titre": "Pendant la visite",
+          "texte": "La visite s'ouvre par-dessus la tournée; « ‹ Ma tournée » y ramène. Touchez « Je suis sur place » en arrivant : l'heure devient le début proposé du service, corrigeable avant la confirmation. Cochez au fil de la visite les interventions prévues au plan; elles restent cochées jusqu'à l'effacement de la tournée, et « Ajouter les interventions cochées à la note » les reprend dans votre note."
+        },
+        {
           "titre": "Saisir sans réseau",
           "texte": "Confirmez le service rendu (statut, période ou motif) et rédigez votre note d'intervention, même sans réseau. Chaque saisie s'inscrit dans la file de l'appareil avec son état : en attente, envoyée, en conflit ou refusée."
         },

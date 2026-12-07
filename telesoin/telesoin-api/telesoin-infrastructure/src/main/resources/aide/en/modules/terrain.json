@@ -43,6 +43,10 @@
           "texte": "Tap a visit to open its sheet. Safety instructions are at the top, spelled out in full: read them before going in. A cancelled visit stays on the schedule, marked as such, without a sheet."
         },
         {
+          "titre": "During the visit",
+          "texte": "The visit opens on top of your rounds; “‹ My rounds” takes you back. Tap “I am on site” when you arrive: the time becomes the proposed start of the service, which you can correct before confirming. Check the interventions planned in the care plan as you go; they stay checked until the rounds are erased, and “Add the checked interventions to the note” copies them into your note."
+        },
+        {
           "titre": "Enter data without a network",
           "texte": "Confirm the service rendered (status, period or reason) and write your intervention note, even without a network. Each entry goes into the device's queue with its status: pending, sent, in conflict or refused."
         },

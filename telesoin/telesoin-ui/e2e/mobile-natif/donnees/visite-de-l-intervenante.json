@@ -1,0 +1,19 @@
+{
+  "description": "US-593 (ADR-0193) : la visite en écran poussé (M04). La tournée de confirmer-avec-preuve.json, dont le dossier de Louise Tremblay reçoit une consigne et un PTI à deux interventions.",
+  "onglets": ["journee", "tournee", "taches-intervenante", "messages-equipe", "compte"],
+  "dossier": {
+    "usager": "u-1", "nom": "Tremblay, Louise", "adresse": "12 rue des Érables",
+    "consignes": ["Chien dans la cour : sonner et attendre."],
+    "plans": ["Plan thérapeutique infirmier"],
+    "plansALire": [
+      {
+        "type": "PTI", "titre": "Plan thérapeutique infirmier", "version": 2, "enVigueurDepuis": "2026-11-01",
+        "elements": [
+          { "probleme": "Plaie au talon", "objectif": "Cicatrisation", "moyens": "Pansement à l’argent", "echeance": null, "resultatAttendu": null },
+          { "probleme": "Douleur", "objectif": "Douleur ≤ 3", "moyens": "Évaluer la douleur", "echeance": null, "resultatAttendu": null }
+        ]
+      }
+    ]
+  },
+  "interventions": ["Pansement à l’argent", "Évaluer la douleur"]
+}

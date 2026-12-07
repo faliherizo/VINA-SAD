@@ -19,16 +19,18 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
 /**
  * `repereDuJour` : les visites du jour telles que le premier paquet du jour les donnait, pour dire à l'intervenante ce
  * qui a changé depuis (US-590, critère 6.5). `reponsesEnAttente` : les réponses aux messages de l'équipe écrites sans
- * réseau (US-592, critère 10.1). Effacés avec le reste.
+ * réseau (US-592, critère 10.1). `visitesEnCours` : l'heure « sur place » et les interventions cochées de chaque visite
+ * (US-593, critère 7.1), échues avec le paquet. Effacés avec le reste.
  */
 export type EntreeDuCoffre =
-  'paquet' | 'file' | 'brouillons' | 'mesures' | 'proprietaire' | 'repereDuJour' | 'reponsesEnAttente';
+  'paquet' | 'file' | 'brouillons' | 'mesures' | 'proprietaire' | 'repereDuJour' | 'reponsesEnAttente'
+  | 'visitesEnCours';
 
 /** Un coffre par usage, chacun avec sa clé : effacer l'un ne touche pas l'autre. */
 export type EspaceDuCoffre = 'tournee' | 'mesures';
 
 const ENTREES: readonly EntreeDuCoffre[] = [
-  'paquet', 'file', 'brouillons', 'mesures', 'proprietaire', 'repereDuJour', 'reponsesEnAttente',
+  'paquet', 'file', 'brouillons', 'mesures', 'proprietaire', 'repereDuJour', 'reponsesEnAttente', 'visitesEnCours',
 ];
 
 interface Enveloppe {

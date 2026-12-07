@@ -124,6 +124,9 @@ test.describe('7.6 — ouverture et mécanismes offerts', () => {
       if (/\/api\/(espace-usager|appels|communication|education)\//.test(requete.url())) interdites.push(requete.url());
     });
     await ouvrirLaFiche(page);
+    // La visite s'ouvre par-dessus la tournée (M04, US-593) : son retour y ramène.
+    await expect(page.getByRole('heading', { name: 'Visite — Tremblay, Louise' })).toBeVisible();
+    await page.getByRole('button', { name: 'Retour à ma tournée' }).click();
     await expect(page.getByRole('heading', { name: 'Ma tournée' })).toBeVisible();
     await expect(page.getByText('Qui accompagnez-vous ?')).toHaveCount(0);
     await expect(page.getByText(/n'offre pas de trousseau sécurisé/)).toBeVisible();

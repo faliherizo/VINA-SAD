@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CarteDeTournee } from '../composants/CarteDeTournee';
 import { GrosBouton } from '../composants/GrosBouton';
+import { CaseACocher } from '../composants/Saisie';
 import { ConfirmerAvecPreuve } from './ConfirmerAvecPreuve';
 import { FormulairesDeVisite } from './FormulairesDeVisite';
 import { Ecran } from '../navigation';
@@ -22,6 +23,17 @@ import { TraceDeSaisie } from '../intervenant/file-de-saisies';
 import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
 import { bilan, etatDuReseau, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour, ProvenanceDuPaquet } from '../intervenant/tournee';
+import { momentDeLEtablissement } from '../intervenant/journee';
+import { heureDite } from '../intervenant/libelles-de-la-journee';
+import {
+  EtatDeLaVisite,
+  cocher,
+  debutDeLaConfirmation,
+  interventionsDe,
+  lireLaVisite,
+  noterSurPlace,
+  phraseDesInterventions,
+} from '../intervenant/visite-en-cours';
 import { theme } from '../theme';
 
 /**
@@ -126,6 +138,34 @@ export function MaTournee({ tournee }: Proprietes) {
     );
   }
 
+  const visiteOuverte = paquet?.visites.find((visite) => visite.occurrence === ouverte) ?? null;
+  if (paquet && visiteOuverte) {
+    // M04 (US-593) : la visite s'ouvre par-dessus la tournée, et son retour dit où il mène.
+    const nom = dossierDe(paquet, visiteOuverte)?.nom ?? visiteOuverte.service ?? '';
+    return (
+      <Ecran titre={libelles.visite(nom)}>
+        <GrosBouton libelle={libelles.retour} nomAccessible={libelles.retourNom} variante="efface"
+          onPress={() => setOuverte(null)} />
+        <BandeauHorsLigne enLigne={enLigne} traces={traces} />
+        {message ? <Text style={styles.texte} accessibilityRole="alert">{message}</Text> : null}
+        <Visite
+          paquet={paquet}
+          visite={visiteOuverte}
+          ouverte
+          basculer={() => setOuverte(null)}
+          tournee={tournee}
+          apresSaisie={async () => {
+            setMessage(libelles.enFile);
+            await relireLesTraces();
+            void synchroniser();
+          }}
+        />
+        {/* Les saisies de cette visite, et leur sort : la visite se suit sans revenir à la liste. */}
+        <ListeDesSaisies traces={traces.filter((trace) => trace.occurrence === visiteOuverte.occurrence)} />
+      </Ecran>
+    );
+  }
+
   return (
     <Ecran titre={libelles.titre}>
       <Text style={styles.texte} accessibilityLiveRegion="polite">
@@ -168,6 +208,15 @@ export function MaTournee({ tournee }: Proprietes) {
         ))
         : null}
 
+      <ListeDesSaisies traces={traces} />
+    </Ecran>
+  );
+}
+
+/** Les saisies et leur état, jamais leur contenu (critère 6.9). */
+function ListeDesSaisies({ traces }: { readonly traces: readonly TraceDeSaisie[] }) {
+  return (
+    <>
       <Text accessibilityRole="header" style={styles.sousTitre}>{libelles.saisies}</Text>
       {traces.length === 0 ? <Text style={styles.texte}>{libelles.aucuneSaisie}</Text> : null}
       {traces.map((trace) => (
@@ -181,7 +230,7 @@ export function MaTournee({ tournee }: Proprietes) {
           {trace.motif ? <Text style={styles.texte}>{trace.motif}</Text> : null}
         </View>
       ))}
-    </Ecran>
+    </>
   );
 }
 
@@ -197,6 +246,33 @@ interface ProprietesDeVisite {
 function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: ProprietesDeVisite) {
   const dossier = dossierDe(paquet, visite);
   const entete = `${visite.debut}–${visite.fin} · ${dossier?.nom ?? visite.service ?? ''}`;
+  const [enCours, setEnCours] = useState<EtatDeLaVisite | null>(null);
+
+  useEffect(() => {
+    let vivante = true;
+    if (ouverte) {
+      void lireLaVisite(tournee.coffre, visite.occurrence).then((etat) => vivante && setEnCours(etat));
+    }
+    return () => {
+      vivante = false;
+    };
+  }, [ouverte, tournee, visite.occurrence]);
+
+  if (ouverte) {
+    return (
+      <View style={styles.carte}>
+        <View style={styles.entete}>
+          <Text style={styles.texteFort}>{entete}</Text>
+          <Text style={styles.texte}>{[visite.mode, visite.service].filter(Boolean).join(' · ')}</Text>
+          {visite.annulee ? <Text style={styles.texteFort}>{libelles.annulee}</Text> : null}
+        </View>
+        {dossier ? (
+          <Fiche paquet={paquet} visite={visite} dossier={dossier} tournee={tournee} apresSaisie={apresSaisie}
+            enCours={enCours} changer={setEnCours} />
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={styles.carte}>
       <Pressable
@@ -211,43 +287,94 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
         <Text style={styles.texte}>{[visite.mode, visite.service].filter(Boolean).join(' · ')}</Text>
         {visite.annulee ? <Text style={styles.texteFort}>{libelles.annulee}</Text> : null}
       </Pressable>
-      {ouverte && dossier ? (
-        <View style={styles.fiche}>
-          {/* Les consignes d'abord, et encadrées : c'est ce qu'on lit avant de frapper à la porte. */}
-          <View style={styles.consignes} accessible accessibilityRole="alert">
-            <Text style={styles.texteFort}>{libelles.consignes}</Text>
-            {dossier.consignes.length === 0 ? <Text style={styles.texte}>{libelles.aucuneConsigne}</Text> : null}
-            {dossier.consignes.map((consigne) => (
-              <Text key={consigne} style={styles.texte}>⚠ {consigne}</Text>
-            ))}
-          </View>
-          <Text style={styles.texteFort}>{libelles.adresse}</Text>
-          <Text style={styles.texte}>{dossier.adresse ?? libelles.adresseInconnue}</Text>
-          <Text style={styles.texteFort}>{libelles.plan}</Text>
-          {dossier.plans.length === 0 ? <Text style={styles.texte}>{libelles.aucunPlan}</Text> : null}
-          {dossier.plansALire ? dossier.plansALire.map((plan) => <PlanALire key={plan.type + plan.titre} plan={plan} />)
-            : dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
-          <Saisies
-            visite={visite}
-            usager={dossier.nom}
-            listes={listesUtilisables(paquet)}
-            signataire={paquet.intervenant}
-            expireA={paquet.expireA}
-            tournee={tournee}
-            apresSaisie={apresSaisie}
-          />
-          <FormulairesDeVisite
-            formulaires={formulairesDe(paquet, visite)}
-            aujourdhui={jourDeLEtablissement(new Date(), paquet.fuseau)}
-            preremplissages={(formulaire) => preremplissagesDe(paquet, visite, formulaire)}
-            fuseau={paquet.fuseau}
-            mettreEnFile={async (contenu) => {
-              await tournee.file.remplir(visite, contenu);
-              await apresSaisie();
-            }}
-          />
-        </View>
-      ) : null}
+    </View>
+  );
+}
+
+interface ProprietesDeLaFiche {
+  readonly paquet: PaquetDeTournee;
+  readonly visite: VisiteDeTournee;
+  readonly dossier: NonNullable<ReturnType<typeof dossierDe>>;
+  readonly tournee: TourneeDeLAppareil;
+  readonly apresSaisie: () => Promise<void>;
+  readonly enCours: EtatDeLaVisite | null;
+  readonly changer: (etat: EtatDeLaVisite) => void;
+}
+
+/** La fiche de la visite (M04) : consignes, sur place, à faire, adresse, plan, puis les saisies. */
+function Fiche({ paquet, visite, dossier, tournee, apresSaisie, enCours, changer }: ProprietesDeLaFiche) {
+  const interventions = interventionsDe(dossier);
+  const surPlaceA = enCours?.surPlaceA ?? null;
+  return (
+    <View style={styles.fiche}>
+      {/* Les consignes d'abord, et encadrées : c'est ce qu'on lit avant de frapper à la porte. */}
+      <View style={styles.consignes} accessible accessibilityRole="alert">
+        <Text style={styles.texteFort}>{libelles.consignes}</Text>
+        {dossier.consignes.length === 0 ? <Text style={styles.texte}>{libelles.aucuneConsigne}</Text> : null}
+        {dossier.consignes.map((consigne) => (
+          <Text key={consigne} style={styles.texte}>⚠ {consigne}</Text>
+        ))}
+      </View>
+      <SurPlace surPlaceA={surPlaceA} fuseau={paquet.fuseau}
+        noter={async () => changer(await noterSurPlace(tournee.coffre, visite.occurrence, new Date(), paquet.expireA))} />
+      <AFaire interventions={interventions} faites={enCours?.faites ?? []}
+        cocher={async (cle, faite) => changer(await cocher(tournee.coffre, visite.occurrence, cle, faite, paquet.expireA))} />
+      <Text style={styles.texteFort}>{libelles.adresse}</Text>
+      <Text style={styles.texte}>{dossier.adresse ?? libelles.adresseInconnue}</Text>
+      <Text style={styles.texteFort}>{libelles.plan}</Text>
+      {dossier.plans.length === 0 ? <Text style={styles.texte}>{libelles.aucunPlan}</Text> : null}
+      {dossier.plansALire ? dossier.plansALire.map((plan) => <PlanALire key={plan.type + plan.titre} plan={plan} />)
+        : dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
+      <Saisies
+        visite={visite}
+        usager={dossier.nom}
+        listes={listesUtilisables(paquet)}
+        signataire={paquet.intervenant}
+        expireA={paquet.expireA}
+        tournee={tournee}
+        apresSaisie={apresSaisie}
+        debutPropose={surPlaceA ? debutDeLaConfirmation(surPlaceA, paquet.fuseau) : null}
+        interventionsFaites={phraseDesInterventions(interventions, enCours?.faites ?? [])}
+      />
+      <FormulairesDeVisite
+        formulaires={formulairesDe(paquet, visite)}
+        aujourdhui={jourDeLEtablissement(new Date(), paquet.fuseau)}
+        preremplissages={(formulaire) => preremplissagesDe(paquet, visite, formulaire)}
+        fuseau={paquet.fuseau}
+        mettreEnFile={async (contenu) => {
+          await tournee.file.remplir(visite, contenu);
+          await apresSaisie();
+        }}
+      />
+    </View>
+  );
+}
+
+function SurPlace({ surPlaceA, fuseau, noter }: {
+  readonly surPlaceA: string | null;
+  readonly fuseau: string | undefined;
+  readonly noter: () => Promise<void>;
+}) {
+  if (surPlaceA) {
+    const { heure } = momentDeLEtablissement(new Date(surPlaceA), fuseau);
+    return <Text style={styles.texteFort} accessibilityLiveRegion="polite">{libelles.surPlaceDepuis(heureDite(heure))}</Text>;
+  }
+  return <GrosBouton libelle={libelles.surPlace} onPress={() => void noter()} />;
+}
+
+function AFaire({ interventions, faites, cocher: changer }: {
+  readonly interventions: readonly { readonly cle: string; readonly libelle: string }[];
+  readonly faites: readonly string[];
+  readonly cocher: (cle: string, faite: boolean) => Promise<void>;
+}) {
+  return (
+    <View style={styles.fiche}>
+      <Text style={styles.texteFort} accessibilityRole="header">{libelles.aFaire}</Text>
+      {interventions.length === 0 ? <Text style={styles.texte}>{libelles.aucuneIntervention}</Text> : null}
+      {interventions.map((intervention) => (
+        <CaseACocher key={intervention.cle} libelle={intervention.libelle} coche={faites.includes(intervention.cle)}
+          changer={(faite) => void changer(intervention.cle, faite)} />
+      ))}
     </View>
   );
 }
@@ -276,9 +403,15 @@ interface ProprietesDeSaisies {
   readonly expireA: string | null;
   readonly tournee: TourneeDeLAppareil;
   readonly apresSaisie: () => Promise<void>;
+  /** Début proposé à la confirmation : l'heure « sur place » (M04), à l'heure de l'établissement. */
+  readonly debutPropose: string | null;
+  /** Les interventions cochées, en une phrase à reprendre dans la note. */
+  readonly interventionsFaites: string | null;
 }
 
-function Saisies({ visite, usager, listes, signataire, expireA, tournee, apresSaisie }: ProprietesDeSaisies) {
+function Saisies(
+  { visite, usager, listes, signataire, expireA, tournee, apresSaisie, debutPropose, interventionsFaites }: ProprietesDeSaisies,
+) {
   const [statut, setStatut] = useState<string | null>(null);
   const [debut, setDebut] = useState(heureLocale(visite.jour, visite.debut));
   const [fin, setFin] = useState(heureLocale(visite.jour, visite.fin));
@@ -290,6 +423,13 @@ function Saisies({ visite, usager, listes, signataire, expireA, tournee, apresSa
   const [erreur, setErreur] = useState<string | null>(null);
   const [brouillonLu, setBrouillonLu] = useState(false);
   const garde = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // M04 : l'heure « sur place » devient le début proposé; elle reste corrigeable avant la mise en file.
+  useEffect(() => {
+    if (debutPropose) {
+      setDebut(debutPropose);
+    }
+  }, [debutPropose]);
 
   // Critère 4.5 (ADR-0057) : la note en cours se reprend après une fermeture de l'application.
   useEffect(() => {
@@ -391,6 +531,10 @@ function Saisies({ visite, usager, listes, signataire, expireA, tournee, apresSa
       <Text accessibilityRole="header" style={styles.texteFort}>{libelles.note}</Text>
       <ChoixUnique titre={libelles.typeDeNote} choix={listes.typesDeNote} valeur={type} changer={setType} />
       <Champ libelle={libelles.texteDeNote} valeur={texte} changer={setTexte} multiligne />
+      {interventionsFaites && !texte.includes(interventionsFaites) ? (
+        <GrosBouton libelle={libelles.reprendreDansLaNote} variante="efface"
+          onPress={() => setTexte((actuel) => (actuel ? `${actuel}\n${interventionsFaites}` : interventionsFaites))} />
+      ) : null}
       <Champ libelle={libelles.duree} valeur={duree} changer={setDuree} numerique />
       {/* Addenda 1 Q24 (ADR-0171) : la note se signe sur l'appareil, et sa signature voyage avec elle dans la file. */}
       <Text style={styles.aide}>{libelles.signatureDeLaNote}</Text>
