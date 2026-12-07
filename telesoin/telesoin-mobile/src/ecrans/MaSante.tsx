@@ -9,6 +9,7 @@ import {
   chargerMonConsentementDAide,
   deciderDeLAide,
   demanderMonRapport,
+  ErreurApi,
 } from '../services/api';
 import { AllergieDeclaree, DecisionDAide, MaSante as Dossier, RapportDeSante } from '../services/contrats';
 import { theme } from '../theme';
@@ -33,21 +34,27 @@ export function MaSanteEcran() {
   const [decision, setDecision] = useState<DecisionDAide | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [indisponible, setIndisponible] = useState(false);
+  const [choixReserve, setChoixReserve] = useState(false);
   const [enDemande, setEnDemande] = useState(false);
 
   const rafraichir = useCallback(async () => {
     try {
-      const [santé, mesRapports, monChoix] = await Promise.all([
-        chargerMaSante(),
-        chargerMesRapports(),
-        chargerMonConsentementDAide(),
-      ]);
+      const [santé, mesRapports] = await Promise.all([chargerMaSante(), chargerMesRapports()]);
       setDossier(santé);
       setRapports(mesRapports);
-      setDecision(monChoix);
       setIndisponible(false);
     } catch {
       setIndisponible(true);
+      return;
+    }
+    // Le choix sur l'aide automatisée est à la personne suivie seule : un proche reçoit 403, et le dossier qu'il a le
+    // droit de lire ne doit pas disparaître pour autant (constat sur l'API OVH, 2026-12-07).
+    try {
+      setDecision(await chargerMonConsentementDAide());
+      setChoixReserve(false);
+    } catch (erreur) {
+      setDecision(null);
+      setChoixReserve(erreur instanceof ErreurApi && erreur.statut === STATUT_INTERDIT);
     }
   }, []);
 
@@ -112,7 +119,7 @@ export function MaSanteEcran() {
   }
 
   return (
-    <Ecran titre="Ma santé">
+    <Ecran titre="Ma santé" sansControle={choixReserve}>
       {message ? (
         <Text accessibilityLiveRegion="polite" style={styles.message}>
           {message}
@@ -217,7 +224,7 @@ export function MaSanteEcran() {
           onPress={() => void demander()}
         />
       ) : (
-        <Text style={styles.vide}>{raisonSansRapport(decision)}</Text>
+        <Text style={styles.vide}>{choixReserve ? CHOIX_RESERVE : raisonSansRapport(decision)}</Text>
       )}
 
       {rapports.map((rapport) => (
@@ -283,6 +290,11 @@ export function MaSanteEcran() {
     </Ecran>
   );
 }
+
+const STATUT_INTERDIT = 403;
+
+const CHOIX_RESERVE = 'Seule la personne suivie peut demander un rapport de santé et choisir pour l’aide automatisée. '
+  + 'Les rapports déjà relus par l’équipe restent ci-dessous.';
 
 /**
  * Pourquoi aucun rapport ne peut être demandé. L'établissement non autorisé à l'IA passe en premier

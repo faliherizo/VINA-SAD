@@ -94,7 +94,44 @@
         "remiseA": "2026-11-21T10:00:00Z",
         "lueA": null
       }
-    ]
+    ],
+    "sante": {
+      "problemes": [
+        {
+          "identifiant": "p1",
+          "libelle": "Insuffisance cardiaque",
+          "actif": true,
+          "constateA": "2026-03-02"
+        }
+      ],
+      "allergies": {
+        "statut": {
+          "etat": "CONNUES",
+          "libelle": "Allergies connues",
+          "questionPosee": true
+        },
+        "allergies": [
+          {
+            "identifiant": "a1",
+            "substance": "Pénicilline",
+            "criticiteLibelle": "Élevée",
+            "reaction": "Urticaire",
+            "opposable": true,
+            "gravite": 4
+          }
+        ]
+      },
+      "medication": [
+        {
+          "identifiant": "m1",
+          "denomination": "Furosémide 40 mg",
+          "posologie": "1 fois par jour",
+          "voieLibelle": "Orale",
+          "active": true
+        }
+      ],
+      "consultations": []
+    }
   },
   "proche": {
     "session": {

@@ -64,6 +64,10 @@ async function simuler(page: Page, simulation: Simulation): Promise<string[]> {
       return simulation.accuseDisponible === false ? route.fulfill(json({}, 503)) : route.fulfill(json({}));
     }
     if (url.includes('/remises')) return route.fulfill(json(DONNEES.usager.fiches));
+    // Le choix sur l'aide automatisée est à la personne suivie : le serveur réel refuse le proche (403).
+    if (url.includes('/consentement-aide')) return route.fulfill(json({}, 403));
+    if (url.includes('/rapport-de-sante')) return route.fulfill(json([]));
+    if (url.endsWith('/sante')) return route.fulfill(json(DONNEES.usager.sante));
     if (url.includes('/mon-compte')) return route.fulfill(json(COMPTE));
     if (url.includes('/questions-de-recuperation')) return route.fulfill(json({ definies: false, nombre: 0 }));
     if (url.includes('/profils/moi')) return route.fulfill(json({}));
@@ -258,6 +262,18 @@ test.describe('US-553 — le proche aidant change de personne sans se déconnect
     await verifierLAccessibilite(page, 'proche — liste indisponible');
     await page.getByRole('button', { name: 'Revenir' }).click();
     await expect(page.getByRole('tablist')).toBeVisible();
+  });
+
+  test('PA-08 : « Ma santé » se lit pour le proche; le choix sur l’aide reste à la personne suivie', async ({ page }) => {
+    await ouvrirCommeProche(page);
+    await page.getByRole('button', { name: 'Continuer avec Tremblay, Louise' }).click();
+    await page.getByRole('tab', { name: /Ma santé/ }).click({ timeout: 20_000 });
+    await expect(page.getByText('Pénicilline')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Seule la personne suivie peut demander un rapport de santé/)).toBeVisible();
+    await expect(page.getByText('Vous avez refusé cette aide', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Demander un rapport de santé' })).toHaveCount(0);
+    await verifierLAccessibilite(page, 'proche — Ma santé');
+    await verifierLaMiseEnPage(page, 'proche — Ma santé');
   });
 
   test('PA-01 : l’usagère n’a pas de bouton pour changer de personne', async ({ page }) => {

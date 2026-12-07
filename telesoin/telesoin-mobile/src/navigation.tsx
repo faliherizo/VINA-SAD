@@ -233,14 +233,21 @@ export function moduleAMontrer(
   return offerts === null || offerts.has(module);
 }
 
-/** Enveloppe d'écran : titre, défilement, et espace pour la barre d'onglets. */
-export function Ecran({ titre, children }: { titre: string; children: ReactNode }) {
+/**
+ * Enveloppe d'écran : titre, défilement, et espace pour la barre d'onglets.
+ *
+ * <p>`sansControle` : l'écran n'offre aucun contrôle où poser le focus — « Ma santé » lue par un proche. Le défilement
+ * devient alors lui-même atteignable au clavier (WCAG 2.1.1; axe : scrollable-region-focusable). Ailleurs, les
+ * contrôles de l'écran y suffisent, et un arrêt de tabulation de plus n'apporterait rien.
+ */
+export function Ecran({ titre, children, sansControle = false }: { titre: string; children: ReactNode; sansControle?: boolean }) {
   const borne = useContenuBorne();
   return (
     <ScrollView
       style={styles.ecran}
       contentContainerStyle={[styles.contenu, borne]}
       keyboardShouldPersistTaps="handled"
+      focusable={sansControle}
     >
       <Text accessibilityRole="header" style={styles.titre}>
         {titre}
