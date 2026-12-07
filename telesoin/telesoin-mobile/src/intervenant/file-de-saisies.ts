@@ -117,6 +117,20 @@ export class FileDeSaisies {
   }
 
   /**
+   * Consigne la décision prise sur une saisie en conflit (réconciliation, ADR-0084) : appliquée, elle compte comme
+   * envoyée; écartée, comme refusée, avec son motif. Seule une trace « en conflit » change : une décision n'en défait
+   * pas une autre.
+   */
+  async consignerLaDecision(identifiantClient: string, etat: 'envoyee' | 'refusee', motif: string | null): Promise<void> {
+    const { enAttente, traces } = await this.contenu();
+    await this.enregistrer({
+      enAttente,
+      traces: traces.map((existante) => (existante.identifiantClient === identifiantClient && existante.etat === 'en-conflit'
+        ? { ...existante, etat, motif } : existante)),
+    });
+  }
+
+  /**
    * Donne un nouvel identifiant à une saisie dont le serveur dit l'identifiant déjà employé pour une autre
    * (409) : c'est une autre saisie que la sienne qui le porte, la renvoyer telle quelle échouerait toujours.
    */

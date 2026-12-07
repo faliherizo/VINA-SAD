@@ -27,6 +27,7 @@ import { MesTaches } from './ecrans/MesTaches';
 import { MaTournee } from './ecrans/MaTournee';
 import { TachesDeLIntervenante } from './ecrans/TachesDeLIntervenante';
 import { DocumentsASigner } from './ecrans/DocumentsASigner';
+import { EnvoisEtHorsLigne } from './ecrans/EnvoisEtHorsLigne';
 import { MessagesDeLEquipe } from './ecrans/MessagesDeLEquipe';
 import { JourneeDeLIntervenante } from './ecrans/JourneeDeLIntervenante';
 import { creerLaTourneeDeLAppareil } from './intervenant/appareil';
@@ -61,6 +62,7 @@ import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from '.
 import {
   ECHANGES_EN_LIGNE,
   JOURNEE_EN_LIGNE,
+  RECONCILIATIONS_EN_LIGNE,
   SIGNATURES_EN_LIGNE,
   TACHES_EN_LIGNE,
   VEILLE_DE_REVOCATION,
@@ -76,6 +78,7 @@ import {
 } from './geree/configuration-geree';
 import { effacementSelectifDeLAppareil, sourceDeLAppareil } from './geree/source-de-l-appareil';
 import { COFFRE_DES_MESURES } from './services/file-envoi';
+import { TemoinDesEnvois } from './composants/TemoinDesEnvois';
 import { theme } from './theme';
 import { RACINE_PAR_DEFAUT } from './services/serveur';
 
@@ -121,8 +124,11 @@ function Application() {
   const [configurationLue, setConfigurationLue] = useState(false);
   const [avisDEffacement, setAvisDEffacement] = useState(false);
   const [ongletActif, setOngletActif] = useState('taches');
-  /** Dans l'onglet « Journée », les documents à signer (M07) s'ouvrent par-dessus la journée, sans onglet à eux. */
-  const [signaturesOuvertes, setSignaturesOuvertes] = useState(false);
+  /**
+   * Écran poussé de l'intervenante, sans onglet à lui : les documents à signer (M07), ouverts depuis la journée, et
+   * les envois (M10), ouverts par le témoin depuis tout écran. Changer d'onglet le referme.
+   */
+  const [ecranPousse, setEcranPousse] = useState<'signatures' | 'envois' | null>(null);
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [fichesNonLues, setFichesNonLues] = useState(0);
   const [appelEntrant, setAppelEntrant] = useState<string | null>(null);
@@ -550,11 +556,11 @@ function Application() {
       libelle: libellesDeLaJournee.onglet,
       libelleComplet: libellesDeLaJournee.ongletComplet,
       icone: '☀️',
-      rendu: () => (signaturesOuvertes
-        ? <DocumentsASigner port={SIGNATURES_EN_LIGNE} retour={() => setSignaturesOuvertes(false)} />
+      rendu: () => (ecranPousse === 'signatures'
+        ? <DocumentsASigner port={SIGNATURES_EN_LIGNE} retour={() => setEcranPousse(null)} />
         : (
           <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif}
-            ouvrirLesSignatures={() => setSignaturesOuvertes(true)} />
+            ouvrirLesSignatures={() => setEcranPousse('signatures')} />
         )),
     },
     {
@@ -626,7 +632,7 @@ function Application() {
       onglets={onglets}
       actif={courant.cle}
       onChanger={(cle) => {
-        setSignaturesOuvertes(false);
+        setEcranPousse(null);
         setOngletActif(cle);
       }}
     />;
@@ -679,7 +685,15 @@ function Application() {
         * lecteur d'écran.
         */}
       <View style={disposition.barre === 'cote' ? styles.corpsEtRail : styles.corps}>
-        <View style={styles.corps}>{courant.rendu()}</View>
+        <View style={styles.corps}>
+          {estIntervenant ? (
+            <TemoinDesEnvois file={tournee.file} suivreLeReseau={tournee.suivreLeReseau}
+              ouvrir={() => setEcranPousse('envois')} />
+          ) : null}
+          {estIntervenant && ecranPousse === 'envois'
+            ? <EnvoisEtHorsLigne tournee={tournee} port={RECONCILIATIONS_EN_LIGNE} retour={() => setEcranPousse(null)} />
+            : courant.rendu()}
+        </View>
         {disposition.barre === 'cote' ? barre : null}
       </View>
 

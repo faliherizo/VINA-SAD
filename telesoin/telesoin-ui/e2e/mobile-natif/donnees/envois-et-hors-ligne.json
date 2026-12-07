@@ -1,0 +1,15 @@
+{
+  "description": "US-593 (ADR-0193) : le témoin et l'écran des envois de l'intervenante (M10). La tournée est celle de confirmer-avec-preuve.json; la confirmation de la visite de Louise Tremblay attend, puis le serveur la dit en conflit et ouvre la tâche de réconciliation t-1.",
+  "onglets": ["journee", "tournee", "taches-intervenante", "messages-equipe", "compte"],
+  "tache": "t-1",
+  "reconciliation": {
+    "tache": "t-1", "occurrence": "o-1", "usager": "u-1", "intervenant": "inf.roy",
+    "nature": "CONFIRMATION_DE_SERVICE", "libelleNature": "Confirmation de service",
+    "saisieA": "2026-11-20T14:50:00Z", "recueA": "2026-11-20T15:10:00Z",
+    "motifDuConflit": "Le bureau a modifié le service pendant votre saisie.",
+    "saisie": [{ "libelle": "Statut", "valeur": "Réalisé" }, { "libelle": "Fin", "valeur": "09 h 45" }],
+    "serveur": [{ "libelle": "Statut", "valeur": "Reporté" }, { "libelle": "Fin", "valeur": "—" }],
+    "versionAttendue": 0, "versionActuelle": 3, "rejouable": true, "decision": null, "tacheAchevee": null
+  },
+  "motifDEcart": "Le bureau a reporté la visite avec la famille : ma saisie est caduque."
+}

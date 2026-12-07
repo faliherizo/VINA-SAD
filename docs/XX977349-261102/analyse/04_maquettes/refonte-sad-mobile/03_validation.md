@@ -35,13 +35,13 @@
 | 6.5 Réaffectation rapide | M01, M09 | `GET /api/terrain/tournee`; `/api/echanges` | U `journee.test.ts` CE-03, CE-04; R `journee-de-l-intervenante` JO-03 (US-590) | R : M09 (US-592) |
 | 6.6 Route exécutée et écarts | M02 | `synchronisations` | U `synchronisation.test.ts` | U : motif d'écart joint à la route exécutée; R : bandeau M02 ③ |
 | 6.8 Hors ligne sécurisé | M01 à M07, M10 | appareil (coffre chiffré) | U `coffre.test.ts`; M `03-saisie-hors-ligne`, US-513 | R : chaque écran M01 à M07 en état hors ligne |
-| 6.9 Synchronisation au retour | M05, M06, M10, M12 | `synchronisations`, `reconciliations` | U `synchronisation.test.ts`; M `04-retour-du-reseau`, `05-serveur-impose`, `05-serveur-refuse` | R : M10 ② et ③ |
+| 6.9 Synchronisation au retour | M05, M06, M10, M12 | `synchronisations`, `reconciliations` | U `synchronisation.test.ts`, `envois.test.ts` CE-01 à CE-08; R `envois-et-hors-ligne` EN-01 à EN-07 (US-593); M `04-retour-du-reseau`, `05-serveur-impose`, `05-serveur-refuse` | R : M05, M06 (US-593, seconde partie) |
 | 7.1 Début, fin, durée, tâches | M04, M06 | `synchronisations` | R `confirmer-avec-preuve` | R : « Je suis arrivée » relève l'heure; cases cochées → tâches réalisées |
 | 7.2 Statuts du service | M06 | `synchronisations` | R `confirmer-avec-preuve` | R : cinq statuts exclusifs (rôle `radio`) |
 | 7.3 Justification exigée | M06 | `synchronisations` | R `confirmer-avec-preuve` | R : sans motif → focus sur le champ, message |
 | 7.6 Mécanismes de confirmation | M06 | `synchronisations` (preuve) | U `preuves.test.ts`; R `confirmer-avec-preuve` | — (repris) |
 | 10.1 Communications protégées | M01, M09, M11, M13, M16 | `/api/echanges`; `/api/communication/…` | U `messagerie-offerte.test.ts`, `echanges.test.ts` CE-01 à CE-05; R `messages-de-l-equipe` ME-01 à ME-07 (US-592) | R : M13 (aucune notification d'échange n'est envoyée : rien sur l'écran verrouillé) |
-| 16.11 Données sur l'appareil | M10 | appareil | U `coffre.test.ts`, `appareil-sans-webcrypto.test.ts`; M `06-effacement-selectif` | R : M10 ④ |
+| 16.11 Données sur l'appareil | M10 | appareil | U `coffre.test.ts`, `appareil-sans-webcrypto.test.ts`; R `envois-et-hors-ligne` EN-01 (M10 ④, US-593); M `06-effacement-selectif` | — |
 | 16.18 Proche aidant | M16 | `GET /api/espace-usager/mes-acces`, consentements | U `accompagnement.test.ts`, `mes-consentements.test.ts` | R : bandeau « Vous consultez » sur chaque onglet; onglet non consenti absent |
 
 Toutes les exigences de l'inventaire ([`00_refonte_sad_mobile.md`](00_refonte_sad_mobile.md) § 7) ont au moins un

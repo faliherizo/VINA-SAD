@@ -33,6 +33,7 @@ import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
 import { DiscussionsDeLEquipe, FilDEchange, PortDesEchanges } from '../intervenant/echanges';
+import { PortDesReconciliations, Reconciliation } from '../intervenant/envois';
 import {
   ActionDeSignature,
   CleDuDocument,
@@ -951,4 +952,16 @@ export const ECHANGES_EN_LIGNE: PortDesEchanges = {
   fil: (fil) => lire<FilDEchange>(adresseDuFil(fil)),
   marquerLu: (fil) => ecrireEnExpliquant(`${adresseDuFil(fil)}/lecture`, {}),
   envoyer: (fil, texte) => ecrireEnExpliquant(`${adresseDuFil(fil)}/messages`, { texte }),
+};
+
+const adresseDeLaReconciliation = (tache: string) => `/api/terrain/reconciliations/${encodeURIComponent(tache)}`;
+
+/**
+ * La réconciliation d'une saisie en conflit (US-593, M10, ADR-0084), par les adresses que l'écran web emploie déjà :
+ * lire les deux versions, garder la sienne sous la version lue, ou l'écarter avec un motif.
+ */
+export const RECONCILIATIONS_EN_LIGNE: PortDesReconciliations = {
+  consulter: (tache) => lire<Reconciliation>(adresseDeLaReconciliation(tache)),
+  appliquer: (tache, versionLue) => ecrireEnExpliquant(`${adresseDeLaReconciliation(tache)}/application`, { versionLue }),
+  ecarter: (tache, motif) => ecrireEnExpliquant(`${adresseDeLaReconciliation(tache)}/ecart`, { motif }),
 };
