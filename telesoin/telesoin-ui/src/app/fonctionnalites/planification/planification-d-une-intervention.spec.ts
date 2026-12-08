@@ -67,6 +67,14 @@ describe('Planification d’une intervention', () => {
     expect(page().querySelector('form')?.getAttribute('aria-label')).toBe('Planifier une intervention');
   });
 
+  it('mode, service et priorité s’ouvrent sur « Choisissez » : rien d’affiché qui ne soit retenu', () => {
+    for (const id of ['plan-mode', 'plan-service', 'plan-priorite']) {
+      const liste = champ<HTMLSelectElement>(id);
+      expect(liste.value).withContext(id).toBe('');
+      expect(liste.selectedOptions[0].textContent?.trim()).withContext(id).toBe('— Choisissez —');
+    }
+  });
+
   it('planifie une série hebdomadaire, compétence requise, lieu proposé d’après le milieu de vie', async () => {
     service.rechercherDesUsagers.and.resolveTo([{ identifiant: 'u-1', nomAffichage: 'Tremblay, Louise' }]);
     service.lieuParDefaut.and.resolveTo({ usager: 'u-1', jour: '2026-12-01', milieu: 'RPA des Pins',

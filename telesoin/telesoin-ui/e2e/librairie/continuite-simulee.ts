@@ -151,7 +151,7 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       return 'Un transfert temporaire finit au plus tôt le jour de sa date d\'effet.';
     }
     return MOTIFS_DE_TRANSFERT.some((m) => m.id === saisie['motif'])
-      ? null : 'Une valeur de « motif-de-transfert » est obligatoire.';
+      ? null : 'Une valeur de « Motifs de remplacement et de transfert » est obligatoire.';
   };
 
   await page.route('**/api/referentiels/motif-de-transfert', (route) => route.fulfill({ json: MOTIFS_DE_TRANSFERT }));
@@ -185,7 +185,7 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       if (origine['rendu']) return refus(route, 422, 'Ce transfert temporaire est déjà rendu.');
       const saisie = corps(route);
       const motif = MOTIFS_DE_TRANSFERT.find((m) => m.id === saisie['motif']);
-      if (!motif) return refus(route, 422, 'Une valeur de « motif-de-transfert » est obligatoire.');
+      if (!motif) return refus(route, 422, 'Une valeur de « Motifs de remplacement et de transfert » est obligatoire.');
       // Les occurrences de la période restent à qui les a reçues : seuls les éléments des autres modules reviennent.
       const elements = (origine['elements'] as { nature: string; transferable: boolean }[])
         .filter((e) => e.transferable && e.nature !== 'OCCURRENCE');
@@ -219,7 +219,7 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
       const entrant = String(saisie['entrant'] ?? '');
       if (!entrant) return refus(route, 422, 'Un remplacement nomme l\'intervenant qui part et celui qui le remplace.');
       if (!MOTIFS_DE_TRANSFERT.some((m) => m.id === saisie['motif'])) {
-        return refus(route, 422, 'Une valeur de « motif-de-transfert » est obligatoire.');
+        return refus(route, 422, 'Une valeur de « Motifs de remplacement et de transfert » est obligatoire.');
       }
       const conflits = conflitsDe(entrant, visee);
       if (bloque(conflits) && !(saisie['derogation'] === true && saisie['motifDAcceptation'] && pilote())) {
@@ -242,7 +242,7 @@ export async function simulerLaContinuite(page: Page): Promise<void> {
     if (suspensionsDe && methode === 'POST') {
       const saisie = corps(route);
       const motif = MOTIFS_DE_SUSPENSION.find((m) => m.id === saisie['motif']);
-      if (!motif) return refus(route, 422, 'Une valeur de « motif-de-suspension » est obligatoire.');
+      if (!motif) return refus(route, 422, 'Une valeur de « Motifs de suspension des services » est obligatoire.');
       const du = String(saisie['du'] ?? '');
       if (!du) return refus(route, 422, 'Une suspension dit à compter de quel jour.');
       if (du < AUJOURD_HUI) {

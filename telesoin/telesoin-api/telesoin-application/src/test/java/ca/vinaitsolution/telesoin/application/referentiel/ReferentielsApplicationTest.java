@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.plateforme.VueChamp;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -100,9 +101,10 @@ class ReferentielsApplicationTest {
     private final ChargementDesReferentiels chargement =
             new ChargementDesReferentiels(TYPES, depot, () -> new UUID(7, compteur.incrementAndGet()));
     private final GardeDesModules garde = new GardeDesModules(MODULES, modules, vise -> HORLOGE);
-    private final AdministrerLesReferentiels administrer = new AdministrerLesReferentiels(chargement, garde,
-            cle -> cle.equals("referentiel.categorie.libelle") ? java.util.Optional.of("Catégories") : java.util.Optional.empty());
-    private final ConsulterLesReferentiels consulter = new ConsulterLesReferentiels(chargement, garde);
+    private final TraductionDesLibelles traduction =
+            cle -> cle.equals("referentiel.categorie.libelle") ? java.util.Optional.of("Catégories") : java.util.Optional.empty();
+    private final AdministrerLesReferentiels administrer = new AdministrerLesReferentiels(chargement, garde, traduction);
+    private final ConsulterLesReferentiels consulter = new ConsulterLesReferentiels(chargement, garde, traduction);
 
     private static ContexteAutorisation en(Role role) {
         return new ContexteAutorisation("essai", GIM, Set.of(), EnumSet.of(role));
@@ -219,7 +221,11 @@ class ReferentielsApplicationTest {
         assertThatThrownBy(() -> consulter.exigerActive(GIM, "categorie", aide))
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("« Aide » est désactivée");
         assertThatThrownBy(() -> consulter.exigerActive(GIM, "categorie", null))
-                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("obligatoire");
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("Une valeur de « Catégories » est obligatoire.");
+        assertThatThrownBy(() -> consulter.exigerActive(GIM, "sans-libelle", null))
+                .as("sans libellé livré, le refus nomme la clé plutôt que rien")
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Une valeur de « sans-libelle » est obligatoire.");
     }
 
     @Test

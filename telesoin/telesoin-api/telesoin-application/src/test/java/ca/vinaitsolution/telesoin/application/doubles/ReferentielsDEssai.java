@@ -363,7 +363,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
             }
         };
         consultation = new ConsulterLesReferentiels(chargement,
-                new GardeDesModules(modules, aucunModule, vise -> Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)));
+                new GardeDesModules(modules, aucunModule, vise -> Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
+                cle -> java.util.Optional.empty());
     }
 
     /** Mêmes valeurs et mêmes attributs que la semence de production (Liquibase 059). */
