@@ -1,0 +1,83 @@
+import { Page, expect, test } from '@playwright/test';
+
+import COMPTES from '../donnees/comptes-ovh.json' with { type: 'json' };
+import { verifierLAccessibilite } from '../../librairie/accessibilite';
+
+/**
+ * Bibliothèque de la campagne OVH (ADR-0201, `campagne-ovh.md`) : connexion réelle, suffixe d'exécution, déclaration
+ * d'un cas filmé et narré, et surveillance des erreurs du serveur pendant le cas.
+ */
+
+export type Role = keyof typeof COMPTES.comptes;
+
+/** Ce que la campagne crée porte ce suffixe : une exécution ne heurte jamais les données d'une autre. */
+export const EXECUTION = (process.env['OVH_EXECUTION'] ?? Date.now().toString(36)).toUpperCase();
+
+export const suffixe = (texte: string): string => `${texte} ${EXECUTION}`;
+
+/** Un cas tel que le décrit son fichier de données : titre, narration, puis les saisies propres au cas. */
+export interface DonneesDuCas {
+  readonly titre: string;
+  readonly narration: string;
+  readonly [cle: string]: unknown;
+}
+
+export type DonneesDeSection = Readonly<Record<string, DonneesDuCas | string>>;
+
+/** Connexion par l'écran réel : identifiant, mot de passe, « Se connecter »; la page quitte l'écran de connexion. */
+export async function seConnecter(page: Page, role: Role): Promise<void> {
+  await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Identifiant').fill(COMPTES.comptes[role].identifiant);
+  await page.locator('input[type="password"]').fill(COMPTES.motDePasse);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).not.toHaveURL(/\/connexion/);
+}
+
+/**
+ * Déclare un cas : son titre et sa narration viennent du fichier de données (même identifiant), sont portés par les
+ * annotations que le rapporteur relève, et le corps reçoit ses données. Aucune réponse 5xx de l'API n'est tolérée
+ * pendant le cas; l'état final passe axe-core, sauf si le cas le fait lui-même.
+ */
+export function casOvh(
+  donnees: DonneesDeSection,
+  id: string,
+  corps: (contexte: { page: Page; donnees: DonneesDuCas }) => Promise<void>,
+  options: { readonly accessibiliteFinale?: boolean } = {},
+): void {
+  const entree = donnees[id];
+  if (!entree || typeof entree === 'string') {
+    throw new Error(`Le cas ${id} n'a pas de données.`);
+  }
+  test(`${id} — ${entree.titre}`, async ({ page }, info) => {
+    info.annotations.push({ type: 'narration', description: entree.narration });
+    info.annotations.push({ type: 'titre', description: entree.titre });
+    const erreurs: string[] = [];
+    page.on('response', (reponse) => {
+      if (reponse.url().includes('/api/') && reponse.status() >= 500) {
+        erreurs.push(`${reponse.status()} ${reponse.request().method()} ${new URL(reponse.url()).pathname}`);
+      }
+    });
+    await corps({ page, donnees: entree });
+    await verifierAucuneValeurBrute(page, id);
+    if (options.accessibiliteFinale !== false) {
+      await verifierLAccessibilite(page, id);
+    }
+    expect(erreurs, `${id} : aucune erreur du serveur`).toEqual([]);
+  });
+}
+
+/** Ce qu'un calcul raté laisse à l'écran (« NaN j NaN h », « undefined ») : jamais montré à la personne. */
+const VALEUR_BRUTE = /\b(?:NaN|undefined|\[object Object\])\b/;
+
+export async function verifierAucuneValeurBrute(page: Page, id: string): Promise<void> {
+  const texte = await page.locator('main').innerText().catch(() => '');
+  const trouve = VALEUR_BRUTE.exec(texte);
+  const contexte = trouve ? texte.slice(Math.max(0, trouve.index - 60), trouve.index + 40).replace(/\s+/g, ' ') : '';
+  expect(trouve, `${id} : valeur brute affichée — « ${contexte} »`).toBeNull();
+}
+
+/** Ouvre un écran par son adresse et attend son titre de niveau 1. */
+export async function ouvrir(page: Page, chemin: string, titre: string | RegExp): Promise<void> {
+  await page.goto(chemin, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { level: 1, name: titre })).toBeVisible();
+}

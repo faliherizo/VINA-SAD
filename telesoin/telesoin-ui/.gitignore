@@ -9,3 +9,5 @@ e2e/resultats-mobile/
 
 # Vidéos des exigences fonctionnelles (ADR-0147) : produites par « npm run videos:assembler », jamais versionnées.
 /src/assets/videos-des-exigences/
+# Vidéos narrées de la campagne OVH (ADR-0201) : produites par « npm run videos:ovh », jamais versionnées.
+/src/assets/videos-ovh/
