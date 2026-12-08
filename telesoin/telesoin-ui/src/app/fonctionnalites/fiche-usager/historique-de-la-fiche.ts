@@ -22,17 +22,8 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateRegionale, Pagination, RouterLink],
   styles: `
-    .fil {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--ts-espace-2);
-      margin-bottom: var(--ts-espace-4);
-      font-size: var(--ts-taille-s);
-    }
-
-    /* Cibles d'au moins 44 px, liens du fil d'Ariane compris. */
-    .fil a {
+    /* Cible d'au moins 44 px. */
+    .retour a {
       display: inline-flex;
       align-items: center;
       min-height: var(--ts-cible-min);
@@ -53,13 +44,9 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
     }
   `,
   template: `
-    <nav class="fil" [attr.aria-label]="t('ecran.historique-de-la-fiche.fil-d-ariane')">
-      <a routerLink="/registre-usagers">{{ t('ecran.historique-de-la-fiche.usagers') }}</a>
-      <span aria-hidden="true">›</span>
+    <p class="retour">
       <a [routerLink]="['/usagers', identifiant(), 'fiche']">{{ t('ecran.historique-de-la-fiche.fiche-de-l-usager') }}</a>
-      <span aria-hidden="true">›</span>
-      <span>{{ t('ecran.historique-de-la-fiche.historique') }}</span>
-    </nav>
+    </p>
 
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

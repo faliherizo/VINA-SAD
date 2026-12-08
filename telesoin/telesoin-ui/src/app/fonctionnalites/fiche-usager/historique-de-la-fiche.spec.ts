@@ -47,6 +47,9 @@ describe('Historique de la fiche', () => {
     historique = jasmine.createSpy('historique').and.resolveTo([version(1)]);
     let fixture = await monter();
     expect((fixture.nativeElement as HTMLElement).querySelector('nav.pagination')).toBeNull();
+    // Le fil d'Ariane est celui de la coquille; la page garde seulement le retour à la fiche.
+    expect((fixture.nativeElement as HTMLElement).querySelector('nav.fil')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.retour a')?.getAttribute('href')).toBe('/usagers/u-1/fiche');
 
     TestBed.resetTestingModule();
     historique = jasmine.createSpy('historique').and.resolveTo([]);

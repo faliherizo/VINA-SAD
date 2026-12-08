@@ -161,6 +161,15 @@ describe('Rubriques du rail', () => {
       ]);
     });
 
+    it('ne nomme qu’une fois une rubrique et sa destination de même nom, en gardant le lien le plus précis', () => {
+      const homonyme: RubriqueOfferte = { ...usagers, cle: 'demandes', libelle: 'Demandes', lien: '/rubriques/demandes',
+        destinations: [{ ...destination('/demandes'), libelle: 'Demandes' }], prefixes: [] };
+      expect(filDAriane('/demandes/d-1', homonyme, 'Demande de services')).toEqual([
+        { libelle: 'Demandes', lien: '/demandes' },
+        { libelle: 'Demande de services', lien: null },
+      ]);
+    });
+
     it('est vide sur une page de premier niveau, hors rubrique ou sans titre', () => {
       expect(filDAriane('/rubriques/usagers', usagers, 'Usagers')).toEqual([]);
       expect(filDAriane('/demandes', unique, 'Demandes')).toEqual([]);

@@ -29,6 +29,7 @@ import {
   ServiceDemandes,
   TransitionOfferte,
   delaiEnClair,
+  urgenceRedite,
   destinataireEnClair,
   natureEnClair,
 } from './service-demandes';
@@ -87,35 +88,6 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
       /* Le cadre du tableau se joint au clavier : un contrôle de plus, qui ne doit pas toucher le bouton suivant. */
       .historique__bascule {
         margin-top: var(--ts-espace-2);
-      }
-
-      .fil ol {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--ts-espace-1);
-        margin: 0 0 var(--ts-espace-2);
-        padding: 0;
-        list-style: none;
-        font-size: var(--ts-taille-s);
-      }
-
-      .fil li + li::before {
-        content: '›';
-        margin-right: var(--ts-espace-1);
-        color: var(--ts-texte-attenue);
-      }
-
-      .fil a {
-        display: inline-flex;
-        align-items: center;
-        min-height: var(--ts-cible-min);
-      }
-
-      .fil [aria-current] {
-        display: inline-flex;
-        align-items: center;
-        min-height: var(--ts-cible-min);
-        overflow-wrap: anywhere;
       }
 
       /* Le nom, l'objet et les pastilles viennent du dossier : un mot sans espace ne doit pas élargir la page. */
@@ -227,16 +199,6 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
     `,
   ],
   template: `
-    <nav class="fil" [attr.aria-label]="t('ecran.demande.fil-d-ariane')">
-      <ol>
-        <li><a routerLink="/demandes">{{ t('ecran.demande.demandes-de-services') }}</a></li>
-        @if (detail(); as vue) {
-          <li>
-            <span aria-current="page">{{ t('ecran.demande.page-courante', { nomUsager: vue.demande.nomUsager, service: vue.demande.service.libelle }) }}</span>
-          </li>
-        }
-      </ol>
-    </nav>
     <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
     @if (detail(); as vue) {
@@ -246,7 +208,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
           <p class="ts-entete-page__precision">{{ vue.demande.objet }}</p>
           <ul class="pastilles" [attr.aria-label]="t('ecran.demande.pastilles')">
             @if (vue.demande.urgente) {
-              <li class="ts-badge ts-badge--urgente">{{ t('ecran.demande.pastille-urgente', { priorite: vue.demande.priorite.libelle }) }}</li>
+              <li class="ts-badge ts-badge--urgente">{{ t(urgenceRedite(vue.demande) ? 'ecran.demande.pastille-priorite' : 'ecran.demande.pastille-urgente', { priorite: vue.demande.priorite.libelle }) }}</li>
             } @else {
               <li class="ts-badge ts-badge--neutre">{{ t('ecran.demande.pastille-priorite', { priorite: vue.demande.priorite.libelle }) }}</li>
             }
@@ -419,7 +381,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
             <div class="ts-carte__corps">
               <dl class="proprietes">
                 <div><dt>{{ t('ecran.demande.service') }}</dt><dd>{{ vue.demande.service.libelle }}</dd></div>
-                <div><dt>{{ t('ecran.demande.priorite') }}</dt><dd>{{ vue.demande.priorite.libelle }}{{ vue.demande.urgente ? ' ' + t('ecran.demande.urgente') : '' }}</dd></div>
+                <div><dt>{{ t('ecran.demande.priorite') }}</dt><dd>{{ vue.demande.priorite.libelle }}{{ vue.demande.urgente && !urgenceRedite(vue.demande) ? ' ' + t('ecran.demande.urgente') : '' }}</dd></div>
                 <div><dt>{{ t('ecran.demande.provenance') }}</dt><dd>{{ vue.demande.provenance.libelle }}</dd></div>
                 <div><dt>{{ t('ecran.demande.programme') }}</dt><dd>{{ vue.demande.programme?.libelle ?? t('ecran.demande.non-precise') }}</dd></div>
                 <div><dt>{{ t('ecran.demande.territoire') }}</dt><dd>{{ vue.demande.territoire ?? t('ecran.demande.non-rattachee') }}</dd></div>
@@ -731,6 +693,7 @@ export class DemandeDeServices {
   }
 
   protected delai = (valeur: Parameters<typeof delaiEnClair>[0]) => delaiEnClair(valeur, this.t);
+  protected readonly urgenceRedite = urgenceRedite;
   protected nature = (valeur: Parameters<typeof natureEnClair>[0]) => natureEnClair(valeur, this.t);
 
   protected estOuvert(nature: string, transition?: string): boolean {

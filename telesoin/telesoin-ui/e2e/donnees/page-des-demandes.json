@@ -49,9 +49,9 @@
     "vide": "Aucune orientation n'attend la réponse de vos équipes."
   },
   "demande": {
-    "fil": "Boucher, Sophie — Soins infirmiers",
+    "fil": "Demande de services",
     "titre": "Demande — Boucher, Sophie",
-    "pastilles": ["Urgente · priorité Urgente", "Reçue", "Non assignée", "échue"],
+    "pastilles": ["Priorité Urgente", "Reçue", "Non assignée", "échue"],
     "barre": "Traiter la demande",
     "assigner": "Assigner",
     "autresGestes": "Autres gestes",

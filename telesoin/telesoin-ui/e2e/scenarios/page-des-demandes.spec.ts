@@ -149,7 +149,9 @@ test.describe('Demande traitée dans le flux (E03)', () => {
     await ouvrir(page, 'pilote', '/demandes');
     await file(page).getByRole('link', { name: DONNEES.file.urgente }).click();
 
-    await expect(page.getByRole('navigation', { name: "Fil d'Ariane" }).locator('[aria-current="page"]')).toHaveText(DONNEES.demande.fil);
+    // Un seul fil d'Ariane, celui de la coquille (US-568) : la page n'en ajoute pas un second.
+    await expect(page.getByRole('navigation', { name: /^Fil d['’]Ariane$/ })).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Fil d’Ariane' }).locator('[aria-current="page"]')).toHaveText(DONNEES.demande.fil);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(DONNEES.demande.titre);
     await expect(page.getByRole('list', { name: 'Situation de la demande' }).getByRole('listitem')).toHaveText(DONNEES.demande.pastilles);
     const barre = page.getByRole('toolbar', { name: DONNEES.demande.barre });
