@@ -32,6 +32,7 @@ public final class PorteesDEssai {
     public static PorteeDuDossier duDossier(DepotConsentements consentements, InscriptionsDesUsagers inscriptions,
                                             Clock horloge) {
         return new PorteeDuDossier(new PorteeDesEquipes(new DepotsEnMemoire.Organisation()),
-                new PorteeDuDossier.Registres(new DepotsEnMemoire.Episodes(), consentements, inscriptions), horloge);
+                new PorteeDuDossier.Registres(new DepotsEnMemoire.Episodes(), consentements, inscriptions),
+                (contexte, usager) -> { }, horloge);
     }
 }

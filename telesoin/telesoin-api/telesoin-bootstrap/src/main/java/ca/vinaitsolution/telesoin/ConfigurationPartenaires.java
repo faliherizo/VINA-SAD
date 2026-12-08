@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
 import ca.vinaitsolution.telesoin.application.partenaire.AdministrerLesReglesDesTypes;
+import ca.vinaitsolution.telesoin.application.partenaire.ConsulterLHistoriqueDesEchanges;
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.InviterLesPartenaires;
@@ -117,6 +118,18 @@ public class ConfigurationPartenaires {
     @Bean
     public PortailDuPartenaire portailDuPartenaire() {
         return new PortailDuPartenaire(sources);
+    }
+
+    /** L'historique des échanges avec les partenaires, par demande (addenda 2, Q21, US-599). */
+    @Bean
+    public ConsulterLHistoriqueDesEchanges consulterLHistoriqueDesEchanges(DepotPartagesDePieces partages,
+                                                                           DepotPiecesDeposees depots,
+                                                                           DepotPiecesJointes pieces,
+                                                                           EntrepotDeDocuments entrepot,
+                                                                           ChiffrementDesDonnees chiffrement,
+                                                                           ConsulterLesReferentiels referentiels) {
+        return new ConsulterLHistoriqueDesEchanges(sources, partages, depots, new PiecesDuDossierPourLesPartenaires(
+                new PiecesDuDossierPourLesPartenaires.Stockage(pieces, entrepot, chiffrement), referentiels));
     }
 
     /** Les disponibilités déclarées par les partenaires (critère 8.4, ADR-0077). */

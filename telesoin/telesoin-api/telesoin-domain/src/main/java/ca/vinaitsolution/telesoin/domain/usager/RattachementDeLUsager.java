@@ -17,8 +17,8 @@ import java.util.Set;
  * des territoires qu'il alimente. Un usager non rattaché reste un usager entier; il est seulement
  * compté à part.
  *
- * <p>Le territoire n'ouvre ni ne ferme l'accès au dossier : c'est un axe de répartition, non une
- * barrière (AD-05, QR-06).
+ * <p>Le territoire est d'abord un axe de répartition, non une barrière (AD-05) : il ne borne l'accès au
+ * dossier que si l'établissement l'a réglé ainsi (QR-06, ADR-0197).
  *
  * @param territoire code du territoire de résidence, s'il est connu
  * @param programmes programmes dont l'usager relève (référentiel {@code programme})

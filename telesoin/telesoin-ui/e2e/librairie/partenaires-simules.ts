@@ -124,6 +124,33 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     orientations, mandats, naturesDeSignalement: NATURES,
   });
 
+  /**
+   * L'historique des échanges d'une demande (US-599, ADR-0196), composé comme au serveur depuis les faits que la
+   * doublure garde : l'orientation reçue et sa réponse, ses commentaires; le mandat, ses messages, ses signalements.
+   */
+  const echange = (le: string, nature: string, cote: 'ETABLISSEMENT' | 'PARTENAIRE', auteur: string, contenu: string | null,
+                   mandat: string | null = null) => ({
+    le, nature, cote, auteur, personne: auteur === 'inf.gagnon' ? 'Gagnon, Isabelle' : auteur,
+    organisation: cote === 'PARTENAIRE' ? 'EÉSAD de la Côte' : 'Soutien à domicile Nord', mandat, contenu,
+  });
+  const historiqueDeLOrientation = (o: (typeof orientations)[number]) => [
+    echange(o.proposeeLe, 'ORIENTATION_PROPOSEE', 'ETABLISSEMENT', 'inf.gagnon', o.motif),
+    ...o.commentaires.map((c) => echange(c.ecritLe, 'COMMENTAIRE', 'PARTENAIRE', c.auteur, c.texte)),
+    ...(o.statut === 'PROPOSEE' ? [] : [echange(o.proposeeLe, o.statut === 'ACCEPTEE' ? 'ORIENTATION_ACCEPTEE'
+      : 'ORIENTATION_REFUSEE', 'PARTENAIRE', 'eesad.julie', o.motifDeReponse)]),
+  ];
+  const historiqueDuMandat = (m: (typeof mandats)[number]) => [
+    echange(m.confieLe, 'ORIENTATION_PROPOSEE', 'ETABLISSEMENT', 'inf.gagnon', m.objet),
+    echange(m.confieLe, 'ORIENTATION_ACCEPTEE', 'PARTENAIRE', m.acceptePar, null),
+    ...m.messages.map((message) => echange(message.ecritLe, 'MESSAGE', message.cote as 'ETABLISSEMENT' | 'PARTENAIRE',
+      message.auteur, message.texte, m.identifiant)),
+    ...m.signalements.flatMap((g) => [echange(g.signaleLe, 'SIGNALEMENT', 'PARTENAIRE', g.signalePar, g.description,
+      m.identifiant), ...(g.prisEnChargeLe ? [echange(g.prisEnChargeLe, 'SIGNALEMENT_PRIS_EN_CHARGE', 'ETABLISSEMENT',
+      g.prisEnChargePar ?? '', g.suite, m.identifiant)] : [])]),
+    ...(m.termineLe ? [echange(m.termineLe, 'MANDAT_TERMINE', 'ETABLISSEMENT', m.terminePar ?? '', m.motifDeFin,
+      m.identifiant)] : []),
+  ];
+
   /** La fiche saisie, vérifiée comme le serait le domaine : le premier défaut est dit en clair. */
   const refusDeFiche = (saisie: Record<string, unknown>): string | null => {
     const liste = (cle: string) => (saisie[cle] as unknown[] | undefined) ?? [];
@@ -225,6 +252,10 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     const morceaux = new URL(route.request().url()).pathname.split('/').slice(3);
     if (estPartenaire()) return probleme(route, 403, 'Permission requise absente : partenaires.mandats.consulter');
     if (morceaux.length === 0) return route.fulfill({ json: mandats });
+    if (morceaux[0] === 'demandes' && morceaux[2] === 'historique') {
+      const echanges = mandats.filter((m) => m.demande === morceaux[1]).flatMap(historiqueDuMandat);
+      return route.fulfill({ json: { demande: morceaux[1], contenuRetenu: false, echanges } });
+    }
     const saisie = corps(route);
     if (morceaux[0] === 'signalements') {
       const mandat = mandats.find((m) => m.signalements.some((s) => s.identifiant === morceaux[1]));
@@ -359,6 +390,10 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
     if (morceaux[0] === 'orientations') {
       const orientation = orientations.find((o) => o.identifiant === morceaux[1]);
       if (!orientation) return probleme(route, 404, 'Orientation introuvable.');
+      if (morceaux[2] === 'historique') {
+        return route.fulfill({ json: { demande: 'd0000009-0000-4000-8000-000000000001', contenuRetenu: false,
+          echanges: historiqueDeLOrientation(orientation) } });
+      }
       if (morceaux[2] === 'commentaires') {
         if (!String(saisie['texte'] ?? '').trim()) return probleme(route, 422, 'Un commentaire porte un texte.');
         orientation.commentaires.push({ auteur: moi(), ecritLe: MAINTENANT, texte: String(saisie['texte']) });

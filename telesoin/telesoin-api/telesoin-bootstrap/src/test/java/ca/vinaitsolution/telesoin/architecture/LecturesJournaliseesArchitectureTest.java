@@ -333,6 +333,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("GererLesConsignesDeSecurite.enVigueurPour", "consignes en vigueur lues par la chronologie"
                     + ARCHIVAGE),
             Map.entry("PorteeDuDossier.exiger", GARDE),
+            // ADR-0197 : la borne territoriale, appelée par PorteeDuDossier.exiger — une garde, non un cas.
+            Map.entry("BorneTerritorialeParReglage.exiger", GARDE),
             Map.entry("GererLesTaches.compteurs", DENOMBREMENT),
             Map.entry("ConsulterLaChargeDesTerritoires.consulter", DENOMBREMENT),
             Map.entry("GererLesUsagers.colonnesDImport", "description du format d'import"),

@@ -36,8 +36,9 @@ import java.util.stream.Collectors;
  *
  * <p>Un territoire ou un programme choisi de neuf doit être actif; ce que l'usager porte déjà le
  * reste, même désactivé depuis — sans quoi corriger ses programmes obligerait à le déplacer d'un
- * territoire fermé. Le rattachement ne touche pas au dossier clinique : il répartit la charge, il
- * n'ouvre ni ne ferme l'accès (AD-05, QR-06).
+ * territoire fermé. Le rattachement ne touche pas au dossier clinique : il répartit la charge, et
+ * n'ouvre ni ne ferme l'accès que si l'établissement a limité le dossier au territoire (QR-06,
+ * ADR-0197 : {@link BorneTerritorialeParReglage}).
  */
 public class RattacherLesUsagers {
 

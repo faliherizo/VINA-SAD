@@ -37,6 +37,8 @@ Un scénario par adresse; chacun en éprouve les réponses : succès, 400 (corps
 | CE-19 | `GET /api/administration/regles-des-types-de-partenaires` (US-534, ADR-0141) | 200 (administration, fonctions et types), 403 (pilotage), 403 (Julie) |
 | CE-20 | `GET /api/administration/regles-des-types-de-partenaires/{type}/versions` | 200 (administration, version d'essai), 403 (pilotage), 404 (type inconnu) |
 | CE-21 | `POST /api/administration/regles-des-types-de-partenaires/{type}/versions` | 200 (seules les orientations ouvertes : Julie ne peut plus écrire, 403), 400 (réponse obligatoire absente), 403 (pilotage), 404 (type inconnu), 422 (fonction inconnue) |
+| CE-22 | `GET /api/mandats-partenaires/demandes/{demande}/historique` (US-599, addenda 2 Q21) | 200 (intervenante : proposition, commentaire de Julie, acceptation, nom du partenaire), 403 (Julie), 404 (demande inconnue), 404 (identifiant illisible) |
+| CE-23 | `GET /api/portail-partenaire/orientations/{orientation}/historique` (US-599) | 200 (Julie), 403 (intervenante), 404 (Paul, autre partenaire), 404 (orientation inconnue) |
 
 Les règles par type (CE-19 à CE-21) : le contexte ouvre le type EÉSAD par l'adresse d'administration — un type non
 réglé n'ouvrirait rien (refus par défaut, ADR-0141); CE-21 prouve, par la vraie base, qu'une fonction que la règle du

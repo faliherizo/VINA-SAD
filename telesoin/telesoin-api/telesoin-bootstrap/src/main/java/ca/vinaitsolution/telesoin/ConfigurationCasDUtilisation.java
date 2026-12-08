@@ -1,5 +1,9 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
+import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
+import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage;
+import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeDuDossier;
 import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
@@ -398,13 +402,24 @@ public class ConfigurationCasDUtilisation {
     /*
      * FONC-T01 : la même portée, rapportée à l'usager (santé, chronologie, notes, messagerie, synthèses).
      * C-2026-006 : le registre des usagers prouve, côté écriture, l'inscription dans l'établissement.
+     * US-600 (ADR-0197) : la borne territoriale, réglée par l'établissement, s'ajoute à la portée d'équipe.
      */
     @Bean
     public PorteeDuDossier porteeDuDossier(PorteeDesEquipes porteeDesEquipes, DepotEpisodesSuivi depotEpisodes,
                                            DepotConsentements depotConsentements, DepotUsagers depotUsagers,
-                                           Clock horloge) {
+                                           BorneTerritorialeDuDossier borneTerritoriale, Clock horloge) {
         return new PorteeDuDossier(porteeDesEquipes,
-                new PorteeDuDossier.Registres(depotEpisodes, depotConsentements, depotUsagers), horloge);
+                new PorteeDuDossier.Registres(depotEpisodes, depotConsentements, depotUsagers), borneTerritoriale,
+                horloge);
+    }
+
+    @Bean
+    public BorneTerritorialeDuDossier borneTerritorialeDuDossier(ParametresDEtablissement parametres,
+                                                                 DepotOrganisation depotOrganisation,
+                                                                 DepotPortsDAttache ports,
+                                                                 DepotRattachementsDesUsagers rattachements) {
+        return new BorneTerritorialeParReglage(
+                new BorneTerritorialeParReglage.Sources(parametres, depotOrganisation, ports, rattachements));
     }
 
     @Bean

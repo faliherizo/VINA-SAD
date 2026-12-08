@@ -35,6 +35,7 @@ import {
 import { STYLES_DES_DEMANDES } from './styles-demandes';
 import { LIBELLES_DEMANDE } from './libelles-demande';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
+import { HistoriqueDesEchanges } from '../partenaires/historique-des-echanges';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =
@@ -77,7 +78,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
 @Component({
   selector: 'ts-demande',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, FormsModule, RouterLink, SaisieDansLeFlux],
+  imports: [AnnonceDuRefus, DateRegionale, FormsModule, HistoriqueDesEchanges, RouterLink, SaisieDansLeFlux],
   styles: [
     STYLES_DES_DEMANDES,
     `
@@ -560,6 +561,10 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
             </div>
           </section>
 
+          @if (orienteeVersUnPartenaire()) {
+            <ts-historique-des-echanges [demande]="identifiant()" />
+          }
+
           <section class="ts-carte" aria-labelledby="titre-historique">
             <div class="ts-carte__entete">
               <h2 id="titre-historique">{{ t('ecran.demande.historique') }}</h2>
@@ -672,6 +677,10 @@ export class DemandeDeServices {
   );
   protected readonly peutOrienter = computed(() =>
     this.contexte.possedeLaPermission('demandes.orientations.gerer', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),
+  );
+  /** Vrai si la demande a été orientée vers un partenaire : son historique des échanges se lit alors ici (US-599). */
+  protected readonly orienteeVersUnPartenaire = computed(() =>
+    this.orientations().some((orientation) => orientation.typeDeDestinataire === 'PARTENAIRE'),
   );
   protected readonly peutInscrire = computed(() =>
     this.contexte.possedeLaPermission('demandes.listes-d-attente.gerer', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),

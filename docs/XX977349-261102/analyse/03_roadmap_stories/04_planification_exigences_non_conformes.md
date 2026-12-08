@@ -89,7 +89,7 @@ L'ordre suit les dépendances; les lots marqués **[INT]** exigent une intégrat
 | 19 | **H** Routes et carte **[INT]** | US-423 | 6.1, 6.2, 6.3, 6.5, 6.6, 6.7 | 🟡 Fait sur bac à sable (ADR-0062, Liquibase 106 : OSRM, VROOM, géocodage simulé) | E2, F | Service cartographique au Canada; critères minimaux 6.1; reste route exécutée (6.6), route mobile (6.4) |
 | 20 | **J** I-CLSC et événements de situation **[INT]** | US-409 | 2.6, 5.4 (identifiants de 3.1) | 🟡 J1 et J2 faits sur bac à sable (ADR-0063, ADR-0064); I-CLSC entrant à faire | C1, E, TI 5 | QR-24 |
 | 21 | **B5** Index patient maître, doublons et fusion **[INT]** | US-402 | 3.1 | 🟡 J3 fait sur bac à sable (ADR-0065) | TI 5, TI 6 | QR-24 |
-| — | **A2** Limitation de l'accès au dossier par territoire | US-415 | (1.3, sécurité) | ⛔ Bloqué | A1 | QR-06 |
+| — | **A2** Limitation de l'accès au dossier par territoire | US-415, US-600 | (1.3, sécurité) | ✅ Réglage d'établissement éteint par défaut (ADR-0197, 2026-12-07) | A1 | QR-06 |
 
 Nouvelles stories créées pour les lots du Devis : US-414 (socle organisationnel), US-415 (accès par
 territoire), US-416 (moteur de formulaires enrichi), US-417 (chronologie et historique du dossier),

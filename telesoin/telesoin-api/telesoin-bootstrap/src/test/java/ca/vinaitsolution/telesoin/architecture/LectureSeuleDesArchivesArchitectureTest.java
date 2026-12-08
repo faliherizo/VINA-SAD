@@ -97,6 +97,8 @@ class LectureSeuleDesArchivesArchitectureTest {
                     + "médication à la chronologie (ADR-0176)"),
             Map.entry("PorteeDuDossier.exiger", GARDE),
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
+            // ADR-0197 : la borne territoriale, appelée par PorteeDuDossier.exiger — une garde, non un cas.
+            Map.entry("BorneTerritorialeParReglage.exiger", GARDE),
             Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", GARDE + " : l'abonnement au flux en direct d'un "
                     + "dossier ouvert"));
 

@@ -115,6 +115,10 @@
           "texte": "“Accept” entrusts a mandate on the request to you. “Decline” requires a reason. You can comment on the request before answering. If no agreement in effect covers the service, the establishment must first renew it."
         },
         {
+          "titre": "Exchange history",
+          "texte": "Under each referred request, “Exchange history” expands the timeline of your exchanges with the institution on that request: referral and response, comments, messages, reports, shared or submitted documents, end of the mandate — who, from which organization, when and what. You see only your own exchanges, for the functions your partner type opens; if the patient no longer agrees to sharing, contents are hidden."
+        },
+        {
           "titre": "Exchanging, reporting, confirming",
           "texte": "Under each mandate, write to the team that follows it and report a deviation or an event that requires follow-up. The visits planned on the request appear under “Visits to confirm”: open one to confirm the service delivered, through the “Confirmation by the partner” mechanism."
         },

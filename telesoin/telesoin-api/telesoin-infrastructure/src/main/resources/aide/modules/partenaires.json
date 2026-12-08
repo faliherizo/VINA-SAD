@@ -115,6 +115,10 @@
           "texte": "« Accepter » vous confie un mandat sur la demande. « Refuser » exige un motif. Vous pouvez commenter la demande avant de répondre. Si aucune entente en vigueur ne couvre le service, l'établissement doit d'abord la renouveler."
         },
         {
+          "titre": "Historique des échanges",
+          "texte": "Sous chaque demande orientée, « Historique des échanges » déplie la chronologie de vos échanges avec l'établissement sur cette demande : orientation et réponse, commentaires, messages, signalements, pièces partagées ou déposées, fin du mandat — qui, de quelle organisation, quand et quoi. Vous n'y voyez que vos propres échanges, pour les fonctions que votre type de partenaire ouvre; si l'usager n'admet plus le partage, les contenus sont cachés."
+        },
+        {
           "titre": "Échanger, signaler, confirmer",
           "texte": "Sous chaque mandat, écrivez à l'équipe qui le suit et signalez un écart ou un événement qui demande un suivi. Les visites planifiées sur la demande paraissent sous « Visites à confirmer » : ouvrez-en une pour confirmer le service rendu, par le mécanisme « Confirmation par le partenaire »."
         },
