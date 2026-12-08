@@ -4,10 +4,7 @@
  * libellés effectifs.
  */
 export const LIBELLES_DEMANDE = {
-  'ecran.demande.fil-d-ariane': "Fil d'Ariane",
-  'ecran.demande.demandes-de-services': 'Demandes de services',
   'ecran.demande.demande': 'Demande — {{nomUsager}}',
-  'ecran.demande.page-courante': '{{nomUsager}} — {{service}}',
   'ecran.demande.pastilles': 'Situation de la demande',
   'ecran.demande.pastille-urgente': 'Urgente · priorité {{priorite}}',
   'ecran.demande.pastille-priorite': 'Priorité {{priorite}}',

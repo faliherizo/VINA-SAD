@@ -1,0 +1,221 @@
+# Campagne e2e sur OVH — toutes les exigences fonctionnelles, filmées et narrées
+
+- **Objet** : prouver, sur le **vrai déploiement** (`https://telesoin.vinaitsolution.com`, palier de démonstration OVH),
+  que chaque critère fonctionnel du Devis (sections 1 à 12, 70 critères) fonctionne de bout en bout : **consulter,
+  ajouter, modifier, gérer** (assigner, suspendre, fermer, rouvrir, transférer, signer…) et **refuser** (motif
+  manquant, donnée invalide, permission absente).
+- **Différence avec la campagne `e2e/exigences`** : celle-ci simule le serveur (réponses JSON fixées). Celle-ci
+  n'en simule **rien** : vraie authentification, vraie API, vraie base PostgreSQL, vrais refus du serveur.
+- **Film** : chaque cas est filmé à vitesse réelle (1280 × 800), puis **narré en français** (voix « Amélie », fr-CA,
+  synthèse vocale locale de macOS, mixée par ffmpeg; aucun service externe). Aucun texte n'est incrusté dans
+  l'image : la description écrite accompagne chaque vidéo sur la vitrine (WCAG 1.2.1, 1.2.3). Durée attendue du
+  film complet : **plus d'une heure**.
+- **Sources** : critères `docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md`; actions inventoriées
+  `e2e/exigences/fonctionnelles/parcours-a-z-sections-*.md`; décision ADR-0147 (vidéos), ADR-0201 (cette campagne).
+
+## Règles de la campagne
+
+1. **Comptes réels de la démonstration** (`donnees/comptes-ovh.json`) : `inf.tremblay` (intervenante),
+   `dr.gagnon` (pilote clinique), `agent.inscription`, `admin.capitale` (administration),
+   `magasin.capitale`, `exploitation`, `rpa.demonstration` (milieu de vie), `louise.tremblay` (usagère),
+   `proche.demonstration`. Mot de passe de démonstration publié; aucun secret dans le dépôt.
+2. **Rejouable** : tout ce que la campagne crée porte le suffixe de l'exécution (`OVH_EXECUTION`, par défaut l'horodatage
+   en base 36), et aucun cas ne dépend d'un autre. Une demande, une fiche, une tâche ou une note se **crée dans le cas**
+   qui la manipule.
+3. **Rien de perdu sur la démonstration** : un libellé, un paramètre ou une valeur de liste modifiés sont **remis
+   dans leur état d'origine** à la fin du cas (dans un `finally`). Aucune suppression des données de démonstration;
+   les gestes irréversibles (signer, fermer, fusionner) ne portent que sur des données créées par le cas.
+4. **Un seul exécutant** (`workers: 1`) : le domaine verrouille un compte après cinq échecs; l'ordre des fichiers est
+   celui du film.
+5. **Dépendances externes** (index patient régional, I-CLSC, flux ADT, magasins d'applications) : non disponibles sur
+   OVH (⛔ E-01 à E-04). Le cas montre l'écran réel et son état (« aucune source configurée », file vide), sans rien
+   inventer, et la narration le dit.
+6. **Contrôles à chaque cas** : axe-core (WCAG 2.2 AA) sur l'état final; aucune erreur 5xx de l'API pendant le cas.
+7. **Mobile** : l'application de l'intervenant, branchée sur l'API OVH, a sa propre série (section M) — rendu web
+   d'Expo (`playwright.mobile.config.ts`), filmée de même.
+8. **Une reprise au plus** : la démonstration est jointe par Internet; un cas qui échoue est rejoué une fois, et
+   `resultats.json` note la reprise (`reprise: 1`). Un cas qui échoue deux fois est un défaut à corriger, pas un aléa.
+
+## Lancement
+
+```bash
+cd telesoin/telesoin-ui
+npm run e2e:ovh                      # toute la campagne, filmée (plus d'une heure)
+npm run e2e:ovh -- -g "OVH-2\.2-"    # un seul critère
+npm run videos:ovh                   # narration (say + ffmpeg), vidéos par cas, par critère, film complet
+```
+
+Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/assets/videos-ovh/` (MP4 narrés, manifeste).
+
+## Légende
+
+- **État** : ✅ fait (implémenté et réussi sur OVH) · 🔲 à faire · ⛔ dépendance externe (écran montré tel quel).
+- **Données** : clé du cas dans `donnees/section-NN.json` (même identifiant), avec les saisies et la narration.
+
+---
+
+## Section 1 — Exigences générales
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-1.1-1 | 1.1 | intervenante | Se connecter; l'accueil, la navigation et les titres sont en français (`lang="fr"`) | ✅ |
+| OVH-1.1-2 | 1.1 | intervenante | Ouvrir l'aide de l'écran courant : section du mode d'emploi en français | ✅ |
+| OVH-1.1-3 | 1.1 | intervenante | Passer en anglais puis revenir en français : l'interface suit, le choix est retenu | ✅ |
+| OVH-1.2-1 | 1.2 | administration | Référentiels : modifier le libellé d'une valeur, libellé vide refusé, puis remettre l'original | ✅ |
+| OVH-1.2-2 | 1.2 | administration | Référentiels : ajouter une valeur suffixée, code en double refusé, la désactiver | ✅ |
+| OVH-1.2-3 | 1.2 | administration | Libellés de l'interface : renommer un libellé, le voir à l'écran, revenir au livré | ✅ |
+| OVH-1.2-4 | 1.2 | administration | Paramètres : lire un paramètre typé, valeur hors bornes refusée par le formulaire, rien n'est envoyé | ✅ |
+| OVH-1.2-5 | 1.2 | intervenante | Ouvrir l'administration des listes sans droit : refus dit en français | ✅ |
+| OVH-1.3-1 | 1.3 | administration | Paramètres locaux : lire chaque lieu, sa valeur et sa provenance | ✅ |
+| OVH-1.3-2 | 1.3 | administration | Fixer une valeur pour une unité, puis revenir à la valeur héritée | ✅ |
+
+## Section 2 — Demandes de services
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-2.1-1 | 2.1 | intervenante | Recevoir une demande pour un usager du registre (urgente, incomplète) | 🔲 |
+| OVH-2.1-2 | 2.1 | intervenante | File : compteurs par catégorie; filtrer Nouvelles, Urgentes, Incomplètes; la demande créée y paraît | 🔲 |
+| OVH-2.1-3 | 2.1 | usagère | Ouvrir la file sans droit : refus | 🔲 |
+| OVH-2.2-1 | 2.2 | intervenante | Changer la priorité sans motif (refus), puis avec motif | 🔲 |
+| OVH-2.2-2 | 2.2 | intervenante | Prendre en charge; suspendre avec motif; reprendre | 🔲 |
+| OVH-2.2-3 | 2.2 | intervenante | Fermer sans motif (refus), avec motif; rouvrir; historique déployé | 🔲 |
+| OVH-2.2-4 | 2.2 | intervenante | Refuser une demande avec motif, puis la rouvrir | 🔲 |
+| OVH-2.3-1 | 2.3 | intervenante | Déclarer la première intervention; lire les jalons et délais de la demande | 🔲 |
+| OVH-2.3-2 | 2.3 | pilote | Rapport des délais : produire, filtrer | 🔲 |
+| OVH-2.4-1 | 2.4 | intervenante | Orienter la demande vers une équipe, commenter | 🔲 |
+| OVH-2.4-2 | 2.4 | intervenante | Retirer l'orientation sans motif (refus), puis avec motif | 🔲 |
+| OVH-2.5-1 | 2.5 | intervenante | Inscrire la demande en liste d'attente; seconde inscription refusée | 🔲 |
+| OVH-2.5-2 | 2.5 | pilote | Liste d'attente : changer la priorité (motif), lire l'historique, sortir de la liste | 🔲 |
+| OVH-2.6-1 | 2.6 | pilote | Interfaces : flux sortant I-CLSC et son état (⛔ E-02 : aucun destinataire réel) | ⛔ |
+| OVH-2.7-1 | 2.7 | pilote | Continuité : aperçu d'un transfert en bloc entre deux intervenants, même intervenant refusé | 🔲 |
+
+## Section 3 — Dossier de l'usager
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-3.1-1 | 3.1 | inscription | Créer une fiche : NAM à clé invalide refusé, puis fiche suffixée créée | 🔲 |
+| OVH-3.1-2 | 3.1 | inscription | Doublon probable signalé à la création (même nom, même naissance) | 🔲 |
+| OVH-3.1-3 | 3.1 | pilote | Doublons : lire les paires proposées, fusion sans motif refusée | 🔲 |
+| OVH-3.2-1 | 3.2 | intervenante | Lire la fiche; afficher le NAM (geste consigné) | 🔲 |
+| OVH-3.2-2 | 3.2 | intervenante | Ajouter une personne-ressource puis la retirer (fiche du cas) | 🔲 |
+| OVH-3.2-3 | 3.2 | intervenante | Modifier l'adresse; l'historique la garde | 🔲 |
+| OVH-3.2-4 | 3.2 | intervenante | Dossier de santé : problèmes, allergies, médication | 🔲 |
+| OVH-3.3-1 | 3.3 | intervenante | Rechercher par nom, par NAM, par date de naissance; nom introuvable dit tel | 🔲 |
+| OVH-3.4-1 | 3.4 | intervenante | Historique de la fiche : auteur, date, heure de la modification du cas | 🔲 |
+| OVH-3.5-1 | 3.5 | intervenante | Consignes de sécurité : bandeau à la fiche, au dossier et à l'agenda | 🔲 |
+| OVH-3.6-1 | 3.6 | intervenante | Chronologie : déplier, filtrer par rubrique, par texte, par période | 🔲 |
+| OVH-3.7-1 | 3.7 | intervenante | Joindre un PDF, le télécharger; format refusé | 🔲 |
+| OVH-3.8-1 | 3.8 | pilote | Exporter le dossier (archive, FHIR R4) et lire son empreinte | 🔲 |
+
+## Section 4 — Documentation clinique
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-4.1-1 | 4.1 | intervenante | Rédiger une note d'évolution selon son champ d'exercice | 🔲 |
+| OVH-4.2-1 | 4.2 | intervenante | Plans : lire les versions; réviser un objectif | 🔲 |
+| OVH-4.3-1 | 4.3 | pilote | Questionnaires : concevoir un brouillon suffixé (code normalisé, doublon refusé) | 🔲 |
+| OVH-4.3-2 | 4.3 | intervenante | Remplir un formulaire : champ obligatoire et validation croisée refusés, puis finalisé | 🔲 |
+| OVH-4.4-1 | 4.4 | intervenante | Formulaire prérempli depuis la fiche, provenance indiquée | 🔲 |
+| OVH-4.5-1 | 4.5 | intervenante | Brouillon de note : rechargement, brouillon repris; « Mes brouillons » | 🔲 |
+| OVH-4.6-1 | 4.6 | intervenante | Note tardive signalée; addenda à une note, l'original reste lisible | 🔲 |
+| OVH-4.7-1 | 4.7 | intervenante | Rectifier une note : motif exigé; auteur, date et motif affichés | 🔲 |
+| OVH-4.8-1 | 4.8 | intervenante | Signer une note du cas (identité confirmée); vérifier le sceau | 🔲 |
+| OVH-4.8-2 | 4.8 | pilote | File des signatures : cosigner, ou refuser avec motif | 🔲 |
+| OVH-4.9-1 | 4.9 | pilote | Types de plan et gabarits proposés selon le contexte, et pourquoi | 🔲 |
+| OVH-4.10-1 | 4.10 | pilote | Questionnaire : essai en bac à sable, publication, nouvelle version | 🔲 |
+| OVH-4.11-1 | 4.11 | intervenante | Plan : comparer deux versions (ajouts, modifications, cessations) | 🔲 |
+
+## Section 5 — Planification et horaires
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-5.1-1 | 5.1 | intervenante | Mon horaire en calendrier; déclarer une absence, chevauchement refusé, annuler motivé | 🔲 |
+| OVH-5.1-2 | 5.1 | pilote | Disponibilités de l'équipe; horaires d'un intervenant | 🔲 |
+| OVH-5.2-1 | 5.2 | pilote | Planifier une intervention unique (date passée refusée) | 🔲 |
+| OVH-5.2-2 | 5.2 | pilote | Planifier une série hebdomadaire | 🔲 |
+| OVH-5.3-1 | 5.3 | pilote | Conflit d'horaire ou hors disponibilité : signalé, motif exigé | 🔲 |
+| OVH-5.4-1 | 5.4 | pilote | Changements de situation : file réelle (⛔ E-03 : aucun flux ADT branché) | ⛔ |
+| OVH-5.5-1 | 5.5 | pilote | Réassigner une intervention à un autre intervenant, avec motif | 🔲 |
+| OVH-5.6-1 | 5.6 | pilote | Suivi des interventions : décompte par état, filtre | 🔲 |
+| OVH-5.7-1 | 5.7 | intervenante | Tâche ponctuelle : échéance exigée; créer; terminer; historique | 🔲 |
+| OVH-5.8-1 | 5.8 | intervenante | Agenda en calendrier : semaine, jour, ouvrir une visite | 🔲 |
+| OVH-5.8-2 | 5.8 | pilote | Déplacer une intervention du cas, puis l'annuler avec motif | 🔲 |
+| OVH-5.9-1 | 5.9 | pilote | Charge de travail : planifié contre réalisé; période inversée refusée | 🔲 |
+| OVH-5.10-1 | 5.10 | pilote | Charges de cas : lire, filtrer par programme et territoire | 🔲 |
+| OVH-5.11-1 | 5.11 | pilote | Suspendre les services d'un usager (motif), reprendre | 🔲 |
+| OVH-5.12-1 | 5.12 | pilote | Transfert en bloc : aperçu, même intervenant refusé | 🔲 |
+
+## Section 6 — Routes et mobilité
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-6.1-1 | 6.1 | pilote | Routes : optimiser la journée; non affectées nommées avec leur raison | 🔲 |
+| OVH-6.2-1 | 6.2 | pilote | Modifier l'ordre, verrouiller, relancer | 🔲 |
+| OVH-6.3-1 | 6.3 | pilote | Carte : séquence, distances, temps; tableau des trajets | 🔲 |
+| OVH-6.4-1 | 6.4 | intervenante | Mon agenda et Mon horaire : la journée transmise, consignes | 🔲 |
+| OVH-6.5-1 | 6.5 | pilote | Réaffecter une route (motif exigé) | 🔲 |
+| OVH-6.6-1 | 6.6 | pilote | Route exécutée contre planifiée, motifs d'écart | 🔲 |
+| OVH-6.7-1 | 6.7 | pilote | Anomalies : interventions non assignées ou en chevauchement | 🔲 |
+| OVH-6.8-1 | M | intervenante | 📱 Hors ligne : bandeau, fiche lue sans réseau, note mise en file | 🔲 |
+| OVH-6.9-1 | M | intervenante | 📱 Retour du réseau : la file part seule; « Mes saisies » | 🔲 |
+
+## Section 7 — Services rendus
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-7.1-1 | 7.1 | intervenante | Confirmer un service rendu : début, fin, durée, lieu, tâches | 🔲 |
+| OVH-7.2-1 | 7.2 | intervenante | États distingués : partiellement réalisé, non réalisé, refusé | 🔲 |
+| OVH-7.3-1 | 7.3 | intervenante | Service non réalisé sans justification : refusé | 🔲 |
+| OVH-7.4-1 | 7.4 | pilote | Rapprochement autorisé, planifié, rendu, facturé; écarts signalés | 🔲 |
+| OVH-7.5-1 | 7.5 | intervenante | Corriger un service rendu : journalisé, soumis à approbation | 🔲 |
+| OVH-7.6-1 | 7.6 | pilote | Mécanismes de confirmation par profil | 🔲 |
+
+## Section 8 — Partenaires
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-8.1-1 | 8.1 | pilote | Répertoire des partenaires : lire, filtrer, fiche (territoires, capacités, statut) | 🔲 |
+| OVH-8.2-1 | 8.2 | milieu de vie | Portail du partenaire : demandes et renseignements du mandat seulement | 🔲 |
+| OVH-8.3-1 | 8.3 | pilote | Types de prestataires et leurs règles | 🔲 |
+| OVH-8.4-1 | 8.4 | intervenante | Orienter vers un partenaire; le partenaire accepte ou commente | 🔲 |
+| OVH-8.5-1 | 8.5 | milieu de vie | Le partenaire confirme un service et signale un écart | 🔲 |
+| OVH-8.6-1 | 8.6 | milieu de vie | Avis reçus : nouvelle demande, modification, échéance | 🔲 |
+
+## Sections 9 à 12
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-9.1-1 | 9.1 | pilote | Factures des prestataires : concordance, écarts signalés | 🔲 |
+| OVH-10.1-1 | 10.1 | intervenante | Messagerie sécurisée : écrire à un destinataire autorisé; destinataire hors équipe refusé | 🔲 |
+| OVH-11.1-1 | 11.1 | pilote | Rapports : produire, exporter | 🔲 |
+| OVH-11.2-1 | 11.2 | pilote | Filtrer, trier, enregistrer une vue, ouvrir le détail d'un indicateur | 🔲 |
+| OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher | 🔲 |
+| OVH-11.4-1 | 11.4 | administration | Dictionnaire des interventions : lire, ajouter une entrée suffixée, la retirer | 🔲 |
+| OVH-12.1-1 | 12.1 | administration | Modules et professions activables par paramètre | 🔲 |
+| OVH-12.2-1 | 12.2 | administration | Cycle de vie : nouvelle version publiée, l'historique garde l'ancienne | 🔲 |
+
+## Section M — Application mobile sur l'API OVH
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-M-1 | 6.4 | intervenante | 📱 Connexion; « Ma tournée » du jour; fiche de l'usager (consigne, adresse, plan) | 🔲 |
+| OVH-M-2 | 7.1 | intervenante | 📱 Confirmer un service rendu depuis la visite | 🔲 |
+| OVH-M-3 | 4.5 | intervenante | 📱 Brouillon de note repris | 🔲 |
+
+---
+
+## Bilan
+
+| Section | Cas | ✅ | 🔲 | ⛔ |
+|---|---:|---:|---:|---:|
+| 1 | 10 | 10 | 0 | 0 |
+| 2 | 15 | 0 | 14 | 1 |
+| 3 | 13 | 0 | 13 | 0 |
+| 4 | 13 | 0 | 13 | 0 |
+| 5 | 15 | 0 | 14 | 1 |
+| 6 | 9 | 0 | 9 | 0 |
+| 7 | 6 | 0 | 6 | 0 |
+| 8 | 6 | 0 | 6 | 0 |
+| 9 à 12 | 8 | 0 | 8 | 0 |
+| M | 3 | 0 | 3 | 0 |
+| **Total** | **98** | **10** | **86** | **2** |

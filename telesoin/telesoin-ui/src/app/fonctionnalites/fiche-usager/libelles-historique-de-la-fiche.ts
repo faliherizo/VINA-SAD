@@ -4,10 +4,7 @@
  * libellés effectifs.
  */
 export const LIBELLES_HISTORIQUE_DE_LA_FICHE = {
-  'ecran.historique-de-la-fiche.fil-d-ariane': "Fil d'Ariane",
-  'ecran.historique-de-la-fiche.usagers': 'Usagers',
   'ecran.historique-de-la-fiche.fiche-de-l-usager': "Fiche de l'usager",
-  'ecran.historique-de-la-fiche.historique': 'Historique',
   'ecran.historique-de-la-fiche.historique-de-la-fiche': 'Historique de la fiche',
   'ecran.historique-de-la-fiche.chaque-modification-la-plus-recente-d-abord':
     "Chaque modification, la plus récente d'abord : qui, quand, et chaque champ avant et après.",

@@ -9,6 +9,7 @@ import {
   Orientation,
   ServiceDemandes,
   delaiEnClair,
+  urgenceRedite,
   destinataireEnClair,
   instantOuRien,
   natureEnClair,
@@ -191,6 +192,8 @@ describe('Demandes de services', () => {
 
   it('écrit les délais, les textes et les instants en clair', () => {
     expect(delaiEnClair(null)).toBe('non atteint');
+    // L'API omet le champ d'un jalon non atteint : absent, il ne devient pas « NaN j NaN h ».
+    expect(delaiEnClair(undefined)).toBe('non atteint');
     expect(delaiEnClair(45)).toBe('45 min');
     expect(delaiEnClair(125)).toBe('2 h 5 min');
     expect(delaiEnClair(2400)).toBe('1 j 16 h');
@@ -212,5 +215,12 @@ describe('Demandes de services', () => {
     expect(natureEnClair(ligne('COMPLETUDE'))).toBe('Éléments manquants');
     expect(natureEnClair(ligne('PREMIERE_INTERVENTION'))).toBe('Première intervention');
     expect(natureEnClair(ligne('ORIENTATION'))).toBe('Orientation acceptée');
+  });
+
+  it('reconnaît une priorité qui dit déjà l’urgence, sans casse ni accents', () => {
+    expect(urgenceRedite({ priorite: { libelle: 'Urgente' } })).toBeTrue();
+    expect(urgenceRedite({ priorite: { libelle: ' URGENT ' } })).toBeTrue();
+    expect(urgenceRedite({ priorite: { libelle: 'Régulière' } })).toBeFalse();
+    expect(urgenceRedite({ priorite: { libelle: 'Urgente sous 24 h' } })).toBeFalse();
   });
 });

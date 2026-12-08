@@ -427,8 +427,9 @@ export function instantOuRien(saisie: string | null | undefined): string | null 
 }
 
 /** Un délai en minutes, tel qu'on le lit : jours et heures au-delà d'une journée. */
-export function delaiEnClair(minutes: number | null, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)): string {
-  if (minutes === null) {
+export function delaiEnClair(minutes: number | null | undefined, traduire: Traduction<keyof typeof LIBELLES_SERVICE_DEMANDES> = livre(LIBELLES_SERVICE_DEMANDES)): string {
+  // L'API omet un champ nul : un jalon non atteint arrive absent, et non `null`.
+  if (minutes === null || minutes === undefined) {
     return traduire('ecran.service-demandes.non-atteint');
   }
   if (minutes < 60) {
@@ -439,6 +440,15 @@ export function delaiEnClair(minutes: number | null, traduire: Traduction<keyof 
     return traduire('ecran.service-demandes.h-min', { heures, minutes: minutes % 60 });
   }
   return traduire('ecran.service-demandes.j-h', { floor: Math.floor(heures / 24), heures: heures % 24 });
+}
+
+/**
+ * La priorité porte déjà le mot « urgente » (valeur du référentiel nommée ainsi) : la pastille d'urgence le dirait
+ * une seconde fois. Comparaison sans casse ni accents, sur le libellé affiché.
+ */
+export function urgenceRedite(demande: { readonly priorite: { readonly libelle: string } }): boolean {
+  const sansAccents = (texte: string) => texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+  return ['urgente', 'urgent'].includes(sansAccents(demande.priorite.libelle));
 }
 
 /** Ce que consigne une ligne d'historique, en clair. */

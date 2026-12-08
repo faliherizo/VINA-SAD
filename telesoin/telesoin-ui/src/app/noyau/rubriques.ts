@@ -293,6 +293,10 @@ export function filDAriane(adresse: string, rubrique: RubriqueOfferte | null, ti
   }
   const destination = destinationContenant(chemin, rubrique);
   if (destination !== null && destination.chemin !== chemin && destination.chemin !== rubrique.lien) {
+    // Une rubrique et sa destination de même nom (« Demandes » › « Demandes ») : un seul maillon, le plus précis.
+    if (ancetres.at(-1)?.libelle === destination.libelle) {
+      ancetres.pop();
+    }
     ancetres.push({ libelle: destination.libelle, lien: destination.chemin });
   }
   return ancetres.length === 0 ? [] : [...ancetres, { libelle: titre, lien: null }];

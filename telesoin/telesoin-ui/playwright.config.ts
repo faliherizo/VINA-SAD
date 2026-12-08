@@ -177,6 +177,37 @@ export default defineConfig({
       name: 'chrome',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },
+    {
+      /*
+       * Campagne des exigences fonctionnelles sur le vrai déploiement OVH (ADR-0201; e2e/ovh/campagne-ovh.md).
+       *
+       * Rien n'y est simulé : vraie authentification, vraie API, vraie base. Chaque cas est filmé à vitesse réelle;
+       * outils/assembler-videos-ovh.mjs y ajoute la narration française. Un seul exécutant, dans l'ordre des fichiers :
+       * les comptes de la démonstration sont partagés, et le film suit l'ordre des sections.
+       *
+       * Lancement : npm run e2e:ovh (E2E_OVH=1 : la suite ne démarre pas de serveur local).
+       */
+      name: 'ovh',
+      testDir: './e2e/ovh',
+      fullyParallel: false,
+      workers: 1,
+      // Une reprise : la démonstration est jointe par Internet, et un aléa du réseau ne doit pas retirer un cas du film.
+      // Le rapporteur garde la dernière tentative et note la reprise; une reprise réussie reste signalée.
+      retries: 1,
+      timeout: 180_000,
+      expect: { timeout: 20_000 },
+      outputDir: './e2e/resultats/ovh/brut',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        baseURL: (process.env['OVH_BASE'] ?? 'https://telesoin.vinaitsolution.com').replace(/\/+$/, ''),
+        viewport: { width: 1280, height: 800 },
+        video: { mode: 'on', size: { width: 1280, height: 800 } },
+        trace: 'retain-on-failure',
+        actionTimeout: 20_000,
+        navigationTimeout: 45_000,
+      },
+    },
     /*
      * Edge Chromium (critère 23.4) : les contrôles de mise en page et d'accessibilité, rejoués dans le navigateur de
      * l'organisme. Le projet n'existe que là où Edge est installé — ailleurs, la suite le dirait « réussi » sans
@@ -204,7 +235,8 @@ export default defineConfig({
    * qu'on lui fait confiance. Le serveur est donc démarré ici, sur un port qui n'appartient qu'à
    * la suite.
    */
-  webServer: {
+  // La campagne OVH vise le déploiement réel : aucun serveur local à démarrer.
+  webServer: process.env['E2E_OVH'] === '1' ? undefined : {
     command: `npm start -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,

@@ -169,11 +169,11 @@ describe('Demande de services', () => {
   beforeEach(() => (permis = true));
   afterEach(() => http.verify());
 
-  it('dit la demande en mots : fil, titre, pastilles, propriétés, jalons, plans issus', async () => {
+  it('dit la demande en mots : titre, pastilles, propriétés, jalons, plans issus', async () => {
     await ouverte();
 
-    expect(racine().querySelector('nav.fil a')!.getAttribute('href')).toBe('/demandes');
-    expect(racine().querySelector('nav.fil [aria-current="page"]')!.textContent).toContain('Arsenault, Gérard — Soins infirmiers');
+    // Le fil d'Ariane est celui de la coquille (US-568) : la page n'en ajoute pas un second.
+    expect(racine().querySelector('nav.fil')).toBeNull();
     expect(racine().querySelector('h1')!.textContent).toContain('Demande — Arsenault, Gérard');
     const pastilles = Array.from(racine().querySelectorAll('.pastilles li')).map((li) => li.textContent?.trim());
     expect(pastilles).toEqual(['Urgente · priorité Régulière', 'Reçue', 'Assignée à inf.roy', 'échue']);

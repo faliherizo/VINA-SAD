@@ -18,7 +18,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
 import { Choix, SERVICE_OFFERT, Territoire } from '../organisation/service-organisation';
-import { CATEGORIES, CategorieDeFile, Demande, ServiceDemandes } from './service-demandes';
+import { CATEGORIES, CategorieDeFile, Demande, ServiceDemandes, urgenceRedite } from './service-demandes';
 import { LIBELLES_DES_DEMANDES } from './libelles-des-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
 
@@ -188,7 +188,9 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
                       @if (demande.urgente) {
                         <span class="ts-badge ts-badge--urgente">{{ t('ecran.demandes.urgente') }}</span>
                       }
-                      <span>{{ demande.priorite.libelle }}</span>
+                      @if (!demande.urgente || !urgenceRedite(demande)) {
+                        <span>{{ demande.priorite.libelle }}</span>
+                      }
                     </p>
                   </td>
                   <td [attr.data-titre]="t('ecran.demandes.colonne.usager')">
@@ -230,6 +232,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
 })
 export class FileDesDemandes {
   protected readonly t = libellesDeLEcran(LIBELLES_DES_DEMANDES);
+  protected readonly urgenceRedite = urgenceRedite;
   private readonly service$ = inject(ServiceDemandes);
   private readonly injecteur = inject(Injector);
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
