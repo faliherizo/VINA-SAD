@@ -61,6 +61,13 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
       }
 
       @media (max-width: 63.9375rem) {
+        /* En cartes, la file n'a plus de cadre : chaque demande porte déjà le sien. */
+        .cadre-de-la-file {
+          overflow: visible;
+          border: 0;
+          background: transparent;
+        }
+
         .file thead {
           position: absolute;
           width: 1px;
@@ -158,6 +165,8 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
         } @else if (demandes().length === 0 && etat() === 'lue') {
           <p class="vide">{{ t('ecran.demandes.aucune') }}</p>
         } @else if (demandes().length > 0) {
+          <!-- La file défile dans son cadre, jamais la page (WCAG 1.4.10) : à 1024 px, le rail ouvert, elle n'a pas toute sa largeur. -->
+          <div class="ts-tableau-cadre cadre-de-la-file" tabindex="0" role="region" aria-labelledby="titre-file">
           <table class="ts-tableau file">
             <caption class="ts-lecteur-ecran">{{ t('ecran.demandes.legende', { categorie: libelleDeCategorie(categorieCourante()) }) }}</caption>
             <thead>
@@ -208,6 +217,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
               }
             </tbody>
           </table>
+          </div>
         }
         @if (reste()) {
           <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">
