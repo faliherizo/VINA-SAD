@@ -609,7 +609,7 @@
         {"faire": "cliquer", "nom": "Inscrire un partenaire"},
         {"faire": "remplir", "champ": "Nom", "valeur": "Résidence des Îles", "exact": true},
         {"faire": "cliquer", "nom": "Enregistrer"},
-        {"faire": "refus", "texte": "Une valeur de « type-de-partenaire » est obligatoire."},
+        {"faire": "refus", "texte": "Une valeur de « Types de partenaires et de prestataires » est obligatoire."},
         {"faire": "etat", "texte": "inscription refusée"},
         {"faire": "choisir", "champ": "Type de partenaire", "option": "Résidence privée pour aînés (RPA)"},
         {"faire": "remplir", "champ": "Téléphone", "valeur": "418-555-0120", "exact": true},

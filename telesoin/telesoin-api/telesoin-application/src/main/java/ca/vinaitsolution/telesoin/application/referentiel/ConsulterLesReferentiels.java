@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.referentiel;
 
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
@@ -24,10 +25,13 @@ public class ConsulterLesReferentiels {
 
     private final ChargementDesReferentiels chargement;
     private final GardeDesModules garde;
+    private final TraductionDesLibelles traduction;
 
-    public ConsulterLesReferentiels(ChargementDesReferentiels chargement, GardeDesModules garde) {
+    public ConsulterLesReferentiels(ChargementDesReferentiels chargement, GardeDesModules garde,
+                                    TraductionDesLibelles traduction) {
         this.chargement = chargement;
         this.garde = garde;
+        this.traduction = traduction;
     }
 
     /** Clés des types dont le module est offert à l'établissement — ceux dont un formulaire peut tirer ses options. */
@@ -51,9 +55,10 @@ public class ConsulterLesReferentiels {
      */
     public ValeurDeReferentiel exigerActive(IdentifiantEtablissement etablissement, String type, UUID id) {
         if (id == null) {
+            // Le refus nomme la liste comme l'écran Référentiels, jamais par sa clé technique (« service-offert »).
+            String nom = traduction.traduire("referentiel." + type + ".libelle").orElse(String.valueOf(type));
             throw new RegleMetierViolee("refus.application.referentiel.valeur-obligatoire",
-                    "Une valeur de « {{type}} » est obligatoire.",
-                    ParametreDeRefus.texte("type", String.valueOf(type)));
+                    "Une valeur de « {{type}} » est obligatoire.", ParametreDeRefus.texte("type", nom));
         }
         ValeurDeReferentiel valeur = chargement.charger(etablissement, type).valeur(new IdentifiantValeur(id));
         if (!valeur.active()) {

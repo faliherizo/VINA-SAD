@@ -2,7 +2,9 @@ package ca.vinaitsolution.telesoin.documentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.ConfigurationModules;
 import ca.vinaitsolution.telesoin.ConfigurationReferentiels;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.referentiel.TypeDeReferentiel;
 import java.io.IOException;
@@ -19,9 +21,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * L'écran Référentiels nomme chaque attribut d'un type par un libellé lisible, jamais par sa clé technique
- * (« exigeDeuxIntervenants »). Tout attribut déclaré a donc son {@code attribut.<clé>.libelle} : un attribut
- * ajouté sans libellé fait échouer cet essai.
+ * L'écran Référentiels nomme chaque type et chaque attribut par un libellé lisible, jamais par sa clé technique
+ * (« contexte-d-intervention », « exigeDeuxIntervenants »). Tout type annoncé a donc son
+ * {@code referentiel.<clé>.libelle} et tout attribut son {@code attribut.<clé>.libelle} : un ajout sans libellé fait
+ * échouer cet essai.
  */
 @DisplayName("Libellés des attributs des référentiels")
 class LibellesDesAttributsDeReferentielsTest {
@@ -46,6 +49,23 @@ class LibellesDesAttributsDeReferentielsTest {
                 .allMatch(cle -> libelles.getProperty("attribut." + cle + ".libelle", "").length() > 0);
     }
 
+    @Test
+    @DisplayName("chaque type de référentiel annoncé par un module a son libellé")
+    void chaqueTypeALibelle() throws Exception {
+        Properties libelles = charger();
+        ConfigurationModules configuration = new ConfigurationModules();
+        List<String> types = Arrays.stream(ConfigurationModules.class.getDeclaredMethods())
+                .filter(methode -> methode.getReturnType() == DescripteurDeModule.class)
+                .filter(methode -> methode.getParameterCount() == 0 && Modifier.isPublic(methode.getModifiers()))
+                .map(methode -> (DescripteurDeModule) invoquer(configuration, methode))
+                .flatMap(module -> module.referentiels().stream())
+                .distinct().sorted().toList();
+
+        assertThat(types).as("au moins un type est annoncé").isNotEmpty();
+        assertThat(types).as("types sans « referentiel.<clé>.libelle » : l'écran montrerait leur clé")
+                .allMatch(type -> libelles.getProperty("referentiel." + type + ".libelle", "").length() > 0);
+    }
+
     private static Properties charger() throws IOException {
         Properties libelles = new Properties();
         try (InputStreamReader lecteur = new InputStreamReader(Files.newInputStream(LIBELLES), StandardCharsets.UTF_8)) {
@@ -55,8 +75,12 @@ class LibellesDesAttributsDeReferentielsTest {
     }
 
     private static TypeDeReferentiel invoquer(ConfigurationReferentiels configuration, Method methode) {
+        return (TypeDeReferentiel) invoquer((Object) configuration, methode);
+    }
+
+    private static Object invoquer(Object configuration, Method methode) {
         try {
-            return (TypeDeReferentiel) methode.invoke(configuration);
+            return methode.invoke(configuration);
         } catch (ReflectiveOperationException erreur) {
             throw new IllegalStateException(methode.getName(), erreur);
         }

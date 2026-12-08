@@ -127,7 +127,7 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
     const libelle = demande.motif ? MOTIFS[demande.motif] : undefined;
     if (!libelle) {
       await route.fulfill({ status: 422, contentType: 'application/problem+json',
-        json: { status: 422, detail: 'Une valeur de « motif-de-transfert » est obligatoire.' } });
+        json: { status: 422, detail: 'Une valeur de « Motifs de remplacement et de transfert » est obligatoire.' } });
       return;
     }
     if (versions.length === 0) {
@@ -183,7 +183,7 @@ export async function simulerLesRoutes(page: Page): Promise<void> {
     const motif = MOTIFS_D_ECART.find((un) => un.id === demande.motif);
     if (!motif) {
       await route.fulfill({ status: 422, contentType: 'application/problem+json',
-        json: { status: 422, detail: 'Une valeur de « motif-d-ecart-de-route » est obligatoire.' } });
+        json: { status: 422, detail: 'Une valeur de « Motifs d\'écart à la route » est obligatoire.' } });
       return;
     }
     justification = { motif: motif.libelle, precision: demande.precision,

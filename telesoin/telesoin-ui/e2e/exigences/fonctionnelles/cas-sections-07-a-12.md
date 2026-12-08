@@ -96,7 +96,7 @@ Reste : capacité informative, non bloquante, à valider.
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-8.1-1 | pilote | EÉSAD actif (capacité 10), Résidence du Phare suspendue | Lire le répertoire; ouvrir la fiche de l'EÉSAD | Territoire « RLS de La Côte-de-Gaspé », capacité 10, Phare « Ne reçoit pas d'orientation »; fiche : responsable Julie Cyr, entente C-2027-01 |
-| EF-8.1-2 | pilote | — | Inscrire « Résidence des Îles » sans type; puis compléter | **Refus** « Une valeur de « type-de-partenaire » est obligatoire. »; puis inscrite au répertoire |
+| EF-8.1-2 | pilote | — | Inscrire « Résidence des Îles » sans type; puis compléter | **Refus** « Une valeur de « Types de partenaires et de prestataires » est obligatoire. »; puis inscrite au répertoire |
 | EF-8.1-3 | pilote | EÉSAD actif | Suspendre sans motif; puis avec motif | **Refus** « Une suspension dit pourquoi… »; puis fiche en version 2 |
 | EF-8.1-4 | usager | — | Ouvrir `/partenaires` | **Refus** : « Écran non accessible » |
 

@@ -91,7 +91,7 @@ test.describe('Répertoire des partenaires (critères 8.1, 8.3)', () => {
     await page.getByRole('button', { name: 'Inscrire un partenaire' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Résidence des Îles');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByRole('alert')).toContainText('Une valeur de « type-de-partenaire » est obligatoire.');
+    await expect(page.getByRole('alert')).toContainText('Une valeur de « Types de partenaires et de prestataires » est obligatoire.');
     await verifierLEtat(page, 'Répertoire — inscription refusée');
 
     await page.getByLabel('Type de partenaire').selectOption({ label: 'Résidence privée pour aînés (RPA)' });

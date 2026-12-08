@@ -217,7 +217,7 @@ export async function simulerLesHoraires(page: Page): Promise<void> {
     const type = typeDAbsence(String(saisie['type'] ?? ''));
     const debut = String(saisie['debut'] ?? '');
     const fin = String(saisie['fin'] ?? '');
-    if (!type) return refus(route, 'Une valeur de « type-d-absence » est obligatoire.');
+    if (!type) return refus(route, 'Une valeur de « Types d\'absence » est obligatoire.');
     if (!debut || !fin || fin <= debut) return refus(route, 'Une période finit après son début.');
     const dossier = dossiers.get(intervenant) ?? { versions: [], exceptions: [], absences: [] };
     dossiers.set(intervenant, dossier);

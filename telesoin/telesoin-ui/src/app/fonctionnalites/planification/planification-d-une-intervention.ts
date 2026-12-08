@@ -59,6 +59,7 @@ const JOURS = [
           <div class="champ">
             <label for="plan-mode">{{ t('ecran.planification-d-une-intervention.mode') }}</label>
             <select id="plan-mode" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
+              <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (mode of modes(); track mode.id) {
                 <option [value]="mode.id">{{ mode.libelle }}</option>
               }
@@ -67,6 +68,7 @@ const JOURS = [
           <div class="champ">
             <label for="plan-service">{{ t('ecran.planification-d-une-intervention.service') }}</label>
             <select id="plan-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service" required>
+              <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (service of services(); track service.id) {
                 <option [value]="service.id">{{ service.libelle }}</option>
               }
@@ -75,6 +77,7 @@ const JOURS = [
           <div class="champ">
             <label for="plan-priorite">{{ t('ecran.planification-d-une-intervention.priorite') }}</label>
             <select id="plan-priorite" class="ts-champ__controle" name="priorite" [(ngModel)]="saisie.priorite" required>
+              <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (priorite of priorites(); track priorite.id) {
                 <option [value]="priorite.id">{{ priorite.libelle }}</option>
               }

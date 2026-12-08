@@ -155,7 +155,7 @@ export async function simulerLesPartenaires(page: Page): Promise<void> {
   const refusDeFiche = (saisie: Record<string, unknown>): string | null => {
     const liste = (cle: string) => (saisie[cle] as unknown[] | undefined) ?? [];
     if (!String(saisie['nom'] ?? '').trim()) return 'Un partenaire est nommé.';
-    if (!saisie['type']) return 'Une valeur de « type-de-partenaire » est obligatoire.';
+    if (!saisie['type']) return 'Une valeur de « Types de partenaires et de prestataires » est obligatoire.';
     if (!saisie['telephone'] && !saisie['courriel']) return 'Donnez au moins un téléphone ou un courriel pour joindre le partenaire.';
     if (liste('territoires').length === 0) return 'Nommez au moins un territoire desservi par le partenaire.';
     if (liste('services').length === 0) return 'Nommez au moins un service offert par le partenaire.';

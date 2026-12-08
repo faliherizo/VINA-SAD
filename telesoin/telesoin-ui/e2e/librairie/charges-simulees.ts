@@ -149,7 +149,7 @@ export async function simulerLesCharges(page: Page): Promise<void> {
       const intervenant = String(saisie['intervenant'] ?? '');
       if (!intervenant) return refus(route, 422, 'Choisissez un intervenant membre d\'une équipe active de votre portée.');
       const role = ROLES.find((r) => r.id === saisie['role']);
-      if (!role) return refus(route, 422, 'Une valeur de « role-aupres-de-l-usager » est obligatoire.');
+      if (!role) return refus(route, 422, 'Une valeur de « Rôles auprès de l\'usager » est obligatoire.');
       const siennes = actives().filter((a) => a.usager === vise);
       const meme = siennes.find((a) => a.intervenant === intervenant);
       if (meme) return refus(route, 422, `Cet usager est déjà attribué à ${intervenant} depuis le ${meme.debut} : `

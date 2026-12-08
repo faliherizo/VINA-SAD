@@ -801,8 +801,9 @@ public class ConfigurationReferentiels {
 
     @Bean
     public ConsulterLesReferentiels consulterLesReferentiels(ChargementDesReferentiels chargement,
-                                                             GardeDesModules garde) {
-        return new ConsulterLesReferentiels(chargement, garde);
+                                                             GardeDesModules garde,
+                                                             TraductionDesLibelles traduction) {
+        return new ConsulterLesReferentiels(chargement, garde, traduction);
     }
 
     @Bean
