@@ -11,6 +11,8 @@ import { SuiviDesInterventions } from '../services-rendus/service-suivi-des-inte
 import { CompteursTaches } from '../taches/service-taches';
 import { CarteDeLAccueil } from './carte-de-l-accueil';
 import { Carte, remplir } from './lecture-d-une-carte';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 import { LIBELLES_TABLEAU_DE_COORDINATION } from './libelles-tableau-de-coordination';
 import {
   ChoixDePeriode,
@@ -53,7 +55,7 @@ const NON_ASSIGNEE = 'NON_ASSIGNEE';
 @Component({
   selector: 'ts-tableau-de-coordination',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CarteDeLAccueil, DateRegionale, RouterLink],
+  imports: [CarteDeLAccueil, DateRegionale, Pagination, RouterLink],
   template: `
     <header class="entete">
       <h1>{{ t('ecran.tableau-de-coordination.titre') }}</h1>
@@ -129,7 +131,7 @@ const NON_ASSIGNEE = 'NON_ASSIGNEE';
                   </tr>
                 </thead>
                 <tbody>
-                  @for (ligne of carte.valeur.intervenants; track ligne.intervenant) {
+                  @for (ligne of pagesDeLaCharge.elements(); track ligne.intervenant) {
                     <tr>
                       <th scope="row">{{ ligne.intervenant }}</th>
                       <td [attr.data-entete]="t('ecran.tableau-de-coordination.planifie')">{{ heures(ligne.heures.minutesPlanifiees) }}</td>
@@ -147,6 +149,7 @@ const NON_ASSIGNEE = 'NON_ASSIGNEE';
                   </tr>
                 </tbody>
               </table>
+              <ts-pagination [pagination]="pagesDeLaCharge" [objet]="t('ecran.tableau-de-coordination.charge-par-intervenant')" />
             }
           }
         </ts-carte-de-l-accueil>
@@ -467,6 +470,11 @@ export class TableauDeCoordination {
   protected readonly equipe = signal<string | null>(null);
 
   protected readonly charge = signal<Carte<ChargeDeTravail>>(null);
+  /** Dix intervenants par page (ADR-0198); la ligne « Non assignées » reste au pied de chaque page. */
+  protected readonly pagesDeLaCharge = new PaginationLocale(() => {
+    const carte = this.charge();
+    return carte?.etat === 'lue' ? carte.valeur.intervenants : [];
+  });
   protected readonly suivi = signal<Carte<SuiviDesInterventions>>(null);
   protected readonly anomalies = signal<Carte<VueAnomalies>>(null);
   protected readonly demandes = signal<Carte<Readonly<Record<string, number>>>>(null);

@@ -209,5 +209,371 @@
       "inscritA": "2026-12-05T00:00:00Z",
       "retirable": true
     }
-  ]
+  ],
+  "charge": {
+    "region": "Charge de travail",
+    "navigation": "Pages : Charge par intervenant",
+    "premierePage": "inf.01",
+    "secondePage": [
+      "inf.11",
+      "inf.12",
+      "Non assignées"
+    ],
+    "reponse": {
+      "du": "2026-12-07",
+      "au": "2026-12-13",
+      "equipe": "e4000000-0000-4000-8000-000000000001",
+      "territoire": null,
+      "mode": null,
+      "equipes": [
+        {
+          "id": "e4000000-0000-4000-8000-000000000001",
+          "libelle": "Soutien à domicile Est"
+        }
+      ],
+      "territoires": [],
+      "modes": [],
+      "deLEquipe": {
+        "minutesPlanifiees": 1440,
+        "minutesRealisees": 1200,
+        "ecartMinutes": -240,
+        "tauxDeRealisation": 83,
+        "activites": 24,
+        "directesPlanifiees": 1440,
+        "directesRealisees": 1200
+      },
+      "nonAssignees": {
+        "minutesPlanifiees": 60,
+        "minutesRealisees": 0,
+        "ecartMinutes": -60,
+        "tauxDeRealisation": 0,
+        "activites": 1,
+        "directesPlanifiees": 60,
+        "directesRealisees": 0
+      },
+      "intervenants": [
+        {
+          "intervenant": "inf.01",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.02",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.03",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.04",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.05",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.06",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.07",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.08",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.09",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.10",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.11",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        },
+        {
+          "intervenant": "inf.12",
+          "membre": true,
+          "heures": {
+            "minutesPlanifiees": 120,
+            "minutesRealisees": 100,
+            "ecartMinutes": -20,
+            "tauxDeRealisation": 83,
+            "activites": 2,
+            "directesPlanifiees": 120,
+            "directesRealisees": 100
+          }
+        }
+      ],
+      "parMode": []
+    }
+  },
+  "historique": {
+    "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+    "navigation": "Pages : Versions de la fiche",
+    "versions": [
+      {
+        "numero": 12,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-17T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0011",
+            "apres": "418-555-0012"
+          }
+        ]
+      },
+      {
+        "numero": 11,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-16T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0010",
+            "apres": "418-555-0011"
+          }
+        ]
+      },
+      {
+        "numero": 10,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-15T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0009",
+            "apres": "418-555-0010"
+          }
+        ]
+      },
+      {
+        "numero": 9,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-14T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0008",
+            "apres": "418-555-0009"
+          }
+        ]
+      },
+      {
+        "numero": 8,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-13T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0007",
+            "apres": "418-555-0008"
+          }
+        ]
+      },
+      {
+        "numero": 7,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-12T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0006",
+            "apres": "418-555-0007"
+          }
+        ]
+      },
+      {
+        "numero": 6,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-11T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0005",
+            "apres": "418-555-0006"
+          }
+        ]
+      },
+      {
+        "numero": 5,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-10T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0004",
+            "apres": "418-555-0005"
+          }
+        ]
+      },
+      {
+        "numero": 4,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-09T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0003",
+            "apres": "418-555-0004"
+          }
+        ]
+      },
+      {
+        "numero": 3,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-08T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0002",
+            "apres": "418-555-0003"
+          }
+        ]
+      },
+      {
+        "numero": 2,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-07T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": "418-555-0001",
+            "apres": "418-555-0002"
+          }
+        ]
+      },
+      {
+        "numero": 1,
+        "auteur": "agent.inscription",
+        "survenueA": "2026-11-06T14:00:00Z",
+        "changements": [
+          {
+            "champ": "telephone",
+            "libelle": "Téléphone",
+            "avant": null,
+            "apres": "418-555-0001"
+          }
+        ]
+      }
+    ],
+    "premiereVersion": "Version 12",
+    "derniereVersion": "Version 1"
+  }
 }

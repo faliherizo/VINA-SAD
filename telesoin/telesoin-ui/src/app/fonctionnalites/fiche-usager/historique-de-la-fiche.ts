@@ -2,6 +2,9 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
+
 import { ServiceFicheUsager, VersionDeLaFiche } from './service-fiche-usager';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fiche';
@@ -17,7 +20,7 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
 @Component({
   selector: 'ts-historique-de-la-fiche',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, RouterLink],
+  imports: [DateRegionale, Pagination, RouterLink],
   styles: `
     .fil {
       display: flex;
@@ -72,8 +75,8 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
         <strong>{{ t('ecran.historique-de-la-fiche.historique-indisponible') }}</strong>
         <span>{{ raison }}</span>
       </div>
-    } @else if (versions(); as liste) {
-      @for (version of liste; track version.numero) {
+    } @else if (versions()) {
+      @for (version of pagesDesVersions.elements(); track version.numero) {
         <section class="ts-carte" [attr.aria-labelledby]="'version-' + version.numero">
           <div class="ts-carte__entete">
             <h2 [id]="'version-' + version.numero">
@@ -108,6 +111,7 @@ import { LIBELLES_HISTORIQUE_DE_LA_FICHE } from './libelles-historique-de-la-fic
       } @empty {
         <p class="vide">{{ t('ecran.historique-de-la-fiche.aucune-modification-depuis-la-creation') }}</p>
       }
+      <ts-pagination [pagination]="pagesDesVersions" [objet]="t('ecran.historique-de-la-fiche.versions')" />
     } @else {
       <div class="ts-squelette" aria-hidden="true"></div>
     }
@@ -121,6 +125,8 @@ export class HistoriqueDeLaFiche {
   readonly identifiant = input.required<string>();
 
   protected readonly versions = signal<readonly VersionDeLaFiche[] | null>(null);
+  /** Dix versions par page (ADR-0198) : l'historique d'une fiche suivie des années n'a pas de borne. */
+  protected readonly pagesDesVersions = new PaginationLocale(() => this.versions());
   protected readonly refus = signal<string | null>(null);
 
   constructor() {

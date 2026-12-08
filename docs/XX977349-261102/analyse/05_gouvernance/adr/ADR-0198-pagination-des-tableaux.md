@@ -65,3 +65,16 @@ tout tableau qui peut dépasser dix lignes.
 - Le tri et le filtre d'un écran restent ce qu'ils étaient. La pagination s'applique à leur résultat.
 - Une liste qui deviendrait volumineuse côté serveur (plusieurs centaines de lignes) devra passer au contrat
   `Page` du serveur. Le composant ne réduit pas le volume transféré.
+
+## Note du 2026-12-08 — audit des tableaux restants
+
+Audit de chaque fichier qui contient un `<table>` sans `ts-pagination` ni découpage serveur. Deux oublis ont été
+corrigés :
+
+- la **charge par intervenant** du tableau de coordination (une ligne par membre de l'équipe). La ligne
+  « Non assignées » reste au pied de chaque page;
+- l'**historique de la fiche** (une carte par version de la fiche, sans borne).
+
+Restent hors pagination, et c'est délibéré : les tableaux d'explication de l'écran « Intégration » (contenu fixe de
+quelques lignes) et les lectures d'une trame décodée dans la console des objets connectés (une lecture par paramètre
+de la trame). Essais : CE-PAG-07 et CE-PAG-08 (`pagination-des-tableaux`).
