@@ -1,0 +1,88 @@
+{
+  "_description": "Campagne OVH, section 3 — dossier de l'usager (critères 3.1 à 3.8). Les fiches créées portent le suffixe de l'exécution; ce qui est ajouté à la fiche de démonstration (adresse, personne-ressource, consigne) en est retiré à la fin du cas.",
+  "usagerDeDemonstration": {
+    "identifiant": "33333333-3333-4333-8333-333333333333",
+    "nom": "Boucher, Sophie",
+    "namMasque": "2012",
+    "namFormate": "BOUS-7306-2012",
+    "dateDeNaissance": "1973-06-20"
+  },
+  "OVH-3.1-1": {
+    "titre": "une fiche se crée : un NAM à clé fausse est refusé, puis la fiche est créée",
+    "narration": "Section 3, le dossier de l'usager. Critère 3.1. L'agente d'inscription crée une nouvelle fiche. Le numéro d'assurance maladie saisi a une clé de contrôle fausse : l'écran le dit, et la création reste impossible. Avec le bon numéro, la fiche est créée.",
+    "nom": "Lavoie",
+    "prenom": "Rose",
+    "refus": "ne passe pas la clé de contrôle"
+  },
+  "OVH-3.1-2": {
+    "titre": "une seconde saisie au même NAM reprend la fiche existante : un usager, un seul dossier",
+    "narration": "Un usager n'a qu'un dossier. L'agente crée une fiche, puis saisit de nouveau la même personne, au même numéro d'assurance maladie : aucun second dossier n'est créé, la fiche existante est reprise.",
+    "nom": "Lavoie",
+    "prenom": "Rose-Aimée"
+  },
+  "OVH-3.1-3": {
+    "titre": "la file des doublons dit son état réel; une fusion exige un motif",
+    "narration": "Les doublons signalés par l'index patient arrivent dans une file. Le pilote clinique la consulte : sur la démonstration, l'index patient régional n'est pas branché, et la file dit honnêtement ce qu'elle contient. Toute fusion exige un motif, et elle s'annule.",
+    "chemin": "/doublons-d-usagers",
+    "titreEcran": "Doublons d'usagers"
+  },
+  "OVH-3.2-1": {
+    "titre": "la fiche masque le NAM; l'afficher est un geste consigné",
+    "narration": "Critère 3.2. L'infirmière ouvre la fiche de madame Boucher. Le numéro d'assurance maladie est masqué : seuls ses quatre derniers chiffres paraissent. Elle l'affiche en entier, et l'écran rappelle que ce geste est consigné à son nom."
+  },
+  "OVH-3.2-2": {
+    "titre": "une personne-ressource s'ajoute à la fiche, puis se retire",
+    "narration": "L'infirmière ajoute à la fiche une proche de l'usagère comme personne-ressource, avec son lien et son téléphone. La fiche l'affiche. Elle la retire ensuite, et la fiche revient à son état.",
+    "nom": "Julie Boucher",
+    "telephone": "418-555-0142"
+  },
+  "OVH-3.2-3": {
+    "titre": "une adresse s'ajoute; l'historique de la fiche garde chaque version",
+    "narration": "L'usagère a déménagé. L'infirmière ajoute sa nouvelle adresse : la fiche l'affiche, et l'historique de la fiche en garde une nouvelle version, datée et signée. Puis elle retire l'adresse de démonstration.",
+    "rue": "12, rue de la Mer",
+    "municipalite": "Percé",
+    "codePostal": "G0C 2L0",
+    "nature": "Adresse temporaire",
+    "province": "QC"
+  },
+  "OVH-3.2-4": {
+    "titre": "le dossier de santé : problèmes, allergies, médication",
+    "narration": "Le dossier de santé regroupe les problèmes actifs, les allergies et intolérances, et le profil médicamenteux, chacun dans son volet.",
+    "volets": [
+      "Problèmes de santé",
+      "Allergies et intolérances",
+      "Profil médicamenteux"
+    ]
+  },
+  "OVH-3.3-1": {
+    "titre": "la recherche détaillée trouve par nom, par NAM, par date de naissance, et dit quand rien ne répond",
+    "narration": "Critère 3.3, la recherche. Le pilote clinique cherche madame Boucher par son nom, puis par son numéro d'assurance maladie, puis par sa date de naissance : chaque fois, elle est trouvée. Un nom qui n'existe pas : l'écran dit qu'aucun usager ne répond.",
+    "introuvable": "Zzyzx"
+  },
+  "OVH-3.4-1": {
+    "titre": "l'historique de la fiche dit qui a modifié quoi, et quand",
+    "narration": "Critère 3.4, la traçabilité. L'infirmière note une préférence de visite. L'historique de la fiche montre la nouvelle version : son auteur, sa date et son heure, et chaque champ avant et après. Elle rétablit ensuite la préférence d'origine.",
+    "preference": "Visites le matin de préférence"
+  },
+  "OVH-3.5-1": {
+    "titre": "une consigne de sécurité s'affiche en tête du dossier, puis se retire",
+    "narration": "Critère 3.5, les consignes de sécurité. L'infirmière ajoute une consigne : un chien au domicile. Elle s'affiche aussitôt en tête du dossier, là où toute intervenante la verra. Elle la retire ensuite, motif à l'appui : le retrait reste à l'historique.",
+    "consigne": "Chien au domicile : prévenir avant la visite",
+    "motifRetrait": "Chien confié à un voisin"
+  },
+  "OVH-3.6-1": {
+    "titre": "la chronologie du dossier se filtre par texte et par période, et se déplie",
+    "narration": "Critère 3.6, la chronologie. Tout ce qui est arrivé au dossier, la date la plus récente d'abord. L'infirmière la filtre par un mot, puis par une période, et déplie un élément pour en lire le détail.",
+    "texte": "Demande"
+  },
+  "OVH-3.7-1": {
+    "titre": "un PDF se joint au dossier et se télécharge; un format interdit est refusé",
+    "narration": "Critère 3.7, les pièces jointes. L'infirmière joint un document PDF au dossier. Il est analysé par l'antivirus, puis paraît dans la liste et se télécharge. Un fichier d'un format interdit est refusé.",
+    "titrePiece": "Ordonnance de démonstration"
+  },
+  "OVH-3.8-1": {
+    "titre": "le dossier s'exporte, en archive et au format FHIR R4, avec son empreinte",
+    "narration": "Critère 3.8, l'export. Le pilote clinique exporte le dossier complet de l'usagère : en archive, puis au format FHIR R4. Chaque export se télécharge, et l'écran en donne le nom et l'empreinte, pour en vérifier l'intégrité.",
+    "formatFhir": "FHIR R4"
+  }
+}
