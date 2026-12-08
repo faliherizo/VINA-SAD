@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.suivi;
 
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
+import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeDuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.AccesAuDossier;
 import ca.vinaitsolution.telesoin.domain.consentement.Consentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
@@ -37,6 +38,11 @@ import java.util.Set;
  * usager de A, et l'écriture créait une ligne de B rattachée à cet usager. Toute écriture exige donc en
  * plus la preuve {@link UsagerInscrit} : {@link #exigerLEcriture} la rend, et {@link #exigerLAcces} la
  * demande pour chaque acte qui n'est pas une lecture déclarée.
+ *
+ * <p><strong>Territoire</strong> (QR-06, US-600, ADR-0197). Quand l'établissement le règle ainsi, la
+ * portée d'équipe se double d'une borne territoriale : la personne ne lit ni n'alimente plus que le
+ * dossier des usagers qui résident dans ses territoires. La borne ne touche ni l'usager lui-même, ni
+ * le proche consenti, ni les rôles qui s'exercent sur tout l'établissement.
  */
 public class PorteeDuDossier implements PorteeDAccesAuDossier {
 
@@ -49,6 +55,7 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
 
     private final PorteeDesEquipes equipes;
     private final Registres registres;
+    private final BorneTerritorialeDuDossier territoires;
     private final Clock horloge;
 
     /**
@@ -59,9 +66,11 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
                             InscriptionsDesUsagers inscriptions) {
     }
 
-    public PorteeDuDossier(PorteeDesEquipes equipes, Registres registres, Clock horloge) {
+    public PorteeDuDossier(PorteeDesEquipes equipes, Registres registres, BorneTerritorialeDuDossier territoires,
+                           Clock horloge) {
         this.equipes = equipes;
         this.registres = registres;
+        this.territoires = territoires;
         this.horloge = horloge;
     }
 
@@ -90,12 +99,14 @@ public class PorteeDuDossier implements PorteeDAccesAuDossier {
 
     /**
      * Refuse une lecture ou une écriture décidée par cette permission sur un usager qu'aucune des
-     * équipes actives de la personne ne suit — si la permission est limitée à l'équipe.
+     * équipes actives de la personne ne suit — si la permission est limitée à l'équipe —, puis, si
+     * l'établissement l'a réglé, sur un usager qui réside hors de ses territoires.
      */
     @Override
     public void exiger(ContexteAutorisation contexte, String permission, IdentifiantUsager usager) {
         if (contexte.estLimiteeALEquipe(permission)) {
             equipes.exiger(contexte, permission, equipeResponsable(contexte, usager));
+            territoires.exiger(contexte, usager);
         }
     }
 

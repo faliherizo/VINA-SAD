@@ -360,6 +360,7 @@ GET,/api/interventions/usagers/{usager}/gabarits,lecture,SLO-3,notes-progressive
 POST,/api/interventions/{identifiant}/addenda,ecriture,SLO-4,intervention,cible-inexistante
 POST,/api/interventions/{identifiant}/rectification,ecriture,SLO-4,intervention,cible-inexistante
 GET,/api/mandats-partenaires,lecture,SLO-3,mandats-des-partenaires,identifiants-recenses
+GET,/api/mandats-partenaires/demandes/{demande}/historique,lecture,SLO-3,historique-des-echanges,identifiants-recenses
 POST,/api/mandats-partenaires/signalements/{signalement}/prise-en-charge,ecriture,SLO-4,mandats-des-partenaires,cible-inexistante
 POST,/api/mandats-partenaires/{mandat}/fin,ecriture,SLO-4,mandats-des-partenaires,cible-inexistante
 POST,/api/mandats-partenaires/{mandat}/messages,ecriture,SLO-4,mandats-des-partenaires,cible-inexistante
@@ -493,6 +494,7 @@ POST,/api/portail-partenaire/mandats/{mandat}/pieces-deposees,export,SLO-13,piec
 POST,/api/portail-partenaire/mandats/{mandat}/services-declares,ecriture,SLO-4,services-declares,cible-inexistante
 POST,/api/portail-partenaire/mandats/{mandat}/signalements,ecriture,SLO-4,portail-partenaire,cible-inexistante
 POST,/api/portail-partenaire/orientations/{orientation}/commentaires,ecriture,SLO-4,portail-partenaire,cible-inexistante
+GET,/api/portail-partenaire/orientations/{orientation}/historique,lecture,SLO-3,historique-des-echanges,identifiants-recenses
 POST,/api/portail-partenaire/orientations/{orientation}/reponse,ecriture,SLO-4,portail-partenaire,cible-inexistante
 GET,/api/portail-partenaire/pieces,lecture,SLO-3,pieces-partagees,identifiants-recenses
 GET,/api/portail-partenaire/pieces-deposees,lecture,SLO-3,pieces-deposees,identifiants-recenses

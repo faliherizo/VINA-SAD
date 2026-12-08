@@ -290,6 +290,7 @@ http GET /api/interventions/usagers/{usager}/brouillons
 http GET /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http GET /api/interventions/usagers/{usager}/gabarits
 http GET /api/mandats-partenaires
+http GET /api/mandats-partenaires/demandes/{demande}/historique
 http GET /api/mandats-partenaires/{mandat}/pieces
 http GET /api/mandats-partenaires/{mandat}/pieces-deposees
 http GET /api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/contenu
@@ -351,6 +352,7 @@ http GET /api/plans-d-intervention/usagers/{usager}/{plan}/remise
 http GET /api/plans-d-intervention/usagers/{usager}/{plan}/versions/{numero}
 http GET /api/portail-partenaire
 http GET /api/portail-partenaire/disponibilites
+http GET /api/portail-partenaire/orientations/{orientation}/historique
 http GET /api/portail-partenaire/pieces
 http GET /api/portail-partenaire/pieces-deposees
 http GET /api/portail-partenaire/pieces/{partage}/contenu

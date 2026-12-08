@@ -186,6 +186,27 @@ describe('Demande de services', () => {
     expect(racine().querySelector('.commentaires')!.textContent).toContain('inf.roy, le');
   });
 
+  it('US-599 : orientée vers un partenaire, la demande montre l’historique des échanges avec lui', async () => {
+    creer();
+    await servirLaDemande(detail(), [orientation('o1', { typeDeDestinataire: 'PARTENAIRE', destinataire: null,
+      partenaire: { identifiant: 'p9', nom: 'Coop de services' } })]);
+    await servirLesListes();
+    http.expectOne(urlApi('/api/mandats-partenaires/demandes/d1/historique')).flush({ demande: 'd1', contenuRetenu: false,
+      echanges: [{ le: '2027-03-01T15:00:00Z', nature: 'ORIENTATION_PROPOSEE', cote: 'ETABLISSEMENT', auteur: 'inf.gagnon',
+        personne: 'Gagnon, Isabelle', organisation: 'SAD Sud', mandat: null, contenu: 'Secteur' }] });
+    await stabiliser();
+
+    const carte = racine().querySelector('ts-historique-des-echanges')!;
+    expect(carte.querySelector('h2')!.textContent).toContain('Échanges avec les partenaires');
+    expect(carte.textContent).toContain('Gagnon, Isabelle · SAD Sud');
+  });
+
+  it('sans orientation vers un partenaire, aucun historique des échanges n’est demandé', async () => {
+    await ouverte();
+    http.expectNone(urlApi('/api/mandats-partenaires/demandes/d1/historique'));
+    expect(racine().querySelector('ts-historique-des-echanges')).toBeNull();
+  });
+
   it('montre les trois dernières lignes de l’historique, et déplie le tout', async () => {
     await ouverte();
     const lignes = () => racine().querySelectorAll('section[aria-labelledby="titre-historique"] tbody tr');

@@ -122,6 +122,7 @@ class PorteeDuDossierTest {
     private DepotsEnMemoire.Communication communication;
     private PorteeDesEquipes equipes;
     private PorteeDuDossier portee;
+    private final List<IdentifiantUsager> bornesLues = new java.util.ArrayList<>();
 
     @BeforeEach
     void preparer() {
@@ -135,7 +136,7 @@ class PorteeDuDossierTest {
                 Set.of("parc.ly")));
         equipes = new PorteeDesEquipes(organisation);
         portee = new PorteeDuDossier(equipes, new PorteeDuDossier.Registres(episodes, consentements, INSCRIPTIONS),
-                HORLOGE);
+                (contexte, usager) -> bornesLues.add(usager), HORLOGE);
 
         suivre(DE_L_EST, EST);
         suivre(DE_L_OUEST, OUEST);
@@ -178,6 +179,46 @@ class PorteeDuDossierTest {
     }
 
     @Nested
+    @DisplayName("La borne territoriale (US-600, ADR-0197)")
+    class LaBorneTerritoriale {
+
+        @Test
+        @DisplayName("elle s'ajoute à la portée d'équipe, après elle, pour la lecture comme pour l'écriture")
+        void apresLEquipe() {
+            portee.exigerLAcces(dEquipe(), DE_L_EST, AccesAuDossier.Action.CONSULTER);
+            portee.exiger(dEquipe(), CONSIGNER, DE_L_EST);
+            assertThat(bornesLues).containsExactly(DE_L_EST, DE_L_EST);
+
+            bornesLues.clear();
+            assertThatThrownBy(() -> portee.exiger(dEquipe(), CONSIGNER, DE_L_OUEST)).isInstanceOf(AccesRefuse.class);
+            assertThat(bornesLues).as("hors de ses équipes, le refus d'équipe passe d'abord").isEmpty();
+        }
+
+        @Test
+        @DisplayName("elle ne borne pas les rôles qui s'exercent sur l'établissement entier")
+        void pasALEtablissement() {
+            portee.exigerLAcces(dEtablissement(), DE_L_OUEST, AccesAuDossier.Action.CONSULTER);
+            portee.exiger(dEtablissement(), CONSIGNER, DE_L_OUEST);
+            assertThat(bornesLues).isEmpty();
+        }
+
+        @Test
+        @DisplayName("son refus remonte tel quel, motif territorial compris")
+        void refus() {
+            PorteeDuDossier bornee = new PorteeDuDossier(equipes,
+                    new PorteeDuDossier.Registres(episodes, consentements, INSCRIPTIONS), (contexte, usager) -> {
+                        throw new AccesRefuse("refus.domaine.organisation.usager-reside-hors-de-vos-territoires",
+                                "cet usager réside hors de vos territoires.");
+                    }, HORLOGE);
+
+            assertThatThrownBy(() -> bornee.exigerLAcces(dEquipe(), DE_L_EST, AccesAuDossier.Action.CONSULTER))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("vos territoires");
+            assertThatCode(() -> bornee.exigerLAcces(dEtablissement(), DE_L_EST, AccesAuDossier.Action.CONSULTER))
+                    .doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
     @DisplayName("La règle")
     class LaRegle {
 
@@ -204,7 +245,8 @@ class PorteeDuDossierTest {
         @DisplayName("à la portée de l'établissement, l'épisode n'est même pas lu")
         void sansLecture() {
             PorteeDuDossier sansEpisodes = new PorteeDuDossier(equipes,
-                    new PorteeDuDossier.Registres((DepotEpisodesSuivi) null, consentements, INSCRIPTIONS), HORLOGE);
+                    new PorteeDuDossier.Registres((DepotEpisodesSuivi) null, consentements, INSCRIPTIONS),
+                    (contexte, usager) -> bornesLues.add(usager), HORLOGE);
 
             assertThatCode(() -> sansEpisodes.exiger(dEtablissement(), CONSIGNER, DE_L_EST)).doesNotThrowAnyException();
             assertThatCode(() -> sansEpisodes.exigerLAcces(dEtablissement(), DE_L_EST,
@@ -655,7 +697,7 @@ class PorteeDuDossierTest {
             PorteeDuDossier sansRegistre = new PorteeDuDossier(equipes, new PorteeDuDossier.Registres(episodes,
                     consentements, (contexte, usager) -> {
                         throw new AssertionError("une lecture n'interroge pas les inscriptions");
-                    }), HORLOGE);
+                    }), (contexte, usager) -> bornesLues.add(usager), HORLOGE);
 
             assertThatCode(() -> sansRegistre.exigerLAcces(dUnAutreEtablissement(), DE_L_EST,
                     AccesAuDossier.Action.CONSULTER)).doesNotThrowAnyException();

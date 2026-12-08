@@ -12579,6 +12579,36 @@
     },
     "type": "object"
    },
+   "VueEchange": {
+    "properties": {
+     "auteur": {
+      "type": "string"
+     },
+     "contenu": {
+      "type": "string"
+     },
+     "cote": {
+      "type": "string"
+     },
+     "le": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "mandat": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "organisation": {
+      "type": "string"
+     },
+     "personne": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueEcheance": {
     "properties": {
      "code": {
@@ -14119,6 +14149,23 @@
      "transitions": {
       "items": {
        "$ref": "#/components/schemas/VueEtapeDeTache"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "VueHistoriqueDesEchanges": {
+    "properties": {
+     "contenuRetenu": {
+      "type": "boolean"
+     },
+     "demande": {
+      "type": "string"
+     },
+     "echanges": {
+      "items": {
+       "$ref": "#/components/schemas/VueEchange"
       },
       "type": "array"
      }
@@ -31434,6 +31481,36 @@
     ]
    }
   },
+  "/api/mandats-partenaires/demandes/{demande}/historique": {
+   "get": {
+    "operationId": "deLaDemande",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "demande",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueHistoriqueDesEchanges"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "historique-des-echanges-controller"
+    ]
+   }
+  },
   "/api/mandats-partenaires/signalements/{signalement}/prise-en-charge": {
    "post": {
     "operationId": "prendreEnCharge",
@@ -36121,6 +36198,36 @@
     },
     "tags": [
      "portail-partenaire-controller"
+    ]
+   }
+  },
+  "/api/portail-partenaire/orientations/{orientation}/historique": {
+   "get": {
+    "operationId": "auPortail_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "orientation",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueHistoriqueDesEchanges"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "historique-des-echanges-controller"
     ]
    }
   },
@@ -43793,12 +43900,6 @@
  "security": [
   {
    "sessionParTemoin": []
-  }
- ],
- "servers": [
-  {
-   "description": "Serveur courant",
-   "url": "/"
   }
  ],
  "tags": [

@@ -284,7 +284,9 @@ public class ConfigurationModules {
                         // Addenda 1, Q15 (ADR-0172) : le milieu de vie au dossier.
                         ReferentielsDeLaFiche.MILIEU_DE_VIE,
                         "finalite-de-consentement", "moyen-de-recueil-du-consentement")
-                .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0))
+                .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0),
+                        // QR-06, US-600 (ADR-0197) : l'accès au dossier limité au territoire, éteint par défaut.
+                        ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

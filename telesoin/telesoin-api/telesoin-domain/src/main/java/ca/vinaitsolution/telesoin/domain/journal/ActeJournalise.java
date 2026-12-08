@@ -658,6 +658,11 @@ public enum ActeJournalise {
     REFUSER_UNE_PIECE_DEPOSEE("Pièce déposée par un partenaire refusée, motif à l'appui", true),
     REPONDRE_A_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Orientation acceptée ou refusée par le partenaire", false),
     COMMENTER_UNE_ORIENTATION_PAR_LE_PARTENAIRE("Commentaire d'un partenaire sur une orientation", false),
+    /** Addenda 2, Q21 (US-599) : la chronologie des échanges avec les partenaires, lue depuis la demande. */
+    CONSULTER_L_HISTORIQUE_DES_ECHANGES("Consultation de l'historique des échanges avec les partenaires sur une demande",
+            false),
+    CONSULTER_L_HISTORIQUE_DES_ECHANGES_AU_PORTAIL(
+            "Consultation par un partenaire de l'historique de ses échanges sur une demande", false),
     ECRIRE_A_L_ETABLISSEMENT("Message d'un partenaire à l'établissement sur un mandat", false),
     SIGNALER_UN_ECART_OU_UN_EVENEMENT("Écart ou événement signalé par un partenaire sur un mandat", false),
     /** Critère 8.3 (ADR-0141) : les règles et accès propres à chaque type de prestataire, versionnés. */

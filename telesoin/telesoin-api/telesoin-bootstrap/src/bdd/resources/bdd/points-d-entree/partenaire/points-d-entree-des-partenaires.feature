@@ -257,3 +257,32 @@ Fonctionnalité: Points d'entrée des partenaires, du portail et des mandats (De
     Alors les partenaires répondent 404
     Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"TOUT\"],\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
     Alors les partenaires répondent 422
+
+  Scénario: CE-22 — GET /api/mandats-partenaires/demandes/{demande}/historique (US-599, addenda 2 Q21)
+    Quand Julie appelle les partenaires en POST "/api/portail-partenaire/orientations/{orientation}/commentaires" avec "{\"texte\":\"Quels jours?\"}"
+    Alors les partenaires répondent 200
+    Quand Julie appelle les partenaires en POST "/api/portail-partenaire/orientations/{orientation}/reponse" avec "{\"statut\":\"ACCEPTEE\"}"
+    Alors les partenaires répondent 200
+    Quand l'intervenante appelle les partenaires en GET "/api/mandats-partenaires/demandes/{demande}/historique"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "ORIENTATION_PROPOSEE"
+    Et la réponse des partenaires contient "Quels jours?"
+    Et la réponse des partenaires contient "ORIENTATION_ACCEPTEE"
+    Et la réponse des partenaires contient "EÉSAD de la Côte"
+    Quand Julie appelle les partenaires en GET "/api/mandats-partenaires/demandes/{demande}/historique"
+    Alors les partenaires répondent 403
+    Quand l'intervenante appelle les partenaires en GET "/api/mandats-partenaires/demandes/{inconnu}/historique"
+    Alors les partenaires répondent 404
+    Quand l'intervenante appelle les partenaires en GET "/api/mandats-partenaires/demandes/pas-un-identifiant/historique"
+    Alors les partenaires répondent 404
+
+  Scénario: CE-23 — GET /api/portail-partenaire/orientations/{orientation}/historique (US-599, addenda 2 Q21)
+    Quand Julie appelle les partenaires en GET "/api/portail-partenaire/orientations/{orientation}/historique"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "ORIENTATION_PROPOSEE"
+    Quand l'intervenante appelle les partenaires en GET "/api/portail-partenaire/orientations/{orientation}/historique"
+    Alors les partenaires répondent 403
+    Quand Paul appelle les partenaires en GET "/api/portail-partenaire/orientations/{orientation}/historique"
+    Alors les partenaires répondent 404
+    Quand Julie appelle les partenaires en GET "/api/portail-partenaire/orientations/{inconnu}/historique"
+    Alors les partenaires répondent 404

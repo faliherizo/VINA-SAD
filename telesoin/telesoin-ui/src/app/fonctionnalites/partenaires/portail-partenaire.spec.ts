@@ -21,6 +21,11 @@ class DisponibilitesDouble {
 class PiecesPartageesDouble {
   readonly mode = input('');
 }
+@Component({ selector: 'ts-historique-des-echanges', template: '<p class="historique">historique {{ orientation() }}</p>' })
+class HistoriqueDouble {
+  readonly orientation = input<string | null>(null);
+  readonly niveauDeTitre = input<2 | 3>(2);
+}
 @Component({ selector: 'ts-plans-partages', template: '<h2>Plans partagés avec vous</h2>' })
 class PlansDouble {}
 @Component({ selector: 'ts-services-declares', template: '<p class="services">services</p>' })
@@ -125,7 +130,7 @@ describe('Portail partenaire', () => {
     TestBed.overrideComponent(PortailPartenaire, {
       set: {
         imports: [
-          AnnonceDuRefus, DisponibilitesDouble, FormsModule, PiecesDeposeesDouble, PiecesPartageesDouble, PlansDouble,
+          AnnonceDuRefus, DisponibilitesDouble, FormsModule, HistoriqueDouble, PiecesDeposeesDouble, PiecesPartageesDouble, PlansDouble,
           ServicesDeclaresDouble, NgTemplateOutlet, RouterLink,
         ],
       },
@@ -240,6 +245,30 @@ describe('Portail partenaire', () => {
     expect(texte).toContain('Sans usager · confirmée');
     expect(texte).toContain('Confirmer la visite du 2026-11-30 09:00');
     expect(texte).toContain('Voir la visite du 2026-11-29 09:00');
+  });
+
+  it('US-599 : l’historique des échanges d’une demande se déplie sous elle, une à la fois', async () => {
+    const racine = await monter();
+    const bascule = (orientation: string) =>
+      racine.querySelector<HTMLButtonElement>(`button[aria-controls="historique-${orientation}"]`)!;
+    expect(bascule('o1').getAttribute('aria-expanded')).toBe('false');
+    expect(bascule('o1').getAttribute('aria-label')).toBe('Historique des échanges — demande de Tremblay, Louise');
+    expect(bascule('o1').textContent!.trim()).toBe('Historique des échanges');
+    expect(racine.querySelector('.historique')).toBeNull();
+
+    bascule('o1').click();
+    await stabiliser();
+    expect(bascule('o1').getAttribute('aria-expanded')).toBe('true');
+    expect(racine.querySelector('#historique-o1 .historique')!.textContent).toContain('historique o1');
+
+    bascule('o2').click();
+    await stabiliser();
+    expect(racine.querySelector('#historique-o1 .historique')).toBeNull();
+    expect(racine.querySelector('#historique-o2 .historique')).not.toBeNull();
+
+    bascule('o2').click();
+    await stabiliser();
+    expect(racine.querySelector('.historique')).toBeNull();
   });
 
   it('accepte une demande : le mandat est annoncé, les visites relues', async () => {

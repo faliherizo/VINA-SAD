@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
  * disparaître des usagers de la vue d'un intervenant qui a pourtant le droit de les voir — un
  * remplaçant, une garde de fin de semaine, un transfert entre CLSC — et la parade serait aussitôt
  * de donner à tout le monde tous les territoires, ce qui viderait le mécanisme de son sens. Limiter
- * l'accès par territoire attend la réponse de l'organisme (QR-06).
+ * l'accès par territoire reste donc un réglage de l'établissement, éteint par défaut (QR-06, ADR-0197 :
+ * {@link LimitationAuTerritoire}).
  *
  * <p>Le territoire est donc un <strong>axe de filtrage, d'agrégation et de paramétrage</strong> :
  * il structure les rapports et les listes, et un paramètre peut y valoir autrement qu'ailleurs dans

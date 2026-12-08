@@ -35,6 +35,10 @@
           "texte": "Tout geste laisse une ligne : qui, quand, ce qui a changé et pourquoi. La demande montre les trois dernières lignes; « Voir tout l'historique » déplie le reste. L'historique ne se modifie ni ne s'efface."
         },
         {
+          "titre": "Échanges avec les partenaires",
+          "texte": "Une demande orientée vers un partenaire montre, sous « Orientations », la carte « Échanges avec les partenaires » : chaque échange, dans les deux sens et dans l'ordre — orientation et réponse, commentaires, messages, signalements et leur prise en charge, pièces partagées ou déposées, fin du mandat —, avec qui (la personne et son organisation), quand et quoi. Vous y voyez les orientations que suivent vos équipes. Si l'usager n'admet pas le partage avec les partenaires, chaque échange reste daté et imputé, son contenu caché."
+        },
+        {
           "titre": "En cas de difficulté",
           "texte": "« … exige un motif » : écrivez la raison du geste. « n'est pas membre de l'équipe » : seule une personne de l'équipe qui porte la demande peut la recevoir. « Demande introuvable » : elle relève d'une équipe dont vous n'êtes pas membre."
         }

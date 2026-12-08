@@ -1,0 +1,28 @@
+{
+  "_description": "US-599 (ADR-0196; addenda 2, Q21) : l'historique des échanges avec les partenaires, depuis la demande (établissement) et depuis une orientation reçue (portail), sur les doublures des demandes et des partenaires. Données fictives.",
+  "largeurs": [
+    { "nom": "téléphone S21", "largeur": 360, "hauteur": 800 },
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "titre": "Échanges avec les partenaires",
+  "liste": "Chronologie des échanges avec les partenaires",
+  "etablissement": {
+    "compte": "pilote",
+    "partenaire": "p0000001-0000-4000-8000-000000000001",
+    "motif": "Aide au bain par l’EÉSAD",
+    "natures": ["Orientation proposée", "Orientation acceptée, mandat confié", "Message", "Signalement"],
+    "cotes": ["Établissement", "Partenaire"],
+    "qui": ["Gagnon, Isabelle · Soutien à domicile Nord", "eesad.julie · EÉSAD de la Côte"],
+    "contenus": ["Première visite faite.", "Usager absent au domicile"]
+  },
+  "portail": {
+    "compte": "partenaire",
+    "bascule": "Historique des échanges — demande de Gagnon, Paul",
+    "commenter": "Commenter la demande de Gagnon, Paul",
+    "commentaire": "Nous pouvons commencer mardi.",
+    "natures": ["Orientation proposée", "Commentaire"]
+  }
+}

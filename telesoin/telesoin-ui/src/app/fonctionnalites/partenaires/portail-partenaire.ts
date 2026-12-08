@@ -17,6 +17,7 @@ import { LIBELLES_DU_PORTAIL_PARTENAIRE } from './libelles-du-portail-partenaire
 import { Avis, Mandat, OrientationRecue, Portail, ServicePartenaires, VisiteDuMandat, dateEnClair } from './service-partenaires';
 import { CibleDeLAvis, SectionDuPortail, cibleDeLAvis, fonctionsOuvertes, sectionsDuPortail } from './sections-du-portail';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { HistoriqueDesEchanges } from './historique-des-echanges';
 
 /** Le geste ouvert : refuser, commenter, écrire ou signaler. */
 interface Geste {
@@ -32,7 +33,7 @@ interface Geste {
 @Component({
   selector: 'ts-portail-partenaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, PiecesDeposees, PiecesPartagees, PlansPartages, ServicesDeclares, NgTemplateOutlet,
+  imports: [AnnonceDuRefus, DisponibilitesDuPartenaire, FormsModule, HistoriqueDesEchanges, PiecesDeposees, PiecesPartagees, PlansPartages, ServicesDeclares, NgTemplateOutlet,
     RouterLink],
   styles: [
     STYLES_DES_HORAIRES,
@@ -225,6 +226,16 @@ interface Geste {
                     <button type="button" class="ts-bouton" [attr.aria-expanded]="estOuvert('commentaire', orientation.identifiant)"
                             [attr.aria-label]="t('ecran.portail-partenaire.commenter.precis', { usager: orientation.nomUsager })"
                             (click)="ouvrir('commentaire', orientation.identifiant)">{{ t('ecran.portail-partenaire.commenter') }}</button>
+                  }
+                  <button type="button" class="ts-bouton ts-bouton--discret"
+                          [attr.aria-expanded]="historiqueOuvert() === orientation.identifiant"
+                          [attr.aria-controls]="'historique-' + orientation.identifiant"
+                          [attr.aria-label]="t('ecran.portail-partenaire.historique.precis', { usager: orientation.nomUsager })"
+                          (click)="basculerLHistorique(orientation.identifiant)">{{ t('ecran.portail-partenaire.historique') }}</button>
+                </div>
+                <div [id]="'historique-' + orientation.identifiant">
+                  @if (historiqueOuvert() === orientation.identifiant) {
+                    <ts-historique-des-echanges [orientation]="orientation.identifiant" [niveauDeTitre]="3" />
                   }
                 </div>
                 @if (estOuvert('refus', orientation.identifiant)) {
@@ -442,6 +453,8 @@ export class PortailPartenaire {
   protected readonly portail = signal<Portail | null>(null);
   protected readonly visites = signal<readonly VisiteDuMandat[]>([]);
   protected readonly geste = signal<Geste | null>(null);
+  /** L'orientation dont l'historique des échanges est déplié (US-599); une seule à la fois. */
+  protected readonly historiqueOuvert = signal<string | null>(null);
   protected readonly erreur = signal('');
   protected readonly refus = signal('');
   protected readonly annonce = signal('');
@@ -509,6 +522,10 @@ export class PortailPartenaire {
 
   protected heure(local: string): string {
     return local.slice(0, 16).replace('T', ' ');
+  }
+
+  protected basculerLHistorique(orientation: string): void {
+    this.historiqueOuvert.update((ouvert) => (ouvert === orientation ? null : orientation));
   }
 
   protected estOuvert(nature: Geste['nature'], cle: string): boolean {

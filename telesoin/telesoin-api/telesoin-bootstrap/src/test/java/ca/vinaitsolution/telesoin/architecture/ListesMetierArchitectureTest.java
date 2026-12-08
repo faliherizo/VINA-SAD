@@ -99,6 +99,8 @@ class ListesMetierArchitectureTest {
                     + " partenaire, lu pour dire à chacun ce qui lui est adressé"),
             Map.entry("partenaire/NatureDAvis", "faits que le portail reconnaît et date pour aviser le partenaire"
                     + " (critère 8.6)"),
+            Map.entry("partenaire/NatureDEchange", "faits déjà consignés que l'historique des échanges avec les"
+                    + " partenaires sait lire, chacun lié à la fonction du portail qui l'ouvre (ADR-0196)"),
             // ADR-0096 : portées d'échange exigées par annotation sur chaque point d'entrée de l'API externe, et motifs
             // codés d'un jeton refusé, versés au journal technique seulement; aucun établissement n'y ajoute de valeur.
             Map.entry("clientexterne/ScopeDEchange", "portées de l'API d'échange externe, une par famille de points "

@@ -54,6 +54,8 @@ export const LIBELLES_DU_PORTAIL_PARTENAIRE = {
   'ecran.portail-partenaire.refuser': 'Refuser',
   'ecran.portail-partenaire.refuser.precis': 'Refuser la demande de {{usager}}',
   'ecran.portail-partenaire.refuser.formulaire': 'Refuser la demande',
+  'ecran.portail-partenaire.historique': 'Historique des échanges',
+  'ecran.portail-partenaire.historique.precis': 'Historique des échanges — demande de {{usager}}',
   'ecran.portail-partenaire.commenter': 'Commenter',
   'ecran.portail-partenaire.commenter.precis': 'Commenter la demande de {{usager}}',
   'ecran.portail-partenaire.commenter.formulaire': 'Commenter la demande',

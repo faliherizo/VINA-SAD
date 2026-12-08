@@ -35,6 +35,10 @@
           "texte": "Every action leaves a line: who, when, what changed and why. The request shows the last three rows; “Show the full history” unfolds the rest. The history can be neither modified nor erased."
         },
         {
+          "titre": "Exchanges with partners",
+          "texte": "A request referred to a partner shows, below “Referrals”, the “Exchanges with partners” card: every exchange, both ways and in order — referral and response, comments, messages, reports and their handling, shared or submitted documents, end of the mandate — with who (the person and their organization), when and what. You see the referrals your teams follow. If the patient does not agree to sharing with partners, each exchange remains dated and attributed, its content hidden."
+        },
+        {
           "titre": "If something goes wrong",
           "texte": "“… requires a reason”: write the reason for the action. “is not a member of the team”: only a person from the team holding the request can receive it. “Request not found”: it belongs to a team you are not a member of."
         }
