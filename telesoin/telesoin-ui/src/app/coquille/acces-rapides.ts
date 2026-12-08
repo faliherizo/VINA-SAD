@@ -90,7 +90,7 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
     @media (max-width: 599.98px) {
       :host {
         flex-wrap: nowrap;
-        gap: var(--ts-espace-1);
+        gap: var(--ts-espace-2);
       }
 
       .acces {

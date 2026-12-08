@@ -600,10 +600,11 @@ const MARGE_SOUS_L_ENTETE = 8;
         padding: var(--ts-espace-2) var(--ts-espace-3);
       }
 
+      /* 8 px entre deux commandes (ADR-0146) : à 4 px, leurs cibles de 44 px se lisaient collées. */
       .entete__barre {
         flex-wrap: nowrap;
         align-items: center;
-        gap: var(--ts-espace-1);
+        gap: var(--ts-espace-2);
       }
 
       .entete__menu {
@@ -616,9 +617,16 @@ const MARGE_SOUS_L_ENTETE = 8;
         display: none;
       }
 
+      /* Sous 360 px (iPhone SE), le sigle décoratif cède sa place : six cibles de 44 px espacées de 8 n'y tiennent pas. */
+      @media (max-width: 22.4999rem) {
+        .entete__marque {
+          display: none;
+        }
+      }
+
       .entete__commandes {
         flex-wrap: nowrap;
-        gap: var(--ts-espace-1);
+        gap: var(--ts-espace-2);
       }
 
       .entete__langue--au-tiroir,

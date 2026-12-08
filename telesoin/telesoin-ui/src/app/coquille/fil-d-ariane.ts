@@ -72,7 +72,7 @@ import { NavigationOfferte } from '../noyau/navigation-offerte';
      */
     @media (max-width: 37.4999rem) {
       .fil {
-        margin-bottom: var(--ts-espace-1);
+        margin-bottom: var(--ts-espace-2);
       }
 
       .fil__maillon:not(:nth-last-child(-n + 2)) {
@@ -96,6 +96,7 @@ import { NavigationOfferte } from '../noyau/navigation-offerte';
         width: 1px;
         height: 1px;
         overflow: hidden;
+        clip: rect(0 0 0 0);
         clip-path: inset(50%);
         white-space: nowrap;
       }

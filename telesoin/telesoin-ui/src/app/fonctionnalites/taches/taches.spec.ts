@@ -187,6 +187,14 @@ describe('Tâches de suivi', () => {
       expect(service.basculerLeRetard).toHaveBeenCalledTimes(1);
     });
 
+    it('ramène la puce focalisée dans sa rangée défilante, anneau compris (ADR-0195)', async () => {
+      await monter();
+      const derniere = [...racine().querySelectorAll<HTMLButtonElement>('.groupe button')].at(-1)!;
+      const defilement = spyOn(derniere, 'scrollIntoView');
+      derniere.focus();
+      expect(defilement).toHaveBeenCalledOnceWith({ block: 'nearest', inline: 'nearest' });
+    });
+
     it('en chargement, des squelettes; une file vide le dit', async () => {
       elements.set([]);
       enChargement.set(true);

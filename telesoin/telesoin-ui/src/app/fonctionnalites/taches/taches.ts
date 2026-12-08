@@ -78,7 +78,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
     </section>
 
     <section class="barre-outils" [attr.aria-label]="t('ecran.taches.filtres-des-taches')">
-      <div class="groupe" role="group" [attr.aria-label]="t('ecran.taches.filtrer-par-etat')">
+      <div class="groupe" role="group" [attr.aria-label]="t('ecran.taches.filtrer-par-etat')" (focusin)="rapprocherLaPuce($event)">
         @for (option of etats; track option.libelle) {
           <button
             type="button"
@@ -627,7 +627,9 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
         scrollbar-width: none;
         scroll-padding-inline: var(--ts-espace-4);
         margin-inline: calc(-1 * var(--ts-espace-4));
-        padding: 2px var(--ts-espace-4);
+        /* L'anneau de focus (2 px, décalé de 2) dépasse le bouton de 4 px : le cadre défilant lui réserve 6 px. */
+        padding: 6px var(--ts-espace-4);
+        margin-block: -4px;
       }
 
       .groupe .ts-bouton {
@@ -885,6 +887,14 @@ export class Taches implements OnInit {
 
   /** Ce qui empêche d'ouvrir la tâche, dit à côté de la saisie (Devis 5.7); `null` tant que rien n'est refusé. */
   protected readonly erreurDOuverture = signal<string | null>(null);
+
+  /**
+   * Ramène la puce focalisée dans la rangée défilante, anneau de focus compris (2.4.11) : le défilement natif du focus
+   * s'arrête au bord du bouton et ignore « scroll-padding », ce qui rognait l'anneau de la dernière puce.
+   */
+  protected rapprocherLaPuce(evenement: FocusEvent): void {
+    (evenement.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 
   protected basculerLeFormulaire(): void {
     this.erreurDOuverture.set(null);
