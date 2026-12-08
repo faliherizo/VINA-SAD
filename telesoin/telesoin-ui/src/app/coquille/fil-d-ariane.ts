@@ -25,7 +25,7 @@ import { NavigationOfferte } from '../noyau/navigation-offerte';
                 <a class="fil__lien" [routerLink]="maillon.lien">{{ maillon.libelle }}</a>
                 <span class="fil__separateur" aria-hidden="true">›</span>
               } @else {
-                <span aria-current="page">{{ maillon.libelle }}</span>
+                <span class="fil__courant" aria-current="page">{{ maillon.libelle }}</span>
               }
             </li>
           }
@@ -64,6 +64,42 @@ import { NavigationOfferte } from '../noyau/navigation-offerte';
       align-items: center;
       min-height: var(--ts-cible-min);
       color: var(--ts-accent);
+    }
+
+    /*
+     * Fenêtre compacte (ADR-0195) : seul le lien vers le parent reste, précédé de « ‹ ». Les ancêtres plus hauts
+     * restent au menu; la page courante, que le titre h1 répète juste dessous, n'est plus que lue.
+     */
+    @media (max-width: 37.4999rem) {
+      .fil {
+        margin-bottom: var(--ts-espace-2);
+      }
+
+      .fil__maillon:not(:nth-last-child(-n + 2)) {
+        display: none;
+      }
+
+      .fil__separateur {
+        display: none;
+      }
+
+      /* Texte de remplacement vide (« / "" ») : le chevron est décoratif, le nom du lien reste le parent. */
+      .fil__lien::before {
+        content: '‹' / '';
+        margin-right: var(--ts-espace-1);
+        font-size: 1.25em;
+        line-height: 1;
+      }
+
+      .fil__courant {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
   `,
 })

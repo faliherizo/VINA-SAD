@@ -26,7 +26,8 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
   template: `
     @if (tachesOffertes()) {
       <a class="ts-bouton ts-bouton--discret acces" routerLink="/taches" routerLinkActive="acces--actif" [attr.aria-label]="libelleTaches()">
-        {{ t('coquille.taches') }}
+        <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 12.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <span class="ts-libelle-large">{{ t('coquille.taches') }}</span>
         @if (tachesOuvertes() > 0) {
           <span class="acces__compte" aria-hidden="true">{{ tachesOuvertes() }}</span>
         }
@@ -44,7 +45,8 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
         [class.acces--actif]="surLaPageMessages()"
         [attr.aria-label]="libelleMessagerie()"
       >
-        {{ t('coquille.messagerie') }}
+        <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 7l8.5 6 8.5-6" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>
+        <span class="ts-libelle-large">{{ t('coquille.messagerie') }}</span>
         @if (nonLus() > 0) {
           <span class="acces__compte messagerie__compte" aria-hidden="true">{{ nonLus() }}</span>
         }
@@ -82,6 +84,27 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
       font-family: var(--ts-police-chiffres);
       font-size: var(--ts-taille-xs);
       font-weight: var(--ts-graisse-forte);
+    }
+
+    /* Fenêtre compacte (ADR-0195) : icône de 44 px, le compte en pastille sur son coin; le nom accessible garde le libellé. */
+    @media (max-width: 599.98px) {
+      :host {
+        flex-wrap: nowrap;
+        gap: var(--ts-espace-2);
+      }
+
+      .acces {
+        position: relative;
+        min-width: var(--ts-cible-min);
+        padding: 0;
+        justify-content: center;
+      }
+
+      .acces__compte {
+        position: absolute;
+        top: 2px;
+        right: 0;
+      }
     }
   `,
 })

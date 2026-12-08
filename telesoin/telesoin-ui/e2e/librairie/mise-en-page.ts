@@ -29,6 +29,8 @@ import { Locator, Page, expect } from '@playwright/test';
  */
 export const LARGEURS = [
   { nom: 'petit téléphone', largeur: 320, hauteur: 720 },
+  // Samsung Galaxy S21 (6,2–6,4 po) : la fenêtre CSS du téléphone du personnel (ADR-0195).
+  { nom: 'S21', largeur: 360, hauteur: 800 },
   { nom: 'téléphone', largeur: 390, hauteur: 844 },
   { nom: 'grand téléphone', largeur: 430, hauteur: 932 },
   { nom: 'phablette', largeur: 600, hauteur: 900 },
@@ -48,6 +50,7 @@ export const LARGEURS = [
  */
 export const FORMATS_EN_PAYSAGE = [
   { nom: 'téléphone paysage', largeur: 844, hauteur: 390 },
+  { nom: 'S21 paysage', largeur: 800, hauteur: 360 },
 ] as const;
 
 /** Les largeurs de référence, plus les formats couchés qui n'y figurent pas encore. */

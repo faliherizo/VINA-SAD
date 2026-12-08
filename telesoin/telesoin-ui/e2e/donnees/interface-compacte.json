@@ -1,0 +1,30 @@
+{
+  "_description": "ADR-0195 : interface web en fenêtre compacte, Samsung Galaxy S21 debout et couché. Écrans connectés éprouvés tiroir fermé puis ouvert; site vitrine et connexion sans session. Données fictives (doublures de l'API).",
+  "formats": [
+    { "nom": "S21 debout", "largeur": 360, "hauteur": 800, "compacte": true },
+    { "nom": "S21 couché", "largeur": 800, "hauteur": 360, "compacte": false }
+  ],
+  "hauteurMaximaleDeLaBarre": 64,
+  "cibleMinimale": 44,
+  "ecrans": [
+    { "nom": "Ma journée", "compte": "intervenant", "chemin": "/accueil", "pret": "h1" },
+    { "nom": "Agenda du pilotage", "compte": "pilote", "chemin": "/agenda", "pret": ".barre" },
+    { "nom": "Tâches de suivi", "compte": "intervenant", "chemin": "/taches", "pret": ".barre-outils" }
+  ],
+  "barre": {
+    "menu": "Menu",
+    "fermer": "Fermer le menu",
+    "langue": "English"
+  },
+  "vitrine": {
+    "chemin": "/",
+    "pret": ".heros",
+    "menu": "Menu",
+    "rubriques": ["Le produit", "Démonstration", "Pour qui", "Confiance"],
+    "connexion": "Se connecter"
+  },
+  "connexion": {
+    "chemin": "/connexion",
+    "pret": "#identifiant"
+  }
+}

@@ -84,6 +84,11 @@
   color: var(--ts-texte-discret);
 }
 
+/* Le bouton « Menu » n'existe qu'en fenêtre compacte; au-delà, les rubriques restent affichées. */
+.entete__bascule {
+  display: none;
+}
+
 .entete__nav {
   display: flex;
   flex-wrap: wrap;
@@ -570,5 +575,95 @@
 
   .apercu {
     order: -1;
+  }
+}
+
+/* ------------------------------------------------- Fenêtre compacte (ADR-0195)
+
+   Sous 600 px, l'en-tête tient en une rangée — marque, « Menu », « Se connecter » — au lieu de trois : les
+   rubriques se replient dans un panneau dépliant juste dessous (motif de divulgation, « aria-expanded »). Le
+   panneau suit le bouton dans l'ordre de tabulation. */
+@media (max-width: 37.4999rem) {
+  .section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  .entete__interieur {
+    flex-wrap: wrap;
+    gap: var(--ts-espace-2);
+    padding: var(--ts-espace-2) var(--ts-espace-4);
+  }
+
+  .marque {
+    margin-right: auto;
+    gap: var(--ts-espace-2);
+  }
+
+  .marque__nom span {
+    display: none;
+  }
+
+  .marque__sigle {
+    width: 2rem;
+    height: 2rem;
+    font-size: var(--ts-taille-s);
+  }
+
+  .marque__nom strong {
+    font-size: var(--ts-taille-s);
+  }
+
+  .entete__bascule {
+    display: inline-flex;
+    justify-content: center;
+    min-width: var(--ts-cible-min);
+    min-height: var(--ts-cible-min);
+    padding: 0;
+  }
+
+  .entete__icone {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .entete__nav {
+    display: none;
+    order: 1;
+    flex-basis: 100%;
+    flex-direction: column;
+    margin-inline: 0;
+    padding-bottom: var(--ts-espace-2);
+  }
+
+  .entete__nav--ouverte {
+    display: flex;
+  }
+
+  .entete__interieur > .ts-bouton--principal {
+    padding-inline: var(--ts-espace-3);
+  }
+}
+
+/* L'accroche d'abord (maquette W06) : l'aperçu, décoratif, passe dessous; les actions prennent la largeur. */
+@media (max-width: 37.4999rem) {
+  .heros,
+  .section,
+  .appel {
+    padding: var(--ts-espace-6) var(--ts-espace-4);
+  }
+
+  .heros {
+    gap: var(--ts-espace-5);
+  }
+
+  .apercu {
+    order: 1;
+  }
+
+  .heros__actions .ts-bouton,
+  .appel .ts-bouton {
+    flex: 1 1 100%;
+    justify-content: center;
+    width: 100%;
   }
 }

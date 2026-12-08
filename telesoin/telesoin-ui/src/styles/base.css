@@ -47,6 +47,17 @@ html {
   }
 }
 
+/*
+ * Fenêtre compacte, sous 600 px (téléphone; ADR-0195) : la barre d'application d'une rangée reste collée en haut, et
+ * le document réserve sa hauteur mesurée au défilement (2.4.11). Plus haute qu'une rangée, elle masquerait le focus :
+ * c'est pourquoi elle tient en une seule.
+ */
+@media (max-width: 37.4999rem) {
+  html:has(.entete--compacte) {
+    scroll-padding-top: calc(var(--ts-hauteur-entete) + var(--ts-espace-2));
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -141,6 +152,36 @@ a:hover {
 }
 
 /* Visible uniquement par les technologies d'assistance. */
+/*
+ * Fenêtre compacte (ADR-0195) : un libellé de la barre d'application cède la place à son icône, mais reste le nom
+ * accessible de la commande — masqué à l'œil seulement, comme « .ts-lecteur-ecran ». L'icône, elle, n'existe qu'en
+ * fenêtre compacte; ailleurs le libellé suffit.
+ */
+.ts-icone-compacte {
+  display: none;
+}
+
+@media (max-width: 37.4999rem) {
+  .ts-libelle-large {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .ts-icone-compacte {
+    display: inline-flex;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+  }
+}
+
 .ts-lecteur-ecran {
   position: absolute;
   width: 1px;

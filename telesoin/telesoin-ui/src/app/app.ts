@@ -91,7 +91,7 @@ const MARGE_SOUS_L_ENTETE = 8;
     }
 
     @if (avecCoquille()) {
-      <header #entete class="entete">
+      <header #entete class="entete entete--compacte" [attr.inert]="etat.menu() ? '' : null">
         <div class="entete__barre">
           @if (avecRail()) {
             <!-- Sous 1024 px, le rail se replie derrière ce bouton (maquette § 3). -->
@@ -103,7 +103,8 @@ const MARGE_SOUS_L_ENTETE = 8;
               [attr.aria-expanded]="etat.menu()"
               (click)="basculerLeMenu()"
             >
-              {{ t('coquille.menu') }}
+              <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+              <span class="ts-libelle-large">{{ t('coquille.menu') }}</span>
             </button>
           }
 
@@ -132,7 +133,8 @@ const MARGE_SOUS_L_ENTETE = 8;
             -->
             <button
               type="button"
-              class="ts-bouton ts-bouton--discret"
+              class="ts-bouton ts-bouton--discret entete__langue"
+              [class.entete__langue--au-tiroir]="avecRail()"
               [attr.lang]="langueProposee().code"
               (click)="changerDeLangue()"
             >
@@ -148,7 +150,8 @@ const MARGE_SOUS_L_ENTETE = 8;
                 [attr.aria-expanded]="etat.compte()"
                 (click)="etat.basculerLeCompte()"
               >
-                <span class="entete__nom">{{ utilisateur.nomAffichage }}</span>
+                <span class="entete__initiales" aria-hidden="true">{{ initiales(utilisateur.nomAffichage) }}</span>
+                <span class="entete__nom ts-libelle-large">{{ utilisateur.nomAffichage }}</span>
                 <span class="ts-lecteur-ecran">{{ t('coquille.compte.panneau') }}</span>
                 <span class="entete__chevron" aria-hidden="true">▾</span>
               </button>
@@ -184,13 +187,43 @@ const MARGE_SOUS_L_ENTETE = 8;
       [class.corps--recherche-depliee]="etat.recherche()"
     >
       @if (avecRail()) {
-        <ts-rail-de-navigation id="rail" class="corps__rail" />
+        <!--
+          Sous 1024 px, le rail devient un tiroir superposé (ADR-0195) : l'en-tête et le contenu sont inertes pendant
+          l'ouverture, le voile et « Fermer le menu » le referment, et la langue passe dans son pied en fenêtre compacte.
+        -->
+        @if (etat.menu()) {
+          <div class="voile" aria-hidden="true" (click)="fermerLeMenu()"></div>
+        }
+        <div id="rail" class="corps__rail">
+          <div class="tiroir__entete">
+            <span class="tiroir__marque" aria-hidden="true">
+              <span class="marque__sigle">{{ t('coquille.marque.sigle') }}</span>
+              <strong>{{ t('coquille.marque.nom') }}</strong>
+            </span>
+            <button type="button" class="ts-bouton ts-bouton--discret tiroir__fermer" (click)="fermerLeMenu()">
+              <svg class="tiroir__croix" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+              <span class="ts-lecteur-ecran">{{ t('coquille.menu.fermer') }}</span>
+            </button>
+          </div>
+          <ts-rail-de-navigation />
+          <div class="tiroir__pied">
+            <button
+              type="button"
+              class="ts-bouton ts-bouton--discret tiroir__langue"
+              [attr.lang]="langueProposee().code"
+              (click)="changerDeLangue()"
+            >
+              {{ langueProposee().nom }}
+            </button>
+          </div>
+        </div>
       }
 
       <!-- La langue du contenu : celle servie sur un écran traduit, le français ailleurs (ADR-0108). -->
       <main
         id="contenu"
         class="contenu"
+        [attr.inert]="etat.menu() ? '' : null"
         [class.contenu--pleine-largeur]="!avecCoquille()"
         [attr.lang]="langueDuContenu()"
         tabindex="-1"
@@ -315,6 +348,17 @@ const MARGE_SOUS_L_ENTETE = 8;
 
     .entete__chevron {
       font-size: 0.75em;
+    }
+
+    /* Les initiales ne servent qu'en fenêtre compacte, où le nom ne tient plus (ADR-0195). */
+    .entete__initiales {
+      display: none;
+    }
+
+    /* Le haut et le pied du tiroir n'existent que sous 1024 px, quand le rail se superpose. */
+    .tiroir__entete,
+    .tiroir__pied {
+      display: none;
     }
 
     .corps {
@@ -477,17 +521,68 @@ const MARGE_SOUS_L_ENTETE = 8;
         flex-direction: column;
       }
 
+      /*
+       * Tiroir modal (ADR-0195; Material 3, fenêtres compacte et moyenne) : superposé à gauche, pleine hauteur
+       * dynamique (la barre d'adresse du navigateur mobile change la hauteur utile), au-dessus d'un voile. L'en-tête
+       * et le contenu sont inertes pendant l'ouverture : ni le focus ni un lecteur d'écran n'y vont.
+       */
       .corps__rail {
         display: none;
-        position: static;
-        flex: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 70;
+        width: min(20rem, 85vw);
         max-height: none;
-        border-right: 0;
-        border-bottom: 1px solid var(--ts-bordure);
+        height: 100dvh;
+        flex-direction: column;
+        border-right: 1px solid var(--ts-bordure);
+        box-shadow: var(--ts-ombre-3);
       }
 
       .corps--menu-ouvert .corps__rail {
-        display: block;
+        display: flex;
+      }
+
+      .corps__rail ts-rail-de-navigation {
+        flex: 1;
+      }
+
+      .voile {
+        position: fixed;
+        inset: 0;
+        z-index: 65;
+        background: rgb(20 33 43 / 0.45);
+      }
+
+      .tiroir__entete {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ts-espace-2);
+        padding: var(--ts-espace-2) var(--ts-espace-2) var(--ts-espace-2) var(--ts-espace-4);
+        border-bottom: 1px solid var(--ts-bordure);
+      }
+
+      /* Rappel visuel de la marque : la barre est sous le voile; l'en-tête de page porte déjà le nom accessible. */
+      .tiroir__marque {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ts-espace-2);
+        min-width: 0;
+        font-size: var(--ts-taille-s);
+        letter-spacing: 0.04em;
+      }
+
+      .tiroir__fermer {
+        min-width: var(--ts-cible-min);
+        min-height: var(--ts-cible-min);
+        padding: 0;
+        justify-content: center;
+      }
+
+      .tiroir__croix {
+        width: 1.5rem;
+        height: 1.5rem;
       }
     }
 
@@ -496,13 +591,82 @@ const MARGE_SOUS_L_ENTETE = 8;
      * remplace le contenu, au lieu de s'y superposer.
      */
     @media (max-width: 599.98px) {
+      /*
+       * Barre d'application d'une rangée, collée (ADR-0195) : ☰, sigle, recherche, tâches, messages et compte en
+       * cibles de 44 px; la langue passe au pied du tiroir. Quatre rangées enroulées prenaient 27 % d'un S21.
+       */
       .entete {
-        padding: var(--ts-espace-2) var(--ts-espace-4);
+        position: sticky;
+        padding: var(--ts-espace-2) var(--ts-espace-3);
+      }
+
+      /* 8 px entre deux commandes (ADR-0146) : à 4 px, leurs cibles de 44 px se lisaient collées. */
+      .entete__barre {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--ts-espace-2);
+      }
+
+      .entete__menu {
+        min-width: var(--ts-cible-min);
+        padding: 0;
+        justify-content: center;
+      }
+
+      .marque__nom {
+        display: none;
+      }
+
+      /* Sous 360 px (iPhone SE), le sigle décoratif cède sa place : six cibles de 44 px espacées de 8 n'y tiennent pas. */
+      @media (max-width: 22.4999rem) {
+        .entete__marque {
+          display: none;
+        }
+      }
+
+      .entete__commandes {
+        flex-wrap: nowrap;
+        gap: var(--ts-espace-2);
+      }
+
+      .entete__langue--au-tiroir,
+      .entete__chevron {
+        display: none;
+      }
+
+      .entete__compte {
+        min-width: var(--ts-cible-min);
+        padding: 0;
+        justify-content: center;
+      }
+
+      .entete__initiales {
+        display: grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        font-size: var(--ts-taille-xs);
+        font-weight: var(--ts-graisse-forte);
+        color: var(--ts-accent);
+        background: var(--ts-accent-doux);
+        border-radius: 50%;
+      }
+
+      .tiroir__pied {
+        display: flex;
+        padding: var(--ts-espace-3);
+        border-top: 1px solid var(--ts-bordure);
+      }
+
+      .tiroir__langue {
+        flex: 1;
+        justify-content: flex-start;
       }
 
       .entete__recherche {
         order: 0;
         flex: 0 0 auto;
+        margin-left: auto;
       }
 
       .entete__recherche.recherche--depliee {
@@ -510,17 +674,18 @@ const MARGE_SOUS_L_ENTETE = 8;
         flex: 1 1 100%;
       }
 
-      .entete__commandes {
-        flex-basis: 100%;
-        justify-content: flex-start;
-        margin-left: 0;
+      /* Dépliée, la recherche prend une rangée à elle : seule exception à la barre d'une rangée. */
+      .entete__barre:has(.recherche--depliee) {
+        flex-wrap: wrap;
       }
+
 
       .corps--recherche-depliee {
         display: none;
       }
 
-      .contenu {
+      /* La page publique garde sa pleine largeur : sans « :not », la marge compacte l'encadrait (ADR-0195). */
+      .contenu:not(.contenu--pleine-largeur) {
         padding: var(--ts-espace-4) var(--ts-espace-4) var(--ts-espace-6);
       }
     }
@@ -646,6 +811,11 @@ export class App implements OnInit {
     nettoyer(() => observateur.disconnect());
   });
 
+  /* Le tiroir ouvert, la page derrière ne défile plus : le geste reste au tiroir (ADR-0195). */
+  private readonly verrouDuDefilement = effect(() => {
+    this.document.body.style.overflow = this.etat.menu() ? 'hidden' : '';
+  });
+
   constructor() {
     this.routeur.events
       .pipe(
@@ -679,7 +849,8 @@ export class App implements OnInit {
       return;
     }
     this.etat.fermerTout();
-    this.document.getElementById(bouton)?.focus();
+    // Après le rendu : l'en-tête, inerte tant que le tiroir était ouvert, ne recevait pas encore le focus.
+    setTimeout(() => this.document.getElementById(bouton)?.focus());
   }
 
   /** Déplié, le rail reçoit le focus sur sa première entrée : on l'a ouvert pour y aller. */
@@ -688,6 +859,24 @@ export class App implements OnInit {
     if (this.etat.menu()) {
       setTimeout(() => this.document.querySelector<HTMLAnchorElement>('#rail a')?.focus());
     }
+  }
+
+  /** Referme le tiroir et rend le focus au bouton qui l'avait ouvert (2.4.3). */
+  protected fermerLeMenu(): void {
+    this.etat.fermerTout();
+    setTimeout(() => this.document.getElementById('bouton-menu')?.focus());
+  }
+
+  /** Deux initiales du nom affiché, pour le bouton du compte en fenêtre compacte (ADR-0195). */
+  protected initiales(nom: string): string {
+    // « Nom, Prénom » (forme du registre) se lit « Prénom Nom » : les initiales suivent l'ordre parlé.
+    const [famille, prenom] = nom.split(',', 2);
+    return (prenom === undefined ? famille! : `${prenom} ${famille}`)
+      .split(/[\s.-]+/)
+      .filter((mot) => /^\p{L}/u.test(mot))
+      .slice(0, 2)
+      .map((mot) => mot[0]!.toLocaleUpperCase('fr-CA'))
+      .join('');
   }
 
   /** Porte le focus sur le contenu principal, sans passer par la navigation par ancre. */

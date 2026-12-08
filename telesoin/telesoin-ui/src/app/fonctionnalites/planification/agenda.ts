@@ -79,6 +79,31 @@ export const PARAMETRE_OCCURRENCE = 'occurrence';
         font-weight: var(--ts-graisse-forte);
       }
 
+      .periode {
+        display: flex;
+        gap: var(--ts-espace-2);
+      }
+
+      /*
+       * Fenêtre compacte (ADR-0195) : « ‹ Aujourd'hui › » forme un seul groupe pleine largeur au lieu de s'enrouler
+       * en désordre; Précédent et Suivant cèdent leur texte à un chevron, qui reste leur nom accessible.
+       */
+      @media (max-width: 37.4999rem) {
+        .periode {
+          flex-basis: 100%;
+        }
+
+        .periode .ts-bouton {
+          justify-content: center;
+          min-width: var(--ts-cible-min);
+          padding-inline: var(--ts-espace-2);
+        }
+
+        .periode .ts-bouton:nth-child(2) {
+          flex: 1;
+        }
+      }
+
       .libelle {
         font-size: var(--ts-taille-s);
         font-weight: var(--ts-graisse-moyenne);
@@ -179,9 +204,17 @@ export const PARAMETRE_OCCURRENCE = 'occurrence';
               </div>
             }
           }
-          <button type="button" class="ts-bouton" (click)="parcourir(-1)">{{ t('ecran.agenda.precedent') }}</button>
-          <button type="button" class="ts-bouton" (click)="parcourir(0)">{{ t('ecran.agenda.aujourd-hui') }}</button>
-          <button type="button" class="ts-bouton" (click)="parcourir(1)">{{ t('ecran.agenda.suivant') }}</button>
+          <div class="periode">
+            <button type="button" class="ts-bouton" (click)="parcourir(-1)">
+              <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+              <span class="ts-libelle-large">{{ t('ecran.agenda.precedent') }}</span>
+            </button>
+            <button type="button" class="ts-bouton" (click)="parcourir(0)">{{ t('ecran.agenda.aujourd-hui') }}</button>
+            <button type="button" class="ts-bouton" (click)="parcourir(1)">
+              <span class="ts-libelle-large">{{ t('ecran.agenda.suivant') }}</span>
+              <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+          </div>
         </div>
 
         @if (agenda(); as a) {

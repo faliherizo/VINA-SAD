@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="800" viewBox="0 0 360 800" font-family="Inter, system-ui, sans-serif" role="img" aria-label="W06 — Site vitrine : en-tête d'une rangée, rubriques derrière « Menu », pleine largeur">
+  <title>W06 — Site vitrine : en-tête d'une rangée, rubriques derrière « Menu », pleine largeur</title>
+  <rect width="360" height="800" fill="#f4f6f8"/>
+  <rect x="0" y="0" width="360" height="56" rx="0" fill="#ffffff" />
+  <line x1="0" y1="56" x2="360" y2="56" stroke="#d5dde3"/>
+  <rect x="16" y="12" width="32" height="32" rx="8" fill="#0e6370" />
+  <text x="32" y="33" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">VT</text>
+  <text x="56" y="33" font-size="16" fill="#14212b" font-weight="700" text-anchor="start">Télésoin</text>
+  <rect x="196" y="10" width="96" height="36" rx="8" fill="#0e6370" />
+  <text x="244" y="33" font-size="13" fill="#ffffff" font-weight="600" text-anchor="middle">Se connecter</text>
+  <rect x="314" y="21" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <rect x="314" y="28" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <rect x="314" y="35" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <circle cx="344" cy="62" r="9" fill="#c62828"/>
+  <text x="344" y="66" font-size="11" fill="#ffffff" font-weight="700" text-anchor="middle">9</text>
+  <rect x="0" y="56" width="360" height="220" rx="0" fill="#e3f0f3" />
+  <rect x="40" y="80" width="280" height="170" rx="12" fill="#ffffff" stroke="#d5dde3" stroke-width="1" />
+  <text x="16" y="310" font-size="11" fill="#0e6370" font-weight="600" text-anchor="start">TÉLÉSURVEILLANCE ET SOINS VIRTUELS</text>
+  <text x="16" y="346" font-size="26" fill="#14212b" font-weight="700" text-anchor="start">Suivre quelqu'un chez lui,</text>
+  <text x="16" y="378" font-size="26" fill="#14212b" font-weight="700" text-anchor="start">sans lui demander de</text>
+  <text x="16" y="410" font-size="26" fill="#14212b" font-weight="700" text-anchor="start">devenir technicien</text>
+  <text x="16" y="446" font-size="15" fill="#4a5a66" font-weight="400" text-anchor="start">Rappels, mesures, messages et visites</text>
+  <text x="16" y="468" font-size="15" fill="#4a5a66" font-weight="400" text-anchor="start">dans un seul outil, en français.</text>
+  <rect x="16" y="492" width="328" height="52" rx="10" fill="#0e6370" />
+  <text x="180" y="524" font-size="16" fill="#ffffff" font-weight="600" text-anchor="middle">Voir la démonstration</text>
+  <circle cx="344" cy="492" r="9" fill="#c62828"/>
+  <text x="344" y="496" font-size="11" fill="#ffffff" font-weight="700" text-anchor="middle">10</text>
+</svg>

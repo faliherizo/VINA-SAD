@@ -78,7 +78,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
     </section>
 
     <section class="barre-outils" [attr.aria-label]="t('ecran.taches.filtres-des-taches')">
-      <div class="groupe" role="group" [attr.aria-label]="t('ecran.taches.filtrer-par-etat')">
+      <div class="groupe" role="group" [attr.aria-label]="t('ecran.taches.filtrer-par-etat')" (focusin)="rapprocherLaPuce($event)">
         @for (option of etats; track option.libelle) {
           <button
             type="button"
@@ -608,6 +608,41 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
       margin-left: auto;
     }
 
+    /*
+     * Fenêtre compacte (ADR-0195) : les compteurs tiennent en une bande de trois; les puces d'état restent sur une
+     * rangée qui défile latéralement au lieu de s'enrouler, et « Ouvrir une tâche » prend la largeur. Chaque puce
+     * est un bouton : le focus la ramène dans la vue, et le défilement reste atteignable au clavier.
+     */
+    @media (max-width: 37.4999rem) {
+      .indicateurs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--ts-espace-2);
+      }
+
+      .groupe {
+        flex-basis: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-padding-inline: var(--ts-espace-4);
+        margin-inline: calc(-1 * var(--ts-espace-4));
+        /* L'anneau de focus (2 px, décalé de 2) dépasse le bouton de 4 px : le cadre défilant lui réserve 6 px. */
+        padding: 6px var(--ts-espace-4);
+        margin-block: -4px;
+      }
+
+      .groupe .ts-bouton {
+        flex: none;
+      }
+
+      .barre-outils .ts-bouton--principal {
+        flex-basis: 100%;
+        justify-content: center;
+        margin-left: 0;
+      }
+    }
+
     .formulaire {
       display: flex;
       flex-direction: column;
@@ -852,6 +887,14 @@ export class Taches implements OnInit {
 
   /** Ce qui empêche d'ouvrir la tâche, dit à côté de la saisie (Devis 5.7); `null` tant que rien n'est refusé. */
   protected readonly erreurDOuverture = signal<string | null>(null);
+
+  /**
+   * Ramène la puce focalisée dans la rangée défilante, anneau de focus compris (2.4.11) : le défilement natif du focus
+   * s'arrête au bord du bouton et ignore « scroll-padding », ce qui rognait l'anneau de la dernière puce.
+   */
+  protected rapprocherLaPuce(evenement: FocusEvent): void {
+    (evenement.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 
   protected basculerLeFormulaire(): void {
     this.erreurDOuverture.set(null);

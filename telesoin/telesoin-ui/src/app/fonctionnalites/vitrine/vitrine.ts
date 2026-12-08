@@ -63,11 +63,28 @@ interface SectionFilmee {
             </span>
           </span>
 
-          <nav class="entete__nav" [attr.aria-label]="t('ecran.vitrine.sections-de-la-page')">
-            <a [routerLink]="[]" fragment="produit">{{ t('ecran.vitrine.le-produit') }}</a>
-            <a [routerLink]="[]" fragment="demonstration">{{ t('ecran.vitrine.demonstration') }}</a>
-            <a [routerLink]="[]" fragment="pour-qui">{{ t('ecran.vitrine.pour') }}</a>
-            <a [routerLink]="[]" fragment="confiance">{{ t('ecran.vitrine.confiance') }}</a>
+          <!-- Sous 600 px, les rubriques se replient derrière ce bouton (ADR-0195) : l'en-tête tient en une rangée. -->
+          <button
+            type="button"
+            class="ts-bouton ts-bouton--discret entete__bascule"
+            aria-controls="rubriques-vitrine"
+            [attr.aria-expanded]="rubriquesOuvertes()"
+            (click)="basculerLesRubriques()"
+          >
+            <svg class="entete__icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            <span class="ts-lecteur-ecran">{{ t('ecran.vitrine.menu') }}</span>
+          </button>
+
+          <nav
+            id="rubriques-vitrine"
+            class="entete__nav"
+            [class.entete__nav--ouverte]="rubriquesOuvertes()"
+            [attr.aria-label]="t('ecran.vitrine.sections-de-la-page')"
+          >
+            <a [routerLink]="[]" fragment="produit" (click)="fermerLesRubriques()">{{ t('ecran.vitrine.le-produit') }}</a>
+            <a [routerLink]="[]" fragment="demonstration" (click)="fermerLesRubriques()">{{ t('ecran.vitrine.demonstration') }}</a>
+            <a [routerLink]="[]" fragment="pour-qui" (click)="fermerLesRubriques()">{{ t('ecran.vitrine.pour') }}</a>
+            <a [routerLink]="[]" fragment="confiance" (click)="fermerLesRubriques()">{{ t('ecran.vitrine.confiance') }}</a>
           </nav>
 
           @if (estConnecte()) {
@@ -339,6 +356,17 @@ export class Vitrine {
   private readonly injecteur = inject(Injector);
 
   protected readonly estConnecte = computed(() => this.contexte.utilisateur() !== null);
+
+  /** Les rubriques repliées derrière « Menu », en fenêtre compacte seulement : ailleurs, elles restent affichées. */
+  protected readonly rubriquesOuvertes = signal(false);
+
+  protected basculerLesRubriques(): void {
+    this.rubriquesOuvertes.update((ouvertes) => !ouvertes);
+  }
+
+  protected fermerLesRubriques(): void {
+    this.rubriquesOuvertes.set(false);
+  }
 
   private readonly videos = inject(VideosDesExigences);
 

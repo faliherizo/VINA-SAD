@@ -222,6 +222,28 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
       gap: var(--ts-espace-4);
     }
 
+    /*
+     * Fenêtre compacte (ADR-0195) : le formulaire prend la largeur, sans carte ni double marge; le sigle, déjà dans
+     * la barre au-dessus, n'est pas répété — une seule marque à l'écran.
+     */
+    @media (max-width: 37.4999rem) {
+      /* La coquille borde déjà le contenu de 16 px : une seconde marge ici rétrécissait les champs à 296 px. */
+      .page {
+        padding: 0;
+      }
+
+      .carte {
+        gap: var(--ts-espace-4);
+        padding: 0;
+        background: none;
+        border: none;
+      }
+
+      .entete > .marque {
+        display: none;
+      }
+    }
+
     .entete__titre {
       flex: 1;
       min-width: 0;

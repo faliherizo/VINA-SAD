@@ -277,7 +277,7 @@ export async function simulerLesHoraires(page: Page): Promise<void> {
     const annulation = chemin.match(/^\/(exceptions|absences)\/([^/]+)\/annulation$/);
     if (annulation && methode === 'POST') {
       const motif = String(corps(route)['motif'] ?? '').trim();
-      const toutes = [...dossiers.values()].flatMap((d) => annulation[1] === 'absences' ? d.absences : d.exceptions);
+      const toutes = [...dossiers.values()].flatMap((d): (AbsenceSimulee | ExceptionSimulee)[] => annulation[1] === 'absences' ? d.absences : d.exceptions);
       const cible = (toutes as (AbsenceSimulee | ExceptionSimulee)[]).find((c) => c.identifiant === annulation[2]);
       if (!cible) return route.fulfill({ status: 404, json: { detail: 'Introuvable.' } });
       if (!motif) return refus(route, 'Une annulation dit pourquoi : le motif est obligatoire.');
