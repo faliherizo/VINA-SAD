@@ -39,11 +39,14 @@ describe('Connexion', () => {
     parCodeDeSecours(): boolean;
   };
 
-  async function monter(parametres: Record<string, string> = {}, offres = [offre], reprise = true): Promise<Ecran> {
+  async function monter(
+    parametres: Record<string, string> = {}, offres = [offre], reprise = true, motifDeFin: string | null = null,
+  ): Promise<Ecran> {
     session = jasmine.createSpyObj<Session>('Session', [
       'offresDeFederation', 'adresseDeFederation', 'reprendreDepuisLeServeur', 'ouvrirParMotDePasse',
-      'acheverAvecLeSecondFacteur',
+      'acheverAvecLeSecondFacteur', 'prendreLeMotifDeFin',
     ]);
+    session.prendreLeMotifDeFin.and.returnValue(motifDeFin);
     session.offresDeFederation.and.resolveTo(offres);
     session.adresseDeFederation.and.resolveTo('https://idp.exemple/autoriser');
     session.reprendreDepuisLeServeur.and.resolveTo(reprise);
@@ -172,6 +175,16 @@ describe('Connexion', () => {
     it('inactivité : le dit', async () => {
       const ecran = await monter({ motif: 'inactivite' });
       expect(ecran.information()).toContain('inactivité');
+    });
+
+    it('session terminée côté serveur : le dit, une fois, à la place des messages d’erreur', async () => {
+      const ecran = await monter({ motif: 'session-terminee' });
+      expect(ecran.information()).toBe('Votre session a pris fin. Reconnectez-vous pour continuer.');
+    });
+
+    it('session terminée pendant un changement de page : le motif retenu par la session, quand l’adresse ne le porte pas', async () => {
+      const ecran = await monter({}, [offre], true, 'session-terminee');
+      expect(ecran.information()).toBe('Votre session a pris fin. Reconnectez-vous pour continuer.');
     });
 
     it('revalidation : le dit et repart d’elle-même chez le fournisseur de l’établissement', async () => {

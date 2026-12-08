@@ -554,10 +554,14 @@ export class Connexion implements OnInit, OnDestroy {
    */
   private async traiterLeMotif(): Promise<void> {
     const parametres = this.route.snapshot.queryParamMap;
+    const motifDeFin = this.session.prendreLeMotifDeFin();
     if (parametres.get('motif') === 'inactivite') {
       this.messageDInformation.set(
         this.t('ecran.connexion.votre-session-a-ete-fermee-apres-une-periode'),
       );
+    }
+    if ((parametres.get('motif') ?? motifDeFin) === 'session-terminee') {
+      this.messageDInformation.set(this.t('ecran.connexion.votre-session-a-pris-fin'));
     }
     const revalidation = parametres.get('revalidation');
     if (revalidation !== null) {

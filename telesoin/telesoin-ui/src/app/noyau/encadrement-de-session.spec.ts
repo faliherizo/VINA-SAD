@@ -116,6 +116,33 @@ describe('Encadrement de la session', () => {
     expect(routeur.navigate).not.toHaveBeenCalled();
   });
 
+  describe('session perdue côté serveur, identité encore dans l’onglet', () => {
+    beforeEach(() => TestBed.inject(ContexteUtilisateur).definir({
+      identifiant: 'inf.tremblay', nomAffichage: 'Louise Tremblay', etablissement: 'SQ-CN',
+      nomEtablissement: 'Santé Québec Capitale-Nationale', roles: ['ROLE_TS_INTERVENANT'],
+    } as never));
+
+    it('les requêtes refusées ensemble n’ouvrent aucun message d’erreur, et conduisent une fois à la connexion', () => {
+      for (const adresse of ['/api/taches', '/api/navigation', '/api/echanges']) {
+        http.get(adresse).subscribe({ error: () => undefined });
+        serveur.expectOne(adresse).flush({}, { status: 401, statusText: 'Unauthorized' });
+      }
+      expect(notifications.erreur).not.toHaveBeenCalled();
+      expect(routeur.navigate).toHaveBeenCalledOnceWith(['/connexion'], { queryParams: { motif: 'session-terminee' } });
+      expect(TestBed.inject(ContexteUtilisateur).estAuthentifie()).toBeFalse();
+    });
+
+    it('un mot de passe ou un code refusé aux adresses de session reste annoncé, sans fin de session', () => {
+      for (const adresse of [urlApi('/api/session'), urlApi('/api/session/reauthentification')]) {
+        http.post(adresse, {}).subscribe({ error: () => undefined });
+        serveur.expectOne(adresse).flush({ detail: 'Identifiant ou mot de passe invalide.' }, { status: 401, statusText: 'Unauthorized' });
+      }
+      expect(notifications.erreur).toHaveBeenCalledTimes(2);
+      expect(routeur.navigate).not.toHaveBeenCalled();
+      expect(TestBed.inject(ContexteUtilisateur).estAuthentifie()).toBeTrue();
+    });
+  });
+
   describe('appels de session', () => {
     let session: Session;
     let contexte: ContexteUtilisateur;

@@ -226,7 +226,9 @@ describe('Session', () => {
       expect(await verdict).toBe('close');
       expect(contexte.estAuthentifie()).toBeFalse();
       expect(sessionStorage.getItem('telesoin.session')).toBeNull();
-      expect(navigation).toHaveBeenCalledOnceWith(['/connexion']);
+      expect(navigation).toHaveBeenCalledOnceWith(['/connexion'], { queryParams: { motif: 'session-terminee' } });
+      expect(session.prendreLeMotifDeFin()).withContext('rendu une fois').toBe('session-terminee');
+      expect(session.prendreLeMotifDeFin()).toBeNull();
     });
 
     it('un serveur injoignable ne déconnecte pas : un hoquet du réseau ne dit rien de la session', async () => {
