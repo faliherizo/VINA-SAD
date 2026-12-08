@@ -19,21 +19,24 @@
    `dr.gagnon` (pilote clinique), `agent.inscription`, `admin.capitale` (administration),
    `magasin.capitale`, `exploitation`, `rpa.demonstration` (milieu de vie), `louise.tremblay` (usagère),
    `proche.demonstration`. Mot de passe de démonstration publié; aucun secret dans le dépôt.
-2. **Rejouable** : tout ce que la campagne crée porte le suffixe de l'exécution (`OVH_EXECUTION`, par défaut l'horodatage
+2. **Une connexion par rôle** : l'API freine l'authentification (Devis 18.14 : 10 tentatives par identifiant en
+   15 minutes, réussies comprises); la campagne se connecte une fois par rôle et reprend la session ensuite.
+3. **Rejouable** : tout ce que la campagne crée porte le suffixe de l'exécution (`OVH_EXECUTION`, par défaut l'horodatage
    en base 36), et aucun cas ne dépend d'un autre. Une demande, une fiche, une tâche ou une note se **crée dans le cas**
    qui la manipule.
-3. **Rien de perdu sur la démonstration** : un libellé, un paramètre ou une valeur de liste modifiés sont **remis
+4. **Rien de perdu sur la démonstration** : un libellé, un paramètre ou une valeur de liste modifiés sont **remis
    dans leur état d'origine** à la fin du cas (dans un `finally`). Aucune suppression des données de démonstration;
    les gestes irréversibles (signer, fermer, fusionner) ne portent que sur des données créées par le cas.
-4. **Un seul exécutant** (`workers: 1`) : le domaine verrouille un compte après cinq échecs; l'ordre des fichiers est
+5. **Un seul exécutant** (`workers: 1`) : le domaine verrouille un compte après cinq échecs; l'ordre des fichiers est
    celui du film.
-5. **Dépendances externes** (index patient régional, I-CLSC, flux ADT, magasins d'applications) : non disponibles sur
+6. **Dépendances externes** (index patient régional, I-CLSC, flux ADT, magasins d'applications) : non disponibles sur
    OVH (⛔ E-01 à E-04). Le cas montre l'écran réel et son état (« aucune source configurée », file vide), sans rien
    inventer, et la narration le dit.
-6. **Contrôles à chaque cas** : axe-core (WCAG 2.2 AA) sur l'état final; aucune erreur 5xx de l'API pendant le cas.
-7. **Mobile** : l'application de l'intervenant, branchée sur l'API OVH, a sa propre série (section M) — rendu web
+7. **Contrôles à chaque cas** : axe-core (WCAG 2.2 AA) sur l'état final; aucune erreur 5xx de l'API pendant le cas;
+   aucune valeur brute affichée (`NaN`, `undefined`).
+8. **Mobile** : l'application de l'intervenant, branchée sur l'API OVH, a sa propre série (section M) — rendu web
    d'Expo (`playwright.mobile.config.ts`), filmée de même.
-8. **Une reprise au plus** : la démonstration est jointe par Internet; un cas qui échoue est rejoué une fois, et
+9. **Une reprise au plus** : la démonstration est jointe par Internet; un cas qui échoue est rejoué une fois, et
    `resultats.json` note la reprise (`reprise: 1`). Un cas qui échoue deux fois est un défaut à corriger, pas un aléa.
 
 ## Lancement
@@ -73,21 +76,21 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-2.1-1 | 2.1 | intervenante | Recevoir une demande pour un usager du registre (urgente, incomplète) | 🔲 |
-| OVH-2.1-2 | 2.1 | intervenante | File : compteurs par catégorie; filtrer Nouvelles, Urgentes, Incomplètes; la demande créée y paraît | 🔲 |
-| OVH-2.1-3 | 2.1 | usagère | Ouvrir la file sans droit : refus | 🔲 |
-| OVH-2.2-1 | 2.2 | intervenante | Changer la priorité sans motif (refus), puis avec motif | 🔲 |
-| OVH-2.2-2 | 2.2 | intervenante | Prendre en charge; suspendre avec motif; reprendre | 🔲 |
-| OVH-2.2-3 | 2.2 | intervenante | Fermer sans motif (refus), avec motif; rouvrir; historique déployé | 🔲 |
-| OVH-2.2-4 | 2.2 | intervenante | Refuser une demande avec motif, puis la rouvrir | 🔲 |
-| OVH-2.3-1 | 2.3 | intervenante | Déclarer la première intervention; lire les jalons et délais de la demande | 🔲 |
-| OVH-2.3-2 | 2.3 | pilote | Rapport des délais : produire, filtrer | 🔲 |
-| OVH-2.4-1 | 2.4 | intervenante | Orienter la demande vers une équipe, commenter | 🔲 |
-| OVH-2.4-2 | 2.4 | intervenante | Retirer l'orientation sans motif (refus), puis avec motif | 🔲 |
-| OVH-2.5-1 | 2.5 | intervenante | Inscrire la demande en liste d'attente; seconde inscription refusée | 🔲 |
-| OVH-2.5-2 | 2.5 | pilote | Liste d'attente : changer la priorité (motif), lire l'historique, sortir de la liste | 🔲 |
-| OVH-2.6-1 | 2.6 | pilote | Interfaces : flux sortant I-CLSC et son état (⛔ E-02 : aucun destinataire réel) | ⛔ |
-| OVH-2.7-1 | 2.7 | pilote | Continuité : aperçu d'un transfert en bloc entre deux intervenants, même intervenant refusé | 🔲 |
+| OVH-2.1-1 | 2.1 | intervenante | Recevoir une demande pour un usager du registre (urgente, incomplète) | ✅ |
+| OVH-2.1-2 | 2.1 | intervenante | File : compteurs par catégorie; filtrer Nouvelles, Urgentes, Incomplètes; la demande créée y paraît | ✅ |
+| OVH-2.1-3 | 2.1 | usagère | Ouvrir la file sans droit : refus | ✅ |
+| OVH-2.2-1 | 2.2 | intervenante | Changer la priorité sans motif (refus), puis avec motif | ✅ |
+| OVH-2.2-2 | 2.2 | intervenante | Prendre en charge; suspendre avec motif; reprendre | ✅ |
+| OVH-2.2-3 | 2.2 | intervenante | Fermer sans motif (refus), avec motif; rouvrir; historique déployé | ✅ |
+| OVH-2.2-4 | 2.2 | intervenante | Refuser une demande avec motif, puis la rouvrir | ✅ |
+| OVH-2.3-1 | 2.3 | intervenante | Déclarer la première intervention; lire les jalons et délais de la demande | ✅ |
+| OVH-2.3-2 | 2.3 | pilote | Rapport des délais : produire, filtrer | ✅ |
+| OVH-2.4-1 | 2.4 | intervenante | Orienter la demande vers une équipe, commenter | ✅ |
+| OVH-2.4-2 | 2.4 | intervenante | Retirer l'orientation sans motif (refus), puis avec motif | ✅ |
+| OVH-2.5-1 | 2.5 | intervenante | Inscrire la demande en liste d'attente; seconde inscription refusée | ✅ |
+| OVH-2.5-2 | 2.5 | pilote | Liste d'attente : changer la priorité (motif), lire l'historique, sortir de la liste | ✅ |
+| OVH-2.6-1 | 2.6 | pilote | Interfaces : suivi des flux montré tel quel (⛔ E-02 : aucun destinataire I-CLSC réel) | ⛔ |
+| OVH-2.7-1 | 2.7 | pilote | Continuité : aperçu d'un transfert en bloc entre deux intervenants, même intervenant refusé | ✅ |
 
 ## Section 3 — Dossier de l'usager
 
@@ -209,7 +212,7 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 | Section | Cas | ✅ | 🔲 | ⛔ |
 |---|---:|---:|---:|---:|
 | 1 | 10 | 10 | 0 | 0 |
-| 2 | 15 | 0 | 14 | 1 |
+| 2 | 15 | 14 | 0 | 1 |
 | 3 | 13 | 0 | 13 | 0 |
 | 4 | 13 | 0 | 13 | 0 |
 | 5 | 15 | 0 | 14 | 1 |
@@ -218,4 +221,4 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 | 8 | 6 | 0 | 6 | 0 |
 | 9 à 12 | 8 | 0 | 8 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **98** | **10** | **86** | **2** |
+| **Total** | **98** | **24** | **72** | **2** |

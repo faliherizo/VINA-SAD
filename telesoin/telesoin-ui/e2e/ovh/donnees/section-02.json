@@ -1,0 +1,131 @@
+{
+  "_description": "Campagne OVH, section 2 — demandes de services (critères 2.1 à 2.7). Chaque cas reçoit sa propre demande, suffixée par l'exécution; la file de démonstration n'est jamais vidée.",
+  "demande": {
+    "usager": "Bou",
+    "nomUsager": "Boucher, Sophie",
+    "service": "Soins infirmiers",
+    "provenance": "Médecin",
+    "equipe": "Soutien à domicile — secteur Nord",
+    "autreEquipe": "Soutien à domicile — Rimouski (démonstration des routes)"
+  },
+  "OVH-2.1-1": {
+    "titre": "une demande se reçoit pour un usager du registre, urgente et incomplète",
+    "narration": "Section 2, les demandes de services. Critère 2.1. L'infirmière reçoit une demande pour madame Boucher, trouvée au registre : soins infirmiers, envoyée par un médecin, urgente. La liste de médicaments manque : la demande est enregistrée comme incomplète, et sa fiche le dit.",
+    "priorite": "Urgente",
+    "objet": "Suivi de la glycémie après hospitalisation",
+    "elementsManquants": "Liste de médicaments à jour",
+    "message": "Demande de Boucher, Sophie reçue."
+  },
+  "OVH-2.1-2": {
+    "titre": "la file compte chaque catégorie; la demande reçue s'y ajoute",
+    "narration": "La file de travail compte les demandes par catégorie : nouvelles, urgentes, incomplètes. Une nouvelle demande urgente et incomplète est reçue : chacun des trois compteurs augmente d'une unité, et le filtre des urgentes la montre.",
+    "priorite": "Urgente",
+    "objet": "Pansement à domicile",
+    "elementsManquants": "Ordonnance",
+    "categories": [
+      "Nouvelles",
+      "Urgentes",
+      "Incomplètes"
+    ]
+  },
+  "OVH-2.1-3": {
+    "titre": "l'usagère n'accède pas à la file des demandes",
+    "narration": "Les droits sont vérifiés. Madame Tremblay, usagère, tente d'ouvrir la file des demandes : l'application la ramène à son propre espace.",
+    "chemin": "/demandes"
+  },
+  "OVH-2.2-1": {
+    "titre": "changer la priorité exige un motif, puis l'historique le garde",
+    "narration": "Critère 2.2, le traitement. L'infirmière veut rendre une demande prioritaire. Sans motif, le changement est refusé. Avec un motif, la priorité change, et l'historique garde l'ancienne valeur, la nouvelle et le motif.",
+    "priorite": "Régulière",
+    "objet": "Évaluation de l'autonomie",
+    "nouvellePriorite": "Prioritaire",
+    "motif": "Proche aidant épuisé",
+    "refus": "motif"
+  },
+  "OVH-2.2-2": {
+    "titre": "prendre en charge, suspendre avec motif obligatoire, puis reprendre",
+    "narration": "L'infirmière prend la demande en charge. Elle doit ensuite la suspendre : sans motif, c'est refusé; avec le motif de l'hospitalisation, la demande est suspendue. Au retour de l'usagère, elle la reprend.",
+    "priorite": "Régulière",
+    "objet": "Soins de plaie",
+    "motif": "Hospitalisation de l'usagère",
+    "refus": "exige un motif"
+  },
+  "OVH-2.2-3": {
+    "titre": "fermer exige un motif; la demande se rouvre; l'historique entier se déploie",
+    "narration": "Une demande prise en charge est terminée. La fermer sans motif est refusé; avec un motif, elle se ferme. Une nouvelle information arrive : l'infirmière la rouvre. L'historique complet se déploie, chaque geste daté et signé.",
+    "priorite": "Régulière",
+    "objet": "Enseignement sur la médication",
+    "motif": "Objectifs atteints",
+    "motifReouverture": "Nouvelle ordonnance reçue",
+    "refus": "exige un motif"
+  },
+  "OVH-2.2-4": {
+    "titre": "refuser une demande avec motif, puis la rouvrir",
+    "narration": "Une demande ne relève pas du soutien à domicile. L'infirmière la refuse, motif à l'appui. Le médecin précise ensuite sa demande : elle est rouverte, et l'historique garde le refus.",
+    "priorite": "Régulière",
+    "objet": "Demande hors mandat",
+    "motif": "Relève du centre de jour",
+    "motifReouverture": "Précision du médecin reçue"
+  },
+  "OVH-2.3-1": {
+    "titre": "la première intervention se déclare; les délais se calculent depuis la réception",
+    "narration": "Critère 2.3, les délais. Une demande reçue la veille à neuf heures : l'infirmière déclare la première intervention, faite ce matin chez l'usagère. Le tableau des jalons se complète : réception, première intervention, et le délai écoulé depuis la réception, en jours et en heures.",
+    "priorite": "Régulière",
+    "objet": "Première visite d'évaluation",
+    "message": "Première intervention déclarée.",
+    "recueIlYADesJours": 1
+  },
+  "OVH-2.3-2": {
+    "titre": "le rapport des délais des demandes se produit pour la période",
+    "narration": "Le pilote clinique ouvre les rapports et produit celui des délais des demandes de services : pour chaque service et chaque territoire, le nombre de demandes et les délais entre la réception, l'assignation, la première intervention et la prise en charge.",
+    "rapport": "Délais des demandes de services",
+    "periode": "90 jours"
+  },
+  "OVH-2.4-1": {
+    "titre": "la demande s'oriente vers une autre équipe, et l'orientation se commente",
+    "narration": "Critère 2.4, l'orientation. L'usagère a déménagé : l'infirmière oriente la demande vers l'équipe de Rimouski, avec un motif. L'orientation est proposée, et elle y ajoute un commentaire pour l'équipe qui la reçoit.",
+    "priorite": "Régulière",
+    "objet": "Suivi après déménagement",
+    "motif": "Réside maintenant à Rimouski",
+    "commentaire": "Visite possible jeudi matin"
+  },
+  "OVH-2.4-2": {
+    "titre": "retirer une orientation exige un motif",
+    "narration": "L'orientation était une erreur. L'infirmière la retire : sans motif, c'est refusé; avec un motif, l'orientation est retirée, et la demande reste à son équipe.",
+    "priorite": "Régulière",
+    "objet": "Orientation à retirer",
+    "motif": "Réside dans le secteur Nord",
+    "motifRetrait": "Adresse vérifiée : secteur Nord",
+    "refus": "motif"
+  },
+  "OVH-2.5-1": {
+    "titre": "la demande s'inscrit en liste d'attente; une seconde inscription est refusée",
+    "narration": "Critère 2.5, les listes d'attente. Aucune place n'est libre : l'infirmière inscrit la demande en liste d'attente du service. Une seconde inscription de la même demande est refusée.",
+    "priorite": "Régulière",
+    "objet": "Aide au bain hebdomadaire",
+    "message": "Demande inscrite en liste d’attente.",
+    "refus": "déjà inscrite"
+  },
+  "OVH-2.5-2": {
+    "titre": "la liste d'attente : priorité changée avec motif, historique, sortie de la liste",
+    "narration": "Le pilote clinique consulte la liste d'attente des soins infirmiers. Il change la priorité d'une inscription : le motif est exigé. L'historique des priorités le garde. Une place se libère : il sort la demande de la liste.",
+    "priorite": "Régulière",
+    "objet": "Inscription à prioriser",
+    "nouvellePriorite": "Prioritaire",
+    "motif": "Proche aidant épuisé",
+    "motifSortie": "Prise en charge"
+  },
+  "OVH-2.6-1": {
+    "titre": "le suivi des interfaces montre l'état réel des flux, sans destinataire I-CLSC branché (⛔ E-02)",
+    "narration": "Critère 2.6, les échanges avec I-CLSC. Sur la démonstration, aucun système I-CLSC réel n'est branché : c'est une dépendance externe. L'écran de suivi des interfaces montre donc l'état réel des flux, tel quel, sans rien simuler.",
+    "chemin": "/interfaces",
+    "titreEcran": "Suivi des interfaces"
+  },
+  "OVH-2.7-1": {
+    "titre": "un transfert de charge se prépare : même intervenant refusé, puis aperçu",
+    "narration": "Critère 2.7, la continuité. Le pilote clinique prépare le transfert de la charge d'une infirmière vers une collègue. Choisir la même personne des deux côtés est refusé. Avec deux intervenantes distinctes, l'aperçu montre ce qui serait transféré, sans rien déplacer encore.",
+    "part": "inf.tremblay",
+    "recoit": "inf.cote",
+    "motif": "Répartition de la charge"
+  }
+}

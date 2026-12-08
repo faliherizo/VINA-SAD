@@ -31,6 +31,12 @@ const EDGE_PRESENT = process.env['E2E_EDGE'] === '1' || [
  */
 const PORT = Number(process.env['E2E_PORT'] ?? 4310);
 
+// Campagne OVH (ADR-0201) : un seul identifiant d'exécution, fixé ici dans le processus principal, pour que les
+// exécutants relancés après un échec gardent le même suffixe et les mêmes sessions.
+if (process.env['E2E_OVH'] === '1' && !process.env['OVH_EXECUTION']) {
+  process.env['OVH_EXECUTION'] = Date.now().toString(36);
+}
+
 export default defineConfig({
   testDir: './e2e/scenarios',
   outputDir: './e2e/resultats',
