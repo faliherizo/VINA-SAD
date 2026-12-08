@@ -45,7 +45,7 @@ function ecransDeLApplication(): readonly string[] {
     // La connexion n'est pas un écran d'application : y aller déconnecte le profil balayé.
     .filter((chemin) => chemin !== 'connexion')
     .map((chemin) =>
-      '/' + chemin.replace(/:([a-zA-Z]+)/g, (_, nom) => IDENTIFIANTS[nom] ?? IDENTIFIANTS.identifiant));
+      '/' + chemin.replace(/:([a-zA-Z]+)/g, (_, nom) => IDENTIFIANTS[nom] ?? IDENTIFIANTS['identifiant']));
 }
 
 const ECRANS = ecransDeLApplication();

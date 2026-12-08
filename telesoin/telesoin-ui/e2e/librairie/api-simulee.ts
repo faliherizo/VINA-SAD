@@ -1168,7 +1168,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   // réponse vide vaut mieux qu'une absence de route — une requête non interceptée atteindrait le
   // vrai serveur et rendrait le scénario dépendant de son état.
   // DYN-05 — paramètres (données : e2e/exigences/donnees/parametres.json); passé et hors-bornes refusés.
-  const parametres = donneesParametres.modules.map((module) => ({ ...module, enVigueur: { ...module.enVigueur } as Record<string, string>, aVenir: [] as object[], historique: [] as object[] }));
+  const parametres = donneesParametres.modules.map((module) => ({ ...module, enVigueur: { ...module.enVigueur } as unknown as Record<string, string>, aVenir: [] as object[], historique: [] as object[] }));
   await page.route('**/api/administration/parametres**', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ json: parametres });
@@ -2352,7 +2352,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/exploitation/etablissements/*/detections-de-securite/*/qualification', async (route) => {
     const [, code, identifiant] = new URL(route.request().url()).pathname.match(/etablissements\/([^/]+)\/detections-de-securite\/([^/]+)\//) ?? [];
     const corps = route.request().postDataJSON() as { decision: string; motif: string | null; titre: string | null };
-    const indice = detectionsSecurite.findIndex((detection) => detection.identifiant === identifiant);
+    const indice = detectionsSecurite.findIndex((detection) => detection['identifiant'] === identifiant);
     if (!corps.motif) {
       await route.fulfill(refusSecurite('Renseignement manquant : le motif de la qualification.'));
       return;
