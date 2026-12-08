@@ -26,7 +26,7 @@ interface VueLibelle {
 interface VueSurcharge {
   readonly cle: string;
   readonly langue: string;
-  readonly valeur: string | null;
+  readonly valeur?: string | null;
   readonly auteur: string;
   readonly saisieA: string;
 }
@@ -279,7 +279,8 @@ export class LibellesDeLInterface implements OnInit {
 
   /** Ce qu'un geste de l'historique a fait : le texte retenu, ou le retour au livré. */
   protected decrire(geste: VueSurcharge): string {
-    const quoi = geste.valeur === null ? this.t('ecran.libelles-de-l-interface.retour-au-libelle-livre') : `« ${geste.valeur} »`;
+    // L'API omet un champ nul : le retour au livré arrive sans « valeur », et non avec `null`.
+    const quoi = geste.valeur === null || geste.valeur === undefined ? this.t('ecran.libelles-de-l-interface.retour-au-libelle-livre') : `« ${geste.valeur} »`;
     return `${this.langue(geste.langue)} : ${quoi}`;
   }
 

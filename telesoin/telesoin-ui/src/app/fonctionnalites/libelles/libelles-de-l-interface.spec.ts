@@ -148,11 +148,15 @@ describe('Écran des libellés de l’interface', () => {
     await stabiliser();
     http.expectOne(`${racine}/${MENU}/historique`).flush([
       { cle: MENU, langue: 'en', valeur: null, auteur: 'admin', saisieA: '2026-11-24T18:00:00Z' },
+      // Tel que l'API le sert (champs nuls omis) : sans « valeur », c'est aussi un retour au livré.
+      { cle: MENU, langue: 'fr', auteur: 'admin', saisieA: '2026-11-24T17:30:00Z' },
       { cle: MENU, langue: 'en', valeur: 'Management', auteur: 'admin', saisieA: '2026-11-24T17:00:00Z' },
     ]);
     await stabiliser();
     expect(succes).toHaveBeenCalledWith('Libellé livré rétabli', `${MENU} (Anglais) affiche de nouveau le texte livré.`);
     expect(texte()).toContain('Anglais : retour au libellé livré — admin');
+    expect(texte()).toContain('Français : retour au libellé livré — admin');
+    expect(texte()).not.toContain('undefined');
 
     const refus = ecran()['retablir'](MENU as never, 'fr' as never) as Promise<void>;
     http.expectOne(`${racine}/${MENU}/fr`).flush({}, { status: 422, statusText: 'Refus' });
