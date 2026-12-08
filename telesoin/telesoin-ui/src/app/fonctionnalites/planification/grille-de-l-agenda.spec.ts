@@ -30,10 +30,11 @@ describe('Grille de l’agenda', () => {
       'inf.tremblay 1 intervention(s), 0 h 45 prévue(s)',
       'ts.cote 1 intervention(s), 0 h 45 prévue(s)',
     ]);
-    expect(colonnes[0].classList).toContain('colonne--a-assigner');
+    expect(colonnes[0].classList).toContain('calendrier__colonne--tiretee');
     expect(colonnes[0].getAttribute('aria-labelledby')).toBe(colonnes[0].querySelector('h3')!.id);
-    expect(colonnes[1].querySelector('ol')).toBeNull();
-    expect(texte(colonnes[1].querySelector('.vide'))).toBe('Aucune intervention ce jour-là.');
+    expect(colonnes[1].querySelector('ol')!.getAttribute('aria-hidden')).withContext('liste vide, tue').toBe('true');
+    expect(colonnes[1].querySelectorAll('li').length).toBe(0);
+    expect(colonnes[1].querySelector('.calendrier__vide')!.textContent!.trim()).toBe('Aucune intervention ce jour-là.');
     expect(colonnes[0].querySelector('ol')!.getAttribute('aria-label')).toBe('Interventions, À assigner');
   });
 
@@ -46,7 +47,8 @@ describe('Grille de l’agenda', () => {
     expect(bloc('o-1').querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
     expect(texte(bloc('o-2'))).toContain('Sans usager');
     expect(texte(bloc('o-2'))).toContain('Non assignée');
-    expect(bloc('o-2').classList).toContain('bloc--non-assignee');
+    expect(bloc('o-2').classList).toContain('calendrier__plage--tiretee');
+    expect(bloc('o-3').classList).toContain('calendrier__plage--barree');
     expect(texte(bloc('o-3'))).toContain('Annulée : Usagère hospitalisée');
     expect(texte(bloc('o-3'))).not.toContain('Non assignée');
     expect(bloc('o-3').getAttribute('data-statut')).toBe('ANNULEE');

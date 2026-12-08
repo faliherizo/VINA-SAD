@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { Locator, Page, expect, test } from '@playwright/test';
 
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import { simulerLApi } from '../librairie/api-simulee';
@@ -60,17 +60,23 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+/** Les jours de la semaine : les entrées titrées du calendrier, non les plages qu'elles contiennent (ADR-0199). */
+const joursDe = (liste: Locator): Locator =>
+  liste.getByRole('listitem').filter({ has: liste.page().getByRole('heading', { level: 3 }) });
+
 test.describe('Mon horaire (critère 5.1)', () => {
   test('montre la semaine jour par jour, statut écrit, et l’absence partielle', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/mon-horaire');
     const jours = page.getByRole('list', { name: 'Mes jours de la semaine' });
 
     await expect(page.getByRole('heading', { name: 'Semaine du 2026-11-23' })).toBeVisible();
-    await expect(jours.getByRole('listitem')).toHaveCount(7);
-    await expect(jours.getByRole('listitem').nth(0)).toContainText('Disponible');
-    await expect(jours.getByRole('listitem').nth(1)).toContainText('Disponible en partie');
-    await expect(jours.getByRole('listitem').nth(1)).toContainText('Absence (Formation) : 13:00 – 15:00');
-    await expect(jours.getByRole('listitem').nth(5)).toContainText('Aucun quart prévu');
+    await expect(joursDe(jours)).toHaveCount(7);
+    await expect(joursDe(jours).nth(0)).toContainText('Disponible');
+    await expect(joursDe(jours).nth(1)).toContainText('Disponible en partie');
+    // Sur la grille, l'absence partielle tient à son heure : ses heures en tête de bloc, son type dessous.
+    await expect(joursDe(jours).nth(1).getByRole('listitem').filter({ hasText: 'Absence (Formation)' }))
+      .toContainText(/13:00.*15:00/);
+    await expect(joursDe(jours).nth(5)).toContainText('Aucun quart prévu');
     await expect(page.getByText('Heures prévues : 37 h 30 · heures disponibles : 35 h 30')).toBeVisible();
     await expect(page.getByText(/Port d.attache : CLSC de Charlesbourg/)).toBeVisible();
     await verifierLEtat(page, 'Mon horaire — semaine');
@@ -95,7 +101,7 @@ test.describe('Mon horaire (critère 5.1)', () => {
     await page.getByLabel('Au', { exact: true }).fill('2026-11-25');
     await page.getByRole('button', { name: 'Déclarer l\'absence' }).click();
     const jours = page.getByRole('list', { name: 'Mes jours de la semaine' });
-    await expect(jours.getByRole('listitem').nth(2)).toContainText('Absent');
+    await expect(joursDe(jours).nth(2)).toContainText('Absent');
     await expect(page.getByRole('list', { name: 'Mes absences' })).toContainText('Maladie');
 
     await page.getByRole('button', { name: 'Déclarer une absence' }).click();
@@ -111,8 +117,8 @@ test.describe('Mon horaire (critère 5.1)', () => {
     await page.getByLabel('Motif de l\'annulation').fill('Formation reportée');
     await page.getByRole('button', { name: 'Confirmer l\'annulation' }).click();
     await expect(page.getByRole('list', { name: 'Mes absences' })).toContainText('Formation — Annulée');
-    await expect(jours.getByRole('listitem').nth(1)).toContainText('Disponible');
-    await expect(jours.getByRole('listitem').nth(1)).not.toContainText('Disponible en partie');
+    await expect(joursDe(jours).nth(1)).toContainText('Disponible');
+    await expect(joursDe(jours).nth(1)).not.toContainText('Disponible en partie');
   });
 });
 
@@ -169,7 +175,7 @@ test.describe('Gestion des horaires (critère 5.1)', () => {
     await page.getByLabel('Motif', { exact: true }).fill('Échange de quart');
     await page.getByRole('button', { name: 'Enregistrer l\'exception' }).click();
     await expect(page.getByRole('list', { name: 'Exceptions' })).toContainText('Jour non travaillé · Échange de quart');
-    await expect(page.getByRole('list', { name: `Semaine de ${INTERVENANTE}` }).getByRole('listitem').nth(4))
+    await expect(joursDe(page.getByRole('list', { name: `Semaine de ${INTERVENANTE}` })).nth(4))
       .toContainText('Aucun quart prévu');
 
     await page.getByRole('button', { name: 'Déclarer une absence' }).click();
