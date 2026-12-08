@@ -293,7 +293,6 @@ const MARGE_SOUS_L_ENTETE = 8;
       padding: var(--ts-espace-2) var(--ts-espace-5);
       background: var(--ts-surface);
       border-bottom: 1px solid var(--ts-bordure);
-      box-shadow: var(--ts-ombre-1);
     }
 
     /*
@@ -368,11 +367,16 @@ const MARGE_SOUS_L_ENTETE = 8;
     }
 
     /* Le rail suit le défilement sous l'en-tête collé, dont la hauteur est mesurée (« --ts-hauteur-entete »). */
+    /*
+     * Le rail tient au moins la hauteur visible (ADR-0200) : son fond et son filet descendent jusqu'au bas de la
+     * fenêtre, au lieu de s'arrêter sous la dernière rubrique. Il reste collé : sa hauteur ne dépasse pas la fenêtre.
+     */
     .corps__rail {
-      flex: 0 0 15rem;
+      flex: 0 0 15.5rem;
       align-self: flex-start;
       position: sticky;
       top: var(--ts-hauteur-entete);
+      min-height: calc(100dvh - var(--ts-hauteur-entete));
       max-height: calc(100dvh - var(--ts-hauteur-entete));
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -412,8 +416,8 @@ const MARGE_SOUS_L_ENTETE = 8;
       color: var(--ts-texte-inverse);
       /* Dégradé sur les deux teintes d'accent déjà définies : aucune couleur nouvelle n'entre par
          cette porte, et le contraste du sigle reste celui qui a été calculé. */
-      background: linear-gradient(140deg, var(--ts-accent), var(--ts-accent-fort));
-      border-radius: var(--ts-rayon-l);
+      background: var(--ts-degrade-marque);
+      border-radius: var(--ts-rayon-m);
       box-shadow: var(--ts-ombre-1);
     }
 
@@ -479,7 +483,7 @@ const MARGE_SOUS_L_ENTETE = 8;
       background: var(--ts-surface);
       border: 1px solid var(--ts-bordure-forte);
       border-left: 4px solid var(--ts-information);
-      border-radius: var(--ts-rayon-m);
+      border-radius: var(--ts-rayon-l);
       box-shadow: var(--ts-ombre-3);
     }
 
@@ -551,7 +555,8 @@ const MARGE_SOUS_L_ENTETE = 8;
         position: fixed;
         inset: 0;
         z-index: 65;
-        background: rgb(20 33 43 / 0.45);
+        background: rgb(12 21 27 / 0.5);
+        backdrop-filter: blur(2px);
       }
 
       .tiroir__entete {

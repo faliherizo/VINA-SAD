@@ -14,36 +14,36 @@
 
 :root {
   /* — Surfaces et texte : neutres à sous-ton bleuté, moins durs qu'un gris pur — */
-  --ts-fond: #f5f7f9;
+  --ts-fond: #f3f6f9;
   --ts-surface: #ffffff;
-  --ts-surface-attenuee: #eef2f5;
-  --ts-surface-survol: #e6ecf1;
-  --ts-bordure: #d4dee5;
+  --ts-surface-attenuee: #edf1f5;
+  --ts-surface-survol: #e3eaf0;
+  --ts-bordure: #dbe3ea;
   /*
    * Contour des contrôles — boutons, champs. Relevé de #b3c2cd, qui ne donnait que 1,8:1 sur la
    * surface : la WCAG 2.1 exige 3:1 pour la limite d'un composant (1.4.11), et axe-core ne
    * contrôle pas ce critère — il ne s'est vu qu'au calcul. Un champ dont on ne distingue pas le
    * bord ne dit pas où écrire. Ici 3,5:1 sur blanc, 3,2:1 sur le fond de page.
    */
-  --ts-bordure-forte: #7b8c99;
+  --ts-bordure-forte: #718391;
 
-  --ts-texte: #16242e;
-  --ts-texte-attenue: #4d626f;
+  --ts-texte: #14222c;
+  --ts-texte-attenue: #4a5f6c;
   /* Valeur relevée par les contrôles d'accessibilité : le gris précédent (#6f8593) tombait à
      3,2:1 sur les surfaces atténuées, sous le minimum de 4,5:1 exigé par le critère WCAG
      « contraste minimal ». Celui-ci tient 4,9:1 sur la moins favorable de nos surfaces claires. */
-  --ts-texte-discret: #546874;
+  --ts-texte-discret: #516572;
   --ts-texte-inverse: #ffffff;
 
   /* — Accent unique : un bleu pétrole, distinct du bleu institutionnel du socle — */
   --ts-accent: #0d6270;
   --ts-accent-fort: #094c57;
-  --ts-accent-doux: #dceef1;
+  --ts-accent-doux: #ddf0f3;
   --ts-accent-contour: #9cc9d1;
 
   /* — Niveaux d'alerte : la teinte accompagne le libellé, elle ne le remplace pas — */
-  --ts-information: #4d626f;
-  --ts-information-fond: #eef2f5;
+  --ts-information: #4a5f6c;
+  --ts-information-fond: #edf1f5;
   --ts-vigilance: #8a5a00;
   --ts-vigilance-fond: #fdf1dc;
   --ts-urgente: #a8420b;
@@ -77,15 +77,16 @@
   --ts-espace-7: 3rem;
 
   /* — Typographie — */
-  --ts-police: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
+  /* Inter quand le poste l'a, sinon la police du système : aucune police téléchargée (pas de tiers, rien hors ligne). */
+  --ts-police: "Inter", "Inter var", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   --ts-police-chiffres: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
   --ts-taille-xs: 0.75rem;
   --ts-taille-s: 0.8125rem;
   --ts-taille-m: 0.9375rem;
   --ts-taille-l: 1.125rem;
-  --ts-taille-xl: 1.5rem;
+  --ts-taille-xl: 1.625rem;
   --ts-taille-xxl: 2rem;
 
   --ts-graisse-normale: 400;
@@ -93,14 +94,24 @@
   --ts-graisse-forte: 650;
 
   /* — Formes et profondeur — */
-  --ts-rayon-s: 4px;
-  --ts-rayon-m: 8px;
-  --ts-rayon-l: 12px;
+  /* Angles plus ronds (ADR-0200) : contrôles à 10 px, cartes à 16 px. */
+  --ts-rayon-s: 6px;
+  --ts-rayon-m: 10px;
+  --ts-rayon-l: 16px;
   --ts-rayon-rond: 999px;
 
-  --ts-ombre-1: 0 1px 2px rgb(22 36 46 / 8%);
-  --ts-ombre-2: 0 2px 8px rgb(22 36 46 / 10%);
-  --ts-ombre-3: 0 8px 24px rgb(22 36 46 / 12%);
+  /* Ombres en deux couches, diffuses et peu denses : la profondeur se lit sans assombrir le bord. */
+  --ts-ombre-1: 0 1px 2px rgb(16 32 44 / 4%), 0 1px 3px rgb(16 32 44 / 6%);
+  --ts-ombre-2: 0 2px 4px -2px rgb(16 32 44 / 6%), 0 6px 16px -4px rgb(16 32 44 / 10%);
+  --ts-ombre-3: 0 4px 8px -4px rgb(16 32 44 / 8%), 0 20px 40px -8px rgb(16 32 44 / 18%);
+
+  /*
+   * Teinte vive, décorative seulement (ADR-0200) : dégradé de la marque, halo du haut de page. Elle ne porte jamais
+   * de texte ni ne sert de limite de composant — son contraste n'a donc pas à être tenu; l'accent calculé le reste.
+   */
+  --ts-accent-vif: #1aa3b8;
+  --ts-degrade-marque: linear-gradient(135deg, var(--ts-accent-vif) 0%, var(--ts-accent) 55%, var(--ts-accent-fort) 100%);
+  --ts-halo: radial-gradient(70rem 18rem at 50% -8rem, rgb(26 163 184 / 9%), transparent 70%);
 
   /* — Cible tactile minimale : 44 px, exigence d'accessibilité — */
   --ts-cible-min: 2.75rem;
@@ -121,27 +132,27 @@
   :root:not([data-theme="clair"]) {
     color-scheme: dark;
 
-    --ts-fond: #101b21;
-    --ts-surface: #16242c;
-    --ts-surface-attenuee: #1d3039;
-    --ts-surface-survol: #243b46;
-    --ts-bordure: #2b434f;
+    --ts-fond: #0c151b;
+    --ts-surface: #131f27;
+    --ts-surface-attenuee: #192a33;
+    --ts-surface-survol: #20343f;
+    --ts-bordure: #283d49;
     /* Même correction en thème sombre : 3,6:1 au moins sur chacune des surfaces. */
     --ts-bordure-forte: #7192a3;
 
-    --ts-texte: #e7eef2;
-    --ts-texte-attenue: #a8bcc7;
+    --ts-texte: #e8eff3;
+    --ts-texte-attenue: #a9bdc8;
     /* Même correction en thème sombre : 5,2:1 sur la plus claire de nos surfaces sombres. */
-    --ts-texte-discret: #9ab0bc;
+    --ts-texte-discret: #9bb1bd;
     --ts-texte-inverse: #0c161b;
 
-    --ts-accent: #4fb3c4;
-    --ts-accent-fort: #79cbd9;
-    --ts-accent-doux: #12333b;
+    --ts-accent: #52b6c7;
+    --ts-accent-fort: #7dcddb;
+    --ts-accent-doux: #113139;
     --ts-accent-contour: #2c5f6b;
 
-    --ts-information: #a8bcc7;
-    --ts-information-fond: #1d3039;
+    --ts-information: #a9bdc8;
+    --ts-information-fond: #192a33;
     --ts-vigilance: #e8b45c;
     --ts-vigilance-fond: #3a2c11;
     --ts-urgente: #f0906a;
@@ -162,31 +173,32 @@
     --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
     --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);
     --ts-ombre-3: 0 8px 24px rgb(0 0 0 / 45%);
+    --ts-halo: radial-gradient(70rem 18rem at 50% -8rem, rgb(82 182 199 / 8%), transparent 70%);
   }
 }
 
 :root[data-theme="sombre"] {
   color-scheme: dark;
 
-  --ts-fond: #101b21;
-  --ts-surface: #16242c;
-  --ts-surface-attenuee: #1d3039;
-  --ts-surface-survol: #243b46;
-  --ts-bordure: #2b434f;
+  --ts-fond: #0c151b;
+  --ts-surface: #131f27;
+  --ts-surface-attenuee: #192a33;
+  --ts-surface-survol: #20343f;
+  --ts-bordure: #283d49;
   --ts-bordure-forte: #7192a3;
 
-  --ts-texte: #e7eef2;
-  --ts-texte-attenue: #a8bcc7;
-  --ts-texte-discret: #9ab0bc;
+  --ts-texte: #e8eff3;
+  --ts-texte-attenue: #a9bdc8;
+  --ts-texte-discret: #9bb1bd;
   --ts-texte-inverse: #0c161b;
 
-  --ts-accent: #4fb3c4;
-  --ts-accent-fort: #79cbd9;
-  --ts-accent-doux: #12333b;
+  --ts-accent: #52b6c7;
+  --ts-accent-fort: #7dcddb;
+  --ts-accent-doux: #113139;
   --ts-accent-contour: #2c5f6b;
 
-  --ts-information: #a8bcc7;
-  --ts-information-fond: #1d3039;
+  --ts-information: #a9bdc8;
+  --ts-information-fond: #192a33;
   --ts-vigilance: #e8b45c;
   --ts-vigilance-fond: #3a2c11;
   --ts-urgente: #f0906a;
@@ -206,4 +218,5 @@
   --ts-ombre-1: 0 1px 2px rgb(0 0 0 / 30%);
   --ts-ombre-2: 0 2px 8px rgb(0 0 0 / 35%);
   --ts-ombre-3: 0 8px 24px rgb(0 0 0 / 45%);
+  --ts-halo: radial-gradient(70rem 18rem at 50% -8rem, rgb(82 182 199 / 8%), transparent 70%);
 }

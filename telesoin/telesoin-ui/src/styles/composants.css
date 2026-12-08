@@ -18,6 +18,7 @@
   background: var(--ts-surface);
   border: 1px solid var(--ts-bordure-forte);
   border-radius: var(--ts-rayon-m);
+  box-shadow: var(--ts-ombre-1);
   cursor: pointer;
   transition: background var(--ts-transition), border-color var(--ts-transition),
     box-shadow var(--ts-transition);
@@ -44,11 +45,13 @@
 .ts-bouton--principal:hover:not(:disabled) {
   background: var(--ts-accent-fort);
   border-color: var(--ts-accent-fort);
+  box-shadow: var(--ts-ombre-2);
 }
 
 .ts-bouton--discret {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--ts-texte-attenue);
 }
 
@@ -92,7 +95,7 @@
   background: var(--ts-surface);
   border: 1px solid var(--ts-bordure);
   border-radius: var(--ts-rayon-l);
-  box-shadow: var(--ts-ombre-1);
+  box-shadow: var(--ts-ombre-2);
   transition: box-shadow var(--ts-transition);
 }
 
@@ -100,6 +103,7 @@
    champs, savoir lequel est actif sans quitter des yeux ce qu'on tape fait gagner du temps. */
 .ts-champ__controle:focus-visible {
   border-color: var(--ts-accent);
+  box-shadow: 0 0 0 4px var(--ts-accent-doux);
 }
 
 .ts-carte__entete {
@@ -107,8 +111,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--ts-espace-4);
-  padding: var(--ts-espace-4) var(--ts-espace-5);
-  border-bottom: 1px solid var(--ts-bordure);
+  padding: var(--ts-espace-5) var(--ts-espace-5) var(--ts-espace-3);
+}
+
+/* Sans filet sous l'en-tête (ADR-0200) : le titre et l'espace suffisent à séparer, le corps s'en rapproche. */
+.ts-carte__entete + .ts-carte__corps {
+  padding-top: var(--ts-espace-3);
 }
 
 .ts-carte__corps {
@@ -118,7 +126,7 @@
 /* Fenêtre compacte (ADR-0195) : les marges de la page et de la carte s'additionnaient — 82 px sur 360. */
 @media (max-width: 37.4999rem) {
   .ts-carte__entete {
-    padding: var(--ts-espace-3) var(--ts-espace-4);
+    padding: var(--ts-espace-4) var(--ts-espace-4) var(--ts-espace-2);
   }
 
   .ts-carte__corps {
@@ -132,12 +140,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ts-espace-1);
-  padding: 0.125rem var(--ts-espace-2);
+  padding: 0.125rem 0.625rem;
   font-size: var(--ts-taille-xs);
   font-weight: var(--ts-graisse-forte);
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  border-radius: var(--ts-rayon-s);
+  border-radius: var(--ts-rayon-rond);
   white-space: nowrap;
 }
 
@@ -178,8 +186,8 @@
    */
   margin: 0 0 var(--ts-espace-4);
   padding: var(--ts-espace-3) var(--ts-espace-4);
-  border-left: 3px solid var(--ts-bordure-forte);
-  border-radius: var(--ts-rayon-s);
+  border-left: 4px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
   background: var(--ts-surface-attenuee);
   color: var(--ts-texte);
   font-size: var(--ts-taille-s);
@@ -206,6 +214,7 @@
 .ts-bouton--efface {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--ts-texte-attenue);
 }
 
@@ -235,6 +244,7 @@
   background: var(--ts-surface);
   border: 1px solid var(--ts-bordure-forte);
   border-radius: var(--ts-rayon-m);
+  transition: border-color var(--ts-transition), box-shadow var(--ts-transition);
 }
 
 .ts-champ__controle::placeholder {
@@ -383,7 +393,7 @@ textarea.ts-champ__controle {
   background: var(--ts-surface);
   border: 1px solid var(--ts-bordure);
   border-radius: var(--ts-rayon-l);
-  box-shadow: var(--ts-ombre-1);
+  box-shadow: var(--ts-ombre-2);
 }
 
 .ts-panneau:focus-visible {
@@ -410,6 +420,7 @@ textarea.ts-champ__controle {
   overflow-x: auto;
   border: 1px solid var(--ts-bordure);
   border-radius: var(--ts-rayon-l);
+  background: var(--ts-surface);
 }
 
 .ts-tableau {
@@ -433,6 +444,7 @@ textarea.ts-champ__controle {
   letter-spacing: 0.04em;
   white-space: nowrap;
   background: var(--ts-surface-attenuee);
+  border-bottom: 1px solid var(--ts-bordure);
 }
 
 .ts-tableau tbody tr + tr th,
