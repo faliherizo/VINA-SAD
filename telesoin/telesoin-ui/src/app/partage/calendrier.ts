@@ -11,14 +11,14 @@
  * plages de quinze minutes consécutives ne doivent pas se recouvrir à l'écran.
  */
 
-/** Hauteur d'une heure sur la grille. */
-export const PIXELS_PAR_HEURE = 64;
+/** Hauteur d'une heure sur la grille : un bloc de trois quarts d'heure y tient trois lignes (heure, nom sur deux). */
+export const PIXELS_PAR_HEURE = 72;
 
 /** Hauteur minimale d'une plage montrée : la cible tactile de 44 px (WCAG 2.5.8, porté à 44 px pour le public). */
 export const HAUTEUR_MINIMALE = 44;
 
 /** Hauteur minimale d'une plage qui ne se choisit pas : deux lignes de petit texte, soit une demi-heure. */
-export const HAUTEUR_MINIMALE_DE_LECTURE = 32;
+export const HAUTEUR_MINIMALE_DE_LECTURE = 36;
 
 /** Bornes par défaut d'une semaine sans plage : une journée de travail ordinaire. */
 export const BORNES_PAR_DEFAUT: Bornes = { debut: 8 * 60, fin: 18 * 60 };

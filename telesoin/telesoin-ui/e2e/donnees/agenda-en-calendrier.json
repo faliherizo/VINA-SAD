@@ -263,7 +263,7 @@
       "nom": "tablette",
       "largeur": 768,
       "hauteur": 1024,
-      "grille": true
+      "grille": false
     },
     {
       "nom": "portable",

@@ -5,8 +5,8 @@
  * conteneur), non par celle de la fenêtre : le même écran peut être à l'étroit à côté d'un panneau ouvert.
  *
  * <ul>
- *   <li>À l'étroit (moins de 40 rem, un téléphone) : un jour sous l'autre, ses plages en liste. Sept colonnes de
- *       45 px ne se liraient pas, et la liste ne fait jamais défiler la page de côté (WCAG 1.4.10).</li>
+ *   <li>À l'étroit (moins de 52 rem : téléphone, tablette) : un jour sous l'autre, ses plages en liste. Sept
+ *       colonnes de moins de 100 px ne se liraient pas — un nom n'y tient plus —, et la liste ne fait jamais défiler la page de côté (WCAG 1.4.10).</li>
  *   <li>Au large : la grille horaire — gouttière des heures, une colonne par jour, rangée « Toute la journée »,
  *       plages placées à leur heure et rangées en voies quand elles se chevauchent. Les colonnes partagent les
  *       rangées de la grille (sous-grille) : l'en-tête d'un jour plus long à écrire ne décale pas les heures.</li>
@@ -138,13 +138,13 @@ export const STYLES_DU_CALENDRIER = `
     font-size: var(--ts-taille-s);
   }
 
-  @container (min-width: 40rem) {
+  @container (min-width: 52rem) {
     .calendrier__defilement {
       overflow-x: auto;
     }
 
     .calendrier__grille {
-      grid-template-columns: 3.5rem repeat(var(--colonnes), minmax(var(--largeur-minimale, 0), 1fr));
+      grid-template-columns: 3.5rem var(--gabarit, repeat(var(--colonnes), minmax(0, 1fr)));
       grid-template-rows: auto auto auto;
       gap: 0;
     }
@@ -215,28 +215,35 @@ export const STYLES_DU_CALENDRIER = `
       );
     }
 
+    /*
+     * La durée fixe la hauteur minimale d'un bloc, non sa hauteur (WCAG 1.4.12) : sous un espacement de texte
+     * agrandi, un nom qui ne tient plus sur une ligne passe à la suivante et le bloc s'allonge, au lieu d'être
+     * rogné ou réduit à des points de suspension. Allongé, il passe devant ses voisins au survol et au focus.
+     */
     .calendrier__plages > li {
       position: absolute;
       top: var(--haut);
       left: calc(var(--voie) * 100% / var(--voies) + 2px);
       width: calc(100% / var(--voies) - 4px);
-      height: var(--hauteur-plage);
+      min-height: var(--hauteur-plage);
+    }
+
+    .calendrier__plages > li:hover,
+    .calendrier__plages > li:focus-within {
+      z-index: 1;
     }
 
     .calendrier__plages .calendrier__plage {
-      height: 100%;
-      min-height: 0;
+      min-height: inherit;
       padding: 2px var(--ts-espace-2);
-      overflow: hidden;
       font-size: var(--ts-taille-s);
+      line-height: 1.35;
     }
 
     .calendrier__plages .calendrier__principal,
     .calendrier__plages .calendrier__heure {
       max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
 
     /* Le reste se lit au panneau, et toujours par les lecteurs d'écran : masqué à l'œil seulement. */

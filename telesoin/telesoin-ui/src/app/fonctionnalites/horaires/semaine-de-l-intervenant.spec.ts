@@ -49,13 +49,13 @@ describe('Semaine de l’intervenant', () => {
     expect(jours[1].querySelectorAll('.calendrier__plages > li').length).toBe(0);
   });
 
-  it('place les plages à leur heure : grille de 8 h à 18 h, une heure par 64 px, sans voie superflue', () => {
+  it('place les plages à leur heure : grille de 8 h à 18 h, une heure par 72 px, sans voie superflue', () => {
     const page = monter();
     const grille = page.querySelector<HTMLElement>('.calendrier__grille')!;
-    expect(grille.style.getPropertyValue('--hauteur')).toBe('640px');
+    expect(grille.style.getPropertyValue('--hauteur')).toBe('720px');
     expect(grille.style.getPropertyValue('--colonnes')).toBe('2');
     const plages = [...page.querySelectorAll<HTMLElement>('.calendrier__plages > li')];
-    expect(plages.map((plage) => plage.style.getPropertyValue('--haut'))).toEqual(['0px', '256px', '320px']);
+    expect(plages.map((plage) => plage.style.getPropertyValue('--haut'))).toEqual(['0px', '288px', '360px']);
     expect(plages.map((plage) => plage.style.getPropertyValue('--voies'))).toEqual(['1', '1', '1']);
     expect([...page.querySelectorAll('.calendrier__repere')].map(texte)[0]).toBe('08:00');
   });
@@ -70,7 +70,7 @@ describe('Semaine de l’intervenant', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(texte(page.querySelector('.calendrier__entiere'))).toBe('Absence (Vacances) : 00:00 – 24:00');
     expect(page.querySelectorAll('.calendrier__plages > li').length).toBe(0);
-    expect(page.querySelector<HTMLElement>('.calendrier__grille')!.style.getPropertyValue('--hauteur')).toBe('640px');
+    expect(page.querySelector<HTMLElement>('.calendrier__grille')!.style.getPropertyValue('--hauteur')).toBe('720px');
   });
 
   it('une plage brève se montre sur une ligne, sans pousser sa voisine dans une autre voie', () => {
