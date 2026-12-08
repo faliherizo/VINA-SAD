@@ -87,7 +87,7 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
 
     .rail__liste--administration {
       padding-top: var(--ts-espace-3);
-      border-top: 1px solid var(--ts-bordure-forte);
+      border-top: 1px solid var(--ts-bordure);
     }
 
     .rail__destinations {
@@ -125,16 +125,19 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
 
     /* La rubrique courante porte un filet en plus de sa teinte : l'état ne dépend pas de la seule couleur. */
     .rail__lien--courant {
-      color: var(--ts-accent);
+      color: var(--ts-accent-fort);
+      font-weight: var(--ts-graisse-forte);
       background: var(--ts-accent-doux);
       box-shadow: inset 4px 0 0 var(--ts-accent);
     }
 
     .rail__destination--active {
-      color: var(--ts-accent);
-      font-weight: var(--ts-graisse-moyenne);
+      color: var(--ts-accent-fort);
+      font-weight: var(--ts-graisse-forte);
+      background: var(--ts-surface-attenuee);
       text-decoration: underline;
-      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
     }
   `,
 })

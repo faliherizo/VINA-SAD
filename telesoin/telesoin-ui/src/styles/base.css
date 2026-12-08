@@ -65,15 +65,21 @@ body {
   font-size: var(--ts-taille-m);
   line-height: 1.5;
   color: var(--ts-texte);
-  background: var(--ts-fond);
+  /* Le halo ne couvre que le haut de la page, sans répétition : le texte qu'il touche y tient 5:1 au moins (ADR-0200). */
+  background: var(--ts-halo) no-repeat, var(--ts-fond);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
 }
 
 h1, h2, h3, h4 {
   margin: 0;
   font-weight: var(--ts-graisse-forte);
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  letter-spacing: -0.025em;
 }
 
 h1 { font-size: var(--ts-taille-xl); }
