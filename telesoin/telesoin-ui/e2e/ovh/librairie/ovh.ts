@@ -1,4 +1,7 @@
-import { Page, expect, test } from '@playwright/test';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { BrowserContext, Page, expect, test } from '@playwright/test';
 
 import COMPTES from '../donnees/comptes-ovh.json' with { type: 'json' };
 import { verifierLAccessibilite } from '../../librairie/accessibilite';
@@ -13,6 +16,9 @@ export type Role = keyof typeof COMPTES.comptes;
 /** Ce que la campagne crée porte ce suffixe : une exécution ne heurte jamais les données d'une autre. */
 export const EXECUTION = (process.env['OVH_EXECUTION'] ?? Date.now().toString(36)).toUpperCase();
 
+/** Témoins de session par rôle, propres à l'exécution; jamais versionnés (sous `e2e/resultats/`). */
+const SESSIONS = join(process.cwd(), 'e2e/resultats/ovh/sessions');
+
 export const suffixe = (texte: string): string => `${texte} ${EXECUTION}`;
 
 /** Un cas tel que le décrit son fichier de données : titre, narration, puis les saisies propres au cas. */
@@ -24,13 +30,29 @@ export interface DonneesDuCas {
 
 export type DonneesDeSection = Readonly<Record<string, DonneesDuCas | string>>;
 
-/** Connexion par l'écran réel : identifiant, mot de passe, « Se connecter »; la page quitte l'écran de connexion. */
+/**
+ * Connexion par l'écran réel (identifiant, mot de passe, « Se connecter »), une fois par rôle et par exécution :
+ * l'API freine l'authentification (Devis 18.14 : 10 tentatives par identifiant en 15 minutes, réussies comprises).
+ * Les cas suivants du même rôle reprennent la session par son témoin; l'application la retrouve par
+ * `GET /api/session`. Une session expirée est refaite par l'écran.
+ */
 export async function seConnecter(page: Page, role: Role): Promise<void> {
+  const fichier = join(SESSIONS, `${EXECUTION}-${role}.json`);
+  if (existsSync(fichier)) {
+    const { cookies } = JSON.parse(readFileSync(fichier, 'utf8')) as { cookies: Parameters<BrowserContext['addCookies']>[0] };
+    await page.context().addCookies(cookies);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForURL((adresse) => adresse.pathname !== '/', { timeout: 15_000 }).catch(() => undefined);
+    if (!/\/connexion/.test(page.url())) return;
+    await page.context().clearCookies();
+  }
   await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Identifiant').fill(COMPTES.comptes[role].identifiant);
   await page.locator('input[type="password"]').fill(COMPTES.motDePasse);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page).not.toHaveURL(/\/connexion/);
+  mkdirSync(SESSIONS, { recursive: true });
+  await page.context().storageState({ path: fichier });
 }
 
 /**

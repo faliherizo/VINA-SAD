@@ -58,7 +58,8 @@ export default class RapporteurOvh implements Reporter {
       reprise: resultat.retry,
       video: null,
       fichierDEssai: relative(this.racine, fichierDeLaSuite(test)),
-      erreur: resultat.error?.message?.split('\n')[0] ?? null,
+      // Les messages de Playwright portent des codes de couleur du terminal : retirés pour le fichier.
+      erreur: resultat.error?.message?.replace(/\u001b\[[0-9;]*m/g, '').split('\n')[0] ?? null,
     });
   }
 
