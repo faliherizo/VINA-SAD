@@ -90,4 +90,37 @@ test.describe('Pagination des tableaux (ADR-0198)', () => {
     await expect(precedente).toBeFocused();
     await verifierLEtat(page, 'Pagination — page 2');
   });
+  test('CE-PAG-07 — tableau de coordination : douze intervenants, « Non assignées » au pied de chaque page', async ({ page }) => {
+    await seConnecter(page, 'pilote');
+    await simulerLApi(page);
+    await page.route('**/api/charges/travail**', (route) => route.fulfill({ json: DONNEES.charge.reponse }));
+    await page.goto('/accueil');
+    const carte = page.locator('ts-carte-de-l-accueil', { has: page.getByRole('heading', { name: DONNEES.charge.region }) });
+    const entetes = carte.locator('tbody th');
+    const pages = carte.getByRole('navigation', { name: DONNEES.charge.navigation });
+
+    await expect(entetes).toHaveCount(11);
+    await expect(entetes.first()).toHaveText(DONNEES.charge.premierePage);
+    await expect(entetes.last()).toHaveText('Non assignées');
+    await verifierLAccessibilite(page, 'Coordination — charge paginée');
+    await pages.getByRole('button', { name: 'Suivante' }).click();
+    await expect(entetes).toHaveText(DONNEES.charge.secondePage);
+  });
+
+  test('CE-PAG-08 — historique de la fiche : douze versions, la plus récente en tête', async ({ page }) => {
+    await seConnecter(page, 'inscription');
+    await simulerLApi(page);
+    const { usager, versions, navigation: nom, premiereVersion, derniereVersion } = DONNEES.historique;
+    await page.route(`**/api/registre-usagers/${usager}/fiche/historique`, (route) => route.fulfill({ json: versions }));
+    await page.goto(`/usagers/${usager}/fiche/historique`);
+    const titres = page.locator('section.ts-carte h2');
+    const pages = page.getByRole('navigation', { name: nom });
+
+    await expect(titres).toHaveCount(10);
+    await expect(titres.first()).toContainText(premiereVersion);
+    await verifierLAccessibilite(page, 'Historique de la fiche — paginé');
+    await pages.getByRole('button', { name: 'Suivante' }).click();
+    await expect(titres).toHaveCount(2);
+    await expect(titres.last()).toContainText(derniereVersion);
+  });
 });

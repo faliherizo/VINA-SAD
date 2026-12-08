@@ -13,6 +13,7 @@ export const LIBELLES_HISTORIQUE_DE_LA_FICHE = {
     "Chaque modification, la plus récente d'abord : qui, quand, et chaque champ avant et après.",
   'ecran.historique-de-la-fiche.historique-indisponible': 'Historique indisponible',
   'ecran.historique-de-la-fiche.version': 'Version {{numero}} — {{survenueA}}',
+  'ecran.historique-de-la-fiche.versions': 'Versions de la fiche',
   'ecran.historique-de-la-fiche.par': 'par {{auteur}}',
   'ecran.historique-de-la-fiche.champs-changes-par-la-version': 'Champs changés par la version {{numero}}',
   'ecran.historique-de-la-fiche.champ': 'Champ',

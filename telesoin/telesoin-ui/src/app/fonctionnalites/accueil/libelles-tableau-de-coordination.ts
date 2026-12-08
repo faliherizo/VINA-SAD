@@ -25,6 +25,7 @@ export const LIBELLES_TABLEAU_DE_COORDINATION = {
   'ecran.tableau-de-coordination.aucune-activite': 'Aucune activité sur cette période.',
   'ecran.tableau-de-coordination.charge-du-au': 'Charge de travail du {{du}} au {{au}}',
   'ecran.tableau-de-coordination.intervenant': 'Intervenant',
+  'ecran.tableau-de-coordination.charge-par-intervenant': 'Charge par intervenant',
   'ecran.tableau-de-coordination.planifie': 'Planifié',
   'ecran.tableau-de-coordination.realise': 'Réalisé',
   'ecran.tableau-de-coordination.ecart': 'Écart',

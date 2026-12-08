@@ -125,6 +125,24 @@ describe('Tableau de coordination', () => {
     expect(tableau.querySelector('td')?.getAttribute('data-entete')).toBe('Planifié');
   });
 
+  it('au-delà de dix intervenants, la charge se pagine; « Non assignées » reste au pied de chaque page', async () => {
+    const intervenants = Array.from({ length: 12 }, (_, rang) => ({
+      intervenant: `inf.${String(rang + 1).padStart(2, '0')}`, membre: true, heures: HEURES,
+    }));
+    service.chargeDeTravail.and.resolveTo({ ...CHARGE, intervenants } as never);
+    const fixture = await monter();
+    const zone = carte(fixture, 'Charge de travail');
+    const premieres = () => [...zone.querySelectorAll('tbody tr th')].map((entete) => entete.textContent?.trim());
+
+    expect(premieres().length).toBe(11);
+    expect(premieres().at(-1)).toBe('Non assignées');
+    expect(zone.querySelector('nav')?.getAttribute('aria-label')).toBe('Pages : Charge par intervenant');
+
+    zone.querySelector<HTMLButtonElement>('nav [data-cible="suivante"]')!.click();
+    await stabiliser(fixture);
+    expect(premieres()).toEqual(['inf.11', 'inf.12', 'Non assignées']);
+  });
+
   it('sans activité sur la période, la charge le dit', async () => {
     service.chargeDeTravail.and.resolveTo({ ...CHARGE, intervenants: [], nonAssignees: { ...HEURES, activites: 0 } } as never);
     const fixture = await monter();
