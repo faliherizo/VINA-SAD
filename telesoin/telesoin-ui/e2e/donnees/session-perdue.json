@@ -1,0 +1,15 @@
+{
+  "_description": "Bogue des messages d'erreur à l'ouverture et à chaque changement de page : la session a pris fin côté serveur alors que l'onglet garde l'identité. Toute requête répond 401 sans motif. Données fictives.",
+  "compte": "intervenant",
+  "ecranDeDepart": "/accueil",
+  "messageAttendu": "Votre session a pris fin. Reconnectez-vous pour continuer.",
+  "messageInterdit": "Une erreur est survenue",
+  "refus": {
+    "statut": 401,
+    "corps": {
+      "status": 401,
+      "title": "Unauthorized"
+    }
+  },
+  "destination": "/mon-horaire"
+}

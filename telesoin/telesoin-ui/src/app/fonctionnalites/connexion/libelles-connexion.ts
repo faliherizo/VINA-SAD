@@ -35,6 +35,8 @@ export const LIBELLES_CONNEXION = {
     ". Ces comptes n'existent que dans le jeu de démonstration.",
   'ecran.connexion.ce-code-ne-correspond-pas-verifiez-l-heure':
     'Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.',
+  'ecran.connexion.votre-session-a-pris-fin':
+    'Votre session a pris fin. Reconnectez-vous pour continuer.',
   'ecran.connexion.votre-session-a-ete-fermee-apres-une-periode':
     'Votre session a été fermée après une période d’inactivité. Reconnectez-vous pour continuer.',
   'ecran.connexion.votre-session-doit-etre-revalidee-aupres':

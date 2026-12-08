@@ -76,6 +76,7 @@ export class Session {
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly http = inject(HttpClient);
   private readonly routeur = inject(Router);
+  private motifDeFin: string | null = null;
 
   /**
    * Reprend la session existante, s'il y en a une.
@@ -200,7 +201,20 @@ export class Session {
     }
   }
 
-  private constaterLaFinDeSession(erreur?: unknown): void {
+  /**
+   * Rend, une seule fois, le motif de la dernière fin de session constatée.
+   *
+   * <p>Le paramètre d'adresse ne suffit pas : si la session prend fin pendant un changement de page, la garde
+   * d'authentification conduit elle aussi à la connexion, sans motif, et sa redirection peut l'emporter. L'écran de
+   * connexion lit donc le motif ici quand l'adresse ne le porte pas.
+   */
+  prendreLeMotifDeFin(): string | null {
+    const motif = this.motifDeFin;
+    this.motifDeFin = null;
+    return motif;
+  }
+
+  constaterLaFinDeSession(erreur?: unknown): void {
     /*
      * Pas de session côté serveur : on efface l'identité locale.
      *
@@ -234,7 +248,8 @@ export class Session {
     // naviguer encore ici l'effacerait.
     const motive = erreur instanceof HttpErrorResponse && !!erreur.headers?.get('X-Telesoin-Session');
     if (avaitUneIdentite && !motive) {
-      void this.routeur.navigate(['/connexion']);
+      this.motifDeFin = 'session-terminee';
+      void this.routeur.navigate(['/connexion'], { queryParams: { motif: 'session-terminee' } });
     }
   }
 
