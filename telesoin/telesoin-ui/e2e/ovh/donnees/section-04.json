@@ -1,0 +1,134 @@
+{
+  "_description": "Campagne OVH, section 4 — documentation clinique (critères 4.1 à 4.11). Les notes et les plans entrent au dossier de démonstration et n'en sortent plus (un dossier clinique ne s'efface pas) : leur texte porte le suffixe de l'exécution. Les brouillons, eux, sont supprimés à la fin du cas.",
+  "usagerDeDemonstration": {
+    "identifiant": "33333333-3333-4333-8333-333333333333",
+    "nom": "Boucher, Sophie"
+  },
+  "plan": {
+    "type": "Plan thérapeutique infirmier (PTI)",
+    "titre": "PTI — plaie au talon",
+    "problematique": "Plaie de pression au talon droit",
+    "objectif": "Cicatrisation complète en 4 semaines",
+    "moyens": "Pansement hydrocolloïde aux 2 jours; décharge du talon"
+  },
+  "OVH-4.1-1": {
+    "titre": "une note d'évolution s'inscrit au dossier, selon le champ d'exercice de l'infirmière",
+    "narration": "Section 4, la documentation clinique. Critère 4.1. L'infirmière rédige une note d'évolution au dossier de Sophie Boucher. Elle ne se voit proposer que les types de note que son champ d'exercice permet. Inscrite, la note entre au dossier et ne se modifie plus.",
+    "nature": "Appel téléphonique",
+    "service": "Soins infirmiers",
+    "duree": "15",
+    "texte": "Appel de suivi : douleur au talon à 3 sur 10, pansement intact",
+    "aide": "Seuls les types de note que votre champ d’exercice permet de consigner sont proposés.",
+    "inscrite": "Note inscrite au dossier."
+  },
+  "OVH-4.5-1": {
+    "titre": "un brouillon de note survit au rechargement de la page, et se reprend depuis « Mes brouillons »",
+    "narration": "Critère 4.5, la saisie progressive. L'infirmière commence une note puis la met de côté : le brouillon s'enregistre au fil de la saisie. Même après un rechargement de la page, il l'attend dans « Mes brouillons ». Elle le reprend, puis le supprime.",
+    "texte": "Brouillon : visite à compléter",
+    "_apercu": "L'aperçu d'un brouillon s'arrête à 60 caractères : le texte et son suffixe tiennent dedans.",
+    "enregistre": "Brouillon enregistré à",
+    "repris": "Brouillon repris.",
+    "supprime": "Brouillon supprimé."
+  },
+  "OVH-4.6-1": {
+    "titre": "une note consignée en retard est signalée tardive; un addenda la complète, l'original reste lisible",
+    "narration": "Critère 4.6, les notes tardives et les addendas. Une note d'une visite de la veille, consignée aujourd'hui par la tournée, est signalée tardive. L'infirmière y ajoute un addenda : l'addenda est daté et signé de son auteure, et la note d'origine demeure lisible, telle quelle.",
+    "texteDeLaNote": "Visite de la veille : changement de pansement, plaie propre",
+    "tardive": "Note tardive",
+    "addenda": "Addenda : la fille de l'usagère était présente et a reçu l'enseignement"
+  },
+  "OVH-4.7-1": {
+    "titre": "une note se rectifie : la rectification garde son auteure, sa date et son motif, l'original reste au dossier",
+    "narration": "Critère 4.7, la correction d'une note. Une note comporte une erreur de durée. L'infirmière la rectifie et en donne le motif. La rectification s'affiche avec son auteure, sa date et son motif; la note d'origine reste au dossier, rien n'est effacé.",
+    "texteDeLaNote": "Appel de suivi : 30 minutes avec la fille de l'usagère",
+    "texteRectifie": "Appel de suivi : 20 minutes avec la fille de l'usagère",
+    "motif": "Durée mal reportée"
+  },
+  "OVH-4.2-1": {
+    "titre": "un plan s'ouvre et se révise : chaque version garde sa date, son auteure et son motif",
+    "narration": "Critère 4.2, les plans. L'infirmière ouvre un plan thérapeutique infirmier pour Sophie Boucher, puis le révise : l'objectif est reformulé, motif à l'appui. La chronologie garde les deux versions, et la première se relit telle qu'elle était.",
+    "objectifRevise": "Cicatrisation complète en 6 semaines",
+    "motif": "Plaie plus profonde qu'estimé à l'ouverture"
+  },
+  "OVH-4.8-1": {
+    "titre": "une version de plan se signe, l'identité confirmée au besoin; la signature se vérifie",
+    "narration": "Critère 4.8, la signature. L'infirmière signe la version en vigueur du plan. Si sa dernière authentification n'est plus toute récente, la plateforme lui demande d'abord de confirmer son identité. Le plan affiche ensuite la signature, son auteure et l'empreinte du contenu signé; la vérification confirme que le document n'a pas changé depuis.",
+    "aSigner": "Non signé|À signer",
+    "signe": "Document signé : son contenu est figé.",
+    "empreinte": "Empreinte SHA-256 du contenu signé",
+    "verifiee": "Contenu intact : l’empreinte recalculée est celle qui a été signée.",
+    "sceau": "sceau valide"
+  },
+  "OVH-4.11-1": {
+    "titre": "deux versions d'un plan se comparent : ajouts, modifications et cessations",
+    "narration": "Critère 4.11, la comparaison des versions. L'infirmière révise de nouveau le plan : un élément s'ajoute, l'objectif en cours cesse. Elle compare ensuite la première version à la dernière : l'écran énumère ce qui a été ajouté, modifié ou cessé.",
+    "motif": "Ajout de la prévention des chutes; décharge du talon cessée",
+    "nouvelObjectif": "Aucune chute d'ici la prochaine révision",
+    "nouvelleProblematique": "Risque de chute à la mobilisation",
+    "nouveauxMoyens": "Enseignement des transferts au lit et au fauteuil",
+    "motifDeCessation": "Plaie refermée"
+  },
+  "questionnaire": {
+    "codeSaisi": "ovh-tension",
+    "titre": "Prise de tension à domicile",
+    "destination": "L'intervenant, au dossier de l'usager",
+    "questions": [
+      { "code": "NOM", "libelle": "Nom de l'usager", "type": "Texte libre", "preremplir": "Nom (fiche de l'usager)" },
+      { "code": "SYSTOLIQUE", "libelle": "Pression systolique (mm Hg)", "type": "Valeur numérique" },
+      { "code": "DIASTOLIQUE", "libelle": "Pression diastolique (mm Hg)", "type": "Valeur numérique" }
+    ],
+    "validation": { "code": "TENSION-COHERENTE", "expression": "SYSTOLIQUE > DIASTOLIQUE", "message": "La pression systolique doit dépasser la diastolique.", "question": "SYSTOLIQUE" }
+  },
+  "OVH-4.3-1": {
+    "titre": "un questionnaire se conçoit sans programmation : code normalisé, doublon refusé, validation croisée",
+    "narration": "Critère 4.3, les questionnaires. Le pilote clinique conçoit un formulaire de prise de tension, sans programmation. Le code saisi en minuscules est normalisé en majuscules; un second questionnaire au même code est refusé dès la saisie. Il ajoute trois questions, dont le nom de l'usager prérempli depuis la fiche, et une validation croisée : la systolique doit dépasser la diastolique.",
+    "doublon": "Ce code est déjà pris par un brouillon existant",
+    "structure": "Sections et validations enregistrées."
+  },
+  "OVH-4.10-1": {
+    "titre": "un questionnaire s'essaie en bac à sable, se publie, puis reçoit une nouvelle version",
+    "narration": "Critère 4.10, le cycle de vie d'un questionnaire. Avant de publier, le pilote essaie le brouillon en bac à sable : une saisie incohérente est signalée par le serveur, et rien n'est enregistré. Il publie la version 1, corrige un libellé, puis publie la version 2 : la première reste attachée aux fiches déjà remplies.",
+    "nomDEssai": "Usager fictif de l'essai",
+    "systoliqueIncoherente": "80",
+    "diastoliqueIncoherente": "90",
+    "aucuneAnomalie": "Aucune anomalie",
+    "libelleCorrige": "Pression systolique au repos (mm Hg)"
+  },
+  "OVH-4.3-2": {
+    "titre": "un formulaire se remplit au dossier : réponse obligatoire et validation croisée refusées, puis la fiche est finalisée",
+    "narration": "L'infirmière remplit le formulaire de prise de tension au dossier de Sophie Boucher. Une réponse obligatoire manque : la fiche est refusée. Puis la systolique saisie est inférieure à la diastolique : la validation croisée le dit, et dit quoi corriger. Corrigée, la fiche est finalisée.",
+    "systoliqueIncoherente": "70",
+    "systolique": "128",
+    "diastolique": "82",
+    "finalisee": "enregistrée."
+  },
+  "OVH-4.4-1": {
+    "titre": "le formulaire se préremplit depuis la fiche de l'usager, et en indique la provenance",
+    "narration": "Critère 4.4, le préremplissage. À l'ouverture du formulaire, le nom de l'usagère est déjà inscrit : il vient de sa fiche, et l'écran l'indique. L'infirmière n'a pas à le recopier, et sait d'où vient la valeur. Elle abandonne ensuite cette saisie d'essai.",
+    "nomPrerempli": "Boucher",
+    "provenance": "Prérempli depuis : Nom (fiche de l'usager)"
+  },
+  "OVH-4.9-1": {
+    "titre": "un type de plan n'est proposé que dans le contexte que le pilotage a ciblé, et l'écran dit pourquoi",
+    "narration": "Critère 4.9, les types et gabarits de plan. Le pilote réserve le plan de soins aux visites à domicile. En téléconsultation, l'infirmière qui ouvre un plan ne se le voit pas proposer; en visite à domicile, il apparaît, et l'écran explique que certains types ne sont proposés que dans un contexte. Le pilote rétablit ensuite le ciblage d'origine.",
+    "type": "Plan de soins",
+    "contexteCible": "Visite à domicile",
+    "autreContexte": "Téléconsultation",
+    "pourquoi": "Certains types de plan ne sont proposés que dans un contexte.",
+    "proposeATous": "Proposé à tous."
+  },
+  "OVH-4.8-2": {
+    "titre": "un plan signé attend la cosignature du pilotage, qui cosigne depuis sa file",
+    "narration": "Le circuit de signatures. L'administration exige, pour les plans thérapeutiques infirmiers, la cosignature du pilotage clinique. L'infirmière révise puis signe son plan : il attend désormais la cosignature. Le pilote le trouve dans sa file « À décider », et le cosigne. L'administration rétablit ensuite la règle d'origine.",
+    "typeDeDocument": "Version de plan d'intervention",
+    "typeDePlan": "Plan thérapeutique infirmier (PTI)",
+    "nature": "Cosignature",
+    "groupe": "Pilotage clinique",
+    "motif": "Campagne OVH : cosignature des PTI par le pilotage",
+    "motifDeRetour": "Campagne OVH : retour à la règle d'origine",
+    "motifDeRevision": "Révision à faire cosigner",
+    "moyensRevus": "Pansement hydrocolloïde aux 3 jours; décharge du talon",
+    "enAttente": "cosignature attendue",
+    "cosigne": "Cosignature faite par"
+  }
+}

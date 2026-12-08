@@ -114,19 +114,25 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-4.1-1 | 4.1 | intervenante | Rédiger une note d'évolution selon son champ d'exercice | 🔲 |
-| OVH-4.2-1 | 4.2 | intervenante | Plans : lire les versions; réviser un objectif | 🔲 |
-| OVH-4.3-1 | 4.3 | pilote | Questionnaires : concevoir un brouillon suffixé (code normalisé, doublon refusé) | 🔲 |
-| OVH-4.3-2 | 4.3 | intervenante | Remplir un formulaire : champ obligatoire et validation croisée refusés, puis finalisé | 🔲 |
-| OVH-4.4-1 | 4.4 | intervenante | Formulaire prérempli depuis la fiche, provenance indiquée | 🔲 |
-| OVH-4.5-1 | 4.5 | intervenante | Brouillon de note : rechargement, brouillon repris; « Mes brouillons » | 🔲 |
-| OVH-4.6-1 | 4.6 | intervenante | Note tardive signalée; addenda à une note, l'original reste lisible | 🔲 |
-| OVH-4.7-1 | 4.7 | intervenante | Rectifier une note : motif exigé; auteur, date et motif affichés | 🔲 |
-| OVH-4.8-1 | 4.8 | intervenante | Signer une note du cas (identité confirmée); vérifier le sceau | 🔲 |
-| OVH-4.8-2 | 4.8 | pilote | File des signatures : cosigner, ou refuser avec motif | 🔲 |
-| OVH-4.9-1 | 4.9 | pilote | Types de plan et gabarits proposés selon le contexte, et pourquoi | 🔲 |
-| OVH-4.10-1 | 4.10 | pilote | Questionnaire : essai en bac à sable, publication, nouvelle version | 🔲 |
-| OVH-4.11-1 | 4.11 | intervenante | Plan : comparer deux versions (ajouts, modifications, cessations) | 🔲 |
+| OVH-4.1-1 | 4.1 | intervenante | Note d'évolution : types limités au champ d'exercice; nature, service, durée; inscrite, elle ne se modifie plus | ✅ |
+| OVH-4.2-1 | 4.2 | intervenante | Ouvrir le PTI suffixé de l'exécution; réviser l'objectif (motif); relire la version 1 à la chronologie | ✅ |
+| OVH-4.3-1 | 4.3 | pilote | Questionnaire suffixé : code normalisé, doublon refusé à la saisie; 3 questions; validation croisée | ✅ |
+| OVH-4.3-2 | 4.3 | intervenante | Remplir le formulaire : réponse obligatoire puis validation croisée refusées; fiche enregistrée | ✅ |
+| OVH-4.4-1 | 4.4 | intervenante | Nom prérempli depuis la fiche, provenance indiquée; saisie abandonnée | ✅ |
+| OVH-4.5-1 | 4.5 | intervenante | Brouillon de note : enregistré au fil, retrouvé après rechargement dans « Mes brouillons », repris puis supprimé | ✅ |
+| OVH-4.6-1 | 4.6 | intervenante | Note de la veille (consignée par l'API, comme la tournée) signalée tardive; addenda, l'original reste lisible | ✅ |
+| OVH-4.7-1 | 4.7 | intervenante | Rectifier une note : motif, auteure et date affichés; l'originale reste au dossier | ✅ |
+| OVH-4.8-1 | 4.8 | intervenante | Signer la version du plan (identité confirmée au besoin); empreinte, sceau et contenu intact vérifiés | ✅ |
+| OVH-4.8-2 | 4.8 | administration, intervenante, pilote | Circuit : cosignature des PTI exigée; plan révisé et signé; le pilote cosigne depuis sa file; règle rétablie | ✅ |
+| OVH-4.9-1 | 4.9 | pilote, intervenante | Plan de soins ciblé sur la visite à domicile : absent en téléconsultation, présent à domicile, raison affichée; ciblage rétabli | ✅ |
+| OVH-4.10-1 | 4.10 | pilote | Essai en bac à sable (incohérence signalée par le serveur); versions 1 et 2 publiées | ✅ |
+| OVH-4.11-1 | 4.11 | intervenante | Révision : élément ajouté, objectif cessé (motif); comparaison de la version 1 à la dernière | ✅ |
+
+Ce qui reste sur la démonstration : les notes, les plans et les fiches remplies entrent au dossier de Boucher et n'en
+sortent plus (un dossier clinique ne s'efface pas); un brouillon de questionnaire suffixé par exécution (aucun geste
+ne supprime un brouillon). Ce qui est rétabli : brouillons de note et saisies en cours supprimés, versions du
+questionnaire retirées (après le dernier cas), ciblage des types de plan et règle de signature des PTI remis à leur
+état d'origine (une version de règle s'ajoute à l'historique).
 
 ## Section 5 — Planification et horaires
 
@@ -214,11 +220,11 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 | 1 | 10 | 10 | 0 | 0 |
 | 2 | 15 | 14 | 0 | 1 |
 | 3 | 13 | 13 | 0 | 0 |
-| 4 | 13 | 0 | 13 | 0 |
+| 4 | 13 | 13 | 0 | 0 |
 | 5 | 15 | 0 | 14 | 1 |
 | 6 | 9 | 0 | 9 | 0 |
 | 7 | 6 | 0 | 6 | 0 |
 | 8 | 6 | 0 | 6 | 0 |
 | 9 à 12 | 8 | 0 | 8 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **98** | **37** | **59** | **2** |
+| **Total** | **98** | **50** | **46** | **2** |
