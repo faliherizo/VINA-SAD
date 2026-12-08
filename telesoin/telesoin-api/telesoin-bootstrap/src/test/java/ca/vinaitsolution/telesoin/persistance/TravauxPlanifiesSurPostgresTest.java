@@ -18,6 +18,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,9 +75,15 @@ class TravauxPlanifiesSurPostgresTest extends SurPostgresReel {
         return "\"touteLaPlateforme\":false,\"etablissements\":[" + codes + "]";
     }
 
+    /**
+     * Une année propre à chaque appel, après un départ tiré au sort : le plafond de 4 h exclues par mois vaut pour toute
+     * la plateforme, et deux essais tombés sur le même mois au hasard se le partageaient (422 sur le second).
+     */
+    private static final AtomicInteger ANNEES_PRISES = new AtomicInteger(2 + ThreadLocalRandom.current().nextInt(300));
+
     /** Le 10 d'un mois lointain, à 1 h, heure de Montréal : aucun autre essai n'y exclut de minutes. */
     private static Instant moisLointain() {
-        return LocalDate.now(MONTREAL).plusYears(2 + ThreadLocalRandom.current().nextInt(400)).withDayOfMonth(10)
+        return LocalDate.now(MONTREAL).plusYears(ANNEES_PRISES.getAndIncrement()).withDayOfMonth(10)
                 .atTime(1, 0).atZone(MONTREAL).toInstant();
     }
 

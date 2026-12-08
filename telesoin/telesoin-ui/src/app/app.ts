@@ -372,7 +372,7 @@ const MARGE_SOUS_L_ENTETE = 8;
      * fenêtre, au lieu de s'arrêter sous la dernière rubrique. Il reste collé : sa hauteur ne dépasse pas la fenêtre.
      */
     .corps__rail {
-      flex: 0 0 15.5rem;
+      flex: 0 0 15rem;
       align-self: flex-start;
       position: sticky;
       top: var(--ts-hauteur-entete);
