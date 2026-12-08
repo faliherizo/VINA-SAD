@@ -7,6 +7,8 @@ import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_MODELES } from './libelles-modeles';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 interface VueModele {
   readonly code: string;
@@ -57,7 +59,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
 @Component({
   selector: 'ts-modeles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale],
+  imports: [Pagination, DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -143,7 +145,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
       </div>
       @if (historique() !== null) {
         <ul class="ts-carte__corps historique">
-          @for (precedent of historique(); track precedent.appliqueA) {
+          @for (precedent of pagesDeLHistorique.elements(); track precedent.appliqueA) {
             <li>
               <button type="button" class="lien" (click)="rapport.set(precedent)">
                 {{ precedent.modele }} — {{ precedent.appliqueA | date: 'medium' }}{{ (precedent.aligner ? ' ' + t('ecran.modeles.aligne') : '') }}
@@ -154,6 +156,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
             <li class="precision">{{ t('ecran.modeles.aucun-modele-applique', { cible: cible() }) }}</li>
           }
         </ul>
+        <ts-pagination [pagination]="pagesDeLHistorique" [objet]="t('ecran.modeles.rapports-precedents')" />
       }
     </section>
 
@@ -170,7 +173,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
               <tr><th scope="col">{{ t('ecran.modeles.element') }}</th><th scope="col">{{ t('ecran.modeles.nature') }}</th><th scope="col">{{ t('ecran.modeles.issue') }}</th><th scope="col">{{ t('ecran.modeles.motif') }}</th></tr>
             </thead>
             <tbody>
-              @for (ligne of r.lignes; track ligne.categorie + ligne.element) {
+              @for (ligne of pagesDuRapport.elements(); track ligne.categorie + ligne.element) {
                 <tr>
                   <th scope="row" class="ts-chiffres">{{ ligne.element }}</th>
                   <td>{{ ligne.categorie }}</td>
@@ -180,6 +183,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
               }
             </tbody>
           </table>
+          <ts-pagination [pagination]="pagesDuRapport" [objet]="t('ecran.modeles.elements-du-modele-et-ce-qu-il-en-est-advenu')" />
         </div>
       </section>
     }
@@ -261,6 +265,8 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
 })
 export class Modeles implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_MODELES);
+  protected readonly pagesDuRapport = new PaginationLocale(() => this.rapport()?.lignes);
+  protected readonly pagesDeLHistorique = new PaginationLocale(() => this.historique());
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 

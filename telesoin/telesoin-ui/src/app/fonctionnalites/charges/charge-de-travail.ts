@@ -7,6 +7,8 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGE_DE_TRAVAIL } from './libelles-charge-de-travail';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /** Mise en page commune aux deux écrans des charges : un tableau défile dans son cadre, jamais la page. */
 export const STYLES_DES_CHARGES = `
@@ -49,7 +51,7 @@ export const STYLES_DES_CHARGES = `
 @Component({
   selector: 'ts-charge-de-travail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule],
+  imports: [Pagination, AnnonceDuRefus, FormsModule],
   styles: [STYLES_DES_HORAIRES, STYLES_DES_CHARGES],
   template: `
     <header class="ts-entete-page">
@@ -141,7 +143,7 @@ export const STYLES_DES_CHARGES = `
                 </tr>
               </thead>
               <tbody>
-                @for (ligne of c.intervenants; track ligne.intervenant) {
+                @for (ligne of pagesDesIntervenants.elements(); track ligne.intervenant) {
                   <tr>
                     <th scope="row">
                       {{ ligne.intervenant }}{{ (ligne.membre ? '' : ' ' + t('ecran.charge-de-travail.hors-equipe')) }}
@@ -160,6 +162,7 @@ export const STYLES_DES_CHARGES = `
               </tbody>
             </table>
           </div>
+          <ts-pagination [pagination]="pagesDesIntervenants" [objet]="t('ecran.charge-de-travail.heures-planifiees-et-realisees-par-intervenant')" />
           <p class="note">
             {{ t('ecran.charge-de-travail.chaque-intervenant-compte-toutes-les-activites') }}
           </p>
@@ -190,6 +193,7 @@ export const STYLES_DES_CHARGES = `
 })
 export class ChargeDeTravailEcran {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_CHARGE_DE_TRAVAIL, ...LIBELLES_SERVICE_CHARGES });
+  protected readonly pagesDesIntervenants = new PaginationLocale(() => this.charge()?.intervenants);
   private readonly service = inject(ServiceCharges);
 
   protected readonly duree = enHeures;

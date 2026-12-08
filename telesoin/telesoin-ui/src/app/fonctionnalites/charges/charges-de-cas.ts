@@ -19,6 +19,8 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * La charge de cas (critère 5.10 du Devis, ADR-0045) : par intervenant, ses usagers attribués comparés à la
@@ -29,7 +31,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 @Component({
   selector: 'ts-charges-de-cas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule],
+  imports: [Pagination, AnnonceDuRefus, FormsModule],
   styles: [
     STYLES_DES_HORAIRES,
     STYLES_DES_CHARGES,
@@ -108,7 +110,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
                 </tr>
               </thead>
               <tbody>
-                @for (ligne of c.intervenants; track ligne.intervenant) {
+                @for (ligne of pagesDesIntervenants.elements(); track ligne.intervenant) {
                   <tr>
                     <th scope="row">{{ ligne.intervenant }}</th>
                     <td>{{ ligne.unite ?? t('ecran.charges-de-cas.aucun') }}</td>
@@ -122,6 +124,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
               </tbody>
             </table>
           </div>
+          <ts-pagination [pagination]="pagesDesIntervenants" [objet]="t('ecran.charges-de-cas.usagers-attribues-a-chaque-intervenant-2')" />
           <p class="note">
             {{ t('ecran.charges-de-cas.la-cible-est-le-parametre-charge-de-cas-cible') }}
           </p>
@@ -177,7 +180,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
         </form>
         @if (trouves().length) {
           <ul class="liste" [attr.aria-label]="t('ecran.charges-de-cas.usagers-trouves')">
-            @for (usager of trouves(); track usager.identifiant) {
+            @for (usager of pagesDesTrouves.elements(); track usager.identifiant) {
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">{{ usager.nomAffichage }}</p>
@@ -189,6 +192,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
               </li>
             }
           </ul>
+          <ts-pagination [pagination]="pagesDesTrouves" [objet]="t('ecran.charges-de-cas.usagers-trouves')" />
         } @else if (rechercheFaite()) {
           <p class="vide">{{ t('ecran.charges-de-cas.aucun-usager-ne-repond-a-ce-terme') }}</p>
         }
@@ -282,6 +286,8 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 })
 export class ChargesDeCasEcran {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_CHARGES_DE_CAS, ...LIBELLES_SERVICE_CHARGES });
+  protected readonly pagesDesTrouves = new PaginationLocale(() => this.trouves());
+  protected readonly pagesDesIntervenants = new PaginationLocale(() => this.charge()?.intervenants);
   private readonly service = inject(ServiceCharges);
   private readonly notifications = inject(Notifications);
 

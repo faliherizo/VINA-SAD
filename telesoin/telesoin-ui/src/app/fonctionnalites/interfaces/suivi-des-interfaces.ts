@@ -7,6 +7,8 @@ import {
 } from './service-interfaces';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Tableau de suivi des interfaces (critère 19.12, ADR-0063) : par flux, les volumes, succès, erreurs, rejets,
@@ -16,7 +18,7 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
 @Component({
   selector: 'ts-suivi-des-interfaces',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale],
+  imports: [Pagination, DateRegionale],
   template: `
     <h1>{{ t('ecran.suivi-des-interfaces.suivi-des-interfaces') }}</h1>
     <p class="introduction">
@@ -46,10 +48,11 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
             <p role="status">{{ t('ecran.suivi-des-interfaces.aucune-alerte-chaque-flux-recoit-et-traite-ses') }}</p>
           } @else {
             <ul class="alertes" role="list">
-              @for (alerte of bilan.alertes; track $index) {
+              @for (alerte of pagesDesAlertes.elements(); track $index) {
                 <li><strong>{{ t('ecran.suivi-des-interfaces.flux', { nature: natures[alerte.nature], flux: alerte.flux }) }}</strong> : {{ alerte.texte }}</li>
               }
             </ul>
+            <ts-pagination [pagination]="pagesDesAlertes" [objet]="t('ecran.suivi-des-interfaces.alertes')" />
           }
         </div>
       </section>
@@ -121,7 +124,7 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
               <p role="status">{{ t('ecran.suivi-des-interfaces.aucun-message-pour-ces-criteres') }}</p>
             }
             <ul class="messages" role="list">
-              @for (message of liste; track message.identifiant) {
+              @for (message of pagesDesMessages.elements(); track message.identifiant) {
                 <li class="message">
                   <p class="message__titre">
                     <strong>{{ message.type || t('ecran.suivi-des-interfaces.illisible') }}</strong> {{ t('ecran.suivi-des-interfaces.n-de-accuse', { identifiantDeMessage: message.identifiantDeMessage, source: message.source, libelleStatut: message.libelleStatut, accuse: message.accuse, codeDErreur: message.codeDErreur ? t('ecran.suivi-des-interfaces.erreur', { codeDErreur: message.codeDErreur }) : '' }) }}
@@ -165,6 +168,7 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
                 </li>
               }
             </ul>
+            <ts-pagination [pagination]="pagesDesMessages" [objet]="t('ecran.suivi-des-interfaces.afficher-les-messages')" />
           </div>
         }
       </section>
@@ -199,6 +203,8 @@ import { LIBELLES_SUIVI_DES_INTERFACES } from './libelles-suivi-des-interfaces';
 })
 export class SuiviDesInterfaces implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_SUIVI_DES_INTERFACES);
+  protected readonly pagesDesAlertes = new PaginationLocale(() => this.tableau()?.alertes);
+  protected readonly pagesDesMessages = new PaginationLocale(() => this.messages());
   private readonly interfaces = inject(ServiceInterfaces);
   private readonly notifications = inject(Notifications);
 

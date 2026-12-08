@@ -9,6 +9,8 @@ import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { VueChamp } from '../exploitation/reglages-module';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REFERENTIELS } from './libelles-referentiels';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 interface VueType {
   readonly cle: string;
@@ -69,7 +71,7 @@ export interface RapportDImport {
 @Component({
   selector: 'ts-referentiels',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue, SelectionReferentiel],
+  imports: [Pagination, Dialogue, SelectionReferentiel],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -137,7 +139,7 @@ export interface RapportDImport {
                     <tr><th scope="col">{{ t('ecran.referentiels.ligne') }}</th><th scope="col">{{ t('ecran.referentiels.code') }}</th><th scope="col">{{ t('ecran.referentiels.resultat') }}</th><th scope="col">{{ t('ecran.referentiels.raison') }}</th></tr>
                   </thead>
                   <tbody>
-                    @for (ligne of r.lignes; track ligne.numero) {
+                    @for (ligne of pagesDuRapport.elements(); track ligne.numero) {
                       <tr>
                         <td>{{ ligne.numero }}</td>
                         <td>{{ ligne.code ?? '—' }}</td>
@@ -147,6 +149,7 @@ export interface RapportDImport {
                     }
                   </tbody>
                 </table>
+                <ts-pagination [pagination]="pagesDuRapport" [objet]="t('ecran.referentiels.rapport-d-import-ligne-par-ligne')" />
               </div>
               <div class="pied">
                 <button type="button" class="ts-bouton" (click)="abandonnerLImport()">{{ t('ecran.referentiels.fermer-le-rapport') }}</button>
@@ -168,7 +171,7 @@ export interface RapportDImport {
                 </tr>
               </thead>
               <tbody>
-                @for (valeur of valeurs(); track valeur.id; let premiere = $first; let derniere = $last) {
+                @for (valeur of pagesDesValeurs.elements(); track valeur.id; let premiere = $first; let derniere = $last) {
                   <tr [class.inactive]="!valeur.active">
                     <th scope="row">
                       {{ valeur.libelleFrancais }}
@@ -186,7 +189,7 @@ export interface RapportDImport {
                       <button
                         type="button"
                         class="ts-bouton ts-bouton--compact"
-                        [disabled]="premiere"
+                        [disabled]="premiere && pagesDesValeurs.page() === 0"
                         (click)="deplacer(valeur, valeur.ordre - 1)"
                       >
                         {{ t('ecran.referentiels.monter') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
@@ -194,7 +197,7 @@ export interface RapportDImport {
                       <button
                         type="button"
                         class="ts-bouton ts-bouton--compact"
-                        [disabled]="derniere"
+                        [disabled]="derniere && pagesDesValeurs.page() === pagesDesValeurs.nombreDePages() - 1"
                         (click)="deplacer(valeur, valeur.ordre + 1)"
                       >
                         {{ t('ecran.referentiels.descendre') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
@@ -210,6 +213,7 @@ export interface RapportDImport {
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesValeurs" [objet]="t('ecran.referentiels.valeurs-de-dans-l-ordre-propose', { type: type.libelle })" />
           </div>
         </section>
       }
@@ -467,6 +471,8 @@ export interface RapportDImport {
 })
 export class Referentiels implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_REFERENTIELS);
+  protected readonly pagesDesValeurs = new PaginationLocale(() => this.valeurs());
+  protected readonly pagesDuRapport = new PaginationLocale(() => this.rapport()?.lignes);
   protected readonly LIBELLES_ISSUE: Readonly<Record<Issue, string>> = ((t) => ({
     get CREEE() { return t('ecran.referentiels.creee'); },
     get MODIFIEE() { return t('ecran.referentiels.modifiee'); },
@@ -559,10 +565,13 @@ export class Referentiels implements OnInit {
     }
   }
 
+  /** La valeur passée d'une page à l'autre est suivie : on la voit là où elle est allée. */
   protected async deplacer(valeur: VueValeur, rang: number): Promise<void> {
     await this.agir(() =>
       firstValueFrom(this.http.post(this.adresse(`/${encodeURIComponent(valeur.id)}/rang`), { rang })),
     );
+    const position = this.valeurs().findIndex((deplacee) => deplacee.id === valeur.id);
+    if (position >= 0) this.pagesDesValeurs.allerA(Math.floor(position / this.pagesDesValeurs.taille));
   }
 
   protected async basculer(valeur: VueValeur): Promise<void> {

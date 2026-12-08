@@ -5,6 +5,8 @@ import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceUtilisation } from './service-utilisation';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_UTILISATION } from './libelles-utilisation';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Utilisation de la plateforme — section 12 de l'avis (lot A).
@@ -16,7 +18,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
 @Component({
   selector: 'ts-utilisation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, DateRegionale, NombreRegional],
+  imports: [Pagination, TuileIndicateur, DateRegionale, NombreRegional],
   template: `
     <section class="entete">
       <div>
@@ -209,7 +211,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
           <p class="vide">{{ t('ecran.utilisation.aucun-acte-journalise-sur-la-periode') }}</p>
         } @else {
           <ul class="repartition">
-            @for (ligne of service.repartitionTriee(); track ligne.acte) {
+            @for (ligne of pagesDeLaRepartition.elements(); track ligne.acte) {
               <li class="acte">
                 <span class="acte__intitule">
                   {{ ligne.libelle }}
@@ -227,6 +229,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
               </li>
             }
           </ul>
+          <ts-pagination [pagination]="pagesDeLaRepartition" [objet]="t('ecran.utilisation.repartition-des-actes')" />
         }
       </section>
 
@@ -248,7 +251,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
                 </tr>
               </thead>
               <tbody>
-                @for (auteur of utilisation.auteurs; track auteur.auteur) {
+                @for (auteur of pagesDesAuteurs.elements(); track auteur.auteur) {
                   <tr>
                     <td>{{ auteur.auteur }}</td>
                     <td class="ts-chiffres numerique">
@@ -261,6 +264,7 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesAuteurs" [objet]="t('ecran.utilisation.activite-par-intervenant')" />
           </div>
         }
       </section>
@@ -457,6 +461,8 @@ import { LIBELLES_UTILISATION } from './libelles-utilisation';
 })
 export class Utilisation implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_UTILISATION);
+  protected readonly pagesDesAuteurs = new PaginationLocale(() => this.service.utilisation()?.auteurs);
+  protected readonly pagesDeLaRepartition = new PaginationLocale(() => this.service.repartitionTriee());
   protected readonly service = inject(ServiceUtilisation);
 
   protected readonly periodes: readonly { jours: number; libelle: string }[] = [

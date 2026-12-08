@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { VueExecution } from './modeles-destruction';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Journal d'effacement d'une instruction exécutée (annexe 10.23.06 A) : qui, quand, comment, et,
@@ -12,7 +14,7 @@ import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
 @Component({
   selector: 'ts-journal-effacement',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, NombreRegional],
+  imports: [Pagination, DateRegionale, NombreRegional],
   template: `
     <p class="resume">
       {{ t('ecran.journal-effacement.executee') }} <strong>{{ execution().executeePar }}</strong> {{ t('ecran.journal-effacement.le-ligne-s-effacee-s-dans-table-s-journal', { fin: (execution().fin | date: 'yyyy-MM-dd HH:mm:ss'), lignesEffacees: (execution().lignesEffacees | number: '1.0-0'), operations: execution().operations.length, conserverJusquAu: execution().conserverJusquAu }) }}
@@ -32,7 +34,7 @@ import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
             </tr>
           </thead>
           <tbody>
-            @for (operation of execution().operations; track operation.table) {
+            @for (operation of pagesDesOperations.elements(); track operation.table) {
               <tr>
                 <td>{{ operation.table }}</td>
                 <td class="ts-chiffres">{{ operation.lignes }}</td>
@@ -42,15 +44,17 @@ import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
             }
           </tbody>
         </table>
+        <ts-pagination [pagination]="pagesDesOperations" [objet]="t('ecran.journal-effacement.table')" />
       </div>
       <h4 class="sous-titre">{{ t('ecran.journal-effacement.tables-conservees-et-pourquoi') }}</h4>
       <ul class="conservees">
-        @for (conservation of execution().conservations; track conservation.table) {
+        @for (conservation of pagesDesConservations.elements(); track conservation.table) {
           <li><strong>{{ conservation.table }}</strong> : {{ conservation.motif }}</li>
         } @empty {
           <li>{{ t('ecran.journal-effacement.aucune-table-de-la-portee-n-a-ete-conservee') }}</li>
         }
       </ul>
+      <ts-pagination [pagination]="pagesDesConservations" [objet]="t('ecran.journal-effacement.tables-conservees-et-pourquoi')" />
     </details>
   `,
   styles: `
@@ -103,6 +107,8 @@ import { LIBELLES_JOURNAL_EFFACEMENT } from './libelles-journal-effacement';
 })
 export class JournalEffacement {
   protected readonly t = libellesDeLEcran(LIBELLES_JOURNAL_EFFACEMENT);
+  protected readonly pagesDesConservations = new PaginationLocale(() => this.execution().conservations);
+  protected readonly pagesDesOperations = new PaginationLocale(() => this.execution().operations);
   readonly execution = input.required<VueExecution>();
   /** Ce qui distingue ce journal des autres de la page, pour les intitulés accessibles. */
   readonly intitule = input.required<string>();

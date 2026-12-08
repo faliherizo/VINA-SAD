@@ -16,6 +16,8 @@ import {
   SuiviALaDate,
   VersionDeCible,
 } from './service-cibles-d-indicateurs';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 type Cle = keyof typeof LIBELLES_CIBLES_D_INDICATEURS;
 
@@ -50,7 +52,7 @@ function enCle(code: string): string {
 @Component({
   selector: 'ts-cibles-d-indicateurs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [Pagination, DateRegionale, FormsModule, RouterLink],
   template: `
     @if (cibles(); as lues) {
       <header class="ts-entete-page">
@@ -76,7 +78,7 @@ function enCle(code: string): string {
           @if (lignesDuSuivi().length > 0) {
             <!-- Une carte par indicateur : mesure, cible, écart et statut écrits; la couleur ne fait que redoubler le statut. -->
             <ul class="cartes" [attr.aria-label]="t('ecran.cibles-d-indicateurs.tableau-du-suivi', { jour: jourSuivi() })">
-              @for (ligne of lignesDuSuivi(); track ligne.indicateur; let rang = $index) {
+              @for (ligne of pagesDuSuivi.elements(); track ligne.indicateur; let rang = $index) {
                 <li>
                   <article class="carte-indicateur" [attr.data-statut]="ligne.statut" [attr.aria-labelledby]="'indicateur-' + rang">
                     <h3 [id]="'indicateur-' + rang">{{ ligne.indicateur }}</h3>
@@ -99,6 +101,7 @@ function enCle(code: string): string {
                 </li>
               }
             </ul>
+            <ts-pagination [pagination]="pagesDuSuivi" [objet]="t('ecran.cibles-d-indicateurs.suivi')" />
             <p class="aide">
               {{ t('ecran.cibles-d-indicateurs.ventilation') }}
               <a routerLink="/rapports">{{ t('ecran.cibles-d-indicateurs.ouvrir-les-rapports') }}</a>
@@ -383,6 +386,7 @@ function enCle(code: string): string {
 })
 export class CiblesDeSanteQuebec implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_CIBLES_D_INDICATEURS);
+  protected readonly pagesDuSuivi = new PaginationLocale(() => this.lignesDuSuivi());
   private readonly service = inject(ServiceCiblesDIndicateurs);
   private readonly notifications = inject(Notifications);
   private readonly libelles = inject(LibellesDeLInterface);

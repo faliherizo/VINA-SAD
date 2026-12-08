@@ -20,6 +20,8 @@ import {
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_RAPPORTS } from './libelles-rapports';
 import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Rapports — section 8 de l'avis (lot G), filtres, tri, vues enregistrées et détail (lot K1, critère
@@ -37,7 +39,7 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
 @Component({
   selector: 'ts-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [Pagination, DateRegionale, FormsModule, RouterLink],
   template: `
     <section class="entete">
       <div>
@@ -205,7 +207,7 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
                   </tr>
                 </thead>
                 <tbody>
-                  @for (ligne of rapport.lignes; track $index) {
+                  @for (ligne of pagesDuDetail.elements(); track $index) {
                     <tr>
                       @for (cellule of ligne; track $index) {
                         <td class="ts-chiffres">{{ cellule }}</td>
@@ -222,6 +224,7 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
                   }
                 </tbody>
               </table>
+              <ts-pagination [pagination]="pagesDuDetail" [objet]="t('ecran.rapports.detail')" />
             </div>
 
             <details class="dictionnaire">
@@ -606,6 +609,7 @@ import { LIBELLES_SERVICE_RAPPORTS } from './libelles-service-rapports';
 })
 export class Rapports implements OnInit {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_RAPPORTS, ...LIBELLES_SERVICE_RAPPORTS });
+  protected readonly pagesDuDetail = new PaginationLocale(() => this.service.rapport()?.lignes);
   protected readonly service = inject(ServiceRapports);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);

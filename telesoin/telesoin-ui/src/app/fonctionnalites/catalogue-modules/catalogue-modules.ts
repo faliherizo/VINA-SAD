@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CATALOGUE_MODULES } from './libelles-catalogue-modules';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 interface VueModule {
   readonly cle: string;
@@ -31,7 +33,7 @@ interface VueModule {
 @Component({
   selector: 'ts-catalogue-modules',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale],
+  imports: [Pagination, DateRegionale],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -68,7 +70,7 @@ interface VueModule {
                 </tr>
               </thead>
               <tbody>
-                @for (module of modules(); track module.cle) {
+                @for (module of pagesDesModules.elements(); track module.cle) {
                   <tr>
                     <th scope="row">
                       {{ module.libelle }}
@@ -124,6 +126,7 @@ interface VueModule {
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesModules" [objet]="t('ecran.catalogue-modules.modules-du-catalogue-lignes', { modules: modules().length })" />
           </div>
         }
       </div>
@@ -175,6 +178,7 @@ interface VueModule {
 })
 export class CatalogueModules implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_CATALOGUE_MODULES);
+  protected readonly pagesDesModules = new PaginationLocale(() => this.modules());
   private readonly http = inject(HttpClient);
 
   protected readonly modules = signal<readonly VueModule[]>([]);
