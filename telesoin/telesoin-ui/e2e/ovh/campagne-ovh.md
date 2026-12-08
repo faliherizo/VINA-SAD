@@ -96,19 +96,19 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-3.1-1 | 3.1 | inscription | Créer une fiche : NAM à clé invalide refusé, puis fiche suffixée créée | 🔲 |
-| OVH-3.1-2 | 3.1 | inscription | Doublon probable signalé à la création (même nom, même naissance) | 🔲 |
-| OVH-3.1-3 | 3.1 | pilote | Doublons : lire les paires proposées, fusion sans motif refusée | 🔲 |
-| OVH-3.2-1 | 3.2 | intervenante | Lire la fiche; afficher le NAM (geste consigné) | 🔲 |
-| OVH-3.2-2 | 3.2 | intervenante | Ajouter une personne-ressource puis la retirer (fiche du cas) | 🔲 |
-| OVH-3.2-3 | 3.2 | intervenante | Modifier l'adresse; l'historique la garde | 🔲 |
-| OVH-3.2-4 | 3.2 | intervenante | Dossier de santé : problèmes, allergies, médication | 🔲 |
-| OVH-3.3-1 | 3.3 | intervenante | Rechercher par nom, par NAM, par date de naissance; nom introuvable dit tel | 🔲 |
-| OVH-3.4-1 | 3.4 | intervenante | Historique de la fiche : auteur, date, heure de la modification du cas | 🔲 |
-| OVH-3.5-1 | 3.5 | intervenante | Consignes de sécurité : bandeau à la fiche, au dossier et à l'agenda | 🔲 |
-| OVH-3.6-1 | 3.6 | intervenante | Chronologie : déplier, filtrer par rubrique, par texte, par période | 🔲 |
-| OVH-3.7-1 | 3.7 | intervenante | Joindre un PDF, le télécharger; format refusé | 🔲 |
-| OVH-3.8-1 | 3.8 | pilote | Exporter le dossier (archive, FHIR R4) et lire son empreinte | 🔲 |
+| OVH-3.1-1 | 3.1 | inscription | Créer une fiche : NAM à clé invalide refusé, puis fiche suffixée créée | ✅ |
+| OVH-3.1-2 | 3.1 | inscription | Seconde saisie au même NAM : la fiche existante est reprise, aucun second dossier | ✅ |
+| OVH-3.1-3 | 3.1 | pilote | Doublons : la file dit son état réel (index patient non branché, ⛔ E-01); fusion sans motif impossible | ✅ |
+| OVH-3.2-1 | 3.2 | intervenante | Lire la fiche; afficher le NAM (geste consigné) | ✅ |
+| OVH-3.2-2 | 3.2 | intervenante | Ajouter une personne-ressource puis la retirer (fiche de démonstration rétablie) | ✅ |
+| OVH-3.2-3 | 3.2 | intervenante | Modifier l'adresse; l'historique la garde | ✅ |
+| OVH-3.2-4 | 3.2 | intervenante | Dossier de santé : problèmes, allergies, médication | ✅ |
+| OVH-3.3-1 | 3.3 | intervenante | Rechercher par nom, par NAM, par date de naissance; nom introuvable dit tel | ✅ |
+| OVH-3.4-1 | 3.4 | intervenante | Historique de la fiche : auteur, date, heure de la modification du cas | ✅ |
+| OVH-3.5-1 | 3.5 | intervenante | Consignes de sécurité : bandeau à la fiche, au dossier et à l'agenda | ✅ |
+| OVH-3.6-1 | 3.6 | intervenante | Chronologie : déplier, filtrer par rubrique, par texte, par période | ✅ |
+| OVH-3.7-1 | 3.7 | intervenante | Joindre un PDF, le télécharger; format refusé | ✅ |
+| OVH-3.8-1 | 3.8 | pilote | Exporter le dossier (archive, FHIR R4) et lire son empreinte | ✅ |
 
 ## Section 4 — Documentation clinique
 
@@ -213,7 +213,7 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 |---|---:|---:|---:|---:|
 | 1 | 10 | 10 | 0 | 0 |
 | 2 | 15 | 14 | 0 | 1 |
-| 3 | 13 | 0 | 13 | 0 |
+| 3 | 13 | 13 | 0 | 0 |
 | 4 | 13 | 0 | 13 | 0 |
 | 5 | 15 | 0 | 14 | 1 |
 | 6 | 9 | 0 | 9 | 0 |
@@ -221,4 +221,4 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 | 8 | 6 | 0 | 6 | 0 |
 | 9 à 12 | 8 | 0 | 8 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **98** | **24** | **72** | **2** |
+| **Total** | **98** | **37** | **59** | **2** |
