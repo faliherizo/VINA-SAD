@@ -356,7 +356,7 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Mon horaire',
     compte: 'intervenant' as const,
     chemin: '/mon-horaire',
-    pret: '.jour',
+    pret: '.calendrier__colonne',
     rangees: [],
     cibleMinimale: 44,
   },

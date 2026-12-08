@@ -79,6 +79,14 @@ describe('Grille de l’agenda', () => {
     expect(equipeSurLaSemaine.querySelectorAll('h3').length).toBe(7);
   });
 
+  it('une colonne où des interventions se chevauchent réserve 7,5 rem par voie; les autres partagent la place', () => {
+    const chevauchante = { ...ANNULEE, identifiant: 'o-5', debut: '14:15', fin: '14:45' };
+    const page = monter({ agenda: jourDEquipe([ANNULEE, chevauchante, RENCONTRE]), membres: ['inf.tremblay'], parIntervenant: true });
+
+    const gabarit = page.querySelector<HTMLElement>('.calendrier__grille')!.style.getPropertyValue('--gabarit');
+    expect(gabarit).toBe('minmax(15rem, 1fr) minmax(0rem, 1fr)');
+  });
+
   it('une occurrence conjointe paraît dans la colonne de chacun de ses participants', () => {
     const conjointe = { ...DEPLACEE, identifiant: 'o-9', participants: [
       { intervenant: 'inf.tremblay', motifDAcceptation: null, avertissementsAcceptes: [] },

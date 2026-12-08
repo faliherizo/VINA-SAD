@@ -31,6 +31,9 @@ export interface ColonneDeLAgenda {
  * équipe : la colonne « À assigner » (bordure tiretée, « Non assignée » écrit), puis une colonne par intervenant;
  * sinon, une colonne par jour. Les colonnes passent à la ligne plutôt que de faire défiler la page de côté.
  */
+/** Largeur minimale d'une voie quand des interventions se chevauchent : un nom courant y tient sur une ligne. */
+const LARGEUR_D_UNE_VOIE_EN_REM = 7.5;
+
 @Component({
   selector: 'ts-grille-de-l-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +60,7 @@ export interface ColonneDeLAgenda {
       <div class="calendrier__defilement" role="group"
            [attr.aria-label]="t('ecran.grille-de-l-agenda.grille', { colonne: t(parIntervenantDuJour() ? 'ecran.grille-de-l-agenda.par-intervenant' : 'ecran.grille-de-l-agenda.par-jour') })">
         <div class="calendrier__grille" [style.--colonnes]="colonnes().length" [style.--hauteur]="hauteur() + 'px'"
-             [style.--pixels-par-heure]="pixelsParHeure + 'px'" [style.--largeur-minimale]="colonnes().length > 7 ? '7rem' : '0px'">
+             [style.--pixels-par-heure]="pixelsParHeure + 'px'" [style.--gabarit]="gabarit()">
           <div class="calendrier__gouttiere" aria-hidden="true">
             @for (repere of reperes(); track repere.libelle) {
               <span class="calendrier__repere" [style.--haut]="repere.haut + 'px'">{{ repere.libelle }}</span>
@@ -129,6 +132,20 @@ export class GrilleDeLAgenda {
     colonne.occurrences.map((occurrence) => ({ cle: occurrence.identifiant, debut: occurrence.debut, fin: occurrence.fin })),
     this.bornes(),
   )])));
+
+  /**
+   * Largeur minimale de chaque colonne (ADR-0199) : 7,5 rem par voie, pour qu'un nom tienne dans un bloc posé à côté
+   * d'un autre, et 7 rem au moins au-delà de sept colonnes. Quand la place manque, le calendrier défile de côté en
+   * lui-même; la page, jamais.
+   */
+  protected readonly gabarit = computed(() => {
+    const plancher = this.colonnes().length > 7 ? 7 : 0;
+    return this.colonnes().map((colonne) => {
+      const voies = Math.max(1, ...[...(this.placements().get(colonne.cle)?.values() ?? [])].map((place) => place.voies));
+      const minimum = voies > 1 ? Math.max(plancher, voies * LARGEUR_D_UNE_VOIE_EN_REM) : plancher;
+      return `minmax(${minimum}rem, 1fr)`;
+    }).join(' ');
+  });
 
   protected placementDe(colonne: string, occurrence: string): Placement {
     return this.placements().get(colonne)?.get(occurrence) ?? { haut: 0, hauteur: 44, voie: 0, voies: 1 };
