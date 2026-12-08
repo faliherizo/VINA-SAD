@@ -28,7 +28,12 @@ export interface DonneesDuCas {
   readonly [cle: string]: unknown;
 }
 
-export type DonneesDeSection = Readonly<Record<string, DonneesDuCas | string>>;
+/** Le fichier d'une section : ses cas, et les données qu'ils partagent (usager de démonstration, plan…). */
+export type DonneesDeSection = Readonly<Record<string, unknown>>;
+
+const estUnCas = (entree: unknown): entree is DonneesDuCas =>
+  typeof entree === 'object' && entree !== null && typeof (entree as { titre?: unknown }).titre === 'string'
+  && typeof (entree as { narration?: unknown }).narration === 'string';
 
 /**
  * Connexion par l'écran réel (identifiant, mot de passe, « Se connecter »), une fois par rôle et par exécution :
@@ -67,8 +72,8 @@ export function casOvh(
   options: { readonly accessibiliteFinale?: boolean } = {},
 ): void {
   const entree = donnees[id];
-  if (!entree || typeof entree === 'string') {
-    throw new Error(`Le cas ${id} n'a pas de données.`);
+  if (!estUnCas(entree)) {
+    throw new Error(`Le cas ${id} n'a pas de données (titre et narration).`);
   }
   test(`${id} — ${entree.titre}`, async ({ page }, info) => {
     info.annotations.push({ type: 'narration', description: entree.narration });
