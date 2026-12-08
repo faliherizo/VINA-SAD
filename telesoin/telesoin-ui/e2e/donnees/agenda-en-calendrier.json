@@ -1,0 +1,281 @@
+{
+  "_description": "ADR-0199 : l'agenda en calendrier à la semaine — deux interventions qui se chevauchent le lundi, une brève, une en soirée qui étire la grille. Données fictives.",
+  "agenda": {
+    "portee": "Mon agenda",
+    "vue": "SEMAINE",
+    "du": "2026-11-23",
+    "au": "2026-11-29",
+    "fuseau": "America/Toronto",
+    "jours": [
+      {
+        "date": "2026-11-23",
+        "libelle": "Lundi 23 novembre 2026",
+        "occurrences": [
+          {
+            "identifiant": "cal-1",
+            "intervention": "int-1",
+            "jour": "2026-11-23",
+            "debut": "09:00",
+            "fin": "10:30",
+            "debutLocal": "2026-11-23T09:00:00",
+            "dureeMinutes": 90,
+            "mode": {
+              "id": "m1",
+              "code": "VISITE",
+              "libelle": "Visite à domicile"
+            },
+            "service": {
+              "id": "s1",
+              "code": "SOINS",
+              "libelle": "Soins infirmiers"
+            },
+            "priorite": {
+              "id": "p1",
+              "code": "REGULIERE",
+              "libelle": "Régulière"
+            },
+            "lieu": "Domicile",
+            "usager": {
+              "identifiant": "u-1",
+              "nom": "Boucher, Sophie"
+            },
+            "equipe": {
+              "id": "e1",
+              "code": "SAD-EST",
+              "libelle": "Soutien à domicile Est"
+            },
+            "participants": [
+              {
+                "intervenant": "inf.tremblay",
+                "motifDAcceptation": null,
+                "avertissementsAcceptes": []
+              }
+            ],
+            "competencesRequises": [],
+            "statut": "PREVUE",
+            "libelleStatut": "Prévue",
+            "motifAnnulation": null,
+            "recurrence": "Une seule fois",
+            "consignes": []
+          },
+          {
+            "identifiant": "cal-2",
+            "intervention": "int-2",
+            "jour": "2026-11-23",
+            "debut": "09:30",
+            "fin": "10:00",
+            "debutLocal": "2026-11-23T09:30:00",
+            "dureeMinutes": 30,
+            "mode": {
+              "id": "m1",
+              "code": "VISITE",
+              "libelle": "Visite à domicile"
+            },
+            "service": {
+              "id": "s1",
+              "code": "SOINS",
+              "libelle": "Soins infirmiers"
+            },
+            "priorite": {
+              "id": "p1",
+              "code": "REGULIERE",
+              "libelle": "Régulière"
+            },
+            "lieu": "Domicile",
+            "usager": {
+              "identifiant": "u-2",
+              "nom": "Gagnon, Paul"
+            },
+            "equipe": {
+              "id": "e1",
+              "code": "SAD-EST",
+              "libelle": "Soutien à domicile Est"
+            },
+            "participants": [
+              {
+                "intervenant": "inf.tremblay",
+                "motifDAcceptation": null,
+                "avertissementsAcceptes": []
+              }
+            ],
+            "competencesRequises": [],
+            "statut": "PREVUE",
+            "libelleStatut": "Prévue",
+            "motifAnnulation": null,
+            "recurrence": "Une seule fois",
+            "consignes": []
+          },
+          {
+            "identifiant": "cal-3",
+            "intervention": "int-3",
+            "jour": "2026-11-23",
+            "debut": "13:00",
+            "fin": "13:15",
+            "debutLocal": "2026-11-23T13:00:00",
+            "dureeMinutes": 15,
+            "mode": {
+              "id": "m1",
+              "code": "VISITE",
+              "libelle": "Visite à domicile"
+            },
+            "service": {
+              "id": "s1",
+              "code": "SOINS",
+              "libelle": "Soins infirmiers"
+            },
+            "priorite": {
+              "id": "p1",
+              "code": "REGULIERE",
+              "libelle": "Régulière"
+            },
+            "lieu": "Domicile",
+            "usager": {
+              "identifiant": "u-3",
+              "nom": "Roy, Hélène"
+            },
+            "equipe": {
+              "id": "e1",
+              "code": "SAD-EST",
+              "libelle": "Soutien à domicile Est"
+            },
+            "participants": [
+              {
+                "intervenant": "inf.tremblay",
+                "motifDAcceptation": null,
+                "avertissementsAcceptes": []
+              }
+            ],
+            "competencesRequises": [],
+            "statut": "PREVUE",
+            "libelleStatut": "Prévue",
+            "motifAnnulation": null,
+            "recurrence": "Une seule fois",
+            "consignes": []
+          }
+        ]
+      },
+      {
+        "date": "2026-11-24",
+        "libelle": "Mardi 24 novembre 2026",
+        "occurrences": [
+          {
+            "identifiant": "cal-4",
+            "intervention": "int-4",
+            "jour": "2026-11-24",
+            "debut": "18:00",
+            "fin": "19:30",
+            "debutLocal": "2026-11-24T18:00:00",
+            "dureeMinutes": 90,
+            "mode": {
+              "id": "m1",
+              "code": "VISITE",
+              "libelle": "Visite à domicile"
+            },
+            "service": {
+              "id": "s1",
+              "code": "SOINS",
+              "libelle": "Soins infirmiers"
+            },
+            "priorite": {
+              "id": "p1",
+              "code": "REGULIERE",
+              "libelle": "Régulière"
+            },
+            "lieu": "Domicile",
+            "usager": {
+              "identifiant": "u-4",
+              "nom": "Tremblay, Louise"
+            },
+            "equipe": {
+              "id": "e1",
+              "code": "SAD-EST",
+              "libelle": "Soutien à domicile Est"
+            },
+            "participants": [
+              {
+                "intervenant": "inf.tremblay",
+                "motifDAcceptation": null,
+                "avertissementsAcceptes": []
+              }
+            ],
+            "competencesRequises": [],
+            "statut": "PREVUE",
+            "libelleStatut": "Prévue",
+            "motifAnnulation": null,
+            "recurrence": "Une seule fois",
+            "consignes": []
+          }
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "libelle": "Mercredi 25 novembre 2026",
+        "occurrences": []
+      },
+      {
+        "date": "2026-11-26",
+        "libelle": "Jeudi 26 novembre 2026",
+        "occurrences": []
+      },
+      {
+        "date": "2026-11-27",
+        "libelle": "Vendredi 27 novembre 2026",
+        "occurrences": []
+      },
+      {
+        "date": "2026-11-28",
+        "libelle": "Samedi 28 novembre 2026",
+        "occurrences": []
+      },
+      {
+        "date": "2026-11-29",
+        "libelle": "Dimanche 29 novembre 2026",
+        "occurrences": []
+      }
+    ]
+  },
+  "grille": "Agenda, une colonne par jour",
+  "colonnes": 7,
+  "chevauchement": [
+    "Boucher, Sophie",
+    "Gagnon, Paul"
+  ],
+  "breve": "Roy, Hélène",
+  "reperes": {
+    "premier": "08:00",
+    "dernier": "19:00",
+    "neufHeures": "09:00"
+  },
+  "largeurs": [
+    {
+      "nom": "téléphone S21",
+      "largeur": 360,
+      "hauteur": 800,
+      "grille": false
+    },
+    {
+      "nom": "téléphone",
+      "largeur": 390,
+      "hauteur": 844,
+      "grille": false
+    },
+    {
+      "nom": "tablette",
+      "largeur": 768,
+      "hauteur": 1024,
+      "grille": true
+    },
+    {
+      "nom": "portable",
+      "largeur": 1280,
+      "hauteur": 800,
+      "grille": true
+    },
+    {
+      "nom": "grand écran",
+      "largeur": 1680,
+      "hauteur": 1050,
+      "grille": true
+    }
+  ]
+}

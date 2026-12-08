@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { libellesDeLEcran } from '../../noyau/libelles';
+import {
+  PIXELS_PAR_HEURE,
+  Placement,
+  bornesDe,
+  hauteurDe,
+  placer,
+  reperesDHeure,
+} from '../../partage/calendrier';
+import { STYLES_DU_CALENDRIER } from '../../partage/styles-du-calendrier';
 import { LIBELLES_GRILLE_DE_L_AGENDA } from './libelles-grille-de-l-agenda';
 import { Agenda as VueAgenda, Occurrence } from './service-planification';
 
@@ -14,7 +23,9 @@ export interface ColonneDeLAgenda {
 }
 
 /**
- * La grille de l'agenda (US-575, maquette E09 ⑤; ADR-0181, note 8). Ce n'est pas un tableau de cellules vides :
+ * La grille de l'agenda en calendrier (US-575, maquette E09 ⑤; ADR-0181 note 8; ADR-0199) : au large, une grille
+ * horaire — les heures en gouttière, chaque intervention placée à son heure, côte à côte quand elles se chevauchent;
+ * à l'étroit, un jour sous l'autre. Ce n'est pas un tableau de cellules vides :
  * chaque colonne est une région nommée (« inf.tremblay, 3 intervention(s), 2 h 15 prévue(s) ») qui tient une liste
  * ordonnée de boutons, chacun au nom complet — heures, usager, service, mode, priorité, état en mots. Vue Jour d'une
  * équipe : la colonne « À assigner » (bordure tiretée, « Non assignée » écrit), puis une colonne par intervenant;
@@ -23,154 +34,73 @@ export interface ColonneDeLAgenda {
 @Component({
   selector: 'ts-grille-de-l-agenda',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host {
-      display: block;
-      min-width: 0;
-    }
-
-    .colonnes {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
-      gap: var(--ts-espace-3);
-      align-items: start;
-    }
-
-    .colonne {
-      min-width: 0;
-      padding: var(--ts-espace-3);
-      border: 1px solid var(--ts-bordure);
-      border-radius: var(--ts-rayon-m);
-      background: var(--ts-surface);
-    }
-
-    .colonne--a-assigner {
-      border: 2px dashed var(--ts-bordure-forte);
-    }
-
-    .colonne__titre {
-      margin: 0 0 var(--ts-espace-2);
-      font-size: var(--ts-taille-m);
-      overflow-wrap: anywhere;
-    }
-
-    .colonne__precision {
-      display: block;
-      font-size: var(--ts-taille-s);
-      font-weight: var(--ts-graisse-normale);
-      color: var(--ts-texte-attenue);
-    }
-
-    .blocs {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--ts-espace-2);
-    }
-
-    .bloc {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      width: 100%;
-      min-height: 44px;
-      padding: var(--ts-espace-2) var(--ts-espace-3);
-      border: 1px solid var(--ts-accent-contour);
-      border-left: 4px solid var(--ts-accent);
-      border-radius: var(--ts-rayon-s);
-      background: var(--ts-accent-doux);
-      color: var(--ts-texte);
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      overflow-wrap: anywhere;
-    }
-
-    .bloc--non-assignee {
-      border: 2px dashed var(--ts-bordure-forte);
-      background: var(--ts-surface);
-    }
-
-    .bloc[data-statut='ANNULEE'] {
-      background: var(--ts-surface-attenuee);
-      border-left-style: double;
-    }
-
-    .bloc[data-statut='ANNULEE'] .bloc__heure,
-    .bloc[data-statut='ANNULEE'] .bloc__usager {
-      text-decoration: line-through;
-    }
-
-    .bloc[data-statut='DEPLACEE'] {
-      border-left-style: dashed;
-    }
-
-    .bloc[aria-current='true'] {
-      outline: 3px solid var(--ts-accent-fort);
-      outline-offset: 1px;
-    }
-
-    .bloc:focus-visible {
-      outline: 3px solid var(--ts-texte);
-      outline-offset: 1px;
-    }
-
-    .bloc__heure,
-    .bloc__usager {
-      font-weight: var(--ts-graisse-forte);
-    }
-
-    .bloc__detail {
-      font-size: var(--ts-taille-s);
-    }
-
-    .bloc__etat {
-      font-size: var(--ts-taille-s);
-      font-weight: var(--ts-graisse-forte);
-    }
-
-    .vide {
-      margin: 0;
-      color: var(--ts-texte-attenue);
-      font-size: var(--ts-taille-s);
-    }
-  `,
-  template: `
-    <div class="colonnes" role="group"
-         [attr.aria-label]="t('ecran.grille-de-l-agenda.grille', { colonne: t(parIntervenantDuJour() ? 'ecran.grille-de-l-agenda.par-intervenant' : 'ecran.grille-de-l-agenda.par-jour') })">
-      @for (colonne of colonnes(); track colonne.cle; let rang = $index) {
-        <section class="colonne" [class.colonne--a-assigner]="colonne.aAssigner"
-                 [attr.aria-labelledby]="'colonne-de-l-agenda-' + rang">
-          <h3 class="colonne__titre" [id]="'colonne-de-l-agenda-' + rang">
-            {{ colonne.titre }}
-            <span class="colonne__precision">{{ colonne.precision }}</span>
-          </h3>
-          @if (colonne.occurrences.length > 0) {
-            <ol class="blocs" [attr.aria-label]="t('ecran.grille-de-l-agenda.interventions-de', { colonne: colonne.titre })">
-              @for (occurrence of colonne.occurrences; track occurrence.identifiant) {
-                <li>
-                  <button type="button" class="bloc" [class.bloc--non-assignee]="estNonAssignee(occurrence)"
-                          [attr.data-occurrence]="occurrence.identifiant" [attr.data-statut]="occurrence.statut"
-                          [attr.aria-current]="occurrence.identifiant === choisie() ? 'true' : null"
-                          (click)="choisir.emit(occurrence)">
-                    <span class="bloc__heure">{{ occurrence.debut }}<span class="ts-lecteur-ecran"> {{ t('ecran.grille-de-l-agenda.a') }} </span><span aria-hidden="true">–</span>{{ occurrence.fin }}</span>
-                    <span class="bloc__usager">{{ occurrence.usager?.nom ?? t('ecran.grille-de-l-agenda.sans-usager') }}</span>
-                    <span class="bloc__detail">{{ occurrence.service.libelle }} · {{ occurrence.mode.libelle }} · {{ t('ecran.grille-de-l-agenda.priorite', { priorite: occurrence.priorite.libelle }) }}</span>
-                    @for (etat of etatsDe(occurrence); track etat) {
-                      <span class="bloc__etat">{{ etat }}</span>
-                    }
-                  </button>
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="vide">{{ t('ecran.grille-de-l-agenda.aucune-intervention') }}</p>
-          }
-        </section>
+  styles: [
+    STYLES_DU_CALENDRIER,
+    `
+      :host {
+        display: block;
+        min-width: 0;
       }
+
+      .calendrier__heure,
+      .calendrier__principal {
+        display: block;
+      }
+
+      .calendrier__plage[data-statut='DEPLACEE'] {
+        border-left-style: dashed;
+      }
+    `,
+  ],
+  template: `
+    <div class="calendrier">
+      <div class="calendrier__defilement" role="group"
+           [attr.aria-label]="t('ecran.grille-de-l-agenda.grille', { colonne: t(parIntervenantDuJour() ? 'ecran.grille-de-l-agenda.par-intervenant' : 'ecran.grille-de-l-agenda.par-jour') })">
+        <div class="calendrier__grille" [style.--colonnes]="colonnes().length" [style.--hauteur]="hauteur() + 'px'"
+             [style.--pixels-par-heure]="pixelsParHeure + 'px'" [style.--largeur-minimale]="colonnes().length > 7 ? '7rem' : '0px'">
+          <div class="calendrier__gouttiere" aria-hidden="true">
+            @for (repere of reperes(); track repere.libelle) {
+              <span class="calendrier__repere" [style.--haut]="repere.haut + 'px'">{{ repere.libelle }}</span>
+            }
+          </div>
+          @for (colonne of colonnes(); track colonne.cle; let rang = $index) {
+            <section class="calendrier__colonne" [class.calendrier__colonne--tiretee]="colonne.aAssigner"
+                     [attr.aria-labelledby]="'colonne-de-l-agenda-' + rang">
+              <div class="calendrier__entete">
+                <h3 class="calendrier__titre" [id]="'colonne-de-l-agenda-' + rang">
+                  {{ colonne.titre }}
+                  <span class="calendrier__precision">{{ colonne.precision }}</span>
+                </h3>
+              </div>
+              <div class="calendrier__entiere"></div>
+              <ol class="calendrier__plages" [attr.aria-hidden]="colonne.occurrences.length === 0 ? 'true' : null" [attr.aria-label]="t('ecran.grille-de-l-agenda.interventions-de', { colonne: colonne.titre })">
+                @for (occurrence of colonne.occurrences; track occurrence.identifiant) {
+                  @let place = placementDe(colonne.cle, occurrence.identifiant);
+                  <li [style.--haut]="place.haut + 'px'" [style.--hauteur-plage]="place.hauteur + 'px'"
+                      [style.--voie]="place.voie" [style.--voies]="place.voies">
+                    <button type="button" class="calendrier__plage"
+                            [class.calendrier__plage--tiretee]="estNonAssignee(occurrence)"
+                            [class.calendrier__plage--barree]="occurrence.statut === 'ANNULEE'"
+                            [attr.data-occurrence]="occurrence.identifiant" [attr.data-statut]="occurrence.statut"
+                            [attr.aria-current]="occurrence.identifiant === choisie() ? 'true' : null"
+                            (click)="choisir.emit(occurrence)">
+                      <span class="calendrier__heure">{{ occurrence.debut }}<span class="ts-lecteur-ecran"> {{ t('ecran.grille-de-l-agenda.a') }} </span><span aria-hidden="true">–</span>{{ occurrence.fin }}</span>&ngsp;
+                      <span class="calendrier__principal">{{ occurrence.usager?.nom ?? t('ecran.grille-de-l-agenda.sans-usager') }}</span>&ngsp;
+                      <span class="calendrier__secondaire">{{ occurrence.service.libelle }} · {{ occurrence.mode.libelle }} · {{ t('ecran.grille-de-l-agenda.priorite', { priorite: occurrence.priorite.libelle }) }}</span>
+                      @for (etat of etatsDe(occurrence); track etat) {
+                        <span class="calendrier__secondaire calendrier__etat">{{ etat }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ol>
+              @if (colonne.occurrences.length === 0) {
+                <p class="calendrier__vide">{{ t('ecran.grille-de-l-agenda.aucune-intervention') }}</p>
+              }
+            </section>
+          }
+        </div>
+      </div>
     </div>
   `,
 })
@@ -185,6 +115,24 @@ export class GrilleDeLAgenda {
   /** L'identifiant de l'occurrence ouverte dans le panneau. */
   readonly choisie = input<string | null>(null);
   readonly choisir = output<Occurrence>();
+
+  protected readonly pixelsParHeure = PIXELS_PAR_HEURE;
+
+  /** Une seule plage horaire pour toutes les colonnes : les heures s'alignent d'un jour à l'autre. */
+  private readonly bornes = computed(() => bornesDe(this.colonnes().flatMap((colonne) =>
+    colonne.occurrences.map((occurrence) => ({ cle: occurrence.identifiant, debut: occurrence.debut, fin: occurrence.fin })))));
+
+  protected readonly hauteur = computed(() => hauteurDe(this.bornes()));
+  protected readonly reperes = computed(() => reperesDHeure(this.bornes()));
+
+  private readonly placements = computed(() => new Map(this.colonnes().map((colonne) => [colonne.cle, placer(
+    colonne.occurrences.map((occurrence) => ({ cle: occurrence.identifiant, debut: occurrence.debut, fin: occurrence.fin })),
+    this.bornes(),
+  )])));
+
+  protected placementDe(colonne: string, occurrence: string): Placement {
+    return this.placements().get(colonne)?.get(occurrence) ?? { haut: 0, hauteur: 44, voie: 0, voies: 1 };
+  }
 
   protected readonly parIntervenantDuJour = computed(() => this.parIntervenant() && this.agenda().jours.length === 1);
 
