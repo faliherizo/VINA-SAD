@@ -12,6 +12,8 @@ import { RechercheDetaillee } from '../fiche-usager/recherche-detaillee';
 import { ServiceRegistre, VueIdentite } from './service-registre';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REGISTRE } from './libelles-registre';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
 
@@ -35,7 +37,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
 @Component({
   selector: 'ts-registre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DateRegionale, NamPipe, MasqueNam, RechercheDetaillee, IndexPatient],
+  imports: [Pagination, FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DateRegionale, NamPipe, MasqueNam, RechercheDetaillee, IndexPatient],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -300,7 +302,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
               <p class="ts-etat-vide">{{ t('ecran.registre.aucune-identite-ne-correspond') }}</p>
             } @else {
               <ul class="identites">
-                @for (identite of annuaire.identites; track identite.nam) {
+                @for (identite of pagesDeLAnnuaire.elements(); track identite.nam) {
                   <li class="identite">
                     <div class="identite__qui">
                       <strong>{{ identite.nom }}, {{ identite.prenom }}</strong>
@@ -327,6 +329,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
                   </li>
                 }
               </ul>
+              <ts-pagination [pagination]="pagesDeLAnnuaire" [objet]="t('ecran.registre.chercher-au-dossier-clinique')" />
             }
           } @else if (!service.enRechercheAnnuaire()) {
             <p class="ts-etat-vide">
@@ -466,7 +469,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
                       </tr>
                     </thead>
                     <tbody>
-                      @for (refus of compte.refus; track refus.numeroLigne) {
+                      @for (refus of pagesDesRefus.elements(); track refus.numeroLigne) {
                         <tr>
                           <th scope="row" class="chiffres">{{ refus.numeroLigne }}</th>
                           <td>{{ refus.motif }}</td>
@@ -475,6 +478,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
                     </tbody>
                   </table>
                 </div>
+                <ts-pagination [pagination]="pagesDesRefus" [objet]="t('ecran.registre.lignes-refusees')" />
               }
 
               <button type="button" class="ts-bouton" (click)="service.oublierLeCompteRendu()">
@@ -678,6 +682,8 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
 })
 export class Registre implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_REGISTRE);
+  protected readonly pagesDesRefus = new PaginationLocale(() => this.service.compteRendu()?.refus);
+  protected readonly pagesDeLAnnuaire = new PaginationLocale(() => this.service.annuaire()?.identites);
   protected readonly service = inject(ServiceRegistre);
   private readonly contexte = inject(ContexteUtilisateur);
 

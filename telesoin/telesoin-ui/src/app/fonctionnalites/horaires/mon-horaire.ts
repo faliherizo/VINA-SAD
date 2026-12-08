@@ -26,7 +26,12 @@ import { LIBELLES_MON_HORAIRE } from './libelles-mon-horaire';
   selector: 'ts-mon-horaire',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, FormulaireDAbsence, SemaineDeLIntervenant],
-  styles: [STYLES_DES_HORAIRES],
+  styles: [
+    STYLES_DES_HORAIRES,
+    /* La commande « Déclarer une absence » touchait la liste qui la suit : la barre d'actions, placée seule en
+       tête du corps de carte, n'avait aucun écart avec le bloc suivant. */
+    '.ts-carte__corps > .actions { margin-bottom: var(--ts-espace-4); }',
+  ],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">

@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ECHEANCES_DES_COMPETENCES } from './libelles-echeances-des-competences';
 import { Echeance, ReleveDesEcheances, ServicePlanification, adresseDesEcheancesEnCsv } from './service-planification';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 type Lecture = { readonly etat: 'chargement' } | { readonly etat: 'illisible' }
   | { readonly etat: 'lue'; readonly valeur: ReleveDesEcheances };
@@ -19,7 +21,7 @@ const HORIZONS = [30, 60, 90, 180, 365] as const;
 @Component({
   selector: 'ts-echeances-des-competences',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [Pagination, FormsModule],
   styles: `
     :host {
       display: block;
@@ -101,7 +103,7 @@ const HORIZONS = [30, 60, 90, 180, 365] as const;
                   </tr>
                 </thead>
                 <tbody>
-                  @for (echeance of r.echeances; track echeance.intervenant + echeance.competence) {
+                  @for (echeance of pagesDesEcheances.elements(); track echeance.intervenant + echeance.competence) {
                     <tr>
                       <th scope="row">{{ echeance.intervenant }}</th>
                       <td>{{ echeance.libelle }}</td>
@@ -112,6 +114,7 @@ const HORIZONS = [30, 60, 90, 180, 365] as const;
                 </tbody>
               </table>
             </div>
+            <ts-pagination [pagination]="pagesDesEcheances" [objet]="t('ecran.echeances-des-competences.legende', { jours: r.horizon, aujourdHui: r.aujourdHui })" />
           }
         }
       </div>
@@ -120,6 +123,7 @@ const HORIZONS = [30, 60, 90, 180, 365] as const;
 })
 export class EcheancesDesCompetences implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_ECHEANCES_DES_COMPETENCES);
+  protected readonly pagesDesEcheances = new PaginationLocale(() => this.releve()?.echeances);
   private readonly service = inject(ServicePlanification);
 
   protected readonly lecture = signal<Lecture>({ etat: 'chargement' });

@@ -8,6 +8,8 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
 import { LIBELLES_IMPORT_DE_DEMARRAGE } from './libelles-import-de-demarrage';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 type Cle = keyof typeof LIBELLES_IMPORT_DE_DEMARRAGE;
 
@@ -97,7 +99,7 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
 @Component({
   selector: 'ts-import-de-demarrage',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, RouterLink],
+  imports: [Pagination, DateRegionale, RouterLink],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -213,7 +215,7 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
                   </tr>
                 </thead>
                 <tbody>
-                  @for (ligne of aRevoir(); track ligne.numero) {
+                  @for (ligne of pagesARevoir.elements(); track ligne.numero) {
                     <tr>
                       <th scope="row">{{ ligne.numero }}</th>
                       <td>{{ t(issue(ligne)) }}</td>
@@ -235,6 +237,7 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
                   }
                 </tbody>
               </table>
+              <ts-pagination [pagination]="pagesARevoir" [objet]="t('ecran.import-de-demarrage.lignes-a-revoir')" />
             </div>
           } @else {
             <p class="attenue">{{ t('ecran.import-de-demarrage.aucune-ligne-a-revoir') }}</p>
@@ -275,7 +278,7 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
                 </tr>
               </thead>
               <tbody>
-                @for (resume of rapports(); track resume.identifiant) {
+                @for (resume of pagesDesImports.elements(); track resume.identifiant) {
                   <tr>
                     <th scope="row">{{ resume.le | date: 'medium' }}</th>
                     <td class="fichier">{{ resume.nomFichier }}</td>
@@ -295,6 +298,7 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesImports" [objet]="t('ecran.import-de-demarrage.imports-executes')" />
           </div>
         }
       </div>
@@ -379,6 +383,8 @@ const CHAMPS: Readonly<Record<string, Cle>> = {
 })
 export class ImportDeDemarrage implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_IMPORT_DE_DEMARRAGE);
+  protected readonly pagesDesImports = new PaginationLocale(() => this.rapports());
+  protected readonly pagesARevoir = new PaginationLocale(() => this.aRevoir());
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   private readonly injecteur = inject(Injector);

@@ -158,6 +158,39 @@ describe('Écran des référentiels', () => {
     expect(succes).toHaveBeenCalledTimes(2);
   });
 
+  it('pagine par dix et suit la valeur montée d’une page à l’autre; seules les bornes de la liste désactivent', async () => {
+    const douze = Array.from({ length: 12 }, (_, rang) => ({
+      ...valeurs[0], id: `w${rang}`, code: `C${rang}`, libelleFrancais: `Valeur ${rang}`, ordre: rang,
+    }));
+    fixture.detectChanges();
+    http.expectOne(racine).flush(types);
+    await fixture.whenStable();
+    http.expectOne(adresseValeurs).flush(douze);
+    await stabiliser();
+    const element = fixture.nativeElement as HTMLElement;
+    const monter = (): HTMLButtonElement[] =>
+      [...element.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent!.includes('Monter'));
+
+    expect(element.querySelectorAll('tbody tr').length).toBe(10);
+    expect(monter()[0].disabled).withContext('première valeur de la liste').toBeTrue();
+
+    (element.querySelector('[aria-label="Page 2"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('tbody tr').length).toBe(2);
+    expect(monter()[0].disabled).withContext('première de la page, non de la liste').toBeFalse();
+
+    const deplacement = composant['deplacer'](douze[10] as never, 9 as never) as Promise<void>;
+    http.expectOne(`${adresseValeurs}/w10/rang`).flush([]);
+    await fixture.whenStable();
+    const remontee = [...douze.slice(0, 9), douze[10], douze[9], douze[11]];
+    http.match(adresseValeurs).forEach((r) => r.flush(remontee));
+    http.match(racine).forEach((r) => r.flush(types));
+    await deplacement;
+    await stabiliser();
+    expect(element.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Page 1');
+    expect(element.querySelector('tbody tr:last-child')!.textContent).toContain('Valeur 10');
+  });
+
   it('dit qu’aucun référentiel n’est offert, et survit à une panne', async () => {
     fixture.detectChanges();
     http.expectOne(racine).flush('panne', { status: 503, statusText: 'Indisponible' });

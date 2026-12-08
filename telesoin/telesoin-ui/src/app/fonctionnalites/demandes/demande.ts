@@ -36,6 +36,8 @@ import { STYLES_DES_DEMANDES } from './styles-demandes';
 import { LIBELLES_DEMANDE } from './libelles-demande';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
 import { HistoriqueDesEchanges } from '../partenaires/historique-des-echanges';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /** Le geste dont le formulaire est ouvert; un seul à la fois, dans le flux de la page. */
 type Geste =
@@ -78,7 +80,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
 @Component({
   selector: 'ts-demande',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, FormsModule, HistoriqueDesEchanges, RouterLink, SaisieDansLeFlux],
+  imports: [Pagination, AnnonceDuRefus, DateRegionale, FormsModule, HistoriqueDesEchanges, RouterLink, SaisieDansLeFlux],
   styles: [
     STYLES_DES_DEMANDES,
     `
@@ -587,7 +589,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
                     </tr>
                   </thead>
                   <tbody>
-                    @for (evenement of historiqueAffiche(); track $index) {
+                    @for (evenement of pagesDeLHistorique.elements(); track $index) {
                       <tr>
                         <td>{{ evenement.survenueA | date: 'short' }}</td>
                         <td>{{ nature(evenement) }}</td>
@@ -601,6 +603,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
                   </tbody>
                 </table>
               </div>
+              <ts-pagination [pagination]="pagesDeLHistorique" [objet]="t('ecran.demande.historique-de-la-demande')" />
               @if (vue.historique.length > lignesRecentes) {
                 <button type="button" class="ts-bouton ts-bouton--discret historique__bascule" [attr.aria-expanded]="historiqueComplet()"
                         (click)="historiqueComplet.set(!historiqueComplet())">
@@ -640,6 +643,7 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
 })
 export class DemandeDeServices {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_DEMANDE, ...LIBELLES_SERVICE_DEMANDES });
+  protected readonly pagesDeLHistorique = new PaginationLocale(() => this.historiqueAffiche());
   private readonly service = inject(ServiceDemandes);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);

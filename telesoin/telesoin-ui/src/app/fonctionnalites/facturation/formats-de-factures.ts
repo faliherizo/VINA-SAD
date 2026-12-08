@@ -11,6 +11,8 @@ import { EditeurDeFormat, ModeleDeSaisie } from './editeur-de-format';
 import { enDollars } from './factures-des-prestataires';
 import { LIBELLES_DES_FORMATS_DE_FACTURES } from './libelles-des-formats';
 import { TAILLE_MAXIMALE, VueEssai, VueFormats, VueVersion, fichierEnBase64 } from './modele-de-format';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 type Geste = 'essayer' | 'activer' | 'retablir';
 
@@ -21,7 +23,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
 @Component({
   selector: 'ts-formats-de-factures',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, EditeurDeFormat],
+  imports: [Pagination, DateRegionale, EditeurDeFormat],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -175,7 +177,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
           <p role="status">{{ t('ecran.formats-de-factures.historique.aucun') }}</p>
         }
         <ul class="liste" role="list">
-          @for (changement of formats()?.historique; track $index) {
+          @for (changement of pagesDeLHistorique.elements(); track $index) {
             <li>
               <p class="nom">{{ !changement.nom
                 ? t('ecran.formats-de-factures.historique.retour', { portee: portee(changement.prestataire) })
@@ -184,6 +186,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
             </li>
           }
         </ul>
+        <ts-pagination [pagination]="pagesDeLHistorique" [objet]="t('ecran.formats-de-factures.historique')" />
       </div>
     </section>
   `,
@@ -218,6 +221,7 @@ export class FormatsDeFactures implements OnInit {
   private readonly notifications = inject(Notifications);
 
   protected readonly t = libellesDeLEcran(LIBELLES_DES_FORMATS_DE_FACTURES);
+  protected readonly pagesDeLHistorique = new PaginationLocale(() => this.formats()?.historique);
   protected readonly formats = signal<VueFormats | null>(null);
   protected readonly partenaires = signal<readonly Partenaire[]>([]);
   protected readonly modele = signal<ModeleDeSaisie | null>(null);

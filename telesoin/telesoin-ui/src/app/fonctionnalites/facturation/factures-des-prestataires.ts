@@ -11,6 +11,8 @@ import { TAILLE_MAXIMALE, fichierEnBase64 } from './modele-de-format';
 import { DetailDuPartenaire, Partenaire, ServicePartenaires } from '../partenaires/service-partenaires';
 import { LIBELLES_FACTURES_DES_PRESTATAIRES } from './libelles-factures-des-prestataires';
 import { regionDuDocument } from '../../noyau/formats-regionaux';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 export interface VueTarif {
   readonly identifiant: string;
@@ -70,7 +72,7 @@ export function enDollars(cents: number | null | undefined): string {
 @Component({
   selector: 'ts-factures-des-prestataires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GrilleTarifaire],
+  imports: [Pagination, GrilleTarifaire],
   template: `
     @if (!integree()) {
       <h1>{{ t('ecran.factures-des-prestataires.factures-des-prestataires') }}</h1>
@@ -194,7 +196,7 @@ export function enDollars(cents: number | null | undefined): string {
           <p role="status">{{ t('ecran.factures-des-prestataires.aucune-facture-recue') }}</p>
         }
         <ul class="factures" role="list">
-          @for (facture of factures(); track facture.identifiant) {
+          @for (facture of pagesDesFactures.elements(); track facture.identifiant) {
             <li class="facture">
               <p class="facture__titre">
                 <strong>{{ t('ecran.factures-des-prestataires.facture', { numero: facture.numero }) }}</strong>{{ t('ecran.factures-des-prestataires.du-au-ligne-s-en-ecart', { du: facture.du, au: facture.au, dollars: dollars(facture.montantEnCents), lignesEnEcart: facture.lignesEnEcart, lignes: facture.lignes, dollars2: dollars(facture.montantEnEcartEnCents), decision: facture.decision === 'APPROUVEE' ? t('ecran.factures-des-prestataires.approuvee') : t(facture.decision === 'CONTESTEE' ? 'ecran.factures-des-prestataires.contestee' : 'ecran.factures-des-prestataires.a-decider') }) }}
@@ -204,6 +206,7 @@ export function enDollars(cents: number | null | undefined): string {
             </li>
           }
         </ul>
+        <ts-pagination [pagination]="pagesDesFactures" [objet]="t('ecran.factures-des-prestataires.factures-recues')" />
       </div>
     </section>
 
@@ -287,6 +290,7 @@ export class FacturesDesPrestataires implements OnInit {
   readonly integree = input(false);
 
   protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_FACTURES_DES_PRESTATAIRES, ...LIBELLES_FACTURES_DES_PRESTATAIRES });
+  protected readonly pagesDesFactures = new PaginationLocale(() => this.factures());
   protected readonly partenaires = signal<readonly Partenaire[]>([]);
   protected readonly partenaire = signal('');
   protected readonly detail = signal<DetailDuPartenaire | null>(null);

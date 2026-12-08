@@ -8,6 +8,8 @@ import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DONNEES } from './libelles-donnees';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /** Fichier d'un paquet, tel que son manifeste le décrit (FONC-T07). */
 export interface VueFichier {
@@ -83,7 +85,7 @@ const PREFIXE = '/api/administration/donnees';
 @Component({
   selector: 'ts-donnees',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, NombreRegional],
+  imports: [Pagination, AnnonceDuRefus, DateRegionale, NombreRegional],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -196,7 +198,7 @@ const PREFIXE = '/api/administration/donnees';
           <p class="vide">{{ t('ecran.donnees.aucun-paquet-produit-pour-l-instant') }}</p>
         } @else {
           <ul class="paquets">
-            @for (paquet of paquets(); track paquet.identifiant) {
+            @for (paquet of pagesDesPaquets.elements(); track paquet.identifiant) {
               <li class="paquet">
                 <p class="paquet__resume">
                   <strong>{{ paquet.produitA | date: 'yyyy-MM-dd HH:mm' }}</strong>
@@ -247,6 +249,7 @@ const PREFIXE = '/api/administration/donnees';
               </li>
             }
           </ul>
+          <ts-pagination [pagination]="pagesDesPaquets" [objet]="t('ecran.donnees.paquets-produits')" />
         }
       </div>
     </section>
@@ -295,7 +298,7 @@ const PREFIXE = '/api/administration/donnees';
                 </tr>
               </thead>
               <tbody>
-                @for (demande of demandes(); track demande.identifiant) {
+                @for (demande of pagesDesDemandes.elements(); track demande.identifiant) {
                   <tr>
                     <td class="ts-chiffres">{{ demande.recueLe }}</td>
                     <td>{{ demande.objet }}</td>
@@ -317,6 +320,7 @@ const PREFIXE = '/api/administration/donnees';
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesDemandes" [objet]="t('ecran.donnees.demandes-de-transmission-de-l-organisme')" />
           </div>
         }
       </div>
@@ -440,6 +444,8 @@ const PREFIXE = '/api/administration/donnees';
 })
 export class Donnees implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_DONNEES);
+  protected readonly pagesDesDemandes = new PaginationLocale(() => this.demandes());
+  protected readonly pagesDesPaquets = new PaginationLocale(() => this.paquets());
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
 

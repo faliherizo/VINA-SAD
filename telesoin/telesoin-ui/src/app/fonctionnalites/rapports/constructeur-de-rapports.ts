@@ -18,6 +18,8 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { FiltresDeLaVue } from './filtres-de-la-vue';
 import { LIBELLES_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-constructeur-de-rapports';
 import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-constructeur-de-rapports';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Constructeur de rapports (critère 11.3 du Devis, ADR-0098) : choisir une vue analytique, ses colonnes, des filtres,
@@ -27,7 +29,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
 @Component({
   selector: 'ts-constructeur-de-rapports',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FiltresDeLaVue],
+  imports: [Pagination, DateRegionale, FiltresDeLaVue],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -115,7 +117,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
                     </tr>
                   </thead>
                   <tbody>
-                    @for (ligne of resultat.lignes; track $index) {
+                    @for (ligne of pagesDuResultat.elements(); track $index) {
                       <tr>
                         @for (cellule of ligne; track $index) {
                           <td>{{ cellule }}</td>
@@ -125,6 +127,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
                   </tbody>
                 </table>
               </div>
+              <ts-pagination [pagination]="pagesDuResultat" [objet]="t('ecran.constructeur-de-rapports.resultat-du-rapport')" />
             }
           </div>
         </section>
@@ -163,7 +166,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
         <div class="ts-carte__entete"><h2 id="titre-enregistres">{{ t('ecran.constructeur-de-rapports.rapports-enregistres') }}</h2></div>
         <div class="ts-carte__corps">
           <ul class="enregistres">
-            @for (rapport of enregistres(); track rapport.identifiant) {
+            @for (rapport of pagesDesEnregistres.elements(); track rapport.identifiant) {
               <li>
                 <span class="nom">
                   <strong>{{ rapport.nom }}</strong>
@@ -182,6 +185,7 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
               <li class="aide">{{ t('ecran.constructeur-de-rapports.aucun-rapport-enregistre') }}</li>
             }
           </ul>
+          <ts-pagination [pagination]="pagesDesEnregistres" [objet]="t('ecran.constructeur-de-rapports.rapports-enregistres')" />
         </div>
       </section>
     } @else if (inactif()) {
@@ -306,6 +310,8 @@ import { LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS } from './libelles-service-co
 })
 export class ConstructeurDeRapports implements OnInit {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_CONSTRUCTEUR_DE_RAPPORTS, ...LIBELLES_SERVICE_CONSTRUCTEUR_DE_RAPPORTS });
+  protected readonly pagesDesEnregistres = new PaginationLocale(() => this.enregistres());
+  protected readonly pagesDuResultat = new PaginationLocale(() => this.apercu()?.lignes);
   private readonly service = inject(ServiceConstructeurDeRapports);
   private readonly notifications = inject(Notifications);
   private readonly contexte = inject(ContexteUtilisateur);

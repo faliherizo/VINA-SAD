@@ -12,6 +12,8 @@ import { Dialogue } from '../../partage/dialogue';
 import { ServiceComptes } from './service-comptes';
 import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_ADMINISTRATION } from './libelles-administration';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
 const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION>) => ([
@@ -36,7 +38,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
 @Component({
   selector: 'ts-administration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue],
+  imports: [Pagination, Dialogue],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -144,7 +146,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
                 </tr>
               </thead>
               <tbody>
-                @for (compte of service.comptes(); track compte.identifiant) {
+                @for (compte of pagesDesComptes.elements(); track compte.identifiant) {
                   <tr>
                     <td class="ts-chiffres">{{ compte.identifiant }}</td>
                     <td>{{ compte.nomAffichage }}</td>
@@ -235,6 +237,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesComptes" [objet]="t('ecran.administration.comptes-de-l-etablissement-lignes', { comptes: service.comptes().length })" />
 
             <!--
       La réinitialisation quitte le tableau des comptes, pour la même raison qu'ailleurs : un
@@ -433,6 +436,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
 })
 export class Administration implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_ADMINISTRATION);
+  protected readonly pagesDesComptes = new PaginationLocale(() => this.service.comptes());
   protected readonly service = inject(ServiceComptes);
   private readonly contexte = inject(ContexteUtilisateur);
 

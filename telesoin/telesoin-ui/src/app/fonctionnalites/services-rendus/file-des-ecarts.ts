@@ -7,6 +7,8 @@ import { STYLES_DES_DEMANDES } from '../demandes/styles-demandes';
 import { LIBELLES_DES_SERVICES_RENDUS } from './libelles-des-services-rendus';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 import { FileDesEcarts as File, LigneDEcart, LigneFacturee, ServiceServicesRendus, heureEnClair, refusEnClair } from './service-services-rendus';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /** Ce que la file affiche : en lecture, lue, ou en panne (filtres conservés). */
 type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
@@ -24,7 +26,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
 @Component({
   selector: 'ts-file-des-ecarts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule],
+  imports: [Pagination, AnnonceDuRefus, FormsModule],
   styles: [
     STYLES_DES_DEMANDES,
     `
@@ -156,7 +158,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
                 </tr>
               </thead>
               <tbody>
-                @for (ligne of f.lignes; track ligne.occurrence) {
+                @for (ligne of pagesDesEcarts.elements(); track ligne.occurrence) {
                   <tr [attr.aria-current]="ligne.occurrence === choisie() ? 'true' : null">
                     <td [attr.data-titre]="t('ecran.services-rendus.colonne.quand')">
                       <button type="button" class="ts-bouton ts-bouton--discret ecarts__voir"
@@ -193,6 +195,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesEcarts" [objet]="t('ecran.services-rendus.legende', { du: f.du, au: f.au })" />
           }
 
           @if (f.factureesSansOccurrence?.length) {
@@ -207,7 +210,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
                 </tr>
               </thead>
               <tbody>
-                @for (facturee of f.factureesSansOccurrence; track facturee.facture + facturee.rang) {
+                @for (facturee of pagesDesFactureesSeules.elements(); track facturee.facture + facturee.rang) {
                   <tr>
                     <td [attr.data-titre]="t('ecran.services-rendus.colonne.jour')">{{ facturee.jour }}</td>
                     <td [attr.data-titre]="t('ecran.services-rendus.colonne.usager')">{{ facturee.usager }}</td>
@@ -217,6 +220,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
                 }
               </tbody>
             </table>
+            <ts-pagination [pagination]="pagesDesFactureesSeules" [objet]="t('ecran.services-rendus.facture-sans-occurrence')" />
           }
         }
       </div>
@@ -225,6 +229,8 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
 })
 export class FileDesEcarts {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_DES_SERVICES_RENDUS, ...LIBELLES_SERVICE_SERVICES_RENDUS });
+  protected readonly pagesDesFactureesSeules = new PaginationLocale(() => this.file()?.factureesSansOccurrence);
+  protected readonly pagesDesEcarts = new PaginationLocale(() => this.file()?.lignes);
   private readonly service = inject(ServiceServicesRendus);
 
   /** L'occurrence ouverte dans le panneau de la page : sa rangée porte `aria-current`. */

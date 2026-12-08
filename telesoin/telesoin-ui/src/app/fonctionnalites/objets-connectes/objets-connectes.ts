@@ -9,6 +9,8 @@ import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objet
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_OBJETS_CONNECTES } from './libelles-objets-connectes';
 import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 
 /**
  * Objets connectés — section 9 de l'avis.
@@ -28,7 +30,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
 @Component({
   selector: 'ts-objets-connectes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, SaisieDansLeFlux],
+  imports: [Pagination, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -354,7 +356,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
           <p class="vide">{{ t('ecran.objets-connectes.aucune-trame-recue-de-cet-appareil') }}</p>
         } @else {
           <ul class="trames">
-            @for (trame of service.trames(); track trame.recueA + trame.charge) {
+            @for (trame of pagesDesTrames.elements(); track trame.recueA + trame.charge) {
               <li class="trame" [class.trame--refusee]="!trame.resultat.startsWith('DECODEE')">
                 <div class="trame__entete">
                   <strong>{{ trame.recueA | date: 'medium' }}</strong>
@@ -369,6 +371,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
               </li>
             }
           </ul>
+          <ts-pagination [pagination]="pagesDesTrames" [objet]="t('ecran.objets-connectes.trames-recues')" />
         }
       </section>
     }
@@ -669,6 +672,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
 })
 export class ObjetsConnectes implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_OBJETS_CONNECTES);
+  protected readonly pagesDesTrames = new PaginationLocale(() => this.service.trames());
   protected readonly service = inject(ServiceObjetsConnectes);
   private readonly contexte = inject(ContexteUtilisateur);
 

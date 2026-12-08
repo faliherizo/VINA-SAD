@@ -83,6 +83,10 @@ test.describe('Mon horaire (critère 5.1)', () => {
 
   test('déclare une journée d’absence, refuse le chevauchement, puis annule avec un motif', async ({ page }) => {
     await ouvrir(page, 'intervenant', '/mon-horaire');
+    // La commande ne touche pas la liste qui la suit : un écart d'au moins 8 px les sépare.
+    const commande = await page.getByRole('button', { name: 'Déclarer une absence' }).boundingBox();
+    const absences = await page.getByRole('list', { name: 'Mes absences' }).boundingBox();
+    expect(absences!.y - (commande!.y + commande!.height)).toBeGreaterThanOrEqual(8);
     await page.getByRole('button', { name: 'Déclarer une absence' }).click();
     await verifierLEtat(page, 'Mon horaire — déclaration ouverte');
 
