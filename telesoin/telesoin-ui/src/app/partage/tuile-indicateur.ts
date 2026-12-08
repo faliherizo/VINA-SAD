@@ -60,6 +60,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       font-size: var(--ts-taille-xs);
       color: var(--ts-texte-discret);
     }
+
+    /* Fenêtre compacte (ADR-0195) : trois tuiles par rangée sur 360 px; la largeur minimale les enroulait. */
+    @media (max-width: 37.4999rem) {
+      .tuile {
+        min-width: 0;
+        height: 100%;
+        padding: var(--ts-espace-2) var(--ts-espace-3);
+        overflow-wrap: break-word;
+      }
+    }
   `,
 })
 export class TuileIndicateur {

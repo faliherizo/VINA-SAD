@@ -8,6 +8,7 @@ export const LIBELLES_VITRINE = {
   'ecran.vitrine.vina-telesoin': 'VINA TÉLÉSOIN',
   'ecran.vitrine.soins-virtuels-a-domicile': 'Soins virtuels à domicile',
   'ecran.vitrine.sections-de-la-page': 'Sections de la page',
+  'ecran.vitrine.menu': 'Menu',
   'ecran.vitrine.le-produit': 'Le produit',
   'ecran.vitrine.demonstration': 'Démonstration',
   'ecran.vitrine.pour': 'Pour qui',

@@ -608,6 +608,39 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
       margin-left: auto;
     }
 
+    /*
+     * Fenêtre compacte (ADR-0195) : les compteurs tiennent en une bande de trois; les puces d'état restent sur une
+     * rangée qui défile latéralement au lieu de s'enrouler, et « Ouvrir une tâche » prend la largeur. Chaque puce
+     * est un bouton : le focus la ramène dans la vue, et le défilement reste atteignable au clavier.
+     */
+    @media (max-width: 37.4999rem) {
+      .indicateurs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--ts-espace-2);
+      }
+
+      .groupe {
+        flex-basis: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-padding-inline: var(--ts-espace-4);
+        margin-inline: calc(-1 * var(--ts-espace-4));
+        padding: 2px var(--ts-espace-4);
+      }
+
+      .groupe .ts-bouton {
+        flex: none;
+      }
+
+      .barre-outils .ts-bouton--principal {
+        flex-basis: 100%;
+        justify-content: center;
+        margin-left: 0;
+      }
+    }
+
     .formulaire {
       display: flex;
       flex-direction: column;

@@ -74,6 +74,29 @@ describe('Vitrine', () => {
     return racine(fixture).querySelector<HTMLButtonElement>(`button[aria-controls="critere-${id.replace('.', '-')}"]`)!;
   }
 
+  it('replie les rubriques derrière « Menu » (ADR-0195) et les referme au choix d’une rubrique', async () => {
+    const fixture = await ouvrir(null);
+    const menu = racine(fixture).querySelector<HTMLButtonElement>('button[aria-controls="rubriques-vitrine"]')!;
+    const rubriques = racine(fixture).querySelector<HTMLElement>('#rubriques-vitrine')!;
+    expect(menu.textContent?.trim()).toBe('Menu');
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+
+    menu.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect(rubriques.classList).toContain('entete__nav--ouverte');
+
+    rubriques.querySelector<HTMLAnchorElement>('a')!.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(rubriques.classList).not.toContain('entete__nav--ouverte');
+
+    menu.click();
+    menu.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('annonce le chargement tant que le manifeste n’est pas lu', () => {
     lire.and.returnValue(new Promise(() => undefined));
     const fixture = TestBed.createComponent(Vitrine);

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="800" viewBox="0 0 360 800" font-family="Inter, system-ui, sans-serif" role="img" aria-label="W03 — Agenda : outils groupés sur une rangée, filtres défilant horizontalement">
+  <title>W03 — Agenda : outils groupés sur une rangée, filtres défilant horizontalement</title>
+  <rect width="360" height="800" fill="#f4f6f8"/>
+  <rect x="0" y="0" width="360" height="56" rx="0" fill="#ffffff" />
+  <line x1="0" y1="56" x2="360" y2="56" stroke="#d5dde3"/>
+  <rect x="14" y="21" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <rect x="14" y="28" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <rect x="14" y="35" width="20" height="2.5" rx="1" fill="#4a5a66" />
+  <rect x="60" y="12" width="32" height="32" rx="8" fill="#0e6370" />
+  <text x="76" y="33" font-size="13" fill="#ffffff" font-weight="700" text-anchor="middle">VT</text>
+  <text x="100" y="33" font-size="16" fill="#14212b" font-weight="700" text-anchor="start">Télésoin</text>
+  <text x="202" y="36" font-size="20" fill="#4a5a66" font-weight="400" text-anchor="middle">⌕</text>
+  <text x="246" y="36" font-size="20" fill="#4a5a66" font-weight="400" text-anchor="middle">✓</text>
+  <circle cx="258" cy="16" r="8" fill="#0e6370"/>
+  <text x="258" y="20" font-size="10" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+  <text x="290" y="36" font-size="20" fill="#4a5a66" font-weight="400" text-anchor="middle">✉</text>
+  <circle cx="332" cy="28" r="16" fill="#dcedf1"/>
+  <text x="332" y="33" font-size="12" fill="#0a4b55" font-weight="700" text-anchor="middle">DG</text>
+  <text x="16" y="92" font-size="13" fill="#0e6370" font-weight="400" text-anchor="start">‹ Agenda et tournées</text>
+  <text x="16" y="122" font-size="22" fill="#14212b" font-weight="700" text-anchor="start">Agenda</text>
+  <rect x="16" y="138" width="328" height="48" rx="8" fill="#0e6370" />
+  <text x="180" y="168" font-size="15" fill="#ffffff" font-weight="600" text-anchor="middle">Planifier une intervention</text>
+  <rect x="16" y="198" width="160" height="44" rx="8" fill="#ffffff" stroke="#7a8b96" stroke-width="1" />
+  <rect x="16" y="198" width="80" height="44" rx="8" fill="#ffffff" />
+  <text x="56" y="225" font-size="14" fill="#14212b" font-weight="500" text-anchor="middle">Jour</text>
+  <rect x="96" y="198" width="80" height="44" rx="8" fill="#0e6370" />
+  <text x="136" y="225" font-size="14" fill="#ffffff" font-weight="600" text-anchor="middle">Semaine</text>
+  <rect x="184" y="198" width="160" height="44" rx="8" fill="#ffffff" stroke="#7a8b96" stroke-width="1" />
+  <text x="196" y="225" font-size="14" fill="#14212b" font-weight="400" text-anchor="start">Moi</text>
+  <text x="330" y="225" font-size="14" fill="#4a5a66" font-weight="400" text-anchor="end">▾</text>
+  <rect x="16" y="250" width="44" height="44" rx="8" fill="#ffffff" stroke="#7a8b96" stroke-width="1" />
+  <text x="38" y="278" font-size="18" fill="#14212b" font-weight="600" text-anchor="middle">‹</text>
+  <rect x="68" y="250" width="224" height="44" rx="8" fill="#ffffff" stroke="#7a8b96" stroke-width="1" />
+  <text x="180" y="277" font-size="14" fill="#14212b" font-weight="500" text-anchor="middle">Aujourd'hui · 7–13 déc.</text>
+  <rect x="300" y="250" width="44" height="44" rx="8" fill="#ffffff" stroke="#7a8b96" stroke-width="1" />
+  <text x="322" y="278" font-size="18" fill="#14212b" font-weight="600" text-anchor="middle">›</text>
+  <circle cx="344" cy="250" r="9" fill="#c62828"/>
+  <text x="344" y="254" font-size="11" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+  <rect x="16" y="312" width="328" height="76" rx="8" fill="#ffffff" stroke="#d5dde3" stroke-width="1" />
+  <rect x="16" y="312" width="4" height="76" rx="2" fill="#0e6370" />
+  <text x="32" y="338" font-size="13" fill="#4a5a66" font-weight="400" text-anchor="start">Lun. 7 · 18:00</text>
+  <text x="32" y="364" font-size="15" fill="#14212b" font-weight="600" text-anchor="start">Visite — Tremblay, Louise</text>
+  <rect x="16" y="396" width="328" height="76" rx="8" fill="#ffffff" stroke="#d5dde3" stroke-width="1" />
+  <rect x="16" y="396" width="4" height="76" rx="2" fill="#0e6370" />
+  <text x="32" y="422" font-size="13" fill="#4a5a66" font-weight="400" text-anchor="start">Mar. 8 · 09:30</text>
+  <text x="32" y="448" font-size="15" fill="#14212b" font-weight="600" text-anchor="start">Appel — Gagnon, Roger</text>
+</svg>

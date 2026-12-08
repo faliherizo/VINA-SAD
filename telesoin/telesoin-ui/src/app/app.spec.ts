@@ -119,12 +119,57 @@ describe('Coquille de l’application', () => {
 
     echap();
     expect(menu.getAttribute('aria-expanded')).toBe('false');
+    await stabiliser();
     expect(document.activeElement).toBe(menu);
 
     menu.click();
     menu.click();
     fixture.detectChanges();
     expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('en tiroir (ADR-0195) : la page derrière est inerte et ne défile plus; le voile et « Fermer le menu » le referment', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const menu = bouton('bouton-menu');
+    const entete = element().querySelector('header.entete')!;
+    const contenu = element().querySelector('main#contenu')!;
+    expect(entete.hasAttribute('inert')).toBeFalse();
+    expect(element().querySelector('.voile')).toBeNull();
+
+    menu.click();
+    fixture.detectChanges();
+    expect(entete.hasAttribute('inert')).toBeTrue();
+    expect(contenu.hasAttribute('inert')).toBeTrue();
+    expect(document.body.style.overflow).toBe('hidden');
+    element().querySelector<HTMLElement>('.voile')!.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(entete.hasAttribute('inert')).toBeFalse();
+    expect(document.body.style.overflow).toBe('');
+    await stabiliser();
+    expect(document.activeElement).toBe(menu);
+
+    menu.click();
+    fixture.detectChanges();
+    const fermer = element().querySelector<HTMLButtonElement>('.tiroir__fermer')!;
+    expect(fermer.textContent?.trim()).toBe('Fermer le menu');
+    fermer.click();
+    fixture.detectChanges();
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(contenu.hasAttribute('inert')).toBeFalse();
+  });
+
+  it('le tiroir porte la langue en pied, et le compte ses initiales dans l’ordre parlé', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    expect(element().querySelector('.entete__initiales')?.textContent?.trim()).toBe('JT');
+    const langue = element().querySelector<HTMLButtonElement>('.tiroir__langue')!;
+    expect(langue.getAttribute('lang')).toBe('en');
+    expect(element().querySelector('.entete__langue')?.classList).toContain('entete__langue--au-tiroir');
+
+    const coquille = fixture.componentInstance as unknown as { initiales(nom: string): string };
+    expect(coquille.initiales('Tremblay, Louise')).toBe('LT');
+    expect(coquille.initiales('Dr. Marc-André Gagnon')).toBe('DM');
+    expect(coquille.initiales('  ')).toBe('');
   });
 
   it('ouvre le panneau du compte dans le flux, le referme à Échap, et toute navigation referme les panneaux', async () => {
@@ -141,6 +186,7 @@ describe('Coquille de l’application', () => {
     expect(panneau.hidden).toBeFalse();
     echap();
     expect(panneau.hidden).toBeTrue();
+    await stabiliser();
     expect(document.activeElement).toBe(compte);
 
     echap();

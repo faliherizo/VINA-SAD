@@ -28,6 +28,7 @@ export const LIBELLES_DE_LA_COQUILLE = {
   'coquille.environnement.formation': 'formation',
   'coquille.environnement.production': 'production',
   'coquille.menu': 'Menu',
+  'coquille.menu.fermer': 'Fermer le menu',
   'coquille.fil-d-ariane': 'Fil d’Ariane',
   'coquille.compte.panneau': 'Votre compte',
   'coquille.compte.profil': 'Mon compte',

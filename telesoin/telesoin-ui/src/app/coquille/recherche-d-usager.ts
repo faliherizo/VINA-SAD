@@ -39,7 +39,8 @@ type Etat = 'repos' | 'trop-court' | 'en-cours' | 'trouve' | 'echec';
       [attr.aria-expanded]="etat.recherche()"
       (click)="deplier()"
     >
-      {{ t('coquille.recherche.ouvrir') }}
+      <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="ts-libelle-large">{{ t('coquille.recherche.ouvrir') }}</span>
     </button>
 
     <div id="recherche-usager-zone" class="recherche__zone">
@@ -189,6 +190,9 @@ type Etat = 'repos' | 'trop-court' | 'en-cours' | 'trouve' | 'echec';
     @media (max-width: 599.98px) {
       .recherche__ouvrir {
         display: inline-flex;
+        min-width: var(--ts-cible-min);
+        padding: 0;
+        justify-content: center;
       }
 
       .recherche__zone {
