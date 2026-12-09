@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.application.planification.ReconstituerLesTraces;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.infrastructure.route.GeocodeurNominatim;
@@ -41,7 +42,7 @@ public final class ConfigurationDesRoutes {
     static Geocodeur geocodeur(String adresse, HttpClient client) {
         if (adresse == null || adresse.isBlank()) {
             return lieu -> {
-                throw new IllegalStateException(INDISPONIBLE.formatted("géocodeur", "geocodeur"));
+                throw new MoteurDeRoutesIndisponible(INDISPONIBLE.formatted("géocodeur", "geocodeur"));
             };
         }
         return new GeocodeurNominatim(URI.create(adresse), client);
@@ -50,7 +51,7 @@ public final class ConfigurationDesRoutes {
     static MatriceDeDeplacements.Calcul itineraires(String adresse, HttpClient client) {
         if (adresse == null || adresse.isBlank()) {
             return points -> {
-                throw new IllegalStateException(INDISPONIBLE.formatted("itinéraires", "itineraires"));
+                throw new MoteurDeRoutesIndisponible(INDISPONIBLE.formatted("itinéraires", "itineraires"));
             };
         }
         return new MatriceOsrm(URI.create(adresse), client);
@@ -60,7 +61,7 @@ public final class ConfigurationDesRoutes {
     static TraceDeRoute.Calcul traces(String adresse, HttpClient client) {
         if (adresse == null || adresse.isBlank()) {
             return passages -> {
-                throw new IllegalStateException(INDISPONIBLE.formatted("itinéraires", "itineraires"));
+                throw new MoteurDeRoutesIndisponible(INDISPONIBLE.formatted("itinéraires", "itineraires"));
             };
         }
         return new TraceOsrm(URI.create(adresse), client);
@@ -81,7 +82,7 @@ public final class ConfigurationDesRoutes {
     static PlanDeRoutes.Optimiseur optimiseur(String adresse, HttpClient client) {
         if (adresse == null || adresse.isBlank()) {
             return (probleme, matrice) -> {
-                throw new IllegalStateException(INDISPONIBLE.formatted("optimiseur", "optimiseur"));
+                throw new MoteurDeRoutesIndisponible(INDISPONIBLE.formatted("optimiseur", "optimiseur"));
             };
         }
         return new OptimiseurVroom(URI.create(adresse), client);
