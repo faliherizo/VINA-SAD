@@ -2,14 +2,45 @@
   "_description": "Comptes de la démonstration OVH (palier de démonstration). Le mot de passe est celui, publié, de la démonstration : il n'ouvre que des données fictives.",
   "motDePasse": "Telesoin2026!",
   "comptes": {
-    "intervenante": { "identifiant": "inf.tremblay", "nom": "Julie Tremblay, infirmière" },
-    "pilote": { "identifiant": "dr.gagnon", "nom": "Docteur Gagnon, pilote clinique" },
-    "inscription": { "identifiant": "agent.inscription", "nom": "Agent d’inscription" },
-    "administration": { "identifiant": "admin.capitale", "nom": "Administratrice des accès" },
-    "magasinier": { "identifiant": "magasin.capitale", "nom": "Magasinier du parc" },
-    "exploitation": { "identifiant": "exploitation", "nom": "Exploitation de la plateforme" },
-    "milieuDeVie": { "identifiant": "rpa.demonstration", "nom": "Personnel de résidence" },
-    "usagere": { "identifiant": "louise.tremblay", "nom": "Louise Tremblay" },
-    "proche": { "identifiant": "proche.demonstration", "nom": "Proche aidant de Louise Tremblay" }
+    "intervenante": {
+      "identifiant": "inf.tremblay",
+      "nom": "Julie Tremblay, infirmière"
+    },
+    "pilote": {
+      "identifiant": "dr.gagnon",
+      "nom": "Docteur Gagnon, pilote clinique"
+    },
+    "inscription": {
+      "identifiant": "agent.inscription",
+      "nom": "Agent d’inscription"
+    },
+    "administration": {
+      "identifiant": "admin.capitale",
+      "nom": "Administratrice des accès"
+    },
+    "magasinier": {
+      "identifiant": "magasin.capitale",
+      "nom": "Magasinier du parc"
+    },
+    "exploitation": {
+      "identifiant": "exploitation",
+      "nom": "Exploitation de la plateforme"
+    },
+    "milieuDeVie": {
+      "identifiant": "rpa.demonstration",
+      "nom": "Personnel de résidence"
+    },
+    "usagere": {
+      "identifiant": "louise.tremblay",
+      "nom": "Louise Tremblay"
+    },
+    "proche": {
+      "identifiant": "proche.demonstration",
+      "nom": "Proche aidant de Louise Tremblay"
+    },
+    "partenaire": {
+      "identifiant": "partenaire.demonstration",
+      "nom": "Prestataire partenaire"
+    }
   }
 }

@@ -81,6 +81,13 @@ export const COMPTES_DE_DEMONSTRATION: readonly CompteDeDemonstration[] = [
     nomEtablissement: 'Santé Québec Capitale-Nationale',
     roles: ['ROLE_TS_MILIEU_VIE'],
   },
+  {
+    identifiant: 'partenaire.demonstration',
+    nomAffichage: 'Prestataire partenaire',
+    etablissement: 'SQ-CN',
+    nomEtablissement: 'Santé Québec Capitale-Nationale',
+    roles: ['ROLE_TS_PARTENAIRE'],
+  },
 ];
 
 /**
@@ -96,4 +103,5 @@ export const METIERS: Readonly<Record<string, string>> = {
   'dr.gagnon': 'ecran.connexion.metier.dr-gagnon',
   'magasin.capitale': 'ecran.connexion.metier.magasin-capitale',
   'rpa.demonstration': 'ecran.connexion.metier.rpa-demonstration',
+  'partenaire.demonstration': 'ecran.connexion.metier.partenaire-demonstration',
 };

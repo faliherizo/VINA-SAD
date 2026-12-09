@@ -67,4 +67,6 @@ export const LIBELLES_CONNEXION = {
     'Gère l’inventaire des appareils et leur attribution.',
   'ecran.connexion.metier.rpa-demonstration':
     'Accompagne les résidents qui l’y ont autorisée.',
+  'ecran.connexion.metier.partenaire-demonstration':
+    'Répond aux demandes confiées par l’établissement, une fois rattaché à un partenaire.',
 } as const;
