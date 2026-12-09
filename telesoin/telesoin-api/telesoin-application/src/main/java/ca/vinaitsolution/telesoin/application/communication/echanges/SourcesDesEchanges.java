@@ -22,8 +22,12 @@ public record SourcesDesEchanges(Depots depots, Annuaire annuaire, Pieces pieces
     public record Depots(DepotEchanges echanges, DepotAppelsDeFil appels) {
     }
 
-    /** Les équipes (membres des groupes d'équipe), les comptes de l'établissement, les partenaires admissibles. */
-    public record Annuaire(DepotOrganisation organisation, DepotComptes comptes, PartenairesDesEchanges partenaires) {
+    /**
+     * Les équipes (membres des groupes d'équipe), les comptes de l'établissement, ceux d'entre eux qui peuvent
+     * échanger, les partenaires admissibles.
+     */
+    public record Annuaire(DepotOrganisation organisation, DepotComptes comptes, ParticipantsDesEchanges participants,
+                           PartenairesDesEchanges partenaires) {
     }
 
     /** L'entrepôt des contenus, le chiffrement par établissement, et l'antivirus passé avant toute écriture. */
