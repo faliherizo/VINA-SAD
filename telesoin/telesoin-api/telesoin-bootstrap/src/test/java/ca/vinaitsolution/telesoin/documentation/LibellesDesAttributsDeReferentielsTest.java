@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  * L'écran Référentiels nomme chaque type et chaque attribut par un libellé lisible, jamais par sa clé technique
  * (« contexte-d-intervention », « exigeDeuxIntervenants »). Tout type annoncé a donc son
  * {@code referentiel.<clé>.libelle} et tout attribut son {@code attribut.<clé>.libelle} : un ajout sans libellé fait
- * échouer cet essai.
+ * échouer cet essai. L'écran Paramètres nomme de même chaque paramètre par son {@code parametre.<clé>.libelle}.
  */
 @DisplayName("Libellés des attributs des référentiels")
 class LibellesDesAttributsDeReferentielsTest {
@@ -64,6 +64,27 @@ class LibellesDesAttributsDeReferentielsTest {
         assertThat(types).as("au moins un type est annoncé").isNotEmpty();
         assertThat(types).as("types sans « referentiel.<clé>.libelle » : l'écran montrerait leur clé")
                 .allMatch(type -> libelles.getProperty("referentiel." + type + ".libelle", "").length() > 0);
+    }
+
+    @Test
+    @DisplayName("chaque paramètre déclaré par un module a son libellé, et son module aussi")
+    void chaqueParametreALibelle() throws Exception {
+        Properties libelles = charger();
+        ConfigurationModules configuration = new ConfigurationModules();
+        List<DescripteurDeModule> modules = Arrays.stream(ConfigurationModules.class.getDeclaredMethods())
+                .filter(methode -> methode.getReturnType() == DescripteurDeModule.class)
+                .filter(methode -> methode.getParameterCount() == 0 && Modifier.isPublic(methode.getModifiers()))
+                .map(methode -> (DescripteurDeModule) invoquer(configuration, methode))
+                .filter(module -> !module.parametres().champs().isEmpty())
+                .toList();
+        List<String> cles = modules.stream().flatMap(module -> module.parametres().champs().stream())
+                .map(ChampDeConfiguration::cle).distinct().sorted().toList();
+
+        assertThat(cles).as("au moins un paramètre est déclaré").isNotEmpty();
+        assertThat(cles).as("paramètres sans « parametre.<clé>.libelle » : l'écran Paramètres montrerait leur clé")
+                .filteredOn(cle -> libelles.getProperty("parametre." + cle + ".libelle", "").isEmpty()).isEmpty();
+        assertThat(modules).as("modules à paramètres sans libellé")
+                .filteredOn(module -> libelles.getProperty(module.cleLibelle(), "").isEmpty()).isEmpty();
     }
 
     private static Properties charger() throws IOException {

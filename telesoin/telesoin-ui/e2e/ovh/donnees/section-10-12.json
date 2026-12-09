@@ -7,6 +7,8 @@
   "typeDIntervention": "type-d-intervention",
   "etablissement": "SQ-CN",
   "referentielDesProfessions": "Professions",
+  "moduleDeConservation": "Conservation, gel et épuration des données",
+  "parametreDeConservation": "Durée de conservation des archives (mois; 0 : non déclarée)",
   "etatDuCycle": "Prise en charge",
   "OVH-10.1-1": {
     "titre": "Messagerie sécurisée : écrire à un collègue; un destinataire hors de l'équipe est refusé",
@@ -34,7 +36,7 @@
   },
   "OVH-12.1-1": {
     "titre": "Modules et professions activables par paramètre",
-    "narration": "L'exploitant lit le catalogue des modules et ce que chacun requiert, puis les modules offerts à l'établissement de la démonstration. L'administratrice ajoute une profession au référentiel : elle est proposée; désactivée, elle ne l'est plus.",
+    "narration": "L'exploitant lit le catalogue des modules et ce que chacun requiert, puis les modules offerts à l'établissement de la démonstration. L'administratrice ajoute une profession au référentiel : elle est proposée; désactivée, elle ne l'est plus. Les paramètres des modules se lisent en mots, chacun sous le nom de son module.",
     "profession": "Kinésiologue de la campagne",
     "code": "KIN_CAMP"
   },

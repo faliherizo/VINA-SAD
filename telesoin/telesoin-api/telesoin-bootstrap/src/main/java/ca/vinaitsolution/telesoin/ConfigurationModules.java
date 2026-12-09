@@ -707,8 +707,10 @@ public class ConfigurationModules {
 
     @Bean
     public GererLesParametres gererLesParametres(ParametresDEtablissement parametres, DepotParametres depot,
-                                                 CatalogueDesModules catalogue, GardeDesModules garde) {
-        return new GererLesParametres(parametres, depot, catalogue, garde);
+                                                 CatalogueDesModules catalogue, GardeDesModules garde,
+                                                 TraductionDesLibelles traduction) {
+        return new GererLesParametres(parametres, depot, new GererLesParametres.Declarations(catalogue, traduction),
+                garde);
     }
 
     /* Critère 1.2 (ADR-0087) : un fichier de libellés incohérent empêche le démarrage. */

@@ -228,7 +228,7 @@ corrigé : un partenaire sans capacité déclarée affichait « sur une capacit�
 | OVH-11.2-1 | 11.2 | pilote | Trier, filtrer, enregistrer une vue, ouvrir le détail d'une ligne | ✅ |
 | OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher, télécharger | ✅ |
 | OVH-11.4-1 | 11.4 | administration | Dictionnaire des interventions : définir, ajouter une correspondance, la fermer | ✅ |
-| OVH-12.1-1 | 12.1 | exploitation, administration | Catalogue des modules; une profession ajoutée puis désactivée | ✅ |
+| OVH-12.1-1 | 12.1 | exploitation, administration | Catalogue des modules; une profession ajoutée puis désactivée; paramètres lisibles | ✅ |
 | OVH-12.2-1 | 12.2 | administration | Cycle de vie : nouvelle version publiée, l'ancienne à l'historique | ✅ |
 
 Le cas 9.1 vit dans `section-08.spec.ts` : la facture porte sur l'entente du partenaire que la section 8 inscrit.
@@ -237,7 +237,7 @@ correspondance fermée, la profession désactivée, le cycle de vie republié av
 versions par exécution, l'historique les garde). Une correspondance ne se ferme pas le jour où elle commence (le
 serveur refuse une période vide) : le cas la fait partir d'hier, sur une entrée où rien ne la chevauche.
 
-Ces sections ont révélé trois défauts, corrigés :
+Ces sections ont révélé quatre défauts, corrigés :
 
 - **10.1** — l'annuaire des échanges proposait comme « collègues » tous les comptes actifs de l'établissement, l'usagère
   et son proche compris, et un fil à deux avec l'usagère s'ouvrait. Il ne propose plus que les comptes qui détiennent
@@ -245,6 +245,10 @@ Ces sections ont révélé trois défauts, corrigés :
 - **11.4** — l'écran offrait « Fermer » sur une correspondance ouverte le jour même, geste que le serveur refuse;
   il ne l'offre plus qu'à partir du lendemain.
 - Le simulateur des scénarios acceptait cette fermeture : il suit désormais la règle du serveur.
+- **12.1** — l'écran Paramètres montrait les clés techniques (« conservation », « archivageDureeMois »), des codes
+  (« NON_DECLARE », « false ») et des bornes vides (« De à . »). Chaque module et chaque paramètre y porte son
+  libellé (`module.<clé>.libelle`, `parametre.<clé>.libelle`, exigé par un essai pour tout paramètre déclaré); un
+  oui-non et un choix se saisissent dans une liste, en mots.
 
 ## Section M — Application mobile sur l'API OVH
 

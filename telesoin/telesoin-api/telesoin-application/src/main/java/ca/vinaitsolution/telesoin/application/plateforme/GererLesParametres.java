@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotParametres;
+import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ParametresDuModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ValeurDeParametre;
 import java.time.Instant;
@@ -24,14 +25,21 @@ public class GererLesParametres {
 
     private final ParametresDEtablissement parametres;
     private final DepotParametres depot;
-    private final CatalogueDesModules catalogue;
+    private final Declarations declarations;
     private final GardeDesModules garde;
 
-    public GererLesParametres(ParametresDEtablissement parametres, DepotParametres depot,
-                              CatalogueDesModules catalogue, GardeDesModules garde) {
+    /**
+     * Ce que déclarent les modules déployés, et de quoi le nommer : l'écran présente chaque module et chaque paramètre
+     * par son libellé, jamais par sa clé technique (« archivageDureeMois »).
+     */
+    public record Declarations(CatalogueDesModules catalogue, TraductionDesLibelles traduction) {
+    }
+
+    public GererLesParametres(ParametresDEtablissement parametres, DepotParametres depot, Declarations declarations,
+                              GardeDesModules garde) {
         this.parametres = parametres;
         this.depot = depot;
-        this.catalogue = catalogue;
+        this.declarations = declarations;
         this.garde = garde;
     }
 
@@ -40,18 +48,18 @@ public class GererLesParametres {
     }
 
     /** Les paramètres d'un module : leur schéma, les valeurs en vigueur, celles à venir, l'historique. */
-    public record VueModule(String module, List<VueChamp> champs, Map<String, String> enVigueur,
+    public record VueModule(String module, String libelle, List<VueChamp> champs, Map<String, String> enVigueur,
                             List<VueValeur> aVenir, List<VueValeur> historique) {
     }
 
     public List<VueModule> lister(ContexteAutorisation contexte) {
         exigerAdministration(contexte);
         LocalDate aujourdHui = parametres.aujourdHui(contexte.etablissement());
-        return catalogue.modules().stream()
+        return declarations.catalogue().modules().stream()
                 .filter(module -> !module.parametres().champs().isEmpty())
                 .filter(module -> garde.estActif(contexte, module.cle()))
                 .map(module -> versVue(parametres.charger(contexte.etablissement(), module.cle().valeur()), aujourdHui,
-                        module.cle().valeur()))
+                        module))
                 .toList();
     }
 
@@ -66,10 +74,18 @@ public class GererLesParametres {
         return vue(fixee);
     }
 
-    private static VueModule versVue(ParametresDuModule module, LocalDate aujourdHui, String cle) {
-        return new VueModule(cle, VueChamp.de(module.schema()), module.enVigueurLe(aujourdHui).valeurs(),
+    private VueModule versVue(ParametresDuModule module, LocalDate aujourdHui, DescripteurDeModule descripteur) {
+        String cle = descripteur.cle().valeur();
+        return new VueModule(cle, libelle(descripteur.cleLibelle(), cle),
+                VueChamp.de(module.schema(), parametre -> libelle("parametre." + parametre + ".libelle", parametre)),
+                module.enVigueurLe(aujourdHui).valeurs(),
                 module.aVenir(aujourdHui).stream().map(GererLesParametres::vue).toList(),
                 module.historique().stream().map(GererLesParametres::vue).toList().reversed());
+    }
+
+    /** Le libellé de la clé; à défaut, la clé elle-même — un module livré sans libellé reste administrable. */
+    private String libelle(String cleDeLibelle, String repli) {
+        return declarations.traduction().traduire(cleDeLibelle).orElse(repli);
     }
 
     private static VueValeur vue(ValeurDeParametre valeur) {
