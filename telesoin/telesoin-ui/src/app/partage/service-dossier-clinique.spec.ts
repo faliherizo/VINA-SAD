@@ -199,6 +199,28 @@ describe('Dossier clinique d’un usager', () => {
     expect(notifications.succes).toHaveBeenCalledWith('Addenda consigné. La note d’origine demeure inchangée.');
   });
 
+  it('après un addenda, relit chaque page déjà chargée : la note complétée reste à l’écran (Devis 4.6)', async () => {
+    await chargerProfessionnel();
+    const suite = service.chargerLaSuite();
+    lire(notes).flush(page([{ ...note, identifiant: 'n-ancienne' }], 1, 30));
+    await suite;
+    expect(service.notes().map((lue) => lue.identifiant)).toEqual([note.identifiant, 'n-ancienne']);
+
+    const ajoute = service.completer('n-ancienne', 'Résultat reçu');
+    http.expectOne(urlApi('/api/interventions/n-ancienne/addenda')).flush({});
+    await laisserFiler();
+    const premiere = lire(notes);
+    expect(premiere.request.params.get('page')).toBe('0');
+    premiere.flush(page([note], 0, 30));
+    await laisserFiler();
+    const seconde = lire(notes);
+    expect(seconde.request.params.get('page')).toBe('1');
+    seconde.flush(page([{ ...note, identifiant: 'n-ancienne' }], 1, 30));
+
+    expect(await ajoute).toBeTrue();
+    expect(service.notes().map((lue) => lue.identifiant)).toEqual([note.identifiant, 'n-ancienne']);
+  });
+
   it('lit les types permis; un refus rend une liste vide (Devis 4.1)', async () => {
     const types = service.typesPermis();
     lire(urlApi('/api/interventions/types-permis')).flush([
