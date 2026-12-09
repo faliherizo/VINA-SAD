@@ -36,6 +36,15 @@ public class PermissionsConnuesDesComptes implements PermissionsDesIntervenants 
         Set<Role> deDepart = comptes.deLEtablissement(contexte, contexte.etablissement()).stream()
                 .filter(compte -> compte.identifiant().equalsIgnoreCase(intervenant))
                 .findFirst().map(CompteUtilisateur::roles).orElse(Set.of());
+        return detient(contexte, intervenant, deDepart, permission);
+    }
+
+    /** La même résolution pour un compte déjà lu : qui parcourt les comptes ne les relit pas un à un. */
+    public boolean detient(ContexteAutorisation contexte, CompteUtilisateur compte, String permission) {
+        return detient(contexte, compte.identifiant(), compte.roles(), permission);
+    }
+
+    private boolean detient(ContexteAutorisation contexte, String intervenant, Set<Role> deDepart, String permission) {
         return roles.charger(contexte.etablissement())
                 .permissionsDe(deDepart, attributions.rolesDe(contexte.etablissement(), intervenant))
                 .contains(permission);

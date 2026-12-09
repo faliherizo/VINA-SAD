@@ -50,6 +50,9 @@ class PermissionsConnuesDesComptesTest {
         assertThat(permissions.detient(pilote, "INF.LOCALE", REALISER)).isTrue();
         assertThat(permissions.detient(pilote, "agent.inscription", REALISER)).isFalse();
         assertThat(permissions.detient(pilote, "inf.federee", REALISER)).isFalse();
+        assertThat(permissions.detient(pilote, compte("inf.lue", Role.ROLE_TS_INTERVENANT), REALISER))
+                .as("un compte déjà lu se résout par ses propres rôles, sans relecture des comptes").isTrue();
+        assertThat(permissions.detient(pilote, compte("agent.lu", Role.ROLE_TS_INSCRIPTION), REALISER)).isFalse();
     }
 
     private static CompteUtilisateur compte(String identifiant, Role role) {

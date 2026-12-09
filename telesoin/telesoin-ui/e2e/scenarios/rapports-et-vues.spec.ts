@@ -224,6 +224,7 @@ test.describe('Dictionnaire des interventions et des services (critère 11.4)', 
       await page.getByRole('button', { name: 'Ajouter une correspondance à Soins infirmiers' }).click();
       await page.getByLabel('Nomenclature', { exact: true }).selectOption({ label: 'I-CLSC' });
       await page.getByLabel('Code dans la nomenclature').fill('SI-01');
+      await page.getByLabel('Valide du').fill('2026-11-19');
       await verifierLEtat(page, 'Dictionnaire des interventions — correspondance ouverte');
       await page.getByRole('button', { name: 'Ajouter la correspondance' }).click();
       const correspondances = page.getByRole('list', { name: 'Correspondances de Soins infirmiers' });
@@ -238,6 +239,15 @@ test.describe('Dictionnaire des interventions et des services (critère 11.4)', 
 
       await page.getByRole('button', { name: 'Fermer la correspondance SI-01 de Soins infirmiers' }).click();
       await expect(correspondances).toContainText('hors vigueur');
+
+      // Ouverte aujourd'hui, elle ne se ferme pas le jour même : le serveur refuserait, l'écran ne l'offre pas.
+      await page.getByRole('button', { name: 'Ajouter une correspondance à Soins infirmiers' }).click();
+      await page.getByLabel('Nomenclature', { exact: true }).selectOption({ label: 'I-CLSC' });
+      await page.getByLabel('Code dans la nomenclature').fill('SI-03');
+      await page.getByRole('button', { name: 'Ajouter la correspondance' }).click();
+      await expect(correspondances).toContainText('SI-03');
+      await expect(page.getByRole('button', { name: 'Fermer la correspondance SI-03 de Soins infirmiers' }))
+        .toHaveCount(0);
     });
 
   test('le pilotage le consulte sans pouvoir le modifier, et le télécharge', async ({ page }) => {

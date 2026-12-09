@@ -88,7 +88,7 @@ class EchangesApplicationTest {
             new RegistreDesClesEnMemoire(), horloge, UUID::randomUUID), new SecureRandom());
     private final SourcesDesEchanges sources = new SourcesDesEchanges(
             new SourcesDesEchanges.Depots(echanges, appels),
-            new SourcesDesEchanges.Annuaire(organisation, comptes, partenaires),
+            new SourcesDesEchanges.Annuaire(organisation, comptes, EchangesApplicationTest::peutEchanger, partenaires),
             new SourcesDesEchanges.Pieces(entrepot, chiffrement, new ControleAntivirus(new AnalyseurDeFichiersSimule(),
                     RegleDesFichiersNonAnalyses.ACCEPTER_EN_LE_SIGNALANT)),
             new SourcesDesEchanges.Temps(horloge, UUID::randomUUID));
@@ -110,10 +110,19 @@ class EchangesApplicationTest {
         compte("inf.tiers", "Ana Tiers", Role.ROLE_TS_INTERVENANT);
         compte("pil.cote", "Paul Côté", Role.ROLE_TS_PILOTAGE);
         compte("eesad.julie", "Julie Cyr", Role.ROLE_TS_PARTENAIRE);
+        compte("louise", "Louise Tremblay", Role.ROLE_TS_USAGER);
+        compte("proche.louise", "Proche de Louise Tremblay", Role.ROLE_TS_PROCHE);
+        compte("tech.parc", "Technicien du parc", Role.ROLE_TS_PARC);
         CompteUtilisateur parti = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture("inf.parti", "inf.parti",
                 ICI, "Ancien collègue", Set.of(Role.ROLE_TS_INTERVENANT), "empreinte", false), T0);
         parti.desactiver();
         comptes.avec(parti);
+    }
+
+    /** La permission de départ : l'intervention, le pilotage et l'inscription échangent; personne d'autre. */
+    private static boolean peutEchanger(ContexteAutorisation contexte, CompteUtilisateur compte) {
+        return compte.roles().stream().anyMatch(Set.of(Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_INSCRIPTION)::contains);
     }
 
     private static ContexteAutorisation intervenant(String compte) {
@@ -500,6 +509,10 @@ class EchangesApplicationTest {
             assertThat(consulter.discussions(GAGNON).discussions()).extracting(VueDiscussion::nom).contains("Luc Roy");
             assertThatThrownBy(() -> gerer.ouvrirADeux(ROY, "eesad.julie")).as("un partenaire")
                     .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.ouvrirADeux(ROY, "louise")).as("l'usager")
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.ouvrirADeux(ROY, "tech.parc")).as("qui n'échange pas")
+                    .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> gerer.ouvrirADeux(ROY, " inf.roy ")).isInstanceOf(RegleMetierViolee.class)
                     .hasMessage("Un fil à deux s'ouvre avec une autre personne que vous.");
             gerer.archiver(ROY, ouvert.fil());
@@ -507,11 +520,12 @@ class EchangesApplicationTest {
         }
 
         @Test
-        @DisplayName("l'annuaire : collègues actifs sans soi ni partenaires; comptes des partenaires actifs à part")
+        @DisplayName("l'annuaire : collègues actifs qui échangent, sans soi ni partenaires; partenaires actifs à part")
         void annuaire() {
             VuesDesEchanges.VueAnnuaireDesEchanges annuaire = consulter.annuaire(ROY);
 
             assertThat(annuaire.collegues()).extracting(personne -> personne.compte())
+                    .as("ni l'usager, ni son proche, ni le parc, qui n'entrent pas aux échanges")
                     .containsExactly("inf.tiers", "inf.gagnon", "pil.cote");
             assertThat(annuaire.partenaires()).singleElement().satisfies(personne -> {
                 assertThat(personne.nom()).isEqualTo("Julie Cyr");

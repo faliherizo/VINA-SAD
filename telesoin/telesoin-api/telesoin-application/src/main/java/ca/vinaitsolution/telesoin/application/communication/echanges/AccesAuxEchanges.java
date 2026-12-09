@@ -166,17 +166,21 @@ final class AccesAuxEchanges {
         }
     }
 
-    /** Les comptes actifs de l'établissement qui ne sont pas des comptes de partenaire, triés, sans le lecteur. */
+    /**
+     * Les comptes actifs de l'établissement qui peuvent échanger et ne sont pas des comptes de partenaire, triés, sans
+     * le lecteur.
+     */
     List<CompteUtilisateur> collegues(ContexteAutorisation contexte, String lecteur, Noms noms) {
         return sources.annuaire().comptes().deLEtablissement(contexte, contexte.etablissement()).stream()
                 .filter(CompteUtilisateur::estActif)
                 .filter(compte -> !compte.identifiant().equals(lecteur))
+                .filter(compte -> sources.annuaire().participants().peutEchanger(contexte, compte))
                 .filter(compte -> noms.partenaireDe(compte.identifiant()) == null)
                 .sorted(java.util.Comparator.comparing(CompteUtilisateur::nomAffichage))
                 .toList();
     }
 
-    /** Un collègue actif de l'établissement, hors partenaires; refus sinon. */
+    /** Un collègue actif de l'établissement qui peut échanger, hors partenaires; refus sinon. */
     String exigerUnCollegue(ContexteAutorisation contexte, String compte) {
         String nomme = compte == null ? "" : compte.strip();
         Noms noms = noms(contexte);

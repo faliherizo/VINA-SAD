@@ -12,3 +12,10 @@ export async function ecrireParLApi(page: Page, chemin: string, corps: unknown):
   expect(reponse.status(), `POST ${chemin}`).toBeLessThan(300);
   return reponse.json().catch(() => undefined);
 }
+
+/** Statut d'une écriture que le cas attend refusée : le refus est la preuve, pas une erreur du cas. */
+export async function statutDUneEcriture(page: Page, chemin: string, corps: unknown): Promise<number> {
+  await page.request.get('/api/session');
+  const jeton = (await page.context().cookies()).find((temoin) => temoin.name === 'XSRF-TOKEN')?.value;
+  return (await page.request.post(chemin, { data: corps, headers: { 'X-XSRF-TOKEN': jeton ?? '' } })).status();
+}

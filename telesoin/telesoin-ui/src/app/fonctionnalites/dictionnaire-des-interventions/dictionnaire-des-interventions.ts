@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { Horloge } from '../../noyau/horloge';
 import { Notifications } from '../../noyau/notifications';
 import {
+  CorrespondanceLue,
   FicheDuDictionnaire,
   LISTES_DOCUMENTEES,
   NOMENCLATURE_EXTERNE,
@@ -80,7 +82,7 @@ interface Edition {
                             {{ correspondance.nomenclature.libelle }} : <strong>{{ correspondance.code }}</strong>
                             {{ t(correspondance.enVigueur ? 'ecran.dictionnaire-des-interventions.du-en-vigueur' : 'ecran.dictionnaire-des-interventions.du-hors-vigueur', { correspondance: correspondance.libelle ? '(' + correspondance.libelle + ')' : '', valideDu: correspondance.valideDu, valideAu: correspondance.valideAu ? (' ' + t('ecran.dictionnaire-des-interventions.au', { valideAu: correspondance.valideAu })) : '' }) }}
                           </span>
-                          @if (peutAdministrer() && correspondance.enVigueur && !correspondance.valideAu) {
+                          @if (peutAdministrer() && fermable(correspondance)) {
                             <button type="button" class="ts-bouton ts-bouton--compact"
                                     [attr.aria-label]="t('ecran.dictionnaire-des-interventions.fermer-la-correspondance', { correspondance: correspondance.code, fiche: fiche.libelle })"
                                     (click)="fermer(fiche, correspondance.identifiant, correspondance.code)">
@@ -345,6 +347,7 @@ export class DictionnaireDesInterventions {
   private readonly service = inject(ServiceDictionnaireDesInterventions);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
+  private readonly horloge = inject(Horloge);
 
   protected readonly adresseCsv = this.service.adresseCsv();
   protected readonly fiches = signal<readonly FicheDuDictionnaire[]>([]);
@@ -427,6 +430,14 @@ export class DictionnaireDesInterventions {
         }),
       this.t('ecran.dictionnaire-des-interventions.correspondance-ajoutee', { trim: this.code.trim(), fiche: fiche.libelle }),
     );
+  }
+
+  /**
+   * Une correspondance en vigueur, sans fin, se ferme aujourd'hui — à condition d'avoir commencé avant : le serveur
+   * refuse une période qui finirait le jour où elle commence, et l'écran n'offre pas un geste voué au refus.
+   */
+  protected fermable(correspondance: CorrespondanceLue): boolean {
+    return correspondance.enVigueur && !correspondance.valideAu && correspondance.valideDu < this.horloge.aujourdHui();
   }
 
   protected async fermer(fiche: FicheDuDictionnaire, correspondance: string, code: string): Promise<void> {

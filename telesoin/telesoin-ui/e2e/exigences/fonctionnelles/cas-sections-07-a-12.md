@@ -228,7 +228,7 @@ Reste : codes I-CLSC à saisir par l'établissement; jonction directe avec les l
 | Id | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-11.4-1 | administration | « Soins infirmiers » à documenter | Enregistrer une définition vide; puis définition, unité, durée normée 45 | **Refus** « Une fiche du dictionnaire porte une définition. »; puis « Définition de « Soins infirmiers » enregistrée. » |
-| EF-11.4-2 | administration | idem | Constater qu'aucune correspondance ne s'ajoute avant la définition; définir; correspondance I-CLSC SI-01; une seconde SI-02; fermer SI-01 | Pas de correspondance sans définition; SI-01 listée; **refus** « … déjà le code « SI-01 »… »; SI-01 « hors vigueur » |
+| EF-11.4-2 | administration | idem | Constater qu'aucune correspondance ne s'ajoute avant la définition; définir; correspondance I-CLSC SI-01, valide depuis le 2026-11-19 (une correspondance ne se ferme pas le jour où elle commence); une seconde SI-02; fermer SI-01 | Pas de correspondance sans définition; SI-01 listée; **refus** « … déjà le code « SI-01 »… »; SI-01 « hors vigueur » |
 | EF-11.4-3 | pilote | — | Ouvrir le dictionnaire | Lecture seule (aucun « Définir »), VD-01 lisible, CSV offert |
 | EF-11.4-4 | usager | — | Ouvrir `/dictionnaire-des-interventions` | **Refus** : « Écran non accessible » |
 

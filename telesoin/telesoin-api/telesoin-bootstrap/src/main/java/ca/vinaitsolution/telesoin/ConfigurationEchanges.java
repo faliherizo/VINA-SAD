@@ -5,13 +5,17 @@ import ca.vinaitsolution.telesoin.application.communication.echanges.AppelerDans
 import ca.vinaitsolution.telesoin.application.communication.echanges.ConsulterLesEchanges;
 import ca.vinaitsolution.telesoin.application.communication.echanges.EchangerDansUnFil;
 import ca.vinaitsolution.telesoin.application.communication.echanges.GererLesGroupesDEchange;
+import ca.vinaitsolution.telesoin.application.communication.echanges.ParticipantsDesEchanges;
 import ca.vinaitsolution.telesoin.application.communication.echanges.SourcesDesEchanges;
+import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
+import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees;
 import ca.vinaitsolution.telesoin.domain.communication.EmetteurJetonMedia;
 import ca.vinaitsolution.telesoin.domain.communication.echanges.DepotAppelsDeFil;
 import ca.vinaitsolution.telesoin.domain.communication.echanges.DepotEchanges;
 import ca.vinaitsolution.telesoin.domain.communication.echanges.EntrepotDesPiecesDEchange;
 import ca.vinaitsolution.telesoin.domain.communication.echanges.PartenairesDesEchanges;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartenaires;
@@ -31,6 +35,9 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class ConfigurationEchanges {
+
+    /** La permission qui ouvre les échanges entre intervenants (ADR-0182). */
+    private static final String PERMISSION_D_ECHANGER = "communication.echanges.participer";
 
     @Bean
     public PartenairesDesEchanges partenairesDesEchanges(DepotPartenaires partenaires) {
@@ -53,13 +60,22 @@ public class ConfigurationEchanges {
     @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public Sources sourcesDesEchanges(DepotEchanges echanges, DepotAppelsDeFil appels,
                                                  DepotOrganisation organisation, DepotComptes comptes,
+                                                 ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
                                                  PartenairesDesEchanges partenaires,
                                                  EntrepotDesPiecesDEchange entrepot, ChiffrementDesDonnees chiffrement,
                                                  ControleAntivirus antivirus, Clock horloge) {
         return new Sources(new SourcesDesEchanges(new SourcesDesEchanges.Depots(echanges, appels),
-                new SourcesDesEchanges.Annuaire(organisation, comptes, partenaires),
+                new SourcesDesEchanges.Annuaire(organisation, comptes, participants(roles, attributions, comptes),
+                        partenaires),
                 new SourcesDesEchanges.Pieces(entrepot, chiffrement, antivirus),
                 new SourcesDesEchanges.Temps(horloge, UUID::randomUUID)));
+    }
+
+    /** Qui détient la permission d'entrer aux échanges, résolue comme à la connexion : rôles de départ et attribués. */
+    private static ParticipantsDesEchanges participants(ChargementDesRoles roles, DepotAttributionsDeRoles attributions,
+                                                        DepotComptes comptes) {
+        PermissionsConnuesDesComptes permissions = new PermissionsConnuesDesComptes(roles, attributions, comptes);
+        return (contexte, compte) -> permissions.detient(contexte, compte, PERMISSION_D_ECHANGER);
     }
 
     @Bean
