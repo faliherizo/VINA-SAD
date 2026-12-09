@@ -110,7 +110,9 @@ class JournauxTechniquesArchitectureTest {
             Map.entry("CloisonnementDeLaBase", "motif nommé d'un contournement du cloisonnement de la base, et état SQL "
                     + "d'un report de portée refusé; aucune donnée (ADR-0090)"),
             Map.entry("GardeDuCloisonnement", "nom du rôle PostgreSQL de la connexion de l'application; aucune donnée "
-                    + "(ADR-0090)"));
+                    + "(ADR-0090)"),
+            Map.entry("GestionnaireErreurs", "moteur des routes absent ou injoignable, et son réglage; aucune adresse "
+                    + "ni aucun lieu (ADR-0062)"));
 
     /**
      * Argument d'appel admis malgré la liste des noms interdits (classe : argument) → motif. Les
@@ -118,7 +120,9 @@ class JournauxTechniquesArchitectureTest {
      */
     private static final Map<String, String> ARGUMENTS_ADMIS = Map.of(
             "RevalidationDesDiffusions:refus.getMessage()", "message d'un AccesRefuse du domaine, rédigé par le "
-                    + "code : « Connexion temps réel inconnue. », « Abonnement refusé. »");
+                    + "code : « Connexion temps réel inconnue. », « Abonnement refusé. »",
+            "GestionnaireErreurs:exception.getMessage()", "message d'un MoteurDeRoutesIndisponible, rédigé par le "
+                    + "code : moteur et réglage manquants, ou « Le géocodeur ne répond pas. »; jamais une adresse");
 
     private static final Pattern ECRITURE_AU_JOURNAL = Pattern.compile(
             "LoggerFactory|System\\.getLogger|java\\.util\\.logging|System\\.(out|err)\\b|printStackTrace\\(");

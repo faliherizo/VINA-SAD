@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -47,7 +48,7 @@ public class MatriceOsrm implements MatriceDeDeplacements.Calcul {
             }
             return new MatriceDeDeplacements(lire(corps.get("durations")), lire(corps.get("distances")));
         } catch (IOException echec) {
-            throw new IllegalStateException("Le moteur d'itinéraires ne répond pas.", echec);
+            throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Calcul de la matrice interrompu.", interrompu);

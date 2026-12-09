@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.planification.PlanifierLesRoutes;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.infrastructure.route.GeocodeurNominatim;
 import ca.vinaitsolution.telesoin.infrastructure.route.MatriceOsrm;
@@ -35,15 +36,15 @@ class ConfigurationDesRoutesTest {
     @DisplayName("sans adresse, chaque moteur se dit indisponible au premier usage, en nommant son réglage")
     void indisponibles() {
         PlanifierLesRoutes.Moteurs moteurs = ConfigurationDesRoutes.moteurs("", null, " ");
-        assertThatThrownBy(() -> moteurs.geocodeur().geocoder("1, rue A")).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> moteurs.geocodeur().geocoder("1, rue A")).isInstanceOf(MoteurDeRoutesIndisponible.class)
                 .hasMessageContaining("telesoin.routes.geocodeur");
         assertThatThrownBy(() -> moteurs.matrices().entre(List.of(new Coordonnees(48, -68))))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.itineraires");
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("telesoin.routes.itineraires");
         assertThatThrownBy(() -> moteurs.optimiseur().optimiser(new ProblemeDeRoutes(LocalDate.of(2026, 11, 24),
                 List.of(), List.of()), new MatriceDeDeplacements(new long[0][0], new long[0][0])))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.optimiseur");
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("telesoin.routes.optimiseur");
         assertThatThrownBy(() -> moteurs.traces().par(List.of(new Coordonnees(48, -68), new Coordonnees(48.1, -68))))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("telesoin.routes.itineraires");
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("telesoin.routes.itineraires");
     }
 
     @Test

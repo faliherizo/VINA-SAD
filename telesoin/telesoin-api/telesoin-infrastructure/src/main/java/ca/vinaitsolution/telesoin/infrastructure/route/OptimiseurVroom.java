@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -134,7 +135,7 @@ public class OptimiseurVroom implements PlanDeRoutes.Optimiseur {
             }
             return corps;
         } catch (IOException echec) {
-            throw new IllegalStateException("L'optimiseur de routes ne répond pas.", echec);
+            throw new MoteurDeRoutesIndisponible("L'optimiseur de routes ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Optimisation interrompue.", interrompu);

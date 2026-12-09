@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +68,17 @@ class GestionnaireErreursTest {
         assertThat(probleme.getStatus()).isEqualTo(503);
         assertThat(probleme.getDetail()).startsWith("Le rédacteur distant n'a pas répondu.")
                 .contains("réessayer").contains("dossier reste consultable");
+    }
+
+    @Test
+    @DisplayName("un moteur des routes absent devient un 503 qui laisse la main ouverte, sans nommer le réglage")
+    void moteurDeRoutesIndisponible() {
+        ProblemDetail probleme = gestionnaire.moteurDeRoutesIndisponible(new MoteurDeRoutesIndisponible(
+                "Le moteur de routes « géocodeur » n'est pas configuré (telesoin.routes.geocodeur)."));
+
+        assertThat(probleme.getStatus()).isEqualTo(503);
+        assertThat(probleme.getTitle()).isEqualTo("Planification des routes indisponible");
+        assertThat(probleme.getDetail()).contains("à la main").doesNotContain("telesoin.routes");
     }
 
     @Test

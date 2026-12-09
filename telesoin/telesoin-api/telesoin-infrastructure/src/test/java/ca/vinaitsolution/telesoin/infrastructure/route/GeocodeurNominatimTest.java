@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import java.net.URI;
 import java.net.http.HttpClient;
 import org.junit.jupiter.api.AfterEach;
@@ -36,7 +37,7 @@ class GeocodeurNominatimTest {
     @DisplayName("un géocodeur injoignable se dit, sans inventer de lieu")
     void injoignable() {
         assertThatThrownBy(() -> new GeocodeurNominatim(URI.create("http://127.0.0.1:1"), HttpClient.newHttpClient())
-                .geocoder("165, rue des Gouverneurs, Rimouski")).isInstanceOf(IllegalStateException.class)
+                .geocoder("165, rue des Gouverneurs, Rimouski")).isInstanceOf(MoteurDeRoutesIndisponible.class)
                 .hasMessageContaining("ne répond pas");
     }
 }

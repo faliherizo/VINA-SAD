@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -51,7 +52,7 @@ public class GeocodeurNominatim implements Geocodeur {
             return Optional.of(new Coordonnees(Double.parseDouble(premier.get("lat").asText()),
                     Double.parseDouble(premier.get("lon").asText())));
         } catch (IOException echec) {
-            throw new IllegalStateException("Le géocodeur ne répond pas.", echec);
+            throw new MoteurDeRoutesIndisponible("Le géocodeur ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Géocodage interrompu.", interrompu);

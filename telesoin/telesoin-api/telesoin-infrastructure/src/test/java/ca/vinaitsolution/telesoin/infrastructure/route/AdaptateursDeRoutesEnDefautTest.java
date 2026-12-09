@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -98,7 +99,7 @@ class AdaptateursDeRoutesEnDefautTest {
         assertThat(osrm.par(List.of(A, B))).isEmpty();
         repondre(500, "pas du JSON");
         assertThatThrownBy(() -> osrm.par(List.of(A, B))).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("ne répond pas");
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("ne répond pas");
         repondre(500, "{}");
         assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("refusé le tracé : 500");
         repondre(200, "{\"code\":\"InvalidQuery\"}");
@@ -114,7 +115,7 @@ class AdaptateursDeRoutesEnDefautTest {
         assertThatThrownBy(() -> osrm.par(List.of(A, B))).hasMessageContaining("interrompu");
         assertThat(Thread.interrupted()).isTrue();
         assertThatThrownBy(() -> new TraceOsrm(URI.create("http://127.0.0.1:1/"), client).par(List.of(A, B)))
-                .hasMessageContaining("ne répond pas");
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("ne répond pas");
     }
 
     @Test
@@ -161,6 +162,7 @@ class AdaptateursDeRoutesEnDefautTest {
         assertThatThrownBy(() -> vroom.optimiser(probleme(UNE, HUIT), matrice)).hasMessageContaining("interrompue");
         assertThat(Thread.interrupted()).isTrue();
         assertThatThrownBy(() -> new OptimiseurVroom(URI.create("http://127.0.0.1:1/"), client)
-                .optimiser(probleme(UNE, HUIT), matrice)).hasMessageContaining("ne répond pas");
+                .optimiser(probleme(UNE, HUIT), matrice)).isInstanceOf(MoteurDeRoutesIndisponible.class)
+                .hasMessageContaining("ne répond pas");
     }
 }

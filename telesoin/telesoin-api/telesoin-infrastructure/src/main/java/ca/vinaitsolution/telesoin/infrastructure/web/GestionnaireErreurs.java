@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.cles.CleDetruite;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import jakarta.validation.ConstraintViolationException;
 import java.text.NumberFormat;
@@ -24,6 +25,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
@@ -60,6 +63,8 @@ public class GestionnaireErreurs {
 
     /** Propriété du problème qui dit la langue du {@code detail} (ADR-0121). */
     static final String LANGUE = "langue";
+
+    private static final Logger JOURNAL = LoggerFactory.getLogger(GestionnaireErreurs.class);
 
     private final CatalogueDesLibelles refus;
 
@@ -187,6 +192,18 @@ public class GestionnaireErreurs {
     public ProblemDetail indexPatientIndisponible(IndexPatientIndisponible exception) {
         ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "index-patient-indisponible");
         duDomaine(probleme, exception);
+        return probleme;
+    }
+
+    /**
+     * Un moteur des routes manque (ADR-0062) : un 503 qui dit que la planification à la main reste ouverte. Le message
+     * du moteur nomme un réglage du serveur : il va au journal, pour l'exploitation, et non à l'écran.
+     */
+    @ExceptionHandler(MoteurDeRoutesIndisponible.class)
+    public ProblemDetail moteurDeRoutesIndisponible(MoteurDeRoutesIndisponible exception) {
+        JOURNAL.warn("Planification des routes indisponible : {}", exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "routes-indisponibles");
+        redige(probleme, "refus.detail.routes-indisponibles");
         return probleme;
     }
 

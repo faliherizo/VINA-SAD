@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.route;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -56,7 +57,7 @@ public class TraceOsrm implements TraceDeRoute.Calcul {
             }
             return Optional.of(new TraceDeRoute(geometrie.asText(), passages));
         } catch (IOException echec) {
-            throw new IllegalStateException("Le moteur d'itinéraires ne répond pas.", echec);
+            throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Calcul du tracé interrompu.", interrompu);
