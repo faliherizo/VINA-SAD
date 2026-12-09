@@ -610,6 +610,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/super-administration",
+      "titre": "Establishment super-administration",
+      "pourQui": "Establishment administration",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Brings together what the administration manages for the whole establishment: the modules offered to it, its open support requests by priority (P1 to P4) and its accounts."
+        },
+        {
+          "titre": "Activate or deactivate a module",
+          "texte": "Each module shows its status and what it requires. “Deactivate” asks for confirmation: the module disappears today for all staff, no data is deleted, and it returns unchanged when reactivated. A foundation module is always active."
+        },
+        {
+          "titre": "Follow support requests",
+          "texte": "The number of open requests is shown by the priority assigned by the platform support team, which prevails; a request not yet triaged is counted as “To be triaged”. “Open or follow a support request” leads to the Support requests screen."
+        },
+        {
+          "titre": "Accounts",
+          "texte": "The number of active and locked accounts is shown; “Manage accounts” leads to the Establishment accounts screen."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "A “required by” or “requires” refusal names the module to deactivate or activate first. Detailed module settings remain with the platform operations team."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/soutien",
       "titre": "Support access",
       "pourQui": "Establishment administration",

@@ -814,9 +814,8 @@ public class ConfigurationCasDUtilisation {
     public ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches porteursConnusDesTaches(
             DepotComptes comptes, ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles roles,
             ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles attributions) {
-        return new ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches(comptes,
-                new ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes(
-                        roles, attributions, comptes));
+        return new ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches(comptes, roles,
+                attributions);
     }
 
     @Bean

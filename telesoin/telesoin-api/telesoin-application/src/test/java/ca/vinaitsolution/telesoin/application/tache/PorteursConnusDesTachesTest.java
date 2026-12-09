@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.RolesEnMemoire;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
-import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -58,7 +57,7 @@ class PorteursConnusDesTachesTest {
                 .avec(compte("usager.gagne", "Jean Gagné", Role.ROLE_TS_USAGER))
                 .avec(compte("proche.gagnon", "Lise Gagnon", Role.ROLE_TS_PROCHE))
                 .avec(partie);
-        porteurs = new PorteursConnusDesTaches(comptes, new PermissionsConnuesDesComptes(chargement, roles, comptes));
+        porteurs = new PorteursConnusDesTaches(comptes, chargement, roles);
     }
 
     @Test

@@ -219,6 +219,8 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("PermissionsConnuesDesComptes.detient", "permissions que les rôles d'un compte lui donnent, sans "
                     + "renseignement de santé; lues aussi par la veille planifiée de l'agenda pour trouver les "
                     + "responsables d'une équipe (ADR-0109)"),
+            Map.entry("PorteursConnusDesTaches.chercher", "nom et identifiant des collègues qui gèrent les tâches, "
+                    + "proposés dès trois caractères au champ « Confier à »; aucun renseignement de santé (ADR-0203)"),
             Map.entry("SuivreLesInterfaces.tableau", DENOMBREMENT + " : volumes et délais par flux (ADR-0063)"),
             Map.entry("SuivreLesInterfaces.messages", "provenance, statut et diagnostic des messages, sans leur contenu "
                     + "ni l'identifiant d'un usager (ADR-0063)"),

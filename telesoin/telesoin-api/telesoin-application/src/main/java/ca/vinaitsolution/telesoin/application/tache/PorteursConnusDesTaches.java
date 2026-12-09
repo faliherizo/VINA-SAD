@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.application.tache;
 
-import ca.vinaitsolution.telesoin.application.planification.PermissionsConnuesDesComptes;
+import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -15,6 +16,9 @@ import java.util.Locale;
  * Les porteurs admissibles d'une tâche, lus sur les comptes de l'établissement et leurs rôles connus (ADR-0203) :
  * un compte actif qui détient la permission de gérer les tâches. La même règle répond à la recherche par les
  * premières lettres, pour que l'écran ne propose que qui la vérification acceptera.
+ *
+ * <p>Les permissions se résolvent comme ailleurs (rôles de départ du compte local et rôles personnalisés attribués,
+ * ADR-0040), à partir des seuls ports de l'identité : la prise en charge ne dépend pas de la planification.
  */
 public class PorteursConnusDesTaches implements PorteursDeTaches {
 
@@ -29,11 +33,14 @@ public class PorteursConnusDesTaches implements PorteursDeTaches {
     private static final Comparator<Object> ORDRE_ALPHABETIQUE = Collator.getInstance(Locale.CANADA_FRENCH);
 
     private final DepotComptes comptes;
-    private final PermissionsConnuesDesComptes permissions;
+    private final ChargementDesRoles roles;
+    private final DepotAttributionsDeRoles attributions;
 
-    public PorteursConnusDesTaches(DepotComptes comptes, PermissionsConnuesDesComptes permissions) {
+    public PorteursConnusDesTaches(DepotComptes comptes, ChargementDesRoles roles,
+                                   DepotAttributionsDeRoles attributions) {
         this.comptes = comptes;
-        this.permissions = permissions;
+        this.roles = roles;
+        this.attributions = attributions;
     }
 
     /** Un porteur proposé : son identifiant, que la tâche retient, et son nom, que l'écran affiche. */
@@ -65,7 +72,9 @@ public class PorteursConnusDesTaches implements PorteursDeTaches {
     }
 
     private boolean admissible(ContexteAutorisation contexte, CompteUtilisateur compte) {
-        return compte.estActif() && permissions.detient(contexte, compte, GERER);
+        return compte.estActif() && roles.charger(contexte.etablissement())
+                .permissionsDe(compte.roles(), attributions.rolesDe(contexte.etablissement(), compte.identifiant()))
+                .contains(GERER);
     }
 
     private static String sansAccent(String texte) {
