@@ -49,7 +49,7 @@
   "OVH-1.2-4": {
     "titre": "un paramètre typé refuse une valeur hors de ses bornes",
     "narration": "Les paramètres de l'établissement sont typés et bornés. L'administratrice tente de fixer le délai d'une note tardive à trente minutes, sous le minimum de soixante. Le formulaire refuse la valeur et dit quoi corriger; rien ne part au serveur, et la valeur en vigueur reste la même.",
-    "parametre": "noteTardiveApresMinutes",
+    "parametre": "Note tardive au-delà de (minutes après l'intervention)",
     "valeurInvalide": "30"
   },
   "OVH-1.2-5": {

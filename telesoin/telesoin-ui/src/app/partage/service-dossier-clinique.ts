@@ -230,11 +230,22 @@ export class ServiceDossierClinique {
     try {
       await appel();
       this.notifications.succes(confirmation);
-      this.lignes.set([]);
-      await this.chargerLesNotes(0);
+      await this.relireLesPagesChargees();
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Relit toutes les pages déjà chargées, dans l'ordre : la note qu'on vient de compléter ou de rectifier, venue d'un
+   * lot suivant, reste à l'écran au lieu de disparaître derrière « Charger les suivants ».
+   */
+  private async relireLesPagesChargees(): Promise<void> {
+    const derniere = this.dernierePage().numeroPage;
+    this.lignes.set([]);
+    for (let numeroPage = 0; numeroPage <= derniere; numeroPage++) {
+      await this.chargerLesNotes(numeroPage);
     }
   }
 

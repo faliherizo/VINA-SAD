@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { BrowserContext, Page, expect, test } from '@playwright/test';
@@ -36,6 +36,14 @@ const estUnCas = (entree: unknown): entree is DonneesDuCas =>
   && typeof (entree as { narration?: unknown }).narration === 'string';
 
 /**
+ * Une action sensible (export, administration, publication d'une règle) exige une preuve d'identité de moins de
+ * 15 minutes (fenêtre par défaut de l'établissement) : au-delà, le serveur répond 403 « reauthentification-exigee ».
+ * Une session plus vieille que 12 minutes est donc refaite plutôt que reprise; à ce rythme, une connexion par
+ * compte toutes les 12 minutes reste loin du frein des tentatives.
+ */
+const AGE_MAXIMUM_DE_LA_SESSION_MS = 12 * 60_000;
+
+/**
  * Connexion par l'écran réel (identifiant, mot de passe, « Se connecter »), une fois par rôle et par exécution :
  * l'API freine l'authentification (Devis 18.14 : 10 tentatives par identifiant en 15 minutes, réussies comprises).
  * Les cas suivants du même rôle reprennent la session par son témoin; l'application la retrouve par
@@ -43,7 +51,7 @@ const estUnCas = (entree: unknown): entree is DonneesDuCas =>
  */
 export async function seConnecter(page: Page, role: Role): Promise<void> {
   const fichier = join(SESSIONS, `${EXECUTION}-${role}.json`);
-  if (existsSync(fichier)) {
+  if (existsSync(fichier) && Date.now() - statSync(fichier).mtimeMs < AGE_MAXIMUM_DE_LA_SESSION_MS) {
     const { cookies } = JSON.parse(readFileSync(fichier, 'utf8')) as { cookies: Parameters<BrowserContext['addCookies']>[0] };
     await page.context().addCookies(cookies);
     await page.goto('/', { waitUntil: 'domcontentloaded' });

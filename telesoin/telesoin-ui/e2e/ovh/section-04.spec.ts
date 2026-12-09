@@ -35,6 +35,19 @@ async function attendreLesNotes(page: Page): Promise<void> {
 /** La note du cas, repérée par son texte suffixé : le dossier de démonstration en accumule d'une exécution à l'autre. */
 const laNote = (page: Page, contenu: string): Locator => notes(page).getByRole('listitem').filter({ hasText: contenu });
 
+/**
+ * Les notes viennent par lots de 25, les plus récentes d'abord : une note datée de la veille passe derrière celles du
+ * jour dès que les exécutions s'accumulent. On charge les lots suivants jusqu'à la voir.
+ */
+async function chargerJusquALaNote(page: Page, contenu: string): Promise<void> {
+  const suivants = notes(page).getByRole('button', { name: 'Charger les suivants' });
+  await expect(notes(page).getByRole('listitem').first()).toBeVisible();
+  for (let lot = 0; lot < 20 && !(await laNote(page, contenu).isVisible()) && (await suivants.isVisible()); lot++) {
+    await suivants.click();
+    await page.waitForLoadState('networkidle');
+  }
+}
+
 async function inscrireUneNote(page: Page, contenu: string): Promise<void> {
   await notes(page).getByRole('textbox', { name: 'Ce qui a été fait' }).fill(contenu);
   await notes(page).getByRole('button', { name: 'Inscrire la note' }).click();
@@ -56,7 +69,12 @@ async function typeDAppel(page: Page): Promise<string> {
  */
 async function confirmerSonIdentiteAuBesoin(page: Page): Promise<void> {
   const boite = page.getByRole('dialog', { name: 'Confirmez votre identité' });
-  if (!(await boite.waitFor({ timeout: 3_000 }).then(() => true, () => false))) return;
+  // La boîte ne s'ouvre qu'au refus du serveur (403), parfois plusieurs secondes après le clic : on attend soit
+  // elle, soit une écriture acceptée, qui dit qu'aucune confirmation n'était requise.
+  const demandee = boite.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  const acceptee = page.waitForResponse((reponse) => reponse.request().method() !== 'GET'
+    && reponse.url().includes('/api/') && reponse.status() < 400, { timeout: 15_000 }).then(() => false, () => false);
+  if (!(await Promise.race([demandee, acceptee]))) return;
   await boite.getByLabel('Mot de passe').fill(COMPTES.motDePasse);
   await boite.getByRole('button', { name: 'Confirmer' }).click();
   await expect(boite).toBeHidden();
@@ -214,6 +232,7 @@ test.describe('Campagne OVH — section 4 : documentation clinique', () => {
     await ecrireParLApi(page, `/api/interventions/usagers/${USAGER.identifiant}`,
       { type: await typeDAppel(page), resume: contenu, dureeMinutes: 20, realiseeA: hier });
     await ouvrirLeDossier(page, 'notes-et-formulaires');
+    await chargerJusquALaNote(page, contenu);
     await expect(laNote(page, contenu)).toContainText(texte(donnees['tardive']));
     await laNote(page, contenu).getByRole('button', { name: /Ajouter un addenda/ }).click();
     const dialogue = page.getByRole('dialog', { name: 'Ajouter un addenda' });
