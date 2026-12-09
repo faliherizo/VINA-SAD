@@ -24,6 +24,7 @@ import {
   VueSession,
 } from './contrats';
 import { EtatDeSession, VeilleDeRevocation, etatDeSession } from '../local/etat-de-session';
+import { messageDuRefusDeConnexion } from '../local/refus-de-connexion';
 import { suiteDeLEnvoi } from '../local/file-des-mesures';
 import { FinaliteDeLUsager, NatureDeDeclaration, explicationDuRefus } from '../local/mes-consentements';
 import { FILE_DES_MESURES } from './file-envoi';
@@ -377,14 +378,11 @@ export async function ouvrirUneSession(
     body: JSON.stringify({ identifiant, motDePasse }),
   });
   if (!reponse.ok) {
-    /*
-     * Un seul message pour tous les refus, et c'est délibéré.
-     *
-     * Distinguer « compte inconnu » de « mot de passe faux » dirait à qui essaie quels
-     * identifiants existent. Le serveur applique déjà cette règle ; la redire ici évite qu'un
-     * message plus bavard réapparaisse côté client.
-     */
-    throw new Error("L'identifiant ou le mot de passe ne convient pas.");
+    // Un seul message pour tout refus d'identité; l'attente demandée et la panne se disent (refus-de-connexion.ts).
+    const detail = reponse.status === 429
+      ? ((await reponse.json().catch(() => null)) as { detail?: string } | null)?.detail
+      : null;
+    throw new Error(messageDuRefusDeConnexion(reponse.status, detail));
   }
   return retenirLeJeton((await reponse.json()) as VueSession);
 }

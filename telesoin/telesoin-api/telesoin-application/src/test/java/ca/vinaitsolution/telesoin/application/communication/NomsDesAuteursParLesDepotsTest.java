@@ -10,12 +10,16 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.profil.DepotProfils;
 import ca.vinaitsolution.telesoin.domain.profil.ProfilUtilisateur;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,5 +98,41 @@ class NomsDesAuteursParLesDepotsTest {
     @DisplayName("un auteur inconnu, ou d'un autre établissement, n'est pas nommé")
     void inconnus() {
         assertThat(noms.nommer(LECTEUR, Set.of("inf.estrie", "personne", INCONNU))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un dépôt qui rend deux fois la même personne ne fait pas échouer le fil : le premier nom vaut")
+    void doublons() {
+        DepotProfils profilsEnDouble = new DepotProfils() {
+            @Override
+            public void enregistrer(ProfilUtilisateur profil) {
+                profils.enregistrer(profil);
+            }
+
+            @Override
+            public Optional<ProfilUtilisateur> parIdentifiant(String identifiant, IdentifiantEtablissement etablissement) {
+                return profils.parIdentifiant(identifiant, etablissement);
+            }
+
+            @Override
+            public List<ProfilUtilisateur> parIdentifiants(Collection<String> identifiants,
+                                                           IdentifiantEtablissement etablissement) {
+                return List.of(ProfilUtilisateur.reconstituer("inf.tremblay", CAPITALE, "Marie Tremblay",
+                                null, null, null, MAINTENANT),
+                        ProfilUtilisateur.reconstituer("inf.tremblay", CAPITALE, "M. Tremblay",
+                                null, null, null, MAINTENANT));
+            }
+        };
+        DepotsEnMemoire.Usagers usagersEnDouble = new DepotsEnMemoire.Usagers() {
+            @Override
+            public List<Usager> parIdentifiants(ContexteAutorisation contexte, Collection<IdentifiantUsager> ids) {
+                List<Usager> trouves = usagers.parIdentifiants(contexte, ids);
+                return List.of(trouves.get(0), trouves.get(0));
+            }
+        };
+        NomsDesAuteurs avecDoublons = new NomsDesAuteursParLesDepots(profilsEnDouble, comptes, usagersEnDouble);
+
+        assertThat(avecDoublons.nommer(LECTEUR, Set.of("inf.tremblay", LOUISE.toString())))
+                .isEqualTo(Map.of("inf.tremblay", "Marie Tremblay", LOUISE.toString(), "Tremblay, Louise"));
     }
 }

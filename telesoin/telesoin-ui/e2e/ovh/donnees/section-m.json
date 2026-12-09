@@ -1,0 +1,36 @@
+{
+  "_description": "Campagne OVH, section M (campagne-ovh.md) : l'application mobile de l'intervenante, servie par son export web à la taille d'un téléphone, contre la vraie API de la démonstration. Deux visites d'aujourd'hui sont planifiées par l'API et assignées à l'intervenante, à une demi-heure tirée du suffixe de l'exécution (une exécution du même jour ne retrouve pas les visites d'une autre) : la première se confirme en ligne, la seconde hors ligne. Celle qui n'a pas été confirmée est annulée en fin de section.",
+  "equipe": "ea000000-0000-4000-8000-000000000001",
+  "intervenante": "inf.tremblay",
+  "usager": "Bouch",
+  "nomDeLUsager": "Boucher, Sophie",
+  "service": "SOINS_INFIRMIERS",
+  "mode": "VISITE_A_DOMICILE",
+  "priorite": "REGULIERE",
+  "dureeMinutes": 30,
+  "lieu": "Domicile de l'usagère, application mobile",
+  "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
+  "OVH-M-1": {
+    "titre": "Connexion mobile, « Ma tournée » du jour, fiche de l'usagère",
+    "narration": "Julie Tremblay se connecte à l'application mobile. « Ma journée » s'ouvre; sa tournée du jour porte ses deux visites chez Sophie Boucher. La fiche ouverte dit les consignes de sécurité, l'adresse et le plan d'intervention en vigueur."
+  },
+  "OVH-M-3": {
+    "titre": "Brouillon de note repris",
+    "narration": "Julie Tremblay commence sa note d'intervention, referme la fiche, puis la rouvre : le texte commencé est toujours là.",
+    "texte": "Pansement refait, plaie propre"
+  },
+  "OVH-M-2": {
+    "titre": "Confirmer un service rendu depuis la visite",
+    "narration": "De la fiche de la première visite, Julie Tremblay confirme le service « Réalisé ». La saisie part aussitôt, et le serveur porte le service rendu de l'occurrence.",
+    "statut": "Réalisé"
+  },
+  "OVH-6.8-1": {
+    "titre": "Hors ligne : bandeau, fiche lue sans réseau, confirmation mise en file",
+    "narration": "Le réseau tombe. L'application le dit; la tournée et la fiche de la seconde visite se lisent encore, et la confirmation se garde sur l'appareil, en attente.",
+    "statut": "Réalisé"
+  },
+  "OVH-6.9-1": {
+    "titre": "Retour du réseau : la file part seule; « Mes saisies »",
+    "narration": "Le réseau revient : la confirmation en attente part, sans geste. L'écran des envois ne garde plus rien, et le serveur porte le service rendu de la seconde visite."
+  }
+}

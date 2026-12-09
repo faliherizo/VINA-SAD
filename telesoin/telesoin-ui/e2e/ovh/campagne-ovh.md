@@ -182,8 +182,8 @@ l'état « Réalisée », affichée(s) ci-dessous ».
 | OVH-6.5-1 | 6.5 | pilote | Réaffecter une route (motif exigé) | ⛔ |
 | OVH-6.6-1 | 6.6 | pilote | Route exécutée contre planifiée, motifs d'écart | ⛔ |
 | OVH-6.7-1 | 6.7 | pilote | Anomalies : interventions non assignées ou en chevauchement | ✅ |
-| OVH-6.8-1 | M | intervenante | 📱 Hors ligne : bandeau, fiche lue sans réseau, note mise en file | 🔲 |
-| OVH-6.9-1 | M | intervenante | 📱 Retour du réseau : la file part seule; « Mes saisies » | 🔲 |
+| OVH-6.8-1 | M | intervenante | 📱 Hors ligne : bandeau, fiche lue sans réseau, confirmation mise en file | ✅ |
+| OVH-6.9-1 | M | intervenante | 📱 Retour du réseau : la file part seule; « Mes saisies » | ✅ |
 
 La cartographie auto-hébergée (Nominatim, OSRM, VROOM : profil `cartographie`) n'est pas déployée sur l'hôte partagé
 de la démonstration, faute de mémoire (décision du 2026-12-08) : 6.1-1 à 6.6-1 sont ⛔ sur OVH, et s'exécutent avec
@@ -233,7 +233,7 @@ corrigé : un partenaire sans capacité déclarée affichait « sur une capacit�
 |---|---|---|---|---|
 | OVH-9.1-1 | 9.1 | pilote | Factures des prestataires : tarif, rapprochement, écart signalé, contestation motivée | ✅ |
 | OVH-10.1-1 | 10.1 | intervenante | Messagerie sécurisée : écrire à un collègue; l'usagère n'est ni proposée ni admise | ✅ |
-| OVH-10.1-2 | 10.1 | intervenante | Messagerie avec l'usager : le dernier auteur et chaque auteur du fil se lisent par leur nom | 🔲 |
+| OVH-10.1-2 | 10.1 | intervenante | Messagerie avec l'usager : le dernier auteur et chaque auteur du fil se lisent par leur nom | ✅ |
 | OVH-11.1-1 | 11.1 | pilote | Rapports : produire, exporter | ✅ |
 | OVH-11.2-1 | 11.2 | pilote | Trier, filtrer, enregistrer une vue, ouvrir le détail d'une ligne | ✅ |
 | OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher, télécharger | ✅ |
@@ -268,9 +268,27 @@ Ces sections ont révélé cinq défauts, corrigés :
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-M-1 | 6.4 | intervenante | 📱 Connexion; « Ma tournée » du jour; fiche de l'usager (consigne, adresse, plan) | 🔲 |
-| OVH-M-2 | 7.1 | intervenante | 📱 Confirmer un service rendu depuis la visite | 🔲 |
-| OVH-M-3 | 4.5 | intervenante | 📱 Brouillon de note repris | 🔲 |
+| OVH-M-1 | 6.4 | intervenante | 📱 Connexion; « Ma tournée » du jour; fiche de l'usager (consigne, adresse, plan) | ✅ |
+| OVH-M-2 | 7.1 | intervenante | 📱 Confirmer un service rendu depuis la visite | ✅ |
+| OVH-M-3 | 4.5 | intervenante | 📱 Brouillon de note repris | ✅ |
+
+L'application mobile (`section-m.spec.ts`) est son export web d'Expo, servi en local (`localhost:4321`) et rendu au
+gabarit 360 × 800, tactile. Chaque appel `/api/**` est relayé par l'exécuteur vers la démonstration
+(`librairie/mobile-ovh.ts`, `route.fetch`) : requête, corps et en-têtes de l'application, réponse du serveur; le témoin
+de session reste au contexte. Hors ligne, le relais refuse la requête comme un téléphone sans réseau (ADR-0202). La
+section planifie ses deux visites par l'API du pilote, à une demi-heure tirée du suffixe de l'exécution (entre 1 h et
+7 h 30), et les annule à la fin; elle se saute si l'heure n'est pas encore passée. Le service rendu se vérifie au
+serveur : la dernière version de l'occurrence porte la nature `REALISE` (6.9-1, M-2), et rien n'y est tant que le
+réseau manque (6.8-1). La session est réutilisée d'un cas à l'autre : le frein des tentatives (10 par identifiant par
+15 min) n'est pas consommé par les essais.
+
+`OVH_MOBILE_SANS_EXPORT=1` saute l'export quand `dist-web` est à jour.
+
+Cette section a révélé un défaut, corrigé :
+
+- **M** — un refus 429 (trop de tentatives) s'annonçait « identifiant ou mot de passe incorrect », ce qui pousse à
+  réessayer et prolonge le blocage. L'application rend le motif du serveur (« Trop de tentatives… »), et dit d'un 5xx
+  que le serveur ne répond pas (`src/local/refus-de-connexion.ts`).
 
 ---
 
@@ -283,9 +301,9 @@ Ces sections ont révélé cinq défauts, corrigés :
 | 3 | 13 | 13 | 0 | 0 |
 | 4 | 13 | 13 | 0 | 0 |
 | 5 | 15 | 14 | 0 | 1 |
-| 6 | 10 | 2 | 2 | 6 |
+| 6 | 10 | 4 | 0 | 6 |
 | 7 | 6 | 6 | 0 | 0 |
 | 8 | 6 | 6 | 0 | 0 |
-| 9 à 12 | 9 | 8 | 1 | 0 |
-| M | 3 | 0 | 3 | 0 |
-| **Total** | **100** | **86** | **6** | **8** |
+| 9 à 12 | 9 | 9 | 0 | 0 |
+| M | 3 | 3 | 0 | 0 |
+| **Total** | **100** | **92** | **0** | **8** |
