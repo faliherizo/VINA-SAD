@@ -179,7 +179,8 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
   });
 
   casOvh(DONNEES, 'OVH-5.7-1', async ({ page, donnees }) => {
-    const libelle = suffixe(texte(donnees['texte']));
+    // Une tâche ne se supprime pas : chaque passage (reprise comprise) ouvre la sienne, sous un libellé qui lui est propre.
+    const libelle = `${suffixe(texte(donnees['texte']))}-${Date.now().toString(36)}`;
     await ouvrir(page, '/taches', 'Tâches de suivi');
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
     const ouverture = page.getByRole('region', { name: 'Ouverture d\'une tâche' });
@@ -187,16 +188,18 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
     await ouverture.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button')
       .filter({ hasText: texte(donnees['nomUsager']) }).first().click();
     await ouverture.getByLabel('Ce qu\'il y a à faire').fill(libelle);
-    await expect(ouverture.getByRole('button', { name: 'Ouvrir la tâche' })).toBeDisabled();
+    await ouverture.getByRole('button', { name: 'Ouvrir la tâche' }).click();
+    await expect(ouverture.getByRole('alert')).toContainText('échéance');
     await ouverture.getByLabel('Échéance').fill(iso(jourDe(1)));
     await ouverture.getByRole('button', { name: 'Ouvrir la tâche' }).click();
 
     const ligne = page.getByRole('row').filter({ hasText: libelle });
     await expect(ligne).toContainText('À faire');
     await ligne.getByRole('button', { name: `Terminer… — ${libelle}` }).click();
-    const realisation = page.getByRole('dialog').or(page.getByRole('form')).filter({ hasText: 'Constat' }).first();
-    await realisation.getByLabel(/Constat/).fill(texte(donnees['constat']));
-    await realisation.getByRole('button', { name: /Terminer|consigner/ }).last().click();
+    const realisation = page.getByRole('region')
+      .filter({ has: page.getByRole('heading', { name: 'Documenter la réalisation' }) });
+    await realisation.getByRole('textbox', { name: 'Constat (obligatoire)' }).fill(texte(donnees['constat']));
+    await realisation.getByRole('button', { name: 'Terminer et consigner' }).click();
 
     await page.getByRole('button', { name: 'Toutes', exact: true }).click();
     await expect(ligne).toContainText('Faite');

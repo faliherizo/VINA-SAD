@@ -1,0 +1,226 @@
+import { Browser, Page, expect, test } from '@playwright/test';
+
+import DONNEES from './donnees/section-06.json' with { type: 'json' };
+import { ecrireParLApi } from './librairie/api-ovh';
+import { EXECUTION, casOvh, ouvrir, seConnecter } from './librairie/ovh';
+
+/**
+ * Campagne OVH, section 6 (campagne-ovh.md) : routes et mobilité. Les visites d'une journée propre à l'exécution sont
+ * planifiées par l'API, comme le ferait un répartiteur (l'écran de planification est éprouvé à la section 5); les cas
+ * s'enchaînent sur ce plan, puis tout ce qui a été planifié est annulé.
+ *
+ * <p>La cartographie (Nominatim, OSRM, VROOM) n'est pas déployée sur l'hôte partagé de la démonstration, faute de
+ * mémoire : les cas qui en dépendent ne s'exécutent qu'avec {@code OVH_CARTOGRAPHIE=1} (⛔ sinon), et le cas 6.1-2
+ * éprouve ce que l'écran dit alors — la planification des routes est indisponible, la main reste ouverte.
+ */
+
+test.describe.configure({ mode: 'serial' });
+
+const texte = (valeur: unknown): string => String(valeur);
+const JOUR_MS = 86_400_000;
+
+const iso = (jour: Date): string =>
+  `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, '0')}-${String(jour.getDate()).padStart(2, '0')}`;
+
+/** Un jour ouvrable propre à l'exécution, de 40 à 140 semaines devant : un jour déjà servi fausserait les versions. */
+function jourDeLExecution(): string {
+  const decalage = [...EXECUTION].reduce((somme, lettre) => somme * 31 + lettre.charCodeAt(0), 7) % 500;
+  const jour = new Date(Date.now() + (280 + decalage) * JOUR_MS);
+  while ([0, 6].includes(jour.getDay())) jour.setDate(jour.getDate() + 1);
+  return iso(jour);
+}
+
+/** Le prochain jour ouvrable après demain : dans la fenêtre de sept jours des anomalies. */
+function jourProche(): string {
+  const jour = new Date(Date.now() + 2 * JOUR_MS);
+  while ([0, 6].includes(jour.getDay())) jour.setDate(jour.getDate() + 1);
+  return iso(jour);
+}
+
+const JOUR = jourDeLExecution();
+const CARTOGRAPHIE = process.env['OVH_CARTOGRAPHIE'] === '1';
+const SANS_CARTOGRAPHIE = '⛔ cartographie (Nominatim, OSRM, VROOM) non déployée sur l’hôte de démonstration';
+const planifiees: string[] = [];
+
+interface Choix { readonly id: string; readonly code: string | null }
+interface Planification { readonly occurrences: readonly { readonly identifiant: string }[] }
+
+async function valeur(page: Page, type: string, code: string): Promise<string> {
+  const valeurs = (await (await page.request.get(`/api/referentiels/${type}`)).json()) as Choix[];
+  const trouvee = valeurs.find((choix) => choix.code === code);
+  expect(trouvee, `${type} : la valeur ${code} est semée`).toBeDefined();
+  return trouvee?.id ?? '';
+}
+
+async function planifierUneVisite(page: Page, lieu: string, jour: string): Promise<void> {
+  const commande = {
+    equipe: DONNEES.equipeIdentifiant, usager: null,
+    service: await valeur(page, 'service-offert', DONNEES.service),
+    mode: await valeur(page, 'mode-d-intervention', DONNEES.mode),
+    priorite: await valeur(page, 'priorite-d-intervention', DONNEES.priorite),
+    dureeMinutes: DONNEES.dureeMinutes, fenetreDebut: DONNEES.fenetreDebut, fenetreFin: DONNEES.fenetreFin,
+    premierJour: jour, recurrence: null, competences: [], demande: null, plan: null, lieu,
+  };
+  const planification = (await ecrireParLApi(page, '/api/planification/interventions', commande)) as Planification;
+  planifiees.push(...planification.occurrences.map((occurrence) => occurrence.identifiant));
+}
+
+async function enPilote<T>(browser: Browser, geste: (page: Page) => Promise<T>): Promise<T> {
+  const contexte = await browser.newContext();
+  try {
+    const page = await contexte.newPage();
+    await seConnecter(page, 'pilote');
+    return await geste(page);
+  } finally {
+    await contexte.close();
+  }
+}
+
+async function ouvrirLesRoutesDuJour(page: Page): Promise<void> {
+  await ouvrir(page, '/routes', 'Routes de l\'équipe');
+  await page.getByLabel('Équipe', { exact: true }).selectOption({ label: DONNEES.equipe });
+  await page.getByLabel('Jour', { exact: true }).fill(JOUR);
+}
+
+async function lireLePlan(page: Page): Promise<void> {
+  await ouvrirLesRoutesDuJour(page);
+  await page.getByRole('button', { name: 'Lire le plan' }).click();
+}
+
+const sequences = (page: Page) => page.getByRole('table', { name: /^Séquence de la route de / });
+
+/** Les distances en km des séquences affichées : chacune vient de la matrice d'OSRM. */
+async function distances(page: Page): Promise<number[]> {
+  const textes = await sequences(page).getByRole('cell', { name: /^\d+(?:[.,]\d+)? km$/ }).allTextContents();
+  return textes.map((valeurLue) => Number(valeurLue.replace(' km', '').replace(',', '.')));
+}
+
+test.beforeAll(async ({ browser }) => {
+  await enPilote(browser, async (page) => {
+    for (const lieu of [...DONNEES.adresses, DONNEES.introuvable]) await planifierUneVisite(page, lieu, JOUR);
+  });
+});
+
+test.afterAll(async ({ browser }) => {
+  await enPilote(browser, async (page) => {
+    for (const occurrence of planifiees) {
+      await ecrireParLApi(page, `/api/planification/occurrences/${occurrence}/annulation`,
+        { motif: DONNEES.motifDeNettoyage }).catch(() => undefined);
+    }
+  });
+});
+
+test.describe('Campagne OVH — section 6 : routes de l’équipe (pilotage)', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'pilote');
+  });
+
+  casOvh(DONNEES, 'OVH-6.7-1', async ({ page, donnees }) => {
+    const lieu = `${texte(donnees['lieu'])} (${EXECUTION})`;
+    await planifierUneVisite(page, lieu, jourProche());
+    await ouvrir(page, '/routes', 'Routes de l\'équipe');
+    await page.getByLabel('Équipe', { exact: true }).selectOption({ label: DONNEES.equipe });
+    await page.getByRole('button', { name: 'Relever les anomalies' }).click();
+    const anomalies = page.getByRole('list', { name: 'Anomalies de planification' });
+    await expect(anomalies).toContainText(lieu);
+    await expect(page.getByRole('status').filter({ hasText: /anomalie\(s\)/ })).toBeVisible();
+  });
+
+  casOvh(DONNEES, 'OVH-6.1-2', async ({ page, donnees }) => {
+    test.skip(CARTOGRAPHIE, 'la cartographie est déployée : 6.1-1 éprouve l’optimisation elle-même');
+    await ouvrirLesRoutesDuJour(page);
+    await page.getByRole('button', { name: 'Optimiser les routes' }).click();
+    const refus = page.getByText(texte(donnees['indisponible'])).first();
+    await expect(refus).toBeVisible({ timeout: 30_000 });
+    await expect(refus).toContainText(texte(donnees['main']));
+    await expect(page.getByRole('table', { name: /^Séquence de la route de / })).toHaveCount(0);
+  }, { reponsesAdmises: [/^503 POST \/api\/planification\/equipes\/[^/]+\/routes\/optimisation$/] });
+
+  test.describe('avec la cartographie', () => {
+    test.skip(!CARTOGRAPHIE, SANS_CARTOGRAPHIE);
+
+    casOvh(DONNEES, 'OVH-6.1-1', async ({ page, donnees }) => {
+      test.slow();
+      await ouvrirLesRoutesDuJour(page);
+      await page.getByRole('button', { name: 'Optimiser les routes' }).click();
+      await expect(page.getByText(texte(donnees['version'])).first()).toBeVisible({ timeout: 90_000 });
+      for (const adresse of DONNEES.adresses) {
+        await expect(sequences(page).filter({ hasText: adresse.split(',')[0] })).toHaveCount(1);
+      }
+      const nonAffectees = page.getByRole('list', { name: 'Interventions non affectées' });
+      await expect(nonAffectees).toContainText(DONNEES.introuvable);
+      await expect(nonAffectees).toContainText(texte(donnees['nonLocalisee']));
+    });
+
+    casOvh(DONNEES, 'OVH-6.3-1', async ({ page }) => {
+      test.slow();
+      await lireLePlan(page);
+      await expect(page.locator('figure[data-etat]')).toHaveAttribute('data-etat', 'prete', { timeout: 60_000 });
+      await expect(page.getByRole('img', { name: /^Carte de \d+ route\(s\) de l'équipe/ })).toBeVisible();
+      const km = await distances(page);
+      expect(km.length, 'une distance par visite placée').toBe(DONNEES.adresses.length);
+      expect(km.every((distance) => distance > 0), 'chaque déplacement a une distance routière').toBe(true);
+    });
+
+    casOvh(DONNEES, 'OVH-6.2-1', async ({ page, donnees }) => {
+      test.slow();
+      await lireLePlan(page);
+      await expect(sequences(page).first()).toBeVisible({ timeout: 60_000 });
+      const avant = await distances(page);
+      await page.getByRole('button', { name: /^Descendre la visite 1 de / }).first().click();
+      await expect(page.getByText(texte(donnees['versionManuelle'])).first()).toBeVisible({ timeout: 60_000 });
+      expect(await distances(page), 'l’ordre changé change les distances').not.toEqual(avant);
+
+      const verrou = page.getByLabel(/^Verrouiller la visite 1 chez/).first();
+      await verrou.selectOption({ index: 1 });
+      await page.getByLabel('Motif de réaffectation (facultatif)').fill(texte(donnees['motif']));
+      await page.getByRole('button', { name: 'Relancer l’optimisation' }).click();
+      await expect(page.getByText(texte(donnees['versionRelance'])).first()).toBeVisible({ timeout: 90_000 });
+    });
+
+    casOvh(DONNEES, 'OVH-6.5-1', async ({ page, donnees }) => {
+      test.slow();
+      await lireLePlan(page);
+      await expect(sequences(page).first()).toBeVisible({ timeout: 60_000 });
+      const appliquer = page.getByRole('button', { name: 'Appliquer aux assignations' });
+      await expect(appliquer).toBeDisabled();
+      await page.getByLabel('Motif de la réaffectation').selectOption({ label: texte(donnees['motif']) });
+      await page.getByLabel('Précision (facultative)').fill(texte(donnees['precision']));
+      await appliquer.click();
+      await expect(page.getByRole('status').filter({ hasText: texte(donnees['appliquee']) })).toBeVisible({ timeout: 60_000 });
+    });
+
+    casOvh(DONNEES, 'OVH-6.6-1', async ({ page, donnees }) => {
+      test.slow();
+      await lireLePlan(page);
+      await page.getByRole('button', { name: 'Route exécutée', exact: true }).click();
+      await page.getByRole('button', { name: 'Comparer au réalisé' }).click();
+      const executees = page.getByRole('table', { name: new RegExp(`^${texte(donnees['execute'])} `) });
+      await expect(executees.first()).toBeVisible({ timeout: 30_000 });
+      for (const adresse of DONNEES.adresses) {
+        await expect(executees.filter({ hasText: adresse.split(',')[0] })).toHaveCount(1);
+      }
+    });
+  });
+});
+
+test.describe('Campagne OVH — section 6 : la journée de l’intervenante', () => {
+  // L'avis d'affectation naît de l'application d'un plan de routes (6.5-1) : sans cartographie, il n'y en a pas.
+  test.skip(!CARTOGRAPHIE, SANS_CARTOGRAPHIE);
+
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenante');
+  });
+
+  casOvh(DONNEES, 'OVH-6.4-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/agenda', 'Agenda');
+    const avis = page.getByRole('list', { name: texte(donnees['avis']) });
+    await expect(avis).toContainText(JOUR);
+    await expect(avis).toContainText(DONNEES['OVH-6.5-1'].precision);
+    const aLire = page.getByRole('button', { name: new RegExp(`^J’en prends connaissance : .*${JOUR}`) });
+    const avant = await aLire.count();
+    expect(avant, 'au moins une visite du plan est confiée à l’intervenante').toBeGreaterThan(0);
+    await aLire.first().click();
+    await expect(aLire).toHaveCount(avant - 1);
+  });
+});
