@@ -39,7 +39,7 @@
     <cucumber.version>7.22.2</cucumber.version>
     <!-- Chaîne de livraison (ADR-0046) : outils exécutés seulement par leurs profils. -->
     <cyclonedx.version>2.9.1</cyclonedx.version>
-    <dependency-check.version>12.1.3</dependency-check.version>
+    <dependency-check.version>12.2.2</dependency-check.version>
     <dependency-check.autoUpdate>true</dependency-check.autoUpdate>
     <dependency-check.failBuildOnCVSS>7</dependency-check.failBuildOnCVSS>
     <!-- Montées correctives de sécurité (ADR-0106), relevées par Trivy et Dependency-Check : -->
