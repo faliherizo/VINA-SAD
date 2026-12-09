@@ -270,7 +270,7 @@ describe('Agenda et planification', () => {
     expect(planifier.getAttribute('aria-expanded')).toBe('true');
     expect(page().querySelector('ts-planification-d-une-intervention')).not.toBeNull();
     expect([...page().querySelectorAll<HTMLOptionElement>('#plan-mode option')].map((option) => option.value))
-      .toEqual(['mode-d-intervention']);
+      .toEqual(['', 'mode-d-intervention']);
 
     await cliquer(planifier);
     expect(page().querySelector('ts-planification-d-une-intervention')).toBeNull();
