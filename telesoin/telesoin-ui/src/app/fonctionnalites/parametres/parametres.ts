@@ -20,6 +20,8 @@ interface VueValeur {
 
 interface VueModule {
   readonly module: string;
+  /** Nom lisible du module, donné par le serveur; sa clé à défaut. */
+  readonly libelle?: string;
   readonly champs: readonly VueChamp[];
   readonly enVigueur: Readonly<Record<string, string>>;
   readonly aVenir: readonly VueValeur[];
@@ -50,24 +52,39 @@ interface VueModule {
 
     @for (module of modules(); track module.module) {
       <section class="ts-carte" [attr.aria-labelledby]="'titre-' + module.module">
-        <div class="ts-carte__entete"><h2 [id]="'titre-' + module.module">{{ module.module }}</h2></div>
+        <div class="ts-carte__entete"><h2 [id]="'titre-' + module.module">{{ module.libelle ?? module.module }}</h2></div>
         <div class="ts-carte__corps">
           @for (champ of module.champs; track champ.cle) {
             <form class="parametre" (submit)="$event.preventDefault(); fixer(module.module, champ)">
               <div class="ts-champ">
                 <label class="ts-champ__intitule" [for]="identifiant(module.module, champ, 'valeur')">
-                  {{ t('ecran.parametres.en-vigueur', { cle: champ.cle }) }} <strong>{{ module.enVigueur[champ.cle] }}</strong>
+                  {{ t('ecran.parametres.en-vigueur', { cle: nom(champ) }) }} <strong>{{ lisible(champ, module.enVigueur[champ.cle]) }}</strong>
                 </label>
-                <input
-                  class="ts-champ__controle"
-                  [id]="identifiant(module.module, champ, 'valeur')"
-                  [type]="champ.type === 'integer' ? 'number' : 'text'"
-                  [attr.min]="champ.minimum"
-                  [attr.max]="champ.maximum"
-                  required
-                  [attr.aria-describedby]="identifiant(module.module, champ, 'aide')"
-                  (input)="saisir(module.module, champ, $any($event.target).value)"
-                />
+                @if (champ.type === 'boolean' || champ.choix.length > 0) {
+                  <select
+                    class="ts-champ__controle"
+                    [id]="identifiant(module.module, champ, 'valeur')"
+                    required
+                    [attr.aria-describedby]="identifiant(module.module, champ, 'aide')"
+                    (change)="saisir(module.module, champ, $any($event.target).value)"
+                  >
+                    <option value="">{{ t('ecran.parametres.choisissez') }}</option>
+                    @for (valeur of valeursPermises(champ); track valeur) {
+                      <option [value]="valeur">{{ lisible(champ, valeur) }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    class="ts-champ__controle"
+                    [id]="identifiant(module.module, champ, 'valeur')"
+                    [type]="champ.type === 'integer' ? 'number' : 'text'"
+                    [attr.min]="champ.minimum"
+                    [attr.max]="champ.maximum"
+                    required
+                    [attr.aria-describedby]="identifiant(module.module, champ, 'aide')"
+                    (input)="saisir(module.module, champ, $any($event.target).value)"
+                  />
+                }
                 <p class="precision" [id]="identifiant(module.module, champ, 'aide')">{{ aide(champ) }}</p>
               </div>
               <div class="ts-champ">
@@ -81,7 +98,7 @@ interface VueModule {
                 />
               </div>
               <button type="submit" class="ts-bouton ts-bouton--principal">
-                {{ t('ecran.parametres.fixer') }}<span class="ts-lecteur-ecran"> {{ champ.cle }}</span>
+                {{ t('ecran.parametres.fixer') }}<span class="ts-lecteur-ecran"> {{ nom(champ) }}</span>
               </button>
             </form>
           }
@@ -89,7 +106,7 @@ interface VueModule {
             <p class="a-venir" role="note">
               {{ t('ecran.parametres.a-venir') }}
               @for (valeur of module.aVenir; track valeur.saisieA) {
-                <span>{{ t('ecran.parametres.le', { cle: valeur.cle, valeur: valeur.valeur, effectifDu: (valeur.effectifDu | date: 'longDate') }) }}</span>
+                <span>{{ t('ecran.parametres.le', { cle: nomDe(module, valeur.cle), valeur: lisibleDe(module, valeur), effectifDu: (valeur.effectifDu | date: 'longDate') }) }}</span>
               }
             </p>
           }
@@ -99,7 +116,7 @@ interface VueModule {
               <ul class="historique">
                 @for (valeur of module.historique; track valeur.saisieA) {
                   <li>
-                    {{ valeur.cle }} = <strong>{{ valeur.valeur }}</strong>{{ t('ecran.parametres.a-partir-2', { effectifDu: (valeur.effectifDu | date: 'longDate'), auteur: valeur.auteur }) }}
+                    {{ nomDe(module, valeur.cle) }} = <strong>{{ lisibleDe(module, valeur) }}</strong>{{ t('ecran.parametres.a-partir-2', { effectifDu: (valeur.effectifDu | date: 'longDate'), auteur: valeur.auteur }) }}
                   </li>
                 }
               </ul>
@@ -173,10 +190,46 @@ export class Parametres implements OnInit {
     return `parametre-${module}-${champ.cle}-${suffixe}`;
   }
 
+  /** Le nom du paramètre que donne le serveur; sa clé à défaut. */
+  protected nom(champ: VueChamp): string {
+    return champ.libelle ?? champ.cle;
+  }
+
+  protected nomDe(module: VueModule, cle: string): string {
+    const champ = module.champs.find((candidat) => candidat.cle === cle);
+    return champ ? this.nom(champ) : cle;
+  }
+
+  /** Les valeurs qu'un paramètre à choix admet : oui ou non pour un booléen, ses choix sinon. */
+  protected valeursPermises(champ: VueChamp): readonly string[] {
+    return champ.type === 'boolean' ? ['true', 'false'] : champ.choix;
+  }
+
+  /**
+   * Une valeur dite en mots : oui ou non, le libellé d'un choix connu (« Blocage », « Non déclaré »). Un choix qu'un
+   * module ajouterait sans libellé se montre par son code, plutôt que de disparaître; une valeur vide, « aucune ».
+   */
+  protected lisible(champ: VueChamp, valeur: string | null | undefined): string {
+    if (valeur === null || valeur === undefined || valeur === '') {
+      return this.t('ecran.parametres.aucun');
+    }
+    if (champ.type === 'boolean') {
+      return this.t(valeur === 'true' ? 'ecran.parametres.oui' : 'ecran.parametres.non');
+    }
+    const cle = `ecran.parametres.choix.${valeur.toLowerCase().replaceAll('_', '-')}`;
+    return cle in LIBELLES_PARAMETRES ? this.t(cle as keyof typeof LIBELLES_PARAMETRES) : valeur;
+  }
+
+  protected lisibleDe(module: VueModule, valeur: { readonly cle: string; readonly valeur: string }): string {
+    const champ = module.champs.find((candidat) => candidat.cle === valeur.cle);
+    return champ ? this.lisible(champ, valeur.valeur) : valeur.valeur;
+  }
+
+  /** Bornes et défaut; le serveur omet une borne absente, d'où la comparaison large à « null ». */
   protected aide(champ: VueChamp): string {
     const bornes =
-      champ.minimum !== null && champ.maximum !== null ? (this.t('ecran.parametres.de', { minimum: champ.minimum, maximum: champ.maximum }) + ' ') : '';
-    return this.t('ecran.parametres.par-defaut', { bornes, defaut: champ.defaut ?? 'aucun' });
+      champ.minimum != null && champ.maximum != null ? (this.t('ecran.parametres.de', { minimum: champ.minimum, maximum: champ.maximum }) + ' ') : '';
+    return this.t('ecran.parametres.par-defaut', { bornes, defaut: this.lisible(champ, champ.defaut) });
   }
 
   protected saisir(module: string, champ: VueChamp, valeur: string): void {
@@ -198,7 +251,9 @@ export class Parametres implements OnInit {
       );
       this.notifications.succes(
         this.t('ecran.parametres.parametre-fixe'),
-        saisie.du ? this.t('ecran.parametres.vaudra-a-partir', { cle: champ.cle, valeur: saisie.valeur, du: saisie.du }) : this.t('ecran.parametres.vaut', { cle: champ.cle, valeur: saisie.valeur }),
+        saisie.du
+          ? this.t('ecran.parametres.vaudra-a-partir', { cle: this.nom(champ), valeur: this.lisible(champ, saisie.valeur), du: saisie.du })
+          : this.t('ecran.parametres.vaut', { cle: this.nom(champ), valeur: this.lisible(champ, saisie.valeur) }),
       );
       await this.charger();
     } catch {

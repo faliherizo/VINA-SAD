@@ -171,6 +171,13 @@ test.describe('Campagne OVH — sections 11 et 12 : paramétrage (administration
 
     await ligne.getByRole('button', { name: 'Désactiver' }).click();
     await expect(ligne).toContainText('Désactivée');
+
+    // Les paramètres des modules se lisent en mots : ni clé technique, ni code, ni borne vide.
+    await ouvrir(page, '/parametres', 'Paramètres');
+    await expect(page.getByRole('heading', { level: 2, name: DONNEES.moduleDeConservation })).toBeVisible();
+    const parametres = page.locator('main');
+    await expect(parametres).toContainText(DONNEES.parametreDeConservation);
+    await expect(parametres).not.toContainText(/archivageDureeMois|NON_DECLARE|De\s+à\s*\./);
   });
 
   casOvh(DONNEES, 'OVH-12.2-1', async ({ page, donnees }) => {

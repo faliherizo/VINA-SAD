@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,8 +46,14 @@ class ParametresApplicationTest {
             throw new UnsupportedOperationException();
         }
     };
+    /** Un libellé pour le module « identite » et son plancher de mot de passe; aucun pour « plateforme ». */
+    private static final Map<String, String> LIBELLES = Map.of(
+            "module.identite.libelle", "Identité et accès",
+            "parametre.motDePasseLongueurMinimale.libelle", "Longueur minimale du mot de passe (caractères)");
     private final GererLesParametres gerer = new GererLesParametres(parametres.lecture(), parametres,
-            ParametresDEssai.CATALOGUE, new GardeDesModules(ParametresDEssai.CATALOGUE, modules, vise -> HORLOGE));
+            new GererLesParametres.Declarations(ParametresDEssai.CATALOGUE,
+                    cle -> java.util.Optional.ofNullable(LIBELLES.get(cle))),
+            new GardeDesModules(ParametresDEssai.CATALOGUE, modules, vise -> HORLOGE));
 
     private static final ContexteAutorisation ADMINISTRATION = new ContexteAutorisation("admin.gim", GIM, Set.of(),
             EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
@@ -78,6 +85,19 @@ class ParametresApplicationTest {
         // Le plancher du mot de passe, puis les règles d'authentification (ADR-0025).
         assertThat(identite.champs()).extracting(VueChamp::minimum).startsWith(12L);
         assertThat(identite.historique()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("nomme chaque module et chaque paramètre par son libellé; à défaut de libellé, par sa clé")
+    void libelles() {
+        GererLesParametres.VueModule identite = identite();
+        assertThat(identite.libelle()).isEqualTo("Identité et accès");
+        assertThat(identite.champs()).filteredOn(champ -> champ.cle().equals("motDePasseLongueurMinimale"))
+                .extracting(VueChamp::libelle).containsExactly("Longueur minimale du mot de passe (caractères)");
+        assertThat(identite.champs()).filteredOn(champ -> !champ.cle().equals("motDePasseLongueurMinimale"))
+                .allSatisfy(champ -> assertThat(champ.libelle()).isEqualTo(champ.cle()));
+        assertThat(gerer.lister(ADMINISTRATION)).filteredOn(module -> module.module().equals("plateforme"))
+                .extracting(GererLesParametres.VueModule::libelle).containsExactly("plateforme");
     }
 
     @Test

@@ -89,4 +89,66 @@ describe('Écran des paramètres', () => {
     expect((vide.nativeElement as HTMLElement).textContent).toContain('Aucun paramètre pour vos modules.');
     expect(ecran['aide']({ ...champ, minimum: null, maximum: null, defaut: null } as never)).toBe('Par défaut : aucun.');
   });
+
+  describe('dit chaque paramètre en mots, jamais par sa clé ni par un code', () => {
+    const permanente = { cle: 'archivageConservationPermanente', type: 'boolean', obligatoire: true, defaut: 'false',
+      choix: [], libelle: 'Conserver les archives en permanence' };
+    const lieu = { cle: 'archivageLieu', type: 'string', obligatoire: true, defaut: 'NON_DECLARE',
+      choix: ['NON_DECLARE', 'ENTREPOT_DE_LA_PLATEFORME', 'NOUVEAU_LIEU'], libelle: "Lieu d'archivage" };
+    const destination = { cle: 'archivageDestination', type: 'string', obligatoire: false, choix: [] };
+    const conservation = {
+      module: 'conservation', libelle: 'Conservation, gel et épuration des données',
+      champs: [permanente, lieu, destination],
+      enVigueur: { archivageConservationPermanente: 'true', archivageLieu: 'ENTREPOT_DE_LA_PLATEFORME' },
+      aVenir: [],
+      historique: [{ cle: 'archivageLieu', valeur: 'ENTREPOT_DE_LA_PLATEFORME', effectifDu: '2026-11-01', auteur: 'admin',
+        saisieA: '2026-11-01T12:00:00Z' }, { cle: 'retire', valeur: 'X', effectifDu: '2026-10-01', auteur: 'admin',
+        saisieA: '2026-10-01T12:00:00Z' }],
+    };
+
+    beforeEach(async () => {
+      ecran['charger']();
+      await charger([conservation]);
+    });
+
+    it('le module et ses paramètres par leur libellé; un oui ou non; un choix par son libellé', () => {
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('h2')?.textContent).toBe('Conservation, gel et épuration des données');
+      expect(texte()).toContain('Conserver les archives en permanence — en vigueur : Oui');
+      expect(texte()).toContain("Lieu d'archivage — en vigueur : Entrepôt de documents de la plateforme");
+      expect(texte()).not.toContain('archivageLieu');
+      expect(texte()).not.toContain('De  à');
+      expect(texte()).toContain('Par défaut : Non.');
+      expect(texte()).toContain('Par défaut : Non déclaré.');
+      const listes = Array.from(page.querySelectorAll('select'));
+      expect(listes.length).toBe(2);
+      expect(Array.from(listes[0].options).map((option) => option.textContent?.trim()))
+        .toEqual(['— Choisissez —', 'Oui', 'Non']);
+      expect(Array.from(listes[1].options).map((option) => option.textContent?.trim()))
+        .toEqual(['— Choisissez —', 'Non déclaré', 'Entrepôt de documents de la plateforme', 'NOUVEAU_LIEU']);
+      expect(texte()).toContain("Lieu d'archivage = Entrepôt de documents de la plateforme");
+      expect(texte()).toContain('retire = X');
+      expect(page.querySelector('input[type="text"]')).not.toBeNull();
+    });
+
+    it('la valeur choisie part telle quelle, et l’avis la dit en mots', async () => {
+      const succes = spyOn(TestBed.inject(Notifications), 'succes');
+      const liste = (fixture.nativeElement as HTMLElement).querySelectorAll('select')[0];
+      liste.value = 'false';
+      liste.dispatchEvent(new Event('change'));
+      const fixe = ecran['fixer']('conservation' as never, permanente as never) as Promise<void>;
+      const requete = http.expectOne((r) => r.method === 'PUT');
+      expect(requete.request.body).toEqual({ valeur: 'false', effectifDu: null });
+      requete.flush({});
+      await charger([conservation]);
+      await fixe;
+      expect(succes).toHaveBeenCalledWith('Paramètre fixé', 'Conserver les archives en permanence vaut Non.');
+    });
+
+    it('un module sans libellé se montre par sa clé', async () => {
+      ecran['charger']();
+      await charger([{ ...conservation, libelle: undefined }]);
+      expect((fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent).toBe('conservation');
+    });
+  });
 });
