@@ -1,0 +1,72 @@
+{
+  "_description": "Campagne OVH, section 6 (campagne-ovh.md) : routes et mobilité, sur la cartographie auto-hébergée de la démonstration (Nominatim, OSRM, VROOM; extrait OpenStreetMap de Rimouski). Adresses publiques de Rimouski (OpenStreetMap, ODbL); aucune donnée d'usager réelle. Le jour des routes est propre à l'exécution; tout ce qui est planifié est annulé après le dernier cas.",
+  "equipe": "Soutien à domicile — Rimouski (démonstration des routes)",
+  "equipeIdentifiant": "eb000000-0000-4000-8000-000000000203",
+  "service": "SOINS_INFIRMIERS",
+  "mode": "VISITE_A_DOMICILE",
+  "priorite": "REGULIERE",
+  "dureeMinutes": 30,
+  "fenetreDebut": "09:00",
+  "fenetreFin": "15:00",
+  "adresses": [
+    "300, avenue de la Cathédrale, Rimouski",
+    "150, avenue Rouleau, Rimouski",
+    "1, rue Saint-Germain Est, Rimouski",
+    "35, rue de l'Évêché Ouest, Rimouski"
+  ],
+  "introuvable": "1, rue Inexistante, Nulle-Part-sur-Mer",
+  "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
+  "OVH-6.1-1": {
+    "titre": "Routes : optimiser la journée; la visite non localisée nommée avec sa raison",
+    "narration": "Le pilote ouvre les routes de l'équipe de Rimouski pour une journée de cinq visites et lance l'optimisation. Quatre visites sont géocodées et placées sur les routes; la cinquième, à une adresse inexistante, est nommée avec la raison de son exclusion.",
+    "version": "Version 1 — Optimisation",
+    "nonLocalisee": "n'a pas pu être localisée"
+  },
+  "OVH-6.1-2": {
+    "titre": "Routes sans cartographie : l'écran dit que la planification automatique est indisponible",
+    "narration": "Sur la démonstration, les moteurs cartographiques ne sont pas déployés. Le pilote lance l'optimisation des routes : l'écran annonce clairement que la planification automatique des routes est indisponible, et rappelle que les visites restent planifiables et assignables à la main. Aucun plan n'est inventé.",
+    "indisponible": "Le service cartographique ne répond pas",
+    "main": "à la main"
+  },
+  "OVH-6.3-1": {
+    "titre": "Carte des routes : séquence, distances et temps; tableau des trajets",
+    "narration": "Le plan se relit : la carte sur le fond auto-hébergé, et pour chaque intervenante le tableau de sa séquence, avec la distance routière de chaque déplacement."
+  },
+  "OVH-6.2-1": {
+    "titre": "Modifier l'ordre d'une route, verrouiller une visite, relancer",
+    "narration": "Le pilote descend la première visite d'une route : une nouvelle version, faite à la main, recalcule les distances. Il verrouille ensuite une visite à une intervenante et relance l'optimisation avec un motif.",
+    "versionManuelle": "Modification à la main",
+    "motif": "Visite à garder avec la même intervenante",
+    "versionRelance": "Version 3"
+  },
+  "OVH-6.7-1": {
+    "titre": "Anomalies : intervention non assignée dans les sept prochains jours",
+    "narration": "Une visite est planifiée cette semaine sans intervenant. Le pilote relève les anomalies de l'équipe : la visite y paraît, avec son lieu.",
+    "lieu": "200, rue Saint-Germain Est, Rimouski"
+  },
+  "OVH-6.5-1": {
+    "titre": "Appliquer le plan aux assignations, avec motif",
+    "narration": "Le plan arrêté, le pilote l'applique aux assignations : le bouton reste inactif tant que le motif manque. Appliqué, le plan réaffecte les visites et avise les intervenantes.",
+    "motif": "Répartition de la charge",
+    "precision": "Tournée de démonstration",
+    "appliquee": "appliquée"
+  },
+  "OVH-6.4-1": {
+    "titre": "L'intervenante reçoit sa journée : avis d'affectation à l'agenda",
+    "narration": "Julie Tremblay ouvre son agenda : les visites que le plan lui confie y sont, et l'avis d'affectation dit le motif. Elle en prend connaissance.",
+    "avis": "Avis d'affectation"
+  },
+  "OVH-6.6-1": {
+    "titre": "Route exécutée comparée à la route planifiée",
+    "narration": "Le pilote compare la route exécutée de chaque intervenante à son plan : chaque visite placée y figure, avec son écart.",
+    "execute": "Route exécutée de"
+  },
+  "OVH-6.8-1": {
+    "titre": "📱 Hors ligne : bandeau, fiche lue sans réseau, note mise en file",
+    "narration": "Joué avec l'application mobile contre l'API OVH (section M)."
+  },
+  "OVH-6.9-1": {
+    "titre": "📱 Retour du réseau : la file part seule; « Mes saisies »",
+    "narration": "Joué avec l'application mobile contre l'API OVH (section M)."
+  }
+}

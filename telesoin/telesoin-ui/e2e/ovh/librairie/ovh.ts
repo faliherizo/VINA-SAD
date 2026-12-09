@@ -63,13 +63,14 @@ export async function seConnecter(page: Page, role: Role): Promise<void> {
 /**
  * Déclare un cas : son titre et sa narration viennent du fichier de données (même identifiant), sont portés par les
  * annotations que le rapporteur relève, et le corps reçoit ses données. Aucune réponse 5xx de l'API n'est tolérée
- * pendant le cas; l'état final passe axe-core, sauf si le cas le fait lui-même.
+ * pendant le cas, hors celles qu'il admet nommément (« 503 POST /api/… », un service absent dont le cas éprouve
+ * justement le message); l'état final passe axe-core, sauf si le cas le fait lui-même.
  */
 export function casOvh(
   donnees: DonneesDeSection,
   id: string,
   corps: (contexte: { page: Page; donnees: DonneesDuCas }) => Promise<void>,
-  options: { readonly accessibiliteFinale?: boolean } = {},
+  options: { readonly accessibiliteFinale?: boolean; readonly reponsesAdmises?: readonly RegExp[] } = {},
 ): void {
   const entree = donnees[id];
   if (!estUnCas(entree)) {
@@ -89,7 +90,9 @@ export function casOvh(
     if (options.accessibiliteFinale !== false) {
       await verifierLAccessibilite(page, id);
     }
-    expect(erreurs, `${id} : aucune erreur du serveur`).toEqual([]);
+    const admises = options.reponsesAdmises ?? [];
+    expect(erreurs.filter((erreur) => !admises.some((admise) => admise.test(erreur))), `${id} : aucune erreur du serveur`)
+      .toEqual([]);
   });
 }
 
