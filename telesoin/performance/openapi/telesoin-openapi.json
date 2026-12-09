@@ -6941,6 +6941,17 @@
     },
     "type": "object"
    },
+   "PorteurPropose": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "PositionRelevee": {
     "properties": {
      "indisponible": {
@@ -42550,6 +42561,39 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/CompteursTaches"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "tache-controller"
+    ]
+   }
+  },
+  "/api/taches/porteurs": {
+   "get": {
+    "operationId": "porteurs",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PorteurPropose"
+         },
+         "type": "array"
         }
        }
       },

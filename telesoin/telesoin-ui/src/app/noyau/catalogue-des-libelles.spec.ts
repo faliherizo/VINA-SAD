@@ -248,6 +248,7 @@ import { LIBELLES_PHOTO_DE_PROFIL } from '../partage/libelles-photo-de-profil';
 import { LIBELLES_REDACTION_DE_NOTE } from '../partage/libelles-redaction-de-note';
 import { LIBELLES_REFUS_EN_CLAIR } from '../partage/libelles-refus-en-clair';
 import { LIBELLES_SELECTEUR_USAGER } from '../partage/libelles-selecteur-usager';
+import { LIBELLES_CHAMP_AUTOCOMPLETION } from '../partage/libelles-champ-autocompletion';
 import { LIBELLES_SELECTION_REFERENTIEL } from '../partage/libelles-selection-referentiel';
 import { LIBELLES_SERVICE_APPELS } from '../partage/libelles-service-appels';
 import { LIBELLES_SERVICE_ASSISTANT } from '../partage/libelles-service-assistant';
@@ -516,6 +517,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_REDACTION_DE_NOTE,
     LIBELLES_REFUS_EN_CLAIR,
     LIBELLES_SELECTEUR_USAGER,
+    LIBELLES_CHAMP_AUTOCOMPLETION,
     LIBELLES_SELECTION_REFERENTIEL,
     LIBELLES_SERVICE_APPELS,
     LIBELLES_SERVICE_ASSISTANT,

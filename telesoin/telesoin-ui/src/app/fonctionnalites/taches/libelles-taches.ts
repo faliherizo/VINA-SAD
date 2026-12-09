@@ -52,7 +52,7 @@ export const LIBELLES_TACHES = {
   'ecran.taches.reassigner': 'Réassigner…',
   'ecran.taches.reassigner-la-tache': 'Réassigner la tâche',
   'ecran.taches.confier': 'Confier à',
-  'ecran.taches.identifiant-de-la-personne': 'Identifiant de la personne',
+  'ecran.taches.identifiant-de-la-personne': 'Nom ou identifiant de la personne',
   'ecran.taches.motif-obligatoire': 'Motif (obligatoire)',
   'ecran.taches.motif-facultatif': 'Motif (facultatif)',
   'ecran.taches.le-motif-est-consigne-a-l-historique':

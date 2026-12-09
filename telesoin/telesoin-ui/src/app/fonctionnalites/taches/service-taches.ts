@@ -13,6 +13,13 @@ import {
 } from '../../partage/modeles-pagination';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
+import { Suggestion } from '../../partage/champ-autocompletion';
+
+/** Une personne à qui la tâche peut être confiée, telle que le serveur la propose. */
+export interface PorteurPropose {
+  readonly identifiant: string;
+  readonly nom: string;
+}
 
 export type EtatTache = 'A_FAIRE' | 'EN_COURS' | 'FAITE' | 'ANNULEE';
 /**
@@ -250,6 +257,19 @@ export class ServiceTaches {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Les personnes à qui confier une tâche, dès trois caractères : le serveur ne propose que celles qui gèrent les
+   * tâches de l'établissement, jamais l'usager ni son proche (ADR-0203). Le nom se lit, l'identifiant est retenu.
+   */
+  async chercherDesPorteurs(saisie: string): Promise<readonly Suggestion[]> {
+    const porteurs = await firstValueFrom(
+      this.http.get<readonly PorteurPropose[]>(urlApi('/api/taches/porteurs'), {
+        params: new HttpParams().set('saisie', saisie),
+      }),
+    );
+    return porteurs.map((porteur) => ({ valeur: porteur.identifiant, libelle: porteur.nom, details: porteur.identifiant }));
   }
 
   /**

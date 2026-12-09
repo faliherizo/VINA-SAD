@@ -1011,12 +1011,22 @@ class ParcoursHttpCompletTest {
             String identifiant = valeur(ouverture.getBody(), "identifiant");
             assertThat(post("/api/taches/" + identifiant + "/transitions/DEMARRER", intervenant(), "")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            // ADR-0203 : l'usager a un compte, mais une tâche ne se confie qu'à qui la traite.
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
-                    "{\"assigneA\":\"inf.lavoie\"}").getStatusCode())
+                    "{\"assigneA\":\"louise.tremblay\",\"motif\":\"Absence\"}").getStatusCode())
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(get("/api/taches/porteurs?saisie=agent", intervenant()).getBody())
+                    .contains("\"identifiant\":\"agent.inscription\"");
+            assertThat(get("/api/taches/porteurs?saisie=tremblay", intervenant()).getBody())
+                    .as("l'intervenante est proposée, l'usager qui porte le même nom ne l'est pas")
+                    .contains("inf.tremblay").doesNotContain("louise.tremblay");
+            assertThat(get("/api/taches/porteurs?saisie=ag", intervenant()).getBody()).isEqualTo("[]");
+            assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
+                    "{\"assigneA\":\"agent.inscription\"}").getStatusCode())
                     .as("Devis 2.7, 5.5 : sans motif, la réassignation est refusée par défaut")
                     .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
-                    "{\"assigneA\":\"inf.lavoie\",\"motif\":\"Absence de l'infirmière\"}").getStatusCode())
+                    "{\"assigneA\":\"agent.inscription\",\"motif\":\"Absence de l'infirmière\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(), "")
                     .getStatusCode())
@@ -1038,7 +1048,7 @@ class ParcoursHttpCompletTest {
             assertThat(historique.getBody()).contains("\"complet\":true")
                     .containsSubsequence("\"vers\":\"A_FAIRE\"", "\"transition\":\"DEMARRER\"",
                             "\"nature\":\"REASSIGNATION\"", "\"motif\":\"Absence de l'infirmière\"",
-                            "\"intervenantApres\":\"inf.lavoie\"", "\"libelleVers\":\"Faite\"",
+                            "\"intervenantApres\":\"agent.inscription\"", "\"libelleVers\":\"Faite\"",
                             "\"constat\":\"Usager joint, saturation stable\"", "\"dureeEnMinutes\":15");
             assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(5);
             assertThat(get("/api/taches/" + UUID.randomUUID() + "/historique", intervenant()).getStatusCode())

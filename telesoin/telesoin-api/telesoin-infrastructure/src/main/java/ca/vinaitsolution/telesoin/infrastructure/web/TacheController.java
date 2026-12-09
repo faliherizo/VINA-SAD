@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
+import ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,10 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class TacheController {
 
     private final GererLesTaches gererLesTaches;
+    private final PorteursConnusDesTaches porteurs;
     private final FournisseurContexte fournisseurContexte;
 
-    public TacheController(GererLesTaches gererLesTaches, FournisseurContexte fournisseurContexte) {
+    public TacheController(GererLesTaches gererLesTaches, PorteursConnusDesTaches porteurs,
+                           FournisseurContexte fournisseurContexte) {
         this.gererLesTaches = gererLesTaches;
+        this.porteurs = porteurs;
         this.fournisseurContexte = fournisseurContexte;
     }
 
@@ -88,6 +93,16 @@ public class TacheController {
         var critere = new DepotTaches.CritereTaches(etat,
                 usager == null ? null : new IdentifiantUsager(usager), assigneA, enRetard);
         return gererLesTaches.file(contexte(requete), critere, Pagination.de(page, taille));
+    }
+
+    /**
+     * Les personnes à qui confier une tâche, dès trois caractères saisis : seulement celles qui gèrent les tâches
+     * dans l'établissement — ni l'usager ni son proche (ADR-0203).
+     */
+    @GetMapping("/porteurs")
+    public List<PorteursConnusDesTaches.PorteurPropose> porteurs(HttpServletRequest requete,
+                                                                 @RequestParam(required = false) String saisie) {
+        return porteurs.chercher(contexte(requete), saisie);
     }
 
     @GetMapping("/compteurs")
