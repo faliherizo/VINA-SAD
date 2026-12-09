@@ -318,6 +318,14 @@ ne montrait pas — des défauts des essais, non de l'application :
 - **Retrait des rangées de la fiche** (3.2-2, 3.2-3) : les valeurs se lisent d'un coup et le retrait se rejoue
   jusqu'à ce que la fiche ne montre plus la rangée.
 
+- **Tableau paginé** (7.4-1) : les campagnes précédentes du même jour repoussaient les lignes de l'exécution
+  au-delà de la première page des écarts (ADR-0198); l'essai parcourt les pages, et attend la relecture avant de
+  saisir une nouvelle période.
+
+Exécution finale : ZQ7 (toutes sections), section 7 rejouée en QV4; 93 cas réussis, 6 exclus (6.1 à 6.6);
+`npm run videos:ovh` en a monté le film complet (34 min 32 s). OVH-2.6-1 se joue, mais reste ⛔ : il montre le
+suivi des flux sans destinataire I-CLSC réel (E-02).
+
 Un cas ne se rejoue jamais sous le suffixe d'une exécution déjà faite : ce qu'elle a créé (plan, signatures) le
 ferait échouer.
 

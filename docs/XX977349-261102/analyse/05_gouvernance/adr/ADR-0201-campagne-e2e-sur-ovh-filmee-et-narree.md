@@ -1,6 +1,7 @@
 # ADR-0201 — Campagne e2e sur la démonstration OVH, filmée et narrée en français
 
-- **Statut** : Accepté — en cours (section 1 jouée; sections 2 à 12 et M à suivre)
+- **Statut** : Accepté — réalisé le 2026-12-09 : 100 cas, 93 joués avec succès d'un trait (exécution ZQ7, section 7
+  rejouée en QV4), 6 exclus (6.1 à 6.6, cartographie absente d'OVH); film complet de 34 min 32 s
 - **Date** : 2026-12-08
 - **Exigences** : toutes les exigences fonctionnelles du Devis (sections 1 à 12); WCAG 2.2 AA / SGQRI 008 3.0
 - **S'appuie sur** : ADR-0147 (vidéos des exigences), `e2e/ovh/campagne-ovh.md` (cas), ADR-0198 (pagination)
