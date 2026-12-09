@@ -121,19 +121,44 @@ verifier_dependances_maven() {
   fi
   # L'API NVD tombe par moments (réponse vide, 503) : une seconde tentative, une minute plus tard, reprend la mise à
   # jour là où elle s'est arrêtée. Une panne de NVD ne doit pas passer pour une vulnérabilité, ni l'inverse.
-  local tentative
+  # Une clé refusée par NVD (jamais activée, révoquée) bloquerait toute mise à jour : la seconde tentative se fait
+  # alors sans clé — plus lente, mais la base se met à jour, et le cache de la CI la garde pour la suite.
+  local tentative debut cle_refusee=0
   for tentative in 1 2; do
+    debut=0
+    [[ -f "$JOURNAL" ]] && debut=$(wc -l <"$JOURNAL")
     if mvn "${options[@]}" verify >>"$JOURNAL" 2>&1; then
       cp "$RACINE/telesoin-api/target/dependency-check-report.json" "$RACINE/telesoin-api/target/dependency-check-report.html" "$SORTIE/"
-      noter_etape dependency-check ok "$([[ $NVD_HORS_LIGNE == 1 ]] && echo 'base NVD locale, sans mise à jour' || echo "base NVD mise à jour (tentative $tentative)")"
+      noter_etape dependency-check ok "$(etat_de_la_base_nvd "$tentative" "$cle_refusee")"
       return
     fi
-    [[ "$tentative" == 1 ]] && { echo "[dependency-check] échec de la tentative 1, nouvel essai dans 60 s" >>"$JOURNAL"; sleep 60; }
+    [[ "$tentative" == 2 ]] && break
+    if tail -n +"$((debut + 1))" "$JOURNAL" | grep -q "Invalid API Key"; then
+      cle_refusee=1
+      echo "[dependency-check] clé NVD refusée : nouvel essai sans clé" >>"$JOURNAL"
+      unset NVD_API_KEY
+    else
+      echo "[dependency-check] échec de la tentative 1, nouvel essai dans 60 s" >>"$JOURNAL"
+      sleep 60
+    fi
   done
-  if [[ -z "${NVD_API_KEY:-}" && "$NVD_HORS_LIGNE" != 1 ]]; then
+  if [[ "$cle_refusee" == 1 ]]; then
+    noter_etape dependency-check echec "voir journal.txt (clé NVD_API_KEY refusée par NVD, puis échec sans clé)"
+  elif [[ -z "${NVD_API_KEY:-}" && "$NVD_HORS_LIGNE" != 1 ]]; then
     noter_etape dependency-check echec "voir journal.txt (mise à jour NVD sans clé : NVD_API_KEY recommandée)"
   else
     noter_etape dependency-check echec "voir journal.txt (deux tentatives : base NVD injoignable ou analyse en échec)"
+  fi
+}
+
+etat_de_la_base_nvd() {
+  local tentative=$1 cle_refusee=$2
+  if [[ "$NVD_HORS_LIGNE" == 1 ]]; then
+    echo 'base NVD locale, sans mise à jour'
+  elif [[ "$cle_refusee" == 1 ]]; then
+    echo 'base NVD mise à jour sans clé : NVD_API_KEY refusée par NVD, à renouveler'
+  else
+    echo "base NVD mise à jour (tentative $tentative)"
   fi
 }
 
