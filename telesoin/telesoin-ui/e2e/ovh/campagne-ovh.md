@@ -18,7 +18,7 @@
 1. **Comptes réels de la démonstration** (`donnees/comptes-ovh.json`) : `inf.tremblay` (intervenante),
    `dr.gagnon` (pilote clinique), `agent.inscription`, `admin.capitale` (administration),
    `magasin.capitale`, `exploitation`, `rpa.demonstration` (milieu de vie), `louise.tremblay` (usagère),
-   `proche.demonstration`. Mot de passe de démonstration publié; aucun secret dans le dépôt.
+   `proche.demonstration`, `partenaire.demonstration` (prestataire partenaire). Mot de passe de démonstration publié; aucun secret dans le dépôt.
 2. **Une connexion par rôle** : l'API freine l'authentification (Devis 18.14 : 10 tentatives par identifiant en
    15 minutes, réussies comprises); la campagne se connecte une fois par rôle et reprend la session ensuite.
 3. **Rejouable** : tout ce que la campagne crée porte le suffixe de l'exécution (`OVH_EXECUTION`, par défaut l'horodatage
@@ -205,25 +205,46 @@ défaut, corrigé : l'heure de confirmation, de sceau et d'appel s'affichait en 
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-8.1-1 | 8.1 | pilote | Répertoire des partenaires : lire, filtrer, fiche (territoires, capacités, statut) | 🔲 |
-| OVH-8.2-1 | 8.2 | milieu de vie | Portail du partenaire : demandes et renseignements du mandat seulement | 🔲 |
-| OVH-8.3-1 | 8.3 | pilote | Types de prestataires et leurs règles | 🔲 |
-| OVH-8.4-1 | 8.4 | intervenante | Orienter vers un partenaire; le partenaire accepte ou commente | 🔲 |
-| OVH-8.5-1 | 8.5 | milieu de vie | Le partenaire confirme un service et signale un écart | 🔲 |
-| OVH-8.6-1 | 8.6 | milieu de vie | Avis reçus : nouvelle demande, modification, échéance | 🔲 |
+| OVH-8.1-1 | 8.1 | pilote | Répertoire : inscrire un partenaire, fiche (territoires, services, statut), entente | ✅ |
+| OVH-8.2-1 | 8.2 | partenaire | Portail du partenaire : la demande et le mandat seulement; aucun dossier ni liste d'usagers | ✅ |
+| OVH-8.3-1 | 8.3 | administration | Types de prestataires et leurs règles : régler ce que le portail ouvre | ✅ |
+| OVH-8.4-1 | 8.4 | intervenante | Orienter une demande vers un partenaire; lui seul en décide | ✅ |
+| OVH-8.5-1 | 8.5 | partenaire | Le partenaire déclare un service rendu et signale un écart | ✅ |
+| OVH-8.6-1 | 8.6 | partenaire | Avis reçus au portail : la nouvelle demande d'abord | ✅ |
+
+La démonstration n'avait aucun compte de partenaire : le portail était inatteignable. La migration 246 ajoute
+`partenaire.demonstration` (rôle partenaire, contexte `demo`); la section l'attache au partenaire qu'elle inscrit,
+puis l'en détache, met fin aux mandats et suspend le partenaire en fin de section. Les règles du type sont publiées
+dans un sens puis dans l'autre, la publication d'une règle identique étant refusée. La section a révélé un défaut,
+corrigé : un partenaire sans capacité déclarée affichait « sur une capacité de » suivi de rien.
 
 ## Sections 9 à 12
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-9.1-1 | 9.1 | pilote | Factures des prestataires : concordance, écarts signalés | 🔲 |
-| OVH-10.1-1 | 10.1 | intervenante | Messagerie sécurisée : écrire à un destinataire autorisé; destinataire hors équipe refusé | 🔲 |
-| OVH-11.1-1 | 11.1 | pilote | Rapports : produire, exporter | 🔲 |
-| OVH-11.2-1 | 11.2 | pilote | Filtrer, trier, enregistrer une vue, ouvrir le détail d'un indicateur | 🔲 |
-| OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher | 🔲 |
-| OVH-11.4-1 | 11.4 | administration | Dictionnaire des interventions : lire, ajouter une entrée suffixée, la retirer | 🔲 |
-| OVH-12.1-1 | 12.1 | administration | Modules et professions activables par paramètre | 🔲 |
-| OVH-12.2-1 | 12.2 | administration | Cycle de vie : nouvelle version publiée, l'historique garde l'ancienne | 🔲 |
+| OVH-9.1-1 | 9.1 | pilote | Factures des prestataires : tarif, rapprochement, écart signalé, contestation motivée | ✅ |
+| OVH-10.1-1 | 10.1 | intervenante | Messagerie sécurisée : écrire à un collègue; l'usagère n'est ni proposée ni admise | ✅ |
+| OVH-11.1-1 | 11.1 | pilote | Rapports : produire, exporter | ✅ |
+| OVH-11.2-1 | 11.2 | pilote | Trier, filtrer, enregistrer une vue, ouvrir le détail d'une ligne | ✅ |
+| OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher, télécharger | ✅ |
+| OVH-11.4-1 | 11.4 | administration | Dictionnaire des interventions : définir, ajouter une correspondance, la fermer | ✅ |
+| OVH-12.1-1 | 12.1 | exploitation, administration | Catalogue des modules; une profession ajoutée puis désactivée | ✅ |
+| OVH-12.2-1 | 12.2 | administration | Cycle de vie : nouvelle version publiée, l'ancienne à l'historique | ✅ |
+
+Le cas 9.1 vit dans `section-08.spec.ts` : la facture porte sur l'entente du partenaire que la section 8 inscrit.
+Les sections 10 à 12 (`section-10-12.spec.ts`) retirent ce qu'elles ajoutent : la vue est supprimée, la
+correspondance fermée, la profession désactivée, le cycle de vie republié avec son libellé d'origine (il gagne deux
+versions par exécution, l'historique les garde). Une correspondance ne se ferme pas le jour où elle commence (le
+serveur refuse une période vide) : le cas la fait partir d'hier, sur une entrée où rien ne la chevauche.
+
+Ces sections ont révélé trois défauts, corrigés :
+
+- **10.1** — l'annuaire des échanges proposait comme « collègues » tous les comptes actifs de l'établissement, l'usagère
+  et son proche compris, et un fil à deux avec l'usagère s'ouvrait. Il ne propose plus que les comptes qui détiennent
+  la permission d'échanger (`communication.echanges.participer`), résolue comme à la connexion.
+- **11.4** — l'écran offrait « Fermer » sur une correspondance ouverte le jour même, geste que le serveur refuse;
+  il ne l'offre plus qu'à partir du lendemain.
+- Le simulateur des scénarios acceptait cette fermeture : il suit désormais la règle du serveur.
 
 ## Section M — Application mobile sur l'API OVH
 
@@ -246,7 +267,7 @@ défaut, corrigé : l'heure de confirmation, de sceau et d'appel s'affichait en 
 | 5 | 15 | 14 | 0 | 1 |
 | 6 | 10 | 2 | 2 | 6 |
 | 7 | 6 | 6 | 0 | 0 |
-| 8 | 6 | 0 | 6 | 0 |
-| 9 à 12 | 8 | 0 | 8 | 0 |
+| 8 | 6 | 6 | 0 | 0 |
+| 9 à 12 | 8 | 8 | 0 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **99** | **72** | **19** | **8** |
+| **Total** | **99** | **86** | **5** | **8** |
