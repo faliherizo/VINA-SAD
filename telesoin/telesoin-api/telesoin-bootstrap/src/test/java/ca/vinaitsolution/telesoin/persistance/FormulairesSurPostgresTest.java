@@ -62,7 +62,9 @@ class FormulairesSurPostgresTest extends SurPostgresReel {
                 .content("{\"code\":\"EVAL-CONTACT\",\"titre\":\"Évaluation du contact\"}"))
                 .andExpect(status().isCreated());
         mvc.perform(en(get("/api/questionnaires/referentiels"), etablissement, pilote))
-                .andExpect(jsonPath("$", hasItem("type-d-intervention")));
+                .andExpect(jsonPath("$[*].type", hasItem("type-d-intervention")))
+                // Le pilote lit le nom du référentiel, non sa clé.
+                .andExpect(jsonPath("$[?(@.type == 'type-d-intervention')].libelle", hasItem("Types d'intervention")));
         mvc.perform(en(post("/api/questionnaires/EVAL-CONTACT/champs-referentiel"), etablissement, pilote)
                 .content("""
                         {"codeQuestion":"MODALITE","libelle":"Modalité du contact",

@@ -134,6 +134,11 @@ ne supprime un brouillon). Ce qui est rétabli : brouillons de note et saisies e
 questionnaire retirées (après le dernier cas), ciblage des types de plan et règle de signature des PTI remis à leur
 état d'origine (une version de règle s'ajoute à l'historique).
 
+Le parcours a relevé deux écrans qui montraient des clés au lieu de mots, corrigés : la règle d'applicabilité
+(formulaires et types de plan) offrait les rôles par leur code (« ROLE_TS_INTERVENANT »), et le concepteur de
+questionnaire, les référentiels par leur clé (« type-d-intervention »). Les rôles portent désormais le libellé que
+l'établissement leur donne, les référentiels leur nom (« Types d'intervention »).
+
 ## Section 5 — Planification et horaires
 
 | Cas | Critère | Compte | Parcours sur OVH | État |

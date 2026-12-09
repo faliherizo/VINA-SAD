@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.NotesProgressivesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
@@ -27,6 +28,7 @@ import ca.vinaitsolution.telesoin.domain.partage.UsagerHorsDeLEtablissement;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SituationDeSaisie;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import java.util.Map;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -52,8 +54,9 @@ class RedigerUneNoteTest {
     private final ContexteAutorisation pilote = new ContexteAutorisation("pilote", ICI, Set.of(),
             EnumSet.of(Role.ROLE_TS_PILOTAGE));
     private final DefinirLesGabaritsDeNotes definir = new DefinirLesGabaritsDeNotes(gabarits,
-            new CiblerUnFormulaire(new DepotsEnMemoire.RedactionQuestionnaires(), essai.referentiels.consultation(),
-                    new DepotsEnMemoire.Organisation(), HORLOGE), essai.referentiels.consultation(), UUID::randomUUID,
+            new CiblerUnFormulaire(new DepotsEnMemoire.RedactionQuestionnaires(),
+                    new DimensionsDeCiblage(essai.referentiels.consultation(), new DepotsEnMemoire.Organisation(),
+                            etablissement -> Map.of()), HORLOGE), essai.referentiels.consultation(), UUID::randomUUID,
             HORLOGE);
 
     private IdentifiantUsager rita() {

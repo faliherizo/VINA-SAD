@@ -24,6 +24,12 @@ export type TypeQuestion =
   | 'CHOIX_MULTIPLE'
   | 'CALCUL';
 
+/** Un référentiel dont un champ peut tirer ses options : sa clé, que le serveur retient, et son nom, qui se lit. */
+export interface ReferentielUtilisable {
+  readonly type: string;
+  readonly libelle: string;
+}
+
 export interface VueTypeQuestion {
   readonly code: TypeQuestion;
   readonly libelle: string;
@@ -170,7 +176,7 @@ export class ServiceQuestionnaires {
   private readonly typesDisponibles = signal<readonly VueTypeQuestion[]>([]);
   private readonly seriesDisponibles = signal<readonly VueSerie[]>([]);
   private readonly provenancesDeclarees = signal<readonly VueProvenance[]>([]);
-  private readonly referentielsOfferts = signal<readonly string[]>([]);
+  private readonly referentielsOfferts = signal<readonly ReferentielUtilisable[]>([]);
 
   readonly elements = this.lignes.asReadonly();
   readonly enChargement = this.chargementEnCours.asReadonly();
@@ -233,7 +239,7 @@ export class ServiceQuestionnaires {
   private async chargerLesReferentiels(): Promise<void> {
     try {
       this.referentielsOfferts.set(
-        await firstValueFrom(this.http.get<string[]>(urlApi('/api/questionnaires/referentiels'))),
+        await firstValueFrom(this.http.get<ReferentielUtilisable[]>(urlApi('/api/questionnaires/referentiels'))),
       );
     } catch {
       // Un intervenant n'a pas la permission : la section ne s'affiche simplement pas.

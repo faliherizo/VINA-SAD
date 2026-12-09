@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeDuDossier;
 import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
 import ca.vinaitsolution.telesoin.application.communication.NomsDesAuteurs;
 import ca.vinaitsolution.telesoin.application.communication.NomsDesAuteursParLesDepots;
+import ca.vinaitsolution.telesoin.application.questionnaire.LibellesDesRoles;
 import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -754,10 +755,11 @@ public class ConfigurationCasDUtilisation {
                                                                DepotProvenanceQuestionnaires depotProvenance,
                                                                CatalogueDesSourcesDuDossier sources,
                                                                ConsulterLesReferentiels referentiels,
-                                                               DepotOrganisation organisation, Clock horloge) {
+                                                               DepotOrganisation organisation,
+                                                               LibellesDesRoles libellesDesRoles, Clock horloge) {
         return new FormulairesDansLesModeles(depot, depotProvenance, new FormulairesDansLesModeles.Verifications(
                 sources, new ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage(referentiels,
-                organisation)), horloge);
+                organisation, libellesDesRoles)), horloge);
     }
 
     @Bean

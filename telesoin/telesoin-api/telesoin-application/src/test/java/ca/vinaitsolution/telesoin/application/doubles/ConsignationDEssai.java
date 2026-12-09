@@ -52,6 +52,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -104,7 +105,7 @@ public final class ConsignationDEssai {
 
     public final RedigerLesPlansDIntervention rediger = redaction();
     public final CiblerLesTypesDePlan cibler = new CiblerLesTypesDePlan(ciblages, referentiels.consultation(),
-            new DimensionsDeCiblage(referentiels.consultation(), organisation), HORLOGE);
+            new DimensionsDeCiblage(referentiels.consultation(), organisation, etablissement -> Map.of()), HORLOGE);
     public final SaisirMesureParUsager saisirUneMesure = new SaisirMesureParUsager(new EnregistrerMesureRecue(mesures,
             new DepotsEnMemoire.MesuresAttendues(), new DepotsEnMemoire.Alertes(), episodes,
             new DepotsEnMemoire.Protocoles(), HORLOGE, formulaires),

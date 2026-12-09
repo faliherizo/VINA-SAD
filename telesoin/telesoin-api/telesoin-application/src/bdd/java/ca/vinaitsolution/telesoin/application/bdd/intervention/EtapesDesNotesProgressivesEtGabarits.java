@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.doubles.PorteesDEssai;
 import ca.vinaitsolution.telesoin.application.intervention.DefinirLesGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.application.intervention.RedigerUneNote;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.domain.exercice.ChampDExerciceNonAutorise;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
@@ -23,6 +24,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
+import java.util.Map;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -59,8 +61,8 @@ public class EtapesDesNotesProgressivesEtGabarits {
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), ConsignationDEssai.HORLOGE)),
                 banc.documenter, UUID::randomUUID, ConsignationDEssai.HORLOGE);
         definir = new DefinirLesGabaritsDeNotes(gabarits, new CiblerUnFormulaire(
-                new DepotsEnMemoire.RedactionQuestionnaires(), banc.referentiels.consultation(),
-                new DepotsEnMemoire.Organisation(), ConsignationDEssai.HORLOGE), banc.referentiels.consultation(),
+                new DepotsEnMemoire.RedactionQuestionnaires(), new DimensionsDeCiblage(banc.referentiels.consultation(),
+                new DepotsEnMemoire.Organisation(), etablissement -> Map.of()), ConsignationDEssai.HORLOGE), banc.referentiels.consultation(),
                 UUID::randomUUID, ConsignationDEssai.HORLOGE);
     }
 

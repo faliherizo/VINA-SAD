@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.domain.questionnaire.Licence;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.questionnaire.RedigerQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
@@ -53,13 +54,20 @@ public class QuestionnaireController {
     private final FournisseurContexte fournisseurContexte;
     /** Critère 1.2 (ADR-0123) : les types de question dans la langue demandée. */
     private final LibellesDesValeurs valeurs;
+    /** Le nom de chaque référentiel, que le pilote lit à la place de sa clé. */
+    private final TraductionDesLibelles traduction;
 
     public QuestionnaireController(RedigerQuestionnaire redigerQuestionnaire,
                                    FournisseurContexte fournisseurContexte,
-                                   LibellesDesValeurs valeurs) {
+                                   LibellesDesValeurs valeurs, TraductionDesLibelles traduction) {
         this.redigerQuestionnaire = redigerQuestionnaire;
         this.fournisseurContexte = fournisseurContexte;
         this.valeurs = valeurs;
+        this.traduction = traduction;
+    }
+
+    /** Un référentiel dont un champ peut tirer ses options : sa clé, que le serveur retient, et son nom. */
+    public record ReferentielUtilisable(String type, String libelle) {
     }
 
     public record DemandeCreation(@NotBlank String code, @NotBlank String titre) {
@@ -242,8 +250,11 @@ public class QuestionnaireController {
 
     /** DYN-07 : référentiels dont un champ peut tirer ses options. */
     @GetMapping("/referentiels")
-    public List<String> referentielsUtilisables(HttpServletRequest requete) {
-        return redigerQuestionnaire.referentielsUtilisables(contexte(requete));
+    public List<ReferentielUtilisable> referentielsUtilisables(HttpServletRequest requete) {
+        return redigerQuestionnaire.referentielsUtilisables(contexte(requete)).stream()
+                .map(type -> new ReferentielUtilisable(type,
+                        traduction.traduire("referentiel." + type + ".libelle").orElse(type)))
+                .toList();
     }
 
     /** DYN-07 : à qui la prochaine version publiée sera destinée. */
