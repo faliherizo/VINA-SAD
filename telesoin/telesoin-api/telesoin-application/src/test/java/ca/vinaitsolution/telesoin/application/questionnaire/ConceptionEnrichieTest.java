@@ -125,6 +125,12 @@ class ConceptionEnrichieTest {
                 .singleElement().extracting(DimensionsDeCiblage.Option::libelle).isEqualTo("Intervenant");
         assertThat(dimensions.get("roles")).filteredOn(option -> option.code().equals("ROLE_TS_PARC"))
                 .singleElement().extracting(DimensionsDeCiblage.Option::libelle).isEqualTo("ROLE_TS_PARC");
+        // L'exploitant de la plateforme n'ouvre aucune donnée de santé : aucune règle ne peut le viser.
+        assertThat(dimensions.get("roles")).extracting(DimensionsDeCiblage.Option::code)
+                .doesNotContain("ROLE_TS_SUPER_ADMIN").contains("ROLE_TS_ADMINISTRATION");
+        assertThatThrownBy(() -> cibler.rendreApplicable(PILOTE, "EVAL", new Applicabilite(null,
+                Set.of("ROLE_TS_SUPER_ADMIN"), null, null, null, null)))
+                .hasMessageContaining("« roles » : ROLE_TS_SUPER_ADMIN");
 
         cibler.rendreApplicable(PILOTE, "EVAL", new Applicabilite(Set.of("INFIRMIERE"), Set.of("ROLE_TS_INTERVENANT"),
                 Set.of("SOINS_INFIRMIERS"), Set.of("SAPA"), Set.of("T1"), Set.of("DOMICILE")));
