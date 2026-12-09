@@ -94,9 +94,9 @@ describe('Sélecteur d’usager', () => {
 
   it('retenir un usager fixe la valeur et montre la ligne choisie; « Changer » la vide', async () => {
     const fixture = monter();
-    taper(fixture, 'u');
+    taper(fixture, 'usa');
     jasmine.clock().tick(250);
-    await repondre(fixture, USAGERS, 'u');
+    await repondre(fixture, USAGERS, 'usa');
     page(fixture).querySelectorAll<HTMLButtonElement>('ul button')[1].click();
     fixture.detectChanges();
     expect(fixture.componentInstance.usager()).toBe('court');
@@ -113,15 +113,24 @@ describe('Sélecteur d’usager', () => {
 
   it('une recherche refusée vide la liste plutôt que de garder une liste périmée', async () => {
     const fixture = monter();
-    taper(fixture, 'a');
+    taper(fixture, 'abc');
     jasmine.clock().tick(250);
-    await repondre(fixture, USAGERS, 'a');
-    taper(fixture, 'ab');
+    await repondre(fixture, USAGERS, 'abc');
+    taper(fixture, 'abcd');
     jasmine.clock().tick(250);
     http.expectOne(() => true).flush('refus', { status: 500, statusText: 'Erreur' });
     await vider();
     fixture.detectChanges();
     expect(page(fixture).querySelector('ul')).toBeNull();
-    expect(page(fixture).querySelector('[role="status"]')?.textContent).toContain('« ab »');
+    expect(page(fixture).querySelector('[role="status"]')?.textContent).toContain('« abcd »');
+  });
+
+  it('une ou deux lettres ne cherchent rien : le champ demande trois caractères', async () => {
+    const fixture = monter();
+    taper(fixture, ' ab ');
+    jasmine.clock().tick(250);
+    http.expectNone(() => true);
+    expect(page(fixture).querySelector('[role="status"]')?.textContent).toBe('Saisissez au moins 3 caractères du nom ou du numéro.');
+    expect(page(fixture).querySelector('ul')).toBeNull();
   });
 });
