@@ -59,8 +59,8 @@ class TempsReelDouble {
 }
 
 const MESSAGES: VueMessage[] = [
-  { identifiant: 'm1', auteur: 'Infirmière', roleAuteur: 'INTERVENANT', libelleRoleAuteur: 'Équipe', contenu: 'Bonjour', envoyeA: '2026-11-30T10:00:00Z', lu: true },
-  { identifiant: 'm2', auteur: 'Usager Un', roleAuteur: 'USAGER', libelleRoleAuteur: 'Usager', contenu: 'Merci', envoyeA: '2026-11-30T11:00:00Z', lu: false },
+  { identifiant: 'm1', auteur: 'inf.tremblay', nomAuteur: 'Marie Tremblay', roleAuteur: 'INTERVENANT', libelleRoleAuteur: 'Équipe', contenu: 'Bonjour', envoyeA: '2026-11-30T10:00:00Z', lu: true },
+  { identifiant: 'm2', auteur: 'u1', roleAuteur: 'USAGER', libelleRoleAuteur: 'Usager', contenu: 'Merci', envoyeA: '2026-11-30T11:00:00Z', lu: false },
 ];
 
 /** Rappels, appel et messagerie d'un usager (sections 10.4 et 10.6 de l'avis), du dossier comme de l'espace de l'usager. */
@@ -199,6 +199,8 @@ describe('Échanges', () => {
     expect(messagerie(fixture)?.querySelector('.ts-badge--information')?.textContent).toBe('1 non lu(s)');
     const fil = [...messagerie(fixture)!.querySelectorAll('li.message')];
     expect(fil.map((li) => li.getAttribute('data-role'))).toEqual(['INTERVENANT', 'USAGER']);
+    // L'auteur se lit par son nom; sans nom connu (serveur antérieur), l'identifiant en tient lieu.
+    expect(fil.map((li) => li.querySelector('.message__auteur')?.textContent)).toEqual(['Marie Tremblay', 'u1']);
     expect(fil[0].querySelector('button')).toBeNull();
     fil[1].querySelector('button')!.click();
     await fixture.whenStable();

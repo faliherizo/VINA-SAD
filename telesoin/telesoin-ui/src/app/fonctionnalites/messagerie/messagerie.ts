@@ -193,7 +193,7 @@ import { LIBELLES_MESSAGERIE } from './libelles-messagerie';
                     <span class="fil__date">
                       {{ fil.dernierMessageA | date: 'short' }}
                       @if (fil.dernierAuteur) {
-                        · {{ fil.dernierAuteur }}
+                        · {{ fil.nomDernierAuteur ?? fil.dernierAuteur }}
                       }
                     </span>
                   </button>

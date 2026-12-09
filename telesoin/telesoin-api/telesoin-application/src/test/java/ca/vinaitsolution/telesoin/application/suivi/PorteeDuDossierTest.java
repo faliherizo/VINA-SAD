@@ -67,6 +67,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
@@ -398,7 +399,8 @@ class PorteeDuDossierTest {
         @Test
         @DisplayName("le fil d'un usager et sa lecture : sur son équipe seulement")
         void fil() {
-            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE,
+            EchangerDesMessages echanger = new EchangerDesMessages(new EchangerDesMessages.Sources(communication, episodes,
+                    (contexte, auteurs) -> Map.of()), portee, HORLOGE,
                     new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
             ecrire(DE_L_OUEST);
             UUID deLOuest = communication.messages.getFirst().identifiant();
@@ -415,7 +417,7 @@ class PorteeDuDossierTest {
                 ecrire(usager);
             }
             ConsulterMaMessagerie messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(
-                    communication, consentements, new DepotsEnMemoire.Usagers()), equipes, HORLOGE,
+                    communication, consentements, new DepotsEnMemoire.Usagers(), (contexte, auteurs) -> Map.of()), equipes, HORLOGE,
                     new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
 
             ConsulterMaMessagerie.Resume deSonEquipe = messagerie.executer(dEquipe());
@@ -775,7 +777,8 @@ class PorteeDuDossierTest {
         @Test
         @DisplayName("écrire au dossier : communication.messages.ecrire-au-dossier, sur son équipe seulement")
         void ecrire() {
-            EchangerDesMessages echanger = new EchangerDesMessages(communication, episodes, portee, HORLOGE,
+            EchangerDesMessages echanger = new EchangerDesMessages(new EchangerDesMessages.Sources(communication, episodes,
+                    (contexte, auteurs) -> Map.of()), portee, HORLOGE,
                     new MessagerieAvecLUsager((contexte, fonctionnalite) -> true));
 
             decideLActe(ECRIRE, cas -> echanger.envoyer(cas.contexte(), cas.usager(), "Bonjour"));

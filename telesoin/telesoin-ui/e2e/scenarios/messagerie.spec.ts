@@ -53,10 +53,14 @@ test.describe('Messagerie', () => {
     await expect(fils.first()).toContainText('Je me sens un peu plus essoufflée');
     // Le fil sans message en attente ne porte pas de pastille.
     await expect(fils.nth(1)).toContainText('Sophie Boucher');
+    // Le dernier auteur se lit par son nom, jamais par son identifiant de connexion.
+    await expect(fils.nth(1)).toContainText('Julie Tremblay, infirmière');
+    await expect(fils.nth(1)).not.toContainText('inf.tremblay');
 
     await fils.first().click();
     await expect(fils.first()).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('ts-echanges')).toBeVisible();
+    await expect(page.locator('ts-echanges .message__auteur').first()).toHaveText('Julie Tremblay, infirmière');
   });
 
   test('l’usagère écrit à son équipe et peut l’appeler', async ({ page }) => {

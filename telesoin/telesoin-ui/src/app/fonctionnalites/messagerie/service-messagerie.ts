@@ -14,6 +14,8 @@ export interface Conversation {
   readonly messagesNonLus: number;
   readonly dernierMessageA: string;
   readonly dernierAuteur?: string;
+  /** Ce qui se lit du dernier auteur; absent d'un serveur antérieur, l'identifiant en tient lieu. */
+  readonly nomDernierAuteur?: string;
   readonly apercu?: string;
 }
 

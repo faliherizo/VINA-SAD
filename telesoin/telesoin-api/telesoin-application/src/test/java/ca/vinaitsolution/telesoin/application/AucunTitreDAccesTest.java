@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -171,8 +172,8 @@ class AucunTitreDAccesTest {
         DepotsEnMemoire.Communication communication = new DepotsEnMemoire.Communication();
         DepotsEnMemoire.Education education = new DepotsEnMemoire.Education();
 
-        assertThatThrownBy(() -> new EchangerDesMessages(communication,
-                new DepotsEnMemoire.Episodes(), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE,
+        assertThatThrownBy(() -> new EchangerDesMessages(new EchangerDesMessages.Sources(communication,
+                new DepotsEnMemoire.Episodes(), (contexte, auteurs) -> Map.of()), PorteesDEssai.duDossier(consentements, HORLOGE), HORLOGE,
                 new MessagerieAvecLUsager((contexte, fonctionnalite) -> true))
                 .marquerLu(PROCHE_SANS_CONSENTEMENT, UUID.randomUUID()))
                 .isInstanceOf(RuntimeException.class);

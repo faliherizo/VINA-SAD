@@ -224,6 +224,7 @@ corrigé : un partenaire sans capacité déclarée affichait « sur une capacit�
 |---|---|---|---|---|
 | OVH-9.1-1 | 9.1 | pilote | Factures des prestataires : tarif, rapprochement, écart signalé, contestation motivée | ✅ |
 | OVH-10.1-1 | 10.1 | intervenante | Messagerie sécurisée : écrire à un collègue; l'usagère n'est ni proposée ni admise | ✅ |
+| OVH-10.1-2 | 10.1 | intervenante | Messagerie avec l'usager : le dernier auteur et chaque auteur du fil se lisent par leur nom | 🔲 |
 | OVH-11.1-1 | 11.1 | pilote | Rapports : produire, exporter | ✅ |
 | OVH-11.2-1 | 11.2 | pilote | Trier, filtrer, enregistrer une vue, ouvrir le détail d'une ligne | ✅ |
 | OVH-11.3-1 | 11.3 | pilote | Dictionnaire de données : lire, chercher, télécharger | ✅ |
@@ -237,11 +238,15 @@ correspondance fermée, la profession désactivée, le cycle de vie republié av
 versions par exécution, l'historique les garde). Une correspondance ne se ferme pas le jour où elle commence (le
 serveur refuse une période vide) : le cas la fait partir d'hier, sur une entrée où rien ne la chevauche.
 
-Ces sections ont révélé quatre défauts, corrigés :
+Ces sections ont révélé cinq défauts, corrigés :
 
 - **10.1** — l'annuaire des échanges proposait comme « collègues » tous les comptes actifs de l'établissement, l'usagère
   et son proche compris, et un fil à deux avec l'usagère s'ouvrait. Il ne propose plus que les comptes qui détiennent
   la permission d'échanger (`communication.echanges.participer`), résolue comme à la connexion.
+- **10.1** — la messagerie avec l'usager nommait ses auteurs par leur identifiant : celui du dossier (« 11111111-… »)
+  pour l'usagère, celui de connexion (« inf.tremblay ») pour l'équipe, dans la liste des fils comme dans le fil. L'API
+  rend désormais le nom de chaque auteur (`nomAuteur`, `nomDernierAuteur`) : celui de son profil, sinon de son compte,
+  sinon de la fiche de l'usager.
 - **11.4** — l'écran offrait « Fermer » sur une correspondance ouverte le jour même, geste que le serveur refuse;
   il ne l'offre plus qu'à partir du lendemain.
 - Le simulateur des scénarios acceptait cette fermeture : il suit désormais la règle du serveur.
@@ -272,6 +277,6 @@ Ces sections ont révélé quatre défauts, corrigés :
 | 6 | 10 | 2 | 2 | 6 |
 | 7 | 6 | 6 | 0 | 0 |
 | 8 | 6 | 6 | 0 | 0 |
-| 9 à 12 | 8 | 8 | 0 | 0 |
+| 9 à 12 | 9 | 8 | 1 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **99** | **86** | **5** | **8** |
+| **Total** | **100** | **86** | **6** | **8** |

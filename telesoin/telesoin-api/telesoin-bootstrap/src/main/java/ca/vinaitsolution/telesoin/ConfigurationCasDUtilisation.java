@@ -5,6 +5,8 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage;
 import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeDuDossier;
 import ca.vinaitsolution.telesoin.application.communication.MessagerieAvecLUsager;
+import ca.vinaitsolution.telesoin.application.communication.NomsDesAuteurs;
+import ca.vinaitsolution.telesoin.application.communication.NomsDesAuteursParLesDepots;
 import ca.vinaitsolution.telesoin.application.dossier.VoletsDuTelesuivi;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -376,9 +378,17 @@ public class ConfigurationCasDUtilisation {
                                                        DepotConsentements depotConsentements,
                                                        DepotUsagers depotUsagers,
                                                        PorteeDesEquipes porteeDesEquipes, Clock horloge,
-                                                       MessagerieAvecLUsager messagerieAvecLUsager) {
+                                                       MessagerieAvecLUsager messagerieAvecLUsager,
+                                                       NomsDesAuteurs nomsDesAuteurs) {
         return new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(depotCommunication, depotConsentements,
-                depotUsagers), porteeDesEquipes, horloge, messagerieAvecLUsager);
+                depotUsagers, nomsDesAuteurs), porteeDesEquipes, horloge, messagerieAvecLUsager);
+    }
+
+    /** Les auteurs d'un fil se lisent par leur nom, jamais par l'identifiant de leur session. */
+    @Bean
+    public NomsDesAuteurs nomsDesAuteurs(DepotProfils depotProfils, DepotComptes depotComptes,
+                                         DepotUsagers depotUsagers) {
+        return new NomsDesAuteursParLesDepots(depotProfils, depotComptes, depotUsagers);
     }
 
     /** US-567 : la messagerie avec l'usager et le proche, que l'exploitation peut retirer (addenda no 1, Q35). */
@@ -684,9 +694,10 @@ public class ConfigurationCasDUtilisation {
                                                    DepotEpisodesSuivi depotEpisodes,
                                                    PorteeDuDossier porteeDuDossier,
                                                    Clock horloge,
-                                                   MessagerieAvecLUsager messagerieAvecLUsager) {
-        return new EchangerDesMessages(depotCommunication, depotEpisodes, porteeDuDossier, horloge,
-                messagerieAvecLUsager);
+                                                   MessagerieAvecLUsager messagerieAvecLUsager,
+                                                   NomsDesAuteurs nomsDesAuteurs) {
+        return new EchangerDesMessages(new EchangerDesMessages.Sources(depotCommunication, depotEpisodes,
+                nomsDesAuteurs), porteeDuDossier, horloge, messagerieAvecLUsager);
     }
 
     /** Abonnements temps réel : décidés comme la lecture du fil, et bornés à l'établissement. */

@@ -43,7 +43,25 @@ test.describe('Campagne OVH — section 10 : messagerie sécurisée (intervenant
     expect(await statutDUneEcriture(page, '/api/echanges/a-deux', { compte: DONNEES.horsEquipe }),
       'un fil avec un destinataire hors de l’équipe est refusé').toBeGreaterThanOrEqual(400);
   });
+
+  casOvh(DONNEES, 'OVH-10.1-2', async ({ page }) => {
+    await ouvrir(page, '/messagerie', 'Messagerie et appels');
+    const fils = page.locator('ts-messagerie button.fil');
+    await expect(fils.first(), 'au moins un fil avec un usager').toBeVisible();
+    for (const date of await page.locator('ts-messagerie .fil__date').allTextContents()) {
+      expect(date, 'le dernier auteur se lit par son nom').not.toMatch(IDENTIFIANT_BRUT);
+    }
+    await fils.first().click();
+    const auteurs = page.locator('ts-echanges .message__auteur');
+    await expect(auteurs.first(), 'le fil ouvert montre ses messages').toBeVisible();
+    for (const auteur of await auteurs.allTextContents()) {
+      expect(auteur.trim(), 'chaque auteur se lit par son nom').not.toMatch(IDENTIFIANT_BRUT);
+    }
+  });
 });
+
+/** Un identifiant de dossier (UUID) ou de connexion (« inf.tremblay ») : ce qui ne doit jamais tenir lieu de nom. */
+const IDENTIFIANT_BRUT = /[0-9a-f]{8}-[0-9a-f]{4}-|(^|[\s·])[a-z]+\.[a-z.]+($|\s)/;
 
 async function rangDuCollegue(liste: Locator, nom: string): Promise<number> {
   const libelles = await liste.locator('option').allTextContents();

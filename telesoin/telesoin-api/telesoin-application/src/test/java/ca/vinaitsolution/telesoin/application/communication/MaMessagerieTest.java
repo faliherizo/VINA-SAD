@@ -67,10 +67,16 @@ class MaMessagerieTest {
     /** US-567 : vrai quand l'exploitation a retiré la messagerie avec l'usager à l'établissement. */
     private boolean retiree;
     private final OffreDesFonctionnalites offre = (contexte, fonctionnalite) -> !retiree;
+    /** Les auteurs dont un nom a été demandé, demande par demande. */
+    private final List<java.util.Set<String>> nomsDemandes = new ArrayList<>();
+    private final NomsDesAuteurs noms = (contexte, auteurs) -> {
+        nomsDemandes.add(auteurs);
+        return java.util.Map.of("inf.tremblay", "Marie Tremblay");
+    };
 
     @BeforeEach
     void preparer() {
-        messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(communications, consentements, usagers),
+        messagerie = new ConsulterMaMessagerie(new ConsulterMaMessagerie.Sources(communications, consentements, usagers, noms),
                 new ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes(
                         new DepotsEnMemoire.Organisation()), Clock.fixed(MAINTENANT, ZoneOffset.UTC),
                 new MessagerieAvecLUsager(offre));
@@ -290,6 +296,42 @@ class MaMessagerieTest {
      * <p>C'est délibéré : il rend tous les fils, à tout le monde. Si le filtrage par titre venait à
      * disparaître du cas d'utilisation, ces essais le diraient — ce qu'un double prudent tairait.
      */
+    @Nested
+    @DisplayName("Qui a écrit en dernier")
+    class DernierAuteur {
+
+        @Test
+        @DisplayName("se lit par son nom, demandé une fois pour toute la liste; sans nom connu, l'identifiant reste")
+        void nomme() {
+            ConsulterMaMessagerie.Resume resume =
+                    messagerie.executer(contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT));
+
+            assertThat(resume.conversations())
+                    .extracting(ConsulterMaMessagerie.VueConversation::dernierAuteur,
+                            ConsulterMaMessagerie.VueConversation::nomDernierAuteur)
+                    .containsExactlyInAnyOrder(
+                            org.assertj.core.groups.Tuple.tuple("louise.tremblay", "louise.tremblay"),
+                            org.assertj.core.groups.Tuple.tuple("inf.tremblay", "Marie Tremblay"));
+            assertThat(nomsDemandes).containsExactly(java.util.Set.of("louise.tremblay", "inf.tremblay"));
+        }
+
+        @Test
+        @DisplayName("un fil sans auteur retenu n'a pas de nom, et aucune liste vide ne demande de noms")
+        void sansAuteur() {
+            communications.contenu.clear();
+            assertThat(messagerie.executer(contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT)).conversations())
+                    .isEmpty();
+            assertThat(nomsDemandes).isEmpty();
+
+            communications.contenu.add(new Conversation(LOUISE, 0, MAINTENANT, null, null));
+            assertThat(messagerie.executer(contexte("inf.tremblay", Role.ROLE_TS_INTERVENANT)).conversations())
+                    .singleElement()
+                    .extracting(ConsulterMaMessagerie.VueConversation::nomDernierAuteur)
+                    .isNull();
+            assertThat(nomsDemandes).isEmpty();
+        }
+    }
+
     private static final class Communications implements DepotCommunication {
 
         private final List<Conversation> contenu = new ArrayList<>();

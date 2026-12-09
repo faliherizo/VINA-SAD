@@ -24,7 +24,7 @@ class ServiceMessagerieDouble {
 }
 
 const FILS: Conversation[] = [
-  { usager: 'u1', nomAffichage: 'Usager Un', messagesNonLus: 2, dernierMessageA: '2026-11-30T15:00:00Z', dernierAuteur: 'Usager Un', apercu: 'Bonjour' },
+  { usager: 'u1', nomAffichage: 'Usager Un', messagesNonLus: 2, dernierMessageA: '2026-11-30T15:00:00Z', dernierAuteur: 'u1', nomDernierAuteur: 'Usager Un', apercu: 'Bonjour' },
   { usager: 'u2', nomAffichage: 'Usager Deux', messagesNonLus: 0, dernierMessageA: '2026-11-29T15:00:00Z' },
 ];
 
@@ -76,6 +76,13 @@ describe('Messagerie', () => {
     expect(second.querySelector('.fil__apercu')).toBeNull();
     expect(second.querySelector('.fil__date')?.textContent).not.toContain('·');
     expect([premier, second].map((fil) => fil.getAttribute('aria-current'))).toEqual(['false', 'false']);
+  });
+
+  it('le dernier auteur se lit par son nom; un serveur antérieur qui n’en donne pas laisse l’identifiant', () => {
+    service.fils.set([{ usager: 'u3', nomAffichage: 'Usager Trois', messagesNonLus: 0,
+      dernierMessageA: '2026-11-28T15:00:00Z', dernierAuteur: 'inf.tremblay' }]);
+    const fixture = monter();
+    expect(page(fixture).querySelector('button.fil .fil__date')?.textContent).toContain('· inf.tremblay');
   });
 
   it('ouvre un fil, l’annonce, puis relève le compte peu après (lecture consignée par le fil)', () => {

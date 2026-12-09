@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -47,13 +48,14 @@ public class ConsulterMaMessagerie {
     private final DepotCommunication depotCommunication;
     private final DepotConsentements depotConsentements;
     private final DepotUsagers depotUsagers;
+    private final NomsDesAuteurs nomsDesAuteurs;
     private final PorteeDesEquipes portee;
     private final Clock horloge;
     private final MessagerieAvecLUsager avecLUsager;
 
     /** Les dépôts lus, regroupés pour que le constructeur reste lisible. */
     public record Sources(DepotCommunication communication, DepotConsentements consentements,
-                          DepotUsagers usagers) {
+                          DepotUsagers usagers, NomsDesAuteurs nomsDesAuteurs) {
     }
 
     public ConsulterMaMessagerie(Sources sources, PorteeDesEquipes portee, Clock horloge,
@@ -61,13 +63,16 @@ public class ConsulterMaMessagerie {
         this.depotCommunication = sources.communication();
         this.depotConsentements = sources.consentements();
         this.depotUsagers = sources.usagers();
+        this.nomsDesAuteurs = sources.nomsDesAuteurs();
         this.portee = portee;
         this.horloge = horloge;
         this.avecLUsager = avecLUsager;
     }
 
+    /** {@code dernierAuteur} est l'identifiant de l'auteur; {@code nomDernierAuteur}, ce qui s'en lit. */
     public record VueConversation(String usager, String nomAffichage, int messagesNonLus,
-                                  Instant dernierMessageA, String dernierAuteur, String apercu) {
+                                  Instant dernierMessageA, String dernierAuteur, String nomDernierAuteur,
+                                  String apercu) {
     }
 
     /** Ce que porte l'indicateur de l'en-tête : un compte, et de quoi savoir où aller. */
@@ -95,6 +100,7 @@ public class ConsulterMaMessagerie {
                 .toList();
 
         Map<IdentifiantUsager, String> noms = nommer(contexte, lisibles);
+        Map<String, String> auteurs = nommerLesAuteurs(contexte, lisibles);
 
         List<VueConversation> vues = lisibles.stream()
                 .map(conversation -> new VueConversation(
@@ -103,6 +109,7 @@ public class ConsulterMaMessagerie {
                         conversation.messagesNonLus(),
                         conversation.dernierMessageA(),
                         conversation.dernierAuteur(),
+                        NomsDesAuteurs.nomOuIdentifiant(auteurs, conversation.dernierAuteur()),
                         conversation.apercu()))
                 .toList();
 
@@ -154,5 +161,15 @@ public class ConsulterMaMessagerie {
         return depotUsagers.parIdentifiants(contexte, identifiants).stream()
                 .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage,
                         (un, autre) -> un));
+    }
+
+    /** Les derniers auteurs, nommés en une fois comme les fils. */
+    private Map<String, String> nommerLesAuteurs(ContexteAutorisation contexte,
+                                                 List<Conversation> conversations) {
+        Set<String> auteurs = conversations.stream()
+                .map(Conversation::dernierAuteur)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return auteurs.isEmpty() ? Map.of() : nomsDesAuteurs.nommer(contexte, auteurs);
     }
 }
