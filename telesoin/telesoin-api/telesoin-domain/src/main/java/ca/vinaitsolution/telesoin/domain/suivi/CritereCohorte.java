@@ -1,8 +1,9 @@
 package ca.vinaitsolution.telesoin.domain.suivi;
 
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Critères de recherche et de filtrage de la cohorte (section 10.1 de l'avis).
@@ -10,15 +11,33 @@ import java.util.Set;
  * <p>Objet valeur plutôt qu'une suite de paramètres nullables : un critère absent est une intention,
  * pas un oubli, et le regroupement rend impossible d'inverser deux arguments de même type.
  *
- * <p>Le terme de recherche porte sur l'identifiant de l'usager et le code de protocole. Il ne porte
- * pas sur le nom : la plateforme ne détient pas d'état civil, l'identité restant au dossier source.
+ * <p>Le terme de recherche porte sur l'identifiant de l'usager, le code de protocole et le nom. Le nom
+ * n'est pas une colonne de l'épisode : il est au registre des usagers. Le cas d'utilisation y cherche le
+ * terme, puis retient ici les usagers qui y répondent ({@link #avecUsagersNommes}); l'intervenante
+ * cherche « Tremblay », jamais un identifiant qu'elle n'a pas sous les yeux.
  */
-public record CritereCohorte(String terme, Set<EtatSuivi> etats, String codeProtocole) {
+public record CritereCohorte(String terme, Set<EtatSuivi> etats, String codeProtocole,
+                             Set<IdentifiantUsager> usagersNommes) {
 
     public CritereCohorte {
         terme = terme == null || terme.isBlank() ? null : terme.trim();
         etats = etats == null ? Set.of() : Set.copyOf(etats);
         codeProtocole = codeProtocole == null || codeProtocole.isBlank() ? null : codeProtocole.trim();
+        usagersNommes = usagersNommes == null ? Set.of() : Set.copyOf(usagersNommes);
+    }
+
+    public CritereCohorte(String terme, Set<EtatSuivi> etats, String codeProtocole) {
+        this(terme, etats, codeProtocole, Set.of());
+    }
+
+    /** Les mêmes critères, le terme répondant aussi par le nom de ces usagers au registre. */
+    public CritereCohorte avecUsagersNommes(Set<IdentifiantUsager> usagers) {
+        return new CritereCohorte(terme, etats, codeProtocole, usagers);
+    }
+
+    /** Vrai quand le terme désigne, par leur nom, des usagers du registre. */
+    public boolean rechercheParNom() {
+        return !usagersNommes.isEmpty();
     }
 
     /** Par défaut : les suivis en cours, actifs ou temporairement suspendus. */

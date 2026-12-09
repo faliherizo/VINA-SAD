@@ -1,0 +1,149 @@
+{
+  "_description": "Campagne OVH, section 5 (campagne-ovh.md) : planification et horaires. Les dates sont calculées à l'exécution, toujours dans le futur et hors de la semaine en cours; les textes saisis portent le suffixe de l'exécution. Ce que la section planifie est annulé avant la fin du cas.",
+  "equipe": "Soutien à domicile — secteur Nord",
+  "intervenante": "inf.tremblay",
+  "remplacante": "inf.cote",
+  "usager": { "recherche": "Bouch", "nom": "Boucher, Sophie" },
+  "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
+  "OVH-5.1-1": {
+    "titre": "Mon horaire : déclarer une absence, chevauchement refusé, annuler avec motif",
+    "narration": "Julie Tremblay ouvre son horaire, déclare une journée de maladie dans quelques semaines, voit refuser une seconde absence sur la même journée, puis annule la première en donnant son motif.",
+    "type": "Maladie",
+    "autreType": "Autre",
+    "precision": "Rendez-vous médical",
+    "declaree": "Absence déclarée.",
+    "chevauchement": "Une absence déclarée couvre déjà une partie de cette période",
+    "motif": "Rendez-vous déplacé",
+    "annulee": "— Annulée"
+  },
+  "OVH-5.1-2": {
+    "titre": "Disponibilités de l'équipe et horaire d'un intervenant",
+    "narration": "Le pilote clinique consulte la semaine de son équipe, jour par jour, avec le statut de chaque membre, puis ouvre l'horaire type de Julie Tremblay.",
+    "version": "Version 1 — En vigueur"
+  },
+  "OVH-5.2-1": {
+    "titre": "Planifier une intervention unique; durée hors fenêtre refusée",
+    "narration": "Le pilote planifie une visite à domicile chez Sophie Boucher. Une durée plus longue que la fenêtre horaire est refusée; corrigée, l'intervention est planifiée et paraît à l'agenda de l'équipe, non assignée.",
+    "mode": "Visite à domicile",
+    "service": "Soins infirmiers",
+    "priorite": "Régulière",
+    "lieu": "Domicile de l'usagère, visite unique",
+    "de": "09:00",
+    "a": "11:00",
+    "dureeTropLongue": "180",
+    "duree": "45",
+    "tropLongue": "La durée de l'intervention dépasse sa fenêtre horaire.",
+    "planifiee": "Intervention planifiée.",
+    "nonAssignee": "À assigner"
+  },
+  "OVH-5.2-2": {
+    "titre": "Planifier une série hebdomadaire",
+    "narration": "Le pilote planifie un appel de suivi chaque semaine, trois fois; chaque occurrence paraît à l'agenda de l'équipe, une semaine d'intervalle.",
+    "mode": "Appel",
+    "service": "Services psychosociaux",
+    "priorite": "Régulière",
+    "lieu": "Appel de suivi hebdomadaire",
+    "de": "13:00",
+    "a": "15:00",
+    "duree": "30",
+    "occurrences": "3",
+    "planifiee": "Intervention planifiée."
+  },
+  "OVH-5.3-1": {
+    "titre": "Assignation hors disponibilité : avertissement, motif exigé",
+    "narration": "Le pilote assigne Julie Tremblay à une visite prévue un samedi, hors de son horaire. L'avertissement s'affiche; l'assignation n'est acceptée qu'avec un motif, consigné au panneau.",
+    "mode": "Visite à domicile",
+    "service": "Soins infirmiers",
+    "priorite": "Prioritaire",
+    "lieu": "Visite de fin de semaine",
+    "de": "10:00",
+    "a": "12:00",
+    "duree": "45",
+    "avertissement": "Hors de sa disponibilité",
+    "motif": "Visite de fin de semaine convenue avec l'intervenante"
+  },
+  "OVH-5.4-1": {
+    "titre": "Changements de situation : file réelle (⛔ E-03)",
+    "narration": "Aucun flux d'admission, de départ ou de transfert n'est branché à la démonstration : la file des changements de situation ne reçoit rien de réel. Le cas est bloqué par la dépendance externe E-03."
+  },
+  "OVH-5.5-1": {
+    "titre": "Remplacer l'intervenante assignée, avec motif",
+    "narration": "Une visite est assignée à Julie Tremblay. Le pilote ouvre la continuité, affiche ses interventions à venir et confie la visite à une collègue, avec le motif du remplacement.",
+    "mode": "Visite à domicile",
+    "service": "Soins infirmiers",
+    "priorite": "Régulière",
+    "lieu": "Visite à confier à une collègue",
+    "de": "10:00",
+    "a": "12:00",
+    "duree": "45",
+    "motif": "Absence de l'intervenant",
+    "acceptation": "Remplacement convenu avec l'équipe"
+  },
+  "OVH-5.6-1": {
+    "titre": "Suivi des interventions : décompte par état, filtre",
+    "narration": "Le pilote ouvre le suivi des interventions de son équipe : le décompte par état, puis le filtre sur les interventions annulées.",
+    "etat": "Annulée"
+  },
+  "OVH-5.7-1": {
+    "titre": "Tâche ponctuelle : échéance exigée, ouvrir, terminer, historique",
+    "narration": "Julie Tremblay ouvre une tâche pour Louise Tremblay : sans échéance, le bouton reste inactif. Avec l'échéance, la tâche s'ouvre; elle la termine en notant son constat, puis en relit l'historique.",
+    "usager": "Tremblay",
+    "nomUsager": "Tremblay, Louise",
+    "texte": "Rappeler la pharmacie pour le renouvellement",
+    "constat": "Renouvellement confirmé par la pharmacie"
+  },
+  "OVH-5.8-1": {
+    "titre": "Agenda en calendrier : semaine, jour, ouvrir une visite",
+    "narration": "Julie Tremblay parcourt son agenda : la semaine, une colonne par jour, puis la vue d'un jour; elle ouvre une visite et en lit le détail.",
+    "mode": "Visite à domicile",
+    "service": "Soins infirmiers",
+    "priorite": "Régulière",
+    "lieu": "Visite à lire à l'agenda",
+    "de": "14:00",
+    "a": "15:00",
+    "duree": "30",
+    "motif": "Visite convenue avec l'intervenante"
+  },
+  "OVH-5.8-2": {
+    "titre": "Déplacer une intervention, refus dans le passé, puis annuler avec motif",
+    "narration": "Le pilote déplace une visite à une autre heure; un déplacement dans le passé est refusé. Il annule ensuite la visite avec son motif, qui s'affiche à l'agenda.",
+    "mode": "Visite à domicile",
+    "service": "Soins infirmiers",
+    "priorite": "Régulière",
+    "lieu": "Visite à déplacer",
+    "de": "09:00",
+    "a": "11:00",
+    "duree": "45",
+    "nouvelleHeure": "13:30",
+    "passe": "On ne déplace pas une occurrence dans le passé.",
+    "deplacee": "Déplacée",
+    "motif": "Usagère hospitalisée"
+  },
+  "OVH-5.9-1": {
+    "titre": "Charge de travail : planifié contre réalisé; période inversée refusée",
+    "narration": "Le pilote lit la charge de travail de son équipe, planifié contre réalisé par intervenant. Une période dont la fin précède le début est refusée."
+  },
+  "OVH-5.10-1": {
+    "titre": "Charges de cas : lire, filtrer par programme et territoire",
+    "narration": "Le pilote lit la charge de cas de chaque intervenant comparée à sa cible, puis la filtre par territoire et par programme.",
+    "territoire": "Territoire Nord",
+    "programme": "Soutien à l'autonomie des personnes âgées (SAPA)",
+    "affichee": "Charge de cas affichée."
+  },
+  "OVH-5.11-1": {
+    "titre": "Suspendre les services d'un usager avec motif, puis reprendre",
+    "narration": "Le pilote suspend les services infirmiers de Sophie Boucher pour une hospitalisation prévue; une suspension commençant dans le passé est refusée. Il reprend ensuite les services, avec une note.",
+    "recherche": "Boucher",
+    "motif": "Hospitalisation",
+    "service": "Soins infirmiers",
+    "passe": "ne commence pas dans le passé",
+    "precision": "Chirurgie prévue",
+    "note": "Retour à domicile"
+  },
+  "OVH-5.12-1": {
+    "titre": "Transfert en bloc : même intervenant refusé, aperçu",
+    "narration": "Le pilote prépare le transfert de la charge d'une intervenante à une collègue. Transférer à soi-même est refusé; l'aperçu détaille ensuite ce qui passerait, sans rien transférer.",
+    "motif": "Répartition de la charge",
+    "apercu": "rien n’est encore transféré"
+  }
+}

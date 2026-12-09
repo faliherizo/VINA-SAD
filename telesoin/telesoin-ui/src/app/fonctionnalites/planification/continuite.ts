@@ -340,7 +340,7 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               <li class="ligne">
                 <div class="ligne__principal">
                   <p class="ligne__titre">
-                    {{ suspension.motif.libelle }} — {{ periode(suspension) }}
+                    {{ suspension.motif.libelle }}{{ suspension.precision ? ' — ' + suspension.precision : '' }} — {{ periode(suspension) }}
                     — {{ suspension.services.length ? servicesEnClair(suspension) : t('ecran.continuite.tous-les-services') }}
                     {{ t(suspension.enCours ? 'ecran.continuite.en-cours' : 'ecran.continuite.reprise') }}
                   </p>

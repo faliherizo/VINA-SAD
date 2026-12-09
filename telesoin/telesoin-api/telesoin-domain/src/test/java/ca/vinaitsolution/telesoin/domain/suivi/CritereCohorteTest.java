@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.domain.suivi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +27,26 @@ class CritereCohorteTest {
         assertThat(new CritereCohorte("  Tremblay  ", Set.of(), null).termeEventuel())
                 .as("les espaces de bord d'une saisie au clavier sont écartés")
                 .contains("Tremblay");
+    }
+
+    @Test
+    @DisplayName("le nom répond par les usagers que le registre retient pour le terme, et ceux-là seuls")
+    void usagersNommes() {
+        CritereCohorte sansNom = new CritereCohorte("Tremblay", Set.of(EtatSuivi.ACTIF), "MPOC");
+        assertThat(sansNom.rechercheParNom()).isFalse();
+        assertThat(sansNom.usagersNommes()).isEmpty();
+        assertThat(new CritereCohorte("Tremblay", Set.of(), null, null).rechercheParNom()).isFalse();
+
+        IdentifiantUsager louise = IdentifiantUsager.de("00000000-0000-0000-0000-000000000001");
+        Set<IdentifiantUsager> trouves = new HashSet<>(Set.of(louise));
+        CritereCohorte parNom = sansNom.avecUsagersNommes(trouves);
+        trouves.clear();
+
+        assertThat(parNom.rechercheParNom()).isTrue();
+        assertThat(parNom.usagersNommes()).as("copie défensive : le critère ne bouge plus").containsExactly(louise);
+        assertThat(parNom.termeEventuel()).contains("Tremblay");
+        assertThat(parNom.etats()).containsExactly(EtatSuivi.ACTIF);
+        assertThat(parNom.protocoleEventuel()).contains("MPOC");
     }
 
     @Test

@@ -245,6 +245,15 @@ class PersistanceSurPostgresTest {
         assertThat(nommee.elements()).singleElement()
                 .satisfies(ligne -> assertThat(ligne.nomAffichage()).isEqualTo("Tremblay, Louise"));
 
+        // Le terme répond aussi par le registre : ce que l'intervenante tape, c'est un nom, jamais un identifiant.
+        // La clause « in » sur les usagers nommés doit passer sur PostgreSQL, comme les autres.
+        var parNom = consulterCohorte.executer(capitale,
+                new CritereCohorte("tremblay", java.util.Set.of(), null),
+                new Pagination(0, Pagination.TAILLE_MAXIMALE));
+        assertThat(parNom.elements()).extracting(ConsulterCohorte.LigneCohorte::codeProtocole).contains(protocoleNomme);
+        assertThat(parNom.elements()).extracting(ConsulterCohorte.LigneCohorte::nomAffichage)
+                .containsOnly("Tremblay, Louise");
+
         var termeSansResultat = consulterCohorte.executer(capitale,
                 new CritereCohorte("aucune-correspondance", java.util.Set.of(), null),
                 Pagination.premiere());

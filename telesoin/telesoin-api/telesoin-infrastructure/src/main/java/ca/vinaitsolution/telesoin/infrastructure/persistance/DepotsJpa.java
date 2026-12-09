@@ -307,6 +307,11 @@ public final class DepotsJpa {
                     criteres.termeEventuel().map(terme -> "%" + terme.toLowerCase() + "%").orElse("%"),
                     criteres.usagerExact().isPresent(),
                     criteres.usagerExact().orElse(IDENTIFIANT_NEUTRE),
+                    // Même raison que pour les états : jamais de collection vide dans une clause « in ».
+                    criteres.rechercheParNom(),
+                    criteres.rechercheParNom()
+                            ? criteres.usagersNommes().stream().map(IdentifiantUsager::valeur).toList()
+                            : java.util.List.of(IDENTIFIANT_NEUTRE),
                     visible.limitee(), visible.equipes(),
                     PageRequest.of(pagination.numeroPage(), pagination.taillePage()));
 

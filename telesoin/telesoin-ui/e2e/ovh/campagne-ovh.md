@@ -138,21 +138,28 @@ questionnaire retirées (après le dernier cas), ciblage des types de plan et r�
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-5.1-1 | 5.1 | intervenante | Mon horaire en calendrier; déclarer une absence, chevauchement refusé, annuler motivé | 🔲 |
-| OVH-5.1-2 | 5.1 | pilote | Disponibilités de l'équipe; horaires d'un intervenant | 🔲 |
-| OVH-5.2-1 | 5.2 | pilote | Planifier une intervention unique (date passée refusée) | 🔲 |
-| OVH-5.2-2 | 5.2 | pilote | Planifier une série hebdomadaire | 🔲 |
-| OVH-5.3-1 | 5.3 | pilote | Conflit d'horaire ou hors disponibilité : signalé, motif exigé | 🔲 |
+| OVH-5.1-1 | 5.1 | intervenante | Mon horaire en calendrier; déclarer une absence, chevauchement refusé, annuler motivé | ✅ |
+| OVH-5.1-2 | 5.1 | pilote | Disponibilités de l'équipe; horaires d'un intervenant | ✅ |
+| OVH-5.2-1 | 5.2 | pilote | Planifier une intervention unique (durée hors fenêtre refusée); visible à l'agenda de l'équipe | ✅ |
+| OVH-5.2-2 | 5.2 | pilote | Planifier une série hebdomadaire | ✅ |
+| OVH-5.3-1 | 5.3 | pilote | Conflit d'horaire ou hors disponibilité : signalé, motif exigé | ✅ |
 | OVH-5.4-1 | 5.4 | pilote | Changements de situation : file réelle (⛔ E-03 : aucun flux ADT branché) | ⛔ |
-| OVH-5.5-1 | 5.5 | pilote | Réassigner une intervention à un autre intervenant, avec motif | 🔲 |
-| OVH-5.6-1 | 5.6 | pilote | Suivi des interventions : décompte par état, filtre | 🔲 |
+| OVH-5.5-1 | 5.5 | pilote | Remplacer l'intervenante assignée par une collègue, motif et acceptation des avertissements | ✅ |
+| OVH-5.6-1 | 5.6 | pilote | Suivi des interventions : décompte par état, filtre | ✅ |
 | OVH-5.7-1 | 5.7 | intervenante | Tâche ponctuelle : échéance exigée; créer; terminer; historique | 🔲 |
-| OVH-5.8-1 | 5.8 | intervenante | Agenda en calendrier : semaine, jour, ouvrir une visite | 🔲 |
-| OVH-5.8-2 | 5.8 | pilote | Déplacer une intervention du cas, puis l'annuler avec motif | 🔲 |
-| OVH-5.9-1 | 5.9 | pilote | Charge de travail : planifié contre réalisé; période inversée refusée | 🔲 |
-| OVH-5.10-1 | 5.10 | pilote | Charges de cas : lire, filtrer par programme et territoire | 🔲 |
-| OVH-5.11-1 | 5.11 | pilote | Suspendre les services d'un usager (motif), reprendre | 🔲 |
-| OVH-5.12-1 | 5.12 | pilote | Transfert en bloc : aperçu, même intervenant refusé | 🔲 |
+| OVH-5.8-1 | 5.8 | intervenante | Agenda en calendrier : semaine, jour, ouvrir une visite | ✅ |
+| OVH-5.8-2 | 5.8 | pilote | Déplacer une intervention du cas, puis l'annuler avec motif | ✅ |
+| OVH-5.9-1 | 5.9 | pilote | Charge de travail : planifié contre réalisé; période inversée refusée | ✅ |
+| OVH-5.10-1 | 5.10 | pilote | Charges de cas : lire, filtrer par programme et territoire | ✅ |
+| OVH-5.11-1 | 5.11 | pilote | Suspendre les services d'un usager (motif), reprendre | ✅ |
+| OVH-5.12-1 | 5.12 | pilote | Transfert en bloc : même intervenant refusé, aperçu sans rien transférer | ✅ |
+
+Tout se joue dans une semaine propre à l'exécution, trois à trente-sept semaines devant (tirée du suffixe) : la
+semaine en cours appartient aux personnes qui essaient la démonstration. Ce qui reste : les occurrences planifiées,
+toutes annulées en fin de cas (motif « Nettoyage de la campagne de démonstration »), l'absence déclarée puis annulée,
+la suspension des services de Boucher reprise, la tâche terminée — chaque geste reste à son historique. Le transfert
+s'arrête à l'aperçu. L'API accepte qu'on planifie un premier jour passé : 5.2-1 éprouve donc le refus d'une durée
+plus longue que la fenêtre horaire.
 
 ## Section 6 — Routes et mobilité
 

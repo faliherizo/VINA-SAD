@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -17,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -70,7 +72,7 @@ public class ConsulterCohorte {
                 Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
         Instant maintenant = horloge.instant();
 
-        Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, criteres,
+        Page<EpisodeSuivi> page = depotEpisodes.cohorte(contexte, parNom(contexte, criteres),
                 portee.de(contexte, CONSULTER), pagination);
 
         // Les noms sont lus en une fois pour la page entière : une lecture par ligne produirait
@@ -82,6 +84,20 @@ public class ConsulterCohorte {
                         Usager::nomAffichage));
 
         return page.transformer(episode -> versLigne(episode, nomsParUsager, maintenant));
+    }
+
+    /**
+     * Le terme saisi est le plus souvent un nom. Le nom est au registre, non sur l'épisode : on y cherche le terme, et
+     * les usagers qui y répondent rejoignent le critère. Un identifiant collé tel quel n'a pas besoin du registre.
+     */
+    private CritereCohorte parNom(ContexteAutorisation contexte, CritereCohorte criteres) {
+        if (criteres.termeEventuel().isEmpty() || criteres.usagerExact().isPresent()) {
+            return criteres;
+        }
+        Set<IdentifiantUsager> nommes = depotUsagers.rechercher(contexte, criteres.termeEventuel().get(),
+                        new Pagination(0, Pagination.TAILLE_MAXIMALE))
+                .elements().stream().map(Usager::identifiant).collect(Collectors.toSet());
+        return criteres.avecUsagersNommes(nommes);
     }
 
     private LigneCohorte versLigne(EpisodeSuivi episode, Map<String, String> noms,

@@ -65,7 +65,10 @@ public class TableauBordController {
         return consulterFileAlertes.parUsager(contexte, new IdentifiantUsager(identifiantUsager), limite);
     }
 
-    /** Cohorte suivie : recherche, filtrage par état et par protocole, parcours paginé. */
+    /**
+     * Cohorte suivie : recherche (nom, identifiant ou protocole), filtrage par état et par protocole, parcours
+     * paginé.
+     */
     @GetMapping("/cohorte")
     public Page<ConsulterCohorte.LigneCohorte> cohorte(
             HttpServletRequest requete,
