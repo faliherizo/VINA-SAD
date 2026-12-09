@@ -1,0 +1,30 @@
+{
+  "_description": "Lecture d'un fil de la messagerie avec l'usager (cas lecture-des-messages.cas.md) : un message reçu de l'usager, non lu, et un message de l'intervenante elle-même, non lu lui aussi — il ne compte jamais pour son auteure. Le serveur simulé tient l'état : la lecture consignée fait tomber le compte à zéro.",
+  "usager": "11111111-1111-4111-8111-111111111111",
+  "nomUsager": "Louise Tremblay",
+  "intervenante": "inf.tremblay",
+  "messages": [
+    {
+      "identifiant": "m-recu",
+      "auteur": "11111111-1111-4111-8111-111111111111",
+      "nomAuteur": "Louise Tremblay",
+      "roleAuteur": "USAGER",
+      "libelleRoleAuteur": "Usager",
+      "contenu": "Je me sens un peu plus essoufflée depuis hier soir.",
+      "envoyeA": "2026-08-19T15:20:00Z",
+      "lu": false
+    },
+    {
+      "identifiant": "m-envoye",
+      "auteur": "inf.tremblay",
+      "nomAuteur": "Julie Tremblay, infirmière",
+      "roleAuteur": "INTERVENANT",
+      "libelleRoleAuteur": "Équipe",
+      "contenu": "Je vous appelle dans l'heure.",
+      "envoyeA": "2026-08-19T15:25:00Z",
+      "lu": false
+    }
+  ],
+  "indicateurAvant": "Messages : 1 non lu.",
+  "indicateurApres": "Messages : aucun non lu."
+}

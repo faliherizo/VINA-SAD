@@ -213,6 +213,17 @@ describe('Échanges', () => {
     expect(service.chargerLaSuite).toHaveBeenCalled();
   });
 
+  it('son propre message non encore lu par l’autre ne se marque pas lu : la lecture appartient au destinataire', () => {
+    connecter(['ROLE_TS_INTERVENANT']);
+    const fixture = monter();
+    service.messages.set([
+      { identifiant: 'm3', auteur: 'p1', nomAuteur: 'Personne', roleAuteur: 'INTERVENANT', libelleRoleAuteur: 'Équipe', contenu: 'Je vous rappelle', envoyeA: '2026-11-30T12:00:00Z', lu: false },
+    ]);
+    fixture.detectChanges();
+
+    expect(messagerie(fixture)!.querySelector('li.message button')).toBeNull();
+  });
+
   it('liaison instantanée dégradée ou retirée : c’est dit, une seule fois annoncé', () => {
     connecter(['ROLE_TS_INTERVENANT']);
     tempsReel.etat.set('degrade');

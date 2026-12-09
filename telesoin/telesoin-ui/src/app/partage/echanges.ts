@@ -119,7 +119,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
                 <span class="message__date">{{ message.envoyeA | date: 'short' }}</span>
               </div>
               <p class="message__contenu">{{ message.contenu }}</p>
-              @if (!message.lu) {
+              @if (!message.lu && message.auteur !== contexte.utilisateur()?.identifiant) {
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--discret"
@@ -340,7 +340,7 @@ export class Echanges {
 
   protected readonly tempsReel = inject(ServiceTempsReel);
 
-  private readonly contexte = inject(ContexteUtilisateur);
+  protected readonly contexte = inject(ContexteUtilisateur);
   private readonly modules = inject(ModulesOfferts);
 
   /**
