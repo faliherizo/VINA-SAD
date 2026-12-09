@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
 import { Notifications } from '../../noyau/notifications';
 import { ServiceMessagerie } from './service-messagerie';
 
@@ -67,6 +68,18 @@ describe('ServiceMessagerie', () => {
     await relever(fil('Louise', 0));
     await relever(fil('Louise', 2), fil('Paul', 1));
     expect(avis).toHaveBeenCalledOnceWith('3 nouveaux messages', 'Dans 2 conversations.', jasmine.anything());
+  });
+
+  it('une lecture consignée ailleurs fait relever le compte aussitôt, sans attendre la minute', async () => {
+    await relever(fil('Louise', 2));
+    TestBed.flushEffects();
+    http.expectNone(ADRESSE);
+
+    TestBed.inject(LecturesDesMessages).signaler();
+    TestBed.flushEffects();
+    http.expectOne(ADRESSE).flush(resume(fil('Louise', 0)));
+    await tic();
+    expect(service.messagesNonLus()).toBe(0);
   });
 
   it('un échec reste silencieux et garde le dernier relevé', async () => {
