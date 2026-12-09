@@ -29,7 +29,8 @@ scénario exécuté et non une maquette.
 | <http://localhost:4200/> | La page publique du produit et la démonstration filmée |
 
 Comptes de démonstration : `inf.tremblay`, `louise.tremblay`, `proche.demonstration`,
-`rpa.demonstration`, `agent.inscription`, `dr.gagnon`, `magasin.capitale`, `admin.capitale` —
+`rpa.demonstration`, `partenaire.demonstration`, `agent.inscription`, `dr.gagnon`, `magasin.capitale`,
+`admin.capitale` —
 mot de passe commun `Telesoin2026!`. Ils n'existent que sous le contexte de démonstration de la
 base, jamais en production.
 
