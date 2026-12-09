@@ -128,7 +128,7 @@ function texte(valeur: string): string | null {
                 <p class="detail">{{ t('ecran.repertoire-des-partenaires.services', { libelles: libelles(partenaire.fiche.services) }) }}</p>
                 <p class="detail">
                   {{ t('ecran.repertoire-des-partenaires.mandats-en-cours', { mandatsEnCours: partenaire.mandatsEnCours }) }}
-                  @if (partenaire.fiche.capacite !== null) {
+                  @if ((partenaire.fiche.capacite ?? null) !== null) {
                     {{ t(partenaire.capaciteAtteinte ? 'ecran.repertoire-des-partenaires.sur-une-capacite-de-capacite-atteinte' : 'ecran.repertoire-des-partenaires.sur-une-capacite', { capacite: partenaire.fiche.capacite }) }}
                   }
                 </p>
