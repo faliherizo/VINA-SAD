@@ -50,9 +50,9 @@ describe('Service des questionnaires — formulaires dynamiques', () => {
     http.expectOne(urlApi('/api/questionnaires/types-de-question')).flush([]);
     http.expectOne(urlApi('/api/questionnaires/series')).flush([]);
     http.expectOne(urlApi('/api/questionnaires/provenances')).flush([]);
-    http.expectOne(urlApi('/api/questionnaires/referentiels')).flush(['type-d-intervention']);
+    http.expectOne(urlApi('/api/questionnaires/referentiels')).flush([{ type: 'type-d-intervention', libelle: 'Types d’intervention' }]);
     await rafraichi;
-    expect(service.referentiels()).toEqual(['type-d-intervention']);
+    expect(service.referentiels()).toEqual([{ type: 'type-d-intervention', libelle: 'Types d’intervention' }]);
 
     const refuse = service.rafraichir();
     http.expectOne((r) => r.url === urlApi('/api/questionnaires')).flush({

@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.plan.TypesDePlanProposes;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
+import ca.vinaitsolution.telesoin.application.questionnaire.LibellesDesRoles;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.sante.ProblemesPourLesPlans;
@@ -158,8 +159,9 @@ public class ConfigurationPlansDIntervention {
     @Bean
     public CiblerLesTypesDePlan ciblerLesTypesDePlan(DepotCiblagesDesTypesDePlan ciblages,
                                                      ConsulterLesReferentiels referentiels,
-                                                     DepotOrganisation organisation, Clock horloge) {
-        return new CiblerLesTypesDePlan(ciblages, referentiels, new DimensionsDeCiblage(referentiels, organisation),
-                horloge);
+                                                     DepotOrganisation organisation,
+                                                     LibellesDesRoles libellesDesRoles, Clock horloge) {
+        return new CiblerLesTypesDePlan(ciblages, referentiels,
+                new DimensionsDeCiblage(referentiels, organisation, libellesDesRoles), horloge);
     }
 }

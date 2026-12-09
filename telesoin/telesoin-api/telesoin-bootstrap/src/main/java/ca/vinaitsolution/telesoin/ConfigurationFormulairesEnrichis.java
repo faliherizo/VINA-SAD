@@ -4,6 +4,8 @@ import static ca.vinaitsolution.telesoin.domain.referentiel.SemenceDeValeur.de;
 
 import ca.vinaitsolution.telesoin.application.questionnaire.CatalogueDesSourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
+import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
+import ca.vinaitsolution.telesoin.application.questionnaire.LibellesDesRoles;
 import ca.vinaitsolution.telesoin.application.questionnaire.RetirerUneVersion;
 import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationDepuisLeDossier;
@@ -77,8 +79,10 @@ public class ConfigurationFormulairesEnrichis {
     @Bean
     public CiblerUnFormulaire ciblerUnFormulaire(DepotRedactionQuestionnaires depot,
                                                  ConsulterLesReferentiels referentiels,
-                                                 DepotOrganisation organisation, Clock horloge) {
-        return new CiblerUnFormulaire(depot, referentiels, organisation, horloge);
+                                                 DepotOrganisation organisation, LibellesDesRoles libellesDesRoles,
+                                                 Clock horloge) {
+        return new CiblerUnFormulaire(depot, new DimensionsDeCiblage(referentiels, organisation, libellesDesRoles),
+                horloge);
     }
 
     @Bean

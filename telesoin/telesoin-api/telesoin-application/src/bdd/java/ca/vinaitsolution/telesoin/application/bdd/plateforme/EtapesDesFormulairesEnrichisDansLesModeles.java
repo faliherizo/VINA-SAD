@@ -29,6 +29,7 @@ import io.cucumber.java.fr.Quand;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -47,7 +48,8 @@ public class EtapesDesFormulairesEnrichisDansLesModeles {
     private final FormulairesDansLesModeles formulaires = new FormulairesDansLesModeles(redaction,
             new DepotsEnMemoire.Provenances(), new FormulairesDansLesModeles.Verifications(
                     new CatalogueDesSourcesDuDossier(List.of(new SourcesDeLaFicheUsager(new DepotsEnMemoire.Usagers()))),
-                    new DimensionsDeCiblage(new ReferentielsDEssai().consultation(), new DepotsEnMemoire.Organisation())),
+                    new DimensionsDeCiblage(new ReferentielsDEssai().consultation(), new DepotsEnMemoire.Organisation(),
+                            etablissement -> Map.of())),
             Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     private FormulaireDeModele modele;
     private Ligne ligne;

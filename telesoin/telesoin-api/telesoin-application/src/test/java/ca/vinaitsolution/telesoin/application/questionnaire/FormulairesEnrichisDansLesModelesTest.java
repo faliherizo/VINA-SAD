@@ -26,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.ValidationCroisee;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -54,7 +55,8 @@ class FormulairesEnrichisDansLesModelesTest {
     private final FormulairesDansLesModeles formulaires = new FormulairesDansLesModeles(redaction, provenances,
             new FormulairesDansLesModeles.Verifications(new CatalogueDesSourcesDuDossier(
                     List.of(new SourcesDeLaFicheUsager(new DepotsEnMemoire.Usagers()))),
-                    new DimensionsDeCiblage(referentiels.consultation(), new DepotsEnMemoire.Organisation())),
+                    new DimensionsDeCiblage(referentiels.consultation(), new DepotsEnMemoire.Organisation(),
+                            etablissement -> Map.of())),
             HORLOGE);
 
     private static ContexteAutorisation dans(IdentifiantEtablissement etablissement) {

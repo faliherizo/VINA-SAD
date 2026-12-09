@@ -1,9 +1,7 @@
 package ca.vinaitsolution.telesoin.application.questionnaire;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
-import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
-import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
@@ -28,10 +26,9 @@ public class CiblerUnFormulaire {
     private final DimensionsDeCiblage dimensions;
     private final Clock horloge;
 
-    public CiblerUnFormulaire(DepotRedactionQuestionnaires depot, ConsulterLesReferentiels referentiels,
-                              DepotOrganisation organisation, Clock horloge) {
+    public CiblerUnFormulaire(DepotRedactionQuestionnaires depot, DimensionsDeCiblage dimensions, Clock horloge) {
         this.depot = depot;
-        this.dimensions = new DimensionsDeCiblage(referentiels, organisation);
+        this.dimensions = dimensions;
         this.horloge = horloge;
     }
 

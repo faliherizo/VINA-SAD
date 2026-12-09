@@ -17,6 +17,8 @@ export interface VueRappel {
 export interface VueMessage {
   readonly identifiant: string;
   readonly auteur: string;
+  /** Ce qui se lit de l'auteur; l'identifiant, lui, sert à reconnaître ses propres messages. Absent d'un serveur antérieur. */
+  readonly nomAuteur?: string;
   readonly roleAuteur: 'INTERVENANT' | 'USAGER' | 'PROCHE_AIDANT' | 'PERSONNEL_MILIEU_VIE';
   readonly libelleRoleAuteur: string;
   readonly contenu: string;

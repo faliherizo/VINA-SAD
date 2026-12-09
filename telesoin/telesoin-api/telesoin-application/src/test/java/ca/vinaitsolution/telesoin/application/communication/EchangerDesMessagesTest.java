@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,13 +63,19 @@ class EchangerDesMessagesTest {
     /** US-567 : la messagerie avec l'usager, que l'exploitation peut retirer à l'établissement. */
     private final Set<CleDeFonctionnalite> retirees = new java.util.HashSet<>();
     private final OffreDesFonctionnalites offre = (contexte, fonctionnalite) -> !retirees.contains(fonctionnalite);
+    /** Les noms demandés, page par page : une page vide n'en demande aucun. */
+    private final List<Set<String>> nomsDemandes = new java.util.ArrayList<>();
+    private final NomsDesAuteurs noms = (contexte, auteurs) -> {
+        nomsDemandes.add(auteurs);
+        return Map.of("inf.tremblay", "Marie Tremblay");
+    };
 
     @BeforeEach
     void preparer() {
         communication = new DepotsEnMemoire.Communication();
         episodes = new DepotsEnMemoire.Episodes();
         consentements = new DepotsEnMemoire.Consentements();
-        echanger = new EchangerDesMessages(communication, episodes,
+        echanger = new EchangerDesMessages(new EchangerDesMessages.Sources(communication, episodes, noms),
                 PorteesDEssai.duDossier(consentements, Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC), new MessagerieAvecLUsager(offre));
     }
@@ -111,11 +118,29 @@ class EchangerDesMessagesTest {
                 .singleElement().satisfies(vue -> {
                     assertThat(vue.identifiant()).isEqualTo(identifiant.toString());
                     assertThat(vue.auteur()).isEqualTo("inf.tremblay");
+                    assertThat(vue.nomAuteur()).isEqualTo("Marie Tremblay");
                     assertThat(vue.roleAuteur()).isEqualTo(Message.RoleAuteur.INTERVENANT.name());
                     assertThat(vue.libelleRoleAuteur()).isNotBlank();
                     assertThat(vue.envoyeA()).isEqualTo(MAINTENANT);
                     assertThat(vue.lu()).isFalse();
                 });
+    }
+
+    @Test
+    @DisplayName("l'auteur se lit par son nom, en une demande par page; sans nom connu, son identifiant reste")
+    void nomsDesAuteurs() {
+        ouvrirUnEpisode();
+        assertThat(echanger.fil(intervenante(), USAGER, Pagination.premiere()).elements()).isEmpty();
+        assertThat(nomsDemandes).isEmpty();
+
+        echanger.envoyer(intervenante(), USAGER, "Comment allez-vous ?");
+        echanger.envoyer(intervenante(), USAGER, "Je repasse demain.");
+        echanger.envoyer(usagerLuiMeme(), USAGER, "Bien, merci.");
+
+        assertThat(echanger.fil(intervenante(), USAGER, Pagination.premiere()).elements())
+                .extracting(EchangerDesMessages.VueMessage::nomAuteur)
+                .containsExactlyInAnyOrder("Marie Tremblay", "Marie Tremblay", USAGER.toString());
+        assertThat(nomsDemandes).containsExactly(Set.of("inf.tremblay", USAGER.toString()));
     }
 
     @Test

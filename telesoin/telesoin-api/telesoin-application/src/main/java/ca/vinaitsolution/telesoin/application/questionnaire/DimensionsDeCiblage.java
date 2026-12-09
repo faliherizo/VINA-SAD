@@ -30,10 +30,13 @@ public final class DimensionsDeCiblage {
 
     private final ConsulterLesReferentiels referentiels;
     private final DepotOrganisation organisation;
+    private final LibellesDesRoles libellesDesRoles;
 
-    public DimensionsDeCiblage(ConsulterLesReferentiels referentiels, DepotOrganisation organisation) {
+    public DimensionsDeCiblage(ConsulterLesReferentiels referentiels, DepotOrganisation organisation,
+                               LibellesDesRoles libellesDesRoles) {
         this.referentiels = referentiels;
         this.organisation = organisation;
+        this.libellesDesRoles = libellesDesRoles;
     }
 
     /** Une valeur qu'une dimension peut nommer, avec ce que l'écran en affiche. */
@@ -44,7 +47,9 @@ public final class DimensionsDeCiblage {
     public Map<String, List<Option>> offertes(ContexteAutorisation contexte) {
         Map<String, List<Option>> dimensions = new LinkedHashMap<>();
         dimensions.put("professions", valeurs(contexte, ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION));
-        dimensions.put("roles", Arrays.stream(Role.values()).map(role -> new Option(role.name(), role.name(), true))
+        Map<String, String> libelles = libellesDesRoles.libelles(contexte.etablissement());
+        dimensions.put("roles", Arrays.stream(Role.values())
+                .map(role -> new Option(role.name(), libelles.getOrDefault(role.name(), role.name()), true))
                 .toList());
         dimensions.put("services", valeurs(contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT));
         dimensions.put("programmes", valeurs(contexte, ReferentielsDeLOrganisation.PROGRAMME));

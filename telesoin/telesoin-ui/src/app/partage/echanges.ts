@@ -115,7 +115,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
             <li class="message" [attr.data-role]="message.roleAuteur">
               <div class="message__entete">
                 <strong>{{ message.libelleRoleAuteur }}</strong>
-                <span class="message__auteur">{{ message.auteur }}</span>
+                <span class="message__auteur">{{ message.nomAuteur ?? message.auteur }}</span>
                 <span class="message__date">{{ message.envoyeA | date: 'short' }}</span>
               </div>
               <p class="message__contenu">{{ message.contenu }}</p>

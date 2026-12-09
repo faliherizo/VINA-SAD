@@ -15,6 +15,10 @@
     "narration": "Julie Tremblay écrit au docteur Gagnon, pilote clinique, dans un fil à deux : le message part et s'affiche au fil. Ne lui sont proposées que des personnes qui échangent — ni l'usagère, ni son proche, ni le prestataire partenaire —, et l'API refuse d'ouvrir un fil avec l'usagère.",
     "message": "Visite de Mme Boucher déplacée à demain matin"
   },
+  "OVH-10.1-2": {
+    "titre": "Messagerie avec l'usager : chaque auteur se lit par son nom",
+    "narration": "Julie Tremblay ouvre sa messagerie avec les usagers : la liste dit qui a écrit en dernier par son nom, et le fil ouvert nomme chaque auteur — jamais par l'identifiant du dossier ni par un identifiant de connexion."
+  },
   "OVH-11.1-1": {
     "titre": "Rapports : produire un rapport, l'exporter",
     "narration": "Le pilote clinique produit le rapport des délais des demandes de services sur 90 jours : le tableau s'affiche, et l'export CSV se télécharge avec les mêmes lignes."

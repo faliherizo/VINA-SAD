@@ -353,8 +353,8 @@ interface QuestionEditable {
                       (change)="majChampReferentiel('typeDeReferentiel', $event)"
                     >
                       <option value="">{{ t('ecran.questionnaires.choisir') }}</option>
-                      @for (type of service.referentiels(); track type) {
-                        <option [value]="type">{{ type }}</option>
+                      @for (referentiel of service.referentiels(); track referentiel.type) {
+                        <option [value]="referentiel.type">{{ referentiel.libelle }}</option>
                       }
                     </select>
                   </div>

@@ -67,6 +67,22 @@ describe('Suivi des interventions', () => {
     expect(lignes[1].textContent).toContain('Sans usager');
     expect(racine().querySelector('[role="status"]')!.textContent).toContain('2027-03-01');
     expect((racine().querySelector('#suivi-equipe') as HTMLSelectElement).value).toBe('e1');
+    expect(racine().querySelector('.totaux')!.textContent).toBe('Du 2027-03-01 au 2027-03-31 — 1 intervention(s).');
+  });
+
+  it('filtré par état, le total dit combien de ses interventions sont à cet état et affichées', async () => {
+    creer(true);
+    http.expectOne(URL).flush(suivi({ etat: 'REALISEE', total: 12, interventions: [intervention()] }));
+    await stabiliser();
+    expect(racine().querySelector('.totaux')!.textContent)
+      .toBe('Du 2027-03-01 au 2027-03-31 — 12 intervention(s), dont 1 à l\'état « Réalisée », affichée(s) ci-dessous.');
+  });
+
+  it('un état sans libellé connu reste nommé par son code plutôt que tu', async () => {
+    creer(true);
+    http.expectOne(URL).flush(suivi({ etat: 'ANNULEE', total: 3, interventions: [] }));
+    await stabiliser();
+    expect(racine().querySelector('.totaux')!.textContent).toContain('dont 0 à l\'état « ANNULEE »');
   });
 
   it('en vue de la page Services rendus, ni titre de page ni en-tête : la page porte le sien', async () => {

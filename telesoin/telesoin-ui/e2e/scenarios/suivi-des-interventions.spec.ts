@@ -85,6 +85,8 @@ test.describe('Suivi des interventions (critères 5.6, 3.5)', () => {
       await page.getByRole('button', { name: 'Afficher' }).click();
       await expect(interventions.locator(':scope > li')).toHaveCount(1);
       await expect(interventions).toContainText('État : Non assignée');
+      // Le total reste celui de tous les états : il dit combien sont à l'état choisi, et affichées.
+      await expect(page.locator('.totaux')).toContainText('dont 1 à l\'état « Non assignée », affichée(s) ci-dessous.');
       await verifierLEtat(page, 'Suivi des interventions — filtré par état');
 
       await page.getByLabel('État', { exact: true }).selectOption({ label: 'Tous les états' });

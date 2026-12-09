@@ -17,7 +17,7 @@
       }
     ]
   },
-  "referentiels": ["type-d-intervention"],
+  "referentiels": [{ "type": "type-d-intervention", "libelle": "Types d'intervention" }],
   "valeursDuReferentiel": [
     { "code": "APPEL_TELEPHONIQUE", "libelle": "Appel téléphonique" },
     { "code": "ENSEIGNEMENT", "libelle": "Enseignement" }

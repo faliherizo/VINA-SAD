@@ -342,6 +342,8 @@ class ParcEtCommunicationTest {
             assertThat(fil.elements().getFirst().roleAuteur())
                     .isEqualTo(Message.RoleAuteur.INTERVENANT.name());
             assertThat(fil.elements().getFirst().lu()).isFalse();
+            // L'auteur se lit par son nom (profil, sinon compte), non par son identifiant de connexion.
+            assertThat(fil.elements().getFirst().nomAuteur()).contains("Tremblay").isNotEqualTo("inf.tremblay");
         }
 
         @Test
@@ -356,6 +358,12 @@ class ParcEtCommunicationTest {
             assertThat(echangerDesMessages.fil(intervenant(), USAGER, Pagination.premiere()).elements())
                     .extracting(vue -> vue.roleAuteur())
                     .contains(Message.RoleAuteur.USAGER.name());
+            // L'usager écrit sous l'identifiant de son dossier : c'est le nom de sa fiche qui se lit.
+            assertThat(echangerDesMessages.fil(intervenant(), USAGER, Pagination.premiere()).elements())
+                    .filteredOn(vue -> vue.auteur().equals(USAGER.toString()))
+                    .extracting(EchangerDesMessages.VueMessage::nomAuteur)
+                    .isNotEmpty()
+                    .doesNotContain(USAGER.toString());
         }
 
         @Test

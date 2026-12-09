@@ -2898,7 +2898,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
             nomAffichage: 'Louise Tremblay',
             messagesNonLus: 2,
             dernierMessageA: '2026-08-19T15:20:00Z',
-            dernierAuteur: 'Louise Tremblay',
+            dernierAuteur: USAGER_SIMULE,
+            nomDernierAuteur: 'Louise Tremblay',
             apercu: 'Je me sens un peu plus essoufflée depuis hier soir.',
           },
           {
@@ -2907,6 +2908,7 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
             messagesNonLus: 0,
             dernierMessageA: '2026-08-17T09:05:00Z',
             dernierAuteur: 'inf.tremblay',
+            nomDernierAuteur: 'Julie Tremblay, infirmière',
             apercu: 'Bonjour, votre prochaine pesée est prévue jeudi matin.',
           },
         ],

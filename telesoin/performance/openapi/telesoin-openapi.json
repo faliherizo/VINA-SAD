@@ -7420,6 +7420,17 @@
     },
     "type": "object"
    },
+   "ReferentielUtilisable": {
+    "properties": {
+     "libelle": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Refus": {
     "properties": {
      "etape": {
@@ -36925,7 +36936,7 @@
        "*/*": {
         "schema": {
          "items": {
-          "type": "string"
+          "$ref": "#/components/schemas/ReferentielUtilisable"
          },
          "type": "array"
         }

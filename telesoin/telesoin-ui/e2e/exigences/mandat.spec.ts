@@ -248,7 +248,7 @@ test.describe('Exigences MANDAT', () => {
 
     const ajouter = page.getByRole('button', { name: 'Ajouter la question' });
     await expect(ajouter).toBeDisabled();
-    await page.getByLabel('Référentiel', { exact: true }).selectOption(formulaires.referentiels[0]);
+    await page.getByLabel('Référentiel', { exact: true }).selectOption({ label: formulaires.referentiels[0].libelle });
     await page.getByLabel('Code de la question').fill(champ.codeQuestion.toLowerCase());
     await expect(page.getByLabel('Code de la question')).toHaveValue(champ.codeQuestion);
     await page.getByLabel('Libellé de la question').fill(champ.libelle);

@@ -15,7 +15,10 @@ import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Messagerie sécurisée entre l'équipe clinique, l'usager et ses proches (section 10.6 de l'avis).
@@ -38,17 +41,25 @@ public class EchangerDesMessages {
     private final PorteeDuDossier portee;
     private final Clock horloge;
     private final MessagerieAvecLUsager avecLUsager;
+    private final NomsDesAuteurs nomsDesAuteurs;
 
-    public EchangerDesMessages(DepotCommunication depotCommunication, DepotEpisodesSuivi depotEpisodes,
-                               PorteeDuDossier portee, Clock horloge, MessagerieAvecLUsager avecLUsager) {
-        this.depotCommunication = depotCommunication;
-        this.depotEpisodes = depotEpisodes;
+    /** Ce que le cas lit, regroupé pour que le constructeur reste lisible. */
+    public record Sources(DepotCommunication communication, DepotEpisodesSuivi episodes,
+                          NomsDesAuteurs nomsDesAuteurs) {
+    }
+
+    public EchangerDesMessages(Sources sources, PorteeDuDossier portee, Clock horloge,
+                               MessagerieAvecLUsager avecLUsager) {
+        this.depotCommunication = sources.communication();
+        this.depotEpisodes = sources.episodes();
+        this.nomsDesAuteurs = sources.nomsDesAuteurs();
         this.portee = portee;
         this.horloge = horloge;
         this.avecLUsager = avecLUsager;
     }
 
-    public record VueMessage(String identifiant, String auteur, String roleAuteur,
+    /** {@code auteur} reste l'identifiant, qui sert à reconnaître ses propres messages; {@code nomAuteur} se lit. */
+    public record VueMessage(String identifiant, String auteur, String nomAuteur, String roleAuteur,
                              String libelleRoleAuteur, String contenu, Instant envoyeA, boolean lu) {
     }
 
@@ -79,7 +90,10 @@ public class EchangerDesMessages {
         avecLUsager.exigerPour(contexte);
         portee.exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
 
-        return depotCommunication.fil(contexte, usager, pagination).transformer(this::versVue);
+        Page<Message> page = depotCommunication.fil(contexte, usager, pagination);
+        Set<String> auteurs = page.elements().stream().map(Message::auteur).collect(Collectors.toSet());
+        Map<String, String> noms = auteurs.isEmpty() ? Map.of() : nomsDesAuteurs.nommer(contexte, auteurs);
+        return page.transformer(message -> versVue(message, noms));
     }
 
     public void marquerLu(ContexteAutorisation contexte, UUID identifiantMessage) {
@@ -98,9 +112,9 @@ public class EchangerDesMessages {
         return Message.RoleAuteur.de(contexte);
     }
 
-    private VueMessage versVue(Message message) {
+    private static VueMessage versVue(Message message, Map<String, String> noms) {
         return new VueMessage(message.identifiant().toString(), message.auteur(),
-                message.roleAuteur().name(), message.roleAuteur().libelle(), message.contenu(),
+                NomsDesAuteurs.nomOuIdentifiant(noms, message.auteur()), message.roleAuteur().name(), message.roleAuteur().libelle(), message.contenu(),
                 message.envoyeA(), message.estLu());
     }
 }

@@ -64,7 +64,8 @@ class ConceptionEnrichieTest {
     @BeforeEach
     void preparer() {
         structurer = new StructurerUnFormulaire(depot, sources, etablissement -> HORLOGE, HORLOGE);
-        cibler = new CiblerUnFormulaire(depot, referentiels.consultation(), organisation, HORLOGE);
+        cibler = new CiblerUnFormulaire(depot, new DimensionsDeCiblage(referentiels.consultation(), organisation,
+                etablissement -> Map.of("ROLE_TS_INTERVENANT", "Intervenant")), HORLOGE);
         retirer = new RetirerUneVersion(depot, retraits, HORLOGE);
         BrouillonQuestionnaire brouillon = BrouillonQuestionnaire.creer("EVAL", ICI, "Évaluation", "pilote", MAINTENANT);
         brouillon.destiner(Destination.INTERVENANT, "pilote", MAINTENANT);
@@ -119,6 +120,11 @@ class ConceptionEnrichieTest {
                 "contextes");
         assertThat(dimensions.get("contextes")).extracting(DimensionsDeCiblage.Option::code).contains("DOMICILE");
         assertThat(dimensions.get("territoires")).extracting(DimensionsDeCiblage.Option::code).containsExactly("T1");
+        // Un rôle se lit par le libellé que l'établissement lui donne; sans libellé connu, par son code.
+        assertThat(dimensions.get("roles")).filteredOn(option -> option.code().equals("ROLE_TS_INTERVENANT"))
+                .singleElement().extracting(DimensionsDeCiblage.Option::libelle).isEqualTo("Intervenant");
+        assertThat(dimensions.get("roles")).filteredOn(option -> option.code().equals("ROLE_TS_PARC"))
+                .singleElement().extracting(DimensionsDeCiblage.Option::libelle).isEqualTo("ROLE_TS_PARC");
 
         cibler.rendreApplicable(PILOTE, "EVAL", new Applicabilite(Set.of("INFIRMIERE"), Set.of("ROLE_TS_INTERVENANT"),
                 Set.of("SOINS_INFIRMIERS"), Set.of("SAPA"), Set.of("T1"), Set.of("DOMICILE")));

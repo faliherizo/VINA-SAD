@@ -429,6 +429,8 @@ test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', (
       const contextes = formulaire.getByRole('group', { name: /^Contextes d’intervention/ });
       for (const caseACocher of await contextes.getByRole('checkbox').all()) await caseACocher.uncheck();
       if (contexte) await contextes.getByRole('checkbox', { name: contexte }).check();
+      // Les rôles s'offrent par le libellé de l'établissement, jamais par leur code.
+      await expect(formulaire.getByRole('checkbox', { name: /ROLE_TS_/ })).toHaveCount(0);
       await formulaire.getByRole('button', { name: 'Enregistrer le ciblage' }).click();
     };
     const ciblage = (): Locator => page.getByRole('list', { name: 'Ciblage de chaque type de plan' })
