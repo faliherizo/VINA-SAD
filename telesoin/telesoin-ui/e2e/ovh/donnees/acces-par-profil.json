@@ -37,7 +37,8 @@
     "ecranRefuse": "/administration",
     "apiRefusees": [
       "/api/administration/comptes",
-      "/api/exploitation/etablissements"
+      "/api/exploitation/etablissements",
+      "/api/etablissement/modules"
     ]
   },
   "OVH-A-2": {
@@ -134,7 +135,7 @@
   },
   "OVH-A-4": {
     "titre": "Administration de l'établissement : ses écrans, rien d'autre; l'API refuse le reste",
-    "narration": "Profil administration de l'établissement. Le serveur ne lui ouvre que ses 26 écrans; l'écran « /roles » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "narration": "Profil administration de l'établissement. Le serveur ne lui ouvre que ses 27 écrans; l'écran « /roles » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
     "profil": "administration",
     "ecrans": [
       "/administration",
@@ -162,7 +163,8 @@
       "/regles-des-types-de-partenaires",
       "/roles",
       "/signatures/regles",
-      "/soutien"
+      "/soutien",
+      "/super-administration"
     ],
     "ecranTemoin": "/roles",
     "ecranRefuse": "/taches",

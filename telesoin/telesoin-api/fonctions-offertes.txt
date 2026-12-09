@@ -103,6 +103,7 @@ ecran WEB /signatures
 ecran WEB /signatures/regles
 ecran WEB /soutien
 ecran WEB /suivi-des-interventions
+ecran WEB /super-administration
 ecran WEB /tableau-bord
 ecran WEB /tableaux-de-bord
 ecran WEB /taches
@@ -207,6 +208,8 @@ http GET /api/espace-usager/{identifiantUsager}/consentement-aide
 http GET /api/espace-usager/{identifiantUsager}/prochaines-visites
 http GET /api/espace-usager/{identifiantUsager}/rapport-de-sante
 http GET /api/espace-usager/{identifiantUsager}/sante
+http GET /api/etablissement/modules
+http GET /api/etablissement/modules/libelles
 http GET /api/evenements-de-securite
 http GET /api/exploitation/billetterie
 http GET /api/exploitation/billetterie/rapport
@@ -439,6 +442,7 @@ http GET /api/tableau-bord/usagers/{identifiantUsager}/alertes
 http GET /api/tableau-bord/volumetrie
 http GET /api/taches
 http GET /api/taches/compteurs
+http GET /api/taches/porteurs
 http GET /api/taches/{identifiant}/historique
 http GET /api/terrain/reconciliations/{tache}
 http GET /api/terrain/tournee
@@ -541,6 +545,8 @@ http POST /api/espace-usager/{identifiantUsager}/consentement-aide
 http POST /api/espace-usager/{identifiantUsager}/mesures
 http POST /api/espace-usager/{identifiantUsager}/questionnaires/{codeQuestionnaire}
 http POST /api/espace-usager/{identifiantUsager}/rapport-de-sante
+http POST /api/etablissement/modules/{cle}/activation
+http POST /api/etablissement/modules/{cle}/desactivation
 http POST /api/evenements-de-securite/{evenement}/observations
 http POST /api/exploitation/billetterie/{demande}/commentaires
 http POST /api/exploitation/billetterie/{demande}/fermeture

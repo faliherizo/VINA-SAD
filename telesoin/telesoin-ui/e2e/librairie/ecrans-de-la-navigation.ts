@@ -240,6 +240,14 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // ADR-0204 — espace de super-administration de l'établissement : modules, soutien P1 à P4, comptes.
+    nom: 'Super-administration de l’établissement',
+    compte: 'administration' as const,
+    chemin: '/super-administration',
+    pret: 'li.module',
+    rangees: [{ conteneur: '.espace', enfants: ':scope > .ts-carte:not(.modules-carte)' }],
+  },
+  {
     // Critère 16.7 — accès de soutien vus par l'établissement (ADR-0037).
     nom: 'Accès de soutien',
     compte: 'administration' as const,

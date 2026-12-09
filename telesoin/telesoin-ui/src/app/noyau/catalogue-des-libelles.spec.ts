@@ -70,6 +70,7 @@ import { LIBELLES_INCIDENTS_EXPLOITATION } from '../fonctionnalites/exploitation
 import { LIBELLES_TENTATIVES_COMPTE_INCONNU } from '../fonctionnalites/exploitation/libelles-tentatives-compte-inconnu';
 import { LIBELLES_LECTURE_ANALYTIQUE } from '../fonctionnalites/exploitation/libelles-lecture-analytique';
 import { LIBELLES_MODULES_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-modules-etablissement';
+import { LIBELLES_SUPER_ADMINISTRATION } from '../fonctionnalites/super-administration/libelles-super-administration';
 import { LIBELLES_NOTES_DE_VERSION } from '../fonctionnalites/exploitation/libelles-notes-de-version';
 import { LIBELLES_TRAVAUX_PLANIFIES } from '../fonctionnalites/exploitation/libelles-travaux-planifies';
 import { LIBELLES_JOURS_FERIES } from '../fonctionnalites/exploitation/libelles-jours-feries';
@@ -340,6 +341,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_JOURS_FERIES,
     LIBELLES_LECTURE_ANALYTIQUE,
     LIBELLES_MODULES_ETABLISSEMENT,
+    LIBELLES_SUPER_ADMINISTRATION,
     LIBELLES_NOTES_DE_VERSION,
     LIBELLES_TRAVAUX_PLANIFIES,
     LIBELLES_REGLAGES_MODULE,

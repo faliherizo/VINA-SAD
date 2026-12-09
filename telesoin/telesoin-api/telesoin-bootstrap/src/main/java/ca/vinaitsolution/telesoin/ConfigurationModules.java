@@ -129,7 +129,9 @@ public class ConfigurationModules {
                         "libelles.administrer",
                         // Devis 14.1, 14.2 (ADR-0105) : ouvrir et suivre ses demandes de soutien, ou toutes celles de
                         // l'établissement; les traiter est réservé au soutien de la plateforme.
-                        "billetterie.demander", "billetterie.suivre", "billetterie.traiter")
+                        "billetterie.demander", "billetterie.suivre", "billetterie.traiter",
+                        // ADR-0204 : l'établissement active et désactive ses propres modules.
+                        "modules.activer")
                 .avecParametres(avecLesCanauxDesNotifications(
                         ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne

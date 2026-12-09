@@ -1,0 +1,38 @@
+{
+  "_description": "Espace de super-administration de l'établissement (cas super-administration.cas.md, ADR-0204) : modules de l'établissement avec leur nom, demandes de soutien dans chaque état et chaque priorité, comptes. Le serveur simulé tient l'état des modules et refuse, comme le domaine, de désactiver un module requis par un autre actif.",
+  "libelles": [
+    { "cle": "plateforme", "libelle": "Plateforme" },
+    { "cle": "education", "libelle": "Contenu éducatif" },
+    { "cle": "ia-assistance", "libelle": "Assistance par IA" },
+    { "cle": "rapports", "libelle": "Rapports et indicateurs" }
+  ],
+  "modules": [
+    { "cle": "plateforme", "socle": true, "actif": true, "du": null, "au": null, "dependances": [] },
+    { "cle": "education", "socle": false, "actif": true, "du": "2026-01-01", "au": null, "dependances": ["plateforme"] },
+    { "cle": "ia-assistance", "socle": false, "actif": true, "du": "2026-01-01", "au": null, "dependances": ["education"] },
+    { "cle": "rapports", "socle": false, "actif": false, "du": null, "au": null, "dependances": ["plateforme"] }
+  ],
+  "refusRequis": "« education » est requis par « ia-assistance », actif : désactivez-le d'abord.",
+  "demandes": [
+    { "numero": "SOU-2026-000101", "etat": "OUVERT", "graviteDeclaree": "P1", "priorite": "P1" },
+    { "numero": "SOU-2026-000102", "etat": "PRIS_EN_CHARGE", "graviteDeclaree": "P1", "priorite": "P2" },
+    { "numero": "SOU-2026-000103", "etat": "RESOLU", "graviteDeclaree": "P3", "priorite": "P2" },
+    { "numero": "SOU-2026-000104", "etat": "OUVERT", "graviteDeclaree": "P4", "priorite": "P4" },
+    { "numero": "SOU-2026-000105", "etat": "FERME", "graviteDeclaree": "P3", "priorite": "P3" },
+    { "numero": "SOU-2026-000106", "etat": "OUVERT", "graviteDeclaree": "P1", "priorite": null }
+  ],
+  "comptesParPriorite": [
+    ["Priorité P1", "1 en cours"],
+    ["Priorité P2", "2 en cours"],
+    ["Priorité P3", "0 en cours"],
+    ["Priorité P4", "1 en cours"],
+    ["À qualifier", "1 en cours"]
+  ],
+  "comptes": [
+    { "identifiant": "admin.capitale", "nomAffichage": "Administration", "etablissement": "SQ-CN", "roles": ["ROLE_TS_ADMINISTRATION"], "actif": true, "verrouille": false, "motDePasseAChanger": false },
+    { "identifiant": "inf.tremblay", "nomAffichage": "Julie Tremblay", "etablissement": "SQ-CN", "roles": ["ROLE_TS_INTERVENANT"], "actif": true, "verrouille": true, "motDePasseAChanger": false },
+    { "identifiant": "ancien.compte", "nomAffichage": "Ancien compte", "etablissement": "SQ-CN", "roles": ["ROLE_TS_INTERVENANT"], "actif": false, "verrouille": false, "motDePasseAChanger": false }
+  ],
+  "resumeDesComptes": "2 comptes actifs sur 3",
+  "verrous": "1 verrouillés"
+}

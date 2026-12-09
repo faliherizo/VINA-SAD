@@ -180,6 +180,8 @@ public class ConfigurationNavigation {
                 // Critère 11.3 (ADR-0139) : composer, partager et rafraîchir des tableaux de bord graphiques.
                 web("/tableaux-de-bord", RAPPORTS, ROLE_TS_PILOTAGE, ROLE_TS_EXTRACTION)
                         .ouvertPar("rapports.analytique.construire"),
+                // ADR-0204 : l'espace de super-administration de l'établissement (modules, soutien, comptes).
+                web("/super-administration", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.modules.activer"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),

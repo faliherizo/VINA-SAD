@@ -5723,6 +5723,17 @@
     },
     "type": "object"
    },
+   "LibelleDeModule": {
+    "properties": {
+     "cle": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Ligne": {
     "properties": {
      "candidats": {
@@ -24920,6 +24931,116 @@
     },
     "tags": [
      "espace-usager-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules": {
+   "get": {
+    "operationId": "listerLesMiens",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueModuleDuTenant"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/libelles": {
+   "get": {
+    "operationId": "libelles",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LibelleDeModule"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/{cle}/activation": {
+   "post": {
+    "operationId": "activerLeMien",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cle",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeBascule"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/{cle}/desactivation": {
+   "post": {
+    "operationId": "desactiverLeMien",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cle",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeBascule"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
     ]
    }
   },

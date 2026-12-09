@@ -22,14 +22,17 @@ import java.util.List;
 /**
  * US-104 — l'exploitant choisit les modules offerts à chaque établissement.
  *
- * <p>Seule l'exploitation de la plateforme les active : c'est l'objet du contrat de l'établissement,
- * pas une préférence de son administration.
+ * <p>ADR-0204 : l'établissement règle aussi les siens, depuis son espace de super-administration, par la
+ * permission {@value #ACTIVER} — et pour lui seul : son code est celui de son contexte, jamais un paramètre.
+ * Le socle et les dépendances restent gardés par le domaine, pour l'un comme pour l'autre.
  *
  * <p>Les dates d'activation et de désactivation sont des jours civils de l'établissement visé
  * (DYN-05) : « à partir d'aujourd'hui » veut dire son aujourd'hui, qui n'est pas forcément celui de
  * l'exploitant qui saisit.
  */
 public class GererLesModulesDuTenant {
+
+    static final String ACTIVER = "plateforme.modules.activer";
 
     private final DepotEtablissements etablissements;
     private final DepotModulesDuTenant depot;
@@ -55,8 +58,12 @@ public class GererLesModulesDuTenant {
 
     public List<VueModuleDuTenant> lister(ContexteAutorisation contexte, String code) {
         exigerExploitation(contexte);
-        ModulesDuTenant modules = charger(code);
-        LocalDate aujourdHui = calendrier.aujourdHui(modules.etablissement());
+        return lister(charger(code).etablissement());
+    }
+
+    private List<VueModuleDuTenant> lister(IdentifiantEtablissement etablissement) {
+        ModulesDuTenant modules = depot.de(etablissement);
+        LocalDate aujourdHui = calendrier.aujourdHui(etablissement);
         return catalogue.modules().stream()
                 .map(module -> versVue(module, modules, aujourdHui))
                 .toList();
@@ -76,6 +83,29 @@ public class GererLesModulesDuTenant {
         exigerExploitation(contexte);
         ModulesDuTenant modules = charger(code);
         depot.enregistrer(modules.desactiver(new CleDeModule(cle), dateOuAujourdhui(modules, aPartirDu), catalogue));
+    }
+
+    public List<VueModuleDuTenant> listerLesMiens(ContexteAutorisation contexte) {
+        exigerLaSuperAdministrationDeLEtablissement(contexte);
+        return lister(contexte.etablissement());
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+    public void activerLeMien(ContexteAutorisation contexte, String cle, LocalDate du) {
+        exigerLaSuperAdministrationDeLEtablissement(contexte);
+        ModulesDuTenant modules = depot.de(contexte.etablissement());
+        depot.enregistrer(modules.activer(new CleDeModule(cle), dateOuAujourdhui(modules, du), catalogue));
+    }
+
+    @Journalise(ActeJournalise.ADMINISTRER_LES_MODULES)
+    public void desactiverLeMien(ContexteAutorisation contexte, String cle, LocalDate aPartirDu) {
+        exigerLaSuperAdministrationDeLEtablissement(contexte);
+        ModulesDuTenant modules = depot.de(contexte.etablissement());
+        depot.enregistrer(modules.desactiver(new CleDeModule(cle), dateOuAujourdhui(modules, aPartirDu), catalogue));
+    }
+
+    private static void exigerLaSuperAdministrationDeLEtablissement(ContexteAutorisation contexte) {
+        contexte.exigerPermission(ACTIVER, Role.ROLE_TS_ADMINISTRATION);
     }
 
     /*

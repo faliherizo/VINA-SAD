@@ -86,6 +86,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.donnees-de-l-etablissement': 'Données de l’établissement',
   'titre.destruction-des-renseignements': 'Destruction des renseignements',
   'titre.acces-de-soutien': 'Accès de soutien',
+  'titre.super-administration': 'Super-administration de l’établissement',
   'titre.demandes-de-soutien': 'Demandes de soutien',
   'titre.conservation-et-epuration': 'Conservation et épuration',
   'titre.gouvernance-de-l-ia': 'Gouvernance de l’IA',

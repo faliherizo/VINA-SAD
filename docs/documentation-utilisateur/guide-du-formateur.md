@@ -929,6 +929,15 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Suivre** — La liste montre l'état, la priorité attribuée par le soutien et les échéances de prise en charge et de résolution. « Suivre » ouvre l'historique et permet d'ajouter un commentaire.
 - **Rouvrir ou fermer** — Une demande résolue se ferme d'un clic quand le problème est réglé, ou se rouvre avec un motif s'il revient.
 
+### Écran « Super-administration de l’établissement » — web, `/super-administration`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Réunir ce que l'administration règle pour tout l'établissement : les modules qui lui sont offerts, ses demandes de soutien en cours par priorité (P1 à P4) et ses comptes.
+- **Activer ou désactiver un module** — Chaque module montre son état et ce qu'il requiert. « Désactiver » demande une confirmation : le module disparaît dès aujourd'hui pour tout le personnel, sans qu'aucune donnée soit supprimée, et revient à l'identique à sa réactivation. Un module socle est toujours actif.
+- **Suivre les demandes de soutien** — Le nombre de demandes en cours s'affiche par priorité attribuée par le soutien de la plateforme, qui fait foi; une demande pas encore qualifiée est comptée « À qualifier ». « Ouvrir ou suivre une demande de soutien » mène à l'écran Demandes de soutien.
+- **Comptes** — Le nombre de comptes actifs et verrouillés s'affiche; « Gérer les comptes » mène à l'écran Comptes de l'établissement.
+- **En cas de difficulté** — Un refus « requis par » ou « requiert » nomme le module à désactiver ou à activer d'abord. Les réglages détaillés d'un module restent l'affaire de l'exploitation de la plateforme.
+
 ### Écran « Accès de soutien » — web, `/soutien`
 
 - **Ouvert à** : Administration des comptes

@@ -610,6 +610,34 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/super-administration",
+      "titre": "Super-administration de l’établissement",
+      "pourQui": "Administration de l'établissement",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Réunir ce que l'administration règle pour tout l'établissement : les modules qui lui sont offerts, ses demandes de soutien en cours par priorité (P1 à P4) et ses comptes."
+        },
+        {
+          "titre": "Activer ou désactiver un module",
+          "texte": "Chaque module montre son état et ce qu'il requiert. « Désactiver » demande une confirmation : le module disparaît dès aujourd'hui pour tout le personnel, sans qu'aucune donnée soit supprimée, et revient à l'identique à sa réactivation. Un module socle est toujours actif."
+        },
+        {
+          "titre": "Suivre les demandes de soutien",
+          "texte": "Le nombre de demandes en cours s'affiche par priorité attribuée par le soutien de la plateforme, qui fait foi; une demande pas encore qualifiée est comptée « À qualifier ». « Ouvrir ou suivre une demande de soutien » mène à l'écran Demandes de soutien."
+        },
+        {
+          "titre": "Comptes",
+          "texte": "Le nombre de comptes actifs et verrouillés s'affiche; « Gérer les comptes » mène à l'écran Comptes de l'établissement."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Un refus « requis par » ou « requiert » nomme le module à désactiver ou à activer d'abord. Les réglages détaillés d'un module restent l'affaire de l'exploitation de la plateforme."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/soutien",
       "titre": "Accès de soutien",
       "pourQui": "Administration de l'établissement",

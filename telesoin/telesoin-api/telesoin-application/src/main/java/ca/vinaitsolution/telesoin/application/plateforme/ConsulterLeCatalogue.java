@@ -42,6 +42,23 @@ public class ConsulterLeCatalogue {
         return depot.tous().stream().map(this::versVue).toList();
     }
 
+    /** Le nom traduit d'un module, sans rien de ce que seul l'exploitant doit voir. */
+    public record LibelleDeModule(String cle, String libelle) {
+    }
+
+    /**
+     * ADR-0204 — l'espace de super-administration de l'établissement nomme les modules qu'il règle; il n'en voit
+     * ni les permissions ni les réglages, qui restent l'affaire de l'exploitation.
+     */
+    public List<LibelleDeModule> libellesPourMonEtablissement(ContexteAutorisation contexte) {
+        contexte.exigerPermission(GererLesModulesDuTenant.ACTIVER, Role.ROLE_TS_ADMINISTRATION);
+        return depot.tous().stream()
+                .filter(module -> module.retireA() == null)
+                .map(module -> new LibelleDeModule(module.cle().valeur(),
+                        traduction.traduire(module.cleLibelle()).orElse(module.cle().valeur())))
+                .toList();
+    }
+
     /**
      * Un module retiré peut avoir perdu sa traduction avec son code : sa clé s'affiche alors, plutôt
      * que de rendre tout le catalogue illisible. Un module déclaré, lui, est traduit — le démarrage
