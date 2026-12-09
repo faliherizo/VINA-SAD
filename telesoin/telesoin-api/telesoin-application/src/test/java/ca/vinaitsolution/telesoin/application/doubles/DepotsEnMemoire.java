@@ -420,6 +420,7 @@ public final class DepotsEnMemoire {
                     .filter(episode -> criteres.termeEventuel().map(terme ->
                             episode.protocole().map(ProtocoleDuSuivi::code).orElse("").toLowerCase()
                                     .contains(terme.toLowerCase())
+                                    || criteres.usagersNommes().contains(episode.usager())
                                     || criteres.usagerExact()
                                             .map(identifiant -> identifiant.equals(episode.usager().valeur()))
                                             .orElse(false)).orElse(true))
@@ -565,9 +566,25 @@ public final class DepotsEnMemoire {
                                        Pagination pagination) {
             List<Usager> retenus = contenu.stream()
                     .filter(usager -> usager.etablissement().equals(contexte.etablissement()))
+                    .filter(usager -> correspond(usager, terme))
                     .toList();
             return new Page<>(retenus, pagination.numeroPage(), pagination.taillePage(),
                     retenus.size());
+        }
+
+        /** Même règle que la base : nom, prénom ou NAM contient le terme, sans égard à la casse ni aux accents. */
+        private static boolean correspond(Usager usager, String terme) {
+            if (terme == null || terme.isBlank()) {
+                return true;
+            }
+            String motif = plier(terme.trim());
+            return plier(usager.nom()).contains(motif) || plier(usager.prenom()).contains(motif)
+                    || plier(usager.identite().nam().valeur()).contains(motif);
+        }
+
+        private static String plier(String texte) {
+            return java.text.Normalizer.normalize(texte == null ? "" : texte, java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
         }
 
         @Override

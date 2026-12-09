@@ -46,7 +46,9 @@ const REPRISE: Suspension = {
     affiche('hygiene', 'Hygiène')], enCours: false, nombreReprises: 2,
   reprise: { le: '2026-10-16', note: 'Retour à domicile', par: 'chef.cote', enregistreeA: '2026-10-16T09:00' },
 };
-const REPRISE_SANS_NOTE: Suspension = { ...REPRISE, identifiant: 's-00', reprise: { ...REPRISE.reprise!, note: null } };
+// La précision saisie à la suspension se relit à sa ligne, comme celle d'un transfert.
+const REPRISE_SANS_NOTE: Suspension = { ...REPRISE, identifiant: 's-00', precision: 'Chirurgie prévue',
+  reprise: { ...REPRISE.reprise!, note: null } };
 
 function element(identifiant: string, valeurs: Partial<ElementDeCharge>): ElementDeCharge {
   return { nature: 'SUIVI', libelleNature: 'Suivi', identifiant, usager: 'u-1', libelle: 'Tremblay, Louise',
@@ -387,7 +389,7 @@ describe('Continuité des suivis', () => {
       expect(textes(`${liste} .ligne__titre`)).toEqual([
         'Hospitalisation — à compter du 2026-12-01, jusqu\'à la reprise — tous les services (en cours)',
         'Hospitalisation — du 2026-10-01 au 2026-10-15 — Soins de plaie, Hygiène (reprise)',
-        'Hospitalisation — du 2026-10-01 au 2026-10-15 — Soins de plaie, Hygiène (reprise)',
+        'Hospitalisation — Chirurgie prévue — du 2026-10-01 au 2026-10-15 — Soins de plaie, Hygiène (reprise)',
       ]);
       expect(textes(`${liste} .detail`)).toEqual([
         'Suspendue par chef.cote; 3 intervention(s) tenue(s) en attente.',

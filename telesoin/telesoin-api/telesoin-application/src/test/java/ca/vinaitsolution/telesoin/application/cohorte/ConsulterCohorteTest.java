@@ -62,8 +62,12 @@ class ConsulterCohorteTest {
     }
 
     private Usager inscrire(String nom, String prenom) {
+        return inscrire(nom, prenom, "TREL48531216");
+    }
+
+    private Usager inscrire(String nom, String prenom, String nam) {
         Usager usager = Usager.inscrire(CIUSSS,
-                new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), nom, prenom,
+                new Usager.Identite(new NumeroAssuranceMaladie(nam), nom, prenom,
                         LocalDate.of(1948, 5, 31), null, null),
                 SourceUsager.SAISIE_MANUELLE, OUVERTURE, "qui");
         usagers.enregistrer(usager);
@@ -97,6 +101,29 @@ class ConsulterCohorteTest {
             assertThat(ligne.libelleEtat()).isEqualTo(EtatSuivi.ACTIF.libelle());
             assertThat(ligne.suiviInterrompu()).isFalse();
         });
+    }
+
+    @Test
+    @DisplayName("on cherche une personne par son nom, sans casse ni accents : le nom est au registre")
+    void rechercheParLeNom() {
+        Usager louise = inscrire("Tremblay", "Louise");
+        Usager gaetan = inscrire("Gagné", "Gaétan", "GAGP48531216");
+        ouvrirUnSuivi(louise.identifiant());
+        ouvrirUnSuivi(gaetan.identifiant());
+
+        assertThat(chercher("tremb")).containsExactly(louise.nomAffichage());
+        assertThat(chercher("gagne")).containsExactly(gaetan.nomAffichage());
+        assertThat(chercher("Personne")).isEmpty();
+        assertThat(chercher("MPOC")).as("le code de protocole répond toujours")
+                .containsExactlyInAnyOrder(louise.nomAffichage(), gaetan.nomAffichage());
+        assertThat(chercher(louise.identifiant().toString())).as("un identifiant collé mène droit à l'usager")
+                .containsExactly(louise.nomAffichage());
+    }
+
+    private java.util.List<String> chercher(String terme) {
+        return consulter.executer(contexte(Role.ROLE_TS_INTERVENANT),
+                        new CritereCohorte(terme, Set.of(EtatSuivi.ACTIF), null), Pagination.premiere())
+                .elements().stream().map(ConsulterCohorte.LigneCohorte::nomAffichage).toList();
     }
 
     @Test

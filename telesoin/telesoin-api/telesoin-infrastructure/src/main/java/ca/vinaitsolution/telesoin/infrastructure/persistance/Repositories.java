@@ -361,7 +361,8 @@ public final class Repositories {
                   and (:protocole is null or e.codeProtocole = :protocole)
                   and (lower(e.codeProtocole) like :motif
                        or lower(cast(e.usagerId as string)) like :motif
-                       or (:rechercheParIdentifiant = true and e.usagerId = :usagerExact))
+                       or (:rechercheParIdentifiant = true and e.usagerId = :usagerExact)
+                       or (:rechercheParNom = true and e.usagerId in :usagersNommes))
                   and (:limitee = false or e.equipeId in :equipes)
                 order by e.activeA desc
                 """)
@@ -372,6 +373,8 @@ public final class Repositories {
                                       @Param("motif") String motif,
                                       @Param("rechercheParIdentifiant") boolean rechercheParIdentifiant,
                                       @Param("usagerExact") java.util.UUID usagerExact,
+                                      @Param("rechercheParNom") boolean rechercheParNom,
+                                      @Param("usagersNommes") Collection<UUID> usagersNommes,
                                       @Param("limitee") boolean limitee,
                                       @Param("equipes") Collection<UUID> equipes,
                                       Pageable pagination);

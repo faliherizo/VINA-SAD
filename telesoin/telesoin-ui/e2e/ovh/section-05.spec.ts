@@ -1,0 +1,504 @@
+import { Locator, Page, expect, test } from '@playwright/test';
+
+import DONNEES from './donnees/section-05.json' with { type: 'json' };
+import { ecrireParLApi } from './librairie/api-ovh';
+import { DonneesDuCas, EXECUTION, casOvh, ouvrir, seConnecter, suffixe } from './librairie/ovh';
+
+/**
+ * Campagne OVH, section 5 (campagne-ovh.md) : planification et horaires. Tout se joue dans le futur, plusieurs semaines
+ * après la semaine en cours, que des personnes réelles utilisent aussi. Le jour exact dépend de l'exécution : deux
+ * exécutions ne se partagent pas une journée. Ce que la section planifie est annulé avant la fin du cas, et l'absence
+ * déclarée l'est par le cas lui-même.
+ */
+
+const texte = (valeur: unknown): string => String(valeur);
+const EQUIPE = DONNEES.equipe;
+const INTERVENANTE = DONNEES.intervenante;
+const REMPLACANTE = DONNEES.remplacante;
+
+// ————— Dates : une semaine propre à l'exécution, au moins trois semaines devant —————
+
+const JOUR_MS = 86_400_000;
+
+/** Un décalage de 0 à 34 semaines tiré du suffixe : chaque exécution a sa semaine. */
+const DECALAGE = [...EXECUTION].reduce((somme, lettre) => somme + lettre.charCodeAt(0), 0) % 35;
+
+const iso = (jour: Date): string =>
+  `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, '0')}-${String(jour.getDate()).padStart(2, '0')}`;
+
+/** Le lundi de la semaine de l'exécution, `semaines` plus loin. */
+function lundi(semaines = 0): Date {
+  const aujourdhui = new Date();
+  const lundiCourant = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate()
+    - ((aujourdhui.getDay() + 6) % 7));
+  return new Date(lundiCourant.getTime() + (3 + DECALAGE + semaines) * 7 * JOUR_MS + 3_600_000);
+}
+
+/** Jour de la semaine de l'exécution : 0 lundi … 5 samedi. */
+const jourDe = (rang: number, semaines = 0): Date => new Date(lundi(semaines).getTime() + rang * JOUR_MS);
+
+/** « Mardi 22 décembre 2026 », tel que l'agenda titre ses colonnes. */
+function jourLong(jour: Date): string {
+  const libelle = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    .format(jour);
+  return libelle.charAt(0).toUpperCase() + libelle.slice(1);
+}
+
+// ————— Planification : par l'écran, nettoyage par l'API —————
+
+interface Occurrence { readonly identifiant: string }
+interface Planification { readonly occurrences: readonly Occurrence[] }
+
+const formulaire = (page: Page): Locator => page.getByRole('form', { name: 'Planifier une intervention' });
+
+async function ouvrirLaPlanification(page: Page): Promise<Locator> {
+  await ouvrir(page, '/agenda', 'Agenda');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Planifier une intervention' }).click();
+  return formulaire(page);
+}
+
+/** Remplit ce que toute intervention exige : quoi, pour qui et où, quand. */
+async function remplir(page: Page, cas: DonneesDuCas, jour: Date): Promise<void> {
+  const champs = formulaire(page);
+  await champs.getByLabel('Équipe responsable').selectOption({ label: EQUIPE });
+  await champs.getByLabel('Mode', { exact: true }).selectOption({ label: texte(cas['mode']) });
+  await champs.getByLabel('Service', { exact: true }).selectOption({ label: texte(cas['service']) });
+  await champs.getByLabel('Priorité', { exact: true }).selectOption({ label: texte(cas['priorite']) });
+  await champs.getByRole('searchbox', { name: /Usager/ }).fill(DONNEES.usager.recherche);
+  const usager = champs.getByRole('combobox', { name: 'Usager', exact: true });
+  await expect(usager.locator('option', { hasText: DONNEES.usager.nom })).toHaveCount(1);
+  await usager.selectOption({ label: DONNEES.usager.nom });
+  await champs.getByLabel('Lieu').fill(suffixe(texte(cas['lieu'])));
+  await champs.getByLabel('Premier jour').fill(iso(jour));
+  await champs.getByLabel('Fenêtre : de').fill(texte(cas['de']));
+  await champs.getByLabel('Fenêtre : à').fill(texte(cas['a']));
+  await champs.getByLabel('Durée (minutes)').fill(texte(cas['duree']));
+}
+
+/** Envoie la planification et retient ses occurrences, pour les annuler à la fin du cas. */
+async function envoyer(page: Page): Promise<readonly Occurrence[]> {
+  const reponse = page.waitForResponse((r) => r.request().method() === 'POST'
+    && new URL(r.url()).pathname === '/api/planification/interventions');
+  await formulaire(page).getByRole('button', { name: 'Planifier', exact: true }).click();
+  const recue = await reponse;
+  expect(recue.status(), 'la planification est acceptée').toBe(201);
+  return ((await recue.json()) as Planification).occurrences;
+}
+
+async function planifier(page: Page, cas: DonneesDuCas, jour: Date): Promise<readonly Occurrence[]> {
+  await ouvrirLaPlanification(page);
+  await remplir(page, cas, jour);
+  return envoyer(page);
+}
+
+/** Annule ce que le cas a planifié; une occurrence déjà annulée par le cas reste telle quelle. */
+async function annulerLesOccurrences(page: Page, occurrences: readonly Occurrence[]): Promise<void> {
+  for (const { identifiant } of occurrences) {
+    await ecrireParLApi(page, `/api/planification/occurrences/${identifiant}/annulation`,
+      { motif: DONNEES.motifDeNettoyage }).catch(() => undefined);
+  }
+}
+
+async function assignerParLApi(page: Page, occurrence: Occurrence, motif: string): Promise<void> {
+  await ecrireParLApi(page, `/api/planification/occurrences/${occurrence.identifiant}/assignation`,
+    { intervenants: [INTERVENANTE], toutesLesOccurrencesAVenir: false, motifDAcceptation: motif, derogation: false });
+}
+
+// ————— Agenda —————
+
+const panneau = (page: Page): Locator => page.locator('ts-occurrence-choisie');
+const gestes = (page: Page): Locator => panneau(page).getByRole('group', { name: 'Gestes sur l’occurrence' });
+const colonne = (page: Page, jour: Date): Locator => page.getByRole('list', { name: `Interventions, ${jourLong(jour)}` });
+
+/** Avance l'agenda, semaine par semaine, jusqu'à celle du jour voulu. */
+async function allerALaSemaineDe(page: Page, jour: Date): Promise<void> {
+  const lundiVise = iso(new Date(jour.getTime() - ((jour.getDay() + 6) % 7) * JOUR_MS));
+  const periode = page.getByText(/Du \d{4}-\d{2}-\d{2} au \d{4}-\d{2}-\d{2}/).first();
+  for (let semaine = 0; semaine < 60; semaine++) {
+    if ((await periode.innerText()).includes(`Du ${lundiVise}`)) return;
+    const avant = await periode.innerText();
+    await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+    await expect(periode).not.toHaveText(avant);
+  }
+  throw new Error(`La semaine du ${lundiVise} n'a pas été atteinte.`);
+}
+
+async function agendaDeLEquipe(page: Page, jour: Date): Promise<void> {
+  await ouvrir(page, '/agenda', 'Agenda');
+  await page.getByLabel('Agenda de').selectOption({ label: 'Une équipe' });
+  await page.getByRole('combobox', { name: 'Équipe', exact: true }).selectOption({ label: EQUIPE });
+  await page.waitForLoadState('networkidle');
+  await allerALaSemaineDe(page, jour);
+}
+
+/** L'occurrence du cas : la colonne du jour, à son heure, hors des occurrences annulées des exécutions passées. */
+const occurrenceA = (page: Page, jour: Date, heure: string): Locator =>
+  colonne(page, jour).getByRole('button', { name: new RegExp(`^${heure} à `) }).filter({ hasNotText: 'Annulée' });
+
+async function ouvrirLOccurrence(page: Page, jour: Date, cas: DonneesDuCas): Promise<void> {
+  await occurrenceA(page, jour, texte(cas['de'])).first().click();
+  await expect(panneau(page)).toContainText(suffixe(texte(cas['lieu'])));
+}
+
+// ————— Les cas —————
+
+test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’intervenante', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenante');
+  });
+
+  casOvh(DONNEES, 'OVH-5.1-1', async ({ page, donnees }) => {
+    const jour = iso(jourDe(2, 2));
+    const precision = suffixe(texte(donnees['precision']));
+    await ouvrir(page, '/mon-horaire', 'Mon horaire');
+    await expect(page.getByRole('list', { name: 'Mes jours de la semaine' })).toBeVisible();
+    const absences = page.getByRole('list', { name: 'Mes absences' });
+    const declarer = async (type: string): Promise<void> => {
+      await page.getByRole('button', { name: 'Déclarer une absence' }).click();
+      await page.getByLabel('Type d\'absence').selectOption({ label: type });
+      await page.getByLabel('Du', { exact: true }).fill(jour);
+      await page.getByLabel('Au', { exact: true }).fill(jour);
+      await page.getByLabel('Précision (facultative)').fill(precision);
+      await page.getByRole('button', { name: 'Déclarer l\'absence' }).click();
+    };
+    await declarer(texte(donnees['type']));
+    await expect(page.getByText(texte(donnees['declaree'])).first()).toBeVisible();
+    const lAbsence = absences.getByRole('listitem').filter({ hasText: precision });
+    await expect(lAbsence).toContainText(texte(donnees['type']));
+    await expect(lAbsence).toContainText(jour);
+
+    await declarer(texte(donnees['autreType']));
+    await expect(page.getByText(texte(donnees['chevauchement'])).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Annuler', exact: true }).first().click();
+
+    await lAbsence.getByRole('button', { name: new RegExp(`^Annuler l’absence ${texte(donnees['type'])}`) }).click();
+    await page.getByLabel('Motif de l\'annulation').fill(texte(donnees['motif']));
+    await page.getByRole('button', { name: 'Confirmer l\'annulation' }).click();
+    await expect(lAbsence).toContainText(texte(donnees['annulee']));
+  });
+
+  casOvh(DONNEES, 'OVH-5.7-1', async ({ page, donnees }) => {
+    const libelle = suffixe(texte(donnees['texte']));
+    await ouvrir(page, '/taches', 'Tâches de suivi');
+    await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
+    const ouverture = page.getByRole('region', { name: 'Ouverture d\'une tâche' });
+    await ouverture.getByRole('searchbox', { name: /^Usager/ }).fill(texte(donnees['usager']));
+    await ouverture.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button')
+      .filter({ hasText: texte(donnees['nomUsager']) }).first().click();
+    await ouverture.getByLabel('Ce qu\'il y a à faire').fill(libelle);
+    await expect(ouverture.getByRole('button', { name: 'Ouvrir la tâche' })).toBeDisabled();
+    await ouverture.getByLabel('Échéance').fill(iso(jourDe(1)));
+    await ouverture.getByRole('button', { name: 'Ouvrir la tâche' }).click();
+
+    const ligne = page.getByRole('row').filter({ hasText: libelle });
+    await expect(ligne).toContainText('À faire');
+    await ligne.getByRole('button', { name: `Terminer… — ${libelle}` }).click();
+    const realisation = page.getByRole('dialog').or(page.getByRole('form')).filter({ hasText: 'Constat' }).first();
+    await realisation.getByLabel(/Constat/).fill(texte(donnees['constat']));
+    await realisation.getByRole('button', { name: /Terminer|consigner/ }).last().click();
+
+    await page.getByRole('button', { name: 'Toutes', exact: true }).click();
+    await expect(ligne).toContainText('Faite');
+    await ligne.getByRole('button', { name: `Historique — ${libelle}` }).click();
+    await expect(page.getByText(texte(donnees['constat'])).first()).toBeVisible();
+  });
+});
+
+test.describe('Campagne OVH — section 5 : horaires, charges et continuité (pilotage)', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'pilote');
+  });
+
+  casOvh(DONNEES, 'OVH-5.1-2', async ({ page, donnees }) => {
+    await ouvrir(page, '/disponibilites-de-l-equipe', 'Disponibilités de l\'équipe');
+    const semaine = page.getByRole('region', { name: 'Semaine de l\'équipe' });
+    await semaine.getByRole('combobox', { name: 'Équipe' }).selectOption({ label: EQUIPE });
+    const jours = page.getByRole('list', { name: `Jours de la semaine de ${EQUIPE}` });
+    await expect(jours.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) })).toHaveCount(7);
+    await expect(jours).toContainText(INTERVENANTE);
+
+    await ouvrir(page, '/horaires', 'Gestion des horaires');
+    await page.getByRole('combobox', { name: 'Intervenant' }).selectOption({ label: INTERVENANTE });
+    await expect(page.getByRole('list', { name: 'Versions de l\'horaire' })).toContainText(texte(donnees['version']));
+  });
+
+  casOvh(DONNEES, 'OVH-5.6-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/suivi-des-interventions', 'Services rendus');
+    const filtres = page.getByRole('form', { name: 'Choisir la période et les filtres du suivi' });
+    await filtres.getByRole('combobox', { name: 'Équipe' }).selectOption({ label: EQUIPE });
+    await filtres.getByRole('button', { name: 'Afficher' }).click();
+    const decompte = page.getByRole('list', { name: 'Nombre d\'interventions par état' });
+    await expect(decompte.getByRole('listitem')).toHaveCount(10);
+    // Le décompte reste celui de tous les états; le filtre retient, dans la période, ceux de l'état choisi.
+    const etat = texte(donnees['etat']);
+    const ligne = await decompte.getByRole('listitem').filter({ hasText: new RegExp(`^${etat}\\s*\\d+$`) }).innerText();
+    const nombre = /(\d+)\s*$/.exec(ligne)?.[1] ?? '';
+    await filtres.getByRole('combobox', { name: 'État' }).selectOption({ label: etat });
+    await filtres.getByRole('button', { name: 'Afficher' }).click();
+    await expect(page.getByRole('status').filter({ hasText: new RegExp(`affiché : ${nombre} intervention\\(s\\)`) }))
+      .toBeVisible();
+  });
+
+  casOvh(DONNEES, 'OVH-5.9-1', async ({ page }) => {
+    await ouvrir(page, '/charge-de-travail', 'Charge de travail');
+    const filtres = page.getByRole('form', { name: 'Choisir la période et les filtres' });
+    await filtres.getByRole('combobox', { name: 'Équipe' }).selectOption({ label: EQUIPE });
+    await filtres.getByRole('button', { name: 'Afficher' }).click();
+    const tableau = page.getByRole('table', { name: 'Heures planifiées et réalisées par intervenant' });
+    await expect(tableau.getByRole('rowheader', { name: INTERVENANTE })).toBeVisible();
+    await expect(tableau.getByRole('columnheader', { name: 'Planifié', exact: true })).toBeVisible();
+    await expect(tableau.getByRole('columnheader', { name: 'Réalisé', exact: true })).toBeVisible();
+
+    await filtres.getByLabel('Du').fill(iso(jourDe(4)));
+    await filtres.getByLabel('Au').fill(iso(jourDe(0)));
+    await filtres.getByRole('button', { name: 'Afficher' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: /fin|début|période/i }).first()).toBeVisible();
+  });
+
+  casOvh(DONNEES, 'OVH-5.10-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/charges-de-cas', 'Charges de cas');
+    const tableau = page.getByRole('table', { name: 'Usagers attribués à chaque intervenant et cible' });
+    await expect(tableau.getByRole('rowheader', { name: INTERVENANTE })).toBeVisible();
+    const filtres = page.getByRole('form', { name: 'Filtrer la charge de cas' });
+    await filtres.getByLabel('Territoire de l\'usager').selectOption({ label: texte(donnees['territoire']) });
+    await filtres.getByLabel('Programme').selectOption({ label: texte(donnees['programme']) });
+    await filtres.getByRole('button', { name: 'Afficher' }).click();
+    await expect(page.getByRole('status').filter({ hasText: texte(donnees['affichee']) })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Charge de cas par territoire' })).toContainText(texte(donnees['territoire']));
+  });
+
+  casOvh(DONNEES, 'OVH-5.11-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/continuite', 'Continuité des suivis');
+    await page.getByLabel('Nom de l\'usager').fill(texte(donnees['recherche']));
+    await page.getByRole('button', { name: 'Rechercher' }).click();
+    await page.getByRole('button', { name: `Choisir ${DONNEES.usager.nom}` }).click();
+    const suspension = page.getByRole('form', { name: `Suspendre les services de ${DONNEES.usager.nom}` });
+    await suspension.getByLabel('Motif').selectOption({ label: texte(donnees['motif']) });
+    await suspension.getByLabel('À compter du').fill(iso(new Date(Date.now() - 2 * JOUR_MS)));
+    await suspension.getByRole('button', { name: 'Suspendre les services' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: texte(donnees['passe']) })).toBeVisible();
+
+    const debut = iso(jourDe(1, 6));
+    const precision = suffixe(texte(donnees['precision']));
+    const historique = page.getByRole('list', { name: `Suspensions des services de ${DONNEES.usager.nom}` });
+    const reprise = page.getByRole('form', { name: `Reprendre les services suspendus le ${debut}` });
+    const laSuspension = historique.getByRole('listitem').filter({ has: reprise });
+    // Un essai interrompu a pu laisser la suspension en cours : on la reprend, sans en ouvrir une seconde.
+    if ((await reprise.count()) === 0) {
+      await suspension.getByLabel('À compter du').fill(debut);
+      await suspension.getByLabel('Précision (facultative)').fill(precision);
+      await suspension.getByRole('checkbox', { name: texte(donnees['service']) }).check();
+      await suspension.getByRole('button', { name: 'Suspendre les services' }).click();
+      await expect(laSuspension).toContainText(`${texte(donnees['motif'])} — ${precision} — à compter du ${debut}`);
+    }
+    await expect(laSuspension).toContainText(texte(donnees['service']));
+
+    await reprise.getByLabel('Reprise le').fill(iso(jourDe(3, 6)));
+    await reprise.getByLabel('Note (facultative)').fill(texte(donnees['note']));
+    await reprise.getByRole('button', { name: 'Reprendre les services' }).click();
+    const reprisee = historique.getByRole('listitem').filter({ hasText: `à compter du ${debut}` })
+      .filter({ hasText: texte(donnees['note']) });
+    await expect(reprisee).toContainText('(reprise)');
+  });
+
+  casOvh(DONNEES, 'OVH-5.12-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/continuite', 'Continuité des suivis');
+    const transfert = page.getByRole('form', { name: 'Préparer un transfert de charge' });
+    await transfert.getByLabel('Intervenant qui part').selectOption({ label: INTERVENANTE });
+    await transfert.getByLabel('Intervenant qui reçoit').selectOption({ label: INTERVENANTE });
+    await transfert.getByLabel('À compter du').fill(iso(jourDe(0, 8)));
+    await transfert.getByLabel('Motif', { exact: true }).selectOption({ label: texte(donnees['motif']) });
+    await transfert.getByRole('button', { name: 'Voir l\'aperçu' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: /d.un intervenant à un autre|lui-même/ })).toBeVisible();
+
+    await transfert.getByLabel('Intervenant qui reçoit').selectOption({ label: REMPLACANTE });
+    await transfert.getByRole('button', { name: 'Voir l\'aperçu' }).click();
+    await expect(page.getByRole('heading', { name: new RegExp(`Aperçu : transfert en bloc de ${INTERVENANTE} à ${REMPLACANTE}`) }))
+      .toBeVisible();
+    await expect(page.getByText(texte(donnees['apercu'])).first()).toBeVisible();
+  });
+});
+
+test.describe('Campagne OVH — section 5 : planifier, assigner, déplacer (pilotage)', () => {
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'pilote');
+  });
+
+  casOvh(DONNEES, 'OVH-5.2-1', async ({ page, donnees }) => {
+    const jour = jourDe(1);
+    let occurrences: readonly Occurrence[] = [];
+    try {
+      await ouvrirLaPlanification(page);
+      await remplir(page, donnees, jour);
+      await formulaire(page).getByLabel('Durée (minutes)').fill(texte(donnees['dureeTropLongue']));
+      await formulaire(page).getByRole('button', { name: 'Planifier', exact: true }).click();
+      await expect(page.getByText(texte(donnees['tropLongue'])).first()).toBeVisible();
+      await formulaire(page).getByLabel('Durée (minutes)').fill(texte(donnees['duree']));
+      occurrences = await envoyer(page);
+      expect(occurrences).toHaveLength(1);
+      await expect(page.getByText(texte(donnees['planifiee'])).first()).toBeVisible();
+
+      await agendaDeLEquipe(page, jour);
+      await expect(occurrenceA(page, jour, texte(donnees['de'])).first()).toContainText(DONNEES.usager.nom);
+      await ouvrirLOccurrence(page, jour, donnees);
+      await expect(panneau(page)).toContainText(texte(donnees['nonAssignee']));
+    } finally {
+      await annulerLesOccurrences(page, occurrences);
+    }
+  });
+
+  casOvh(DONNEES, 'OVH-5.2-2', async ({ page, donnees }) => {
+    const jour = jourDe(0);
+    let occurrences: readonly Occurrence[] = [];
+    try {
+      await ouvrirLaPlanification(page);
+      await remplir(page, donnees, jour);
+      await formulaire(page).getByLabel('Se répète').selectOption({ label: 'Chaque semaine' });
+      await formulaire(page).getByLabel('Nombre d\'occurrences').fill(texte(donnees['occurrences']));
+      await formulaire(page).getByRole('checkbox', { name: 'Lundi' }).check();
+      occurrences = await envoyer(page);
+      expect(occurrences).toHaveLength(Number(donnees['occurrences']));
+
+      await agendaDeLEquipe(page, jour);
+      await expect(occurrenceA(page, jour, texte(donnees['de'])).first()).toBeVisible();
+      const suivant = jourDe(0, 1);
+      await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+      await expect(occurrenceA(page, suivant, texte(donnees['de'])).first()).toBeVisible();
+    } finally {
+      await annulerLesOccurrences(page, occurrences);
+    }
+  });
+
+  casOvh(DONNEES, 'OVH-5.3-1', async ({ page, donnees }) => {
+    const samedi = jourDe(5);
+    let occurrences: readonly Occurrence[] = [];
+    try {
+      occurrences = await planifier(page, donnees, samedi);
+      await agendaDeLEquipe(page, samedi);
+      await ouvrirLOccurrence(page, samedi, donnees);
+      await gestes(page).getByRole('button', { name: 'Assigner' }).click();
+      const assignation = panneau(page).getByRole('form', { name: 'Assigner des intervenants' });
+      await assignation.getByRole('checkbox', { name: INTERVENANTE }).check();
+      await assignation.getByRole('button', { name: 'Assigner', exact: true }).click();
+      await expect(assignation.getByRole('alert')).toContainText(texte(donnees['avertissement']));
+      await assignation.getByLabel('Motif d\'acceptation').fill(texte(donnees['motif']));
+      await assignation.getByRole('button', { name: 'Accepter et assigner' }).click();
+      await expect(panneau(page)).toContainText(INTERVENANTE);
+      await expect(panneau(page)).toContainText(`motif : ${texte(donnees['motif'])}`);
+    } finally {
+      await annulerLesOccurrences(page, occurrences);
+    }
+  });
+
+  casOvh(DONNEES, 'OVH-5.5-1', async ({ page, donnees }) => {
+    const jour = jourDe(2);
+    let occurrences: readonly Occurrence[] = [];
+    try {
+      occurrences = await planifier(page, donnees, jour);
+      await assignerParLApi(page, occurrences[0], texte(donnees['acceptation']));
+      await ouvrir(page, '/continuite', 'Continuité des suivis');
+      const recherche = page.getByRole('form', { name: 'Interventions à venir d\'un intervenant' });
+      await recherche.getByLabel('Intervenant à remplacer').selectOption({ label: INTERVENANTE });
+      await recherche.getByLabel('Du', { exact: true }).fill(iso(jour));
+      await recherche.getByLabel('Au', { exact: true }).fill(iso(jour));
+      await recherche.getByRole('button', { name: 'Afficher ses interventions' }).click();
+      const aVenir = page.getByRole('list', { name: `Interventions à venir de ${INTERVENANTE}` });
+      await aVenir.getByRole('button', { name: `Remplaçants pour le ${iso(jour)} à ${texte(donnees['de'])}` }).first().click();
+      await page.getByLabel('Remplaçant', { exact: true }).selectOption({ label: REMPLACANTE });
+      await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: texte(donnees['motif']) });
+      await page.getByRole('button', { name: 'Remplacer', exact: true }).click();
+      const acceptation = page.getByLabel('Motif d\'acceptation des avertissements');
+      // Un avertissement (hors disponibilité, charge) attend son motif; sans avertissement, le remplacement passe.
+      if (await acceptation.waitFor({ timeout: 5_000 }).then(() => true, () => false)) {
+        await acceptation.fill(texte(donnees['acceptation']));
+        await page.getByRole('button', { name: 'Remplacer', exact: true }).click();
+      }
+      await expect(aVenir.getByRole('button', { name: `Remplaçants pour le ${iso(jour)} à ${texte(donnees['de'])}` }))
+        .toHaveCount(0);
+
+      await agendaDeLEquipe(page, jour);
+      await ouvrirLOccurrence(page, jour, donnees);
+      await expect(panneau(page)).toContainText(REMPLACANTE);
+    } finally {
+      await annulerLesOccurrences(page, occurrences);
+    }
+  });
+
+  casOvh(DONNEES, 'OVH-5.8-2', async ({ page, donnees }) => {
+    const jour = jourDe(4);
+    let occurrences: readonly Occurrence[] = [];
+    try {
+      occurrences = await planifier(page, donnees, jour);
+      await agendaDeLEquipe(page, jour);
+      await ouvrirLOccurrence(page, jour, donnees);
+      await gestes(page).getByRole('button', { name: 'Déplacer' }).click();
+      const deplacement = panneau(page).getByRole('form', { name: 'Déplacer l\'occurrence' });
+      await deplacement.getByLabel('Nouveau début').fill(`${iso(new Date(Date.now() - 3 * JOUR_MS))}T10:00`);
+      await deplacement.getByRole('button', { name: 'Déplacer', exact: true }).click();
+      await expect(page.getByText(texte(donnees['passe'])).first()).toBeVisible();
+      await deplacement.getByLabel('Nouveau début').fill(`${iso(jour)}T${texte(donnees['nouvelleHeure'])}`);
+      await deplacement.getByRole('button', { name: 'Déplacer', exact: true }).click();
+      const deplacee = occurrenceA(page, jour, texte(donnees['nouvelleHeure'])).first();
+      await expect(deplacee).toContainText(texte(donnees['deplacee']));
+
+      await gestes(page).getByRole('button', { name: 'Annuler' }).click();
+      const annulation = panneau(page).getByRole('form', { name: 'Annuler l\'occurrence' });
+      await annulation.getByLabel('Motif de l\'annulation').fill(texte(donnees['motif']));
+      await annulation.getByRole('button', { name: 'Annuler l\'occurrence' }).click();
+      await expect(colonne(page, jour)).toContainText(`Annulée : ${texte(donnees['motif'])}`);
+    } finally {
+      await annulerLesOccurrences(page, occurrences);
+    }
+  });
+});
+
+test.describe('Campagne OVH — section 5 : l’agenda de l’intervenante', () => {
+  let occurrences: readonly Occurrence[] = [];
+  const CAS = DONNEES['OVH-5.8-1'];
+  const JOUR = jourDe(3);
+
+  test.beforeAll(async ({ browser }) => {
+    const contexte = await browser.newContext();
+    const page = await contexte.newPage();
+    try {
+      await seConnecter(page, 'pilote');
+      occurrences = await planifier(page, CAS, JOUR);
+      await assignerParLApi(page, occurrences[0], CAS.motif);
+    } finally {
+      await contexte.close();
+    }
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const contexte = await browser.newContext();
+    const page = await contexte.newPage();
+    try {
+      await seConnecter(page, 'pilote');
+      await annulerLesOccurrences(page, occurrences);
+    } finally {
+      await contexte.close();
+    }
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await seConnecter(page, 'intervenante');
+  });
+
+  casOvh(DONNEES, 'OVH-5.8-1', async ({ page, donnees }) => {
+    await ouvrir(page, '/agenda', 'Agenda');
+    await expect(page.getByRole('group', { name: 'Agenda, une colonne par jour' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Planifier une intervention' })).toHaveCount(0);
+    await allerALaSemaineDe(page, JOUR);
+    const visite = occurrenceA(page, JOUR, texte(donnees['de'])).first();
+    await expect(visite).toContainText(texte(donnees['mode']));
+    await expect(visite).toContainText(DONNEES.usager.nom);
+
+    await page.getByRole('button', { name: 'Jour', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Semaine', exact: true }).click();
+    await visite.click();
+    await expect(panneau(page)).toContainText(suffixe(texte(donnees['lieu'])));
+    await expect(panneau(page)).toContainText(INTERVENANTE);
+  });
+});
