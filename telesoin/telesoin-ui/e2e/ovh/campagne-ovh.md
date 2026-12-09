@@ -137,7 +137,10 @@ questionnaire retirées (après le dernier cas), ciblage des types de plan et r�
 Le parcours a relevé deux écrans qui montraient des clés au lieu de mots, corrigés : la règle d'applicabilité
 (formulaires et types de plan) offrait les rôles par leur code (« ROLE_TS_INTERVENANT »), et le concepteur de
 questionnaire, les référentiels par leur clé (« type-d-intervention »). Les rôles portent désormais le libellé que
-l'établissement leur donne, les référentiels leur nom (« Types d'intervention »).
+l'établissement leur donne, les référentiels leur nom (« Types d'intervention »). Rejoué après livraison, 4.9-1
+montrait encore les codes : les libellés étaient rangés sous le code court du rôle (« INTERVENANT ») et non sous le
+rôle codé que la règle nomme. La clé est désormais le rôle codé repris, et l'essai sur PostgreSQL passe par le vrai
+câblage — l'essai unitaire, qui fournissait ses propres libellés, ne pouvait pas le voir.
 
 ## Section 5 — Planification et horaires
 

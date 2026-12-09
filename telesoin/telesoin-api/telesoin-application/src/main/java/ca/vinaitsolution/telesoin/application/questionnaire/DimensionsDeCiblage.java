@@ -48,7 +48,10 @@ public final class DimensionsDeCiblage {
         Map<String, List<Option>> dimensions = new LinkedHashMap<>();
         dimensions.put("professions", valeurs(contexte, ProfilUtilisateur.REFERENTIEL_DE_LA_PROFESSION));
         Map<String, String> libelles = libellesDesRoles.libelles(contexte.etablissement());
+        // L'exploitant de la plateforme n'ouvre aucune donnée de santé : un formulaire ou un plan ciblé sur lui
+        // ne s'appliquerait jamais. Il n'est donc pas offert.
         dimensions.put("roles", Arrays.stream(Role.values())
+                .filter(role -> role != Role.ROLE_TS_SUPER_ADMIN)
                 .map(role -> new Option(role.name(), libelles.getOrDefault(role.name(), role.name()), true))
                 .toList());
         dimensions.put("services", valeurs(contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT));
