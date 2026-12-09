@@ -174,6 +174,16 @@ describe('Répertoire des partenaires', () => {
     expect(page(fixture).textContent).toContain('Reçoit des orientations pour : aucun service sous entente');
   });
 
+  it('une capacité absente de la réponse (le serveur omet les nuls) ne se dit pas non plus', async () => {
+    const sans = partenaire('p1');
+    const fiche = Object.fromEntries(Object.entries(sans.fiche).filter(([cle]) => cle !== 'capacite')) as unknown as Fiche;
+    service.partenaires.and.resolveTo([{ ...sans, fiche }]);
+    connecter(['ROLE_TS_INTERVENANT']);
+    const fixture = await monter();
+    expect(page(fixture).textContent).toContain('Mandats en cours');
+    expect(page(fixture).textContent).not.toContain('sur une capacité');
+  });
+
   it('un répertoire vide le dit; un refus de lecture s’affiche en alerte', async () => {
     service.partenaires.and.rejectWith(new HttpErrorResponse({ status: 403, error: { detail: 'Lecture refusée.' } }));
     connecter(['ROLE_TS_INTERVENANT']);
