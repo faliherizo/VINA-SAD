@@ -19,6 +19,8 @@ export const LIBELLES_SUIVI_DES_INTERVENTIONS = {
   'ecran.suivi-des-interventions.tous-les-intervenants': 'Tous les intervenants',
   'ecran.suivi-des-interventions.afficher': 'Afficher',
   'ecran.suivi-des-interventions.du-au-intervention': 'Du {{du}} au {{au}} — {{total}} intervention(s).',
+  'ecran.suivi-des-interventions.du-au-intervention-dont-a-l-etat':
+    'Du {{du}} au {{au}} — {{total}} intervention(s), dont {{affichees}} à l\'état « {{etat}} », affichée(s) ci-dessous.',
   'ecran.suivi-des-interventions.l-etat-se-deduit-le-dernier-constat-en-vigueur':
     "L'état se déduit : le dernier constat en vigueur du service rendu, sinon l'annulation ou la suspension à la planification, sinon l'absence de tout intervenant assigné.",
   'ecran.suivi-des-interventions.decompte-par-etat': 'Décompte par état',

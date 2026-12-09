@@ -161,6 +161,10 @@ la suspension des services de Boucher reprise, la tâche terminée — chaque ge
 s'arrête à l'aperçu. 5.2-1 éprouve le refus d'une durée plus longue que la fenêtre horaire; celui d'un premier jour
 passé (« Une intervention se planifie à compter d'aujourd'hui ») est vérifié à la section 7.
 
+5.6 a relevé une ambiguïté, corrigée : filtré par état, le suivi annonçait encore « 12 intervention(s) » — le total de
+tous les états, comme le décompte — au-dessus d'une liste qui en montrait trois. Le paragraphe dit désormais « dont 3 à
+l'état « Réalisée », affichée(s) ci-dessous ».
+
 ## Section 6 — Routes et mobilité
 
 | Cas | Critère | Compte | Parcours sur OVH | État |

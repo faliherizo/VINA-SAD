@@ -118,7 +118,7 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
           <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
         }
         @if (suivi(); as s) {
-          <p class="totaux">{{ t('ecran.suivi-des-interventions.du-au-intervention', { du: s.du, au: s.au, total: s.total }) }}</p>
+          <p class="totaux">{{ totaux(s) }}</p>
           <p class="note">
             {{ t('ecran.suivi-des-interventions.l-etat-se-deduit-le-dernier-constat-en-vigueur') }}
           </p>
@@ -188,6 +188,20 @@ export class SuiviDesInterventionsEcran {
 
   constructor() {
     void this.charger();
+  }
+
+  /**
+   * Le total compte tous les états, comme le décompte; filtré par état, la liste en montre moins. Le dire évite
+   * de lire « 12 interventions » au-dessus d'une liste qui en montre trois.
+   */
+  protected totaux(suivi: SuiviDesInterventions): string {
+    const enClair = { du: suivi.du, au: suivi.au, total: suivi.total };
+    if (suivi.etat == null) {
+      return this.t('ecran.suivi-des-interventions.du-au-intervention', enClair);
+    }
+    const etat = suivi.etats.find((choix) => choix.id === suivi.etat)?.libelle ?? suivi.etat;
+    return this.t('ecran.suivi-des-interventions.du-au-intervention-dont-a-l-etat',
+      { ...enClair, affichees: suivi.interventions.length, etat });
   }
 
   protected async charger(): Promise<void> {
