@@ -31,6 +31,14 @@ async function enregistrerLaFiche(page: Page): Promise<void> {
  * texte du cas : celle de l'exécution, et celles qu'une exécution interrompue aurait laissées.
  */
 async function retirerLesRangees(page: Page, groupeNom: string, champ: string, debut: string, bouton: RegExp): Promise<void> {
+  // La fiche se relit après chaque essai : un enregistrement qui n'aurait rien retiré se voit, et se reprend.
+  await expect(async () => {
+    await retirerUneFois(page, groupeNom, champ, debut, bouton);
+    await expect(ficheSad(page)).not.toContainText(debut, { timeout: 3_000 });
+  }).toPass({ timeout: 90_000 });
+}
+
+async function retirerUneFois(page: Page, groupeNom: string, champ: string, debut: string, bouton: RegExp): Promise<void> {
   await ouvrirLaFiche(page);
   // La fiche SAD se charge après le titre : on attend son contenu avant de décider qu'il n'y a rien à retirer.
   await expect(ficheSad(page).getByRole('heading', { name: groupeNom, exact: true })).toBeVisible();
@@ -38,18 +46,14 @@ async function retirerLesRangees(page: Page, groupeNom: string, champ: string, d
   if (!(await ficheSad(page).getByText(debut).first().isVisible())) return;
   await ficheSad(page).getByRole('button', { name: 'Modifier la fiche' }).click();
   const groupe = page.getByRole('group', { name: groupeNom, exact: true });
+  await expect(groupe.getByRole('textbox', { name: champ, exact: true }).first()).toBeVisible();
   for (let essai = 0; essai < 10; essai++) {
-    const rangees = groupe.getByRole('group');
-    let retiree = false;
-    for (let rang = 0; rang < (await rangees.count()); rang++) {
-      const rangee = rangees.nth(rang);
-      if ((await rangee.getByLabel(champ, { exact: true }).inputValue()).startsWith(debut)) {
-        await rangee.getByRole('button', { name: bouton }).click();
-        retiree = true;
-        break;
-      }
-    }
-    if (!retiree) break;
+    // Toutes les valeurs d'un coup : une rangée se retire par son rang, sans attendre champ par champ.
+    const valeurs = await groupe.getByRole('textbox', { name: champ, exact: true })
+      .evaluateAll((champs) => champs.map((element) => (element as HTMLInputElement).value));
+    const rang = valeurs.findIndex((valeur) => valeur.startsWith(debut));
+    if (rang < 0) break;
+    await groupe.getByRole('button', { name: bouton }).nth(rang).click();
   }
   await enregistrerLaFiche(page);
 }

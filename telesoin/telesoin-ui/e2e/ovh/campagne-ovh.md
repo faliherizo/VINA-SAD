@@ -142,6 +142,11 @@ montrait encore les codes : les libellés étaient rangés sous le code court du
 rôle codé que la règle nomme. La clé est désormais le rôle codé repris, et l'essai sur PostgreSQL passe par le vrai
 câblage — l'essai unitaire, qui fournissait ses propres libellés, ne pouvait pas le voir.
 
+La campagne complète a révélé un troisième défaut, corrigé : un addenda (ou une rectification) porté à une note
+d'un lot suivant ramenait la liste à son premier lot de 25 — la note qu'on venait de compléter disparaissait derrière
+« Charger les suivants ». Le dossier relit désormais toutes les pages déjà chargées (4.6-1 charge les lots jusqu'à
+la note, datée de la veille, que les notes du jour repoussent).
+
 ## Section 5 — Planification et horaires
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
@@ -294,6 +299,27 @@ Cette section a révélé un défaut, corrigé :
   que le serveur ne répond pas (`src/local/refus-de-connexion.ts`).
 
 ---
+
+## Campagne complète
+
+Jouée d'un trait (plus d'une demi-heure, toutes sections), la campagne a révélé ce que chaque section jouée seule
+ne montrait pas — des défauts des essais, non de l'application :
+
+- **Fenêtre de réauthentification** : une action sensible (export, écriture d'administration, publication d'une
+  règle) exige une preuve d'identité de moins de 15 minutes; le serveur répond 403 `reauthentification-exigee`
+  au-delà. La session reprise d'un cas à l'autre vieillissait au fil de la campagne : elle est refaite après
+  12 minutes (`librairie/ovh.ts`).
+- **Confirmation d'identité tardive** : la boîte ne s'ouvre qu'au refus du serveur, parfois plusieurs secondes
+  après le clic; l'essai attend la boîte ou une écriture acceptée, la première des deux.
+- **Courses avec le premier chargement** : un filtre saisi avant que la page ait posé ses valeurs par défaut
+  (7.4-1), ou un décompte lu avant le rechargement de l'équipe (5.6-1); l'essai attend désormais la réponse.
+- **Libellés trop larges** : `getByLabel('Fin')` trouvait aussi une tâche suffixée « FIN… »; les champs se
+  cherchent par leur libellé exact. Le paramètre de 1.2-4 se nomme par son libellé depuis la correction de 12.1.
+- **Retrait des rangées de la fiche** (3.2-2, 3.2-3) : les valeurs se lisent d'un coup et le retrait se rejoue
+  jusqu'à ce que la fiche ne montre plus la rangée.
+
+Un cas ne se rejoue jamais sous le suffixe d'une exécution déjà faite : ce qu'elle a créé (plan, signatures) le
+ferait échouer.
 
 ## Bilan
 

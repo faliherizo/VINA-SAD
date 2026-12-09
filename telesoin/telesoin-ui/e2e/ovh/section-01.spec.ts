@@ -149,7 +149,7 @@ test.describe('Section 1 — exigences générales (OVH)', () => {
     await seConnecter(page, 'administration');
     await ouvrir(page, '/parametres', /Paramètres/);
     const parametre = texte(donnees['parametre']);
-    const champ = page.getByRole('spinbutton', { name: new RegExp(`^${parametre} — en vigueur`) });
+    const champ = page.getByRole('spinbutton', { name: new RegExp(`^${parametre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} — en vigueur`) });
     const enVigueur = (await champ.ariaSnapshot()).match(/en vigueur : (\S+?)"/)?.[1] ?? '';
     expect(enVigueur, 'la valeur en vigueur est lue').not.toBe('');
     await champ.fill(texte(donnees['valeurInvalide']));

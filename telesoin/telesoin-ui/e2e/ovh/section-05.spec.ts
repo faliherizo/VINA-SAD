@@ -230,7 +230,11 @@ test.describe('Campagne OVH — section 5 : horaires, charges et continuité (pi
     await ouvrir(page, '/suivi-des-interventions', 'Services rendus');
     const filtres = page.getByRole('form', { name: 'Choisir la période et les filtres du suivi' });
     await filtres.getByRole('combobox', { name: 'Équipe' }).selectOption({ label: EQUIPE });
+    // Le premier affichage couvre toutes les équipes : le décompte ne se lit qu'une fois l'équipe rechargée.
+    const suiviDeLEquipe = page.waitForResponse((reponse) =>
+      reponse.url().includes('/api/services-rendus/suivi-des-interventions') && reponse.url().includes('equipe='));
     await filtres.getByRole('button', { name: 'Afficher' }).click();
+    await suiviDeLEquipe;
     const decompte = page.getByRole('list', { name: 'Nombre d\'interventions par état' });
     await expect(decompte.getByRole('listitem')).toHaveCount(10);
     // Le décompte reste celui de tous les états; le filtre retient, dans la période, ceux de l'état choisi.
@@ -241,6 +245,8 @@ test.describe('Campagne OVH — section 5 : horaires, charges et continuité (pi
     await filtres.getByRole('button', { name: 'Afficher' }).click();
     await expect(page.getByRole('status').filter({ hasText: new RegExp(`affiché : ${nombre} intervention\\(s\\)`) }))
       .toBeVisible();
+    // Le total de la période reste dit, et ce que le filtre retient est nommé à part.
+    await expect(page.getByText(new RegExp(`intervention\\(s\\), dont ${nombre} à l'état « ${etat} »`))).toBeVisible();
   });
 
   casOvh(DONNEES, 'OVH-5.9-1', async ({ page }) => {

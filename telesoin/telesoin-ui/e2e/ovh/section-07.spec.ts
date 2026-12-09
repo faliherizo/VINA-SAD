@@ -120,8 +120,8 @@ test.describe('Campagne OVH — section 7 : services rendus (intervenante)', () 
     await expect(page.getByLabel('Mécanisme de confirmation').locator('option'))
       .toHaveText(['Confirmation par l’intervenant']);
     await page.getByLabel('Statut de réalisation').selectOption({ label: texte(donnees['statut']) });
-    await page.getByLabel('Début').fill(aHeure(texte(donnees['debut'])));
-    await page.getByLabel('Fin').fill(aHeure(texte(donnees['fin'])));
+    await page.getByLabel('Début', { exact: true }).fill(aHeure(texte(donnees['debut'])));
+    await page.getByLabel('Fin', { exact: true }).fill(aHeure(texte(donnees['fin'])));
     await page.getByLabel('Durée effective (minutes, facultative)').fill(texte(donnees['duree']));
     await expect(page.getByLabel('Lieu')).toHaveValue(`${LIEU} — OVH-7.1-1`);
     await page.getByRole('checkbox', { name: TACHE }).check();
@@ -166,7 +166,7 @@ test.describe('Campagne OVH — section 7 : services rendus (intervenante)', () 
     await ouvrirLeService(page, 'OVH-7.1-1');
     await page.getByRole('button', { name: 'Proposer une correction' }).click();
     await page.getByLabel('Statut de réalisation').selectOption({ label: 'Réalisé' });
-    await page.getByLabel('Fin').fill(aHeure(texte(donnees['fin'])));
+    await page.getByLabel('Fin', { exact: true }).fill(aHeure(texte(donnees['fin'])));
     await page.getByRole('button', { name: 'Soumettre la correction' }).click();
     await expect(refus(page, texte(donnees['refus']))).toBeVisible();
 
@@ -186,6 +186,8 @@ test.describe('Campagne OVH — section 7 : services rendus (pilotage)', () => {
 
   casOvh(DONNEES, 'OVH-7.4-1', async ({ page, donnees }) => {
     await ouvrir(page, '/services-rendus', 'Services rendus');
+    // Le premier chargement pose la période par défaut : la saisir avant l'écraserait.
+    await expect(page.getByRole('table', { name: /^Occurrences en écart du / })).toBeVisible();
     await page.getByLabel('Du', { exact: true }).fill(AUJOURDHUI);
     await page.getByLabel('Au', { exact: true }).fill(AUJOURDHUI);
     await page.getByRole('button', { name: 'Afficher' }).click();
