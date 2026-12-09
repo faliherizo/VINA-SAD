@@ -105,7 +105,9 @@ class FormulairesEnrichisSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$[*].code", hasItem("SANTE.ALLERGIES")))
                 .andExpect(jsonPath("$[*].code", hasItem("MESURE.POIDS")));
         mvc.perform(en(get("/api/questionnaires/applicabilite/dimensions"), ici, PILOTE))
-                .andExpect(jsonPath("$.contextes[*].code", hasItem("DOMICILE")));
+                .andExpect(jsonPath("$.contextes[*].code", hasItem("DOMICILE")))
+                // Le rôle se lit par le libellé de l'établissement, rattaché au rôle codé que la règle nomme.
+                .andExpect(jsonPath("$.roles[?(@.code == 'ROLE_TS_INTERVENANT')].libelle", hasItem("Intervenant")));
         mvc.perform(en(put("/api/questionnaires/EVAL-A3/applicabilite"), ici, PILOTE)
                 .content("{\"contextes\":[\"DOMICILE\"]}")).andExpect(status().isNoContent());
         mvc.perform(en(put("/api/questionnaires/EVAL-A3/applicabilite"), ici, PILOTE)

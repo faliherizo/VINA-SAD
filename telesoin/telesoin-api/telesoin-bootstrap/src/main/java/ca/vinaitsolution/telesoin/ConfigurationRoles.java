@@ -14,7 +14,6 @@ import static ca.vinaitsolution.telesoin.domain.partage.Role.ROLE_TS_USAGER;
 
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.questionnaire.LibellesDesRoles;
-import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ExporterLaMatriceDesRoles;
 import ca.vinaitsolution.telesoin.application.identite.GererLaSeparationDesTaches;
@@ -388,9 +387,7 @@ public class ConfigurationRoles {
     /** Les rôles se lisent par le libellé que l'établissement leur donne, jamais par leur code. */
     @Bean
     public LibellesDesRoles libellesDesRoles(ChargementDesRoles roles) {
-        return etablissement -> roles.charger(etablissement).roles().stream()
-                .collect(java.util.stream.Collectors.toMap(RoleDEtablissement::code, RoleDEtablissement::libelle,
-                        (premier, second) -> premier));
+        return LibellesDesRoles.desRolesDeDepart(roles::charger);
     }
 
     @Bean
