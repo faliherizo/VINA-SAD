@@ -1651,6 +1651,7 @@
         {"faire": "cliquer", "nom": "Ajouter une correspondance à Soins infirmiers"},
         {"faire": "choisir", "champ": "Nomenclature", "option": "I-CLSC", "exact": true},
         {"faire": "remplir", "champ": "Code dans la nomenclature", "valeur": "SI-01"},
+        {"faire": "remplir", "champ": "Valide du", "valeur": "2026-11-19"},
         {"faire": "cliquer", "nom": "Ajouter la correspondance"},
         {"faire": "voir", "texte": "SI-01", "dans": {"role": "list", "nom": "Correspondances de Soins infirmiers"}},
         {"faire": "cliquer", "nom": "Ajouter une correspondance à Soins infirmiers"},

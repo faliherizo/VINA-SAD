@@ -2,6 +2,9 @@ import { Page, Route } from '@playwright/test';
 
 import { DUREE_DE_L_ATTENTE, USAGERS_EN_ATTENTE } from './cibles-simulees';
 
+/** Le jour du serveur simulé, comme le vrai : sans date saisie, une correspondance part d'aujourd'hui. */
+const aujourdhui = (): string => new Date().toLocaleDateString('en-CA');
+
 /**
  * Doublure du lot K1 (critères 11.2 à 11.4, ADR-0034) : le catalogue des rapports, le rapport des délais
  * des demandes filtré et trié comme le fait le serveur (colonnes déclarées seulement), son détail, les
@@ -283,7 +286,7 @@ async function simulerLeDictionnaireDesInterventions(page: Page): Promise<void> 
     compteur += 1;
     fiche.correspondances.push({ identifiant: `c-n${compteur}`,
       nomenclature: { identifiant: nomenclature.id, code: nomenclature.code, libelle: nomenclature.libelle },
-      code: saisie.code.trim(), libelle: saisie.libelle, valideDu: saisie.valideDu ?? '2026-11-19', valideAu: null,
+      code: saisie.code.trim(), libelle: saisie.libelle, valideDu: saisie.valideDu ?? aujourdhui(), valideAu: null,
       enVigueur: true });
     await route.fulfill({ status: 201 });
   });
@@ -291,7 +294,11 @@ async function simulerLeDictionnaireDesInterventions(page: Page): Promise<void> 
     const segments = new URL(route.request().url()).pathname.split('/');
     const fiche = fiches.find((candidate) => candidate.valeur === segments.at(-4))!;
     const correspondance = fiche.correspondances.find((c) => c.identifiant === segments.at(-2))!;
-    Object.assign(correspondance, { valideAu: '2026-11-19', enVigueur: false });
+    if (correspondance.valideDu >= aujourdhui()) {
+      await refuser(route, "La fin d'une période de validité suit son premier jour.");
+      return;
+    }
+    Object.assign(correspondance, { valideAu: aujourdhui(), enVigueur: false });
     await route.fulfill({ status: 204 });
   });
 }
