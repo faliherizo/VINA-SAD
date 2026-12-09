@@ -33,6 +33,7 @@ import {
   texteOuRien,
 } from './service-services-rendus';
 import { libellesDeLEcran } from '../../noyau/libelles';
+import { instantEnClair } from '../../partage/dates';
 import { LIBELLES_OCCURRENCE_A_RENDRE } from './libelles-occurrence-a-rendre';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
@@ -193,7 +194,7 @@ type Geste = 'confirmer' | 'corriger';
                       <p class="detail">{{ t('ecran.occurrence-a-rendre.motif-de-la-correction', { motifDeCorrection: version.motifDeCorrection }) }}</p>
                     }
                     <p class="ligne__meta">
-                      {{ t('ecran.occurrence-a-rendre.par', { mecanisme: mecanisme(version), auteur: version.auteur, heure: heure(version.le), provenance: version.provenance ? t('ecran.occurrence-a-rendre.provenance', { provenance: version.provenance }) : '' }) }}
+                      {{ t('ecran.occurrence-a-rendre.par', { mecanisme: mecanisme(version), auteur: version.auteur, heure: instant(version.le), provenance: version.provenance ? t('ecran.occurrence-a-rendre.provenance', { provenance: version.provenance }) : '' }) }}
                     </p>
                     <ts-preuve-de-la-version [preuve]="version.preuve" />
                     @if (version.decision; as decision) {
@@ -386,6 +387,7 @@ export class OccurrenceARendreEcran {
 
   protected readonly libellesDesMecanismes = LIBELLES_DES_MECANISMES(this.t);
   protected readonly heure = heureEnClair;
+  protected readonly instant = instantEnClair;
   protected readonly vue = signal<OccurrenceARendre | null>(null);
   protected readonly geste = signal<Geste | null>(null);
   protected readonly erreur = signal('');

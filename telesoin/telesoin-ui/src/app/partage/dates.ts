@@ -56,3 +56,28 @@ export function jourCivil(instant: Date, decalageJours = 0, fuseau?: string): st
   const jour = new Date(Date.UTC(parties['year'], parties['month'] - 1, parties['day'] + decalageJours));
   return jour.toISOString().slice(0, 10);
 }
+
+/**
+ * Un instant du serveur (« …Z ») dit en clair, « AAAA-MM-JJ HH:MM », au fuseau du navigateur (DYN-05).
+ *
+ * <p>Remplace la troncature de la chaîne ISO, réservée aux heures locales : appliquée à un instant, elle montrait
+ * l'heure UTC — une confirmation faite à 6 h au Québec se disait faite à 11 h.
+ *
+ * @param instant instant ISO 8601 rendu par le serveur
+ * @param fuseau fuseau IANA; à défaut, celui du navigateur
+ */
+export function instantEnClair(instant: string | null | undefined, fuseau?: string): string {
+  const date = instant ? new Date(instant) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  const parties: Record<string, string> = {};
+  const format = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuseau, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  for (const { type, value } of format.formatToParts(date)) {
+    parties[type] = value;
+  }
+  return `${parties['year']}-${parties['month']}-${parties['day']} ${parties['hour']}:${parties['minute']}`;
+}

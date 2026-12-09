@@ -1,0 +1,67 @@
+{
+  "_description": "Campagne OVH, section 7 (campagne-ovh.md) : services rendus. Un service se confirme une fois rendu, et l'API ne planifie qu'à compter d'aujourd'hui : les occurrences de la section sont planifiées aujourd'hui, de 00:00 à 00:45, puis assignées à l'intervenante. Les textes portent le suffixe de l'exécution. La tâche réalisée ajoutée au référentiel est désactivée en fin de section.",
+  "equipe": "ea000000-0000-4000-8000-000000000001",
+  "intervenante": "inf.tremblay",
+  "usager": "Bouch",
+  "service": "SOINS_INFIRMIERS",
+  "mode": "VISITE_A_DOMICILE",
+  "priorite": "REGULIERE",
+  "fenetreDebut": "00:00",
+  "fenetreFin": "00:45",
+  "dureeMinutes": 30,
+  "lieu": "Domicile de l'usagère, services rendus",
+  "tache": { "code": "CAMPAGNE_SIGNES_VITAUX", "libelle": "Prise des signes vitaux" },
+  "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
+  "OVH-7.1-1": {
+    "titre": "Confirmer un service rendu : début, fin, durée, lieu et tâches",
+    "narration": "Julie Tremblay ouvre la visite qu'elle vient de faire chez Sophie Boucher et confirme le service : réalisé, de 00 h 05 à 00 h 35, trente minutes, au domicile, avec la prise des signes vitaux. La version 1 est en vigueur.",
+    "statut": "Réalisé",
+    "debut": "00:05",
+    "fin": "00:35",
+    "duree": "30",
+    "version": "Version 1 — Réalisé"
+  },
+  "OVH-7.2-1": {
+    "titre": "États distingués : partiellement réalisé, non réalisé, refusé",
+    "narration": "L'écran distingue chaque état de réalisation. Une visite écourtée se confirme « partiellement réalisée », motif à l'appui, et l'occurrence porte aussitôt l'écart d'un service qui n'a pas été entièrement réalisé.",
+    "statuts": ["Réalisé", "Partiellement réalisé", "Non réalisé", "Refusé", "Annulé", "Reporté", "Remplacé"],
+    "statut": "Partiellement réalisé",
+    "motif": "À la demande de l'usager",
+    "version": "Version 1 — Partiellement réalisé",
+    "ecart": "Service qui n'a pas été entièrement réalisé"
+  },
+  "OVH-7.3-1": {
+    "titre": "Service non réalisé sans justification : refusé",
+    "narration": "Une visite n'a pas eu lieu. Sans motif, la confirmation est refusée en disant quoi corriger; « Autre motif » exige une précision. Justifiée, la non-réalisation est consignée.",
+    "statut": "Non réalisé",
+    "refus": "choisissez le motif qui le justifie",
+    "motif": "Autre motif",
+    "precision": "Usagère hospitalisée la veille",
+    "version": "Version 1 — Non réalisé"
+  },
+  "OVH-7.5-1": {
+    "titre": "Corriger un service rendu : journalisé, soumis à approbation",
+    "narration": "Julie Tremblay s'aperçoit que la visite a fini plus tard. Elle propose une correction; sans motif, elle est refusée. Motivée, la version 2 attend l'approbation d'une autre personne, et elle ne peut pas l'approuver elle-même.",
+    "fin": "00:40",
+    "refus": "le motif est obligatoire",
+    "motif": "Fin de visite notée trop tôt",
+    "version": "Version 2 — Réalisé",
+    "enAttente": "Correction en attente d’approbation"
+  },
+  "OVH-7.4-1": {
+    "titre": "Rapprochement autorisé, planifié, rendu, facturé; écarts signalés; correction approuvée",
+    "narration": "Le pilote clinique ouvre les services rendus du jour : la file rapproche ce qui était autorisé, planifié, rendu et facturé, et signale les écarts, dont la visite non réalisée. Une période inversée est refusée. Il approuve ensuite la correction proposée par Julie Tremblay.",
+    "ecart": "Service qui n'a pas été entièrement réalisé",
+    "sansAutorisation": "Sans autorisation",
+    "periodeRefusee": "La période va du premier au dernier jour",
+    "approuvee": "Correction approuvée."
+  },
+  "OVH-7.6-1": {
+    "titre": "Mécanismes de confirmation par profil",
+    "narration": "Le mécanisme dépend du profil : l'intervenante confirme elle-même, le pilote ne fait qu'une saisie administrative a posteriori, qui doit citer sa provenance. Sans provenance, elle est refusée; avec, elle est consignée comme telle.",
+    "mecanisme": "SAISIE_ADMINISTRATIVE",
+    "refus": "cite sa provenance",
+    "provenance": "Feuille de route du jour",
+    "consignee": "Saisie administrative a posteriori par"
+  }
+}

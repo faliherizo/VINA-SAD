@@ -158,8 +158,8 @@ Tout se joue dans une semaine propre à l'exécution, trois à trente-sept semai
 semaine en cours appartient aux personnes qui essaient la démonstration. Ce qui reste : les occurrences planifiées,
 toutes annulées en fin de cas (motif « Nettoyage de la campagne de démonstration »), l'absence déclarée puis annulée,
 la suspension des services de Boucher reprise, la tâche terminée — chaque geste reste à son historique. Le transfert
-s'arrête à l'aperçu. L'API accepte qu'on planifie un premier jour passé : 5.2-1 éprouve donc le refus d'une durée
-plus longue que la fenêtre horaire.
+s'arrête à l'aperçu. 5.2-1 éprouve le refus d'une durée plus longue que la fenêtre horaire; celui d'un premier jour
+passé (« Une intervention se planifie à compter d'aujourd'hui ») est vérifié à la section 7.
 
 ## Section 6 — Routes et mobilité
 
@@ -188,12 +188,18 @@ démonstration montre à la place — le refus 503 « Planification des routes i
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-7.1-1 | 7.1 | intervenante | Confirmer un service rendu : début, fin, durée, lieu, tâches | 🔲 |
-| OVH-7.2-1 | 7.2 | intervenante | États distingués : partiellement réalisé, non réalisé, refusé | 🔲 |
-| OVH-7.3-1 | 7.3 | intervenante | Service non réalisé sans justification : refusé | 🔲 |
-| OVH-7.4-1 | 7.4 | pilote | Rapprochement autorisé, planifié, rendu, facturé; écarts signalés | 🔲 |
-| OVH-7.5-1 | 7.5 | intervenante | Corriger un service rendu : journalisé, soumis à approbation | 🔲 |
-| OVH-7.6-1 | 7.6 | pilote | Mécanismes de confirmation par profil | 🔲 |
+| OVH-7.1-1 | 7.1 | intervenante | Confirmer un service rendu : début, fin, durée, lieu, tâches | ✅ |
+| OVH-7.2-1 | 7.2 | intervenante | États distingués : partiellement réalisé, non réalisé, refusé | ✅ |
+| OVH-7.3-1 | 7.3 | intervenante | Service non réalisé sans justification : refusé | ✅ |
+| OVH-7.4-1 | 7.4 | pilote | Rapprochement autorisé, planifié, rendu, facturé; écarts signalés | ✅ |
+| OVH-7.5-1 | 7.5 | intervenante | Corriger un service rendu : journalisé, soumis à approbation | ✅ |
+| OVH-7.6-1 | 7.6 | pilote | Mécanismes de confirmation par profil | ✅ |
+
+Un service se confirme une fois rendu, et l'API ne planifie qu'à compter d'aujourd'hui : chaque cas reçoit sa visite
+d'aujourd'hui, de 00:00 à 00:45, planifiée par l'API et assignée à Julie Tremblay (avant 00:50, la section se reporte).
+La démonstration ne sème aucune tâche réalisée — ce sont celles de l'organisme : la section en ajoute une, suffixée, au
+référentiel, puis la désactive. Les services confirmés restent à l'historique, comme il se doit. La section a révélé un
+défaut, corrigé : l'heure de confirmation, de sceau et d'appel s'affichait en UTC (« le 2026-12-09 11:02 » pour 6 h 02).
 
 ## Section 8 — Partenaires
 
@@ -239,8 +245,8 @@ démonstration montre à la place — le refus 503 « Planification des routes i
 | 4 | 13 | 13 | 0 | 0 |
 | 5 | 15 | 14 | 0 | 1 |
 | 6 | 10 | 2 | 2 | 6 |
-| 7 | 6 | 0 | 6 | 0 |
+| 7 | 6 | 6 | 0 | 0 |
 | 8 | 6 | 0 | 6 | 0 |
 | 9 à 12 | 8 | 0 | 8 | 0 |
 | M | 3 | 0 | 3 | 0 |
-| **Total** | **99** | **66** | **25** | **8** |
+| **Total** | **99** | **72** | **19** | **8** |

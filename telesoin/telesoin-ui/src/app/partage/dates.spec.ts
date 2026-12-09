@@ -1,4 +1,4 @@
-import { enInstantDuJour, jourCivil } from './dates';
+import { enInstantDuJour, instantEnClair, jourCivil } from './dates';
 
 /**
  * La conversion d'un jour saisi en instant.
@@ -101,5 +101,32 @@ describe('Jour civil d’un instant', () => {
 
   it('à défaut de fuseau, lit celui du navigateur', () => {
     expect(jourCivil(SOIR_A_MONTREAL)).toBe(SOIR_A_MONTREAL.toLocaleDateString('en-CA'));
+  });
+});
+
+describe('Instant du serveur dit en clair', () => {
+  it('se lit au fuseau voulu, non en UTC : 11 h 02 UTC est 6 h 02 à Montréal l’hiver', () => {
+    expect(instantEnClair('2026-12-09T11:02:41.123Z', 'America/Montreal')).toBe('2026-12-09 06:02');
+  });
+
+  it('change de jour quand le fuseau le veut, et suit l’heure avancée', () => {
+    expect(instantEnClair('2026-12-09T03:30:00Z', 'America/Montreal')).toBe('2026-12-08 22:30');
+    expect(instantEnClair('2026-07-01T12:00:00Z', 'America/Montreal')).toBe('2026-07-01 08:00');
+  });
+
+  it('minuit se dit 00, jamais 24', () => {
+    expect(instantEnClair('2026-12-09T05:00:00Z', 'America/Montreal')).toBe('2026-12-09 00:00');
+  });
+
+  it('un instant absent ou illisible se dit d’un tiret', () => {
+    expect(instantEnClair(null)).toBe('—');
+    expect(instantEnClair(undefined)).toBe('—');
+    expect(instantEnClair('')).toBe('—');
+    expect(instantEnClair('pas une date')).toBe('—');
+  });
+
+  it('sans fuseau, suit celui du navigateur', () => {
+    const instant = new Date(2026, 11, 9, 14, 7);
+    expect(instantEnClair(instant.toISOString())).toBe('2026-12-09 14:07');
   });
 });

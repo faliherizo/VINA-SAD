@@ -16,9 +16,9 @@ import {
   LIBELLES_DES_CONSTATS_DE_POSITION,
   Mecanisme,
   Preuve,
-  heureEnClair,
 } from './service-services-rendus';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
+import { instantEnClair } from '../../partage/dates';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 
@@ -391,7 +391,7 @@ export class SaisieDeLaPreuveEncart {
           </svg>
         }
         <p class="detail">
-          {{ t(s.horodate ? 'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce' : 'ecran.preuves-de-confirmation.sceau', { fournisseur: s.fournisseur, heure: heure(s.scelleLe), integre: s.integre ? t('ecran.preuves-de-confirmation.recapitulatif-intact') : t('ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature') }) }}
+          {{ t(s.horodate ? 'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce' : 'ecran.preuves-de-confirmation.sceau', { fournisseur: s.fournisseur, heure: instant(s.scelleLe), integre: s.integre ? t('ecran.preuves-de-confirmation.recapitulatif-intact') : t('ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature') }) }}
         </p>
         <details>
           <summary>{{ t('ecran.preuves-de-confirmation.recapitulatif-signe') }}</summary>
@@ -405,7 +405,7 @@ export class SaisieDeLaPreuveEncart {
       }
       @if (p.appel; as a) {
         <p class="detail">
-          {{ t('ecran.preuves-de-confirmation.appel', { heure: heure(a.appeleLe), interlocuteur: a.joint ? t('ecran.preuves-de-confirmation.joint', { interlocuteur: a.interlocuteur }) : t('ecran.preuves-de-confirmation.personne-n-a-repondu'), issue: a.issue }) }}
+          {{ t('ecran.preuves-de-confirmation.appel', { heure: instant(a.appeleLe), interlocuteur: a.joint ? t('ecran.preuves-de-confirmation.joint', { interlocuteur: a.interlocuteur }) : t('ecran.preuves-de-confirmation.personne-n-a-repondu'), issue: a.issue }) }}
         </p>
       }
     }
@@ -415,5 +415,5 @@ export class PreuveDeLaVersion {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_PREUVES_DE_CONFIRMATION, ...LIBELLES_SERVICE_SERVICES_RENDUS });
   readonly preuve = input<Preuve | null | undefined>(null);
   protected readonly constats = LIBELLES_DES_CONSTATS_DE_POSITION(this.t);
-  protected readonly heure = heureEnClair;
+  protected readonly instant = instantEnClair;
 }
