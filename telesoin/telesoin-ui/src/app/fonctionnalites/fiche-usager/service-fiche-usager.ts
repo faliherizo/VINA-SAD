@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { Suggestion } from '../../partage/champ-autocompletion';
 import { Page } from '../../partage/modeles-pagination';
 import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix } from '../organisation/service-organisation';
@@ -46,6 +47,12 @@ export interface AdresseDeLaFiche {
   readonly codePostal?: string | null;
   readonly lieuDePrestation: boolean;
   readonly indications?: string | null;
+}
+
+/** Un compte de proche aidant de l'établissement, proposé à l'inscription d'une personne-ressource (ADR-0206). */
+export interface ProchePropose {
+  readonly identifiant: string;
+  readonly nom: string;
 }
 
 export interface PersonneRessource {
@@ -291,5 +298,18 @@ export class ServiceFicheUsager {
         null,
       ),
     );
+  }
+
+  /**
+   * Les proches aidants qui ont déjà un compte, dès trois caractères (ADR-0206). La fiche retient le nom; l'identifiant
+   * distingue deux homonymes et, quand c'est une adresse, remplit le courriel.
+   */
+  async chercherDesProches(saisie: string): Promise<readonly Suggestion[]> {
+    const proches = await firstValueFrom(
+      this.http.get<readonly ProchePropose[]>(urlApi('/api/registre-usagers/proches-connus'), {
+        params: new HttpParams().set('saisie', saisie),
+      }),
+    );
+    return proches.map((proche) => ({ valeur: proche.nom, libelle: proche.nom, details: proche.identifiant }));
   }
 }

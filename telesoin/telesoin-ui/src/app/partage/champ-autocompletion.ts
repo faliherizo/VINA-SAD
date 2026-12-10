@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
 
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_CHAMP_AUTOCOMPLETION } from './libelles-champ-autocompletion';
@@ -60,7 +60,8 @@ type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes';
       [attr.aria-label]="t('ecran.champ-autocompletion.suggestions')"
       [hidden]="!ouverte()"
     >
-      @for (suggestion of suggestions(); track suggestion.valeur; let rang = $index) {
+      <!-- Deux proches homonymes portent la même valeur (leur nom) : le rang seul est unique. -->
+      @for (suggestion of suggestions(); track rang; let rang = $index) {
         <li
           role="option"
           class="suggestion"
@@ -146,6 +147,8 @@ export class ChampAutocompletion {
   readonly requis = input(false);
   /** Ce que le champ porte : la saisie libre, ou la valeur de la suggestion choisie. */
   readonly valeur = model('');
+  /** La suggestion choisie, entière : l'écran qui l'accueille peut en reprendre plus que la valeur. */
+  readonly choisie = output<Suggestion>();
 
   protected readonly suggestions = signal<readonly Suggestion[]>([]);
   protected readonly active = signal(-1);
@@ -209,6 +212,7 @@ export class ChampAutocompletion {
 
   protected retenir(suggestion: Suggestion): void {
     this.valeur.set(suggestion.valeur);
+    this.choisie.emit(suggestion);
     this.refermer();
   }
 

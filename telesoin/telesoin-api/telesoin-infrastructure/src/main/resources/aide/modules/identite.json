@@ -12,7 +12,7 @@
         },
         {
           "titre": "Ouvrir un compte",
-          "texte": "« Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion."
+          "texte": "« Identifiant de connexion », « Nom affiché », « Mot de passe initial » (12 caractères au moins) et au moins une habilitation, puis « Ouvrir le compte ». Dès trois lettres du « Nom affiché », les comptes déjà ouverts ou fermés à un nom semblable sont proposés, et un nom déjà porté est signalé : vérifiez qu'il s'agit d'une autre personne, ou rouvrez son compte plutôt que d'en ouvrir un second. Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion."
         },
         {
           "titre": "Dépanner",

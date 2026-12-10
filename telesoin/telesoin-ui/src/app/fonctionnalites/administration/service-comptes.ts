@@ -7,6 +7,15 @@ import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_COMPTES } from './libelles-service-comptes';
 
+/** En deçà, la moitié des comptes ressemblerait à la saisie (même seuil que les suggestions, ADR-0203). */
+const LETTRES_AVANT_RAPPROCHEMENT = 3;
+const COMPTES_SEMBLABLES_AU_PLUS = 10;
+
+/** « Émilie » et « emilie » nomment la même personne : la comparaison ignore casse et accents. */
+function cleDeComparaison(texte: string): string {
+  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+
 export interface VueCompte {
   readonly identifiant: string;
   readonly nomAffichage: string;
@@ -36,6 +45,33 @@ export class ServiceComptes {
   readonly comptes = this.contenu.asReadonly();
   readonly enChargement = this.chargement.asReadonly();
   readonly actifs = computed(() => this.contenu().filter((compte) => compte.actif).length);
+
+  /**
+   * Les comptes déjà ouverts dont le nom ou l'identifiant contient la saisie, dès trois lettres (ADR-0206) : avant
+   * d'ouvrir un compte, l'administrateur voit si la personne en a déjà un. Ouverts ou fermés, car rouvrir vaut
+   * mieux que doubler.
+   */
+  semblables(saisie: string): readonly VueCompte[] {
+    const cherche = cleDeComparaison(saisie);
+    if (cherche.length < LETTRES_AVANT_RAPPROCHEMENT) {
+      return [];
+    }
+    return this.contenu()
+      .filter(
+        (compte) =>
+          cleDeComparaison(compte.nomAffichage).includes(cherche) ||
+          cleDeComparaison(compte.identifiant).includes(cherche),
+      )
+      .slice(0, COMPTES_SEMBLABLES_AU_PLUS);
+  }
+
+  /** Le compte qui porte déjà exactement ce nom, casse et accents mis à part, s'il en est un. */
+  homonyme(nom: string): VueCompte | undefined {
+    const cherche = cleDeComparaison(nom);
+    return cherche === ''
+      ? undefined
+      : this.contenu().find((compte) => cleDeComparaison(compte.nomAffichage) === cherche);
+  }
 
   async charger(): Promise<void> {
     this.chargement.set(true);

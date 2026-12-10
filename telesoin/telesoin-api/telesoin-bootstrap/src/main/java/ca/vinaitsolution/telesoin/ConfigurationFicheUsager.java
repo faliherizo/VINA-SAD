@@ -47,6 +47,13 @@ public class ConfigurationFicheUsager {
         return new GererLaFicheUsager(usagers, fiches, historique, referentiels, calendrier);
     }
 
+    /** Les proches déjà connus de l'établissement, proposés à l'inscription d'une personne-ressource (US-603). */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.usager.ProchesConnus prochesConnus(
+            ca.vinaitsolution.telesoin.domain.identite.DepotComptes comptes) {
+        return new ca.vinaitsolution.telesoin.application.usager.ProchesConnus(comptes);
+    }
+
     /** Le NAM entier affiché sur demande, geste consigné au journal (maquette E05, Q-E05-2; ADR-0181, note 3). */
     @Bean
     public AfficherLeNam afficherLeNam(DepotUsagers usagers) {

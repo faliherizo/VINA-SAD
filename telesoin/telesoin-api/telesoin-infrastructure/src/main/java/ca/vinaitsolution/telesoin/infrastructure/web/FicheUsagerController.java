@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.usager.AfficherLeNam;
 import ca.vinaitsolution.telesoin.application.usager.GererLaFicheUsager;
+import ca.vinaitsolution.telesoin.application.usager.ProchesConnus;
 import ca.vinaitsolution.telesoin.application.usager.GererLesConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.application.usager.RechercherDesUsagers;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -39,16 +40,25 @@ public class FicheUsagerController {
     private final GererLesConsignesDeSecurite consignes;
     private final RechercherDesUsagers recherche;
     private final AfficherLeNam affichageDuNam;
+    private final ProchesConnus prochesConnus;
     private final FournisseurContexte fournisseurContexte;
 
     public FicheUsagerController(GererLaFicheUsager fiche, GererLesConsignesDeSecurite consignes,
                                  RechercherDesUsagers recherche, AfficherLeNam affichageDuNam,
-                                 FournisseurContexte fournisseurContexte) {
+                                 ProchesConnus prochesConnus, FournisseurContexte fournisseurContexte) {
         this.fiche = fiche;
         this.consignes = consignes;
         this.recherche = recherche;
         this.affichageDuNam = affichageDuNam;
+        this.prochesConnus = prochesConnus;
         this.fournisseurContexte = fournisseurContexte;
+    }
+
+    /** Les proches déjà connus, proposés dès trois lettres à l'inscription d'une personne-ressource (US-603). */
+    @GetMapping("/proches-connus")
+    public List<ProchesConnus.ProchePropose> prochesConnus(HttpServletRequest requete,
+                                                           @RequestParam(required = false) String saisie) {
+        return prochesConnus.chercher(contexte(requete), saisie);
     }
 
     /** Le motif d'un retrait, obligatoire. */
