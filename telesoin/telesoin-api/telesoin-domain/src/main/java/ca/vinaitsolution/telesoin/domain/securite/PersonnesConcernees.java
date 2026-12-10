@@ -11,11 +11,13 @@ public record PersonnesConcernees(int nombre, int dontAuQuebec, boolean approxim
 
     public PersonnesConcernees {
         if (nombre < 0 || dontAuQuebec < 0) {
-            throw new EvenementDeSecuriteInvalide("Rubrique v) : un nombre de personnes n'est pas négatif.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-nombre-personnes-negatif",
+                    "Rubrique v) : un nombre de personnes n'est pas négatif.");
         }
         if (dontAuQuebec > nombre) {
-            throw new EvenementDeSecuriteInvalide(
-                    "Rubrique v) : les personnes résidant au Québec sont comptées parmi les personnes concernées.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-personnes-residant-quebec-comptees-parmi-personnes",
+                    "Rubrique v) : les personnes résidant au Québec sont comptées parmi les personnes "
+                    + "concernées.");
         }
     }
 }

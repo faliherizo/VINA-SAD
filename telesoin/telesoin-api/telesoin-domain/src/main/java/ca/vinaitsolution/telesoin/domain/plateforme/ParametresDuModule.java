@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -59,12 +60,15 @@ public final class ParametresDuModule {
     /** Fixe une valeur, validée par le schéma, à partir d'aujourd'hui au plus tôt. */
     public ValeurDeParametre fixer(String cle, String brute, LocalDate effectifDu, LocalDate aujourdHui,
                                    String auteur, Instant maintenant) {
-        ChampDeConfiguration champ = schema.champ(cle).orElseThrow(() -> new ConfigurationInvalide(
-                "Le module « %s » n'a pas de paramètre « %s ».".formatted(module.valeur(), cle)));
+        ChampDeConfiguration champ = schema.champ(cle).orElseThrow(() -> new ConfigurationInvalide("refus.domaine.plateforme.module-parametre",
+                "Le module « {{valeur}} » n'a pas de paramètre « {{cle}} ».",
+                ParametreDeRefus.texte("valeur", String.valueOf(module.valeur())),
+                ParametreDeRefus.texte("cle", String.valueOf(cle))));
         LocalDate du = effectifDu == null ? aujourdHui : effectifDu;
         if (du.isBefore(aujourdHui)) {
-            throw new ConfigurationInvalide("Un paramètre ne s'applique pas rétroactivement : choisissez "
-                    + "aujourd'hui ou une date future.");
+            throw new ConfigurationInvalide("refus.domaine.plateforme.parametre-applique-retroactivement-choisissez-aujourd-hui-date",
+                    "Un paramètre ne s'applique pas rétroactivement : choisissez aujourd'hui ou une date "
+                    + "future.");
         }
         return new ValeurDeParametre(module, cle, champ.valider(brute), du, auteur, maintenant);
     }

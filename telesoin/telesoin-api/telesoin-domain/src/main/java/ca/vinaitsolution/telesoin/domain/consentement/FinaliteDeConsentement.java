@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.consentement;
 
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
 import java.util.Arrays;
@@ -72,17 +74,21 @@ public record FinaliteDeConsentement(IdentifiantValeur id, String libelle, boole
         if (admet(etat)) {
             return VerdictDeConsentement.admis();
         }
-        String phrase;
+        ParametreDeRefus finalite = ParametreDeRefus.texte("finalite", libelle);
+        ParametreDeRefus traitement = ParametreDeRefus.texte("traitement", vise.enClair());
         if (etat == EtatDuConsentement.REFUSE) {
-            phrase = "L'usager a refusé de consentir à la finalité « %s », qui encadre %s : le traitement est refusé.";
-        } else if (etat == EtatDuConsentement.REVOQUE) {
-            phrase = "L'usager a révoqué son consentement à la finalité « %s », qui encadre %s : le traitement est "
-                    + "refusé depuis.";
-        } else {
-            phrase = "La finalité « %s », qui encadre %s, exige le consentement de l'usager, et aucun n'est "
-                    + "consigné : recueillez-le avant de poursuivre.";
+            return VerdictDeConsentement.refuse(MotifDeRefus.de("refus.domaine.consentement.finalite-refusee",
+                    "L'usager a refusé de consentir à la finalité « {{finalite}} », qui encadre {{traitement}} : le "
+                            + "traitement est refusé.", finalite, traitement));
         }
-        return VerdictDeConsentement.refuse(phrase.formatted(libelle, vise.enClair()));
+        if (etat == EtatDuConsentement.REVOQUE) {
+            return VerdictDeConsentement.refuse(MotifDeRefus.de("refus.domaine.consentement.finalite-revoquee",
+                    "L'usager a révoqué son consentement à la finalité « {{finalite}} », qui encadre {{traitement}} : "
+                            + "le traitement est refusé depuis.", finalite, traitement));
+        }
+        return VerdictDeConsentement.refuse(MotifDeRefus.de("refus.domaine.consentement.finalite-sans-consentement",
+                "La finalité « {{finalite}} », qui encadre {{traitement}}, exige le consentement de l'usager, et aucun "
+                        + "n'est consigné : recueillez-le avant de poursuivre.", finalite, traitement));
     }
 
     /** Vrai si l'usager, dans cet état, laisse agir le traitement que cette finalité gouverne. */

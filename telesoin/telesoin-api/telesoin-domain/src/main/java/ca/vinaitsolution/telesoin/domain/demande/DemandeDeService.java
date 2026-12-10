@@ -172,8 +172,10 @@ public final class DemandeDeService {
      */
     public void transiter(DefinitionDeCycleDeVie cycle, String codeTransition, String motif, Acte acte) {
         if (cycle.version() != position.version()) {
-            throw new CycleDeVieInvalide("La demande suit la version %d de son cycle, non la %d."
-                    .formatted(position.version(), cycle.version()));
+            throw new CycleDeVieInvalide("refus.domaine.demande.demande-suit-version-cycle-non",
+                    "La demande suit la version {{version}} de son cycle, non la {{version2}}.",
+                    ParametreDeRefus.nombre("version", position.version()),
+                    ParametreDeRefus.nombre("version2", cycle.version()));
         }
         TransitionDuCycle transition = cycle.transition(codeTransition, position.etat());
         NatureDeDemande arrivee = NatureDeDemande.valueOf(cycle.etat(transition.vers()).nature());

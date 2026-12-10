@@ -61,7 +61,8 @@ final class DoublesDuDestinataire {
             return switch (armure) {
                 case "A" -> cle(EMPREINTE_A);
                 case "B" -> cle(EMPREINTE_B);
-                default -> throw new ClePubliqueIllisible("Clé publique illisible.");
+                default -> throw new ClePubliqueIllisible("refus.essai.donnees.cle-publique-illisible",
+                        "Clé publique illisible.");
             };
         }
     }

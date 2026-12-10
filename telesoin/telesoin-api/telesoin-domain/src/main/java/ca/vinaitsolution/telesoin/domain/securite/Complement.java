@@ -12,7 +12,8 @@ public record Complement(UUID identifiant, RubriqueDuSignalement rubrique, Strin
     public Complement {
         Inscriptions.exigerIdentite(identifiant, signature);
         if (rubrique == null) {
-            throw new EvenementDeSecuriteInvalide("Un complément précise une rubrique du signalement (i à vi).");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.complement-precise-rubrique-signalement-vi",
+                    "Un complément précise une rubrique du signalement (i à vi).");
         }
         texte = Textes.exiger(texte, "le complément");
     }

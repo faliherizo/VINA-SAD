@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChoixDeMoteurIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChoixDesMoteursIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotAutorisationsIa;
@@ -40,7 +41,8 @@ public final class MoteursDIa<P> {
 
         public Offert {
             if (instance == null || description == null) {
-                throw new MoteurIaInvalide("Un moteur offert porte son instance et sa description.");
+                throw new MoteurIaInvalide("refus.application.plateforme.moteur-offert-porte-instance-description",
+                        "Un moteur offert porte son instance et sa description.");
             }
         }
 
@@ -70,15 +72,18 @@ public final class MoteursDIa<P> {
                        Function<IdentifiantEtablissement, ChoixDesMoteursIa> choix,
                        DepotAutorisationsIa autorisations, CalendrierDesEtablissements calendrier) {
         if (systeme == null || systeme.isBlank() || offerts == null || offerts.isEmpty()) {
-            throw new MoteurIaInvalide("Un système d'IA nomme sa clé et offre au moins un moteur.");
+            throw new MoteurIaInvalide("refus.application.plateforme.systeme-ia-nomme-cle-offre-moins-moteur",
+                    "Un système d'IA nomme sa clé et offre au moins un moteur.");
         }
         Set<String> cles = new HashSet<>();
         for (Offert<P> offert : offerts) {
             MoteurDIa moteur = offert.descripteur();
             moteur.exigerAuCanada();
             if (!cles.add(moteur.cle())) {
-                throw new MoteurIaInvalide("Le moteur « %s » est offert deux fois pour « %s »."
-                        .formatted(moteur.cle(), systeme));
+                throw new MoteurIaInvalide("refus.application.plateforme.moteur-offert-deux-fois",
+                        "Le moteur « {{cle}} » est offert deux fois pour « {{systeme}} ».",
+                        ParametreDeRefus.texte("cle", String.valueOf(moteur.cle())),
+                        ParametreDeRefus.texte("systeme", String.valueOf(systeme)));
             }
         }
         this.systeme = systeme;

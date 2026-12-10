@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -12,7 +13,8 @@ public abstract class EnvironnementIncompatible extends RegleMetierViolee {
     static final String PROCEDURE = "docs/XX977349-261102/analyse/05_gouvernance/"
             + "19_environnements_de_test_et_de_formation.md";
 
-    protected EnvironnementIncompatible(String message) {
-        super(message);
+    /** Un refus traduisible (critère 1.2, ADR-0123) : sa clé, son gabarit français et les données citées. */
+    protected EnvironnementIncompatible(String cle, String gabarit, ParametreDeRefus... parametres) {
+        super(cle, gabarit, parametres);
     }
 }

@@ -10,7 +10,8 @@ final class Inscriptions {
 
     static void exigerIdentite(UUID identifiant, Signature signature) {
         if (identifiant == null || signature == null) {
-            throw new EvenementDeSecuriteInvalide("Une inscription au registre porte son identifiant et sa signature.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.inscription-registre-porte-identifiant-signature",
+                    "Une inscription au registre porte son identifiant et sa signature.");
         }
     }
 }

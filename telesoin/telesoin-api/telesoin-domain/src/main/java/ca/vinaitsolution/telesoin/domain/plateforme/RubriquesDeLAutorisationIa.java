@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -39,7 +40,9 @@ public record RubriquesDeLAutorisationIa(String natureEtFinalites, String typesD
 
     private static String exiger(String valeur, String rubrique) {
         if (valeur == null || valeur.isBlank()) {
-            throw new AutorisationIaInvalide("Rubrique manquante (Contrat 10.26.02) : " + rubrique + ".");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.rubrique-d-autorisation-manquante",
+                    "Rubrique manquante (Contrat 10.26.02) : {{rubrique}}.",
+                    ParametreDeRefus.texte("rubrique", rubrique));
         }
         return borner(valeur.strip(), rubrique);
     }
@@ -47,8 +50,11 @@ public record RubriquesDeLAutorisationIa(String natureEtFinalites, String typesD
     /** Refuse un texte trop long plutôt que de le tronquer : une condition coupée ne dit plus la même chose. */
     static String borner(String texte, String quoi) {
         if (texte.length() > LONGUEUR_MAXIMALE) {
-            throw new AutorisationIaInvalide("%s dépasse %d caractères : résumez, l'écrit de l'organisme fait foi."
-                    .formatted(quoi, LONGUEUR_MAXIMALE));
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.depasse-caracteres-resumez-ecrit-organisme-fait-foi",
+                    "{{quoi}} dépasse {{longueurMaximale}} caractères : résumez, l'écrit de l'organisme fait "
+                    + "foi.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.nombre("longueurMaximale", LONGUEUR_MAXIMALE));
         }
         return texte;
     }

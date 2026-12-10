@@ -184,7 +184,7 @@ class FluxAnalytiqueODataControllerTest {
         mvc.perform(avecCompte(get(RACINE + "/demandes").param("$format", "xml"), "secret"))
                 .andExpect(status().isNotImplemented());
         when(flux.lire(any(), any(), eq("demandes"), eq(List.of("nom")), any()))
-                .thenThrow(new RequeteAnalytiqueInvalide("pas de colonne"));
+                .thenThrow(new RequeteAnalytiqueInvalide("refus.essai.analytique.pas-de-colonne", "pas de colonne"));
         mvc.perform(avecCompte(get(RACINE + "/demandes").param("$select", "nom"), "secret"))
                 .andExpect(status().isBadRequest());
         when(flux.lire(any(), any(), eq("demandes"), eq(List.of("etat")), any()))

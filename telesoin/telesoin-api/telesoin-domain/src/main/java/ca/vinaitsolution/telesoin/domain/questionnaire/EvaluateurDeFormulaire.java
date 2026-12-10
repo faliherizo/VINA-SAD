@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Environnement;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Formatage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Valeur;
@@ -72,15 +74,17 @@ public final class EvaluateurDeFormulaire {
             String base = repetee.matches() ? repetee.group(1) : cle;
             Question question = parCode.get(base);
             if (question == null) {
-                signaler(cle, EvaluationDuFormulaire.INCONNUE, base,
-                        "Question inconnue dans ce questionnaire : " + cle + ".");
+                signaler(cle, EvaluationDuFormulaire.INCONNUE, base, MotifDeRefus.de("refus.domaine.questionnaire.anomalie.question-inconnue",
+                        "Question inconnue dans ce questionnaire : {{cle}}.", ParametreDeRefus.texte("cle", cle)));
                 continue;
             }
             Optional<Section> groupe = groupeDe(question);
             if (repetee.matches() != groupe.isPresent()) {
+                ParametreDeRefus libelle = ParametreDeRefus.texte("question", question.libelle());
                 signaler(cle, EvaluationDuFormulaire.INCONNUE, base, repetee.matches()
-                        ? "« %s » ne se répète pas.".formatted(question.libelle())
-                        : "« %s » se répète : sa réponse porte le rang de sa ligne.".formatted(question.libelle()));
+                        ? MotifDeRefus.de("refus.domaine.questionnaire.anomalie.ne-se-repete-pas", "« {{question}} » ne se répète pas.", libelle)
+                        : MotifDeRefus.de("refus.domaine.questionnaire.anomalie.se-repete",
+                                "« {{question}} » se répète : sa réponse porte le rang de sa ligne.", libelle));
                 continue;
             }
             groupe.ifPresent(section -> retenirLeRang(cle, question, section, repetee.group(2)));
@@ -94,13 +98,15 @@ public final class EvaluateurDeFormulaire {
     private void retenirLeRang(String cle, Question question, Section section, String rangEcrit) {
         int rang = Integer.parseInt(rangEcrit);
         if (rang > 0 && !rangEcrit.equals(Integer.toString(rang))) {
-            signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(),
-                    "Le rang d'une ligne s'écrit sans zéro de tête : %s.".formatted(cle));
+            signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(), MotifDeRefus.de("refus.domaine.questionnaire.anomalie.rang-sans-zero",
+                    "Le rang d'une ligne s'écrit sans zéro de tête : {{cle}}.", ParametreDeRefus.texte("cle", cle)));
             return;
         }
         if (rang < 1 || rang > section.maximum()) {
-            signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(),
-                    "« %s » compte au plus %d ligne(s).".formatted(section.libelle(), section.maximum()));
+            signaler(cle, EvaluationDuFormulaire.INCONNUE, question.code(), MotifDeRefus.de("refus.domaine.questionnaire.anomalie.lignes-au-plus",
+                    "« {{groupe}} » compte au plus {{maximum}} ligne(s).",
+                    ParametreDeRefus.texte("groupe", section.libelle()),
+                    ParametreDeRefus.nombre("maximum", section.maximum())));
             return;
         }
         occurrences.merge(section.code(), rang, Math::max);
@@ -125,7 +131,8 @@ public final class EvaluateurDeFormulaire {
         if (!estPosee(question, rang)) {
             if (saisie) {
                 signaler(cle, EvaluationDuFormulaire.HORS_PARCOURS, question.code(),
-                        "« %s » n'était pas posée dans ce parcours.".formatted(question.libelle()));
+                        MotifDeRefus.de("refus.domaine.questionnaire.anomalie.hors-parcours", "« {{question}} » n'était pas posée dans ce parcours.",
+                                ParametreDeRefus.texte("question", question.libelle())));
             }
             return;
         }
@@ -142,13 +149,15 @@ public final class EvaluateurDeFormulaire {
         if (!saisie) {
             if (question.obligatoire()) {
                 signaler(cle, EvaluationDuFormulaire.MANQUANTE, question.code(),
-                        "« %s » est obligatoire.".formatted(question.libelle()));
+                        MotifDeRefus.de("refus.domaine.questionnaire.anomalie.obligatoire", "« {{question}} » est obligatoire.",
+                                ParametreDeRefus.texte("question", question.libelle())));
             }
             return;
         }
         if (!question.accepte(brute)) {
             signaler(cle, EvaluationDuFormulaire.IRRECEVABLE, question.code(),
-                    "Réponse non recevable pour « %s ».".formatted(question.libelle()));
+                    MotifDeRefus.de("refus.domaine.questionnaire.anomalie.non-recevable", "Réponse non recevable pour « {{question}} ».",
+                            ParametreDeRefus.texte("question", question.libelle())));
             return;
         }
         retenues.put(cle, brute.trim());
@@ -170,8 +179,8 @@ public final class EvaluateurDeFormulaire {
         Environnement general = environnement(null, 0);
         for (ValidationCroisee validation : version.validations()) {
             if (Valeur.FAUX.equals(validation.expression().evaluer(general))) {
-                signaler(validation.codeQuestion(), EvaluationDuFormulaire.VALIDATION, validation.code(),
-                        validation.message());
+                anomalies.add(EvaluationDuFormulaire.Anomalie.deValidation(validation.codeQuestion(), validation.code(),
+                        validation.message()));
             }
         }
     }
@@ -226,7 +235,7 @@ public final class EvaluateurDeFormulaire {
         return question.section().flatMap(version::section).filter(Section::repetable);
     }
 
-    private void signaler(String cle, String nature, String code, String message) {
-        anomalies.add(new EvaluationDuFormulaire.Anomalie(cle, nature, code, message));
+    private void signaler(String cle, String nature, String code, MotifDeRefus motif) {
+        anomalies.add(new EvaluationDuFormulaire.Anomalie(cle, nature, code, motif));
     }
 }

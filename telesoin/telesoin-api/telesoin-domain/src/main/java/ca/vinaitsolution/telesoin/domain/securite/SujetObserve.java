@@ -13,7 +13,8 @@ public record SujetObserve(RegleDeDetection regle, String sujet) implements Comp
 
     public SujetObserve {
         if (regle == null || sujet == null || sujet.isBlank()) {
-            throw new EvenementDeSecuriteInvalide("Un sujet observé porte sa règle et sa désignation.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.sujet-observe-porte-regle-designation",
+                    "Un sujet observé porte sa règle et sa désignation.");
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,15 +35,18 @@ public final class CatalogueDesModules {
         Map<String, CleDeModule> proprietaires = new HashMap<>();
         for (DescripteurDeModule declaration : declarations) {
             if (modules.putIfAbsent(declaration.cle(), declaration) != null) {
-                throw new DeclarationEnDouble(
-                        "Le module « %s » est déclaré deux fois.".formatted(declaration.cle()));
+                throw new DeclarationEnDouble("refus.domaine.plateforme.module-declare-deux-fois",
+                        "Le module « {{cle}} » est déclaré deux fois.",
+                        ParametreDeRefus.texte("cle", String.valueOf(declaration.cle())));
             }
             for (String contexte : declaration.contextes()) {
                 CleDeModule autre = proprietaires.putIfAbsent(contexte, declaration.cle());
                 if (autre != null) {
-                    throw new DeclarationEnDouble(
-                            "Le contexte « %s » est revendiqué par « %s » et par « %s »."
-                                    .formatted(contexte, autre, declaration.cle()));
+                    throw new DeclarationEnDouble("refus.domaine.plateforme.contexte-revendique",
+                            "Le contexte « {{contexte}} » est revendiqué par « {{autre}} » et par « {{cle}} ».",
+                            ParametreDeRefus.texte("contexte", String.valueOf(contexte)),
+                            ParametreDeRefus.texte("autre", String.valueOf(autre)),
+                            ParametreDeRefus.texte("cle", String.valueOf(declaration.cle())));
                 }
             }
         }
@@ -113,7 +117,9 @@ public final class CatalogueDesModules {
     public DescripteurDeModule descripteur(CleDeModule cle) {
         DescripteurDeModule descripteur = modules.get(cle);
         if (descripteur == null) {
-            throw new DependanceInvalide("Module inconnu du catalogue : « %s ».".formatted(cle));
+            throw new DependanceInvalide("refus.domaine.plateforme.module-inconnu-catalogue",
+                    "Module inconnu du catalogue : « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         return descripteur;
     }
@@ -122,16 +128,19 @@ public final class CatalogueDesModules {
         for (DescripteurDeModule declaration : modules.values()) {
             for (CleDeModule requis : declaration.dependances()) {
                 if (!modules.containsKey(requis)) {
-                    throw new DependanceInvalide("Le module « %s » requiert « %s », qui n'est pas déclaré."
-                            .formatted(declaration.cle(), requis));
+                    throw new DependanceInvalide("refus.domaine.plateforme.module-requiert-declare",
+                            "Le module « {{cle}} » requiert « {{requis}} », qui n'est pas déclaré.",
+                            ParametreDeRefus.texte("cle", String.valueOf(declaration.cle())),
+                            ParametreDeRefus.texte("requis", String.valueOf(requis)));
                 }
             }
         }
         for (CleDeModule cle : modules.keySet()) {
             if (fermetureDesDependances(cle).contains(cle)) {
-                throw new DependanceInvalide(
-                        "Cycle de dépendances : « %s » se requiert lui-même par %s."
-                                .formatted(cle, cheminDuCycle(cle)));
+                throw new DependanceInvalide("refus.domaine.plateforme.cycle-dependances-requiert",
+                        "Cycle de dépendances : « {{cle}} » se requiert lui-même par {{cle2}}.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("cle2", String.valueOf(cheminDuCycle(cle))));
             }
         }
     }

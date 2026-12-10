@@ -14,7 +14,8 @@ public record ResultatAnalytique(List<String> entetes, List<List<Cellule>> ligne
         lignes = lignes.stream().map(List::copyOf).toList();
         for (List<Cellule> ligne : lignes) {
             if (ligne.size() != entetes.size()) {
-                throw new RequeteAnalytiqueInvalide("Chaque ligne compte autant de cellules que d'en-têtes.");
+                throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.chaque-ligne-compte-autant-cellules-tetes",
+                        "Chaque ligne compte autant de cellules que d'en-têtes.");
             }
         }
     }

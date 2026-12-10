@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 public class AccuseDeReceptionRefuse extends RegleMetierViolee {
 
     public AccuseDeReceptionRefuse() {
-        super("Aucune remise en attente d'accusé ne correspond à cet établissement et à cette empreinte. "
+        super("refus.domaine.donnees.accuse-de-reception-refuse",
+                "Aucune remise en attente d'accusé ne correspond à cet établissement et à cette empreinte. "
                 + "Vérifiez le code de l'établissement et recalculez l'empreinte SHA-256 de l'archive reçue.");
     }
 }

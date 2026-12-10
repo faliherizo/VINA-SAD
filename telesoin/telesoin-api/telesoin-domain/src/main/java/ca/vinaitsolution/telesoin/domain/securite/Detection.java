@@ -19,7 +19,8 @@ public record Detection(UUID identifiant, IdentifiantEtablissement etablissement
 
     public Detection {
         if (identifiant == null || etablissement == null || constat == null) {
-            throw new EvenementDeSecuriteInvalide("Une détection porte son identifiant, son établissement et son constat.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.detection-porte-identifiant-etablissement-constat",
+                    "Une détection porte son identifiant, son établissement et son constat.");
         }
     }
 
@@ -38,7 +39,8 @@ public record Detection(UUID identifiant, IdentifiantEtablissement etablissement
     public Detection qualifier(Qualification decision) {
         Objects.requireNonNull(decision, "qualification");
         if (!estAQualifier()) {
-            throw new EvenementDeSecuriteInvalide("Cette détection est déjà qualifiée : sa qualification ne se refait pas.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.detection-qualifiee-qualification-refait",
+                    "Cette détection est déjà qualifiée : sa qualification ne se refait pas.");
         }
         return new Detection(identifiant, etablissement, constat, decision);
     }

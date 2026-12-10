@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -21,12 +22,15 @@ public record Nouveautes(VersionDeLApplication version, List<NoteDeLivraison> no
 
     public Nouveautes {
         if (version == null || notes == null || annonces == null) {
-            throw new LivraisonInvalide("Les nouveautés portent une version et des notes.");
+            throw new LivraisonInvalide("refus.domaine.plateforme.nouveautes-portent-version-notes",
+                    "Les nouveautés portent une version et des notes.");
         }
         Set<String> commits = new HashSet<>();
         for (NoteDeLivraison note : notes) {
             if (!commits.add(note.commit())) {
-                throw new LivraisonInvalide("Le commit %s est noté deux fois.".formatted(note.commit()));
+                throw new LivraisonInvalide("refus.domaine.plateforme.commit-note-deux-fois",
+                        "Le commit {{commit}} est noté deux fois.",
+                        ParametreDeRefus.texte("commit", String.valueOf(note.commit())));
             }
         }
         // Tri stable : deux livraisons du même jour gardent l'ordre du fichier, celui de l'historique.

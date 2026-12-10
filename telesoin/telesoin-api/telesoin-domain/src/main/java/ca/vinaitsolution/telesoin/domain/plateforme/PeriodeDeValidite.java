@@ -14,10 +14,12 @@ public record PeriodeDeValidite(LocalDate du, LocalDate au) {
 
     public PeriodeDeValidite {
         if (du == null) {
-            throw new AutorisationIaInvalide("Une autorisation porte le début de sa période de validité.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.autorisation-porte-debut-periode-validite",
+                    "Une autorisation porte le début de sa période de validité.");
         }
         if (au != null && au.isBefore(du)) {
-            throw new AutorisationIaInvalide("La fin de validité d'une autorisation ne précède pas son début.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.fin-validite-autorisation-precede-debut",
+                    "La fin de validité d'une autorisation ne précède pas son début.");
         }
     }
 

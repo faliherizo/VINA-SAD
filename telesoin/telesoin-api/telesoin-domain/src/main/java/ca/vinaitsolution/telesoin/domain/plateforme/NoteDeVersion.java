@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -29,7 +30,8 @@ public final class NoteDeVersion {
 
         public Signature {
             if (par == null || par.isBlank() || a == null) {
-                throw new NoteDeVersionInvalide("Un geste sur une note nomme son auteur et son instant.");
+                throw new NoteDeVersionInvalide("refus.domaine.plateforme.geste-note-nomme-auteur-instant",
+                        "Un geste sur une note nomme son auteur et son instant.");
             }
         }
     }
@@ -37,7 +39,8 @@ public final class NoteDeVersion {
     /** @param publication {@code null} tant que la note est un brouillon */
     public NoteDeVersion(UUID identifiant, ContenuDeLaNote contenu, Signature redaction, Signature publication) {
         if (identifiant == null || contenu == null || redaction == null) {
-            throw new NoteDeVersionInvalide("Une note porte un identifiant, un contenu et sa rédaction.");
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-porte-identifiant-contenu-redaction",
+                    "Une note porte un identifiant, un contenu et sa rédaction.");
         }
         this.identifiant = identifiant;
         this.contenu = contenu;
@@ -62,11 +65,14 @@ public final class NoteDeVersion {
     public NoteDeVersion publier(Signature geste, LocalDate aujourdHui) {
         exigerBrouillon("se publier de nouveau");
         if (!aujourdHui.isBefore(contenu.dateDEffet())) {
-            throw new NoteDeVersionInvalide(("La note se publie avant la date d'effet du %s : publiée ce jour ou "
-                    + "après, elle n'annoncerait plus rien.").formatted(contenu.dateDEffet()));
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-publie-avant-date-effet-publiee-jour",
+                    "La note se publie avant la date d'effet du {{dateDEffet}} : publiée ce jour ou après, "
+                    + "elle n'annoncerait plus rien.",
+                    ParametreDeRefus.texte("dateDEffet", String.valueOf(contenu.dateDEffet())));
         }
         if (!contenu.annonceUnChangement()) {
-            throw new NoteDeVersionInvalide("Une note publiée annonce au moins une nouveauté ou une modification.");
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-publiee-annonce-moins-nouveaute-modification",
+                    "Une note publiée annonce au moins une nouveauté ou une modification.");
         }
         return new NoteDeVersion(identifiant, contenu, redaction, geste);
     }
@@ -103,8 +109,10 @@ public final class NoteDeVersion {
 
     private void exigerBrouillon(String geste) {
         if (publication != null) {
-            throw new NoteDeVersionInvalide("La note de la version %s est publiée : elle ne peut plus %s."
-                    .formatted(contenu.numeroDeVersion(), geste));
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-version-publiee",
+                    "La note de la version {{numeroDeVersion}} est publiée : elle ne peut plus {{geste}}.",
+                    ParametreDeRefus.texte("numeroDeVersion", String.valueOf(contenu.numeroDeVersion())),
+                    ParametreDeRefus.texte("geste", String.valueOf(geste)));
         }
     }
 }

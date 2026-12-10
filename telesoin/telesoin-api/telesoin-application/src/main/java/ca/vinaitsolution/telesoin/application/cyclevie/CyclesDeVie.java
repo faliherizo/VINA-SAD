@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.cyclevie.DefinitionDeCycleDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.ObjetACycleDeVie;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import java.time.Clock;
@@ -50,8 +51,10 @@ public class CyclesDeVie {
      */
     public DefinitionDeCycleDeVie version(IdentifiantEtablissement etablissement, String objet, int version) {
         enVigueur(etablissement, objet);
-        return depot.version(etablissement, objet, version).orElseThrow(() -> new CycleDeVieInvalide(
-                "La version %d du cycle « %s » n'existe pas.".formatted(version, objet)));
+        return depot.version(etablissement, objet, version).orElseThrow(() -> new CycleDeVieInvalide("refus.application.cyclevie.version-cycle-existe",
+                "La version {{version}} du cycle « {{objet}} » n'existe pas.",
+                ParametreDeRefus.nombre("version", version),
+                ParametreDeRefus.texte("objet", String.valueOf(objet))));
     }
 
     public List<DefinitionDeCycleDeVie> versions(IdentifiantEtablissement etablissement, String objet) {
@@ -62,7 +65,9 @@ public class CyclesDeVie {
     public ObjetACycleDeVie objet(String cle) {
         ObjetACycleDeVie objet = objets.get(cle);
         if (objet == null) {
-            throw new CycleDeVieInvalide("Aucun objet ne suit un cycle de vie nommé « %s ».".formatted(cle));
+            throw new CycleDeVieInvalide("refus.application.cyclevie.objet-suit-cycle-vie-nomme",
+                    "Aucun objet ne suit un cycle de vie nommé « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         return objet;
     }
@@ -84,8 +89,9 @@ public class CyclesDeVie {
                 new DefinitionDeCycleDeVie.Publication(suivante, auteur, horloge.instant(),
                         permissionsDeclarees::contains));
         if (!depot.publier(etablissement, publiee)) {
-            throw new CycleDeVieInvalide("Une autre version de « %s » vient d'être publiée : rechargez avant de publier."
-                    .formatted(objet));
+            throw new CycleDeVieInvalide("refus.application.cyclevie.autre-version-vient-publiee-rechargez-avant-publier",
+                    "Une autre version de « {{objet}} » vient d'être publiée : rechargez avant de publier.",
+                    ParametreDeRefus.texte("objet", String.valueOf(objet)));
         }
         return publiee;
     }

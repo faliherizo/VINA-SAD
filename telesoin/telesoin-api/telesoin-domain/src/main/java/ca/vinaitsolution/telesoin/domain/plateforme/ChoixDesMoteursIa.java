@@ -25,7 +25,8 @@ public final class ChoixDesMoteursIa {
 
     public ChoixDesMoteursIa(IdentifiantEtablissement etablissement, List<ChoixDeMoteurIa> choix) {
         if (etablissement == null) {
-            throw new MoteurIaInvalide("Les choix de moteurs d'IA sont ceux d'un établissement.");
+            throw new MoteurIaInvalide("refus.domaine.plateforme.choix-moteurs-ia-ceux-etablissement",
+                    "Les choix de moteurs d'IA sont ceux d'un établissement.");
         }
         this.etablissement = etablissement;
         this.choix = (choix == null ? List.<ChoixDeMoteurIa>of() : choix).stream().sorted(CHRONOLOGIE).toList();
@@ -56,8 +57,9 @@ public final class ChoixDesMoteursIa {
      */
     public ChoixDesMoteursIa choisir(ChoixDeMoteurIa nouveau, LocalDate aujourdHui) {
         if (nouveau.effectifDu().isBefore(aujourdHui)) {
-            throw new MoteurIaInvalide("Un choix de moteur d'IA ne s'inscrit pas rétroactivement : "
-                    + "choisissez aujourd'hui ou une date future.");
+            throw new MoteurIaInvalide("refus.domaine.plateforme.choix-moteur-ia-inscrit-retroactivement-choisissez-aujourd",
+                    "Un choix de moteur d'IA ne s'inscrit pas rétroactivement : choisissez aujourd'hui ou une "
+                    + "date future.");
         }
         List<ChoixDeMoteurIa> suivants = new ArrayList<>(choix);
         suivants.add(nouveau);

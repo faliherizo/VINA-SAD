@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.cyclevie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
+
 /**
  * Passage autorisé d'un état à un autre, réservé à qui détient la permission.
  *
@@ -12,13 +14,19 @@ public record TransitionDuCycle(String code, String libelle, String de, String v
     public TransitionDuCycle {
         DefinitionDeCycleDeVie.exigerCode(code, "de transition");
         if (libelle == null || libelle.isBlank()) {
-            throw new CycleDeVieInvalide("La transition « %s » porte un libellé.".formatted(code));
+            throw new CycleDeVieInvalide("refus.domaine.cyclevie.transition-porte-libelle",
+                    "La transition « {{code}} » porte un libellé.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (de == null || vers == null || de.equals(vers)) {
-            throw new CycleDeVieInvalide("La transition « %s » relie deux états distincts.".formatted(code));
+            throw new CycleDeVieInvalide("refus.domaine.cyclevie.transition-relie-deux-etats-distincts",
+                    "La transition « {{code}} » relie deux états distincts.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         if (permission == null || permission.isBlank()) {
-            throw new CycleDeVieInvalide("La transition « %s » est réservée à une permission.".formatted(code));
+            throw new CycleDeVieInvalide("refus.domaine.cyclevie.transition-reservee-permission",
+                    "La transition « {{code}} » est réservée à une permission.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         libelle = libelle.strip();
     }

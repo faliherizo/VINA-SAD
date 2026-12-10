@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
+
 /**
  * Libellés d'une valeur (ADR-0017) : le français est obligatoire — c'est la langue de la Charte
  * (Contrat 10.03) —, l'anglais facultatif, et toute langue manquante retombe sur le français.
@@ -12,7 +14,8 @@ public record Libelles(String francais, String anglais) {
         francais = nettoyer(francais);
         anglais = nettoyer(anglais);
         if (francais == null) {
-            throw new ReferentielInvalide("Le libellé français est obligatoire.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.libelle-francais-obligatoire",
+                    "Le libellé français est obligatoire.");
         }
     }
 
@@ -34,7 +37,9 @@ public record Libelles(String francais, String anglais) {
         }
         String propre = texte.strip();
         if (propre.length() > LONGUEUR) {
-            throw new ReferentielInvalide("Un libellé ne dépasse pas %d caractères.".formatted(LONGUEUR));
+            throw new ReferentielInvalide("refus.domaine.referentiel.libelle-depasse-caracteres",
+                    "Un libellé ne dépasse pas {{longueur}} caractères.",
+                    ParametreDeRefus.nombre("longueur", LONGUEUR));
         }
         return propre;
     }

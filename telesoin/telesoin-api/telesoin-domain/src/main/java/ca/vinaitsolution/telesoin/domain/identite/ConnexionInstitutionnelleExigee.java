@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 public class ConnexionInstitutionnelleExigee extends AccesRefuse {
 
     public ConnexionInstitutionnelleExigee() {
-        super("Votre établissement exige la connexion par son service d'identités. "
+        super("refus.domaine.identite.connexion-institutionnelle-exigee",
+                "Votre établissement exige la connexion par son service d'identités. "
                 + "Utilisez le bouton de connexion institutionnelle.");
     }
 }

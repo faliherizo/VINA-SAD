@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.consentement.ConsentementsParFinalite;
 import ca.vinaitsolution.telesoin.domain.consentement.TraitementSoumisAuConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.VerdictDeConsentement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Set;
 
 /**
@@ -25,8 +27,10 @@ public final class ConsentementsParFinaliteDEssai {
     public static ConsentementsParFinalite refuse(TraitementSoumisAuConsentement refuse, IdentifiantUsager... usagers) {
         Set<IdentifiantUsager> vises = Set.of(usagers);
         return (etablissement, usager, traitement) -> traitement == refuse && vises.contains(usager)
-                ? VerdictDeConsentement.refuse("L'usager a refusé de consentir à la finalité « Essai », qui encadre "
-                        + traitement.enClair() + " : le traitement est refusé.")
+                ? VerdictDeConsentement.refuse(MotifDeRefus.de("refus.domaine.consentement.finalite-refusee",
+                        "L'usager a refusé de consentir à la finalité « {{finalite}} », qui encadre {{traitement}} : le "
+                                + "traitement est refusé.", ParametreDeRefus.texte("finalite", "Essai"),
+                        ParametreDeRefus.texte("traitement", traitement.enClair())))
                 : VerdictDeConsentement.admis();
     }
 }

@@ -11,7 +11,8 @@ public record PositionDansLeCycle(String etat, int version) {
     public PositionDansLeCycle {
         DefinitionDeCycleDeVie.exigerCode(etat, "d'état");
         if (version < 1) {
-            throw new CycleDeVieInvalide("Une position retient une version publiée.");
+            throw new CycleDeVieInvalide("refus.domaine.cyclevie.position-retient-version-publiee",
+                    "Une position retient une version publiée.");
         }
     }
 

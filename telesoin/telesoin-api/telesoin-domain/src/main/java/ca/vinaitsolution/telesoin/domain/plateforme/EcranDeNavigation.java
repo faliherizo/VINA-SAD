@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.EnumSet;
 import java.util.Set;
@@ -28,16 +29,22 @@ public record EcranDeNavigation(Surface surface, String chemin, CleDeModule modu
 
     public EcranDeNavigation {
         if (surface == null || module == null) {
-            throw new EcranInvalide("Un écran porte une surface et un module.");
+            throw new EcranInvalide("refus.domaine.plateforme.ecran-porte-surface-module",
+                    "Un écran porte une surface et un module.");
         }
         if (chemin == null || chemin.isBlank()) {
-            throw new EcranInvalide("Un écran porte un chemin.");
+            throw new EcranInvalide("refus.domaine.plateforme.ecran-porte-chemin",
+                    "Un écran porte un chemin.");
         }
         if (surface == Surface.WEB && !chemin.startsWith("/")) {
-            throw new EcranInvalide("Le chemin web « %s » doit commencer par « / ».".formatted(chemin));
+            throw new EcranInvalide("refus.domaine.plateforme.chemin-web-commencer",
+                    "Le chemin web « {{chemin}} » doit commencer par « / ».",
+                    ParametreDeRefus.texte("chemin", String.valueOf(chemin)));
         }
         if (roles == null || roles.isEmpty()) {
-            throw new EcranInvalide("L'écran « %s » doit s'ouvrir à au moins un rôle.".formatted(chemin));
+            throw new EcranInvalide("refus.domaine.plateforme.ecran-ouvrir-moins-role",
+                    "L'écran « {{chemin}} » doit s'ouvrir à au moins un rôle.",
+                    ParametreDeRefus.texte("chemin", String.valueOf(chemin)));
         }
         roles = EnumSet.copyOf(roles);
         permissions = permissions == null ? Set.of() : Set.copyOf(permissions);

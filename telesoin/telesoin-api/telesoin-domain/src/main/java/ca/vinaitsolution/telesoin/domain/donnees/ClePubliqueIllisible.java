@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.donnees;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -8,7 +9,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
  */
 public class ClePubliqueIllisible extends RegleMetierViolee {
 
-    public ClePubliqueIllisible(String message) {
-        super(message);
+    /** Un refus traduisible (critère 1.2, ADR-0123) : sa clé, son gabarit français et les données citées. */
+    public ClePubliqueIllisible(String cle, String gabarit, ParametreDeRefus... parametres) {
+        super(cle, gabarit, parametres);
     }
 }

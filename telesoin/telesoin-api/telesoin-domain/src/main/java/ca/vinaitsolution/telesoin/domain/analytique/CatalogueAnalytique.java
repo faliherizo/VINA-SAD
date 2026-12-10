@@ -27,7 +27,9 @@ public record CatalogueAnalytique(List<VueAnalytique> vues) {
         Set<String> noms = new HashSet<>();
         for (VueAnalytique vue : vues) {
             if (!noms.add(vue.nom())) {
-                throw new RequeteAnalytiqueInvalide("La vue « %s » est déclarée deux fois.".formatted(vue.nom()));
+                throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.vue-declaree-deux-fois",
+                        "La vue « {{nom}} » est déclarée deux fois.",
+                        ParametreDeRefus.texte("nom", String.valueOf(vue.nom())));
             }
         }
     }
@@ -37,8 +39,9 @@ public record CatalogueAnalytique(List<VueAnalytique> vues) {
     }
 
     public VueAnalytique exigerVue(String nom) {
-        return vue(nom).orElseThrow(() -> new RequeteAnalytiqueInvalide(
-                "Aucune vue analytique « %s » au dictionnaire de données.".formatted(nom)));
+        return vue(nom).orElseThrow(() -> new RequeteAnalytiqueInvalide("refus.domaine.analytique.vue-analytique-dictionnaire-donnees",
+                "Aucune vue analytique « {{nom}} » au dictionnaire de données.",
+                ParametreDeRefus.texte("nom", String.valueOf(nom))));
     }
 
     /** La définition, vérifiée contre le catalogue. */
@@ -101,8 +104,10 @@ public record CatalogueAnalytique(List<VueAnalytique> vues) {
     private static RequeteAnalytique.Filtre filtre(VueAnalytique vue, DefinitionDeRapport.Filtre saisi) {
         ColonneAnalytique colonne = vue.exigerColonne(saisi.colonne());
         if (!colonne.nature().admet(saisi.operateur())) {
-            throw new RequeteAnalytiqueInvalide("La comparaison « %s » ne s'applique pas à la colonne « %s »."
-                    .formatted(saisi.operateur().name().toLowerCase(java.util.Locale.ROOT), colonne.nom()));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.comparaison-applique-colonne",
+                    "La comparaison « {{operateur}} » ne s'applique pas à la colonne « {{nom}} ».",
+                    ParametreDeRefus.texte("operateur", saisi.operateur().name().toLowerCase(java.util.Locale.ROOT)),
+                    ParametreDeRefus.texte("nom", String.valueOf(colonne.nom())));
         }
         return new RequeteAnalytique.Filtre(colonne, saisi.operateur(),
                 colonne.nature().interpreter(colonne.nom(), saisi.valeur()));

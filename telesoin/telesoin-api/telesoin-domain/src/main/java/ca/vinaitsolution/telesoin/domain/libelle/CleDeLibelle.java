@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.libelle;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.regex.Pattern;
 
 /**
@@ -17,8 +18,10 @@ public record CleDeLibelle(String valeur) implements Comparable<CleDeLibelle> {
 
     public CleDeLibelle {
         if (valeur == null || valeur.length() > LONGUEUR_MAXIMALE || !FORME.matcher(valeur).matches()) {
-            throw new LibelleInvalide("« %s » n'est pas une clé de libellé : des mots en minuscules séparés par "
-                    .formatted(valeur) + "des points, %d caractères au plus.".formatted(LONGUEUR_MAXIMALE));
+            throw new LibelleInvalide("refus.domaine.libelle.cle-libelle-mots-minuscules-separes",
+                    "« {{valeur}} » n'est pas une clé de libellé : des mots en minuscules séparés par des points, "
+                    + "{{longueurMaximale}} caractères au plus.", ParametreDeRefus.texte("valeur", valeur),
+                    ParametreDeRefus.nombre("longueurMaximale", LONGUEUR_MAXIMALE));
         }
     }
 

@@ -13,7 +13,8 @@ public record Signature(String auteur, Instant a) {
 
     public Signature {
         if (auteur == null || auteur.isBlank() || a == null) {
-            throw new EvenementDeSecuriteInvalide("Toute inscription au registre est signée : auteur et instant.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.inscription-registre-signee-auteur-instant",
+                    "Toute inscription au registre est signée : auteur et instant.");
         }
     }
 }

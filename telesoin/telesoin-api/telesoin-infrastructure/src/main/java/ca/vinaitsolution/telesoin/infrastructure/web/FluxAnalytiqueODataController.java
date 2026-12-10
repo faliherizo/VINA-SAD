@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytiqueInvalide;
 import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.infrastructure.analytique.AccesParCompteDeLectureJdbc;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -211,7 +212,10 @@ public class FluxAnalytiqueODataController {
             }
             return lu;
         } catch (NumberFormatException pasUnEntier) {
-            throw new RequeteAnalytiqueInvalide("%s attend un entier positif, non « %s ».".formatted(option, valeur));
+            throw new RequeteAnalytiqueInvalide("refus.infrastructure.web.attend-entier-positif-non",
+                    "{{option}} attend un entier positif, non « {{valeur}} ».",
+                    ParametreDeRefus.texte("option", String.valueOf(option)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 
