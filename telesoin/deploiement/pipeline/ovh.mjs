@@ -110,6 +110,18 @@ export class CommandesOvh {
   menage() {
     return `ls -1dt ${this.racine}/versions/*/ | tail -n +${LIVRAISONS_GARDEES + 1} | xargs -r rm -rf`;
   }
+
+  // Chaque livraison tire quatre images (≈ 1,3 Go) : sans ménage, le disque de l'hôte partagé se remplit (97 % le
+  // 2026-12-10). Ne retire que les images des dépôts de Télésoin qu'aucune livraison courante ou précédente d'AUCUN
+  // palier de l'hôte ne désigne; « docker rmi » sans -f refuse en plus toute image encore employée. Une liste vide
+  // (rien de lisible) ne retire rien : la garde est explicite, car « grep -vxF '' » laisserait TOUT passer.
+  menageDesImages(manifeste) {
+    const depots = [...new Set(manifeste.images.map((i) => `${i.registre}/${i.depot}`))].join(' ');
+    const designees = `cat */.env.livraison */.env.livraison.precedente 2>/dev/null | sed -n 's/^TELESOIN_IMAGE_[A-Z_]*=//p'`;
+    return `garder="$(${designees} | xargs -r docker image inspect -f '{{.Id}}' 2>/dev/null | sort -u)"; `
+      + `if [ -n "$garder" ]; then for depot in ${depots}; do docker images --no-trunc -q "$depot" | sort -u | grep -vxF "$garder" `
+      + '| xargs -r docker rmi >/dev/null 2>&1; done; fi; true';
+  }
 }
 
 export class DeploiementOvh {
@@ -193,6 +205,7 @@ export class DeploiementOvh {
     const decision = deciderLeRetourArriere({ miseEnPlace, sante, verification, precedentExiste, retourAutomatique: false });
     if (decision.action === ACTIONS.AUCUNE) {
       this.#executer(c.menage());
+      this.#executer(c.menageDesImages(demande.manifeste));
       return { reussi: true, action: decision.action, motifs: [] };
     }
     if (decision.action !== ACTIONS.RETOUR_ARRIERE) return { reussi: false, action: decision.action, motifs: decision.motifs };

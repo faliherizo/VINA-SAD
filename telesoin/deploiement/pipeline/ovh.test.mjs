@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, it } from 'node:test';
 import { ACTIONS } from './retour-arriere.mjs';
 import { CommandesOvh, DeploiementOvh, argumentsSsh, contenuDeLaLivraison } from './ovh.mjs';
 import { manifeste } from './essais/doublures.mjs';
@@ -82,7 +86,7 @@ describe('DeploiementOvh.deployer', () => {
     const r = await deploiement(h).deployer(DEMANDE, async () => []);
     assert.deepEqual(r, { reussi: true, action: ACTIONS.AUCUNE, motifs: [] });
     const ordre = ['test -f telesoin-dev/.env', 'tar -xzf -', 'docker pull', 'pg_dump', 'readlink telesoin-dev/courante', 'cp telesoin-dev/.env.livraison telesoin-dev/.env.livraison.precedente',
-      'cat > telesoin-dev/.env.livraison', 'up -d --no-build', 'docker inspect', 'nginx -t', 'ls -1dt'];
+      'cat > telesoin-dev/.env.livraison', 'up -d --no-build', 'docker inspect', 'nginx -t', 'ls -1dt', 'docker rmi'];
     const commandes = h.commandes();
     const rangs = ordre.map((m) => commandes.findIndex((c) => c.includes(m)));
     assert.ok(rangs.every((rang, i) => rang >= 0 && (i === 0 || rang > rangs[i - 1])), rangs.join(','));
@@ -202,5 +206,58 @@ describe('argumentsSsh', () => {
     assert.throws(() => argumentsSsh({ hote: 'h', utilisateur: 'root;x', cle: '/k', empreintesConnues: '/kh' }), /utilisateur SSH invalide/);
     assert.throws(() => argumentsSsh({ hote: 'h', utilisateur: 'u', port: '22x', cle: '/k', empreintesConnues: '/kh' }), /port SSH invalide/);
     assert.throws(() => argumentsSsh({ hote: 'h', utilisateur: 'u', cle: '/k' }), /known_hosts épinglé requis/);
+  });
+});
+
+describe('CommandesOvh.menageDesImages, exécutée pour de vrai (faux docker)', () => {
+  const RACINE = mkdtempSync(join(tmpdir(), 'menage-images-'));
+  after(() => rmSync(RACINE, { recursive: true, force: true }));
+  const DEPOT = 'ghcr.io/vina/soins-virtuel';
+  const ref = (nom, n) => `${DEPOT}/telesoin-${nom}@sha256:${String(n).repeat(64)}`;
+  const id = (n) => `sha256:${String(n).repeat(64)}`;
+
+  // Faux docker : « image inspect » rend l'empreinte de la référence, « images -q <dépôt> » liste les images de 1 à 6
+  // du dépôt, « rmi » consigne.
+  function executer(paliers) {
+    const hoteSimule = mkdtempSync(join(RACINE, 'hote-'));
+    const outils = join(hoteSimule, '.outils');
+    mkdirSync(outils);
+    const journal = join(hoteSimule, 'rmi.log');
+    writeFileSync(join(outils, 'docker'), `#!/bin/sh
+case "$1" in
+  image) shift 3; for r in "$@"; do echo "sha256:\${r##*@sha256:}"; done ;;
+  images) for n in 1 2 3 4 5 6; do printf 'sha256:%064d\\n' 0 | sed "s/0/$n/g"; done ;;
+  rmi) shift; echo "$@" >> ${journal} ;;
+esac
+`);
+    chmodSync(join(outils, 'docker'), 0o755);
+    for (const [palier, fichiers] of Object.entries(paliers)) {
+      mkdirSync(join(hoteSimule, palier));
+      for (const [fichier, contenu] of Object.entries(fichiers)) writeFileSync(join(hoteSimule, palier, fichier), contenu);
+    }
+    const r = spawnSync('bash', ['-c', new CommandesOvh(HOTE).menageDesImages(M)], { cwd: hoteSimule, encoding: 'utf8', env: { ...process.env, PATH: `${outils}:${process.env.PATH}` } });
+    assert.equal(r.status, 0, r.stderr);
+    let retirees = [];
+    try { retirees = readFileSync(journal, 'utf8').split(/\s+/).filter(Boolean); } catch { /* aucun retrait */ }
+    return new Set(retirees);
+  }
+
+  it('garde les images des livraisons courantes et précédentes de tous les paliers, retire les autres', () => {
+    const retirees = executer({
+      telesoin: { '.env.livraison': `TELESOIN_IMAGE_API=${ref('api', 1)}\nTELESOIN_VERSION=1\n`, '.env.livraison.precedente': `TELESOIN_IMAGE_API=${ref('api', 2)}\n` },
+      'telesoin-dev': { '.env.livraison': `TELESOIN_IMAGE_UI=${ref('ui', 3)}\n` },
+    });
+    for (const n of [1, 2, 3]) assert.ok(!retirees.has(id(n)), `image ${n} désignée, retirée à tort`);
+    for (const n of [4, 5, 6]) assert.ok(retirees.has(id(n)), `image ${n} non désignée, gardée à tort`);
+  });
+
+  it('ne retire rien quand aucune livraison n\'est lisible', () => {
+    assert.equal(executer({ telesoin: {} }).size, 0);
+  });
+
+  it('ne vise que les dépôts du manifeste, sans forcer ni toucher aux volumes', () => {
+    const commande = new CommandesOvh(HOTE).menageDesImages(M);
+    for (const nom of ['api', 'ui', 'base', 'outillage']) assert.ok(commande.includes(`${DEPOT}/telesoin-${nom}`), nom);
+    assert.doesNotMatch(commande, /rmi -f|--force|prune|volume/);
   });
 });
