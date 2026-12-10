@@ -195,6 +195,8 @@ export default defineConfig({
        */
       name: 'ovh',
       testDir: './e2e/ovh',
+      // Les sondes (relevés d'écrans, d'accès, de cumuls) ne font pas partie du film : npm run e2e:ovh:sondes.
+      testIgnore: process.env['OVH_SONDES'] === '1' ? [] : ['**/sondes/**'],
       fullyParallel: false,
       workers: 1,
       // Une reprise : la démonstration est jointe par Internet, et un aléa du réseau ne doit pas retirer un cas du film.
