@@ -1,0 +1,26 @@
+{
+  "_description": "US-605 (ADR-0207, critère 6.6) : tracé de la route exécutée comparé au planifié, sur la doublure des routes (librairie/routes-simulees.ts) dont la réponse « routes/execution » est remplacée par celle-ci. Positions fictives autour de Rimouski, déjà arrondies à la grille de 50 m.",
+  "largeurs": [
+    { "nom": "téléphone S21", "largeur": 360, "hauteur": 800 },
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "intervenant": "inf.tremblay",
+  "tracePlanifie": "stufHvkfaL_S~k@v[~z@",
+  "traceExecutee": {
+    "polyligne": "stufHvkfaL{EzTsN~WjMf^fO~W",
+    "positions": 5,
+    "premiere": "2026-11-24T08:47",
+    "derniere": "2026-11-24T11:18"
+  },
+  "attendus": {
+    "nonRecueillie": "Le tracé de la route exécutée n'est pas recueilli : l'établissement ne l'a pas activé",
+    "titre": "Tracé de la route de inf.tremblay",
+    "legendePlanifiee": "Trait plein : route planifiée",
+    "legendeExecutee": "Pointillés : route exécutée",
+    "resume": "5 position(s) relevée(s) pendant la tournée de inf.tremblay, de 08:47 à 11:18.",
+    "sansPosition": "Aucune position relevée pendant la tournée de inf.tremblay : seule la route planifiée est dessinée."
+  }
+}

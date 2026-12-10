@@ -716,6 +716,12 @@ public enum ActeJournalise {
     SYNCHRONISER_LES_SAISIES_DE_TERRAIN("Synchronisation d'un lot de saisies faites hors ligne par l'intervenant",
             true),
     /*
+     * Critère 6.6, ADR-0207 : les positions relevées pendant la tournée, quand l'établissement en a allumé le recueil.
+     * Elles situent l'intervenant, non un usager : l'acte n'est pas clinique, mais chaque envoi laisse sa trace.
+     */
+    RECUEILLIR_LA_TRACE_DE_LA_TOURNEE("Recueil des positions relevées pendant la tournée (tracé de la route exécutée)",
+            false),
+    /*
      * Réconciliation d'une saisie de terrain en conflit (critère 6.9 du Devis, ADR-0084) : la lire montre la saisie
      * de l'intervenant à côté du service de la visite; l'appliquer la rejoue au dossier (et laisse aussi la trace
      * de l'acte rejoué); l'écarter la laisse de côté, motivé. Ce sont des actes cliniques.

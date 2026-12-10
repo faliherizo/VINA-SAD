@@ -31,4 +31,6 @@ export const LIBELLES_ROUTE_EXECUTEE = {
   'ecran.route-executee.min': '+{{minutes}} min',
   'ecran.route-executee.min-2': '{{minutes}} min',
   'ecran.route-executee.le-motif-de-l-ecart-est-consigne': 'Le motif de l’écart est consigné.',
+  'ecran.route-executee.trace-non-recueillie':
+    "Le tracé de la route exécutée n'est pas recueilli : l'établissement ne l'a pas activé (réglage « Recueillir le tracé de la route exécutée » du module terrain). Seules les heures et l'ordre réels se comparent au plan.",
 } as const;

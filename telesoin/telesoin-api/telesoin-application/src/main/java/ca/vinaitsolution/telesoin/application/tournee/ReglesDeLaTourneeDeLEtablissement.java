@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.application.tournee;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
+import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import java.time.Duration;
 import java.util.function.Function;
@@ -23,7 +25,29 @@ public final class ReglesDeLaTourneeDeLEtablissement {
     /** Paramètre entier : durée de conservation du paquet sur l'appareil, en heures. */
     public static final String CONSERVATION = "tourneeConservationHeures";
 
+    /** Paramètre booléen : l'établissement recueille le tracé de la route exécutée (ADR-0207); éteint par défaut. */
+    public static final String TRACE_EXECUTEE = "traceDeLaRouteExecutee";
+
+    /** Paramètre entier : jours pendant lesquels le tracé de la route exécutée se garde (ADR-0207). */
+    public static final String TRACE_CONSERVATION = "traceDeLaRouteExecuteeConservationJours";
+
+    /** Paramètre entier : pas de la grille sur laquelle chaque position du tracé est ramenée, en mètres (ADR-0207). */
+    public static final String TRACE_PAS = "traceDeLaRouteExecuteePasMetres";
+
     private ReglesDeLaTourneeDeLEtablissement() {
+    }
+
+    /** Le réglage du tracé de la route exécutée de chaque établissement, lu dans les paramètres du module « terrain ». */
+    public static Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> traceSelon(
+            ParametresDEtablissement parametres) {
+        return etablissement -> lireLaTrace(parametres.enVigueur(etablissement, MODULE));
+    }
+
+    static ReglesDeLaTraceExecutee lireLaTrace(ConfigurationDeModule configuration) {
+        return new ReglesDeLaTraceExecutee(configuration.valeur(TRACE_EXECUTEE).map(Boolean::parseBoolean).orElse(false),
+                configuration.valeur(TRACE_CONSERVATION).map(Integer::parseInt)
+                        .orElse(ReglesDeLaTraceExecutee.CONSERVATION_PAR_DEFAUT_JOURS),
+                configuration.valeur(TRACE_PAS).map(Integer::parseInt).orElse(ReglesDePosition.ARRONDI_PAR_DEFAUT));
     }
 
     public static Function<IdentifiantEtablissement, ReglesDeLaTournee> selon(ParametresDEtablissement parametres) {

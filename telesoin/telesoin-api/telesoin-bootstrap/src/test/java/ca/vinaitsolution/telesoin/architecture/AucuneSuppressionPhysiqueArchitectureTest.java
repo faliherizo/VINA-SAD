@@ -94,6 +94,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "donnée clinique"),
             Map.entry("RegistreDePresenceEnBase", "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance arrêtée "
                     + "au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé"),
+            Map.entry("DepotTracesExecuteesJdbc", "Devis 6.6 (ADR-0207) : positions de la tournée d'un intervenant "
+                    + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : "
+                    + "minimisation d'une donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur "
+                    + "l'établissement du contexte"),
             Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
                     + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
                     + "clinique"),

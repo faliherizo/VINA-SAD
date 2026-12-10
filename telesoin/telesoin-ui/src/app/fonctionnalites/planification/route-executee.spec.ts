@@ -30,8 +30,15 @@ describe('Route exécutée', () => {
       le: '2026-11-24T16:00' },
   };
   const execution: VueExecution = {
-    version: 2, jour: '2026-11-24', toleranceMinutes: 15,
-    routes: [{ intervenant: 'inf.a', etapes: [aLHeure, enRetard, nonConstatee], ecartsNonJustifies: 1 }],
+    version: 2, jour: '2026-11-24', toleranceMinutes: 15, traceRecueillie: false,
+    routes: [{ intervenant: 'inf.a', etapes: [aLHeure, enRetard, nonConstatee], ecartsNonJustifies: 1,
+      tracePlanifie: null, traceExecutee: null }],
+  };
+  /** CLSC, rue des Érables, CLSC; puis deux positions relevées pendant la tournée (ADR-0207). */
+  const tracee: VueExecution = {
+    ...execution, traceRecueillie: true,
+    routes: [{ ...execution.routes[0], tracePlanifie: 'stufHvkfaLbuBfiBcuBgiB',
+      traceExecutee: { polyligne: '_}sfHnwgaLn}@n}@', positions: 2, premiere: '2026-11-24T09:45', derniere: '2026-11-24T10:10' } }],
   };
 
   const racine = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -51,14 +58,14 @@ describe('Route exécutée', () => {
     liste.dispatchEvent(new Event('change'));
   }
 
-  async function comparer(): Promise<void> {
+  async function comparer(reponse: VueExecution = execution): Promise<void> {
     bouton('Comparer au réalisé').click();
     await stabiliser();
     http.expectOne(motifs).flush([{ id: 'm-1', code: 'CIRCULATION', libelle: 'Circulation ou conditions routières' }]);
     await stabiliser();
     const lecture = http.expectOne((r) => r.url === url);
     expect(lecture.request.params.get('jour')).toBe('2026-11-24');
-    lecture.flush(execution);
+    lecture.flush(reponse);
     await stabiliser();
   }
 
@@ -90,6 +97,21 @@ describe('Route exécutée', () => {
     expect(lignes[2].textContent).toContain('Non constatée');
     expect(lignes[2].textContent).toContain('Usager absent ou en retard — Personne au domicile (pilote)');
     expect(racine().querySelectorAll('#ecart-visite option').length).toBe(3);
+  });
+
+  it('ADR-0207 : recueil éteint, la vue le dit et ne dessine aucun tracé', async () => {
+    await comparer();
+    expect(racine().textContent).toContain('Le tracé de la route exécutée n\'est pas recueilli');
+    expect(racine().querySelector('ts-trace-comparee')).toBeNull();
+  });
+
+  it('ADR-0207 : recueil allumé, chaque route montre son tracé planifié et son tracé exécuté', async () => {
+    await comparer(tracee);
+    expect(racine().textContent).not.toContain('n\'est pas recueilli');
+    const trace = racine().querySelector('ts-trace-comparee')!;
+    expect(trace.querySelector('.trace__planifie')).not.toBeNull();
+    expect(trace.querySelector('.trace__execute')).not.toBeNull();
+    expect(trace.textContent).toContain('2 position(s) relevée(s) pendant la tournée de inf.a, de 09:45 à 10:10.');
   });
 
   it('motive un écart : visite, motif et précision partent; la route se relit', async () => {

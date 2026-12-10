@@ -386,3 +386,5 @@ databaseChangeLog:
       file: db/changelog/245-statistiques-iclsc-par-participant.sql
   - include:
       file: db/changelog/246-compte-partenaire-de-demonstration.sql
+  - include:
+      file: db/changelog/247-trace-de-la-route-executee.sql

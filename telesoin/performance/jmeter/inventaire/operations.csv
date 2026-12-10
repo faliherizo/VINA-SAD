@@ -682,6 +682,7 @@ GET,/api/taches/porteurs,lecture,SLO-3,tache,identifiants-recenses
 GET,/api/taches/{identifiant}/historique,lecture,SLO-3,tache,identifiants-recenses
 POST,/api/taches/{identifiant}/reassignation,ecriture,SLO-4,tache,donnee-creee-par-le-plan
 POST,/api/taches/{identifiant}/transitions/{transition},ecriture,SLO-4,tache,cible-inexistante
+POST,/api/terrain/positions,ecriture,SLO-4,trace-de-tournee,creation
 GET,/api/terrain/reconciliations/{tache},lecture,SLO-3,reconciliations,identifiants-recenses
 POST,/api/terrain/reconciliations/{tache}/application,ecriture,SLO-4,reconciliations,cible-inexistante
 POST,/api/terrain/reconciliations/{tache}/ecart,ecriture,SLO-4,reconciliations,cible-inexistante

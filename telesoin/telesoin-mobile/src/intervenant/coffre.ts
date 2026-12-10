@@ -21,18 +21,20 @@ import { Chiffrement, Horloge, StockageBrut, Trousseau } from './ports';
  * qui a changé depuis (US-590, critère 6.5). `reponsesEnAttente` : les réponses aux messages de l'équipe écrites sans
  * réseau (US-592, critère 10.1). `visitesEnCours` : l'heure « sur place » et les interventions cochées de chaque visite
  * (US-593, critère 7.1), échues avec le paquet. `transitionsEnAttente` et `tachesLues` : les changements d'état des
- * tâches demandés sans réseau et la dernière lecture de la file (US-597, critères 5.6 et 6.8). Effacés avec le reste.
+ * tâches demandés sans réseau et la dernière lecture de la file (US-597, critères 5.6 et 6.8). `traceEnAttente` : les
+ * positions de la tournée pas encore envoyées, si l'établissement en recueille le tracé (critère 6.6, ADR-0207).
+ * Effacés avec le reste.
  */
 export type EntreeDuCoffre =
   'paquet' | 'file' | 'brouillons' | 'mesures' | 'proprietaire' | 'repereDuJour' | 'reponsesEnAttente'
-  | 'visitesEnCours' | 'transitionsEnAttente' | 'tachesLues';
+  | 'visitesEnCours' | 'transitionsEnAttente' | 'tachesLues' | 'traceEnAttente';
 
 /** Un coffre par usage, chacun avec sa clé : effacer l'un ne touche pas l'autre. */
 export type EspaceDuCoffre = 'tournee' | 'mesures';
 
 const ENTREES: readonly EntreeDuCoffre[] = [
   'paquet', 'file', 'brouillons', 'mesures', 'proprietaire', 'repereDuJour', 'reponsesEnAttente', 'visitesEnCours',
-  'transitionsEnAttente', 'tachesLues',
+  'transitionsEnAttente', 'tachesLues', 'traceEnAttente',
 ];
 
 interface Enveloppe {

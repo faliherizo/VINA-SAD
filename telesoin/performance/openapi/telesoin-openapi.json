@@ -6022,6 +6022,22 @@
     ],
     "type": "object"
    },
+   "LotDePositions": {
+    "properties": {
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/PositionDeLaTournee"
+      },
+      "maxItems": 2000,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions"
+    ],
+    "type": "object"
+   },
    "MaSante": {
     "properties": {
      "allergies": {
@@ -6961,6 +6977,33 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "PositionDeLaTournee": {
+    "properties": {
+     "latitude": {
+      "format": "double",
+      "type": "number"
+     },
+     "longitude": {
+      "format": "double",
+      "type": "number"
+     },
+     "precisionMetres": {
+      "format": "double",
+      "type": "number"
+     },
+     "releveeA": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "latitude",
+     "longitude",
+     "precisionMetres",
+     "releveeA"
+    ],
     "type": "object"
    },
    "PositionRelevee": {
@@ -13288,6 +13331,9 @@
       "format": "int64",
       "type": "integer"
      },
+     "traceRecueillie": {
+      "type": "boolean"
+     },
      "version": {
       "format": "int32",
       "type": "integer"
@@ -17083,6 +17129,19 @@
     },
     "type": "object"
    },
+   "VueRecueil": {
+    "properties": {
+     "conservees": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "recues": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "VueReglage": {
     "properties": {
      "avanceEnMinutes": {
@@ -17682,6 +17741,12 @@
       "type": "array"
      },
      "intervenant": {
+      "type": "string"
+     },
+     "traceExecutee": {
+      "$ref": "#/components/schemas/VueTraceExecutee"
+     },
+     "tracePlanifie": {
       "type": "string"
      }
     },
@@ -18412,6 +18477,24 @@
       "type": "string"
      },
      "libelle": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueTraceExecutee": {
+    "properties": {
+     "derniere": {
+      "type": "string"
+     },
+     "polyligne": {
+      "type": "string"
+     },
+     "positions": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "premiere": {
       "type": "string"
      }
     },
@@ -42826,6 +42909,36 @@
     },
     "tags": [
      "tache-controller"
+    ]
+   }
+  },
+  "/api/terrain/positions": {
+   "post": {
+    "operationId": "recueillir",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LotDePositions"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueRecueil"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "trace-de-tournee-controller"
     ]
    }
   },

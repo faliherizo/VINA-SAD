@@ -24,6 +24,7 @@ import { etatDeLaCarte, jourLocal } from '../intervenant/carte-de-tournee';
 import { bilan, etatDuReseau, expiration, libelleDeLaNature, libelleDeLEtat, libelles, lignesDeLElement, provenance, sansCarte } from '../intervenant/libelles';
 import { dossierDe, dureeEnMinutes, heureLocale, obtenirLaTournee, parJour, ProvenanceDuPaquet } from '../intervenant/tournee';
 import { momentDeLEtablissement } from '../intervenant/journee';
+import { PERIODE_DE_RELEVE_MS, confirmeesDe, releverPendantLaTournee } from '../intervenant/trace-de-tournee';
 import { heureDite } from '../intervenant/libelles-de-la-journee';
 import {
   EtatDeLaVisite,
@@ -98,12 +99,30 @@ export function MaTournee({ tournee }: Proprietes) {
 
   useEffect(() => tournee.suivreLeReseau(setEnLigne), [tournee]);
 
+  const paquetCourant = useRef<PaquetDeTournee | null>(null);
+  paquetCourant.current = paquet;
+
+  // Critère 6.6 (ADR-0207) : si l'établissement l'a allumé, la position se relève pendant la tournée seulement.
+  useEffect(() => {
+    if (paquet?.traceExecutee?.recueillie !== true) {
+      return undefined;
+    }
+    const minuterie = setInterval(() => void (async () => {
+      const visites = (await tournee.coffre.lire<Readonly<Record<string, EtatDeLaVisite>>>('visitesEnCours')) ?? {};
+      await releverPendantLaTournee(tournee.trace, { paquet, visites, confirmees: confirmeesDe(await tournee.file.etats()) },
+        tournee.releverLaPosition, new Date());
+    })(), PERIODE_DE_RELEVE_MS);
+    return () => clearInterval(minuterie);
+  }, [tournee, paquet]);
+
   const relireLesTraces = useCallback(async () => setTraces(await tournee.file.etats()), [tournee]);
 
   const synchroniser = useCallback(async () => {
     setEnSynchronisation(true);
     try {
       setMessage(bilan(await tournee.synchroniseur.synchroniser()));
+      // Les positions de la tournée partent avec les saisies; sans réseau, elles attendent au coffre.
+      await tournee.trace.envoyer(paquetCourant.current?.expireA ?? null);
       await relireLesTraces();
     } finally {
       setEnSynchronisation(false);
