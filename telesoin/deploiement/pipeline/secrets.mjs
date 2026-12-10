@@ -26,7 +26,9 @@ export const SECRETS_PRODUITS = Object.freeze({
   'telesoin-alertmanager-jeton': { rotation: true },
 });
 
-export const SECRETS_FOURNIS = Object.freeze(['telesoin-autorite-interne', 'telesoin-certificat-interne']);
+// Fournis par l'exploitation : les certificats internes, émis par son autorité, et la clé d'accès d'Azure Cache for
+// Redis (grappe du serveur média, ADR-0210), émise par Azure — un mot de passe tiré ici ne lui serait pas reconnu.
+export const SECRETS_FOURNIS = Object.freeze(['telesoin-autorite-interne', 'telesoin-certificat-interne', 'telesoin-media-redis-motdepasse']);
 
 const NOM_DE_COFFRE = /^[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]$/;
 
@@ -57,7 +59,7 @@ export function etapesDesSecrets({ coffre, rotation = [] }, { aleatoire = random
 
 export function rappelsApresLesSecrets({ rotation = [] }) {
   return [
-    `À fournir (non produits ici) : ${SECRETS_FOURNIS.join(', ')} — certificats émis par l'autorité de l'exploitation.`,
+    `À fournir (non produits ici) : ${SECRETS_FOURNIS.join(', ')} — certificats émis par l'autorité de l'exploitation, clé d'accès d'Azure Cache for Redis.`,
     'Le mot de passe du propriétaire du schéma est celui de l\'administrateur du Flexible Server : le créer avec lui.',
     ...(rotation.length ? ['Rotation : relire les secrets dans les pods — kubectl -n telesoin rollout restart deployment/api statefulset/courtier-temps-reel deployment/media'] : []),
   ];

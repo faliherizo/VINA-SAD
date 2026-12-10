@@ -9,9 +9,10 @@ import { EXECUTION, casOvh, ouvrir, seConnecter } from './librairie/ovh';
  * planifiées par l'API, comme le ferait un répartiteur (l'écran de planification est éprouvé à la section 5); les cas
  * s'enchaînent sur ce plan, puis tout ce qui a été planifié est annulé.
  *
- * <p>La cartographie (Nominatim, OSRM, VROOM) n'est pas déployée sur l'hôte partagé de la démonstration, faute de
- * mémoire : les cas qui en dépendent ne s'exécutent qu'avec {@code OVH_CARTOGRAPHIE=1} (⛔ sinon), et le cas 6.1-2
- * éprouve ce que l'écran dit alors — la planification des routes est indisponible, la main reste ouverte.
+ * <p>La cartographie de démonstration (Nominatim, OSRM, VROOM, fond de carte; OpenStreetMap, ADR-0212) est déployée
+ * sur l'hôte : les cas qui en dépendent s'exécutent par défaut. Sur un palier où elle est éteinte,
+ * {@code OVH_CARTOGRAPHIE=0} les écarte (⛔), et le cas 6.1-2 éprouve alors ce que l'écran dit — la planification des
+ * routes est indisponible, la main reste ouverte.
  */
 
 test.describe.configure({ mode: 'serial' });
@@ -38,8 +39,8 @@ function jourProche(): string {
 }
 
 const JOUR = jourDeLExecution();
-const CARTOGRAPHIE = process.env['OVH_CARTOGRAPHIE'] === '1';
-const SANS_CARTOGRAPHIE = '⛔ cartographie (Nominatim, OSRM, VROOM) non déployée sur l’hôte de démonstration';
+const CARTOGRAPHIE = process.env['OVH_CARTOGRAPHIE'] !== '0';
+const SANS_CARTOGRAPHIE = '⛔ cartographie éteinte sur ce palier (OVH_CARTOGRAPHIE=0)';
 const planifiees: string[] = [];
 
 interface Choix { readonly id: string; readonly code: string | null }
