@@ -670,12 +670,25 @@ sur le serveur (version 2.0 de ce guide) : un fichier recopié diverge sans que 
 qu'il fallait pouvoir **répéter** avant de déployer (§15.1). `outils/verifier-compose.sh` la valide avec le fichier
 du dépôt, tous profils compris.
 
-> 🗺️ **Cartographie (ADR-0164) : pas encore sur ce serveur.** Le profil `cartographie` du dépôt démarre OSRM,
-> VROOM, Nominatim (géocodeur, image officielle `mediagis/nominatim`) et le fond de carte. Les préalables sont
-> `bac-a-sable/preparer-la-cartographie.sh` (données hors git) et les variables `TELESOIN_ROUTES_*`. La surcharge OVH
-> ne l'active pas : l'hébergement du service cartographique attend la question 6.1 (E-11). Il faudrait aussi compter
-> environ 3 Go de plus au budget mémoire (§ 2.1), dont 2 Go pour Nominatim. Sans ce profil, l'écran des routes dit
-> que la planification est indisponible.
+> 🗺️ **Cartographie de démonstration (ADR-0164, ADR-0212, US-612).** La surcharge OVH reprend OSRM, VROOM,
+> Nominatim et le fond de carte sous un profil **éteint par défaut**. Pour l'allumer sur un palier, faire une fois,
+> depuis un poste :
+>
+> ```bash
+> bac-a-sable/preparer-la-cartographie.sh                                # graphe OSRM, extrait des adresses
+> bac-a-sable/tuiles/generer-les-tuiles.sh bac-a-sable/donnees/tuiles   # fond de carte et glyphes
+> deploiement/ovh/deposer-la-cartographie.sh deploy@<hôte> telesoin     # dépôt, .env, démarrage
+> ```
+>
+> Les données vont dans `~/telesoin/cartographie`, hors des livraisons. Le `.env` reçoit
+> `TELESOIN_PROFIL_CARTOGRAPHIE=auto-heberge`, `TELESOIN_CARTOGRAPHIE_DONNEES`, les trois `TELESOIN_ROUTES_*` et
+> `TELESOIN_FOND_DE_CARTE`, sans écraser une valeur déjà posée.
+>
+> - **Budget :** environ 0,45 Go de mémoire résidente (limites 96 / 192 / 640 Mio), 1,7 Go d'image Nominatim et
+>   0,4 Go de base de géocodage.
+> - **Premier démarrage :** le géocodeur importe l'extrait, ce qui prend quelques minutes.
+> - **Service de production au Canada :** reste à retenir (question 6.1, E-11).
+> - **Profil éteint :** l'écran des routes dit que la planification est indisponible.
 
 > 🔁 **Serveur déjà en place avec l'ancienne surcharge `~/telesoin/docker-compose.production.yml`** : la retirer
 > (`mv docker-compose.production.yml docker-compose.production.yml.ancien`) une fois la nouvelle employée (§15.2).

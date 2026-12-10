@@ -58,6 +58,52 @@ services:
       MINIO_ROOT_USER: ${TELESOIN_DOCUMENTS_RACINE_CLE:?la clé du compte racine des documents doit être définie dans .env}
       MINIO_ROOT_PASSWORD: ${TELESOIN_DOCUMENTS_RACINE_SECRET:?le secret du compte racine des documents doit être défini dans .env}
 
+  # Cartographie de DÉMONSTRATION par OpenStreetMap (US-612, ADR-0212) : itinéraires OSRM, optimiseur VROOM, géocodeur
+  # Nominatim et fond de carte, sur l'extrait de Rimouski. Éteinte par défaut : la livraison n'active que le profil
+  # « auto-heberge », et ces services restent au profil « cartographie » tant que le .env de l'hôte ne porte pas
+  # TELESOIN_PROFIL_CARTOGRAPHIE=auto-heberge — Compose ignore COMPOSE_PROFILES dès qu'un --profile est donné, d'où ce
+  # profil interpolé. Les données se préparent sur un poste et se déposent une fois hors des livraisons, dans
+  # TELESOIN_CARTOGRAPHIE_DONNEES (deploiement/ovh/deposer-la-cartographie.sh) : la chaîne ne livre que des images et
+  # des fichiers de composition. Limites serrées, mesurées sur l'extrait (hôte partagé) : OSRM ≈ 8 Mio, VROOM
+  # ≈ 95 Mio, Nominatim ≈ 350 Mio (quatre processus de service fixés par l'image). Le service de production hébergé au
+  # Canada (E-11) reste à retenir par l'organisme.
+  itineraires:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 96m
+    logging: *journaux
+    volumes: !override
+      - ${TELESOIN_CARTOGRAPHIE_DONNEES:-./bac-a-sable/donnees}:/data:ro
+  optimiseur:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 192m
+    logging: *journaux
+  geocodeur:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 640m
+    shm_size: 128m
+    logging: *journaux
+    environment:
+      # Réglages de l'image pour un extrait d'une ville : les défauts visent la planète (2 Gio de tampons partagés).
+      POSTGRES_SHARED_BUFFERS: 64MB
+      POSTGRES_MAINTENANCE_WORK_MEM: 128MB
+      POSTGRES_AUTOVACUUM_WORK_MEM: 32MB
+      POSTGRES_WORK_MEM: 8MB
+      POSTGRES_EFFECTIVE_CACHE_SIZE: 256MB
+      THREADS: "1"
+    volumes: !override
+      - ${TELESOIN_CARTOGRAPHIE_DONNEES:-./bac-a-sable/donnees}:/donnees:ro
+      - donnees-geocodeur:/var/lib/postgresql
+  tuiles:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    # Aucune construction sur le serveur : l'archive et ses glyphes, produits sur un poste par
+    # bac-a-sable/tuiles/generer-les-tuiles.sh, sont recopiés du dépôt de l'hôte dans le volume que l'interface sert.
+    build: !reset null
+    image: busybox:1.37
+    command: ["sh", "-c", "cp /depot/rimouski.pmtiles /tuiles/rimouski.pmtiles && rm -rf /tuiles/glyphes && cp -R /depot/glyphes /tuiles/glyphes && chmod -R a+rX /tuiles && chmod 0644 /tuiles/rimouski.pmtiles"]
+    volumes: !override
+      - ${TELESOIN_CARTOGRAPHIE_DONNEES:-./bac-a-sable/donnees}/tuiles:/depot:ro
+      - fond-de-carte:/tuiles
+
 networks:
   # Réseau de contact avec le relais. Créé par Compose au premier démarrage ; c'est LUI que « vina_nginx » rejoint
   # (§ 10.1), et non le réseau interne. Nom fixe sur le serveur; la répétition en prend un autre.
