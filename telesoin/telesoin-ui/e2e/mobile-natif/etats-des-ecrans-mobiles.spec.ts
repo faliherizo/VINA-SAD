@@ -147,6 +147,24 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
     const noms = await boutons.evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')));
     expect(new Set(noms).size).toBe(2);
   });
+
+  test('MS-03 : son propre message, pas encore ouvert par l’équipe, n’est ni à marquer ni compté', async ({ page }) => {
+    // US-610 : constaté sur l'API OVH — le serveur tient un seul drapeau « lu » par message; l'usagère voyait son
+    // propre message compté à la pastille et suivi de « Marquer comme lu ».
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    const sien = { ...DONNEES.usager.messages[0], identifiant: 'm-sien', auteur: DONNEES.usager.session.identifiant,
+      libelleRoleAuteur: 'Usager', contenu: 'Mon message à l’équipe.', lu: false };
+    const messages = [...DONNEES.usager.messages, sien];
+    await page.route(/\/messages/, (route) => (route.request().method() === 'GET'
+      ? route.fulfill(json({ elements: messages, page: 0, taille: 50, total: messages.length }))
+      : route.fallback()));
+    await seConnecter(page, 'louise.tremblay');
+    await expect(page.getByRole('tab', { name: /^Messages, 2 en attente/ })).toBeVisible({ timeout: 40_000 });
+    await page.getByRole('tab', { name: /Messages/ }).click();
+    await expect(page.getByText('Mon message à l’équipe.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Marquer comme lu/ })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Marquer comme lu le message de Usager/ })).toHaveCount(0);
+  });
 });
 
 test.describe('US-552, US-594 — « Mes fiches et questionnaires », boutons nommés, accusé en échec dit', () => {

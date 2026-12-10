@@ -48,6 +48,7 @@
 |---|---|---|---|
 | MS-01 | Serveur injoignable | Ouvrir « Messages » | Avis annoncé (rôle `alert`) : les anciens messages restent lisibles, le message écrit reste dans le champ |
 | MS-02 | Deux messages non lus | Parcourir les boutons | Chaque « Marquer comme lu » annonce l'auteur et la date du message, non le seul libellé |
+| MS-03 | Deux messages de l'équipe non lus, plus le sien que l'équipe n'a pas ouvert (constat US-610 sur OVH) | Ouvrir « Messages » | Pastille à 2, non 3; aucun « Marquer comme lu » sur son propre message (unitaires ML-01 à ML-03, `messages-a-lire.test.ts`) |
 
 ## Proche aidant — changer de personne (US-553)
 
