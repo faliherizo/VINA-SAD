@@ -389,6 +389,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/247-trace-de-la-route-executee.sql
   - include:
+      file: db/changelog/248-signature-de-l-usager-sur-place.sql
+  - include:
       file: db/changelog/249-echecs-du-flux-analytique-partages.sql
   - include:
       file: db/changelog/250-retrait-d-une-correspondance.sql

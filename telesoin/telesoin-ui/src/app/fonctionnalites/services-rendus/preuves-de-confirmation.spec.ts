@@ -43,6 +43,10 @@ describe('Preuves de confirmation', () => {
         .toEqual({ signature: { signataire: 'Louise', qualite: 'USAGER', trace: null } });
       expect(preuveDepuis('SIGNATURE_DE_L_USAGER', { ...saisie, trace: 'M 1 1 L 2 2' })).toContain('Faites tracer');
       expect(preuveDepuis('SIGNATURE_DE_L_USAGER', { ...saisie, signataire: ' ' })).toContain('nom de qui signe');
+      expect(preuveDepuis('SIGNATURE_DE_L_USAGER', { ...saisie, moyen: 'SUR_PLACE', trace: '' }))
+        .toEqual({ signature: { signataire: 'Louise', qualite: 'USAGER', trace: null, enveloppe: null } });
+      expect(preuveDepuis('SIGNATURE_DE_L_USAGER', { ...saisie, moyen: 'SUR_PLACE', enveloppe: 'env-1' }))
+        .toEqual({ signature: { signataire: 'Louise', qualite: 'USAGER', trace: null, enveloppe: 'env-1' } });
 
       expect(preuveDepuis('GEOLOCALISATION', saisieDeLaPreuveVide())).toContain('Relevez');
       expect(preuveDepuis('GEOLOCALISATION', { ...saisie, releve: { latitude: 46.8, longitude: -71.2, precisionMetres: 9 } }))
@@ -89,6 +93,27 @@ describe('Preuves de confirmation', () => {
       fixture.detectChanges();
       return fixture.nativeElement as HTMLElement;
     }
+
+    it('la signature sur place : offerte seulement si l’établissement la propose, avec son avis', async () => {
+      const page = monter('SIGNATURE_DE_L_USAGER');
+      expect(page.querySelector('input[value="SUR_PLACE"]')).toBeNull();
+      fixture.componentRef.setInput('offreSurPlace', { fournisseur: 'vinasign', origine: 'https://signer.vinasign.essai' });
+      fixture.componentRef.setInput('usager', 'Tremblay, Louise');
+      fixture.detectChanges();
+      page.querySelector<HTMLInputElement>('input[value="SUR_PLACE"]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(saisie.moyen).toBe('SUR_PLACE');
+      expect(page.querySelector('canvas')).toBeNull();
+      expect(page.textContent).toContain('jamais son texte');
+      expect(page.textContent).not.toContain('au nom de l’usager');
+      page.querySelector<HTMLInputElement>('input[value="REPRESENTANT"]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(page.textContent).toContain('Le représentant légal signe au nom de l’usager, Tremblay, Louise.');
+    });
 
     function pointeur(zone: Element, type: string, x: number, y: number): void {
       zone.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true }));
@@ -202,6 +227,15 @@ describe('Preuves de confirmation', () => {
         scelleLe: '2027-03-02T15:00:00Z', integre: false } });
       expect(texte).toContain('(son représentant), nom tapé');
       expect(texte).toContain('récapitulatif altéré');
+      expect(texte).not.toContain('enveloppe');
+    });
+
+    it('la signature sur place nomme l’enveloppe du fournisseur', () => {
+      const texte = afficher({ position: null, appel: null, signature: { signataire: 'Louise Tremblay', qualite: 'USAGER',
+        trace: null, recapitulatif: 'x', empreinte: 'c'.repeat(64), fournisseur: 'vinasign', horodate: true,
+        scelleLe: '2027-03-02T15:00:00Z', integre: true, enveloppe: 'env-0001' } });
+      expect(texte).toContain('Signé sur place dans une session VinaSign (enveloppe env-0001).');
+      expect(texte).toContain('Signée par Louise Tremblay (l’usager), sur place dans VinaSign.');
     });
 
     it('la position : constat, distance, tolérance; sans mesure, sans distance', () => {

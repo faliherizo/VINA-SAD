@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ServicesRendusEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.SignatureElectroniqueDEssai;
+import ca.vinaitsolution.telesoin.application.doubles.SignaturesSurPlaceDEssai;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
@@ -59,8 +60,11 @@ public final class MondeDesPreuvesDeConfirmation {
             TORONTO));
     public final List<String> empreintesTransmises = new ArrayList<>();
     public final Map<String, String> parametres = new TreeMap<>();
+    /** La signature sur place (ADR-0209), éteinte tant que le scénario ne l'offre pas. */
+    public final SignaturesSurPlaceDEssai surPlace = new SignaturesSurPlaceDEssai(MAINTENANT);
     public final ConfirmerLesServicesRendus confirmer;
     public final CorrigerLesServicesRendus corriger;
+    public final SignatureSurPlaceDeLUsager signatureSurPlace;
     public final OccurrencePrevue visite;
     private final Map<String, Set<String>> permissions = new java.util.HashMap<>(Map.of(
             "inf.a", Set.of(AccesAuxServicesRendus.CONSULTER, AccesAuxServicesRendus.CONFIRMER,
@@ -91,9 +95,10 @@ public final class MondeDesPreuvesDeConfirmation {
             SceauElectronique sceau = fournisseur.sceller(new EmpreinteDuContenu(empreinte));
             return new SceauDeLaPreuve(sceau.fournisseur(), sceau.empreinte().hex(), sceau.signature(),
                     sceau.horodate(), sceau.scelleLe());
-        }, (etablissement, lieu) -> LIEU.equals(lieu) ? Optional.of(DOMICILE) : Optional.empty());
+        }, (etablissement, lieu) -> LIEU.equals(lieu) ? Optional.of(DOMICILE) : Optional.empty(), surPlace);
         confirmer = new ConfirmerLesServicesRendus(sources, outils);
         corriger = new CorrigerLesServicesRendus(sources, outils);
+        signatureSurPlace = new SignatureSurPlaceDeLUsager(sources, outils);
         Instant depart = HIER.atTime(9, 0).atZone(TORONTO).toInstant();
         visite = occurrences.prevoir(new OccurrencePrevue(UUID.randomUUID(), UUID.randomUUID(), ICI, SAD,
                 Optional.of(louise.identifiant()), HIER, new Intervalle(depart, depart.plus(Duration.ofHours(1))), false,

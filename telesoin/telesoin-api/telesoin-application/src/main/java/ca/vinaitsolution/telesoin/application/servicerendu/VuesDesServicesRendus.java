@@ -36,7 +36,14 @@ public final class VuesDesServicesRendus {
                                 String usager, String equipe, VueValeur service, String lieu, long dureeMinutes,
                                 boolean annulee, List<String> intervenants, List<String> mecanismes,
                                 boolean peutProposer, boolean peutApprouver, VueServiceRendu serviceRendu,
-                                List<VueEcart> ecarts, VueChoix choix) {
+                                List<VueEcart> ecarts, VueChoix choix, VueSignatureSurPlace signatureSurPlace) {
+    }
+
+    /**
+     * La signature de l'usager sur place qu'offre l'établissement (ADR-0209) : le fournisseur et l'origine de son
+     * interface intégrée. Absente si l'établissement n'en a retenu aucune, ou si la personne ne peut faire signer.
+     */
+    public record VueSignatureSurPlace(String fournisseur, String origine) {
     }
 
     /** Un service rendu et toutes ses versions, la plus récente en dernier. */
@@ -62,11 +69,12 @@ public final class VuesDesServicesRendus {
     /**
      * La signature de l'usager : qui, son tracé (absent s'il a tapé son nom), le récapitulatif signé, et le sceau.
      *
-     * @param integre vrai si le récapitulatif relu a encore l'empreinte que le sceau atteste
+     * @param integre   vrai si le récapitulatif relu a encore l'empreinte que le sceau atteste
+     * @param enveloppe l'enveloppe du fournisseur, si l'usager a signé sur place dans sa session (ADR-0209)
      */
     public record VueSignatureDeLUsager(String signataire, String qualite, String trace, String recapitulatif,
                                         String empreinte, String fournisseur, boolean horodate, Instant scelleLe,
-                                        boolean integre) {
+                                        boolean integre, String enveloppe) {
     }
 
     /** Le constat de position, sans coordonnées : la distance arrondie, s'il y a eu mesure, et la tolérance. */

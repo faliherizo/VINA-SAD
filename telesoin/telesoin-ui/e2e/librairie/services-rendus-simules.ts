@@ -29,6 +29,15 @@ export function activerLesMecanismesAPreuve(page: Page): void {
   PAGES_AVEC_PREUVES.add(page);
 }
 
+/** L'origine de l'interface intégrée de VinaSign, là où l'établissement a retenu la signature sur place (ADR-0209). */
+export const ORIGINE_VINASIGN = 'https://signer.vinasign.essai';
+const PAGES_AVEC_SIGNATURE_SUR_PLACE = new WeakSet<Page>();
+
+/** L'établissement a retenu VinaSign pour faire signer l'usager sur place (critère 7.6, ADR-0209). */
+export function offrirLaSignatureSurPlace(page: Page): void {
+  PAGES_AVEC_SIGNATURE_SUR_PLACE.add(page);
+}
+
 type Nature = 'REALISE' | 'PARTIELLEMENT_REALISE' | 'NON_REALISE' | 'REFUSE' | 'ANNULE' | 'REPORTE' | 'REMPLACE';
 type Valeur = { id: string; libelle: string };
 
@@ -163,11 +172,14 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
         return [422, 'Le tracé est trop court pour une signature : faites signer de nouveau, ou faites taper le nom.'];
       }
       const qualite = signee['qualite'] === 'REPRESENTANT' ? 'REPRESENTANT' : 'USAGER';
+      const enveloppe = texte(signee['enveloppe']);
+      const moyen = enveloppe ? 'en personne, sur l\'appareil de l\'intervenant, dans une session de vinasign'
+        : trace ? 'tracé manuscrit' : 'nom tapé par le signataire';
       return { position: null, appel: null, signature: { signataire: texte(signee['signataire']), qualite, trace,
         recapitulatif: `Usager : ${prevue.usager}\nSignataire : ${texte(signee['signataire'])} (${qualite === 'USAGER'
-          ? 'l\'usager' : 'son représentant'})\nSignature : ${trace ? 'tracé manuscrit' : 'nom tapé par le signataire'}`,
+          ? 'l\'usager' : 'son représentant'})\nSignature : ${moyen}`,
         empreinte: 'c'.repeat(64), fournisseur: 'vinasign', horodate: true, scelleLe: '2026-11-24T20:00:00Z',
-        integre: true } };
+        integre: true, enveloppe } };
     }
     if (mode === 'GEOLOCALISATION') {
       const position = preuve['position'];
@@ -221,6 +233,8 @@ export async function simulerLesServicesRendus(page: Page): Promise<void> {
       occurrence: prevue.occurrence, jour: prevue.jour, debut: prevue.debut, fin: prevue.fin, usager: prevue.usager,
       equipe: 'Soutien à domicile Est', service: SERVICES[0], lieu: prevue.lieu, dureeMinutes: prevue.dureeMinutes,
       annulee: false, intervenants: prevue.intervenants, mecanismes: offerts,
+      signatureSurPlace: PAGES_AVEC_SIGNATURE_SUR_PLACE.has(page) && offerts.includes('SIGNATURE_DE_L_USAGER')
+        ? { fournisseur: 'vinasign', origine: ORIGINE_VINASIGN } : null,
       peutProposer: service !== null && offerts.some((mode) => !aPreuve(mode)),
       peutApprouver: attente !== null && attente.auteur !== moi() && pilote(),
       serviceRendu: service ? vueDuService(service) : null, ecarts: ecarts(prevue),

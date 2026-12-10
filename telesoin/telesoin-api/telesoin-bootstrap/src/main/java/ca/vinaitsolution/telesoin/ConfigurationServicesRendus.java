@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentie
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.CorrigerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.servicerendu.OutilsDesPreuves;
+import ca.vinaitsolution.telesoin.application.servicerendu.SignatureSurPlaceDeLUsager;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SignaturesSurPlace;
 import ca.vinaitsolution.telesoin.application.signature.FournisseursDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import java.time.Clock;
@@ -75,8 +77,16 @@ public class ConfigurationServicesRendus {
     @Bean
     static OutilsDesPreuvesBranches outilsDesPreuvesBranches(FournisseursDeSignatureElectronique fournisseurs,
                                                              DepotLieux lieux, Clock horloge,
-                                                             @Value("${telesoin.routes.geocodeur:}") String geocodeur) {
-        return new OutilsDesPreuvesBranches(AdaptateursDesPreuves.outils(fournisseurs, lieux, horloge, geocodeur));
+                                                             @Value("${telesoin.routes.geocodeur:}") String geocodeur,
+                                                             SignaturesSurPlace surPlace) {
+        OutilsDesPreuves outils = AdaptateursDesPreuves.outils(fournisseurs, lieux, horloge, geocodeur);
+        return new OutilsDesPreuvesBranches(new OutilsDesPreuves(outils.scellement(), outils.lieux(), surPlace));
+    }
+
+    /** La signature de l'usager sur place, dans une session du fournisseur de signature (critère 7.6, ADR-0209). */
+    @Bean
+    public SignatureSurPlaceDeLUsager signatureSurPlaceDeLUsager() {
+        return new SignatureSurPlaceDeLUsager(sources, outils);
     }
 
 

@@ -8182,6 +8182,9 @@
    },
    "SignatureRecueillie": {
     "properties": {
+     "enveloppe": {
+      "type": "string"
+     },
      "qualite": {
       "type": "string"
      },
@@ -15871,6 +15874,9 @@
      "serviceRendu": {
       "$ref": "#/components/schemas/VueServiceRendu"
      },
+     "signatureSurPlace": {
+      "$ref": "#/components/schemas/VueSignatureSurPlace"
+     },
      "usager": {
       "type": "string"
      }
@@ -18020,6 +18026,24 @@
     },
     "type": "object"
    },
+   "VueSessionSurPlace": {
+    "properties": {
+     "adresse": {
+      "type": "string"
+     },
+     "enveloppe": {
+      "type": "string"
+     },
+     "expireLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "origine": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueSignalement": {
     "properties": {
      "description": {
@@ -18046,6 +18070,17 @@
       "type": "string"
      },
      "suite": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueSignatureSurPlace": {
+    "properties": {
+     "fournisseur": {
+      "type": "string"
+     },
+     "origine": {
       "type": "string"
      }
     },
@@ -40960,6 +40995,87 @@
     },
     "tags": [
      "consultations-des-occurrences-controller"
+    ]
+   }
+  },
+  "/api/services-rendus/occurrences/{occurrence}/signature-sur-place": {
+   "post": {
+    "operationId": "ouvrir_13",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "occurrence",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeConstat"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueSessionSurPlace"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "signature-sur-place-controller"
+    ]
+   }
+  },
+  "/api/services-rendus/occurrences/{occurrence}/signature-sur-place/{enveloppe}/annulation": {
+   "post": {
+    "operationId": "annuler_5",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "occurrence",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "enveloppe",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommandeConstat"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "signature-sur-place-controller"
     ]
    }
   },

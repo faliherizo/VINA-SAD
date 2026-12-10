@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.servicerendu;
 
 import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueOccurrence;
+import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus.VueSignatureSurPlace;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
@@ -49,7 +50,8 @@ final class PresentationDeLOccurrence {
                 peutApprouver, service.map(lecture::service).orElse(null),
                 partenaire ? List.of()
                         : LectureDesServicesRendus.ecarts(new Rapprochements(acces, contexte).de(prevue, service)),
-                lecture.choix(regles));
+                lecture.choix(regles), mecanismes.signatureSurPlace(contexte, employables)
+                .map(offre -> new VueSignatureSurPlace(offre.fournisseur(), offre.origine())).orElse(null));
     }
 
     /** La permission d'approuver, et l'équipe de l'occurrence dans sa portée. */

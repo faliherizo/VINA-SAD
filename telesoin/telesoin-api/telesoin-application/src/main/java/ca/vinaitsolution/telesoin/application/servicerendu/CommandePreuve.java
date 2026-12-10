@@ -16,8 +16,15 @@ public record CommandePreuve(SignatureRecueillie signature, PositionRelevee posi
      * @param signataire le nom de qui signe
      * @param qualite    {@code USAGER} ou {@code REPRESENTANT}
      * @param trace      le tracé manuscrit, chemin « M x y L x y … »; absent si le signataire a tapé son nom
+     * @param enveloppe  l'enveloppe du fournisseur, quand le signataire a signé sur place dans sa session (ADR-0209);
+     *                   il n'y a alors pas de tracé
      */
-    public record SignatureRecueillie(String signataire, String qualite, String trace) {
+    public record SignatureRecueillie(String signataire, String qualite, String trace, String enveloppe) {
+
+        /** Une signature tracée ou tapée sur l'appareil (ADR-0103). */
+        public SignatureRecueillie(String signataire, String qualite, String trace) {
+            this(signataire, qualite, trace, null);
+        }
     }
 
     /**

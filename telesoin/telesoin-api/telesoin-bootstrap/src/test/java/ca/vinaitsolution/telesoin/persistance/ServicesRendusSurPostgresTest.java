@@ -326,6 +326,30 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 + "'GEOLOCALISATION', 'DANS_LA_ZONE', 20, 250, 10)", UUID.randomUUID(), ici.code()))
                 .as("pas plus fin que la minimisation évaluée")
                 .hasMessageContaining("ck_preuve_de_confirmation_position");
+        signatureSurPlace(ici, signee);
+    }
+
+    /**
+     * ADR-0209 : sans fournisseur retenu pour signer sur place, l'établissement ne l'offre pas et refuse d'en ouvrir
+     * une session; la colonne de l'enveloppe ne s'écrit que pour une signature de l'usager sans tracé.
+     */
+    private void signatureSurPlace(IdentifiantEtablissement ici, Prevu prevu) throws Exception {
+        JsonNode offre = lire(intervenante(get("/api/services-rendus/occurrences/" + prevu.occurrence()), ici))
+                .path("signatureSurPlace");
+        assertThat(offre.isNull() || offre.isMissingNode()).as("aucune offre : " + offre).isTrue();
+        var refus = mvc.perform(intervenante(post("/api/services-rendus/occurrences/" + prevu.occurrence()
+                        + "/signature-sur-place"), ici).content(JSON.writeValueAsString(constat(ici, prevu,
+                        "SIGNATURE_DE_L_USAGER", Map.of("signature", Map.of("signataire", "Louise Tremblay", "qualite",
+                                "USAGER"))))))
+                .andReturn().getResponse();
+        assertThat(refus.getStatus()).as(refus.getContentAsString(StandardCharsets.UTF_8)).isBetween(400, 499);
+        assertThat(jdbc.queryForObject("select count(*) from preuve_de_confirmation where etablissement = ? and "
+                + "enveloppe is not null", Integer.class, ici.code())).isZero();
+        assertThatThrownBy(() -> jdbc.update("insert into preuve_de_confirmation (version_id, etablissement, mecanisme, "
+                + "constat_de_position, distance_metres, tolerance_metres, arrondi_metres, enveloppe) values (?, ?, "
+                + "'GEOLOCALISATION', 'DANS_LA_ZONE', 200, 200, 200, 'env-1')", UUID.randomUUID(), ici.code()))
+                .as("une enveloppe hors d'une signature de l'usager")
+                .hasMessageContaining("ck_preuve_de_confirmation_enveloppe");
     }
 
     private Map<String, Object> constat(IdentifiantEtablissement ici, Prevu prevu, String mode, Map<String, Object> preuve)

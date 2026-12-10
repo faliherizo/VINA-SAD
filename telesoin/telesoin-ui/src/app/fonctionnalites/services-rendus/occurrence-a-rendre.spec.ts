@@ -8,14 +8,24 @@ import { provideRouter } from '@angular/router';
 import { urlApi } from '../../noyau/configuration';
 import { AppelsDeLOccurrenceEncart, HeuresDeLAppel } from './appels-de-l-occurrence';
 import { ConsultationsDeLOccurrenceEncart } from './consultations-de-l-occurrence';
+import { FenetreDeSignatureSurPlace } from './fenetre-de-signature-sur-place';
 import { OccurrenceARendreEcran } from './occurrence-a-rendre';
-import { OccurrenceARendre, ServiceRendu, Version } from './service-services-rendus';
+import { OccurrenceARendre, ServiceRendu, SessionSurPlace, Version } from './service-services-rendus';
 
 /** Les appels de l'occurrence, que leur essai propre couvre : ici, seulement les heures qu'ils rendent. */
 @Component({ selector: 'ts-appels-de-l-occurrence', template: '' })
 class AppelsDoublure {
   readonly occurrence = input.required<string>();
   readonly heures = output<HeuresDeLAppel>();
+}
+
+/** La fenêtre de VinaSign, que son essai propre couvre : ici, seulement l'enveloppe qu'elle rend. */
+@Component({ selector: 'ts-fenetre-de-signature-sur-place', template: '' })
+class FenetreSurPlaceDoublure {
+  readonly session = input.required<SessionSurPlace>();
+  readonly signataire = input.required<string>();
+  readonly signee = output<string>();
+  readonly abandonnee = output<string>();
 }
 
 @Component({ selector: 'ts-consultations-de-l-occurrence', template: '' })
@@ -82,8 +92,8 @@ describe('Service rendu d’une occurrence', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     TestBed.overrideComponent(OccurrenceARendreEcran, {
-      remove: { imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart] },
-      add: { imports: [AppelsDoublure, ConsultationsDoublure] },
+      remove: { imports: [AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FenetreDeSignatureSurPlace] },
+      add: { imports: [AppelsDoublure, ConsultationsDoublure, FenetreSurPlaceDoublure] },
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OccurrenceARendreEcran);
@@ -225,6 +235,76 @@ describe('Service rendu d’une occurrence', () => {
       .recapitulatif(occurrence());
     expect(recapitulatif).toContain('Usager absent — Absent');
     expect(recapitulatif).toContain('Non réalisé');
+  });
+
+  describe('signature de l’usager sur place (critère 7.6, ADR-0209)', () => {
+    const SESSION: SessionSurPlace = { enveloppe: 'env-1', adresse: 'https://signer.vinasign.essai/integre/j',
+      origine: 'https://signer.vinasign.essai', expireLe: '2027-03-02T10:20:00Z' };
+
+    async function preparer(): Promise<void> {
+      await ouvrirAvec(occurrence({ signatureSurPlace: { fournisseur: 'vinasign', origine: SESSION.origine } }));
+      await choisir('#saisie-statut', 'r');
+      await choisir('#saisie-mecanisme', 'SIGNATURE_DE_L_USAGER');
+      await saisir('#preuve-signataire', 'Louise Tremblay');
+      racine().querySelector<HTMLInputElement>('input[value="SUR_PLACE"]')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    function fenetre(): FenetreSurPlaceDoublure | undefined {
+      return fixture.debugElement.query(By.directive(FenetreSurPlaceDoublure))?.componentInstance;
+    }
+
+    async function ouvrirLaSession(): Promise<void> {
+      soumettre();
+      const ouverture = http.expectOne(`${URL}/signature-sur-place`);
+      expect(ouverture.request.method).toBe('POST');
+      expect(ouverture.request.body.preuve.signature).toEqual(
+        { signataire: 'Louise Tremblay', qualite: 'USAGER', trace: null, enveloppe: null });
+      ouverture.flush(SESSION);
+      await stabiliser();
+    }
+
+    it('ouvre la session, puis confirme en nommant l’enveloppe que la personne a signée', async () => {
+      await preparer();
+      await ouvrirLaSession();
+      expect(fenetre()!.session()).toEqual(SESSION);
+      expect(fenetre()!.signataire()).toBe('Louise Tremblay');
+
+      fenetre()!.signee.emit('env-1');
+      const confirmation = http.expectOne(URL);
+      expect(confirmation.request.body.preuve.signature.enveloppe).toBe('env-1');
+      confirmation.flush(occurrence({ serviceRendu: rendu(), ecarts: [] }));
+      await stabiliser();
+      await stabiliser();
+      expect(fenetre()).toBeUndefined();
+      expect(modifications).toEqual(['Service confirmé.']);
+    });
+
+    it('fenêtre refermée sans signature : l’enveloppe est annulée, rien n’est confirmé, même si l’annulation échoue',
+      async () => {
+        await preparer();
+        await ouvrirLaSession();
+        fenetre()!.abandonnee.emit('env-1');
+        const annulation = http.expectOne(`${URL}/signature-sur-place/env-1/annulation`);
+        expect(annulation.request.body.preuve.signature.signataire).toBe('Louise Tremblay');
+        annulation.flush({}, { status: 503, statusText: 'Indisponible' });
+        await stabiliser();
+        expect(fenetre()).toBeUndefined();
+        expect(racine().textContent).toContain('Signature sur place abandonnée : rien n’est confirmé.');
+        expect(modifications).toEqual([]);
+      });
+
+    it('la session refusée par le serveur se dit sous le formulaire, sans fenêtre', async () => {
+      await preparer();
+      soumettre();
+      http.expectOne(`${URL}/signature-sur-place`).flush({ detail: 'Signature sur place non offerte.' },
+        { status: 422, statusText: 'Refus' });
+      await stabiliser();
+      expect(fenetre()).toBeUndefined();
+      expect(racine().querySelector('form [role="alert"]')!.textContent).toContain('Signature sur place non offerte.');
+    });
   });
 
   it('les heures d’un appel relié sont reprises dans la saisie, et annoncées', async () => {

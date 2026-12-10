@@ -7,7 +7,9 @@ import ca.vinaitsolution.telesoin.domain.signature.DepotEvenementsDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotSignaturesPersonnelles;
 import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SignaturesSurPlace;
 import ca.vinaitsolution.telesoin.infrastructure.signature.ChoixDeLaSignaturePersonnelleParConfiguration;
+import ca.vinaitsolution.telesoin.infrastructure.signature.SignaturesSurPlaceParLeFournisseur;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.AttestationsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.EvenementsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignaturePersonnelleVinaSign;
@@ -81,6 +83,33 @@ public class ConfigurationSignatureElectronique {
                         lecteur.bind(PREFIXE + ".personnelle.niveau-par-etablissement",
                                 Bindable.mapOf(String.class, String.class)).orElse(Map.of()),
                         origines));
+    }
+
+    /**
+     * La signature de l'usager sur place (critère 7.6, ADR-0209) : par le fournisseur de signature personnelle retenu
+     * par établissement ({@code …sur-place.par-etablissement.<code>=vinasign}), au niveau d'attestation
+     * {@code …sur-place.niveau} (simple par défaut : c'est l'intervenant présent qui est attesté). Aucun établissement
+     * nommé : l'usager signe sur l'appareil, comme avant (ADR-0103). Un fournisseur retenu mais non configuré fait
+     * refuser le démarrage.
+     */
+    @Bean
+    public SignaturesSurPlace signaturesSurPlace(SignaturesPersonnelles personnelles, Environment environnement) {
+        Binder lecteur = Binder.get(environnement);
+        return new SignaturesSurPlaceParLeFournisseur(personnelles,
+                lecteur.bind(PREFIXE + ".sur-place.par-etablissement", Bindable.mapOf(String.class, String.class))
+                        .orElse(Map.of()), origines(lecteur),
+                new NiveauDeSignature(lecteur.bind(PREFIXE + ".sur-place.niveau", String.class)
+                        .orElse(NiveauDeSignature.SIMPLE.code())));
+    }
+
+    /**
+     * L'origine de l'interface intégrée de VinaSign, s'il est configuré pour la signature personnelle : son adresse et
+     * cette origine (voir {@link #vinaSignEnPersonne}).
+     */
+    static Map<String, String> origines(Binder lecteur) {
+        String origine = lecteur.bind(PREFIXE + ".vinasign.origine-signataire", String.class).orElse("");
+        return origine.isBlank() || acces(lecteur).isEmpty() ? Map.of()
+                : Map.of(SignatureElectroniqueVinaSign.FOURNISSEUR, origine);
     }
 
     /**

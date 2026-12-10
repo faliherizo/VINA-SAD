@@ -73,9 +73,13 @@ final class BacASableVinaSign implements AutoCloseable {
         icp.start();
         byte[] cachet = Base64.getDecoder().decode(executer(icp, "base64", "-w0", "/etat/cachet.p12").trim());
         String motDePasseDuCachet = executer(icp, "cat", "/etat/mot-de-passe.txt").trim();
+        // VS-ADR-015 : VinaSign ne reçoit un jeton d'horodatage que d'une autorité dont la racine est une ancre
+        // déclarée; hors ligne, celle de l'ICP d'essai, comme le fait ci.sh de VinaSign.
+        String racine = executer(icp, "cat", "/etat/ac/ac.pem");
         serveur = new GenericContainer<>(DockerImageName.parse(IMAGE_SERVEUR)).withNetwork(reseau).withExposedPorts(8300)
                 .withEnv(environnement(motDePasse, motDePasseApplicatif, motDePasseDuCachet))
                 .withCopyToContainer(Transferable.of(cachet, 0644), "/tmp/cachet.p12")
+                .withCopyToContainer(Transferable.of(racine.getBytes(StandardCharsets.UTF_8), 0644), "/tmp/ancre.pem")
                 .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200)
                         .withStartupTimeout(Duration.ofMinutes(6)));
         serveur.start();
@@ -97,7 +101,8 @@ final class BacASableVinaSign implements AutoCloseable {
                 Map.entry("VINASIGN_CACHET_MOT_DE_PASSE", motDePasseDuCachet),
                 Map.entry("VINASIGN_ENVIRONNEMENT", "bac-a-sable"),
                 Map.entry("VINASIGN_SIGNATAIRE_URL", URL_SIGNATAIRE),
-                Map.entry("VINASIGN_HORODATAGE_URL", "http://icp:28090/tsa"));
+                Map.entry("VINASIGN_HORODATAGE_URL", "http://icp:28090/tsa"),
+                Map.entry("VINASIGN_HORODATAGE_ANCRES", "file:/tmp/ancre.pem"));
     }
 
     /** Démarre le bac à sable; ignore l'essai si les images de VinaSign ne sont pas construites ici. */

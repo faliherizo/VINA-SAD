@@ -632,6 +632,8 @@ GET,/api/services-rendus/occurrences/{occurrence}/appels,lecture,SLO-3,appels-de
 POST,/api/services-rendus/occurrences/{occurrence}/appels,ecriture,SLO-4,appels-des-occurrences,creation
 GET,/api/services-rendus/occurrences/{occurrence}/consultations,lecture,SLO-3,consultations-des-occurrences,identifiants-recenses
 POST,/api/services-rendus/occurrences/{occurrence}/consultations,ecriture,SLO-4,consultations-des-occurrences,creation
+POST,/api/services-rendus/occurrences/{occurrence}/signature-sur-place,ecriture,SLO-4,signature-sur-place,cible-inexistante
+POST,/api/services-rendus/occurrences/{occurrence}/signature-sur-place/{enveloppe}/annulation,ecriture,SLO-4,signature-sur-place,donnee-creee-par-le-plan
 GET,/api/services-rendus/partenaire/occurrences,lecture,SLO-3,services-rendus,identifiants-recenses
 GET,/api/services-rendus/suivi-des-interventions,lecture,SLO-3,suivi-des-interventions,identifiants-recenses
 POST,/api/services-rendus/{service}/corrections,ecriture,SLO-4,services-rendus,cible-inexistante

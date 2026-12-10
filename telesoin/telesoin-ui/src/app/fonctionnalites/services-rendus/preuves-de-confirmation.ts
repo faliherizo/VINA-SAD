@@ -15,8 +15,10 @@ import {
   CommandePreuve,
   LIBELLES_DES_CONSTATS_DE_POSITION,
   Mecanisme,
+  OffreDeSignatureSurPlace,
   Preuve,
 } from './service-services-rendus';
+import { LIBELLES_SIGNATURE_SUR_PLACE } from './libelles-signature-sur-place';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { instantEnClair } from '../../partage/dates';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
@@ -56,8 +58,10 @@ export function segmentsDuChemin(chemin: string): number {
 export interface SaisieDeLaPreuve {
   signataire: string;
   qualite: 'USAGER' | 'REPRESENTANT';
-  moyen: 'TRACE' | 'NOM_TAPE';
+  moyen: 'TRACE' | 'NOM_TAPE' | 'SUR_PLACE';
   trace: string;
+  /** L'enveloppe du fournisseur, une fois la personne signée sur place dans sa session (ADR-0209). */
+  enveloppe: string;
   releve: Releve | null;
   appeleLe: string;
   joint: 'OUI' | 'NON' | '';
@@ -66,8 +70,8 @@ export interface SaisieDeLaPreuve {
 }
 
 export function saisieDeLaPreuveVide(): SaisieDeLaPreuve {
-  return { signataire: '', qualite: 'USAGER', moyen: 'TRACE', trace: '', releve: null, appeleLe: '', joint: '',
-    interlocuteur: '', issue: '' };
+  return { signataire: '', qualite: 'USAGER', moyen: 'TRACE', trace: '', enveloppe: '', releve: null, appeleLe: '',
+    joint: '', interlocuteur: '', issue: '' };
 }
 
 /** La preuve à envoyer pour ce mécanisme, ou ce qu'il manque pour la composer. */
@@ -79,6 +83,10 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve, tra
       }
       if (saisie.moyen === 'TRACE' && segmentsDuChemin(saisie.trace) < SEGMENTS_MINIMAUX) {
         return traduire('ecran.preuves-de-confirmation.faites-tracer-la-signature-dans-la-zone');
+      }
+      if (saisie.moyen === 'SUR_PLACE') {
+        return { signature: { signataire: saisie.signataire.trim(), qualite: saisie.qualite, trace: null,
+          enveloppe: saisie.enveloppe || null } };
       }
       return { signature: { signataire: saisie.signataire.trim(), qualite: saisie.qualite,
         trace: saisie.moyen === 'TRACE' ? saisie.trace : null } };
@@ -201,8 +209,16 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve, tra
           <legend>{{ t('ecran.preuves-de-confirmation.facon-de-signer') }}</legend>
           <label><input type="radio" name="moyen" value="TRACE" [(ngModel)]="saisie().moyen" /> {{ t('ecran.preuves-de-confirmation.tracer-sa-signature') }}</label>
           <label><input type="radio" name="moyen" value="NOM_TAPE" [(ngModel)]="saisie().moyen" /> {{ t('ecran.preuves-de-confirmation.taper-son-nom-sans-tracer') }}</label>
+          @if (offreSurPlace()) {
+            <label><input type="radio" name="moyen" value="SUR_PLACE" [(ngModel)]="saisie().moyen" /> {{ s('ecran.signature-sur-place.moyen') }}</label>
+          }
         </fieldset>
-        @if (saisie().moyen === 'TRACE') {
+        @if (saisie().moyen === 'SUR_PLACE') {
+          <p class="avis">{{ s('ecran.signature-sur-place.avis') }}</p>
+          @if (saisie().qualite === 'REPRESENTANT') {
+            <p class="avis">{{ s('ecran.signature-sur-place.au-nom-de', { usager: usager() }) }}</p>
+          }
+        } @else if (saisie().moyen === 'TRACE') {
           <canvas #zone class="zone" width="600" height="300" role="img"
                   [attr.aria-label]="t('ecran.preuves-de-confirmation.zone-de-signature-tracez-avec-le-doigt')"
                   (pointerdown)="commencer($event)" (pointermove)="prolonger($event)" (pointerup)="terminer()"
@@ -254,7 +270,12 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve, tra
 })
 export class SaisieDeLaPreuveEncart {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_PREUVES_DE_CONFIRMATION, ...LIBELLES_SERVICE_SERVICES_RENDUS });
+  protected readonly s = libellesDeLEcran(LIBELLES_SIGNATURE_SUR_PLACE);
   readonly mode = input.required<Mecanisme | ''>();
+  /** La signature sur place que l'établissement offre (ADR-0209) : une façon de signer de plus. */
+  readonly offreSurPlace = input<OffreDeSignatureSurPlace | null | undefined>(null);
+  /** L'usager de l'occurrence, au nom de qui signe son représentant légal. */
+  readonly usager = input('');
   readonly recapitulatif = input('');
   /** La saisie du formulaire parent, complétée en place comme le reste du constat. */
   readonly saisie = input.required<SaisieDeLaPreuve>();
@@ -383,7 +404,7 @@ export class SaisieDeLaPreuveEncart {
   template: `
     @if (preuve(); as p) {
       @if (p.signature; as s) {
-        <p class="detail">{{ t(s.qualite === 'USAGER' ? 'ecran.preuves-de-confirmation.signee-par-l-usager' : 'ecran.preuves-de-confirmation.signee-par-son-representant', { signataire: s.signataire, trace: s.trace ? t('ecran.preuves-de-confirmation.trace-manuscrit') : t('ecran.preuves-de-confirmation.nom-tape') }) }}</p>
+        <p class="detail">{{ t(s.qualite === 'USAGER' ? 'ecran.preuves-de-confirmation.signee-par-l-usager' : 'ecran.preuves-de-confirmation.signee-par-son-representant', { signataire: s.signataire, trace: s.trace ? t('ecran.preuves-de-confirmation.trace-manuscrit') : s.enveloppe ? l('ecran.signature-sur-place.moyen-de-la-preuve') : t('ecran.preuves-de-confirmation.nom-tape') }) }}</p>
         @if (s.trace) {
           <svg class="trace" viewBox="0 0 300 150" role="img" [attr.aria-label]="t('ecran.preuves-de-confirmation.trace-de-la-signature', { signataire: s.signataire })">
             <path [attr.d]="s.trace" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"
@@ -393,6 +414,9 @@ export class SaisieDeLaPreuveEncart {
         <p class="detail">
           {{ t(s.horodate ? 'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce' : 'ecran.preuves-de-confirmation.sceau', { fournisseur: s.fournisseur, heure: instant(s.scelleLe), integre: s.integre ? t('ecran.preuves-de-confirmation.recapitulatif-intact') : t('ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature') }) }}
         </p>
+        @if (s.enveloppe) {
+          <p class="detail">{{ l('ecran.signature-sur-place.preuve', { enveloppe: s.enveloppe }) }}</p>
+        }
         <details>
           <summary>{{ t('ecran.preuves-de-confirmation.recapitulatif-signe') }}</summary>
           <pre class="recapitulatif">{{ s.recapitulatif }}</pre>
@@ -413,6 +437,7 @@ export class SaisieDeLaPreuveEncart {
 })
 export class PreuveDeLaVersion {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_PREUVES_DE_CONFIRMATION, ...LIBELLES_SERVICE_SERVICES_RENDUS });
+  protected readonly l = libellesDeLEcran(LIBELLES_SIGNATURE_SUR_PLACE);
   readonly preuve = input<Preuve | null | undefined>(null);
   protected readonly constats = LIBELLES_DES_CONSTATS_DE_POSITION(this.t);
   protected readonly instant = instantEnClair;

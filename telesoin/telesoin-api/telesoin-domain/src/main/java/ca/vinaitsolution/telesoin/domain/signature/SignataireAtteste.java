@@ -21,4 +21,10 @@ public record SignataireAtteste(String sujet, String nom, PreuveDAuthentificatio
         }
         Objects.requireNonNull(preuve, "preuve");
     }
+
+    /** Il signe lui-même : c'est lui que Télésoin atteste. */
+    @Override
+    public SignataireAtteste atteste() {
+        return this;
+    }
 }

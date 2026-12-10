@@ -6,7 +6,6 @@ import ca.vinaitsolution.telesoin.application.servicerendu.VuesDesServicesRendus
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
-import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ConstatDuService;
 import ca.vinaitsolution.telesoin.domain.servicerendu.MandatsDesPartenaires;
@@ -39,6 +38,7 @@ public class ConfirmerLesServicesRendus {
     private final AccesAuxServicesRendus acces;
     private final MecanismesDeConfirmation mecanismes;
     private final ConstatsSaisis constats;
+    private final PreparationDeLaConfirmation preparation;
     private final PresentationDeLOccurrence presentation;
 
     public ConfirmerLesServicesRendus(SourcesDesServicesRendus sources) {
@@ -57,6 +57,7 @@ public class ConfirmerLesServicesRendus {
         this.acces = new AccesAuxServicesRendus(sources);
         this.mecanismes = mecanismes;
         this.constats = new ConstatsSaisis(acces);
+        this.preparation = new PreparationDeLaConfirmation(acces, mecanismes, constats);
         this.presentation = new PresentationDeLOccurrence(acces, mecanismes);
     }
 
@@ -86,22 +87,10 @@ public class ConfirmerLesServicesRendus {
      */
     @Journalise(ActeJournalise.CONFIRMER_UN_SERVICE_RENDU)
     public VueOccurrence confirmer(ContexteAutorisation contexte, String occurrence, CommandeConstat commande) {
-        if (commande == null || commande.mode() == null) {
-            throw new RegleMetierViolee("refus.application.servicerendu.choisissez-mecanisme-confirmation",
-                    "Choisissez le mécanisme de confirmation.");
-        }
-        OccurrencePrevue prevue = commande.mode() == ModeDeConfirmation.PAR_LE_PARTENAIRE
-                ? acces.occurrenceDuPartenaire(contexte, occurrence)
-                : acces.occurrence(contexte, occurrence, AccesAuxServicesRendus.SAISIR);
-        mecanismes.exiger(commande.mode(), contexte, prevue, acces, acces.regles(contexte));
-        prevue.exigerActive();
-        if (acces.sources().services().deLOccurrence(contexte, prevue.identifiant()).isPresent()) {
-            throw new RegleMetierViolee("refus.application.servicerendu.service-deja-confirme-proposez-plutot-correction",
-                    "Ce service est déjà confirmé : proposez plutôt une correction.");
-        }
-        ConstatDuService constat = constats.constat(contexte, prevue, commande);
-        Optional<PreuveDeConfirmation> preuve = mecanismes.preuve(commande.mode(), new DemandeDePreuve(contexte, prevue,
-                constat, Optional.ofNullable(commande.preuve()), acces));
+        DemandeDePreuve demande = preparation.preparer(contexte, occurrence, commande);
+        OccurrencePrevue prevue = demande.prevue();
+        ConstatDuService constat = demande.constat();
+        Optional<PreuveDeConfirmation> preuve = mecanismes.preuve(commande.mode(), demande);
         ServiceRendu service = ServiceRendu.confirmer(new ServiceRendu.Entete(acces.nouvelIdentifiant(),
                         contexte.etablissement(), prevue.identifiant(), prevue.intervention(), prevue.equipe(),
                         prevue.usager()),
