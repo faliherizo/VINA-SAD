@@ -29,7 +29,11 @@ COURTIER=telesoin-deux-instances-courtier
 
 archive() {
     if [ -n "${TELESOIN_JAR:-}" ]; then echo "$TELESOIN_JAR"; return; fi
-    ls "$RACINE"/telesoin-api/telesoin-bootstrap/target/telesoin-bootstrap-*.jar 2>/dev/null | grep -v plain | head -1
+    local jar
+    for jar in "$RACINE"/telesoin-api/telesoin-bootstrap/target/telesoin-bootstrap-*.jar; do
+        case "$jar" in *plain*) continue ;; esac
+        [ -f "$jar" ] && { echo "$jar"; return; }
+    done
 }
 
 attendre() {
