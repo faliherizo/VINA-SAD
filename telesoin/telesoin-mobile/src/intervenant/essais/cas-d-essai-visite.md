@@ -5,7 +5,7 @@
 - **Décision** : ADR-0193; maquette M04 (`docs/XX977349-261102/analyse/04_maquettes/refonte-sad-mobile/`).
 - **Objets essayés** : `src/intervenant/visite-en-cours.ts`, entrée `visitesEnCours` du coffre (unitaires,
   `visite-en-cours.test.ts`, CE-01 à CE-04); `src/ecrans/MaTournee.tsx` (visite poussée, `SurPlace`, `AFaire`) par son
-  rendu web (`telesoin-ui/e2e/mobile-natif/visite-de-l-intervenante.spec.ts`, VI-01 à VI-05, données
+  rendu web (`telesoin-ui/e2e/mobile-natif/visite-de-l-intervenante.spec.ts`, VI-01 à VI-06, données
   `donnees/visite-de-l-intervenante.json`); les parcours existants (`confirmer-avec-preuve`, `exigences-fonctionnelles-
   mobiles`, `parcours-a-z-mobile*`) passent par l'écran poussé.
 - **Écarts avec la maquette** :
@@ -36,3 +36,4 @@
 | VI-03 | Visite ouverte | Cocher une intervention, revenir, rouvrir | Toujours cochée; l'autre non |
 | VI-04 | Deux interventions cochées, note commencée | « Ajouter les interventions cochées à la note » | La phrase s'ajoute à la note, dans l'ordre du plan; le bouton disparaît |
 | VI-05 | Téléphone couché (844 × 390) | Ouvrir, cocher | Lisible, sans débordement ni recouvrement |
+| VI-06 | Tournée défilée vers le bas (390 × 520), constat US-610 sur OVH | Ouvrir la visite | La fiche s'ouvre en haut : titre « Visite — … » et « Retour à ma tournée » à l'écran |

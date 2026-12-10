@@ -296,6 +296,8 @@ export interface Correspondant {
  */
 export interface UsagerAccessible {
   readonly usager: string;
+  /** « Nom, Prénom » de la fiche (US-610); absent d'un serveur plus ancien ou d'une fiche illisible. */
+  readonly nomUsager?: string | null;
   readonly etablissement: string;
   /** Identifiant de la valeur du référentiel « type-de-beneficiaire »; seul le libellé s'affiche. */
   readonly typeDeLien: string;

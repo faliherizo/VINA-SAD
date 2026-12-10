@@ -1,0 +1,13 @@
+# OM-A (US-610) : session déjà ouverte, l'onglet ONGLET s'ouvre; le script lit ensuite sa hiérarchie d'accessibilité.
+appId: ca.vinaitsolution.telesoin
+name: OM-A onglet ouvert pour lecture de la hiérarchie
+tags: [us-610, ovh]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 90000
+- tapOn: ${ONGLET}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: onglet

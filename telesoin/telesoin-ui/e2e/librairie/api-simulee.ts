@@ -240,6 +240,7 @@ const PROFIL_SIMULE = {
 const MES_ACCES_SIMULES = [
   {
     usager: '11111111-1111-4111-8111-111111111111',
+    nomUsager: 'Tremblay, Louise',
     etablissement: 'SQ-CN',
     typeDeLien: '0000004a-0000-4000-8000-000000000001', // PROCHE_AIDANT, référentiel « type-de-beneficiaire »
     libelleLien: 'Proche aidant',

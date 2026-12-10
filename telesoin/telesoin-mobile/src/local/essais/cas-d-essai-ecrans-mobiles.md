@@ -30,6 +30,8 @@
 | FI-02 | Serveur qui refuse l'accusé de lecture | « J'ai lu cette fiche » | « Votre accusé de lecture n'a pas pu partir … », annoncé; effacé en revenant |
 | QU-01 | Deux questionnaires à remplir | Parcourir les boutons | « Répondre au questionnaire « <titre> » » pour chacun |
 | QU-02 | Réponses envoyées (ou refusées) | — | Le message de retour à la liste est annoncé (`alert`) |
+| FI-03 | Fiche longue, liste défilée (390 × 360), constat US-610 sur OVH | « Lire la fiche » | La fiche s'ouvre en haut : son titre à l'écran |
+| QU-03 | Questionnaire long, liste défilée (390 × 360), constat US-610 sur OVH | « Répondre » | Le questionnaire s'ouvre en haut : son titre à l'écran |
 | MP-01 | Mot de passe provisoire | Taper deux mots de passe différents | « Les deux ne sont pas identiques. » annoncé poliment, sans déplacer le focus |
 
 ## Ma tournée — réseau perdu en cours de tournée (US-552)
@@ -46,6 +48,7 @@
 |---|---|---|---|
 | MS-01 | Serveur injoignable | Ouvrir « Messages » | Avis annoncé (rôle `alert`) : les anciens messages restent lisibles, le message écrit reste dans le champ |
 | MS-02 | Deux messages non lus | Parcourir les boutons | Chaque « Marquer comme lu » annonce l'auteur et la date du message, non le seul libellé |
+| MS-03 | Deux messages de l'équipe non lus, plus le sien que l'équipe n'a pas ouvert (constat US-610 sur OVH) | Ouvrir « Messages » | Pastille à 2, non 3; aucun « Marquer comme lu » sur son propre message (unitaires ML-01 à ML-03, `messages-a-lire.test.ts`) |
 
 ## Proche aidant — changer de personne (US-553)
 

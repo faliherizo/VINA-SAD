@@ -963,9 +963,10 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ConsulterMesAcces consulterMesAcces(DepotConsentements depotConsentements,
-                                               DepotEpisodesSuivi depotEpisodes,
+                                               DepotEpisodesSuivi depotEpisodes, DepotUsagers depotUsagers,
                                                ConsulterLesReferentiels consulterLesReferentiels, Clock horloge) {
-        return new ConsulterMesAcces(depotConsentements, depotEpisodes, consulterLesReferentiels, horloge);
+        return new ConsulterMesAcces(new ConsulterMesAcces.Sources(depotConsentements, depotEpisodes, depotUsagers),
+                consulterLesReferentiels, horloge);
     }
 
     @Bean

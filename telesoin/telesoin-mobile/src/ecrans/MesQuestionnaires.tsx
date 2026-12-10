@@ -86,8 +86,10 @@ export function MesQuestionnaires({ titre = 'Questionnaires', entete = null }: P
   };
 
   if (questionnaire) {
+    // Clé propre à l'écran poussé (US-610) : sans elle, React reprend le défilant de la liste, et l'écran s'ouvre au
+    // défilement de la liste — titre et retour hors de l'écran, lecteur d'écran au milieu du contenu.
     return (
-      <Ecran titre={questionnaire.titre}>
+      <Ecran key={`questionnaire-${ouvert}`} titre={questionnaire.titre}>
         {aPoser.map((question) => (
           <Question
             key={question.code}

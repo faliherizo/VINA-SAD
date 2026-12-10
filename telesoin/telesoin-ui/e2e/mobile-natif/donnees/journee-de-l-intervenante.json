@@ -18,7 +18,16 @@
     { "occurrence": "o-ajoutee", "usager": "u-3", "service": "Évaluation", "decalageEnMinutes": 60, "dureeEnMinutes": 30 }
   ],
   "compteurs": {
-    "taches": { "ouvertes": 3, "enRetard": 1, "faitesTrenteJours": 12 },
+    "_mesTaches": "US-610 : le compteur « Tâches » compte les tâches que « Mes tâches » montre, lues par état — non plus le compteur d'équipe de /api/taches/compteurs.",
+    "mesTaches": {
+      "A_FAIRE": [
+        { "identifiant": "t-1", "usager": "u-1", "nomUsager": "Tremblay, Louise", "libelle": "Rappeler la pharmacie", "echeance": "2026-11-19T22:00:00Z", "etat": "A_FAIRE", "libelleEtat": "À faire", "enRetard": true, "transitions": [] },
+        { "identifiant": "t-2", "usager": "u-2", "nomUsager": "Gagnon, Roger", "libelle": "Commander des pansements", "echeance": "2099-11-21T22:00:00Z", "etat": "A_FAIRE", "libelleEtat": "À faire", "enRetard": false, "transitions": [] }
+      ],
+      "EN_COURS": [
+        { "identifiant": "t-3", "usager": "u-3", "nomUsager": "Côté, Gilles", "libelle": "Planifier la réévaluation", "echeance": "2099-11-22T22:00:00Z", "etat": "EN_COURS", "libelleEtat": "En cours", "enRetard": false, "transitions": [] }
+      ]
+    },
     "aTraiter": [{ "document": "d-1" }, { "document": "d-2" }],
     "echanges": { "discussions": [], "nonLus": 4, "peutCreerUnGroupe": false, "peutEcrireADeux": true }
   },

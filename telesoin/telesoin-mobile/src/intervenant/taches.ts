@@ -31,10 +31,10 @@ export interface TacheDeLIntervenante {
   readonly transitions: readonly TransitionOfferte[];
 }
 
+/** Le compte de ses tâches ouvertes, tel que la journée le montre. */
 export interface CompteursDeTaches {
   readonly ouvertes: number;
   readonly enRetard: number;
-  readonly faitesTrenteJours: number;
 }
 
 /** Une page de la file, comme le serveur la rend. */
@@ -176,7 +176,6 @@ export function preparerLOuverture(
 export interface PortDesTaches {
   /** Une page de ses tâches dans un état (`A_FAIRE`, `EN_COURS`). */
   mesTaches(moi: string, etat: string): Promise<PageDeTaches>;
-  compteurs(): Promise<CompteursDeTaches>;
   transiter(identifiant: string, code: string, corps: CorpsDeTransition): Promise<void>;
   ouvrir(corps: CorpsDOuverture): Promise<void>;
 }
@@ -191,6 +190,18 @@ export async function lireMesTachesOuvertes(
 ): Promise<readonly TacheDeLIntervenante[]> {
   const pages = await Promise.all(ETATS_OUVERTS.map((etat) => port.mesTaches(moi, etat)));
   return pages.flatMap((page) => page.elements);
+}
+
+/**
+ * Le compteur « Tâches » de la journée, tiré des tâches que « Mes tâches » montre (US-610).
+ *
+ * <p>Il venait de `GET /api/taches/compteurs`, qui compte la file de ses équipes, non ses tâches à elle : sur la
+ * démonstration, « 8 ouvertes · 3 en retard » ouvrait un écran qui disait « Aucune tâche ouverte à votre nom ». La
+ * doublure rendait des chiffres et des listes accordés entre eux; seul le vrai serveur a montré l'écart. Un compteur
+ * qui mène à un écran compte ce que cet écran montre.
+ */
+export function compterLesTaches(taches: readonly TacheDeLIntervenante[]): CompteursDeTaches {
+  return { ouvertes: taches.length, enRetard: taches.filter((tache) => tache.enRetard).length };
 }
 
 /** Une personne à qui ajouter une tâche ponctuelle. */

@@ -7,7 +7,7 @@
 - **Objets essayés** : `src/intervenant/echanges.ts`, `src/intervenant/libelles-des-echanges.ts`, entrée
   `reponsesEnAttente` du coffre (unitaires, `echanges.test.ts`, CE-01 à CE-05); onglet `messages-equipe`, écran
   `src/ecrans/MessagesDeLEquipe.tsx`, par son rendu web (`telesoin-ui/e2e/mobile-natif/messages-de-l-equipe.spec.ts`,
-  ME-01 à ME-07, données `donnees/messages-de-l-equipe.json`).
+  ME-01 à ME-08, données `donnees/messages-de-l-equipe.json`).
 - **Écarts avec la maquette** :
   - *Un fil par dossier* : le serveur connaît trois natures de fil (groupe d'équipe, groupe transverse, fil à deux,
     ADR-0182), pas de fil par dossier. Le téléphone montre ceux-là, l'équipe avant les autres.
@@ -36,3 +36,4 @@
 | ME-05 | La liste répond 503 | Onglet « Messages » | « Les messages n'ont pas pu être lus. Ils exigent le réseau. » |
 | ME-06 | Journée, 2 non lus | Compteur « Messages : 2 non lus » | L'onglet des messages est choisi |
 | ME-07 | Téléphone couché (844 × 390) | Ouvrir un fil | Lisible, sans débordement ni recouvrement |
+| ME-08 | Fil long, liste défilée (390 × 300), garde US-610 | Ouvrir le fil | Le fil s'ouvre en haut : son titre et « Retour aux fils » à l'écran |

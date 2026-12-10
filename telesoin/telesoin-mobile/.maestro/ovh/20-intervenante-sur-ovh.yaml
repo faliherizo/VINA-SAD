@@ -1,0 +1,48 @@
+# OM-I-01, OM-I-02 (US-610) : l'intervenante se connecte à la vraie API de la démonstration OVH (construction
+# native). Joué par outils/ovh/rejouer-sur-ovh.sh après « sur-ovh.mjs preparer »; les parcours 23 à 25 reprennent la
+# session ouverte ici, chacun pour soi : un cas qui échoue n'empêche pas les suivants d'être joués.
+appId: ca.vinaitsolution.telesoin
+name: OM-I-01 OM-I-02 intervenante sur OVH — connexion, journée, compteur des tâches
+tags: [us-610, ovh]
+env:
+  IDENTIFIANT: inf.tremblay
+  MOT_DE_PASSE: Telesoin2026!
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# OM-I-01 : « Ma journée » d'abord; les onglets sont ceux que le serveur ouvre, rien de l'usager.
+- extendedWaitUntil:
+    visible: "Ma journée"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "Tâches : .*"
+    timeout: 60000
+- assertVisible: "Ma tournée"
+- assertVisible: "Mes tâches"
+- assertVisible: "Messages de l'équipe"
+- assertVisible: "Mon compte"
+- assertNotVisible: "Mes mesures"
+- assertNotVisible: "Ma santé"
+- takeScreenshot: OM-I-01-journee
+# OM-I-02 : un compteur de tâches non nul ouvre un écran qui en montre; « aucune tâche » le contredirait.
+- runFlow:
+    when:
+      visible: "Tâches : [1-9][0-9]* ouvertes.*"
+    commands:
+      - tapOn: "Tâches : [1-9][0-9]* ouvertes.*"
+      - extendedWaitUntil:
+          visible: "À jour à .*"
+          timeout: 30000
+      - takeScreenshot: OM-I-02-taches-du-compteur
+      - assertNotVisible: "Aucune tâche ouverte à votre nom\\."
+- runFlow:
+    when:
+      visible: "Tâches : 0 ouvertes"
+    commands:
+      - tapOn: "Tâches : 0 ouvertes"
+      - extendedWaitUntil:
+          visible: "Aucune tâche ouverte à votre nom\\."
+          timeout: 30000
+      - takeScreenshot: OM-I-02-aucune-tache

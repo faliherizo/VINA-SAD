@@ -147,6 +147,24 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
     const noms = await boutons.evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')));
     expect(new Set(noms).size).toBe(2);
   });
+
+  test('MS-03 : son propre message, pas encore ouvert par l’équipe, n’est ni à marquer ni compté', async ({ page }) => {
+    // US-610 : constaté sur l'API OVH — le serveur tient un seul drapeau « lu » par message; l'usagère voyait son
+    // propre message compté à la pastille et suivi de « Marquer comme lu ».
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    const sien = { ...DONNEES.usager.messages[0], identifiant: 'm-sien', auteur: DONNEES.usager.session.identifiant,
+      libelleRoleAuteur: 'Usager', contenu: 'Mon message à l’équipe.', lu: false };
+    const messages = [...DONNEES.usager.messages, sien];
+    await page.route(/\/messages/, (route) => (route.request().method() === 'GET'
+      ? route.fulfill(json({ elements: messages, page: 0, taille: 50, total: messages.length }))
+      : route.fallback()));
+    await seConnecter(page, 'louise.tremblay');
+    await expect(page.getByRole('tab', { name: /^Messages, 2 en attente/ })).toBeVisible({ timeout: 40_000 });
+    await page.getByRole('tab', { name: /Messages/ }).click();
+    await expect(page.getByText('Mon message à l’équipe.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Marquer comme lu/ })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: /^Marquer comme lu le message de Usager/ })).toHaveCount(0);
+  });
 });
 
 test.describe('US-552, US-594 — « Mes fiches et questionnaires », boutons nommés, accusé en échec dit', () => {
@@ -181,6 +199,46 @@ test.describe('US-552, US-594 — « Mes fiches et questionnaires », boutons no
     for (const questionnaire of DONNEES.usager.espace.questionnaires as { titre: string }[]) {
       await expect(page.getByRole('button', { name: `Répondre au questionnaire « ${questionnaire.titre} »` })).toBeVisible();
     }
+  });
+
+  // US-610 : constaté sur l'API OVH — l'écran poussé reprenait le défilement de la liste et s'ouvrait au milieu.
+  async function ouvrirApresDefilement(page: Page, bouton: RegExp | string): Promise<void> {
+    const cible = page.getByRole('button', { name: bouton });
+    await cible.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByRole('heading', { name: 'Mes fiches et questionnaires' })).not.toBeInViewport();
+    await cible.click();
+  }
+
+  test('FI-03 : la liste défilée, la fiche s’ouvre en haut, son titre à l’écran', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 360 });
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    // Une fiche longue : plus courte que l'écran, le défaut ne se voit pas.
+    const fiches = DONNEES.usager.fiches.map((f: { contenu: string }) => ({ ...f, contenu: `${f.contenu}\n`.repeat(60) }));
+    await page.route(/\/remises/, (route) => route.fulfill(json(fiches)));
+    await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click({ timeout: 20_000 });
+    await page.getByRole('radio', { name: /Fiches d’information/ }).click();
+    const fiche = DONNEES.usager.fiches.at(-1) as { titre: string };
+    await ouvrirApresDefilement(page, `Lire la fiche « ${fiche.titre} »`);
+    await expect(page.getByRole('heading', { name: fiche.titre })).toBeInViewport();
+  });
+
+  test('QU-03 : la liste défilée, le questionnaire s’ouvre en haut, son titre à l’écran', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 360 });
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    // Un questionnaire long : plus court que l'écran, le défaut ne se voit pas.
+    const questions = Array.from({ length: 12 }, (_, rang) => ({
+      code: `q-${rang}`, libelle: `Question ${rang + 1}`, type: 'TEXTE', choix: [], obligatoire: false,
+    }));
+    const espace = { ...DONNEES.usager.espace,
+      questionnaires: DONNEES.usager.espace.questionnaires.map((q: object) => ({ ...q, questions })) };
+    await page.route(/\/api\/espace-usager\/[^/?]+$/, (route) => route.fulfill(json(espace)));
+    await seConnecter(page, 'louise.tremblay');
+    await page.getByRole('tab', { name: /Mes fiches et questionnaires/ }).click({ timeout: 20_000 });
+    const questionnaire = DONNEES.usager.espace.questionnaires.at(-1) as { titre: string };
+    await ouvrirApresDefilement(page, `Répondre au questionnaire « ${questionnaire.titre} »`);
+    await expect(page.getByRole('heading', { name: questionnaire.titre })).toBeInViewport();
   });
 });
 
@@ -247,7 +305,8 @@ test.describe('US-553 — le proche aidant change de personne sans se déconnect
     await page.getByRole('button', { name: 'Changer de personne accompagnée' }).click();
     await page.getByRole('button', { name: 'Continuer avec Gagnon, Roger' }).click();
     await expect(page.getByRole('tab', { name: /Accueil/ })).toHaveAttribute('aria-selected', 'true');
-    await expect.poll(() => lus.at(-1)).toBe('Gagnon, Roger');
+    // L'espace s'ouvre par l'identifiant du dossier; la personne s'est choisie par son nom (US-610).
+    await expect.poll(() => lus.at(-1)).toBe('22222222-2222-4222-8222-222222222222');
   });
 
   test('PA-05 : la liste indisponible est annoncée, et « Revenir » ramène au compte', async ({ page }) => {

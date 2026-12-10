@@ -42,7 +42,6 @@ function port(issues: readonly (Error | null)[]): PortDesTaches & { appels: stri
   return {
     appels,
     mesTaches: async () => ({ elements: [] }),
-    compteurs: async () => ({ ouvertes: 0, enRetard: 0, faitesTrenteJours: 0 }),
     ouvrir: async () => undefined,
     async transiter(identifiant: string, code: string, _corps: CorpsDeTransition) {
       appels.push(`${identifiant}:${code}`);

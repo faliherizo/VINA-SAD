@@ -8433,6 +8433,9 @@
      "libelleLien": {
       "type": "string"
      },
+     "nomUsager": {
+      "type": "string"
+     },
      "peutSaisir": {
       "type": "boolean"
      },

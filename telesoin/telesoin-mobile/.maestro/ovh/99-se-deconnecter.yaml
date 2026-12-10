@@ -1,0 +1,19 @@
+# OM-I-09, OM-U-07, OM-P-04 (US-610) : « Me déconnecter » ferme la session au serveur et ramène à la connexion.
+appId: ca.vinaitsolution.telesoin
+name: déconnexion
+tags: [us-610, ovh]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 90000
+- tapOn: "Mon compte"
+- scrollUntilVisible:
+    element: "Me déconnecter"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Me déconnecter"
+- extendedWaitUntil:
+    visible: "Votre identifiant"
+    timeout: 30000
+- takeScreenshot: deconnecte

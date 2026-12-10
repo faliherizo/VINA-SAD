@@ -121,22 +121,22 @@ describe('CE-04 — Repère rangé au coffre, chiffré, échu avec le paquet', (
 
 describe('CE-05 — Compteurs du serveur, chacun pour soi (5.6, 4.8, 10.1)', () => {
   const tout: PortDeLaJournee = {
-    compteursDesTaches: async () => ({ ouvertes: 3, enRetard: 1, faitesTrenteJours: 9 }),
+    compteursDesTaches: async (moi) => (moi === 'inf.roy' ? { ouvertes: 3, enRetard: 1 } : { ouvertes: 0, enRetard: 0 }),
     documentsATraiter: async () => [{}, {}],
     echanges: async () => ({ nonLus: 4 }),
   };
 
   it('lit les trois compteurs', async () => {
-    assert.deepEqual(await lireLesCompteurs(tout), {
-      taches: { ouvertes: 3, enRetard: 1, faitesTrenteJours: 9 }, aSigner: 2, nonLus: 4,
+    assert.deepEqual(await lireLesCompteurs(tout, 'inf.roy'), {
+      taches: { ouvertes: 3, enRetard: 1 }, aSigner: 2, nonLus: 4,
     });
   });
 
   it('un compteur en panne vaut null, les autres restent', async () => {
     const panne = () => Promise.reject(new TypeError('Network request failed'));
-    assert.deepEqual(await lireLesCompteurs({ ...tout, documentsATraiter: panne }),
-      { taches: { ouvertes: 3, enRetard: 1, faitesTrenteJours: 9 }, aSigner: null, nonLus: 4 });
-    assert.deepEqual(await lireLesCompteurs({ compteursDesTaches: panne, documentsATraiter: panne, echanges: panne }),
+    assert.deepEqual(await lireLesCompteurs({ ...tout, documentsATraiter: panne }, 'inf.roy'),
+      { taches: { ouvertes: 3, enRetard: 1 }, aSigner: null, nonLus: 4 });
+    assert.deepEqual(await lireLesCompteurs({ compteursDesTaches: panne, documentsATraiter: panne, echanges: panne }, 'inf.roy'),
       { taches: null, aSigner: null, nonLus: null });
   });
 });

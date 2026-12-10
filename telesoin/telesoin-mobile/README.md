@@ -325,6 +325,27 @@ Maestro; pour iOS, **Xcode 26 ou plus** — Expo 57 apporte des paquets Swift en
 16 refuse (« package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.0.0 »). Xcode 26
 exige lui-même macOS 15 ou plus : sur un Mac en macOS 14 (Xcode 16.2 au plus), la passe iOS ne se construit pas.
 
+### Contre la vraie API de la démonstration OVH (US-610)
+
+La doublure ne prouve que le contrat supposé. `outils/ovh/rejouer-sur-ovh.sh [intervenante|usagere|proche|tous]` rejoue
+la même construction Android sur l'émulateur, mais contre `https://telesoin.vinaitsolution.com` — adresse saisie à
+l'écran de connexion, sous « Adresse du serveur » —, avec les comptes fictifs publiés de la démonstration
+(`inf.tremblay`, `louise.tremblay`, `proche.demonstration`). Parcours `.maestro/ovh/`, cas d'essai
+`.maestro/cas-d-essai/US-610-application-mobile-contre-l-api-ovh.md`, données `.maestro/donnees/ovh.json`.
+
+Ce que l'écran ne peut pas faire passe par `outils/ovh/sur-ovh.mjs`, qui n'appelle que l'API publique (jamais l'hôte) :
+planifier par le compte du pilote deux visites de l'usagère assignées à l'intervenante (l'une passée, à confirmer;
+l'autre à venir, pour l'accueil); vérifier au serveur ce que chaque parcours a écrit; éprouver, sous la session de
+chaque rôle, les refus de portée, de permission et de consentement; lire le journal d'utilisation; puis annuler la
+visite à venir et la tâche d'essai. Tout ce que la passe écrit porte le préfixe `OVH-MOBILE-<exécution>`; un service
+confirmé et un message envoyé restent au dossier, comme tout acte clinique. Chaque compte n'ouvre qu'une session par
+outil et par parcours (le serveur borne les ouvertures à 10 par identifiant en 15 minutes). Bilan, captures,
+hiérarchies : `.maestro/resultats/ovh/<horodatage>/` (hors dépôt).
+
+Tant que l'API servie ne porte pas le nom de la personne accompagnée (`nomUsager` de `mes-acces`, US-610),
+le proche lit « Personne suivie (nom non communiqué) » : `OVH_PERSONNE='Personne suivie .nom non communiqué.'`
+joue alors le reste de son parcours, et OM-P-01 reste à rejouer après le déploiement.
+
 ## Maquettes et traçabilité des écrans (ADR-0149)
 
 Chaque écran, par profil, avec ses états (chargement, vide, hors ligne, erreur, conflit), son schéma et les essais qui

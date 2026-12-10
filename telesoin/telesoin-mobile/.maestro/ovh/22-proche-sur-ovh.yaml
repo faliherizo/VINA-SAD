@@ -1,0 +1,67 @@
+# OM-P-01 à OM-P-04 (US-610) : le proche aidant sur la vraie API de la démonstration OVH, construction native. La
+# liste des personnes accompagnées vient des consentements en vigueur (mes-acces); les refus du serveur (dossier sans
+# consentement, consentements de la personne) sont éprouvés ensuite par « sur-ovh.mjs verifier proche ».
+appId: ca.vinaitsolution.telesoin
+name: OM-P proche aidant sur OVH
+tags: [us-610, ovh]
+env:
+  IDENTIFIANT: proche.demonstration
+  MOT_DE_PASSE: Telesoin2026!
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# OM-P-01 : « Qui accompagnez-vous ? » ne propose que la personne qui a consenti, nommée.
+- extendedWaitUntil:
+    visible: "Qui accompagnez-vous \\?"
+    timeout: 90000
+- assertVisible: "${PERSONNE}"
+- assertVisible: "Proche aidant — .*"
+- takeScreenshot: OM-P-01-choix
+- tapOn: "Continuer avec ${PERSONNE}"
+# OM-P-02 : l'espace de la personne accompagnée — ses mesures attendues, sa santé.
+- extendedWaitUntil:
+    visible: "Prochaine visite"
+    timeout: 60000
+- assertVisible: "À faire aujourd’hui"
+- takeScreenshot: OM-P-02-accueil
+- tapOn: "Ma santé"
+- extendedWaitUntil:
+    visible: ".*Insuffisance cardiaque.*"
+    timeout: 30000
+- takeScreenshot: OM-P-02-sante
+# OM-P-03 : un message au fil de la personne, sous l'identité du proche.
+- tapOn: "Messages"
+# Le champ clôt un fil qui s'allonge à chaque passe : attendre l'écran par son préambule, puis descendre au champ.
+- extendedWaitUntil:
+    visible: "Vos messages restent dans l'application.*"
+    timeout: 30000
+# « Nouveau message » nomme aussi l'avis d'arrivée, en haut de l'écran : viser le champ, sous son étiquette.
+- scrollUntilVisible:
+    element: "Écrire à mon équipe"
+    direction: DOWN
+    timeout: 90000
+- tapOn:
+    text: "Nouveau message"
+    below: "Écrire à mon équipe"
+- inputText: "${PREFIXE} message écrit par le proche depuis le téléphone"
+# Le fil est long : l'étiquette du champ peut être hors de l'écran, clavier ouvert. Fermer le clavier directement.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
+- tapOn: "Envoyer"
+- scrollUntilVisible:
+    element: "${PREFIXE} message écrit par le proche depuis le téléphone"
+    direction: UP
+    timeout: 30000
+- takeScreenshot: OM-P-03-message
+# OM-P-04 : « Mon compte » offre de changer de personne, non de se prononcer sur les consentements de la personne.
+- tapOn: "Mon compte"
+- scrollUntilVisible:
+    element: "Me déconnecter"
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible: "Mes consentements"
+- takeScreenshot: OM-P-04-compte

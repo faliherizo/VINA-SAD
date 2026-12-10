@@ -10,6 +10,7 @@ import {
   envoyerUnMessage,
   marquerLu,
 } from '../services/api';
+import { estALire } from '../local/messages-a-lire';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -24,7 +25,7 @@ import { theme } from '../theme';
  * <p>Un message envoyé ne se modifie ni ne s'efface : il fait partie du dossier. C'est écrit sous
  * le champ de saisie, avant l'envoi et non après.
  */
-export function Messagerie({ avecAssistant }: { readonly avecAssistant: boolean }) {
+export function Messagerie({ avecAssistant, moi }: { readonly avecAssistant: boolean; readonly moi: string }) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
@@ -136,7 +137,7 @@ export function Messagerie({ avecAssistant }: { readonly avecAssistant: boolean 
             <Text style={styles.auteur}>{message.libelleRoleAuteur}</Text>
             <Text style={styles.contenu}>{message.contenu}</Text>
             <Text style={styles.date}>{formaterLaDate(message.envoyeA)}</Text>
-            {!message.lu ? (
+            {estALire(message, moi) ? (
               <GrosBouton
                 libelle="Marquer comme lu"
                 nomAccessible={`Marquer comme lu le message de ${message.libelleRoleAuteur} du ${formaterLaDate(message.envoyeA)}`}

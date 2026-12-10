@@ -24,6 +24,8 @@ import { theme } from '../theme';
 interface Proprietes {
   readonly tournee: Pick<TourneeDeLAppareil, 'coffre' | 'charger'>;
   readonly port: PortDeLaJournee;
+  /** L'intervenante connectée : le compteur « Tâches » compte ses tâches à elle. */
+  readonly moi: string;
   /** Change d'onglet : la journée mène à la tournée et aux tâches. */
   readonly aller: (onglet: string) => void;
   /** Ouvre les documents à signer (M07), écran atteint depuis la journée et non un onglet. */
@@ -43,12 +45,12 @@ interface Journee {
  * réseau; les compteurs du serveur se lisent chacun pour soi, et celui qui ne répond pas le dit sans masquer les
  * autres.
  */
-export function JourneeDeLIntervenante({ tournee, port, aller, ouvrirLesSignatures }: Proprietes) {
+export function JourneeDeLIntervenante({ tournee, port, moi, aller, ouvrirLesSignatures }: Proprietes) {
   const [journee, setJournee] = useState<Journee | null>(null);
   const [compteurs, setCompteurs] = useState<CompteursDeLaJournee | null>(null);
 
   const lire = useCallback(async () => {
-    const [obtenue, lus] = await Promise.all([obtenirLaTournee(tournee.coffre, tournee.charger), lireLesCompteurs(port)]);
+    const [obtenue, lus] = await Promise.all([obtenirLaTournee(tournee.coffre, tournee.charger), lireLesCompteurs(port, moi)]);
     setCompteurs(lus);
     if (!obtenue.paquet) {
       setJournee({ paquet: null, provenance: obtenue.provenance, changements: [] });
@@ -57,7 +59,7 @@ export function JourneeDeLIntervenante({ tournee, port, aller, ouvrirLesSignatur
     const { jour } = momentDeLEtablissement(new Date(), obtenue.paquet.fuseau);
     const repere = await repereAJour(tournee.coffre, obtenue.paquet, jour);
     setJournee({ ...obtenue, changements: changementsDepuis(repere, obtenue.paquet, jour) });
-  }, [tournee, port]);
+  }, [tournee, port, moi]);
 
   useEffect(() => {
     void lire();

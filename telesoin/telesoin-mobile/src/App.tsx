@@ -71,6 +71,7 @@ import {
   fermerLaSessionServeur,
 } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
+import { compterLesMessagesALire } from './local/messages-a-lire';
 import {
   AUCUNE_CONFIGURATION_GEREE,
   ConfigurationGeree,
@@ -334,7 +335,7 @@ function Application() {
           fichesOffertes ? chargerLesFiches() : Promise.resolve([]),
         ]);
         if (vivant) {
-          const nonLus = messages.filter((message) => !message.lu).length;
+          const nonLus = compterLesMessagesALire(messages, session.identifiantUtilisateur);
           setMessagesNonLus(nonLus);
           setFichesNonLues(fiches.filter((fiche) => !fiche.lueA).length);
 
@@ -561,7 +562,8 @@ function Application() {
       rendu: () => (ecranPousse === 'signatures'
         ? <DocumentsASigner port={SIGNATURES_EN_LIGNE} retour={() => setEcranPousse(null)} />
         : (
-          <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif}
+          <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} moi={session.identifiantUtilisateur}
+            aller={setOngletActif}
             ouvrirLesSignatures={() => setEcranPousse('signatures')} />
         )),
     },
@@ -608,7 +610,8 @@ function Application() {
       libelle: 'Messages',
       icone: '💬',
       enAttente: messagesNonLus,
-      rendu: () => <Messagerie avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
+      rendu: () => <Messagerie moi={session.identifiantUtilisateur}
+        avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
     },
     {
       cle: 'sante',

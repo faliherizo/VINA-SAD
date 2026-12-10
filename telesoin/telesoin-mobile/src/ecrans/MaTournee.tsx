@@ -161,8 +161,10 @@ export function MaTournee({ tournee }: Proprietes) {
   if (paquet && visiteOuverte) {
     // M04 (US-593) : la visite s'ouvre par-dessus la tournée, et son retour dit où il mène.
     const nom = dossierDe(paquet, visiteOuverte)?.nom ?? visiteOuverte.service ?? '';
+    // Clé propre à la visite (US-610) : sans elle, React reprend le défilant de la tournée, et la fiche s'ouvre au
+    // défilement de la liste — titre et retour hors de l'écran, lecteur d'écran au milieu de la fiche.
     return (
-      <Ecran titre={libelles.visite(nom)}>
+      <Ecran key={`visite-${visiteOuverte.occurrence}`} titre={libelles.visite(nom)}>
         <GrosBouton libelle={libelles.retour} nomAccessible={libelles.retourNom} variante="efface"
           onPress={() => setOuverte(null)} />
         <BandeauHorsLigne enLigne={enLigne} traces={traces} />

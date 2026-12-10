@@ -57,6 +57,35 @@ test('des cibles jointives de tailles différentes ne sont pas une barre d’ong
   assert.equal(verifier([groupe]).status, 1);
 });
 
+test('l’écart entre une carte défilée et la barre fixe dépend du défilement : il n’est pas mesuré (US-610)', () => {
+  const liste = {
+    attributes: { bounds: '[0,0][400,700]', scrollable: 'true' },
+    children: [bouton('[16,600][384,695]', 'Visite. Ouvrir la fiche')],
+  };
+  const barre = { attributes: { bounds: '[0,700][400,800]' }, children: [bouton('[0,700][400,800]', 'Ma tournée')] };
+  assert.equal(verifier([liste, barre]).status, 0);
+});
+
+test('deux cartes collées dans la même liste défilante restent signalées', () => {
+  const liste = {
+    attributes: { bounds: '[0,0][400,700]', scrollable: 'true' },
+    children: [bouton('[16,100][384,160]', 'Première'), bouton('[16,164][384,224]', 'Seconde')],
+  };
+  const resultat = verifier([liste]);
+  assert.equal(resultat.status, 1);
+  assert.match(resultat.stdout, /« Première » et « Seconde »/);
+});
+
+test('un touchable posé sur un autre est signalé, quel que soit le défilement', () => {
+  const liste = {
+    attributes: { bounds: '[0,0][400,700]', scrollable: 'true' },
+    children: [bouton('[16,600][384,690]', 'Carte')],
+  };
+  const resultat = verifier([liste, bouton('[100,650][300,750]', 'Flottant')]);
+  assert.equal(resultat.status, 1);
+  assert.match(resultat.stdout, /touchables superposés : « Carte » et « Flottant »/);
+});
+
 test('une cible de moins de 44 points reste signalée', () => {
   const resultat = verifier([bouton('[16,100][384,130]', 'Trop bas')]);
   assert.equal(resultat.status, 1);

@@ -76,8 +76,11 @@ async function simuler(page: Page, simulation: Simulation): Promise<void> {
     if (chemin.startsWith('/api/session')) return route.fulfill(json(TOURNEE.session));
     if (chemin.startsWith('/api/terrain/tournee')) return route.fulfill(json(simulation.paquet));
     if (chemin.startsWith('/api/terrain/synchronisations')) return route.fulfill(json({ resultats: [] }));
-    if (chemin === '/api/taches/compteurs') return route.fulfill(json(compteurs.taches));
-    if (chemin === '/api/taches') return route.fulfill(json({ elements: [], page: 0 }));
+    // Le compteur « Tâches » compte ce que « Mes tâches » montre (US-610) : ses tâches, lues par état.
+    if (chemin === '/api/taches') {
+      const etat = new URL(route.request().url()).searchParams.get('etat') ?? '';
+      return route.fulfill(json({ elements: compteurs.mesTaches[etat] ?? [], page: 0 }));
+    }
     if (chemin === '/api/signatures/a-traiter') return route.fulfill(json(compteurs.aTraiter));
     if (chemin === '/api/echanges') return route.fulfill(json(compteurs.echanges));
     return route.fulfill(json([]));

@@ -32,7 +32,7 @@ import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
-import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/taches';
+import { PageDeTaches, PortDesTaches, compterLesTaches, lireMesTachesOuvertes } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
 import { DiscussionsDeLEquipe, FilDEchange, PortDesEchanges } from '../intervenant/echanges';
 import { PortDesReconciliations, Reconciliation } from '../intervenant/envois';
@@ -915,7 +915,6 @@ const TACHES_PAR_PAGE = 50;
 export const TACHES_EN_LIGNE: PortDesTaches = {
   mesTaches: (moi, etat) => lire<PageDeTaches>(
     `/api/taches?assigneA=${encodeURIComponent(moi)}&etat=${encodeURIComponent(etat)}&taille=${TACHES_PAR_PAGE}`),
-  compteurs: () => lire<CompteursDeTaches>('/api/taches/compteurs'),
   transiter: (identifiant, code, corps) => ecrireEnExpliquant(
     `/api/taches/${encodeURIComponent(identifiant)}/transitions/${encodeURIComponent(code)}`, corps),
   ouvrir: (corps) => ecrireEnExpliquant('/api/taches', corps),
@@ -926,7 +925,7 @@ export const TACHES_EN_LIGNE: PortDesTaches = {
  * les adresses que l'écran web emploie déjà. Chacun se lit pour soi.
  */
 export const JOURNEE_EN_LIGNE: PortDeLaJournee = {
-  compteursDesTaches: () => TACHES_EN_LIGNE.compteurs(),
+  compteursDesTaches: async (moi) => compterLesTaches(await lireMesTachesOuvertes(TACHES_EN_LIGNE, moi)),
   documentsATraiter: () => lire<readonly unknown[]>('/api/signatures/a-traiter'),
   echanges: () => ECHANGES_EN_LIGNE.discussions(),
 };

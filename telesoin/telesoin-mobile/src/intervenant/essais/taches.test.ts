@@ -15,6 +15,7 @@ import {
   PortDesTaches,
   TacheDeLIntervenante,
   TransitionOfferte,
+  compterLesTaches,
   grouperLesTaches,
   lireMesTachesOuvertes,
   personnesDeLaTournee,
@@ -128,6 +129,16 @@ describe('CE-03 — Tâche ponctuelle (5.7)', () => {
   });
 });
 
+describe('CE-04 bis — Le compteur de la journée compte ce que « Mes tâches » montre (US-610)', () => {
+  it('compte ses tâches ouvertes et celles en retard, au jugement du serveur', () => {
+    // Sur la démonstration, le compteur d'équipe disait « 8 ouvertes · 3 en retard » devant un écran vide.
+    const taches = [tache('a', '2026-12-01T22:00:00Z', true), tache('b', '2026-12-20T22:00:00Z'),
+      tache('c', '2026-12-02T22:00:00Z', true)];
+    assert.deepEqual(compterLesTaches(taches), { ouvertes: 3, enRetard: 2 });
+    assert.deepEqual(compterLesTaches([]), { ouvertes: 0, enRetard: 0 });
+  });
+});
+
 describe('CE-04 — Lecture de ses tâches ouvertes', () => {
   it('lit chaque état ouvert à son nom et réunit les pages', async () => {
     const demandes: string[] = [];
@@ -136,14 +147,12 @@ describe('CE-04 — Lecture de ses tâches ouvertes', () => {
         demandes.push(`${moi}:${etat}`);
         return { elements: [tache(etat, '2026-12-07T22:00:00Z')] };
       },
-      compteurs: async () => ({ ouvertes: 2, enRetard: 0, faitesTrenteJours: 0 }),
       transiter: async () => undefined,
       ouvrir: async () => undefined,
     };
     const taches = await lireMesTachesOuvertes(port, 'isabelle.roy');
     assert.deepEqual(demandes, ETATS_OUVERTS.map((etat) => `isabelle.roy:${etat}`));
     assert.deepEqual(taches.map((t) => t.identifiant), ['A_FAIRE', 'EN_COURS']);
-    assert.deepEqual(await port.compteurs(), { ouvertes: 2, enRetard: 0, faitesTrenteJours: 0 });
     await port.transiter('t', 'c', {});
     await port.ouvrir({ usager: 'u', libelle: 'l', echeance: 'e', assigneA: 'a' });
   });
