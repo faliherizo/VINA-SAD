@@ -135,63 +135,84 @@ test.describe('Campagne OVH — section 6 : routes de l’équipe (pilotage)', (
     await seConnecter(page, 'pilote');
   });
 
-  casOvh(DONNEES, 'OVH-6.7-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-6.7-1', async ({ page, donnees, dire }) => {
     const lieu = `${texte(donnees['lieu'])} (${EXECUTION})`;
     await planifierUneVisite(page, lieu, jourProche());
+    await dire('ouvrir');
     await ouvrir(page, '/routes', 'Routes de l\'équipe');
+    await dire('equipe');
     await page.getByLabel('Équipe', { exact: true }).selectOption({ label: DONNEES.equipe });
+    await dire('relever');
     await page.getByRole('button', { name: 'Relever les anomalies' }).click();
     const anomalies = page.getByRole('list', { name: 'Anomalies de planification' });
+    await dire('anomalie');
     await expect(anomalies).toContainText(lieu);
+    await dire('decompte');
     await expect(page.getByRole('status').filter({ hasText: /anomalie\(s\)/ })).toBeVisible();
   });
 
-  casOvh(DONNEES, 'OVH-6.1-2', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-6.1-2', async ({ page, donnees, dire }) => {
     test.skip(CARTOGRAPHIE, 'la cartographie est déployée : 6.1-1 éprouve l’optimisation elle-même');
+    await dire('ouvrir');
     await ouvrirLesRoutesDuJour(page);
+    await dire('optimiser');
     await page.getByRole('button', { name: 'Optimiser les routes' }).click();
     const refus = page.getByText(texte(donnees['indisponible'])).first();
     await expect(refus).toBeVisible({ timeout: 30_000 });
+    await dire('indisponible');
     await expect(refus).toContainText(texte(donnees['main']));
+    await dire('aucun');
     await expect(page.getByRole('table', { name: /^Séquence de la route de / })).toHaveCount(0);
   }, { reponsesAdmises: [/^503 POST \/api\/planification\/equipes\/[^/]+\/routes\/optimisation$/] });
 
   test.describe('avec la cartographie', () => {
     test.skip(!CARTOGRAPHIE, SANS_CARTOGRAPHIE);
 
-    casOvh(DONNEES, 'OVH-6.1-1', async ({ page, donnees }) => {
+    casOvh(DONNEES, 'OVH-6.1-1', async ({ page, donnees, dire }) => {
       test.slow();
+      await dire('ouvrir');
       await ouvrirLesRoutesDuJour(page);
+      await dire('optimiser');
       await page.getByRole('button', { name: 'Optimiser les routes' }).click();
       await expect(page.getByRole('status').filter({ hasText: new RegExp(`Version \\d+ — ${texte(donnees['origine'])}`) }))
         .toBeVisible({ timeout: 90_000 });
+      await dire('version');
+      await dire('placees');
       for (const adresse of DONNEES.adresses) {
         await expect(sequences(page).filter({ hasText: adresse.split(',')[0] })).toHaveCount(1);
       }
       const nonAffectees = page.getByRole('list', { name: 'Interventions non affectées' });
+      await dire('nonAffectee');
       await expect(nonAffectees).toContainText(DONNEES.introuvable);
       await expect(nonAffectees).toContainText(texte(donnees['nonLocalisee']));
     });
 
-    casOvh(DONNEES, 'OVH-6.3-1', async ({ page }) => {
+    casOvh(DONNEES, 'OVH-6.3-1', async ({ page, dire }) => {
       test.slow();
+      await dire('lire');
       await lireLePlan(page);
+      await dire('carte');
       await expect(page.locator('figure[data-etat]')).toHaveAttribute('data-etat', 'prete', { timeout: 60_000 });
       // Avec le fond de carte, la carte est celle de MapLibre (région manipulable au clavier), et non le schéma.
       await expect(page.getByRole('region', { name: texte(DONNEES['OVH-6.3-1'].carte) })).toBeVisible();
+      await dire('distances');
       const km = await distances(page);
       expect(km.length, 'une distance par visite placée').toBe(DONNEES.adresses.length);
       expect(km.every((distance) => distance > 0), 'chaque déplacement a une distance routière').toBe(true);
+      await dire('retour');
       await expect(sequences(page).first().getByRole('cell', { name: texte(DONNEES['OVH-6.3-1'].retour) })).toBeVisible();
     });
 
-    casOvh(DONNEES, 'OVH-6.2-1', async ({ page, donnees }) => {
+    casOvh(DONNEES, 'OVH-6.2-1', async ({ page, donnees, dire }) => {
       test.slow();
+      await dire('lire');
       await lireLePlan(page);
       await expect(sequences(page).first()).toBeVisible({ timeout: 60_000 });
       const version = await versionAffichee(page);
       const avant = await distances(page);
+      await dire('descendre');
       await page.getByRole('button', { name: /^Descendre la visite 1 de / }).first().click();
+      await dire('version');
       await expect(page.getByRole('status').filter({ hasText: `Version ${version + 1} — ${texte(donnees['versionManuelle'])}` }))
         .toBeVisible({ timeout: 60_000 });
       expect(await distances(page), 'l’ordre changé change les distances').not.toEqual(avant);
@@ -199,35 +220,47 @@ test.describe('Campagne OVH — section 6 : routes de l’équipe (pilotage)', (
       const verrou = page.getByLabel(/^Verrouiller la visite 1 chez/).first();
       // Verrouillée chez l'intervenante de la campagne : le plan appliqué (6.5-1) lui confie au moins cette visite, et son
       // avis d'affectation (6.4-1) en dépend — l'optimiseur peut sinon tout confier à une seule route.
+      await dire('verrouiller');
       await verrou.selectOption({ label: texte(donnees['verrouChez']) });
+      await dire('motif');
       await page.getByLabel('Motif de réaffectation (facultatif)').fill(texte(donnees['motif']));
+      await dire('relancer');
       await page.getByRole('button', { name: 'Relancer l’optimisation' }).click();
       await expect(page.getByRole('status').filter({ hasText: `Version ${version + 2} — ` })).toBeVisible({ timeout: 90_000 });
     });
 
-    casOvh(DONNEES, 'OVH-6.5-1', async ({ page, donnees }) => {
+    casOvh(DONNEES, 'OVH-6.5-1', async ({ page, donnees, dire }) => {
       test.slow();
+      await dire('lire');
       await lireLePlan(page);
       await expect(sequences(page).first()).toBeVisible({ timeout: 60_000 });
       const appliquer = page.getByRole('button', { name: 'Appliquer aux assignations' });
+      await dire('inactif');
       await expect(appliquer).toBeDisabled();
+      await dire('motif');
       await page.getByLabel('Motif de la réaffectation').selectOption({ label: texte(donnees['motif']) });
       await page.getByLabel('Précision (facultative)').fill(texte(donnees['precision']));
       // Les contrôles d'assignation (règles de travail, chevauchements) lèvent des avertissements selon ce que l'équipe
       // de démonstration porte déjà ce jour-là : le pilote les accepte d'avance, motif à l'appui. Sans avertissement,
       // le motif est ignoré.
+      await dire('acceptation');
       await page.getByLabel('Motif d\'acceptation des avertissements').fill(texte(donnees['acceptation']));
+      await dire('appliquer');
       await appliquer.click();
       await expect(page.getByRole('status').filter({ hasText: texte(donnees['appliquee']) })).toBeVisible({ timeout: 60_000 });
     });
 
-    casOvh(DONNEES, 'OVH-6.6-1', async ({ page, donnees }) => {
+    casOvh(DONNEES, 'OVH-6.6-1', async ({ page, donnees, dire }) => {
       test.slow();
+      await dire('lire');
       await lireLePlan(page);
+      await dire('executee');
       await page.getByRole('button', { name: 'Route exécutée', exact: true }).click();
+      await dire('comparer');
       await page.getByRole('button', { name: 'Comparer au réalisé' }).click();
       const executees = page.getByRole('table', { name: new RegExp(`^${texte(donnees['execute'])} `) });
       await expect(executees.first()).toBeVisible({ timeout: 30_000 });
+      await dire('visites');
       for (const adresse of DONNEES.adresses) {
         await expect(executees.filter({ hasText: adresse.split(',')[0] })).toHaveCount(1);
       }
@@ -243,15 +276,19 @@ test.describe('Campagne OVH — section 6 : la journée de l’intervenante', ()
     await seConnecter(page, 'intervenante');
   });
 
-  casOvh(DONNEES, 'OVH-6.4-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-6.4-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/agenda', 'Agenda');
     const avis = page.getByRole('list', { name: texte(donnees['avis']) });
+    await dire('avis');
     await expect(avis).toContainText(JOUR);
     await expect(avis).toContainText(DONNEES['OVH-6.5-1'].precision);
     const aLire = page.getByRole('button', { name: new RegExp(`^J’en prends connaissance : .*${JOUR}`) });
     const avant = await aLire.count();
     expect(avant, 'au moins une visite du plan est confiée à l’intervenante').toBeGreaterThan(0);
+    await dire('prendre');
     await aLire.first().click();
+    await dire('lu');
     await expect(aLire).toHaveCount(avant - 1);
   });
 });

@@ -25,18 +25,23 @@ test.describe('Campagne OVH — section 10 : messagerie sécurisée (intervenant
     await seConnecter(page, 'intervenante');
   });
 
-  casOvh(DONNEES, 'OVH-10.1-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-10.1-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/echanges', 'Échanges entre intervenants');
+    await dire('ecrire');
     await page.getByRole('button', { name: 'Écrire à un collègue' }).click();
     const collegue = page.getByLabel('Collègue', { exact: true });
     await expect(collegue.locator('option').filter({ hasText: DONNEES.collegue })).toHaveCount(1);
     await expect(collegue.locator('option').filter({ hasText: /Louise Tremblay|partenaire|Exploitation/ }),
       'ni l’usagère, ni son proche, ni un compte technique ou partenaire').toHaveCount(0);
+    await dire('collegue');
     await collegue.selectOption({ index: await rangDuCollegue(collegue, DONNEES.collegue) });
     await page.getByRole('button', { name: 'Ouvrir le fil' }).click();
 
     const message = suffixe(texte(donnees['message']));
+    await dire('message');
     await page.getByLabel('Message', { exact: true }).fill(message);
+    await dire('envoyer');
     await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await expect(page.getByRole('log').getByText(message)).toBeVisible();
 
@@ -44,15 +49,19 @@ test.describe('Campagne OVH — section 10 : messagerie sécurisée (intervenant
       'un fil avec un destinataire hors de l’équipe est refusé').toBeGreaterThanOrEqual(400);
   });
 
-  casOvh(DONNEES, 'OVH-10.1-2', async ({ page }) => {
+  casOvh(DONNEES, 'OVH-10.1-2', async ({ page, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/messagerie', 'Messagerie et appels');
     const fils = page.locator('ts-messagerie button.fil');
+    await dire('liste');
     await expect(fils.first(), 'au moins un fil avec un usager').toBeVisible();
     for (const date of await page.locator('ts-messagerie .fil__date').allTextContents()) {
       expect(date, 'le dernier auteur se lit par son nom').not.toMatch(IDENTIFIANT_BRUT);
     }
+    await dire('fil');
     await fils.first().click();
     const auteurs = page.locator('ts-echanges .message__auteur');
+    await dire('auteurs');
     await expect(auteurs.first(), 'le fil ouvert montre ses messages').toBeVisible();
     for (const auteur of await auteurs.allTextContents()) {
       expect(auteur.trim(), 'chaque auteur se lit par son nom').not.toMatch(IDENTIFIANT_BRUT);
@@ -73,9 +82,12 @@ async function rangDuCollegue(liste: Locator, nom: string): Promise<number> {
 const lignesDuRapport = (page: Page): Locator =>
   page.getByRole('region', { name: `Tableau : ${DONNEES.rapport}` }).locator('tbody tr');
 
-async function produireLeRapport(page: Page): Promise<void> {
+async function ouvrirLesRapports(page: Page): Promise<void> {
   await ouvrir(page, '/rapports', 'Rapports');
   await page.getByRole('button', { name: '90 jours' }).click();
+}
+
+async function produireLeRapport(page: Page): Promise<void> {
   await page.getByRole('button', { name: new RegExp(`^${DONNEES.rapport}`) }).click();
   await expect(page.getByRole('region', { name: 'Résultat du rapport' })).toBeVisible();
   await expect(lignesDuRapport(page).first()).toBeVisible();
@@ -86,10 +98,16 @@ test.describe('Campagne OVH — section 11 : rapports et dictionnaires (pilote)'
     await seConnecter(page, 'pilote');
   });
 
-  casOvh(DONNEES, 'OVH-11.1-1', async ({ page }) => {
+  casOvh(DONNEES, 'OVH-11.1-1', async ({ page, dire }) => {
+    await dire('ouvrir');
+    await ouvrirLesRapports(page);
+    await dire('produire');
     await produireLeRapport(page);
     const lignes = await lignesDuRapport(page).count();
-    const adresse = await page.getByRole('link', { name: /Exporter en CSV/ }).getAttribute('href');
+    const exporter = page.getByRole('link', { name: /Exporter en CSV/ });
+    await dire('exporter');
+    await exporter.hover();
+    const adresse = await exporter.getAttribute('href');
     expect(adresse, 'l’export a une adresse').toBeTruthy();
     const reponse = await page.request.get(adresse ?? '');
     expect(reponse.status()).toBe(200);
@@ -97,50 +115,65 @@ test.describe('Campagne OVH — section 11 : rapports et dictionnaires (pilote)'
     expect(csv.length - 1, 'l’export porte les lignes du tableau').toBeGreaterThanOrEqual(lignes);
   });
 
-  casOvh(DONNEES, 'OVH-11.2-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-11.2-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
+    await ouvrirLesRapports(page);
+    await dire('produire');
     await produireLeRapport(page);
     const entete = page.getByRole('columnheader').filter({ has: page.getByRole('button') }).first();
+    await dire('trier');
     await entete.getByRole('button').click();
     await expect(entete).toHaveAttribute('aria-sort', 'ascending');
+    await dire('decroissant');
     await entete.getByRole('button').click();
     await expect(entete).toHaveAttribute('aria-sort', 'descending');
 
     const lignes = await lignesDuRapport(page).count();
+    await dire('filtrer');
     await page.getByLabel('Colonne', { exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Comparaison').selectOption({ label: 'égal à' });
     await page.getByLabel('Valeur', { exact: true }).fill(`introuvable-${EXECUTION}`);
     await page.getByRole('button', { name: 'Ajouter le filtre' }).click();
     await expect(page.getByText('Aucune ligne ne correspond aux filtres.')).toBeVisible();
+    await dire('retirer');
     await page.getByRole('button', { name: /^Retirer le filtre/ }).click();
     await expect(lignesDuRapport(page)).toHaveCount(lignes);
 
     const vue = suffixe(texte(donnees['vue']));
+    await dire('vue');
     await page.getByLabel('Nom de la vue').fill(vue);
     await page.getByRole('button', { name: 'Enregistrer cette vue' }).click();
     const vues = page.getByRole('list', { name: 'Vues enregistrées' });
     await expect(vues).toContainText(vue);
 
+    await dire('detail');
     await page.getByRole('button', { name: /^Voir le détail/ }).first().click();
     const titre = page.getByRole('heading', { name: `Détail — ${DONNEES.rapport}` });
     await expect(titre).toBeFocused();
+    await dire('fermer');
     await page.getByRole('button', { name: 'Fermer le détail' }).click();
     await expect(titre).toHaveCount(0);
 
+    await dire('supprimer');
     await page.getByRole('button', { name: `Supprimer la vue ${vue}` }).click();
     await expect(vues).not.toContainText(vue);
   });
 
-  casOvh(DONNEES, 'OVH-11.3-1', async ({ page }) => {
+  casOvh(DONNEES, 'OVH-11.3-1', async ({ page, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/dictionnaire-de-donnees', 'Dictionnaire de données');
     const tables = page.getByRole('list', { name: 'Tables décrites' }).getByRole('listitem');
     await expect.poll(() => tables.count(), { message: 'chaque table est décrite' }).toBeGreaterThan(100);
     const toutes = await tables.count();
+    await dire('chercher');
     await page.getByRole('searchbox', { name: 'Chercher une table, une colonne ou un mot' })
       .fill(DONNEES.tableDuDictionnaire);
     await expect.poll(() => tables.count()).toBeLessThan(toutes);
     await expect(tables.first()).toContainText(DONNEES.tableDuDictionnaire);
-    const csv = await page.request.get(
-      (await page.getByRole('link', { name: 'Télécharger le dictionnaire (CSV)' }).getAttribute('href')) ?? '');
+    const telecharger = page.getByRole('link', { name: 'Télécharger le dictionnaire (CSV)' });
+    await dire('telecharger');
+    await telecharger.hover();
+    const csv = await page.request.get((await telecharger.getAttribute('href')) ?? '');
     expect(csv.status()).toBe(200);
   });
 });
@@ -150,47 +183,59 @@ test.describe('Campagne OVH — sections 11 et 12 : paramétrage (administration
     await seConnecter(page, 'administration');
   });
 
-  casOvh(DONNEES, 'OVH-11.4-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-11.4-1', async ({ page, donnees, dire }) => {
     const type = await entreeLibre(page, texte(donnees['code']));
+    await dire('ouvrir');
     await ouvrir(page, '/dictionnaire-des-interventions', 'Dictionnaire des interventions et des services');
+    await dire('definir');
     await page.getByRole('button', { name: `Définir ${type}`, exact: true }).click();
     await page.getByLabel('Définition', { exact: true }).fill(suffixe(texte(donnees['definition'])));
+    await dire('enregistrer');
     await page.getByRole('button', { name: 'Enregistrer la définition' }).click();
     await expect(page.getByRole('status').filter({ hasText: `Définition de « ${type} » enregistrée.` })).toHaveCount(1);
 
     const code = `${texte(donnees['code'])}-${EXECUTION}`;
+    await dire('correspondance');
     await page.getByRole('button', { name: `Ajouter une correspondance à ${type}` }).click();
     await page.getByLabel('Nomenclature', { exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Code dans la nomenclature').fill(code);
     // Partie d'hier : une correspondance ne se ferme pas le jour où elle commence (le serveur refuse une période vide).
     await page.getByLabel('Valide du').fill(HIER);
+    await dire('ajouter');
     await page.getByRole('button', { name: 'Ajouter la correspondance' }).click();
     const correspondances = page.getByRole('list', { name: `Correspondances de ${type}` });
     await expect(correspondances).toContainText(code);
 
+    await dire('fermer');
     await page.getByRole('button', { name: `Fermer la correspondance ${code} de ${type}` }).click();
     await expect(page.getByRole('status').filter({ hasText: `Correspondance ${code} de « ${type} » fermée aujourd'hui.` }))
       .toHaveCount(1);
     await expect(page.getByRole('button', { name: `Fermer la correspondance ${code} de ${type}` })).toHaveCount(0);
   });
 
-  casOvh(DONNEES, 'OVH-12.1-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-12.1-1', async ({ page, donnees, dire }) => {
+    // Le catalogue des modules se lit dans le contexte de l'exploitant, hors de la vidéo : la narration n'en dit rien.
     await lireLeCatalogueDesModules(page);
     await desactiverLesRestes(page, `${texte(donnees['code'])}_`);
+    await dire('ouvrir');
     await ouvrir(page, '/referentiels', 'Référentiels');
     await page.getByRole('button', { name: new RegExp(`^${DONNEES.referentielDesProfessions}`) }).click();
     const profession = suffixe(texte(donnees['profession']));
+    await dire('ajouter');
     await page.getByRole('button', { name: 'Ajouter une valeur' }).click();
     await page.getByLabel('Libellé français (obligatoire)').fill(profession);
     await page.getByLabel('Code', { exact: true }).fill(`${texte(donnees['code'])}_${EXECUTION}`);
+    await dire('enregistrer');
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     const ligne = await ligneDeLaValeur(page, profession);
     await expect(ligne).toContainText('Active');
 
+    await dire('desactiver');
     await ligne.getByRole('button', { name: 'Désactiver' }).click();
     await expect(ligne).toContainText('Désactivée');
 
     // Les paramètres des modules se lisent en mots : ni clé technique, ni code, ni borne vide.
+    await dire('parametres');
     await ouvrir(page, '/parametres', 'Paramètres');
     await expect(page.getByRole('heading', { level: 2, name: DONNEES.moduleDeConservation })).toBeVisible();
     const parametres = page.locator('main');
@@ -198,12 +243,16 @@ test.describe('Campagne OVH — sections 11 et 12 : paramétrage (administration
     await expect(parametres).not.toContainText(/archivageDureeMois|NON_DECLARE|De\s+à\s*\./);
   });
 
-  casOvh(DONNEES, 'OVH-12.2-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-12.2-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/cycles-de-vie', 'Cycles de vie');
     const enVigueur = page.getByRole('region', { name: /^Version \d+ en vigueur$/ });
     const avant = Number(/\d+/.exec((await enVigueur.getByRole('heading').textContent()) ?? '')?.[0]);
+    await dire('renommer');
     await publier(page, DONNEES.etatDuCycle, suffixe(texte(donnees['libelle'])), avant + 1);
+    await dire('historique');
     await expect(page.getByText(/^Versions antérieures :/)).toContainText(`version ${avant}`);
+    await dire('retablir');
     await publier(page, suffixe(texte(donnees['libelle'])), DONNEES.etatDuCycle, avant + 2);
   });
 });

@@ -5,6 +5,7 @@ import { BrowserContext, Locator, Page, expect, test } from '@playwright/test';
 
 import COMPTES from '../donnees/comptes-ovh.json' with { type: 'json' };
 import { verifierLAccessibilite } from '../../librairie/accessibilite';
+import { Narrateur } from './narration';
 
 /**
  * Bibliothèque de la campagne OVH (ADR-0201, `campagne-ovh.md`) : connexion réelle, suffixe d'exécution, déclaration
@@ -21,10 +22,15 @@ const SESSIONS = join(process.cwd(), 'e2e/resultats/ovh/sessions');
 
 export const suffixe = (texte: string): string => `${texte} ${EXECUTION}`;
 
-/** Un cas tel que le décrit son fichier de données : titre, narration, puis les saisies propres au cas. */
+/**
+ * Un cas tel que le décrit son fichier de données : titre, puis ses étapes — chaque phrase dite au moment de son
+ * geste (`dire`, narration.ts) —, puis les saisies propres au cas. Un cas pas encore découpé garde une narration
+ * d'un seul tenant, posée au début de la vidéo.
+ */
 export interface DonneesDuCas {
   readonly titre: string;
-  readonly narration: string;
+  readonly etapes?: Readonly<Record<string, string>>;
+  readonly narration?: string;
   readonly [cle: string]: unknown;
 }
 
@@ -33,7 +39,21 @@ export type DonneesDeSection = Readonly<Record<string, unknown>>;
 
 const estUnCas = (entree: unknown): entree is DonneesDuCas =>
   typeof entree === 'object' && entree !== null && typeof (entree as { titre?: unknown }).titre === 'string'
-  && typeof (entree as { narration?: unknown }).narration === 'string';
+  && (typeof (entree as { narration?: unknown }).narration === 'string'
+    || typeof (entree as { etapes?: unknown }).etapes === 'object');
+
+/**
+ * Le moment où la page du cas s'ouvre, donc où sa vidéo commence : une fixture automatique, montée avant les
+ * « beforeEach » des suites (la connexion est filmée aussi), sert d'origine aux phrases dites.
+ */
+const TENUE_DU_RESULTAT_MS = 1500;
+
+const testFilme = test.extend<{ debutDeLaVideo: number }>({
+  debutDeLaVideo: [async ({ page }, use) => {
+    void page;
+    await use(Date.now());
+  }, { auto: true }],
+});
 
 /**
  * Une action sensible (export, administration, publication d'une règle) exige une preuve d'identité de moins de
@@ -77,15 +97,15 @@ export async function seConnecter(page: Page, role: Role): Promise<void> {
 export function casOvh(
   donnees: DonneesDeSection,
   id: string,
-  corps: (contexte: { page: Page; donnees: DonneesDuCas }) => Promise<void>,
+  corps: (contexte: { page: Page; donnees: DonneesDuCas; dire: (cle: string) => Promise<void> }) => Promise<void>,
   options: { readonly accessibiliteFinale?: boolean; readonly reponsesAdmises?: readonly RegExp[] } = {},
 ): void {
   const entree = donnees[id];
   if (!estUnCas(entree)) {
-    throw new Error(`Le cas ${id} n'a pas de données (titre et narration).`);
+    throw new Error(`Le cas ${id} n'a pas de données (titre, et étapes ou narration).`);
   }
-  test(`${id} — ${entree.titre}`, async ({ page }, info) => {
-    info.annotations.push({ type: 'narration', description: entree.narration });
+  testFilme(`${id} — ${entree.titre}`, async ({ page, debutDeLaVideo }, info) => {
+    const narrateur = new Narrateur(id, entree.etapes ?? {}, debutDeLaVideo, page);
     info.annotations.push({ type: 'titre', description: entree.titre });
     const erreurs: string[] = [];
     page.on('response', (reponse) => {
@@ -93,7 +113,12 @@ export function casOvh(
         erreurs.push(`${reponse.status()} ${reponse.request().method()} ${new URL(reponse.url()).pathname}`);
       }
     });
-    await corps({ page, donnees: entree });
+    await corps({ page, donnees: entree, dire: (cle) => narrateur.dire(cle) });
+    const phrases = narrateur.phrases();
+    // Le résultat du dernier geste reste à l'écran le temps qu'on le voie : la vidéo ne coupe pas sur lui.
+    if (entree.etapes) await page.waitForTimeout(TENUE_DU_RESULTAT_MS);
+    info.annotations.push({ type: 'narration', description: entree.etapes ? phrases.map((p) => p.texte).join(' ') : entree.narration ?? '' });
+    if (entree.etapes) info.annotations.push({ type: 'etapes', description: JSON.stringify(phrases) });
     await verifierAucuneValeurBrute(page, id);
     if (options.accessibiliteFinale !== false) {
       await verifierLAccessibilite(page, id);

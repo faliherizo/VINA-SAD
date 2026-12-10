@@ -115,18 +115,26 @@ test.describe('Campagne OVH — section 7 : services rendus (intervenante)', () 
     await seConnecter(page, 'intervenante');
   });
 
-  casOvh(DONNEES, 'OVH-7.1-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.1-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeService(page, 'OVH-7.1-1');
+    await dire('mecanisme');
     await expect(page.getByLabel('Mécanisme de confirmation').locator('option'))
       .toHaveText(['Confirmation par l’intervenant']);
+    await dire('statut');
     await page.getByLabel('Statut de réalisation').selectOption({ label: texte(donnees['statut']) });
+    await dire('heures');
     await page.getByLabel('Début', { exact: true }).fill(aHeure(texte(donnees['debut'])));
     await page.getByLabel('Fin', { exact: true }).fill(aHeure(texte(donnees['fin'])));
     await page.getByLabel('Durée effective (minutes, facultative)').fill(texte(donnees['duree']));
+    await dire('lieu');
     await expect(page.getByLabel('Lieu')).toHaveValue(`${LIEU} — OVH-7.1-1`);
+    await dire('tache');
     await page.getByRole('checkbox', { name: TACHE }).check();
+    await dire('confirmer');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
 
+    await dire('version');
     await expect(versions(page)).toContainText(texte(donnees['version']));
     await expect(versions(page)).toContainText('En vigueur');
     await expect(versions(page))
@@ -134,47 +142,66 @@ test.describe('Campagne OVH — section 7 : services rendus (intervenante)', () 
     await expect(versions(page)).toContainText(`Tâches : ${TACHE}`);
   });
 
-  casOvh(DONNEES, 'OVH-7.2-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.2-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeService(page, 'OVH-7.2-1');
     const statut = page.getByLabel('Statut de réalisation');
+    await dire('etats');
     await expect(statut.locator('option')).toHaveText(['— Choisissez —', ...(donnees['statuts'] as string[])]);
+    await dire('statut');
     await statut.selectOption({ label: texte(donnees['statut']) });
+    await dire('motif');
     await page.getByLabel('Motif (exigé)').selectOption({ label: texte(donnees['motif']) });
+    await dire('confirmer');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
 
     await expect(versions(page)).toContainText(texte(donnees['version']));
     await expect(versions(page)).toContainText(texte(donnees['motif']));
+    await dire('ecart');
     await expect(page.getByRole('list', { name: 'Écarts de l\'occurrence' })).toContainText(texte(donnees['ecart']));
   });
 
-  casOvh(DONNEES, 'OVH-7.3-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.3-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeService(page, 'OVH-7.3-1');
+    await dire('statut');
     await page.getByLabel('Statut de réalisation').selectOption({ label: texte(donnees['statut']) });
     await expect(page.getByLabel('Début')).toHaveCount(0);
+    await dire('sansMotif');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
     await expect(refus(page, texte(donnees['refus']))).toBeVisible();
 
+    await dire('motif');
     await page.getByLabel('Motif (exigé)').selectOption({ label: texte(donnees['motif']) });
     const precision = suffixe(texte(donnees['precision']));
+    await dire('precision');
     await page.getByLabel('Précision du motif').fill(precision);
+    await dire('confirmer');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
     await expect(versions(page)).toContainText(texte(donnees['version']));
     await expect(versions(page)).toContainText(`${texte(donnees['motif'])} — ${precision}`);
   });
 
-  casOvh(DONNEES, 'OVH-7.5-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.5-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeService(page, 'OVH-7.1-1');
+    await dire('proposer');
     await page.getByRole('button', { name: 'Proposer une correction' }).click();
+    await dire('fin');
     await page.getByLabel('Statut de réalisation').selectOption({ label: 'Réalisé' });
     await page.getByLabel('Fin', { exact: true }).fill(aHeure(texte(donnees['fin'])));
+    await dire('sansMotif');
     await page.getByRole('button', { name: 'Soumettre la correction' }).click();
     await expect(refus(page, texte(donnees['refus']))).toBeVisible();
 
+    await dire('motif');
     await page.getByLabel('Motif de la correction').fill(suffixe(texte(donnees['motif'])));
     await page.getByRole('button', { name: 'Soumettre la correction' }).click();
+    await dire('attente');
     await expect(versions(page)).toContainText(texte(donnees['version']));
     await expect(versions(page)).toContainText(texte(donnees['enAttente']));
     await expect(page.getByText('La version 2 attend son approbation par une autre personne.')).toBeVisible();
+    await dire('elleMeme');
     await expect(page.getByRole('button', { name: 'Approuver la correction' })).toHaveCount(0);
   });
 });
@@ -207,10 +234,12 @@ test.describe('Campagne OVH — section 7 : services rendus (pilotage)', () => {
     await seConnecter(page, 'pilote');
   });
 
-  casOvh(DONNEES, 'OVH-7.4-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.4-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrir(page, '/services-rendus', 'Services rendus');
     // Le premier chargement pose la période par défaut : la saisir avant l'écraserait.
     await expect(page.getByRole('table', { name: /^Occurrences en écart du / })).toBeVisible();
+    await dire('periode');
     await page.getByLabel('Du', { exact: true }).fill(AUJOURDHUI);
     await page.getByLabel('Au', { exact: true }).fill(AUJOURDHUI);
     await page.getByRole('button', { name: 'Afficher' }).click();
@@ -218,38 +247,49 @@ test.describe('Campagne OVH — section 7 : services rendus (pilotage)', () => {
     await expect(ecarts).toBeVisible();
     // Le tableau est paginé (ADR-0198) : les campagnes précédentes du même jour peuvent repousser les lignes
     // de celle-ci au-delà de la première page.
+    await dire('ecarts');
     await trouverDansLesPages(page, ecarts, texte(donnees['ecart']));
+    await dire('sansAutorisation');
     await trouverDansLesPages(page, ecarts, texte(donnees['sansAutorisation']));
 
     const veille = new Date(`${AUJOURDHUI}T12:00:00`);
     veille.setDate(veille.getDate() - 1);
+    await dire('inverse');
     await page.getByLabel('Du', { exact: true }).fill(AUJOURDHUI);
     await page.getByLabel('Au', { exact: true }).fill(veille.toISOString().slice(0, 10));
     await page.getByRole('button', { name: 'Afficher' }).click();
     await expect(refus(page, texte(donnees['periodeRefusee']))).toBeVisible();
 
+    await dire('corrections');
     await page.getByRole('navigation', { name: 'Vues de la page Services rendus' })
       .getByRole('link', { name: /^Corrections à approuver/ }).click();
     const corrections = page.getByRole('region', { name: 'Corrections à approuver' });
     const correction = corrections.getByRole('listitem')
       .filter({ hasText: suffixe(texte(DONNEES['OVH-7.5-1'].motif)) });
     await expect(correction).toHaveCount(1);
+    await dire('approuver');
     await correction.getByRole('button', { name: 'Approuver' }).click();
     await expect(page.getByText(texte(donnees['approuvee'])).first()).toBeVisible();
     await expect(correction).toHaveCount(0);
   });
 
-  casOvh(DONNEES, 'OVH-7.6-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-7.6-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeService(page, 'OVH-7.6-1');
     const mecanisme = page.getByLabel('Mécanisme de confirmation');
+    await dire('mecanisme');
     await expect(mecanisme).toHaveValue(texte(donnees['mecanisme']));
     await expect(mecanisme.locator('option')).toHaveCount(1);
+    await dire('statut');
     await page.getByLabel('Statut de réalisation').selectOption({ label: 'Réalisé' });
+    await dire('sansProvenance');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
     await expect(refus(page, texte(donnees['refus']))).toBeVisible();
 
     const provenance = suffixe(texte(donnees['provenance']));
+    await dire('provenance');
     await page.getByLabel('Provenance (feuille de route, appel…)').fill(provenance);
+    await dire('confirmer');
     await page.getByRole('button', { name: 'Confirmer le service' }).click();
     await expect(versions(page)).toContainText(texte(donnees['consignee']));
     await expect(versions(page)).toContainText(`provenance : ${provenance}`);

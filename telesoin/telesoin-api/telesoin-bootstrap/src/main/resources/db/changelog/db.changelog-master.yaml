@@ -397,3 +397,6 @@ databaseChangeLog:
   # Format portable (ADR-0213) : filtré sur PostgreSQL, où la 093 a créé la table; joué sur SQL Server.
   - include:
       file: db/changelog/251-compteur-de-debit-portable.yaml
+  # Démonstration : une collègue de Julie Tremblay à qui confier une tâche (narration synchronisée de la vitrine).
+  - include:
+      file: db/changelog/252-collegue-de-demonstration.sql

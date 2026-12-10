@@ -14,7 +14,16 @@
   "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
   "OVH-7.1-1": {
     "titre": "Confirmer un service rendu : début, fin, durée, lieu et tâches",
-    "narration": "Julie Tremblay ouvre la visite qu'elle vient de faire chez Sophie Boucher et confirme le service : réalisé, de 00 h 05 à 00 h 35, trente minutes, au domicile, avec la prise des signes vitaux. La version 1 est en vigueur.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre le service rendu de la visite qu'elle vient de faire chez Sophie Boucher.",
+      "mecanisme": "Elle le confirme elle-même : c'est le seul mécanisme que son profil lui offre.",
+      "statut": "Elle indique que la visite est réalisée.",
+      "heures": "Elle donne le début, minuit cinq, la fin, minuit trente-cinq, et une durée effective de trente minutes.",
+      "lieu": "Le lieu de la visite, le domicile de l'usagère, est déjà rempli.",
+      "tache": "Elle coche la tâche réalisée : la prise des signes vitaux.",
+      "confirmer": "Elle confirme le service.",
+      "version": "La version 1 est en vigueur, avec ses heures et sa tâche."
+    },
     "statut": "Réalisé",
     "debut": "00:05",
     "fin": "00:35",
@@ -23,7 +32,14 @@
   },
   "OVH-7.2-1": {
     "titre": "États distingués : partiellement réalisé, non réalisé, refusé",
-    "narration": "L'écran distingue chaque état de réalisation. Une visite écourtée se confirme « partiellement réalisée », motif à l'appui, et l'occurrence porte aussitôt l'écart d'un service qui n'a pas été entièrement réalisé.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre le service rendu d'une autre visite, qu'elle a dû écourter.",
+      "etats": "L'écran distingue chaque état de réalisation : réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté ou remplacé.",
+      "statut": "Elle choisit « partiellement réalisé ».",
+      "motif": "Un motif est alors exigé : à la demande de l'usager.",
+      "confirmer": "Elle confirme : la version 1 porte l'état et son motif.",
+      "ecart": "L'occurrence porte aussitôt un écart : le service n'a pas été entièrement réalisé."
+    },
     "statuts": ["Réalisé", "Partiellement réalisé", "Non réalisé", "Refusé", "Annulé", "Reporté", "Remplacé"],
     "statut": "Partiellement réalisé",
     "motif": "À la demande de l'usager",
@@ -32,7 +48,14 @@
   },
   "OVH-7.3-1": {
     "titre": "Service non réalisé sans justification : refusé",
-    "narration": "Une visite n'a pas eu lieu. Sans motif, la confirmation est refusée en disant quoi corriger; « Autre motif » exige une précision. Justifiée, la non-réalisation est consignée.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre le service rendu d'une visite qui n'a pas eu lieu.",
+      "statut": "Elle choisit « non réalisé » : les heures disparaissent du formulaire.",
+      "sansMotif": "Elle confirme sans motif : c'est refusé, et l'écran dit quoi corriger.",
+      "motif": "Elle choisit « Autre motif ».",
+      "precision": "Ce motif exige une précision : usagère hospitalisée la veille.",
+      "confirmer": "Elle confirme : la non-réalisation est consignée, avec son motif et sa précision."
+    },
     "statut": "Non réalisé",
     "refus": "choisissez le motif qui le justifie",
     "motif": "Autre motif",
@@ -41,7 +64,15 @@
   },
   "OVH-7.5-1": {
     "titre": "Corriger un service rendu : journalisé, soumis à approbation",
-    "narration": "Julie Tremblay s'aperçoit que la visite a fini plus tard. Elle propose une correction; sans motif, elle est refusée. Motivée, la version 2 attend l'approbation d'une autre personne, et elle ne peut pas l'approuver elle-même.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay rouvre le service confirmé de sa première visite : la visite a fini plus tard que noté.",
+      "proposer": "Elle propose une correction.",
+      "fin": "La visite reste réalisée; elle porte la fin à minuit quarante.",
+      "sansMotif": "Elle soumet sans motif : la correction est refusée.",
+      "motif": "Elle donne le motif, fin de visite notée trop tôt, et soumet de nouveau.",
+      "attente": "La version 2 est créée, en attente d'approbation par une autre personne.",
+      "elleMeme": "Julie Tremblay ne peut pas l'approuver elle-même : aucun bouton ne le lui offre."
+    },
     "fin": "00:40",
     "refus": "le motif est obligatoire",
     "motif": "Fin de visite notée trop tôt",
@@ -50,7 +81,15 @@
   },
   "OVH-7.4-1": {
     "titre": "Rapprochement autorisé, planifié, rendu, facturé; écarts signalés; correction approuvée",
-    "narration": "Le pilote clinique ouvre les services rendus du jour : la file rapproche ce qui était autorisé, planifié, rendu et facturé, et signale les écarts, dont la visite non réalisée. Une période inversée est refusée. Il approuve ensuite la correction proposée par Julie Tremblay.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les services rendus.",
+      "periode": "Il choisit la période d'aujourd'hui, et affiche.",
+      "ecarts": "La file rapproche ce qui était autorisé, planifié, rendu et facturé. Il en parcourt les pages : la visite écourtée y est signalée.",
+      "sansAutorisation": "Les visites rendues sans autorisation y sont signalées aussi.",
+      "inverse": "Une période dont la fin précède le début est refusée.",
+      "corrections": "Il passe aux corrections à approuver : celle de Julie Tremblay l'attend.",
+      "approuver": "Il l'approuve : la correction est approuvée et quitte la file."
+    },
     "ecart": "Service qui n'a pas été entièrement réalisé",
     "sansAutorisation": "Sans autorisation",
     "periodeRefusee": "La période va du premier au dernier jour",
@@ -58,7 +97,14 @@
   },
   "OVH-7.6-1": {
     "titre": "Mécanismes de confirmation par profil",
-    "narration": "Le mécanisme dépend du profil : l'intervenante confirme elle-même, le pilote ne fait qu'une saisie administrative a posteriori, qui doit citer sa provenance. Sans provenance, elle est refusée; avec, elle est consignée comme telle.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre le service rendu d'une autre visite du jour.",
+      "mecanisme": "Pour lui, un seul mécanisme : la saisie administrative a posteriori.",
+      "statut": "Il indique que la visite est réalisée.",
+      "sansProvenance": "Il confirme sans citer de provenance : c'est refusé.",
+      "provenance": "Il cite sa provenance : la feuille de route du jour.",
+      "confirmer": "Il confirme : la saisie est consignée comme administrative, avec sa provenance."
+    },
     "mecanisme": "SAISIE_ADMINISTRATIVE",
     "refus": "cite sa provenance",
     "provenance": "Feuille de route du jour",

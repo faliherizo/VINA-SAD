@@ -17,6 +17,7 @@
  *     narrés et leur description écrite. Le dossier entier se publie tel quel sous `assets/videos-des-exigences/`.
  *
  * Emploi : node outils/assembler-videos-ovh.mjs [--sortie <dossier>] [--base <adresse>] [--voix <nom>] [--refaire]
+ *           [--sans-duree-minimale]   (montage d'essai d'une partie de la campagne : le film fait au moins 50 min)
  * Un cas déjà monté dont ni la vidéo ni la narration n'ont changé n'est pas refait, sauf avec --refaire.
  */
 
@@ -27,8 +28,8 @@ import { join, resolve } from 'node:path';
 
 import { lireLesCriteres, lireLesSections } from './videos-des-exigences/catalogue.mjs';
 import {
-  dureeDuMontage, etablirLeManifeste, formaterDuree, manifesteDeLaVitrine, regrouperParCritere, texteAParler, trierLesCas,
-  DECALAGE_DE_LA_VOIX,
+  dureeDuMontage, estSynchronise, etablirLeManifeste, formaterDuree, manifesteDeLaVitrine, planDeLaVoix,
+  regrouperParCritere, texteAParler, trierLesCas, verifierLaDureeDuFilm, DECALAGE_DE_LA_VOIX,
 } from './videos-ovh/montage.mjs';
 
 const RACINE = process.cwd();
@@ -65,7 +66,8 @@ function duree(fichier) {
 
 function empreinte(cas, video) {
   const { size, mtimeMs } = statSync(video);
-  return createHash('sha256').update(JSON.stringify([texteAParler(cas), VOIX, size, mtimeMs, DECALAGE_DE_LA_VOIX])).digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify([texteAParler(cas), cas.etapes ?? [], VOIX, size, mtimeMs, DECALAGE_DE_LA_VOIX])).digest('hex');
 }
 
 function monterLeCas(cas) {
@@ -77,21 +79,44 @@ function monterLeCas(cas) {
   if (!REFAIRE && existsSync(cible) && existsSync(marque) && readFileSync(marque, 'utf8') === cle) {
     return { ...cas, duree: Math.round(duree(cible) * 10) / 10 };
   }
-  const voix = join(TRAVAIL, `${cas.id}.aiff`);
-  execFileSync('say', ['-v', VOIX, '-o', voix, texteAParler(cas)]);
-  const { total, prolongation } = dureeDuMontage(duree(video), duree(voix));
-  const retard = Math.round(DECALAGE_DE_LA_VOIX * 1000);
+  const { total, prolongation, phrases, retardsMs } = preparerLaVoix(cas, video);
+  // Chaque phrase retardée jusqu'à son moment dans l'essai, puis toutes mêlées sans en baisser le volume.
+  const voix = phrases.map((_, rang) => `[${rang + 1}:a]adelay=${retardsMs[rang]}:all=1[p${rang}]`);
+  const melange = phrases.length === 1
+    ? '[p0]apad[a]'
+    : `${phrases.map((_, rang) => `[p${rang}]`).join('')}amix=inputs=${phrases.length}:normalize=0:duration=longest,apad[a]`;
   ffmpeg(
-    '-i', video, '-i', voix,
+    '-i', video, ...phrases.flatMap((fichier) => ['-i', fichier]),
     '-filter_complex',
     `[0:v]fps=${CADENCE},scale=${LARGEUR}:${HAUTEUR}:force_original_aspect_ratio=decrease,` +
       `pad=${LARGEUR}:${HAUTEUR}:(ow-iw)/2:(oh-ih)/2:color=white,tpad=stop_mode=clone:stop_duration=${prolongation}[v];` +
-      `[1:a]adelay=${retard}:all=1,apad[a]`,
+      `${voix.join(';')};${melange}`,
     '-map', '[v]', '-map', '[a]', '-t', String(total), ...H264, ...AAC, '-movflags', '+faststart', cible,
   );
   ffmpeg('-ss', String(Math.min(2, total / 2)), '-i', cible, '-frames:v', '1', '-q:v', '4', vignette);
   writeFileSync(marque, cle, 'utf8');
   return { ...cas, duree: Math.round(duree(cible) * 10) / 10 };
+}
+
+/**
+ * Les phrases à poser et leur moment : chacune à l'instant où la campagne l'a dite (narration synchronisée), ou, pour
+ * un cas d'un seul tenant, sa narration entière au début de l'essai.
+ */
+function preparerLaVoix(cas, video) {
+  const dureeVideo = duree(video);
+  const textes = estSynchronise(cas) ? cas.etapes.map((phrase) => phrase.texte) : [texteAParler(cas)];
+  const phrases = textes.map((texte, rang) => {
+    const fichier = join(TRAVAIL, `${cas.id}-${rang}.aiff`);
+    execFileSync('say', ['-v', VOIX, '-o', fichier, texte]);
+    return fichier;
+  });
+  if (estSynchronise(cas)) {
+    // La durée réelle de chaque phrase posée : c'est elle qui décide d'une éventuelle prolongation.
+    const etapes = cas.etapes.map((phrase, rang) => ({ ...phrase, dureeMs: Math.ceil(duree(phrases[rang]) * 1000) }));
+    return { phrases, ...planDeLaVoix(etapes, dureeVideo) };
+  }
+  const { total, prolongation } = dureeDuMontage(dureeVideo, duree(phrases[0]));
+  return { phrases, total, prolongation, retardsMs: [Math.round(DECALAGE_DE_LA_VOIX * 1000)] };
 }
 
 function mettreBoutABout(fichiers, cible) {
@@ -134,6 +159,8 @@ function principal() {
     ffmpeg('-ss', '2', '-i', film, '-frames:v', '1', '-q:v', '4', join(SORTIE, 'film', 'film-complet.jpg'));
   }
   const manifeste = etablirLeManifeste({ montes, exclus, genereLe: new Date().toISOString() });
+  // Le plancher se vérifie avant d'écrire le manifeste : un film trop court n'est jamais proposé à la vitrine.
+  if (!process.argv.includes('--sans-duree-minimale')) verifierLaDureeDuFilm(manifeste.duree);
   writeFileSync(join(SORTIE, 'montage.json'), `${JSON.stringify(manifeste, null, 2)}\n`, 'utf8');
   const vitrine = manifesteDeLaVitrine(manifeste, criteresDuDevis(), BASE);
   writeFileSync(join(SORTIE, 'manifeste.json'), `${JSON.stringify(vitrine, null, 2)}\n`, 'utf8');

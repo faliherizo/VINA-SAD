@@ -12,41 +12,89 @@
   "etatDuCycle": "Prise en charge",
   "OVH-10.1-1": {
     "titre": "Messagerie sécurisée : écrire à un collègue; un destinataire hors de l'équipe est refusé",
-    "narration": "Julie Tremblay écrit au docteur Gagnon, pilote clinique, dans un fil à deux : le message part et s'affiche au fil. Ne lui sont proposées que des personnes qui échangent — ni l'usagère, ni son proche, ni le prestataire partenaire —, et l'API refuse d'ouvrir un fil avec l'usagère.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre ses échanges entre intervenants.",
+      "ecrire": "Elle choisit d'écrire à un collègue de l'établissement.",
+      "collegue": "Elle choisit le docteur Gagnon, pilote clinique, et ouvre un fil à deux.",
+      "message": "Elle écrit son message : visite de madame Boucher déplacée à demain matin.",
+      "envoyer": "Elle l'envoie : le message s'affiche au fil."
+    },
     "message": "Visite de Mme Boucher déplacée à demain matin"
   },
   "OVH-10.1-2": {
     "titre": "Messagerie avec l'usager : chaque auteur se lit par son nom",
-    "narration": "Julie Tremblay ouvre sa messagerie avec les usagers : la liste dit qui a écrit en dernier par son nom, et le fil ouvert nomme chaque auteur — jamais par l'identifiant du dossier ni par un identifiant de connexion."
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre sa messagerie avec les usagers.",
+      "liste": "La liste des fils dit qui a écrit en dernier, par son nom.",
+      "fil": "Elle ouvre le premier fil.",
+      "auteurs": "Chaque message nomme son auteur : jamais par l'identifiant du dossier, ni par un identifiant de connexion."
+    }
   },
   "OVH-11.1-1": {
     "titre": "Rapports : produire un rapport, l'exporter",
-    "narration": "Le pilote clinique produit le rapport des délais des demandes de services sur 90 jours : le tableau s'affiche, et l'export CSV se télécharge avec les mêmes lignes."
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les rapports, et choisit les quatre-vingt-dix derniers jours.",
+      "produire": "Il produit le rapport des délais des demandes de services : le tableau s'affiche.",
+      "exporter": "Il l'exporte en CSV : l'export porte les mêmes lignes que le tableau."
+    }
   },
   "OVH-11.2-1": {
     "titre": "Filtrer, trier, enregistrer une vue, ouvrir le détail d'une ligne",
-    "narration": "Le pilote trie le rapport par une colonne, pose un filtre qu'aucune ligne ne satisfait puis le retire, enregistre la vue sous un nom, la retrouve dans ses vues, ouvre le détail nominatif d'une ligne, puis supprime la vue.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les rapports, sur les quatre-vingt-dix derniers jours.",
+      "produire": "Il produit le rapport des délais des demandes de services.",
+      "trier": "Il trie le tableau par une colonne, en ordre croissant.",
+      "decroissant": "Puis en ordre décroissant.",
+      "filtrer": "Il pose un filtre qu'aucune ligne ne satisfait : le tableau le dit.",
+      "retirer": "Il retire le filtre : toutes les lignes reviennent.",
+      "vue": "Il enregistre cette vue sous un nom, délais de la campagne : elle paraît à ses vues.",
+      "detail": "Il ouvre le détail nominatif d'une ligne, celui qui soutient l'indicateur.",
+      "fermer": "Il ferme le détail.",
+      "supprimer": "Puis il supprime la vue : elle quitte la liste."
+    },
     "vue": "Délais de la campagne"
   },
   "OVH-11.3-1": {
     "titre": "Dictionnaire de données : lire, chercher",
-    "narration": "Le pilote ouvre le dictionnaire de données : chaque table y est décrite. Il cherche « usager » : seules les tables qui en parlent restent, et le dictionnaire se télécharge en CSV."
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre le dictionnaire de données : chaque table y est décrite.",
+      "chercher": "Il cherche le mot usager : seules les tables qui en parlent restent.",
+      "telecharger": "Le dictionnaire se télécharge aussi en CSV."
+    }
   },
   "OVH-11.4-1": {
     "titre": "Dictionnaire des interventions : définir une entrée, lui ajouter une correspondance, la fermer",
-    "narration": "L'administratrice définit un type d'intervention — ce qu'il recouvre —, lui ajoute une correspondance suffixée dans une nomenclature de l'établissement, valide depuis hier, puis la ferme : elle reste au dictionnaire, hors vigueur. Une correspondance ouverte aujourd'hui ne se ferme pas le jour même, et l'écran ne l'offre pas.",
+    "etapes": {
+      "ouvrir": "L'administratrice ouvre le dictionnaire des interventions et des services.",
+      "definir": "Elle définit un type d'intervention : ce qu'il recouvre.",
+      "enregistrer": "Elle enregistre la définition.",
+      "correspondance": "Elle lui ajoute une correspondance dans une nomenclature de l'établissement, avec son code, valide depuis hier.",
+      "ajouter": "Elle l'ajoute : la correspondance paraît à l'entrée.",
+      "fermer": "Elle ferme la correspondance : elle reste au dictionnaire, hors vigueur, et ne se ferme plus."
+    },
     "definition": "Intervention qui n'entre dans aucun autre type; préciser la nature à la note",
     "code": "CAMP"
   },
   "OVH-12.1-1": {
     "titre": "Modules et professions activables par paramètre",
-    "narration": "L'exploitant lit le catalogue des modules et ce que chacun requiert, puis les modules offerts à l'établissement de la démonstration. L'administratrice ajoute une profession au référentiel : elle est proposée; désactivée, elle ne l'est plus. Les paramètres des modules se lisent en mots, chacun sous le nom de son module.",
+    "etapes": {
+      "ouvrir": "L'administratrice ouvre les référentiels, et choisit celui des professions.",
+      "ajouter": "Elle y ajoute une valeur : une nouvelle profession, kinésiologue, avec son code.",
+      "enregistrer": "Elle l'enregistre : la profession paraît au référentiel, active.",
+      "desactiver": "Elle la désactive : la valeur reste au référentiel, désactivée.",
+      "parametres": "Elle ouvre les paramètres des modules : chacun se lit en mots, sous le nom de son module, comme la durée de conservation des archives."
+    },
     "profession": "Kinésiologue de la campagne",
     "code": "KIN_CAMP"
   },
   "OVH-12.2-1": {
     "titre": "Cycle de vie : une nouvelle version publiée, l'historique garde l'ancienne",
-    "narration": "L'administratrice renomme un état du cycle de vie des demandes et publie la version suivante : elle entre en vigueur, et la précédente reste à l'historique. Elle republie ensuite le libellé d'origine.",
+    "etapes": {
+      "ouvrir": "L'administratrice ouvre les cycles de vie : la version en vigueur s'affiche.",
+      "renommer": "Elle renomme l'état « Prise en charge » et publie la version suivante : elle entre en vigueur.",
+      "historique": "La version précédente reste à l'historique.",
+      "retablir": "Elle republie ensuite le libellé d'origine, dans une version de plus."
+    },
     "libelle": "Prise en charge (campagne)"
   }
 }

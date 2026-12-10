@@ -1,7 +1,7 @@
 import { Browser, Locator, Page, expect, test } from '@playwright/test';
 
-import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import DONNEES from './donnees/section-04.json' with { type: 'json' };
+import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import { ecrireParLApi, statutDUnEffacement } from './librairie/api-ovh';
 import { EXECUTION, casOvh, ouvrir, seConnecter, suffixe, trouverDansLesPages } from './librairie/ovh';
 
@@ -207,131 +207,181 @@ test.describe('Campagne OVH — section 4 : documentation clinique', () => {
     await seConnecter(page, 'intervenante');
   });
 
-  casOvh(DONNEES, 'OVH-4.1-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.1-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeDossier(page, 'notes-et-formulaires');
+    await dire('types');
+    await notes(page).scrollIntoViewIfNeeded();
     await expect(notes(page)).toContainText(texte(donnees['aide']));
+    await dire('nature');
     await notes(page).getByRole('combobox', { name: 'Nature', exact: true }).selectOption({ label: texte(donnees['nature']) });
     await notes(page).getByRole('combobox', { name: 'Service', exact: true }).selectOption({ label: texte(donnees['service']) });
+    await dire('duree');
     await notes(page).getByLabel('Durée (min)').fill(texte(donnees['duree']));
     const contenu = suffixe(texte(donnees['texte']));
+    await dire('texte');
     await inscrireUneNote(page, contenu);
+    await dire('inscrite');
     await expect(notes(page).getByRole('status').first()).toContainText(texte(donnees['inscrite']));
     await expect(laNote(page, contenu)).toContainText(`${texte(donnees['duree'])} min`);
     await expect(laNote(page, contenu)).toContainText(texte(donnees['service']));
     await expect(notes(page).getByRole('textbox', { name: 'Ce qui a été fait' })).toHaveValue('');
   });
 
-  casOvh(DONNEES, 'OVH-4.5-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.5-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeDossier(page, 'notes-et-formulaires');
     await supprimerLesBrouillons(page, texte(donnees['texte']));
     const contenu = suffixe(texte(donnees['texte']));
     const saisie = notes(page).getByRole('textbox', { name: 'Ce qui a été fait' });
+    await dire('saisir');
     await saisie.fill(contenu);
     await expect(etatDuBrouillon(page)).toContainText(texte(donnees['enregistre']), { timeout: 15_000 });
+    await dire('recharger');
     await page.reload();
     await attendreLesNotes(page);
     const brouillons = notes(page).getByRole('region', { name: 'Mes brouillons' });
+    await dire('brouillons');
+    await brouillons.scrollIntoViewIfNeeded();
     await expect(brouillons).toContainText(contenu);
+    await dire('reprendre');
     await brouillons.getByRole('button', { name: `Reprendre le brouillon « ${contenu} »` }).click();
     await expect(saisie).toHaveValue(contenu);
     await expect(etatDuBrouillon(page)).toContainText(texte(donnees['repris']));
+    await dire('supprimer');
     await notes(page).getByRole('button', { name: 'Supprimer le brouillon' }).click();
     await expect(etatDuBrouillon(page)).toContainText(texte(donnees['supprime']));
     await expect(notes(page).getByText(contenu)).toHaveCount(0);
   });
 
-  casOvh(DONNEES, 'OVH-4.6-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.6-1', async ({ page, donnees, dire }) => {
     const contenu = suffixe(texte(donnees['texteDeLaNote']));
     // La tournée consigne l'heure réelle de la visite; l'écran de bureau, lui, date la note de sa saisie.
     const hier = new Date(Date.now() - 26 * 3_600_000).toISOString();
     await ecrireParLApi(page, `/api/interventions/usagers/${USAGER.identifiant}`,
       { type: await typeDAppel(page), resume: contenu, dureeMinutes: 20, realiseeA: hier });
+    await dire('ouvrir');
     await ouvrirLeDossier(page, 'notes-et-formulaires');
     await chargerJusquALaNote(page, contenu);
     // Une reprise retrouve aussi la note de la première tentative, au même suffixe : la plus récente suffit.
     const note = laNote(page, contenu).first();
+    await dire('tardive');
+    await note.scrollIntoViewIfNeeded();
     await expect(note).toContainText(texte(donnees['tardive']));
+    await dire('addenda');
     await note.getByRole('button', { name: /Ajouter un addenda/ }).click();
     const dialogue = page.getByRole('dialog', { name: 'Ajouter un addenda' });
     await expect(dialogue.getByRole('button', { name: 'Ajouter l’addenda' })).toBeDisabled();
     const addenda = suffixe(texte(donnees['addenda']));
+    await dire('texte');
     await dialogue.getByRole('textbox', { name: 'Texte de l’addenda' }).fill(addenda);
     await dialogue.getByRole('button', { name: 'Ajouter l’addenda' }).click();
     await expect(dialogue).toBeHidden();
+    await dire('resultat');
     await expect(note.getByRole('list', { name: 'Addenda de la note' })).toContainText(addenda);
     await expect(note).toContainText(contenu);
   });
 
-  casOvh(DONNEES, 'OVH-4.7-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.7-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     await ouvrirLeDossier(page, 'notes-et-formulaires');
     const contenu = suffixe(texte(donnees['texteDeLaNote']));
     const rectifie = suffixe(texte(donnees['texteRectifie']));
+    await dire('inscrire');
     await inscrireUneNote(page, contenu);
+    await dire('rectifier');
     await laNote(page, contenu).first().getByRole('button', { name: /Rectifier/ }).click();
     const dialogue = page.getByRole('dialog', { name: 'Rectifier la note' });
     await expect(dialogue).toContainText(contenu);
+    await dire('texte');
     await dialogue.getByRole('textbox', { name: 'Texte rectifié' }).fill(rectifie);
     await dialogue.getByRole('textbox', { name: /Motif de la rectification/ }).fill(texte(donnees['motif']));
+    await dire('confirmer');
     await dialogue.getByRole('button', { name: 'Rectifier' }).click();
     await expect(dialogue).toBeHidden();
     const rectification = laNote(page, rectifie);
+    await dire('resultat');
     await expect(rectification).toContainText(texte(donnees['motif']));
     await expect(rectification).toContainText(COMPTES.comptes.intervenante.identifiant);
     await expect(laNote(page, contenu).first()).toBeVisible();
   });
 
-  casOvh(DONNEES, 'OVH-4.2-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.2-1', async ({ page, donnees, dire }) => {
+    await dire('plan');
     await lirePlanDeLExecution(page);
     await expect(planAffiche(page)).toContainText(PLAN.objectif);
+    await dire('reviser');
     await planAffiche(page).getByRole('button', { name: 'Réviser le plan' }).click();
     const revision = page.getByRole('form', { name: /^Version \d+ du plan$/ });
     await revision.getByLabel('Motif de la révision').fill(texte(donnees['motif']));
+    await dire('objectif');
     await revision.getByLabel('Objectif').first().fill(texte(donnees['objectifRevise']));
+    await dire('echeance');
+    const echeance = new Date(Date.now() + Number(donnees['echeanceEnJours']) * 86_400_000).toISOString().slice(0, 10);
+    await revision.getByLabel(/^Échéance/).first().fill(echeance);
+    await revision.getByLabel(/^Résultat attendu/).first().fill(texte(donnees['resultatAttendu']));
+    await dire('enregistrer');
     await revision.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(revision).toBeHidden();
     const chronologie = planAffiche(page).getByRole('list', { name: 'Chronologie' });
     await expect(chronologie.getByRole('listitem')).toHaveCount(2);
     await expect(chronologie).toContainText(texte(donnees['motif']));
+    await dire('affichee');
     await expect(planAffiche(page)).toContainText(texte(donnees['objectifRevise']));
+    await expect(planAffiche(page)).toContainText(texte(donnees['resultatAttendu']));
+    await dire('version1');
     await chronologie.getByRole('button', { name: 'Lire la version 1' }).click();
     await expect(planAffiche(page)).toContainText(PLAN.objectif);
   });
 
-  casOvh(DONNEES, 'OVH-4.8-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.8-1', async ({ page, donnees, dire }) => {
+    await dire('plan');
     await lirePlanDeLExecution(page);
+    await signature(page).scrollIntoViewIfNeeded();
     await expect(signature(page)).toContainText(new RegExp(texte(donnees['aSigner'])));
+    await dire('signer');
     await signature(page).getByRole('button', { name: 'Signer le document' }).click();
     await confirmerSonIdentiteAuBesoin(page);
+    await dire('signe');
     await expect(signature(page)).toContainText(texte(donnees['signe']));
     await expect(signature(page)).toContainText(`Signature faite par ${COMPTES.comptes.intervenante.identifiant}`);
     await expect(signature(page)).toContainText(texte(donnees['empreinte']));
+    await dire('verifier');
     await signature(page).getByRole('button', { name: 'Vérifier la signature' }).click();
     await expect(signature(page)).toContainText(texte(donnees['verifiee']));
     await expect(signature(page)).toContainText(texte(donnees['sceau']));
   });
 
-  casOvh(DONNEES, 'OVH-4.11-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.11-1', async ({ page, donnees, dire }) => {
+    await dire('plan');
     await lirePlanDeLExecution(page);
+    await dire('reviser');
     await planAffiche(page).getByRole('button', { name: 'Réviser le plan' }).click();
     const revision = page.getByRole('form', { name: /^Version \d+ du plan$/ });
     const numero = /Version (\d+)/.exec((await revision.getByRole('heading').first().textContent()) ?? '')?.[1] ?? '';
     await revision.getByLabel('Motif de la révision').fill(texte(donnees['motif']));
+    await dire('cesser');
     await revision.getByLabel('État').first().selectOption({ label: 'Cessé' });
     await revision.getByLabel('Motif de cessation').first().fill(texte(donnees['motifDeCessation']));
+    await dire('ajouter');
     await revision.getByRole('button', { name: 'Ajouter un élément' }).click();
     const nouveau = revision.getByRole('group', { name: /\(nouveau\)/ }).last();
     await nouveau.getByLabel('Problématique').fill(texte(donnees['nouvelleProblematique']));
     await nouveau.getByLabel('Objectif').fill(texte(donnees['nouvelObjectif']));
     await nouveau.getByLabel('Moyens et interventions').fill(texte(donnees['nouveauxMoyens']));
+    await dire('enregistrer');
     await revision.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(revision).toBeHidden();
     // La liste des versions se recharge après l'enregistrement : on attend la version du cas avant de comparer.
     const recente = page.getByLabel('Version la plus récente').locator('option', { hasText: new RegExp(`^\\s*Version ${numero}\\b`) });
     await expect(recente).toHaveCount(1);
+    await dire('comparer');
     await page.getByLabel('Version la plus ancienne').selectOption({ label: 'Version 1' });
     await page.getByLabel('Version la plus récente').selectOption({ label: (await recente.textContent())?.trim() ?? '' });
     await page.getByRole('button', { name: 'Comparer' }).click();
     const changements = page.locator('.changements');
+    await dire('changements');
+    await changements.scrollIntoViewIfNeeded();
     await expect(changements).toContainText(/ajout/i);
     await expect(changements).toContainText(/cess/i);
     await expect(changements).toContainText(texte(donnees['nouvelObjectif']));
@@ -343,8 +393,9 @@ test.describe('Campagne OVH — section 4 : questionnaires (pilotage)', () => {
     await seConnecter(page, 'pilote');
   });
 
-  casOvh(DONNEES, 'OVH-4.3-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.3-1', async ({ page, donnees, dire }) => {
     await abandonnerLesBrouillonsLaisses(page);
+    await dire('ouvrir');
     await ouvrir(page, '/questionnaires', 'Questionnaires');
     const creation = page.getByRole('region', { name: "Création d'un questionnaire" });
     const saisirLeCode = async (): Promise<void> => {
@@ -357,23 +408,29 @@ test.describe('Campagne OVH — section 4 : questionnaires (pilotage)', () => {
     await page.waitForLoadState('networkidle');
     const brouillons = page.getByRole('region', { name: 'Brouillons de questionnaires' });
     // Une reprise du cas retrouve le brouillon créé par la tentative précédente : elle ne le recrée pas.
+    await dire('creer');
     if (!(await brouillons.getByText(CODE_NORMALISE, { exact: true }).isVisible())) {
       await saisirLeCode();
       await creation.getByRole('button', { name: 'Créer le brouillon' }).click();
       await expect(page.getByRole('region', { name: 'Édition du questionnaire' })
         .getByRole('heading', { level: 2, name: TITRE_DU_QUESTIONNAIRE })).toBeVisible();
     }
+    await dire('doublon');
     await saisirLeCode();
     await expect(creation).toContainText(texte(donnees['doublon']));
     await expect(creation.getByRole('button', { name: 'Créer le brouillon' })).toBeDisabled();
 
+    await dire('annuler');
     await creation.getByRole('button', { name: 'Annuler' }).click();
 
+    await dire('editer');
     const editeur = await editerLeQuestionnaire(page);
+    await dire('destination');
     await editeur.locator('summary', { hasText: 'Destination' }).click();
     await editeur.getByRole('radio', { name: QUESTIONNAIRE.destination }).check();
     await editeur.getByRole('button', { name: 'Enregistrer la destination' }).click();
     const rangees = editeur.locator('ol.questions > li.question');
+    await dire('questions');
     for (const question of (await rangees.count()) === 0 ? QUESTIONNAIRE.questions : []) {
       await editeur.getByRole('button', { name: 'Ajouter une question' }).click();
       const rangee = rangees.last();
@@ -384,11 +441,13 @@ test.describe('Campagne OVH — section 4 : questionnaires (pilotage)', () => {
         await rangee.getByRole('combobox', { name: 'Préremplir depuis le dossier' }).selectOption({ label: question.preremplir });
       }
     }
+    await dire('enregistrer');
     await editeur.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
     await expect(page.getByText('Questionnaire enregistré.').first()).toBeVisible();
     await page.waitForLoadState('networkidle');
     // L'éditeur se recharge après l'enregistrement : l'ajout se refait tant que la validation n'est pas apparue.
     const codeDeValidation = editeur.locator('[id$="-validation-code-0"]');
+    await dire('validation');
     await expect(async () => {
       if (!(await codeDeValidation.isVisible())) await editeur.locator('[id$="-ajouter-validation"]').click();
       await expect(codeDeValidation).toBeVisible({ timeout: 2_000 });
@@ -397,29 +456,43 @@ test.describe('Campagne OVH — section 4 : questionnaires (pilotage)', () => {
     await editeur.locator('[id$="-validation-expression-0"]').fill(QUESTIONNAIRE.validation.expression);
     await editeur.locator('[id$="-validation-message-0"]').fill(QUESTIONNAIRE.validation.message);
     await editeur.locator('[id$="-validation-question-0"]').selectOption(QUESTIONNAIRE.validation.question);
+    await dire('structure');
     await editeur.locator('[id$="-enregistrer-structure"]').click();
     await expect(page.getByText(texte(donnees['structure'])).first()).toBeVisible();
   });
 
-  casOvh(DONNEES, 'OVH-4.10-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.10-1', async ({ page, donnees, dire }) => {
+    await dire('editer');
     const editeur = await editerLeQuestionnaire(page);
+    await dire('essayer');
     await editeur.getByRole('button', { name: 'Essayer le brouillon' }).click();
     const essai = editeur.locator('.essai');
+    await dire('saisir');
     await essai.getByLabel(QUESTIONNAIRE.questions[0].libelle).fill(texte(donnees['nomDEssai']));
     await essai.getByLabel(QUESTIONNAIRE.questions[1].libelle).fill(texte(donnees['systoliqueIncoherente']));
     await essai.getByLabel(QUESTIONNAIRE.questions[2].libelle).fill(texte(donnees['diastoliqueIncoherente']));
+    await dire('verifier');
     await editeur.locator('[id$="-verifier"]').click();
     const verdict = editeur.locator('[id$="-verdict"]');
     await expect(verdict).toContainText(QUESTIONNAIRE.validation.message);
 
+    await dire('publier');
     await editeur.getByRole('button', { name: 'Publier une version' }).click();
     await expect(editeur.locator('strong').filter({ hasText: /^Version 1$/ })).toBeVisible();
+    await dire('corriger');
     await editeur.locator('ol.questions > li.question').nth(1).getByRole('textbox', { name: /^Libellé/ })
       .fill(texte(donnees['libelleCorrige']));
     await editeur.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
     await expect(page.getByText('Questionnaire enregistré.').first()).toBeVisible();
+    await dire('publier2');
     await editeur.getByRole('button', { name: 'Publier une version' }).click();
     await expect(editeur.locator('strong').filter({ hasText: /^Version 2$/ })).toBeVisible();
+    await dire('retirer');
+    await editeur.getByLabel('Version à retirer').selectOption({ label: 'Version 1' });
+    await editeur.locator('[id$="-retrait-motif"]').fill(suffixe(texte(donnees['motifRetrait'])));
+    await editeur.getByRole('button', { name: 'Retirer la version' }).click();
+    await expect(editeur.getByText('Version 1 retirée.').first()).toBeVisible();
+    await expect(editeur.getByRole('listitem').filter({ hasText: suffixe(texte(donnees['motifRetrait'])) })).toBeVisible();
   });
 });
 
@@ -428,25 +501,32 @@ test.describe('Campagne OVH — section 4 : formulaires au dossier', () => {
     await seConnecter(page, 'intervenante');
   });
 
-  casOvh(DONNEES, 'OVH-4.4-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.4-1', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     const saisie = await ouvrirLaSaisie(page);
+    await dire('prerempli');
     await expect(saisie.getByRole('textbox', { name: new RegExp(`^${echapper(QUESTIONNAIRE.questions[0].libelle)}`) }))
       .toHaveValue(new RegExp(texte(donnees['nomPrerempli'])));
     await expect(saisie).toContainText(texte(donnees['provenance']));
+    await dire('abandonner');
     await saisie.getByRole('button', { name: 'Abandonner la saisie' }).click();
     await expect(saisie.getByRole('button', { name: 'Abandonner la saisie' })).toHaveCount(0);
   });
 
-  casOvh(DONNEES, 'OVH-4.3-2', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.3-2', async ({ page, donnees, dire }) => {
+    await dire('ouvrir');
     const saisie = await ouvrirLaSaisie(page);
     const systolique = saisie.getByRole('textbox', { name: new RegExp(`^${echapper(texte(DONNEES['OVH-4.10-1'].libelleCorrige))}`) });
     const diastolique = saisie.getByRole('textbox', { name: new RegExp(`^${echapper(QUESTIONNAIRE.questions[2].libelle)}`) });
+    await dire('diastolique');
     await diastolique.fill(texte(donnees['diastolique']));
     await saisie.getByRole('button', { name: 'Finaliser la fiche' }).click();
     await expect(saisie.getByRole('alert').first()).toBeVisible();
+    await dire('incoherente');
     await systolique.fill(texte(donnees['systoliqueIncoherente']));
     await saisie.getByRole('button', { name: 'Finaliser la fiche' }).click();
     await expect(saisie.getByRole('alert').first()).toContainText(QUESTIONNAIRE.validation.message);
+    await dire('corriger');
     await systolique.fill(texte(donnees['systolique']));
     await saisie.getByRole('button', { name: 'Finaliser la fiche' }).click();
     await expect(saisie.getByRole('status').first()).toContainText(`Fiche « ${TITRE_DU_QUESTIONNAIRE} » ${texte(donnees['finalisee'])}`);
@@ -456,7 +536,7 @@ test.describe('Campagne OVH — section 4 : formulaires au dossier', () => {
 });
 
 test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', () => {
-  casOvh(DONNEES, 'OVH-4.9-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.9-1', async ({ page, donnees, dire }) => {
     const type = texte(donnees['type']);
     const cibler = async (contexte: string | null): Promise<void> => {
       await seConnecter(page, 'pilote');
@@ -473,10 +553,14 @@ test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', (
     const ciblage = (): Locator => page.getByRole('list', { name: 'Ciblage de chaque type de plan' })
       .getByRole('listitem').filter({ hasText: type });
     try {
+      await dire('cibler');
       await cibler(texte(donnees['contexteCible']));
+      await dire('ciblage');
+      await ciblage().scrollIntoViewIfNeeded();
       await expect(ciblage()).not.toContainText(texte(donnees['proposeATous']));
       await expect(ciblage()).toContainText(texte(donnees['contexteCible']));
 
+      await dire('ouvrir');
       await seConnecter(page, 'intervenante');
       await ouvrirLeDossier(page, 'plans');
       await page.getByRole('button', { name: 'Ouvrir un plan' }).click();
@@ -484,18 +568,22 @@ test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', (
       await expect(nouveau).toContainText(texte(donnees['pourquoi']));
       const contexte = nouveau.getByLabel("Contexte d'intervention (facultatif)");
       const types = nouveau.getByLabel('Type de plan').locator('option');
+      await dire('teleconsultation');
       await contexte.selectOption({ label: texte(donnees['autreContexte']) });
       await expect(types.filter({ hasText: type })).toHaveCount(0);
+      await dire('domicile');
       await contexte.selectOption({ label: texte(donnees['contexteCible']) });
       await expect(types.filter({ hasText: type })).toHaveCount(1);
+      await dire('annuler');
       await nouveau.getByRole('button', { name: 'Annuler' }).click();
     } finally {
+      await dire('retablir');
       await cibler(null);
       await expect(ciblage()).toContainText(texte(donnees['proposeATous']));
     }
   });
 
-  casOvh(DONNEES, 'OVH-4.8-2', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-4.8-2', async ({ page, donnees, dire }) => {
     const publierLaRegle = async (avecCosignature: boolean): Promise<void> => {
       await seConnecter(page, 'administration');
       await ouvrir(page, '/signatures/regles', 'Règles de signature');
@@ -518,8 +606,10 @@ test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', (
       else await expect(enVigueur).not.toContainText(texte(donnees['groupe']));
     };
     try {
+      await dire('regle');
       await publierLaRegle(true);
 
+      await dire('reviser');
       await seConnecter(page, 'intervenante');
       await lirePlanDeLExecution(page);
       await planAffiche(page).getByRole('button', { name: 'Réviser le plan' }).click();
@@ -530,19 +620,22 @@ test.describe('Campagne OVH — section 4 : ciblage et circuit de signatures', (
         .fill(`${texte(donnees['moyensRevus'])} (${new Date().toISOString().slice(11, 19)})`);
       await revision.getByRole('button', { name: 'Enregistrer' }).click();
       await expect(revision).toBeHidden();
+      await dire('signer');
       await signature(page).getByRole('button', { name: 'Signer le document' }).click();
       await confirmerSonIdentiteAuBesoin(page);
       await expect(signature(page)).toContainText(texte(donnees['enAttente']));
 
+      await dire('file');
       await seConnecter(page, 'pilote');
       await ouvrir(page, '/signatures', 'Documents à cosigner ou à approuver');
       await page.getByRole('button', { name: new RegExp(`^Ouvrir ${echapper(TITRE_DU_PLAN)}`) }).first().click();
+      await dire('cosigner');
       await signature(page).getByRole('button', { name: 'Cosigner' }).click();
       await confirmerSonIdentiteAuBesoin(page);
       await expect(signature(page)).toContainText(texte(donnees['cosigne']));
     } finally {
+      await dire('retablir');
       await publierLaRegle(false);
     }
   });
 });
-
