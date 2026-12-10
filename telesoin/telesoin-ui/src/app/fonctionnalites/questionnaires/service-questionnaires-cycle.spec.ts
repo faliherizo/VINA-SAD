@@ -49,8 +49,8 @@ describe('Service des questionnaires — brouillon, publication et provenance', 
   function repondreALaListe(numeroPage: number, elements: VueBrouillon[], total: number): void {
     const lecture = http.expectOne((r) => r.url === liste && r.method === 'GET');
     expect(lecture.request.params.get('page')).toBe(String(numeroPage));
-    expect(lecture.request.params.get('taille')).toBe('25');
-    lecture.flush({ elements, numeroPage, taillePage: 25, total });
+    expect(lecture.request.params.get('taille')).toBe('10');
+    lecture.flush({ elements, numeroPage, taillePage: 10, total });
   }
 
   async function rouvrir(code: string, versions: object[] = []): Promise<void> {
@@ -71,42 +71,34 @@ describe('Service des questionnaires — brouillon, publication et provenance', 
   afterEach(() => http.verify());
 
   describe('liste paginée', () => {
-    it('accumule les pages, compte ce qui reste, et ne relit rien quand tout est chargé', async () => {
-      const premiere = Array.from({ length: 25 }, (_, i) => brouillon(`Q${i}`));
+    it('lit par pages de dix, chacune remplaçant la précédente, et ne relit pas la page montrée', async () => {
+      const premiere = Array.from({ length: 10 }, (_, i) => brouillon(`Q${i}`));
       const lecture = service.rafraichir();
-      repondreALaListe(0, premiere, 26);
+      repondreALaListe(0, premiere, 11);
       http.expectOne(urlApi('/api/questionnaires/types-de-question')).flush('panne', { status: 500, statusText: 'x' });
       http.expectOne(urlApi('/api/questionnaires/series')).flush('panne', { status: 500, statusText: 'x' });
       http.expectOne(urlApi('/api/questionnaires/provenances')).flush('panne', { status: 500, statusText: 'x' });
       http.expectOne(urlApi('/api/questionnaires/referentiels')).flush([]);
       await lecture;
-      expect(service.total()).toBe(26);
-      expect(service.nombreCharges()).toBe(25);
-      expect(service.resteACharger()).toBeTrue();
+      expect(service.total()).toBe(11);
+      expect(service.pages.nombreDePages()).toBe(2);
       // Types et séries indisponibles se lisent comme vides : l'éditeur reste utilisable.
       expect(service.types()).toEqual([]);
       expect(service.series()).toEqual([]);
       expect(service.provenances()).toEqual([]);
 
-      const suite = service.chargerLaSuite();
+      service.pages.allerA(1);
       expect(service.enChargement()).toBeTrue();
-      // Un second défilement pendant la lecture ne double pas la requête.
-      await service.chargerLaSuite();
-      repondreALaListe(1, [brouillon('Q25')], 26);
-      await suite;
+      repondreALaListe(1, [brouillon('Q10')], 11);
+      await laisserPasser();
       expect(service.enChargement()).toBeFalse();
-      expect(service.elements().map((b) => b.code).slice(-2)).toEqual(['Q24', 'Q25']);
-      expect(service.resteACharger()).toBeFalse();
+      expect(service.elements().map((b) => b.code)).toEqual(['Q10']);
 
-      await service.chargerLaSuite();
+      service.pages.allerA(1);
       http.expectNone(liste);
     });
 
     it('une page illisible garde ce qui était chargé et lève l’indicateur de chargement', async () => {
-      const suite = service.chargerLaSuite();
-      await suite;
-      http.expectNone(liste);
-
       const lecture = service.rafraichir();
       http.expectOne((r) => r.url === liste).flush('panne', { status: 503, statusText: 'x' });
       http.expectOne(urlApi('/api/questionnaires/types-de-question')).flush([{ code: 'TEXTE', libelle: 'Texte', exigeDesChoix: false }]);

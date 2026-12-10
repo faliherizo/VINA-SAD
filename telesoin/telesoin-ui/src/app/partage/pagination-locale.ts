@@ -1,13 +1,15 @@
 import { Signal, computed, signal } from '@angular/core';
 
+import type { SourceDePagination } from './pagination-serveur';
+
 /**
  * Pagination d'un tableau dont toutes les lignes sont déjà à l'écran (ADR-0198).
  *
  * <p>Dix lignes par page : au-delà, un tableau ne se lit plus d'un regard sur un téléphone, et c'est la
  * borne que l'on s'est donnée — tout tableau qui peut la dépasser se pagine.
  *
- * <p>Les listes que le serveur découpe déjà (journal, cohorte, tâches, parc…) ne passent pas par ici :
- * elles demandent leurs pages au serveur. Celle-ci ne découpe que ce qui est déjà reçu.
+ * <p>Les listes que le serveur découpe déjà (registre, cohorte, tâches, parc…) passent par `PaginationServeur`
+ * (ADR-0205) : elles demandent chaque page au serveur. Celle-ci ne découpe que ce qui est déjà reçu.
  *
  * <p>La page demandée est <strong>conservée</strong> quand la source change, et ramenée à la dernière
  * si la source a raccourci. Retirer une ligne de la troisième page doit laisser sur la troisième page,
@@ -24,7 +26,7 @@ export interface RangAffiche {
 /** Au-delà de sept pages, on montre la première, la dernière, la courante et ses deux voisines. */
 const PAGES_MONTREES_SANS_ELLIPSE = 7;
 
-export class PaginationLocale<T> {
+export class PaginationLocale<T> implements SourceDePagination {
   private readonly demandee = signal(0);
   private readonly lignes: Signal<readonly T[]>;
 

@@ -6,7 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Notifications } from '../noyau/notifications';
 import { Appel } from './appel';
 import { AppelEntrant } from './appel-entrant';
-import { ChargeurProgressif } from './chargeur-progressif';
+import { Pagination } from './pagination';
 import { ServiceCommunication, VueMessage } from './service-communication';
 import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
@@ -30,7 +30,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
   selector: 'ts-echanges',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceCommunication],
-  imports: [Appel, AppelEntrant, ChargeurProgressif, DateRegionale],
+  imports: [Appel, AppelEntrant, Pagination, DateRegionale],
   template: `
     @if (avecRappels()) {
       <section class="ts-carte bloc" [attr.aria-label]="t('ecran.echanges.rappels-de-prise-de-mesure')">
@@ -135,14 +135,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
           }
         </ul>
 
-        <ts-chargeur-progressif
-          [charges]="service.nombreCharges()"
-          [total]="service.total()"
-          libelle="messages"
-          [resteACharger]="service.resteACharger()"
-          [enChargement]="service.enChargement()"
-          (chargerLaSuite)="service.chargerLaSuite()"
-        />
+        <ts-pagination [pagination]="service.pages" [objet]="t('ecran.echanges.messagerie')" />
       }
 
       @if (!peutEcrire()) {

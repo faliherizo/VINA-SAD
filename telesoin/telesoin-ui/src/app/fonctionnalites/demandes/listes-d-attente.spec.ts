@@ -101,7 +101,7 @@ describe('Listes d’attente', () => {
     expect(racine().querySelector('h2')!.textContent).toContain('Liste du service');
   });
 
-  it('lit la liste d’un service, dans l’ordre du serveur, jours d’attente écrits, et la page suivante', async () => {
+  it('lit la liste d’un service, dans l’ordre du serveur, jours d’attente écrits, et la page suivante à la place de la première (ADR-0205)', async () => {
     creer(true);
     await stabiliser();
     saisir('#liste-service', 's1', 'change');
@@ -113,12 +113,13 @@ describe('Listes d’attente', () => {
     expect(lignes[1].textContent).toContain("12 jour(s) d'attente");
     expect(lignes[0].querySelector('a')!.getAttribute('href')).toBe('/demandes/d-i1');
 
-    bouton("Afficher plus d'inscriptions").click();
+    bouton('Suivante').click();
     const suivante = http.expectOne((r) => r.url === liste);
     expect(suivante.request.params.get('page')).toBe('1');
-    suivante.flush({ elements: [inscription('i3')], numeroPage: 1, taillePage: 25, total: 30 });
+    expect(suivante.request.params.get('taille')).toBe('10');
+    suivante.flush({ elements: [inscription('i3')], numeroPage: 1, taillePage: 10, total: 30 });
     await stabiliser();
-    expect(racine().querySelectorAll('.liste > li').length).toBe(3);
+    expect(racine().querySelectorAll('.liste > li').length).withContext('la page suivante remplace la première').toBe(1);
 
     saisir('#liste-service', '', 'change');
     await stabiliser();

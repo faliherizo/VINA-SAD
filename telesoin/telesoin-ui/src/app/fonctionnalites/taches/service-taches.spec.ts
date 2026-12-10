@@ -98,7 +98,7 @@ describe('ServiceTaches', () => {
     expect(service.compteurs()).toBeNull();
     expect(service.enChargement()).toBeFalse();
     expect(service.total()).toBe(0);
-    expect(service.resteACharger()).toBeFalse();
+    expect(service.pages.nombreDePages()).toBe(1);
     expect(service.etat())
       .withContext('la file s’ouvre sur ce qui reste à faire, non sur tout l’historique')
       .toBe('A_FAIRE');
@@ -169,21 +169,23 @@ describe('ServiceTaches', () => {
     expect(service.enRetardSeulement()).toBeFalse();
   });
 
-  it('la page suivante s’ajoute ; un rechargement de la première remplace', async () => {
+  it('la page suivante remplace la précédente, comme un changement de filtre', async () => {
     const premiere = service.rafraichir();
     await repondre([tache], 0, 30);
     await premiere;
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(3);
 
-    const suite = service.chargerLaSuite();
+    service.pages.allerA(1);
     await laisserPartirLesRequetes();
     const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches'));
     expect(requete.request.params.get('page')).toBe('1');
+    expect(requete.request.params.get('taille')).toBe('10');
     requete.flush(page([{ ...tache, identifiant: 'T-2' }], 1, 30));
-    await suite;
+    await laisserPartirLesRequetes();
 
-    expect(service.elements().map((ligne) => ligne.identifiant)).toEqual(['T-1', 'T-2']);
-    expect(service.nombreCharges()).toBe(2);
+    expect(service.elements().map((ligne) => ligne.identifiant)).toEqual(['T-2']);
+    service.pages.allerA(1);
+    http.expectNone((appel) => appel.url.endsWith('/api/taches'));
 
     service.filtrerParEtat('FAITE');
     await laisserPartirLesRequetes();
@@ -194,16 +196,6 @@ describe('ServiceTaches', () => {
     expect(service.elements().map((ligne) => ligne.identifiant))
       .withContext('changer de filtre ne laisse pas les résultats précédents dessous')
       .toEqual(['T-9']);
-  });
-
-  it('ne demande pas de suite quand il n’y en a plus', async () => {
-    const attente = service.rafraichir();
-    await repondre([tache], 0, 1);
-    await attente;
-
-    await service.chargerLaSuite();
-
-    expect(service.resteACharger()).toBeFalse();
   });
 
   it('une action réussie confirme, puis recharge la file', async () => {

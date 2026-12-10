@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Suggestion } from '../../partage/champ-autocompletion';
+import { Page } from '../../partage/modeles-pagination';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix } from '../organisation/service-organisation';
 
 /** Référentiels de la fiche (ConfigurationReferentiels, ADR-0026). */
@@ -45,6 +47,12 @@ export interface AdresseDeLaFiche {
   readonly codePostal?: string | null;
   readonly lieuDePrestation: boolean;
   readonly indications?: string | null;
+}
+
+/** Un compte de proche aidant de l'établissement, proposé à l'inscription d'une personne-ressource (ADR-0206). */
+export interface ProchePropose {
+  readonly identifiant: string;
+  readonly nom: string;
 }
 
 export interface PersonneRessource {
@@ -263,7 +271,7 @@ export class ServiceFicheUsager {
   rechercher(criteres: CriteresDeRecherche, page = 0): Promise<Page<UsagerTrouve>> {
     const parametres = new HttpParams({ fromObject: criteresDonnes(criteres) })
       .set('page', page)
-      .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+      .set('taille', LIGNES_PAR_PAGE);
     return firstValueFrom(
       this.http.get<Page<UsagerTrouve>>(urlApi('/api/registre-usagers/recherche'), { params: parametres }),
     );
@@ -290,5 +298,18 @@ export class ServiceFicheUsager {
         null,
       ),
     );
+  }
+
+  /**
+   * Les proches aidants qui ont déjà un compte, dès trois caractères (ADR-0206). La fiche retient le nom; l'identifiant
+   * distingue deux homonymes et, quand c'est une adresse, remplit le courriel.
+   */
+  async chercherDesProches(saisie: string): Promise<readonly Suggestion[]> {
+    const proches = await firstValueFrom(
+      this.http.get<readonly ProchePropose[]>(urlApi('/api/registre-usagers/proches-connus'), {
+        params: new HttpParams().set('saisie', saisie),
+      }),
+    );
+    return proches.map((proche) => ({ valeur: proche.nom, libelle: proche.nom, details: proche.identifiant }));
   }
 }

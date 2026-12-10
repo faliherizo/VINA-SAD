@@ -128,20 +128,20 @@ describe('Dossier clinique d’un usager', () => {
     expect(service.enChargement()).toBeFalse();
   });
 
-  it('charge la page suivante tant qu’il en reste, et l’ajoute aux précédentes', async () => {
+  it('passe à la page suivante, qui remplace la précédente', async () => {
     await chargerProfessionnel();
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(3);
 
-    const suite = service.chargerLaSuite();
+    service.pages.allerA(1);
     const requete = lire(notes);
     expect(requete.request.params.get('page')).toBe('1');
+    expect(requete.request.params.get('taille')).toBe('10');
     requete.flush(page([{ ...note, identifiant: 'n-2' }], 1, 30));
-    await suite;
+    await laisserFiler();
 
-    expect(service.nombreCharges()).toBe(2);
+    expect(service.notes().map((lue) => lue.identifiant)).toEqual(['n-2']);
     expect(service.total()).toBe(30);
-    expect(service.resteACharger()).toBeFalse();
-    await service.chargerLaSuite();
+    service.pages.allerA(1);
     http.expectNone((r) => r.url === notes);
   });
 
@@ -199,26 +199,21 @@ describe('Dossier clinique d’un usager', () => {
     expect(notifications.succes).toHaveBeenCalledWith('Addenda consigné. La note d’origine demeure inchangée.');
   });
 
-  it('après un addenda, relit chaque page déjà chargée : la note complétée reste à l’écran (Devis 4.6)', async () => {
+  it('après un addenda, relit la page montrée : la note complétée reste à l’écran (Devis 4.6)', async () => {
     await chargerProfessionnel();
-    const suite = service.chargerLaSuite();
+    service.pages.allerA(1);
     lire(notes).flush(page([{ ...note, identifiant: 'n-ancienne' }], 1, 30));
-    await suite;
-    expect(service.notes().map((lue) => lue.identifiant)).toEqual([note.identifiant, 'n-ancienne']);
+    await laisserFiler();
 
     const ajoute = service.completer('n-ancienne', 'Résultat reçu');
     http.expectOne(urlApi('/api/interventions/n-ancienne/addenda')).flush({});
     await laisserFiler();
-    const premiere = lire(notes);
-    expect(premiere.request.params.get('page')).toBe('0');
-    premiere.flush(page([note], 0, 30));
-    await laisserFiler();
-    const seconde = lire(notes);
-    expect(seconde.request.params.get('page')).toBe('1');
-    seconde.flush(page([{ ...note, identifiant: 'n-ancienne' }], 1, 30));
+    const relue = lire(notes);
+    expect(relue.request.params.get('page')).toBe('1');
+    relue.flush(page([{ ...note, identifiant: 'n-ancienne' }], 1, 30));
 
     expect(await ajoute).toBeTrue();
-    expect(service.notes().map((lue) => lue.identifiant)).toEqual([note.identifiant, 'n-ancienne']);
+    expect(service.notes().map((lue) => lue.identifiant)).toEqual(['n-ancienne']);
   });
 
   it('lit les types permis; un refus rend une liste vide (Devis 4.1)', async () => {

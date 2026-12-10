@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Page } from '../../partage/modeles-pagination';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix, Equipe, Territoire } from '../organisation/service-organisation';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_DEMANDES } from './libelles-service-demandes';
@@ -211,7 +212,7 @@ export class ServiceDemandes {
 
   /** Une page de la file; un service ou un territoire vide n'est pas un filtre (US-574 : territoire, Q-E02-1). */
   file(categorie: CategorieDeFile, service: string, page = 0, territoire = ''): Promise<Page<Demande>> {
-    let parametres = new HttpParams().set('categorie', categorie).set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+    let parametres = new HttpParams().set('categorie', categorie).set('page', page).set('taille', LIGNES_PAR_PAGE);
     if (service) {
       parametres = parametres.set('service', service);
     }
@@ -351,7 +352,7 @@ export class ServiceDemandes {
   }
 
   liste(service: string, page = 0): Promise<Page<Inscription>> {
-    const parametres = new HttpParams().set('service', service).set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+    const parametres = new HttpParams().set('service', service).set('page', page).set('taille', LIGNES_PAR_PAGE);
     return firstValueFrom(
       this.http.get<Page<Inscription>>(urlApi('/api/demandes/listes-d-attente'), { params: parametres }),
     );

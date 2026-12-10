@@ -1021,6 +1021,13 @@ class ParcoursHttpCompletTest {
                     .as("l'intervenante est proposée, l'usager qui porte le même nom ne l'est pas")
                     .contains("inf.tremblay").doesNotContain("louise.tremblay");
             assertThat(get("/api/taches/porteurs?saisie=ag", intervenant()).getBody()).isEqualTo("[]");
+            // US-603 : les proches déjà connus se proposent à qui modifie les fiches, jamais au proche lui-même.
+            assertThat(get("/api/registre-usagers/proches-connus?saisie=pr", intervenant()).getBody()).isEqualTo("[]");
+            assertThat(get("/api/registre-usagers/proches-connus?saisie=tremblay", intervenant()).getBody())
+                    .as("un intervenant ou un usager n'est pas un proche").doesNotContain("inf.tremblay")
+                    .doesNotContain("louise.tremblay");
+            assertThat(get("/api/registre-usagers/proches-connus?saisie=proche",
+                    entetes("proche.essai", "ROLE_TS_PROCHE")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"agent.inscription\"}").getStatusCode())
                     .as("Devis 2.7, 5.5 : sans motif, la réassignation est refusée par défaut")

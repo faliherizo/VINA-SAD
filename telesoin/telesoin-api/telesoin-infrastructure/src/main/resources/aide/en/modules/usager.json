@@ -44,7 +44,7 @@
         },
         {
           "titre": "Edit the file",
-          "texte": "“Edit the file” opens the form in place of the file. Only one address is the place where services are delivered; a resource person has a relationship, a role and at least a telephone number or an email address; the postal code has the format A1A 1A1. “Save the file”: if someone has changed it in the meantime, the save is refused — reload the page to start again from their version. Identity (name, HIN, birth) is corrected in the registry."
+          "texte": "“Edit the file” opens the form in place of the file. Only one address is the place where services are delivered; a resource person has a relationship, a role and at least a telephone number or an email address. From three letters of their name, caregivers who already have an account are suggested: choosing one fills in their exact name and, if their identifier is an email address, the still-empty email; the postal code has the format A1A 1A1. “Save the file”: if someone has changed it in the meantime, the save is refused — reload the page to start again from their version. Identity (name, HIN, birth) is corrected in the registry."
         },
         {
           "titre": "File history",

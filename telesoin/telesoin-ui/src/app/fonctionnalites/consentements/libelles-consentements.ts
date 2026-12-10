@@ -13,7 +13,6 @@ export const LIBELLES_CONSENTEMENTS = {
   'ecran.consentements.voir-les-consentements': 'Voir les consentements de {{nomAffichage}}',
   'ecran.consentements.voir-ses-consentements': 'Voir ses consentements',
   'ecran.consentements.aucun-usager-ne-correspond': 'Aucun usager ne correspond.',
-  'ecran.consentements.afficher-plus-d-usagers': "Afficher plus d'usagers",
   'ecran.consentements.consentements': 'Consentements de {{nomAffichage}}',
   'ecran.consentements.retiree-de-la-liste': 'Retirée de la liste',
   'ecran.consentements.encadre': '· encadre {{traitementEnClair}}',

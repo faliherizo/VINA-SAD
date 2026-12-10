@@ -3,13 +3,9 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import {
-  Page,
-  TAILLE_PAGE_PAR_DEFAUT,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 export type EtatSuivi =
   | 'ACTIF'
@@ -62,7 +58,8 @@ export class ServiceCohorte {
 
   readonly total = computed(() => this.derniereePage().total);
   readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.derniereePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.derniereePage.asReadonly(), (rang: number) => this.charger(rang));
 
   readonly nombreInterrompus = computed(
     () => this.lignes().filter((ligne) => ligne.suiviInterrompu).length,
@@ -72,12 +69,6 @@ export class ServiceCohorte {
     await this.charger(0);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.charger(this.derniereePage().numeroPage + 1);
-  }
 
   rechercher(terme: string): void {
     this.terme.set(terme);
@@ -94,7 +85,7 @@ export class ServiceCohorte {
     try {
       let parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const terme = this.terme().trim();
       if (terme.length > 0) {
@@ -111,7 +102,7 @@ export class ServiceCohorte {
       );
 
       this.derniereePage.set(page);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.lignes.set(page.elements);
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur ; on conserve ce qui est affiché.
     } finally {

@@ -41,21 +41,21 @@ describe('ServiceRegistre', () => {
   });
 
   describe('la liste', () => {
-    it('lit, puis accumule la suite une seule fois, jusqu’à la fin', async () => {
+    it('lit par pages de dix, et la page suivante remplace la précédente', async () => {
       const debut = service.rafraichir();
       expect(service.enChargement()).toBeTrue();
       const requete = lire();
       expect(requete.request.params.get('archives')).toBe('false');
-      requete.flush(page([fiche('1')], 0, 2, 1));
+      expect(requete.request.params.get('taille')).toBe('10');
+      requete.flush(page([fiche('1')], 0, 12, 10));
       await debut;
-      const suite = service.chargerLaSuite();
-      await service.chargerLaSuite();
-      lire().flush(page([fiche('2')], 1, 2, 1));
-      await suite;
-      await service.chargerLaSuite();
-      expect(service.elements().map((f) => f.identifiant)).toEqual(['1', '2']);
-      expect(service.total()).toBe(2);
-      expect(service.resteACharger()).toBeFalse();
+      service.pages.allerA(1);
+      lire().flush(page([fiche('2')], 1, 12, 10));
+      await tic();
+      service.pages.allerA(1);
+      expect(service.elements().map((f) => f.identifiant)).toEqual(['2']);
+      expect(service.total()).toBe(12);
+      expect(service.pages.page()).toBe(1);
     });
 
     it('une recherche et le filtre des archives remplacent la liste', async () => {

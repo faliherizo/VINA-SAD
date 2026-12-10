@@ -43,22 +43,19 @@ describe('ServiceAlertes', () => {
     expect(service.nombreNonConsultees()).toBe(7);
     expect(service.anciennetePlusVieilleMinutes()).toBe(90);
     expect(service.nombreEscalades()).toBe(1);
-    expect(service.nombreCharges()).toBe(2);
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(5);
   });
 
-  it('ajoute la tranche suivante sans la demander deux fois, puis s’arrête', async () => {
-    await charger(reponse([ligne('a-1')], 0, 2, 1));
-    const suite = service.chargerLaSuite();
+  it('passe à la page suivante, qui remplace la précédente', async () => {
+    await charger(reponse([ligne('a-1')], 0, 12, 10));
+    service.pages.allerA(1);
     expect(service.enChargement()).toBeTrue();
-    await service.chargerLaSuite();
     const requete = lecture();
     expect(requete.request.params.get('page')).toBe('1');
-    requete.flush(reponse([ligne('a-2')], 1, 2, 1));
-    await suite;
-    expect(service.elements().map((a) => a.identifiant)).toEqual(['a-1', 'a-2']);
-    await service.chargerLaSuite();
-    expect(service.resteACharger()).toBeFalse();
+    expect(requete.request.params.get('taille')).toBe('10');
+    requete.flush(reponse([ligne('a-2')], 1, 12, 10));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(service.elements().map((a) => a.identifiant)).toEqual(['a-2']);
   });
 
   it('filtre par niveau au serveur; « TOUS » ne filtre rien', async () => {
@@ -80,7 +77,7 @@ describe('ServiceAlertes', () => {
     const echec = service.rafraichir();
     lecture().flush(null, REFUS);
     await echec;
-    expect(service.nombreCharges()).toBe(1);
+    expect(service.elements().length).toBe(1);
     expect(service.enChargement()).toBeFalse();
   });
 

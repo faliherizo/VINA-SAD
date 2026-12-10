@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Horloge } from '../../noyau/horloge';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { CompteursTaches, ServiceTaches, VueHistorique, VueTache, VueTransition } from './service-taches';
 import { Taches } from './taches';
 
@@ -68,7 +69,7 @@ describe('Tâches de suivi', () => {
   async function monter(): Promise<void> {
     service = jasmine.createSpyObj<ServiceTaches>(
       'ServiceTaches',
-      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'chercherDesPorteurs', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard', 'chargerLaSuite'],
+      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'chercherDesPorteurs', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard'],
       {
         elements,
         enChargement,
@@ -77,7 +78,7 @@ describe('Tâches de suivi', () => {
         enRetardSeulement: signal(false),
         total: computed(() => elements().length),
         nombreCharges: computed(() => elements().length),
-        resteACharger: signal(false),
+        pages: new PaginationServeur(computed(() => ({ elements: elements(), numeroPage: 0, taillePage: 10, total: elements().length })), () => Promise.resolve()),
       },
     );
     service.chercherDesPorteurs.and.resolveTo([]);

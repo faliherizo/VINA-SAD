@@ -2,7 +2,6 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { ServiceObjetsConnectes, VueAppairage, VueModele } from './service-objets-connectes';
@@ -30,7 +29,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
 @Component({
   selector: 'ts-objets-connectes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, SaisieDansLeFlux],
+  imports: [Pagination, SelecteurUsager, TuileIndicateur, DateRegionale, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -328,14 +327,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
           </table>
         </div>
 
-        <ts-chargeur-progressif
-          [charges]="service.nombreCharges()"
-          [total]="service.total()"
-          libelle="appairages"
-          [resteACharger]="service.resteACharger()"
-          [enChargement]="service.enChargement()"
-          (chargerLaSuite)="service.chargerLaSuite()"
-        />
+        <ts-pagination [pagination]="service.pages" [objet]="t('ecran.objets-connectes.appareils-connectes')" />
       }
     </section>
 

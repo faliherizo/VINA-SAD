@@ -12,6 +12,9 @@ export const LIBELLES_ADMINISTRATION = {
   'ecran.administration.prenom-nom': 'prenom.nom',
   'ecran.administration.nom-affiche': 'Nom affiché',
   'ecran.administration.tremblay-julie': 'Tremblay, Julie',
+  'ecran.administration.compte-deja-ouvert': 'Compte déjà ouvert : {{identifiant}}',
+  'ecran.administration.compte-deja-ferme': 'Compte fermé : {{identifiant}}',
+  'ecran.administration.un-compte-porte-deja-ce-nom': "Un compte porte déjà ce nom ({{identifiant}}). Vérifiez qu'il s'agit d'une autre personne avant d'ouvrir ce compte, ou rouvrez le compte existant.",
   'ecran.administration.mot-de-passe-initial': 'Mot de passe initial',
   'ecran.administration.habilitations': 'Habilitations',
   'ecran.administration.le-mot-de-passe-initial-est-connu-de-deux':

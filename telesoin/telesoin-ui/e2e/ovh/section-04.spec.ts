@@ -36,14 +36,15 @@ async function attendreLesNotes(page: Page): Promise<void> {
 const laNote = (page: Page, contenu: string): Locator => notes(page).getByRole('listitem').filter({ hasText: contenu });
 
 /**
- * Les notes viennent par lots de 25, les plus récentes d'abord : une note datée de la veille passe derrière celles du
- * jour dès que les exécutions s'accumulent. On charge les lots suivants jusqu'à la voir.
+ * Les notes viennent par pages de dix, les plus récentes d'abord (ADR-0205) : une note datée de la veille passe
+ * derrière celles du jour dès que les exécutions s'accumulent. On avance de page en page jusqu'à la voir.
  */
 async function chargerJusquALaNote(page: Page, contenu: string): Promise<void> {
-  const suivants = notes(page).getByRole('button', { name: 'Charger les suivants' });
+  const suivante = notes(page).getByRole('navigation', { name: /^Pages :/ }).getByRole('button', { name: 'Suivante' });
   await expect(notes(page).getByRole('listitem').first()).toBeVisible();
-  for (let lot = 0; lot < 20 && !(await laNote(page, contenu).isVisible()) && (await suivants.isVisible()); lot++) {
-    await suivants.click();
+  for (let rang = 0; rang < 50 && !(await laNote(page, contenu).isVisible()) && (await suivante.isVisible())
+    && (await suivante.getAttribute('aria-disabled')) !== 'true'; rang++) {
+    await suivante.click();
     await page.waitForLoadState('networkidle');
   }
 }
