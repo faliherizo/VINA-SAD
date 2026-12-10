@@ -747,6 +747,23 @@ class ParcoursHttpCompletTest {
         }
 
         @Test
+        @Order(17)
+        @DisplayName("abandonne un brouillon jamais publié, refuse d'effacer celui d'un questionnaire publié (US-608)")
+        void abandonDUnBrouillon() {
+            post("/api/questionnaires", pilote(), "{\"code\":\"FAUX-DEPART\",\"titre\":\"Faux départ\"}");
+
+            assertThat(supprimer("/api/questionnaires/FAUX-DEPART", pilote()).getStatusCode())
+                    .isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(get("/api/questionnaires/FAUX-DEPART", pilote()).getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+
+            ResponseEntity<String> publie = supprimer("/api/questionnaires/DYSPNEE", pilote());
+            assertThat(publie.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(publie.getBody()).contains("a déjà une version publiée");
+            assertThat(get("/api/questionnaires/DYSPNEE", pilote()).getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+
+        @Test
         @Order(14)
         @DisplayName("offre des séries cliniques prêtes à l'emploi, avec leur intention")
         void catalogueDeSeries() {

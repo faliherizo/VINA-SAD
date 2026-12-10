@@ -137,6 +137,25 @@ public class RedigerQuestionnaire {
         return numero;
     }
 
+    /**
+     * Abandonne un brouillon jamais publié (US-608) : un essai ou un faux départ ne doit pas encombrer la liste des
+     * questionnaires pour toujours. Dès qu'une version existe, le brouillon prépare la suivante et ne s'abandonne
+     * plus : c'est le retrait daté de la version (critère 4.10) qui soustrait l'outil à l'usage.
+     */
+    @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
+    public void abandonner(ContexteAutorisation contexte, String code) {
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
+
+        BrouillonQuestionnaire brouillon = charger(contexte, code);
+        if (!depot.versions(contexte, brouillon.code()).isEmpty()) {
+            throw new RegleMetierViolee("refus.application.questionnaire.brouillon-d-un-questionnaire-publie",
+                    "« {{titre}} » a déjà une version publiée : son brouillon prépare la suivante et ne s'abandonne pas. "
+                            + "Retirez la version si l'outil ne doit plus servir.",
+                    ParametreDeRefus.texte("titre", brouillon.titre()));
+        }
+        depot.abandonnerBrouillon(contexte, brouillon.code());
+    }
+
     /** Destine le formulaire à l'usager ou à l'intervenant; la prochaine publication en hérite. */
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public void destiner(ContexteAutorisation contexte, String code, Destination destination) {

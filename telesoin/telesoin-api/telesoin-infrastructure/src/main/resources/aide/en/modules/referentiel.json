@@ -20,7 +20,7 @@
         },
         {
           "titre": "Rules",
-          "texte": "A value is not deleted: once deactivated, it is no longer offered, and the data that carry it remain readable. “Reactivate” offers it again. The code — capital letters, digits, hyphen or underscore — will not change again: it is used for imports, exports and mappings."
+          "texte": "A value is not deleted: once deactivated, it is no longer offered, and the data that carry it remain readable. “Reactivate” offers it again. The code — capital letters, digits, hyphen or underscore — will not change again: it is used for imports, exports and mappings. Deactivated values stay displayed; when they pile up, “Hide disabled values” removes them from the list, and “Move up” or “Move down” then step over them."
         },
         {
           "titre": "If you run into trouble",
@@ -44,7 +44,7 @@
         },
         {
           "titre": "Mappings",
-          "texte": "“Add the mapping”: the nomenclature, the code, an optional label and the start date. A nomenclature has only one code at a time for a value: “Close” ends the old one, then add the new one. A closed mapping remains readable for the past."
+          "texte": "“Add the mapping”: the nomenclature, the code, an optional label and the start date. A nomenclature has only one code at a time for a value: “Close” ends the old one, then add the new one. A closed mapping remains readable for the past. A code entered by mistake, which has not yet applied on a past day, can be withdrawn: “Withdraw” marks it “withdrawn, entered by mistake”; it applies on no day, is left out of the CSV, and the right code can be added at once."
         },
         {
           "titre": "Download",

@@ -19,4 +19,5 @@ export const LIBELLES_SERVICE_QUESTIONNAIRES = {
   'ecran.service-questionnaires.questionnaire-enregistre': 'Questionnaire enregistré.',
   'ecran.service-questionnaires.version-publiee-les-reponses-deja-recueillies':
     'Version publiée. Les réponses déjà recueillies restent sur leur version.',
+  'ecran.service-questionnaires.brouillon-abandonne': 'Brouillon abandonné.',
 } as const;

@@ -45,7 +45,7 @@ Comptes fictifs (`e2e/donnees/comptes.json`) : `intervenant` (inf.tremblay), `pi
 | Ajouter une valeur de liste (code normalisé), doublon refusé | web `/referentiels` | administration | Valeur listée; « existe déjà » | EF-1.2-1 |
 | **Modifier le libellé d'une valeur**; libellé vide refusé | web `/referentiels` | administration | « … enregistrée. », ligne relue; sans libellé, rien ne part | **NOUVEAU AZ-1.2-1** |
 | **Réordonner une valeur (Monter / Descendre)** | web `/referentiels` | administration | L'ordre proposé change, sans glisser-déposer | **NOUVEAU AZ-1.2-2** |
-| Désactiver, puis réactiver une valeur (jamais supprimer) | web `/referentiels` | administration | « n'est plus proposée », puis « Active » | ex:transverses (FONC-T04) |
+| Désactiver, masquer les désactivées sur demande, puis réactiver une valeur (jamais supprimer) | web `/referentiels` | administration | « n'est plus proposée », la ligne disparaît une fois masquée, puis « Active » | ex:transverses (FONC-T04) |
 | Exporter (CSV), importer un CSV (aperçu, puis application) | web `/referentiels` | administration | Rapport ligne par ligne; tout ou rien | ex:mandat |
 | Renommer un libellé de l'interface, revenir au livré, historique | web `/libelles-de-l-interface` | administration | Le rail change, puis revient | EF-1.2-2; sc:libelles-de-l-interface |
 | Fixer un paramètre maintenant et à une date future | web `/parametres` | administration | Valeur en vigueur et à venir, historique | EF-1.2-3 |

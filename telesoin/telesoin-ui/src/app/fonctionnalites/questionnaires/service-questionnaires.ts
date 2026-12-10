@@ -420,6 +420,21 @@ export class ServiceQuestionnaires {
     return publie;
   }
 
+  /**
+   * Abandonne un brouillon jamais publié (US-608). Le serveur refuse celui d'un questionnaire déjà publié : c'est la
+   * version qui se retire, à date.
+   */
+  async abandonner(code: string): Promise<boolean> {
+    const abandonne = await this.agir(
+      () => firstValueFrom(this.http.delete(urlApi(`/api/questionnaires/${encodeURIComponent(code)}`))),
+      this.t('ecran.service-questionnaires.brouillon-abandonne'),
+    );
+    if (abandonne) {
+      this.fermer();
+    }
+    return abandonne;
+  }
+
   private async agir(appel: () => Promise<unknown>, confirmation: string): Promise<boolean> {
     try {
       await appel();

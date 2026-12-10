@@ -62,6 +62,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             "questions de récupération remplacées en bloc : une ancienne question ne doit pas survivre",
             "DepotQuestionsDeRecuperationJpa.retirer",
             "secret de récupération, non clinique; le retrait est journalisé",
+            "DepotRedactionQuestionnairesJpa.abandonnerBrouillon",
+            "brouillon de questionnaire jamais publié (US-608) : aucune réponse ni version ne s'y rattache; l'acte est "
+                    + "journalisé (CONFIGURER_QUESTIONNAIRE)",
             "DepotRolesDEtablissementJpa.retirer",
             "attribution de rôle, non clinique; l'acte est journalisé (ADMINISTRER_UN_ROLE)",
             "DepotModulesDuTenantJpa.enregistrer",

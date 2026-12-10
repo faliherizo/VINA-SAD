@@ -80,13 +80,20 @@ interface Edition {
                         <li>
                           <span>
                             {{ correspondance.nomenclature.libelle }} : <strong>{{ correspondance.code }}</strong>
-                            {{ t(correspondance.enVigueur ? 'ecran.dictionnaire-des-interventions.du-en-vigueur' : 'ecran.dictionnaire-des-interventions.du-hors-vigueur', { correspondance: correspondance.libelle ? '(' + correspondance.libelle + ')' : '', valideDu: correspondance.valideDu, valideAu: correspondance.valideAu ? (' ' + t('ecran.dictionnaire-des-interventions.au', { valideAu: correspondance.valideAu })) : '' }) }}
+                            {{ t(correspondance.retiree ? 'ecran.dictionnaire-des-interventions.du-retiree' : correspondance.enVigueur ? 'ecran.dictionnaire-des-interventions.du-en-vigueur' : 'ecran.dictionnaire-des-interventions.du-hors-vigueur', { correspondance: correspondance.libelle ? '(' + correspondance.libelle + ')' : '', valideDu: correspondance.valideDu, valideAu: correspondance.valideAu ? (' ' + t('ecran.dictionnaire-des-interventions.au', { valideAu: correspondance.valideAu })) : '' }) }}
                           </span>
                           @if (peutAdministrer() && fermable(correspondance)) {
                             <button type="button" class="ts-bouton ts-bouton--compact"
                                     [attr.aria-label]="t('ecran.dictionnaire-des-interventions.fermer-la-correspondance', { correspondance: correspondance.code, fiche: fiche.libelle })"
                                     (click)="fermer(fiche, correspondance.identifiant, correspondance.code)">
                               {{ t('ecran.dictionnaire-des-interventions.fermer') }}
+                            </button>
+                          }
+                          @if (peutAdministrer() && retirable(correspondance)) {
+                            <button type="button" class="ts-bouton ts-bouton--compact"
+                                    [attr.aria-label]="t('ecran.dictionnaire-des-interventions.retirer-la-correspondance', { correspondance: correspondance.code, fiche: fiche.libelle })"
+                                    (click)="retirer(fiche, correspondance.identifiant, correspondance.code)">
+                              {{ t('ecran.dictionnaire-des-interventions.retirer') }}
                             </button>
                           }
                         </li>
@@ -438,6 +445,21 @@ export class DictionnaireDesInterventions {
    */
   protected fermable(correspondance: CorrespondanceLue): boolean {
     return correspondance.enVigueur && !correspondance.valideAu && correspondance.valideDu < this.horloge.aujourdHui();
+  }
+
+  /**
+   * Une correspondance qui n'a pas encore valu un jour passé — elle commence aujourd'hui ou plus tard — se retire,
+   * saisie par erreur (US-608) : la nomenclature peut recevoir le bon code sans attendre le lendemain.
+   */
+  protected retirable(correspondance: CorrespondanceLue): boolean {
+    return !correspondance.retiree && correspondance.valideDu >= this.horloge.aujourdHui();
+  }
+
+  protected async retirer(fiche: FicheDuDictionnaire, correspondance: string, code: string): Promise<void> {
+    await this.agir(
+      () => this.service.retirerUneCorrespondance(fiche, correspondance),
+      this.t('ecran.dictionnaire-des-interventions.correspondance-retiree', { code, fiche: fiche.libelle }),
+    );
   }
 
   protected async fermer(fiche: FicheDuDictionnaire, correspondance: string, code: string): Promise<void> {

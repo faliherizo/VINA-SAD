@@ -20,7 +20,7 @@
         },
         {
           "titre": "Règles",
-          "texte": "Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances."
+          "texte": "Une valeur ne se supprime pas : désactivée, elle n'est plus proposée, et les données qui la portent restent lisibles. « Réactiver » la propose de nouveau. Le code — majuscules, chiffres, tiret ou soulignement — ne changera plus : il sert aux imports, exports et correspondances. Les valeurs désactivées restent affichées; quand elles s'accumulent, « Masquer les valeurs désactivées » les retire de la liste, et « Monter » ou « Descendre » passent alors par-dessus."
         },
         {
           "titre": "En cas de difficulté",
@@ -44,7 +44,7 @@
         },
         {
           "titre": "Correspondances",
-          "texte": "« Ajouter la correspondance » : la nomenclature, le code, un libellé facultatif et la date de début. Une nomenclature n'a qu'un code à la fois pour une valeur : « Fermer » met fin à l'ancien, puis ajoutez le nouveau. Une correspondance fermée reste lisible pour le passé."
+          "texte": "« Ajouter la correspondance » : la nomenclature, le code, un libellé facultatif et la date de début. Une nomenclature n'a qu'un code à la fois pour une valeur : « Fermer » met fin à l'ancien, puis ajoutez le nouveau. Une correspondance fermée reste lisible pour le passé. Un code saisi par erreur, qui n'a pas encore valu un jour passé, se retire : « Retirer » le marque « retirée, saisie par erreur », il ne vaut aucun jour, ne sort plus au CSV, et le bon code s'ajoute aussitôt."
         },
         {
           "titre": "Télécharger",

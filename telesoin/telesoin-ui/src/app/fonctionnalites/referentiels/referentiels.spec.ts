@@ -134,7 +134,7 @@ describe('Écran des référentiels', () => {
     const succes = spyOn(TestBed.inject(Notifications), 'succes');
     await chargerLEcran();
 
-    void composant['deplacer'](valeurs[1] as never, 0 as never);
+    void composant['deplacerVers'](valeurs[1] as never, -1 as never);
     const rang = http.expectOne(`${adresseValeurs}/v2/rang`);
     expect(rang.request.body).toEqual({ rang: 0 });
     rang.flush([]);
@@ -179,7 +179,7 @@ describe('Écran des référentiels', () => {
     expect(element.querySelectorAll('tbody tr').length).toBe(2);
     expect(monter()[0].disabled).withContext('première de la page, non de la liste').toBeFalse();
 
-    const deplacement = composant['deplacer'](douze[10] as never, 9 as never) as Promise<void>;
+    const deplacement = composant['deplacerVers'](douze[10] as never, -1 as never) as Promise<void>;
     http.expectOne(`${adresseValeurs}/w10/rang`).flush([]);
     await fixture.whenStable();
     const remontee = [...douze.slice(0, 9), douze[10], douze[9], douze[11]];
@@ -189,6 +189,60 @@ describe('Écran des référentiels', () => {
     await stabiliser();
     expect(element.querySelector('[aria-current="page"]')!.getAttribute('aria-label')).toBe('Page 1');
     expect(element.querySelector('tbody tr:last-child')!.textContent).toContain('Valeur 10');
+  });
+
+  it('masque les valeurs désactivées sur demande, et monte ou descend par-dessus celles qu’il masque', async () => {
+    const trois = [valeurs[0], valeurs[1], { ...valeurs[0], id: 'v3', code: 'REPIT', libelleFrancais: 'Répit', ordre: 2 }];
+    fixture.detectChanges();
+    http.expectOne(racine).flush(types);
+    await fixture.whenStable();
+    http.expectOne(adresseValeurs).flush(trois);
+    await stabiliser();
+    const relire = async (): Promise<void> => {
+      await fixture.whenStable();
+      http.match(adresseValeurs).forEach((r) => r.flush(trois));
+      http.match(racine).forEach((r) => r.flush(types));
+      await stabiliser();
+    };
+    const element = fixture.nativeElement as HTMLElement;
+    const masque = element.querySelector<HTMLInputElement>('#masquer-desactivees')!;
+    expect(masque.closest('label')!.textContent).toContain('Masquer les valeurs désactivées (1)');
+    expect(element.querySelectorAll('tbody tr').length).withContext('montrées par défaut (FONC-T04)').toBe(3);
+
+    masque.click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('tbody tr').length).toBe(2);
+    expect(texte()).not.toContain('Aide');
+
+    const montee = composant['deplacerVers'](trois[2] as never, -1 as never) as Promise<void>;
+    const montant = http.expectOne(`${adresseValeurs}/v3/rang`);
+    expect(montant.request.body).withContext('rang de la voisine visible').toEqual({ rang: 0 });
+    montant.flush([]);
+    await relire();
+    await montee;
+
+    const descente = composant['deplacerVers'](trois[0] as never, 1 as never) as Promise<void>;
+    const descendant = http.expectOne(`${adresseValeurs}/v1/rang`);
+    expect(descendant.request.body).toEqual({ rang: 2 });
+    descendant.flush([]);
+    await relire();
+    await descente;
+
+    await composant['deplacerVers'](trois[2] as never, 1 as never);
+    http.expectNone(`${adresseValeurs}/v3/rang`);
+
+    masque.click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('tbody tr').length).toBe(3);
+  });
+
+  it('ne propose pas de masquer quand aucune valeur n’est désactivée', async () => {
+    fixture.detectChanges();
+    http.expectOne(racine).flush(types);
+    await fixture.whenStable();
+    http.expectOne(adresseValeurs).flush([valeurs[0]]);
+    await stabiliser();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#masquer-desactivees')).toBeNull();
   });
 
   it('dit qu’aucun référentiel n’est offert, et survit à une panne', async () => {

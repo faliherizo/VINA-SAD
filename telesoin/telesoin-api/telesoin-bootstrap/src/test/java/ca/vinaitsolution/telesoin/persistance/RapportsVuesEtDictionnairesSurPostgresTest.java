@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -303,5 +304,48 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement voisin = nouvelEtablissement();
         mvc.perform(administration(put(adresse), voisin).content(JSON.writeValueAsString(Map.of("definition", "x"))))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("11.4 (US-608) — un code I-CLSC saisi par erreur se retire le jour même; le bon le remplace aussitôt")
+    void retraitDUneCorrespondance() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        String soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
+        String iClsc = valeur(ici, "nomenclature-externe", "I_CLSC");
+        String adresse = "/api/dictionnaire-des-interventions/service-offert/" + soins;
+        mvc.perform(administration(put(adresse), ici).content(JSON.writeValueAsString(Map.of("definition", "Soins"))))
+                .andExpect(status().isNoContent());
+        mvc.perform(administration(post(adresse + "/correspondances"), ici).content(JSON.writeValueAsString(Map.of(
+                "nomenclature", iClsc, "code", "SI-0I")))).andExpect(status().isCreated());
+        String erronee = jdbc.queryForObject("select identifiant from dictionnaire_correspondance where code = 'SI-0I' "
+                + "and etablissement = ?", String.class, ici.code());
+
+        mvc.perform(pilote(post(adresse + "/correspondances/" + erronee + "/retrait"), ici))
+                .andExpect(status().isForbidden());
+        mvc.perform(administration(post(adresse + "/correspondances/" + erronee + "/retrait"), ici))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select retiree_par from dictionnaire_correspondance where identifiant = ?",
+                String.class, UUID.fromString(erronee))).isNotBlank();
+        mvc.perform(administration(post(adresse + "/correspondances/" + erronee + "/retrait"), ici))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(administration(post(adresse + "/correspondances"), ici).content(JSON.writeValueAsString(Map.of(
+                "nomenclature", iClsc, "code", "SI-01")))).andExpect(status().isCreated());
+
+        JsonNode fiche = null;
+        for (JsonNode candidate : lire(pilote(get("/api/dictionnaire-des-interventions"), ici))) {
+            if (candidate.get("valeur").asText().equals(soins)) {
+                fiche = candidate;
+            }
+        }
+        assertThat(fiche).isNotNull();
+        List<String> codes = new ArrayList<>();
+        for (JsonNode correspondance : fiche.get("correspondances")) {
+            codes.add(correspondance.get("code").asText());
+            assertThat(correspondance.get("retiree").asBoolean()).isEqualTo(correspondance.get("code").asText().equals("SI-0I"));
+        }
+        assertThat(codes).containsExactlyInAnyOrder("SI-0I", "SI-01");
+        String csv = mvc.perform(pilote(get("/api/dictionnaire-des-interventions/csv"), ici)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(csv).contains("SI-01").doesNotContain("SI-0I");
     }
 }

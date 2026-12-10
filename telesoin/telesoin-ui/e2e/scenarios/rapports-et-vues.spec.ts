@@ -248,6 +248,19 @@ test.describe('Dictionnaire des interventions et des services (critère 11.4)', 
       await expect(correspondances).toContainText('SI-03');
       await expect(page.getByRole('button', { name: 'Fermer la correspondance SI-03 de Soins infirmiers' }))
         .toHaveCount(0);
+
+      // Saisie par erreur, elle se retire le jour même (US-608), et le bon code prend sa place aussitôt.
+      await expect(page.getByRole('button', { name: 'Retirer la correspondance SI-01 de Soins infirmiers, saisie par erreur' }))
+        .toHaveCount(0);
+      await page.getByRole('button', { name: 'Retirer la correspondance SI-03 de Soins infirmiers, saisie par erreur' }).click();
+      await expect(page.getByText('Correspondance SI-03 de « Soins infirmiers » retirée').first()).toBeVisible();
+      await expect(correspondances.getByRole('listitem').filter({ hasText: 'SI-03' })).toContainText('retirée, saisie par erreur');
+      await verifierLEtat(page, 'Dictionnaire des interventions — correspondance retirée');
+      await page.getByRole('button', { name: 'Ajouter une correspondance à Soins infirmiers' }).click();
+      await page.getByLabel('Nomenclature', { exact: true }).selectOption({ label: 'I-CLSC' });
+      await page.getByLabel('Code dans la nomenclature').fill('SI-04');
+      await page.getByRole('button', { name: 'Ajouter la correspondance' }).click();
+      await expect(correspondances.getByRole('listitem').filter({ hasText: 'SI-04' })).toContainText('en vigueur');
     });
 
   test('le pilotage le consulte sans pouvoir le modifier, et le télécharge', async ({ page }) => {

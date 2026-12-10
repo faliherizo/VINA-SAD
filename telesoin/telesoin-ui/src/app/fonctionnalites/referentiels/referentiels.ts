@@ -159,6 +159,12 @@ export interface RapportDImport {
               </div>
             </div>
           }
+          @if (nombreDeDesactivees() > 0) {
+            <label class="ts-carte__corps masquer">
+              <input type="checkbox" id="masquer-desactivees" [checked]="masquerLesDesactivees()" (change)="basculerLeMasque()" />
+              {{ t('ecran.referentiels.masquer-les-valeurs-desactivees', { nombre: nombreDeDesactivees() }) }}
+            </label>
+          }
           <div class="ts-carte__corps tableau-defilant">
             <table>
               <caption class="ts-lecteur-ecran">{{ t('ecran.referentiels.valeurs-de-dans-l-ordre-propose', { type: type.libelle }) }}</caption>
@@ -190,7 +196,7 @@ export interface RapportDImport {
                         type="button"
                         class="ts-bouton ts-bouton--compact"
                         [disabled]="premiere && pagesDesValeurs.page() === 0"
-                        (click)="deplacer(valeur, valeur.ordre - 1)"
+                        (click)="deplacerVers(valeur, -1)"
                       >
                         {{ t('ecran.referentiels.monter') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
@@ -198,7 +204,7 @@ export interface RapportDImport {
                         type="button"
                         class="ts-bouton ts-bouton--compact"
                         [disabled]="derniere && pagesDesValeurs.page() === pagesDesValeurs.nombreDePages() - 1"
-                        (click)="deplacer(valeur, valeur.ordre + 1)"
+                        (click)="deplacerVers(valeur, 1)"
                       >
                         {{ t('ecran.referentiels.descendre') }}<span class="ts-lecteur-ecran"> — {{ valeur.libelleFrancais }}</span>
                       </button>
@@ -312,6 +318,20 @@ export interface RapportDImport {
     </ts-dialogue>
   `,
   styles: `
+    .masquer {
+      display: flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 2.75rem;
+      padding-block: 0;
+    }
+
+    .masquer input {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      margin: 0;
+    }
+
     .disposition {
       display: grid;
       grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
@@ -476,7 +496,7 @@ export interface RapportDImport {
 })
 export class Referentiels implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_REFERENTIELS);
-  protected readonly pagesDesValeurs = new PaginationLocale(() => this.valeurs());
+  protected readonly pagesDesValeurs = new PaginationLocale(() => this.valeursMontrees());
   protected readonly pagesDuRapport = new PaginationLocale(() => this.rapport()?.lignes);
   protected readonly LIBELLES_ISSUE: Readonly<Record<Issue, string>> = ((t) => ({
     get CREEE() { return t('ecran.referentiels.creee'); },
@@ -496,6 +516,15 @@ export class Referentiels implements OnInit {
   protected readonly chargement = signal(true);
   protected readonly typeCourant = signal<VueType | null>(null);
   protected readonly valeurs = signal<readonly VueValeur[]>([]);
+  /**
+   * Les valeurs désactivées restent lisibles (FONC-T04) et se montrent par défaut; masquées au besoin, elles ne
+   * repoussent plus les valeurs proposées quand elles s'accumulent.
+   */
+  protected readonly masquerLesDesactivees = signal(false);
+  protected readonly nombreDeDesactivees = computed(() => this.valeurs().filter((valeur) => !valeur.active).length);
+  protected readonly valeursMontrees = computed(() =>
+    this.masquerLesDesactivees() ? this.valeurs().filter((valeur) => valeur.active) : this.valeurs(),
+  );
   protected readonly saisie = signal<Saisie>(SAISIE_VIDE);
   protected readonly dialogueOuvert = signal(false);
   private readonly valeurModifiee = signal<string | null>(null);
@@ -570,12 +599,27 @@ export class Referentiels implements OnInit {
     }
   }
 
+  protected basculerLeMasque(): void {
+    this.masquerLesDesactivees.update((masquees) => !masquees);
+    this.pagesDesValeurs.allerA(0);
+  }
+
+  /**
+   * Monter ou descendre d'un cran parmi les valeurs montrées : la valeur prend le rang de sa voisine visible, et
+   * passe ainsi par-dessus les désactivées masquées au lieu de sembler ne pas bouger.
+   */
+  protected async deplacerVers(valeur: VueValeur, sens: -1 | 1): Promise<void> {
+    const montrees = this.valeursMontrees();
+    const voisine = montrees[montrees.findIndex((montree) => montree.id === valeur.id) + sens];
+    if (voisine) await this.deplacer(valeur, voisine.ordre);
+  }
+
   /** La valeur passée d'une page à l'autre est suivie : on la voit là où elle est allée. */
-  protected async deplacer(valeur: VueValeur, rang: number): Promise<void> {
+  private async deplacer(valeur: VueValeur, rang: number): Promise<void> {
     await this.agir(() =>
       firstValueFrom(this.http.post(this.adresse(`/${encodeURIComponent(valeur.id)}/rang`), { rang })),
     );
-    const position = this.valeurs().findIndex((deplacee) => deplacee.id === valeur.id);
+    const position = this.valeursMontrees().findIndex((deplacee) => deplacee.id === valeur.id);
     if (position >= 0) this.pagesDesValeurs.allerA(Math.floor(position / this.pagesDesValeurs.taille));
   }
 

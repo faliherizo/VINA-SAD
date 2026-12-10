@@ -21,6 +21,12 @@ public interface DepotRedactionQuestionnaires {
 
     Page<BrouillonQuestionnaire> brouillons(ContexteAutorisation contexte, Pagination pagination);
 
+    /**
+     * Efface le brouillon d'un questionnaire qui n'a jamais été publié (US-608). Un brouillon n'est pas une donnée
+     * clinique : aucune réponse ne s'y rattache, aucune version n'en garde la trace.
+     */
+    void abandonnerBrouillon(ContexteAutorisation contexte, String code);
+
     void publier(ContexteAutorisation contexte, VersionQuestionnaire version);
 
     int prochainNumeroDeVersion(ContexteAutorisation contexte, String code);

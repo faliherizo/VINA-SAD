@@ -64,15 +64,21 @@ describe('Dictionnaire des interventions et des services', () => {
     expect(fermeture.request.body).toEqual({ le: null });
     fermeture.flush(null);
     await fermee;
+
+    const retiree = service.retirerUneCorrespondance(fiche, 'c 2');
+    const retrait = http.expectOne(`${adresse}/correspondances/c%202/retrait`);
+    expect(retrait.request.method).toBe('POST');
+    retrait.flush(null);
+    await retiree;
   });
 
   it('dit en clair l’état d’une fiche et normalise les saisies', () => {
     expect(etatDeLaFiche(fiche)).toBe('À documenter');
     const documentee: FicheDuDictionnaire = { ...fiche, definition: 'D', correspondances: [
       { identifiant: 'c1', nomenclature: { identifiant: 'n', code: 'I_CLSC', libelle: 'I-CLSC' }, code: 'A',
-        libelle: null, valideDu: '2026-01-01', valideAu: null, enVigueur: true },
+        libelle: null, valideDu: '2026-01-01', valideAu: null, enVigueur: true, retiree: false },
       { identifiant: 'c2', nomenclature: { identifiant: 'n', code: 'I_CLSC', libelle: 'I-CLSC' }, code: 'B',
-        libelle: null, valideDu: '2025-01-01', valideAu: '2026-01-01', enVigueur: false }] };
+        libelle: null, valideDu: '2025-01-01', valideAu: '2026-01-01', enVigueur: false, retiree: false }] };
     expect(etatDeLaFiche(documentee)).toBe('Documentée · 1 correspondance(s) en vigueur');
     expect(texteOuRien('  ')).toBeNull();
     expect(texteOuRien(undefined)).toBeNull();

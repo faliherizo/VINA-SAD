@@ -28,6 +28,12 @@ export const LIBELLES_DICTIONNAIRE_DES_INTERVENTIONS = {
   'ecran.dictionnaire-des-interventions.fermer-la-correspondance':
     'Fermer la correspondance {{correspondance}} de {{fiche}}',
   'ecran.dictionnaire-des-interventions.fermer': 'Fermer',
+  'ecran.dictionnaire-des-interventions.du-retiree': '{{correspondance}} — du {{valideDu}}{{valideAu}} · retirée, saisie par erreur',
+  'ecran.dictionnaire-des-interventions.retirer-la-correspondance':
+    'Retirer la correspondance {{correspondance}} de {{fiche}}, saisie par erreur',
+  'ecran.dictionnaire-des-interventions.retirer': 'Retirer',
+  'ecran.dictionnaire-des-interventions.correspondance-retiree':
+    'Correspondance {{code}} de « {{fiche}} » retirée : la nomenclature peut recevoir le bon code.',
   'ecran.dictionnaire-des-interventions.definir': 'Définir {{fiche}}',
   'ecran.dictionnaire-des-interventions.definir-2': 'Définir',
   'ecran.dictionnaire-des-interventions.ajouter-une-correspondance': 'Ajouter une correspondance à {{fiche}}',

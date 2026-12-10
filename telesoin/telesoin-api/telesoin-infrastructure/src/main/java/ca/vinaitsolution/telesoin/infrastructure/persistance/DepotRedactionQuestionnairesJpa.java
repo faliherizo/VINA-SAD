@@ -92,6 +92,16 @@ public class DepotRedactionQuestionnairesJpa implements DepotRedactionQuestionna
 
     @Override
     @Transactional
+    public void abandonnerBrouillon(ContexteAutorisation contexte, String code) {
+        // Appel direct, non par référence de méthode : AucuneSuppressionPhysiqueArchitectureTest doit le voir.
+        var brouillon = brouillons.findByCodeAndEtablissement(normaliser(code), contexte.etablissement().code());
+        if (brouillon.isPresent()) {
+            brouillons.delete(brouillon.get());
+        }
+    }
+
+    @Override
+    @Transactional
     public void publier(ContexteAutorisation contexte, VersionQuestionnaire version) {
         QuestionnaireJpa entite = new QuestionnaireJpa();
         entite.setCode(version.code());

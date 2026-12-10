@@ -71,6 +71,17 @@ public class EtapesDuDictionnaireDesInterventions {
         agir(() -> fiche.fermer(correspondances.get(code), LocalDate.parse(le), AUTEUR, MAINTENANT));
     }
 
+    @Quand("on retire la correspondance {string} le {string}")
+    public void retirer(String code, String le) {
+        agir(() -> fiche.retirer(correspondances.get(code), LocalDate.parse(le), AUTEUR, MAINTENANT));
+    }
+
+    @Alors("la correspondance {string} reste à la fiche, retirée")
+    public void resteRetiree(String code) {
+        assertThat(fiche.correspondances()).filteredOn(c -> c.code().equals(code)).singleElement()
+                .satisfies(c -> assertThat(c.estRetiree()).isTrue());
+    }
+
     @Quand("on redéfinit la fiche : {string}")
     public void redefinir(String definition) {
         agir(() -> fiche.definir(new Definition(definition, null, null, depuis("2026-01-01")), AUTEUR, MAINTENANT));

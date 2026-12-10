@@ -231,7 +231,7 @@ async function simulerLeDictionnaireDesInterventions(page: Page): Promise<void> 
     { id: '00000081-0000-4000-8000-0000000000b2', code: 'LOCALE', libelle: 'Nomenclature locale de l’établissement', active: true },
   ];
   type Correspondance = { identifiant: string; nomenclature: { identifiant: string; code: string; libelle: string };
-    code: string; libelle: string | null; valideDu: string; valideAu: string | null; enVigueur: boolean };
+    code: string; libelle: string | null; valideDu: string; valideAu: string | null; enVigueur: boolean; retiree?: boolean };
   const fiches = [
     { type: 'type-d-intervention', valeur: '00000081-0000-4000-8000-0000000000c1', code: 'VISITE_A_DOMICILE',
       libelle: 'Visite à domicile', active: true, codeExterne: null, definition: 'Intervention faite au domicile de l’usager.',
@@ -278,7 +278,8 @@ async function simulerLeDictionnaireDesInterventions(page: Page): Promise<void> 
       await refuser(route, 'Une correspondance porte sa nomenclature et un code de 1 à 60 caractères.');
       return;
     }
-    const enConflit = fiche.correspondances.find((c) => c.nomenclature.identifiant === nomenclature.id && !c.valideAu);
+    const enConflit = fiche.correspondances.find((c) => c.nomenclature.identifiant === nomenclature.id && !c.valideAu
+      && !c.retiree);
     if (enConflit) {
       await refuser(route, `La nomenclature a déjà le code « ${enConflit.code} » sur cette période : fermez-le avant d'en ajouter un autre.`);
       return;
@@ -287,8 +288,20 @@ async function simulerLeDictionnaireDesInterventions(page: Page): Promise<void> 
     fiche.correspondances.push({ identifiant: `c-n${compteur}`,
       nomenclature: { identifiant: nomenclature.id, code: nomenclature.code, libelle: nomenclature.libelle },
       code: saisie.code.trim(), libelle: saisie.libelle, valideDu: saisie.valideDu ?? aujourdhui(), valideAu: null,
-      enVigueur: true });
+      enVigueur: true, retiree: false });
     await route.fulfill({ status: 201 });
+  });
+  // Le simulateur suit la règle du serveur (US-608) : seule une correspondance qui n'a pas valu un jour passé se retire.
+  await page.route('**/api/dictionnaire-des-interventions/*/*/correspondances/*/retrait', async (route) => {
+    const segments = new URL(route.request().url()).pathname.split('/');
+    const fiche = fiches.find((candidate) => candidate.valeur === segments.at(-4))!;
+    const correspondance = fiche.correspondances.find((c) => c.identifiant === segments.at(-2))!;
+    if (correspondance.valideDu < aujourdhui() || correspondance.retiree) {
+      await refuser(route, `Le code « ${correspondance.code} » vaut depuis le ${correspondance.valideDu} : fermez-le plutôt, il a pu être transmis.`);
+      return;
+    }
+    Object.assign(correspondance, { retiree: true, enVigueur: false });
+    await route.fulfill({ status: 204 });
   });
   await page.route('**/api/dictionnaire-des-interventions/*/*/correspondances/*/fermeture', async (route) => {
     const segments = new URL(route.request().url()).pathname.split('/');

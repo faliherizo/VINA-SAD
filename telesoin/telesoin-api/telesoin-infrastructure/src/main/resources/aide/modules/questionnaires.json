@@ -48,7 +48,7 @@
         },
         {
           "titre": "En cas de difficulté",
-          "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code. Une expression refusée indique la position du caractère à corriger. Un formulaire destiné à l'usager ne peut pas utiliser les nouveautés : l'application mobile ne sait pas les afficher."
+          "texte": "« Ce code est déjà pris par un brouillon existant » : ouvrez ce brouillon, ou choisissez un autre code. Une expression refusée indique la position du caractère à corriger. Un formulaire destiné à l'usager ne peut pas utiliser les nouveautés : l'application mobile ne sait pas les afficher. Un brouillon jamais publié s'abandonne : « Abandonner le brouillon… », puis « Abandonner définitivement » l'efface et libère son code. Un questionnaire déjà publié ne s'abandonne pas : ses versions restent au dossier."
         },
         {
           "titre": "Gabarits de notes d'intervention",
