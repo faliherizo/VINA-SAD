@@ -9,36 +9,68 @@
   },
   "OVH-3.1-1": {
     "titre": "une fiche se crée : un NAM à clé fausse est refusé, puis la fiche est créée",
-    "narration": "Section 3, le dossier de l'usager. Critère 3.1. L'agente d'inscription crée une nouvelle fiche. Le numéro d'assurance maladie saisi a une clé de contrôle fausse : l'écran le dit, et la création reste impossible. Avec le bon numéro, la fiche est créée.",
+    "etapes": {
+      "ouvrir": "Le dossier de l'usager. L'agent d'inscription ouvre le registre des usagers.",
+      "saisir": "Il commence une nouvelle fiche : nom, prénom, date de naissance, et un numéro d'assurance maladie dont la clé de contrôle est fausse.",
+      "refus": "L'écran le dit aussitôt, et le bouton de création reste inactif.",
+      "corriger": "Il corrige le numéro : la création devient possible.",
+      "creer": "Il crée la fiche : Rose Lavoie entre au registre."
+    },
     "nom": "Lavoie",
     "prenom": "Rose",
     "refus": "ne passe pas la clé de contrôle"
   },
   "OVH-3.1-2": {
     "titre": "une seconde saisie au même NAM reprend la fiche existante : un usager, un seul dossier",
-    "narration": "Un usager n'a qu'un dossier. L'agente crée une fiche, puis saisit de nouveau la même personne, au même numéro d'assurance maladie : aucun second dossier n'est créé, la fiche existante est reprise.",
+    "etapes": {
+      "ouvrir": "Un usager n'a qu'un dossier. L'agent d'inscription ouvre le registre des usagers.",
+      "creer": "Il crée la fiche de Rose-Aimée Lavoie, avec son numéro d'assurance maladie.",
+      "encore": "Il saisit de nouveau la même personne, au même numéro : aucun second dossier n'est créé, la fiche existante est reprise.",
+      "fiche": "Il ouvre la fiche : c'est bien le dossier unique de Rose-Aimée Lavoie."
+    },
     "nom": "Lavoie",
     "prenom": "Rose-Aimée"
   },
   "OVH-3.1-3": {
     "titre": "la file des doublons dit son état réel; une fusion exige un motif",
-    "narration": "Les doublons signalés par l'index patient arrivent dans une file. Le pilote clinique la consulte : sur la démonstration, l'index patient régional n'est pas branché, et la file dit honnêtement ce qu'elle contient. Toute fusion exige un motif, et elle s'annule.",
+    "etapes": {
+      "ouvrir": "Les doublons signalés par l'index patient arrivent dans une file. Le docteur Gagnon, pilote clinique, l'ouvre.",
+      "etat": "Sur la démonstration, l'index patient régional n'est pas branché : la file dit ce qu'elle contient, et aucune fusion ne se fait sans motif.",
+      "decides": "Il affiche aussi les doublons déjà décidés."
+    },
     "chemin": "/doublons-d-usagers",
     "titreEcran": "Doublons d'usagers"
   },
   "OVH-3.2-1": {
     "titre": "la fiche masque le NAM; l'afficher est un geste consigné",
-    "narration": "Critère 3.2. L'infirmière ouvre la fiche de madame Boucher. Le numéro d'assurance maladie est masqué : seuls ses quatre derniers chiffres paraissent. Elle l'affiche en entier, et l'écran rappelle que ce geste est consigné à son nom."
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre la fiche de Sophie Boucher.",
+      "masque": "Le numéro d'assurance maladie est masqué : seuls ses quatre derniers chiffres paraissent.",
+      "afficher": "Elle l'affiche en entier, et l'écran rappelle que ce geste est consigné au journal des accès."
+    }
   },
   "OVH-3.2-2": {
     "titre": "une personne-ressource s'ajoute à la fiche, puis se retire",
-    "narration": "L'infirmière ajoute à la fiche une proche de l'usagère comme personne-ressource, avec son lien et son téléphone. La fiche l'affiche. Elle la retire ensuite, et la fiche revient à son état.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre la fiche de Sophie Boucher.",
+      "modifier": "Elle passe la fiche en modification, et ajoute une personne-ressource.",
+      "saisir": "Elle inscrit son nom, Julie Boucher, son lien avec l'usagère, son rôle, et son téléphone.",
+      "enregistrer": "Elle enregistre : la fiche affiche la nouvelle personne-ressource.",
+      "retirer": "Elle la retire ensuite, et la fiche revient à son état d'origine."
+    },
     "nom": "Julie Boucher",
     "telephone": "418-555-0142"
   },
   "OVH-3.2-3": {
     "titre": "une adresse s'ajoute; l'historique de la fiche garde chaque version",
-    "narration": "L'usagère a déménagé. L'infirmière ajoute sa nouvelle adresse : la fiche l'affiche, et l'historique de la fiche en garde une nouvelle version, datée et signée. Puis elle retire l'adresse de démonstration.",
+    "etapes": {
+      "ouvrir": "L'usagère a déménagé. Julie Tremblay ouvre sa fiche.",
+      "modifier": "Elle passe la fiche en modification, et ajoute une adresse.",
+      "saisir": "Une adresse temporaire : 12, rue de la Mer, à Percé, au Québec.",
+      "enregistrer": "Elle enregistre : la fiche affiche la nouvelle adresse.",
+      "historique": "Elle ouvre l'historique de la fiche : la nouvelle version y figure, avec l'adresse ajoutée.",
+      "retirer": "Elle retire ensuite l'adresse de démonstration."
+    },
     "rue": "12, rue de la Mer",
     "municipalite": "Percé",
     "codePostal": "G0C 2L0",
@@ -47,7 +79,12 @@
   },
   "OVH-3.2-4": {
     "titre": "le dossier de santé : problèmes, allergies, médication",
-    "narration": "Le dossier de santé regroupe les problèmes actifs, les allergies et intolérances, et le profil médicamenteux, chacun dans son volet.",
+    "etapes": {
+      "sante": "Julie Tremblay ouvre le dossier de santé de Sophie Boucher.",
+      "problemes": "Un premier volet regroupe ses problèmes de santé.",
+      "allergies": "Un deuxième, ses allergies et intolérances.",
+      "medication": "Un troisième, son profil médicamenteux."
+    },
     "volets": [
       "Problèmes de santé",
       "Allergies et intolérances",
@@ -55,34 +92,75 @@
     ]
   },
   "OVH-3.3-1": {
-    "titre": "la recherche détaillée trouve par nom, par NAM, par date de naissance, et dit quand rien ne répond",
-    "narration": "Critère 3.3, la recherche. Le pilote clinique cherche madame Boucher par son nom, puis par son numéro d'assurance maladie, puis par sa date de naissance : chaque fois, elle est trouvée. Un nom qui n'existe pas : l'écran dit qu'aucun usager ne répond.",
+    "titre": "la recherche détaillée trouve par nom, prénom, NAM, date de naissance, et dit quand rien ne répond",
+    "etapes": {
+      "ouvrir": "La recherche. Le docteur Gagnon ouvre le registre des usagers, en recherche détaillée.",
+      "nom": "Il cherche Sophie Boucher par son nom : elle est trouvée.",
+      "prenom": "Puis par son prénom, Sophie : elle est parmi les usagers trouvés.",
+      "nam": "Puis par son numéro d'assurance maladie : elle est trouvée encore.",
+      "naissance": "Puis par sa date de naissance : c'est toujours elle.",
+      "introuvable": "Il cherche enfin un nom qui n'existe pas : l'écran dit qu'aucun usager ne répond."
+    },
     "introuvable": "Zzyzx"
   },
   "OVH-3.4-1": {
     "titre": "l'historique de la fiche dit qui a modifié quoi, et quand",
-    "narration": "Critère 3.4, la traçabilité. L'infirmière note une préférence de visite. L'historique de la fiche montre la nouvelle version : son auteur, sa date et son heure, et chaque champ avant et après. Elle rétablit ensuite la préférence d'origine.",
+    "etapes": {
+      "ouvrir": "La traçabilité. Julie Tremblay ouvre la fiche de Sophie Boucher, et la passe en modification.",
+      "preference": "Elle note une préférence : des visites le matin, et enregistre.",
+      "historique": "Elle ouvre l'historique de la fiche : la nouvelle version porte son identifiant, et la préférence ajoutée.",
+      "avant": "Chaque champ modifié s'y lit, avant et après.",
+      "retablir": "Elle rétablit ensuite la préférence d'origine."
+    },
     "preference": "Visites le matin de préférence"
   },
   "OVH-3.5-1": {
     "titre": "une consigne de sécurité s'affiche en tête du dossier, puis se retire",
-    "narration": "Critère 3.5, les consignes de sécurité. L'infirmière ajoute une consigne : un chien au domicile. Elle s'affiche aussitôt en tête du dossier, là où toute intervenante la verra. Elle la retire ensuite, motif à l'appui : le retrait reste à l'historique.",
+    "etapes": {
+      "ouvrir": "Les consignes de sécurité. Julie Tremblay ouvre la fiche de Sophie Boucher.",
+      "ajouter": "Elle ajoute une consigne, et en choisit la catégorie.",
+      "saisir": "Elle écrit : chien au domicile, prévenir avant la visite, et enregistre.",
+      "tete": "La consigne s'affiche aussitôt en tête du dossier, là où toute intervenante la verra.",
+      "retirer": "Elle la retire ensuite, motif à l'appui : le chien est confié à un voisin."
+    },
     "consigne": "Chien au domicile : prévenir avant la visite",
     "motifRetrait": "Chien confié à un voisin"
   },
   "OVH-3.6-1": {
-    "titre": "la chronologie du dossier se filtre par texte et par période, et se déplie",
-    "narration": "Critère 3.6, la chronologie. Tout ce qui est arrivé au dossier, la date la plus récente d'abord. L'infirmière la filtre par un mot, puis par une période, et déplie un élément pour en lire le détail.",
-    "texte": "Demande"
+    "titre": "la chronologie du dossier se filtre par texte, période, service et auteur, et se déplie",
+    "etapes": {
+      "ouvrir": "La chronologie. Julie Tremblay ouvre tout ce qui est arrivé au dossier, le plus récent d'abord.",
+      "texte": "Elle la filtre par un mot : Demande.",
+      "periode": "Puis par une période : aujourd'hui seulement.",
+      "details": "Elle déplie le premier élément pour en lire le détail.",
+      "effacer": "Elle efface les filtres : toute la chronologie revient.",
+      "service": "Elle la filtre cette fois par service : les soins infirmiers.",
+      "auteur": "Elle ouvre plus de filtres, et ne garde que ce qu'elle a elle-même consigné, par son identifiant."
+    },
+    "texte": "Demande",
+    "service": "Soins infirmiers",
+    "auteur": "inf.tremblay"
   },
   "OVH-3.7-1": {
     "titre": "un PDF se joint au dossier et se télécharge; un format interdit est refusé",
-    "narration": "Critère 3.7, les pièces jointes. L'infirmière joint un document PDF au dossier. Il est analysé par l'antivirus, puis paraît dans la liste et se télécharge. Un fichier d'un format interdit est refusé.",
+    "etapes": {
+      "ouvrir": "Les pièces jointes. Julie Tremblay ouvre les documents du dossier.",
+      "decrire": "Elle choisit le type de pièce, document clinique, et lui donne un titre.",
+      "interdit": "Elle joint d'abord un fichier dont le contenu ne correspond à aucun format accepté : il est refusé, et l'écran le dit.",
+      "fermer": "Elle ferme le message.",
+      "pdf": "Elle joint cette fois l'ordonnance, en PDF : la pièce paraît dans la liste du dossier.",
+      "telecharger": "Elle la télécharge."
+    },
     "titrePiece": "Ordonnance de démonstration"
   },
   "OVH-3.8-1": {
     "titre": "le dossier s'exporte, en archive et au format FHIR R4, avec son empreinte",
-    "narration": "Critère 3.8, l'export. Le pilote clinique exporte le dossier complet de l'usagère : en archive, puis au format FHIR R4. Chaque export se télécharge, et l'écran en donne le nom et l'empreinte, pour en vérifier l'intégrité.",
+    "etapes": {
+      "ouvrir": "L'export. Le docteur Gagnon ouvre les documents du dossier de Sophie Boucher.",
+      "archive": "Il exporte le dossier complet, en archive : le fichier se télécharge, et l'écran en donne le nom et l'empreinte.",
+      "format": "Il choisit ensuite le format FHIR R4.",
+      "fhir": "Il exporte de nouveau : le dossier se télécharge, cette fois au format FHIR."
+    },
     "formatFhir": "FHIR R4"
   }
 }

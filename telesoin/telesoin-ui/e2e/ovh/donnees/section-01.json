@@ -2,14 +2,24 @@
   "_description": "Campagne OVH, section 1 — exigences générales (critères 1.1 à 1.3). Cas décrits dans campagne-ovh.md; la narration est lue par la voix française de la vidéo.",
   "OVH-1.1-1": {
     "titre": "l'application s'ouvre en français : accueil, navigation, titres",
-    "narration": "Critère 1.1. L'infirmière Julie Tremblay se connecte au vrai serveur de démonstration. Tout est en français : la page est annoncée en français, la navigation et les titres aussi. Elle ouvre son agenda.",
+    "etapes": {
+      "accueil": "L'infirmière Julie Tremblay est connectée au vrai serveur de démonstration. Son accueil s'affiche en français.",
+      "navigation": "La navigation principale aussi est en français, à commencer par sa rubrique Ma journée.",
+      "agenda": "Elle ouvre maintenant son agenda.",
+      "titre": "Le titre de l'écran, Agenda, et tout ce qu'il présente sont rédigés en français."
+    },
     "navigation": "Ma journée",
     "agenda": "/agenda",
     "titreAgenda": "Agenda"
   },
   "OVH-1.1-2": {
     "titre": "le mode d'emploi de l'écran s'ouvre, en français",
-    "narration": "Toujours au critère 1.1, la documentation. Depuis son agenda, l'infirmière ouvre le mode d'emploi de l'écran : la section qui le décrit s'affiche, rédigée en français.",
+    "etapes": {
+      "agenda": "Julie Tremblay ouvre son agenda et cherche de l'aide sur cet écran.",
+      "compte": "Elle ouvre le menu de son compte, en haut de la page.",
+      "aide": "Elle y choisit le mode d'emploi de cet écran.",
+      "section": "L'aide s'ouvre directement sur la section qui décrit l'agenda, rédigée en français."
+    },
     "chemin": "/agenda",
     "titreEcran": "Agenda",
     "lien": "Mode d'emploi de cet écran",
@@ -17,7 +27,12 @@
   },
   "OVH-1.1-3": {
     "titre": "l'interface passe à l'anglais, le choix suit d'un écran à l'autre, puis revient au français",
-    "narration": "Le pilote clinique passe l'interface en anglais. Le titre change, la page est annoncée en anglais, et le choix le suit sur un autre écran. Il revient ensuite au français.",
+    "etapes": {
+      "ouvrir": "Le docteur Gagnon, pilote clinique, ouvre l'écran des services rendus, présenté en français.",
+      "anglais": "Il choisit l'anglais : le titre devient aussitôt Services rendered.",
+      "autreEcran": "Il passe ensuite aux demandes de services : le choix le suit, et cet écran aussi s'affiche en anglais.",
+      "francais": "Il revient enfin au français, et toute l'interface le suit."
+    },
     "chemin": "/services-rendus",
     "titreFrancais": "Services rendus",
     "titreAnglais": "Services rendered",
@@ -26,13 +41,26 @@
   },
   "OVH-1.2-1": {
     "titre": "le libellé d'une valeur de liste se modifie, vide refusé, puis l'original revient",
-    "narration": "Critère 1.2 : configurer sans développement. L'administratrice ouvre les référentiels, choisit les types d'absence et renomme une valeur. Un libellé vide est refusé. Le nouveau libellé s'affiche, puis elle remet le libellé d'origine.",
+    "etapes": {
+      "referentiels": "L'administratrice ouvre les référentiels, sans aucun développement, et choisit la liste des types d'absence.",
+      "modifier": "Elle ouvre la première valeur de la liste pour en modifier le libellé.",
+      "vide": "Elle efface le libellé et enregistre : un libellé vide est refusé, la fenêtre reste ouverte.",
+      "renommer": "Elle écrit un nouveau libellé et enregistre : la liste affiche aussitôt le nouveau nom.",
+      "retablir": "Elle remet ensuite le libellé d'origine, et la liste revient comme avant."
+    },
     "type": "Types d'absence",
     "suffixe": "(renommé)"
   },
   "OVH-1.2-2": {
     "titre": "une valeur de liste s'ajoute, un code en double est refusé, puis la valeur se désactive",
-    "narration": "L'administratrice ajoute une nouvelle valeur aux types d'absence, avec son libellé français et anglais. Un second ajout avec le même code est refusé. Elle désactive ensuite la valeur : elle n'est plus proposée, mais reste lisible dans l'historique.",
+    "etapes": {
+      "referentiels": "L'administratrice ouvre de nouveau la liste des types d'absence.",
+      "ajouter": "Elle ajoute une valeur : un libellé en français, un libellé en anglais et un code, puis elle enregistre.",
+      "liste": "Elle retrouve la nouvelle valeur dans la liste.",
+      "doublon": "Elle tente d'ajouter une seconde valeur avec le même code : l'écran refuse le doublon et dit pourquoi.",
+      "annuler": "Elle annule ce second ajout.",
+      "desactiver": "Elle désactive enfin la nouvelle valeur : elle n'est plus proposée, et le bouton pour la réactiver paraît."
+    },
     "type": "Types d'absence",
     "libelleFrancais": "Absence de démonstration",
     "libelleAnglais": "Demonstration absence",
@@ -41,32 +69,62 @@
   },
   "OVH-1.2-3": {
     "titre": "un libellé du menu se renomme, s'affiche dans la navigation, puis revient au livré",
-    "narration": "Les libellés de l'interface aussi se configurent. L'administratrice renomme l'entrée « Administration » du menu. La navigation affiche aussitôt le nouveau nom. L'historique garde la trace, et elle revient au libellé livré.",
+    "etapes": {
+      "ouvrir": "Les libellés de l'interface aussi se configurent. L'administratrice ouvre leur écran.",
+      "chercher": "Elle cherche le libellé de l'entrée Administration du menu.",
+      "modifier": "Elle modifie son texte en français et écrit : Gestion.",
+      "enregistrer": "Elle enregistre : la navigation affiche aussitôt Gestion à la place d'Administration.",
+      "historique": "Elle ouvre l'historique du libellé : le changement y est consigné.",
+      "revenir": "Elle revient au libellé livré, et le menu affiche de nouveau Administration."
+    },
     "cle": "coquille.rubrique.administration",
     "libelle": "Gestion",
     "livre": "Administration"
   },
   "OVH-1.2-4": {
     "titre": "un paramètre typé refuse une valeur hors de ses bornes",
-    "narration": "Les paramètres de l'établissement sont typés et bornés. L'administratrice tente de fixer le délai d'une note tardive à trente minutes, sous le minimum de soixante. Le formulaire refuse la valeur et dit quoi corriger; rien ne part au serveur, et la valeur en vigueur reste la même.",
+    "etapes": {
+      "ouvrir": "L'administratrice ouvre les paramètres de l'établissement. Chacun est typé, et borné.",
+      "saisir": "Pour le délai d'une note tardive, elle saisit trente minutes, sous le minimum de soixante.",
+      "fixer": "Elle tente de fixer la valeur : elle est refusée, et rien ne part au serveur.",
+      "recharger": "Elle recharge la page : la valeur en vigueur n'a pas changé."
+    },
     "parametre": "Note tardive au-delà de (minutes après l'intervention)",
     "valeurInvalide": "30"
   },
   "OVH-1.2-5": {
     "titre": "l'intervenante n'administre pas les listes",
-    "narration": "Les droits sont vérifiés. L'infirmière tente d'ouvrir l'administration des référentiels : l'accès lui est refusé, et l'application la ramène à un écran permis.",
+    "etapes": {
+      "accueil": "Les droits sont vérifiés. Julie Tremblay, infirmière, est connectée : elle n'administre pas les listes de valeurs.",
+      "tenter": "Elle tente pourtant d'ouvrir directement l'adresse des référentiels.",
+      "refus": "L'accès lui est refusé : l'application la ramène à un écran qui lui est permis."
+    },
     "chemin": "/referentiels"
   },
   "OVH-1.3-1": {
     "titre": "chaque territoire et chaque unité disent leur valeur et sa provenance",
-    "narration": "Critère 1.3 : des paramètres distincts par territoire. L'écran des paramètres par territoire montre, pour chaque règle, la valeur de l'établissement, puis celle de chaque territoire et de chaque unité, avec sa provenance.",
+    "etapes": {
+      "ouvrir": "Des paramètres distincts par territoire : l'administratrice ouvre l'écran des paramètres par territoire.",
+      "regle": "Elle s'arrête sur la règle du repos minimal entre deux journées.",
+      "etablissement": "L'écran montre d'abord la valeur de l'établissement.",
+      "territoire": "Puis celle du Territoire Nord.",
+      "unite": "Puis celle du CLSC du secteur Nord, une unité de ce territoire.",
+      "provenance": "Chaque valeur dit sa provenance : défaut du module, valeur de l'établissement, ou valeur fixée pour l'unité."
+    },
     "parametre": "regleReposMinimalHeures",
     "territoire": "Territoire Nord",
     "unite": "CLSC du secteur Nord"
   },
   "OVH-1.3-2": {
     "titre": "une unité reçoit sa propre valeur, puis revient à la valeur héritée",
-    "narration": "L'administratrice fixe une valeur propre au CLSC du secteur Nord. Sa provenance devient l'unité. Puis elle revient à la valeur héritée du territoire, et l'historique garde les deux gestes.",
+    "etapes": {
+      "ouvrir": "L'administratrice revient aux paramètres par territoire, à la règle du repos minimal.",
+      "modifier": "Elle modifie la valeur propre au CLSC du secteur Nord.",
+      "saisir": "Elle saisit onze heures.",
+      "enregistrer": "Elle enregistre : la provenance de la valeur devient l'unité.",
+      "revenir": "Puis elle revient à la valeur héritée du territoire.",
+      "historique": "L'historique de l'unité garde la trace de ces gestes."
+    },
     "parametre": "regleReposMinimalHeures",
     "unite": "CLSC du secteur Nord",
     "valeur": "11"

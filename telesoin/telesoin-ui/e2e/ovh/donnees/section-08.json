@@ -26,7 +26,16 @@
   "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
   "OVH-8.3-1": {
     "titre": "Types de prestataires et leurs règles : régler ce que le portail ouvre",
-    "narration": "Critère 8.3. Chaque type de prestataire a ses règles, en versions signées et motivées; un type non réglé n'ouvre rien. L'administratrice règle les entreprises d'économie sociale : fonctions du portail, renseignements du dossier strictement nécessaires, plage d'accès, sans second facteur pour la démonstration. Elle publie une nouvelle version, motif à l'appui.",
+    "etapes": {
+      "ouvrir": "L'administratrice ouvre les règles par type de prestataire : un type non réglé n'ouvre rien.",
+      "type": "Elle choisit les entreprises d'économie sociale en aide à domicile.",
+      "fonctions": "Elle coche les fonctions que leur portail ouvre : recevoir et traiter les orientations, écrire sur un mandat, signaler un écart, déclarer un service.",
+      "renseignements": "Du dossier, elle n'ouvre que le strict nécessaire : le nom de l'usager, l'objet, le motif et l'échéance de la demande.",
+      "limites": "Ni durée ni nombre maximal de mandats, pas de second facteur pour la démonstration, et les services déclarés attendent la reconnaissance de l'équipe.",
+      "pieces": "Elle change une catégorie de pièces que l'équipe peut leur ouvrir : les enregistrements audio ou vidéo.",
+      "publier": "Elle donne le motif du changement, et publie une nouvelle version des règles.",
+      "versions": "Les versions publiées se consultent : la nouvelle porte son motif."
+    },
     "fonctions": [
       "Recevoir des orientations, les accepter, les refuser et les commenter",
       "Écrire à l’établissement sur un mandat",
@@ -45,33 +54,73 @@
   },
   "OVH-8.1-1": {
     "titre": "Répertoire des partenaires : inscrire, fiche (territoires, services, statut), entente",
-    "narration": "Critère 8.1. Le pilote clinique inscrit une entreprise d'économie sociale au répertoire. Sans type, la fiche est refusée en disant ce qui manque. Complète, elle porte ses territoires, ses services, son responsable et son statut; une entente couvre les soins infirmiers.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre le répertoire des partenaires.",
+      "inscrire": "Il inscrit un nouveau partenaire.",
+      "sansType": "Il ne donne que le nom, VINA Aide à domicile, et enregistre : la fiche est refusée, l'écran dit que le type manque.",
+      "type": "Il choisit le type, entreprise d'économie sociale, et donne le téléphone.",
+      "territoires": "Il coche le territoire desservi, le territoire Nord, et les services offerts : soins infirmiers et aide à domicile.",
+      "responsable": "Il nomme la responsable, Martine Côté, avec son téléphone.",
+      "enregistrer": "Il enregistre : le partenaire est inscrit au répertoire.",
+      "fiche": "Il ouvre la fiche : territoire, services, responsable, et statut actif.",
+      "entente": "Il ajoute une entente, à compter d'aujourd'hui, qui couvre les soins infirmiers.",
+      "ententeInscrite": "L'entente est inscrite à la fiche.",
+      "modifier": "Il modifie ensuite la fiche, et lui donne une capacité de douze mandats.",
+      "capacite": "Il enregistre : au répertoire, le partenaire porte maintenant sa capacité."
+    },
     "refus": "Une valeur de « Types de partenaires et de prestataires » est obligatoire.",
     "inscrit": "Partenaire inscrit au répertoire.",
     "statut": "Actif",
-    "ententeInscrite": "Entente inscrite."
+    "ententeInscrite": "Entente inscrite.",
+    "capacite": "12"
   },
   "OVH-8.4-1": {
     "titre": "Orienter une demande vers un partenaire : lui seul en décide",
-    "narration": "Critère 8.4. L'infirmière reçoit une demande pour madame Boucher et l'oriente vers le partenaire, motif à l'appui. L'orientation est proposée : c'est au partenaire, et non à elle, de l'accepter.",
+    "etapes": {
+      "recevoir": "Julie Tremblay reçoit une demande de soins infirmiers pour Sophie Boucher, et l'enregistre.",
+      "ouvrir": "Elle ouvre la demande.",
+      "orienter": "Elle l'oriente vers le partenaire du réseau, VINA Aide à domicile.",
+      "motif": "Elle donne le motif, soins de plaie par l'entreprise du secteur, et confirme.",
+      "proposee": "L'orientation est proposée : c'est au partenaire, et non à elle, de l'accepter."
+    },
     "motif": "Soins de plaie par l’EÉSAD du secteur",
     "proposee": "Proposée — vers"
   },
   "OVH-8.6-1": {
     "titre": "Avis reçus au portail : la nouvelle demande d'abord",
-    "narration": "Critère 8.6. Le partenaire ouvre son portail : ses avis mettent les actions requises d'abord, dont la nouvelle demande à accepter. L'avis mène à la demande.",
+    "etapes": {
+      "ouvrir": "Le partenaire ouvre son portail.",
+      "avis": "Ses avis mettent d'abord les actions requises, dont la nouvelle demande à accepter.",
+      "suivre": "Il suit l'avis : il mène à la demande orientée, pour Sophie Boucher."
+    },
     "action": "Action requise"
   },
   "OVH-8.2-1": {
     "titre": "Portail du partenaire : la demande et le mandat, rien d'autre",
-    "narration": "Critère 8.2. Le portail ne montre au partenaire que ce que son type lui ouvre : la demande orientée, son objet et son motif. Il commente, refuse sans motif — c'est refusé —, puis accepte : un mandat lui est confié. Les écrans de l'établissement lui restent fermés.",
+    "etapes": {
+      "ouvrir": "Le partenaire ouvre son portail.",
+      "demande": "Il n'y voit que ce que son type lui ouvre : la demande orientée, son objet, et le motif de l'orientation.",
+      "commenter": "Il commente la demande : nous pouvons commencer lundi.",
+      "commentaire": "Le commentaire s'ajoute au fil de la demande.",
+      "refuser": "Il essaie de la refuser sans donner de motif : c'est refusé, le motif est exigé.",
+      "renoncer": "Il renonce au refus.",
+      "accepter": "Il accepte la demande.",
+      "mandat": "Un mandat lui est confié : il paraît à ses mandats, pour Sophie Boucher.",
+      "ferme": "Les écrans de l'établissement lui restent fermés : la file des demandes ne lui est pas accessible."
+    },
     "commentaire": "Nous pouvons commencer lundi.",
     "refus": "motif",
     "acceptee": "Demande acceptée : un mandat vous est confié."
   },
   "OVH-8.5-1": {
     "titre": "Le partenaire confirme un service rendu et signale un écart",
-    "narration": "Critère 8.5. Le partenaire déclare le service rendu aujourd'hui sur son mandat; il attend la reconnaissance de l'établissement. Il signale aussi un écart, qui attend sa prise en charge.",
+    "etapes": {
+      "ouvrir": "Le partenaire ouvre son portail, à son mandat.",
+      "service": "Il remplit le service rendu aujourd'hui : quarante-cinq minutes, réfection du pansement.",
+      "declarer": "Il le déclare : le service attend la reconnaissance de l'établissement.",
+      "signaler": "Il signale aussi un écart au sujet de Sophie Boucher : du matériel de pansement manque au domicile.",
+      "envoyer": "Il l'envoie : le signalement paraît au mandat, en attente de prise en charge."
+    },
     "duree": "45",
     "fait": "Réfection du pansement",
     "enAttente": "en attente de l’établissement",
@@ -81,7 +130,15 @@
   },
   "OVH-9.1-1": {
     "titre": "Factures des prestataires : tarif, rapprochement, écarts signalés, contestation motivée",
-    "narration": "Critère 9.1. Le pilote clinique fixe le tarif de l'entente du partenaire — soins infirmiers, 40 $ l'heure —, importe sa facture du jour : une heure de soins facturée 60 $ pour Sophie Boucher. Le rapprochement signale l'écart au tarif; le pilote conteste la facture, motif à l'appui.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les factures des prestataires, et choisit le partenaire.",
+      "tarif": "Il fixe le tarif de l'entente : soins infirmiers, quarante dollars l'heure, à compter d'aujourd'hui.",
+      "tarifAjoute": "Il ajoute le tarif : il paraît à l'entente.",
+      "facture": "Il importe la facture du jour : une heure de soins, facturée soixante dollars, pour Sophie Boucher.",
+      "rapprocher": "Il la rapproche : la ligne ne concorde pas, et l'écart au tarif est signalé.",
+      "contester": "Il conteste la facture, motif à l'appui : montant au-delà du tarif de l'entente.",
+      "contestee": "La contestation est consignée, à son nom, avec son motif."
+    },
     "service": "Soins infirmiers",
     "unite": "Heure",
     "prix": "40",

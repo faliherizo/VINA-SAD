@@ -1,7 +1,7 @@
 import { Browser, BrowserContext, Locator, Page, expect, test } from '@playwright/test';
 
-import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import DONNEES from './donnees/section-m.json' with { type: 'json' };
+import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import { ecrireParLApi } from './librairie/api-ovh';
 import { ADRESSE_MOBILE, Reseau, relayerVersLaDemonstration, servirLApplicationMobile } from './librairie/mobile-ovh';
 import { EXECUTION, Role, casOvh, seConnecter } from './librairie/ovh';
@@ -159,66 +159,90 @@ test.describe('Campagne OVH — section M : application mobile sur l’API de la
     await seConnecterAuMobile(page);
   });
 
-  casOvh(DONNEES, 'OVH-M-1', async ({ page }) => {
+  casOvh(DONNEES, 'OVH-M-1', async ({ page, dire }) => {
+    await dire('journee');
+    await expect(page.getByRole('heading', { name: 'Ma journée' })).toBeVisible();
+    await dire('tournee');
     await page.getByRole('tab', { name: /Ma tournée/ }).click();
     await expect(ligne(page, 'enLigne')).toBeVisible({ timeout: 30_000 });
     await expect(ligne(page, 'horsLigne')).toBeVisible();
+    await dire('fiche');
     await ouvrirLaFiche(page, 'enLigne');
+    await dire('consignes');
     await expect(page.getByText('Consignes de sécurité', { exact: true })).toBeVisible();
     await expect(page.getByText("Plan d'intervention en vigueur", { exact: true })).toBeVisible();
+    await dire('confirmer');
     await expect(page.getByText('Confirmer le service rendu', { exact: true })).toBeVisible();
   });
 
-  casOvh(DONNEES, 'OVH-M-3', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-M-3', async ({ page, donnees, dire }) => {
+    await dire('fiche');
     await ouvrirLaFiche(page, 'enLigne');
+    await dire('note');
     await page.getByLabel('Texte de la note').fill(texte(donnees['texte']));
     // Le brouillon se garde après un court délai de saisie : la fiche se referme ensuite.
     await page.waitForTimeout(1_500);
+    await dire('retour');
     await page.getByRole('button', { name: 'Retour à ma tournée' }).click();
     await expect(page.getByLabel('Texte de la note')).toHaveCount(0);
+    await dire('reprise');
     await ligne(page, 'enLigne').click();
     await expect(page.getByLabel('Texte de la note')).toHaveValue(texte(donnees['texte']));
   });
 
-  casOvh(DONNEES, 'OVH-M-2', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-M-2', async ({ page, donnees, dire }) => {
+    await dire('fiche');
     await ouvrirLaFiche(page, 'enLigne');
+    await dire('confirmer');
     await confirmer(page, texte(donnees['statut']));
+    await dire('saisies');
     await expect(page.getByText('Mes saisies', { exact: true })).toBeVisible();
     await expect.poll(() => serviceRendu(page, 'enLigne'), { timeout: 30_000 }).toBe('REALISE');
   });
 
-  casOvh(DONNEES, 'OVH-6.8-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-6.8-1', async ({ page, donnees, dire }) => {
     const context = page.context();
+    await dire('tournee');
     await page.getByRole('tab', { name: /Ma tournée/ }).click();
     await expect(ligne(page, 'horsLigne')).toBeVisible({ timeout: 30_000 });
+    await dire('reseau');
     reseau.horsLigne = true;
     await context.setOffline(true);
     await expect(temoin(page, /^État des envois : hors ligne/)).toBeVisible({ timeout: 15_000 });
+    await dire('fiche');
     await ouvrirLaFiche(page, 'horsLigne');
+    await dire('confirmer');
     await confirmer(page, texte(donnees['statut']));
     // L'envoi tenté aussitôt échoue sans réseau : l'application dit ce qui attend, et que rien n'est perdu.
+    await dire('attente');
     await expect(page.getByText(/^Hors ligne : 1 saisie attend sur l’appareil/)).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: /^Pas de réseau : .*1 en attente\. Rien n’est perdu/ }))
       .toBeVisible({ timeout: 20_000 });
+    await dire('envois');
     await temoin(page, /^État des envois : hors ligne/).click();
     await expect(page.getByRole('heading', { name: "En attente sur l'appareil (1)" })).toBeVisible();
     expect(await serviceRendu(page, 'horsLigne'), 'rien n’est parti').toBeNull();
     await context.setOffline(false);
   });
 
-  casOvh(DONNEES, 'OVH-6.9-1', async ({ page }) => {
+  casOvh(DONNEES, 'OVH-6.9-1', async ({ page, donnees, dire }) => {
     const context = page.context();
+    await dire('tournee');
     await page.getByRole('tab', { name: /Ma tournée/ }).click();
     await expect(ligne(page, 'horsLigne')).toBeVisible({ timeout: 30_000 });
+    await dire('horsLigne');
     reseau.horsLigne = true;
     await context.setOffline(true);
     await ouvrirLaFiche(page, 'horsLigne');
-    await confirmer(page, 'Réalisé');
+    await dire('confirmer');
+    await confirmer(page, texte(donnees['statut']));
     await expect(temoin(page, /^État des envois : hors ligne/)).toBeVisible({ timeout: 15_000 });
 
+    await dire('retour');
     reseau.horsLigne = false;
     await context.setOffline(false);
     await expect.poll(() => serviceRendu(page, 'horsLigne'), { timeout: 60_000 }).toBe('REALISE');
+    await dire('envois');
     await temoin(page, /^État des envois : /).click();
     await expect(page.getByText('Rien n’attend sur l’appareil.')).toBeVisible({ timeout: 30_000 });
   });

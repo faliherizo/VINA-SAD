@@ -18,37 +18,72 @@
   "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
   "OVH-6.1-1": {
     "titre": "Routes : optimiser la journée; la visite non localisée nommée avec sa raison",
-    "narration": "Le pilote ouvre les routes de l'équipe de Rimouski pour une journée de cinq visites et lance l'optimisation. Quatre visites sont géocodées et placées sur les routes; la cinquième, à une adresse inexistante, est nommée avec la raison de son exclusion.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les routes de l'équipe de Rimouski, pour une journée de cinq visites à domicile.",
+      "optimiser": "Il lance l'optimisation : les adresses sont localisées, puis réparties entre les routes des intervenantes.",
+      "version": "Une nouvelle version du plan paraît, issue de l'optimisation.",
+      "placees": "Les quatre visites de Rimouski sont placées, chacune sur une route.",
+      "nonAffectee": "La cinquième, à une adresse inexistante, est nommée à part, avec sa raison : elle n'a pas pu être localisée."
+    },
     "nonLocalisee": "n'a pas pu être localisée",
     "origine": "Optimisation"
   },
   "OVH-6.1-2": {
     "titre": "Routes sans cartographie : l'écran dit que la planification automatique est indisponible",
-    "narration": "Sur la démonstration, les moteurs cartographiques ne sont pas déployés. Le pilote lance l'optimisation des routes : l'écran annonce clairement que la planification automatique des routes est indisponible, et rappelle que les visites restent planifiables et assignables à la main. Aucun plan n'est inventé.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les routes de l'équipe de Rimouski, pour une journée à venir.",
+      "optimiser": "Il lance l'optimisation des routes.",
+      "indisponible": "L'écran annonce que le service cartographique ne répond pas, et rappelle que les visites restent planifiables à la main.",
+      "aucun": "Aucun plan n'est inventé : aucune route n'est affichée."
+    },
     "indisponible": "Le service cartographique ne répond pas",
     "main": "à la main"
   },
   "OVH-6.3-1": {
     "titre": "Carte des routes : séquence, distances et temps; tableau des trajets",
-    "narration": "Le plan se relit : la carte MapLibre sur le fond auto-hébergé (OpenStreetMap), et pour chaque intervenante le tableau de sa séquence, avec la distance routière de chaque déplacement.",
+    "etapes": {
+      "lire": "Le pilote clinique relit le plan des routes du jour.",
+      "carte": "La carte se dessine sur le fond OpenStreetMap hébergé par la démonstration; elle se manipule aussi au clavier.",
+      "distances": "Pour chaque intervenante, un tableau donne la séquence de ses visites, et la distance routière de chaque déplacement.",
+      "retour": "Chaque route se clôt par le retour au point de départ."
+    },
     "carte": "Carte des routes : flèches pour déplacer, plus et moins pour zoomer",
     "retour": "Retour au point de départ"
   },
   "OVH-6.2-1": {
     "titre": "Modifier l'ordre d'une route, verrouiller une visite, relancer",
-    "narration": "Le pilote descend la première visite d'une route : une nouvelle version, faite à la main, recalcule les distances. Il verrouille ensuite une visite chez Julie Tremblay et relance l'optimisation avec un motif : une version de plus.",
+    "etapes": {
+      "lire": "Le pilote clinique relit le plan du jour.",
+      "descendre": "Il descend d'un cran la première visite d'une route.",
+      "version": "Une nouvelle version paraît, faite à la main, et les distances sont recalculées.",
+      "verrouiller": "Il verrouille ensuite une visite chez Julie Tremblay.",
+      "motif": "Il en donne le motif : visite à garder avec la même intervenante.",
+      "relancer": "Il relance l'optimisation : une version de plus paraît."
+    },
     "versionManuelle": "Modification à la main",
     "motif": "Visite à garder avec la même intervenante",
     "verrouChez": "inf.tremblay"
   },
   "OVH-6.7-1": {
     "titre": "Anomalies : intervention non assignée dans les sept prochains jours",
-    "narration": "Une visite est planifiée cette semaine sans intervenant. Le pilote relève les anomalies de l'équipe : la visite y paraît, avec son lieu.",
+    "etapes": {
+      "ouvrir": "Le pilote clinique ouvre les routes de l'équipe.",
+      "equipe": "Il choisit l'équipe de démonstration de Rimouski.",
+      "relever": "Il relève les anomalies de planification des sept prochains jours.",
+      "anomalie": "Une visite de cette semaine, rue Saint-Germain Est, n'a aucun intervenant : elle paraît aux anomalies, avec son lieu.",
+      "decompte": "L'écran annonce le nombre d'anomalies relevées."
+    },
     "lieu": "200, rue Saint-Germain Est, Rimouski"
   },
   "OVH-6.5-1": {
     "titre": "Appliquer le plan aux assignations, avec motif",
-    "narration": "Le plan arrêté, le pilote l'applique aux assignations : le bouton reste inactif tant que le motif manque. Il accepte d'avance, motif à l'appui, les avertissements des contrôles d'assignation. Appliqué, le plan réaffecte les visites et avise les intervenantes.",
+    "etapes": {
+      "lire": "Le pilote clinique relit le plan arrêté.",
+      "inactif": "Le bouton qui l'applique aux assignations reste inactif tant que le motif manque.",
+      "motif": "Il choisit le motif de la réaffectation, répartition de la charge, et précise : tournée de démonstration.",
+      "acceptation": "Il accepte d'avance, motif à l'appui, les avertissements des contrôles d'assignation.",
+      "appliquer": "Il applique le plan aux assignations : l'écran confirme qu'il est appliqué."
+    },
     "motif": "Répartition de la charge",
     "precision": "Tournée de démonstration",
     "appliquee": "appliquée",
@@ -56,12 +91,22 @@
   },
   "OVH-6.4-1": {
     "titre": "L'intervenante reçoit sa journée : avis d'affectation à l'agenda",
-    "narration": "Julie Tremblay ouvre son agenda : les visites que le plan lui confie y sont, et l'avis d'affectation dit le motif. Elle en prend connaissance.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre son agenda.",
+      "avis": "Un avis d'affectation l'attend : les visites que le plan lui confie ce jour-là, avec le motif, tournée de démonstration.",
+      "prendre": "Elle prend connaissance de la première visite confiée.",
+      "lu": "Cette visite ne demande plus sa lecture."
+    },
     "avis": "Avis d'affectation"
   },
   "OVH-6.6-1": {
     "titre": "Route exécutée comparée à la route planifiée",
-    "narration": "Le pilote compare la route exécutée de chaque intervenante à son plan : chaque visite placée y figure, avec son écart.",
+    "etapes": {
+      "lire": "Le pilote clinique relit le plan du jour.",
+      "executee": "Il passe à la route exécutée.",
+      "comparer": "Il la compare au réalisé.",
+      "visites": "La route exécutée de chaque intervenante paraît, et chaque visite placée y figure."
+    },
     "execute": "Route exécutée de"
   },
   "OVH-6.8-1": {

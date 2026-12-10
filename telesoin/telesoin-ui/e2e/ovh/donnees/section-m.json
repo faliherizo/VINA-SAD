@@ -12,25 +12,54 @@
   "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
   "OVH-M-1": {
     "titre": "Connexion mobile, « Ma tournée » du jour, fiche de l'usagère",
-    "narration": "Julie Tremblay se connecte à l'application mobile. « Ma journée » s'ouvre; sa tournée du jour porte ses deux visites chez Sophie Boucher. La fiche ouverte dit les consignes de sécurité, l'adresse et le plan d'intervention en vigueur."
+    "etapes": {
+      "journee": "Julie Tremblay est connectée à l'application mobile : sa journée s'ouvre.",
+      "tournee": "Elle ouvre sa tournée du jour : ses deux visites chez Sophie Boucher.",
+      "fiche": "Elle ouvre la fiche de la première visite.",
+      "consignes": "La fiche donne l'adresse, les consignes de sécurité et le plan d'intervention en vigueur.",
+      "confirmer": "Et c'est de la fiche que le service rendu se confirme."
+    }
   },
   "OVH-M-3": {
     "titre": "Brouillon de note repris",
-    "narration": "Julie Tremblay commence sa note d'intervention, referme la fiche, puis la rouvre : le texte commencé est toujours là.",
+    "etapes": {
+      "fiche": "Julie Tremblay ouvre la fiche de sa première visite.",
+      "note": "Elle commence sa note d'intervention : pansement refait, plaie propre.",
+      "retour": "Elle revient à sa tournée, sans envoyer la note.",
+      "reprise": "Elle rouvre la visite : le texte commencé est toujours là."
+    },
     "texte": "Pansement refait, plaie propre"
   },
   "OVH-M-2": {
     "titre": "Confirmer un service rendu depuis la visite",
-    "narration": "De la fiche de la première visite, Julie Tremblay confirme le service « Réalisé ». La saisie part aussitôt, et le serveur porte le service rendu de l'occurrence.",
+    "etapes": {
+      "fiche": "Julie Tremblay ouvre la fiche de sa première visite.",
+      "confirmer": "Elle confirme le service « Réalisé », et met la confirmation en file.",
+      "saisies": "Avec le réseau, la saisie part aussitôt; elle paraît à « Mes saisies »."
+    },
     "statut": "Réalisé"
   },
   "OVH-6.8-1": {
     "titre": "Hors ligne : bandeau, fiche lue sans réseau, confirmation mise en file",
-    "narration": "Le réseau tombe. L'application le dit; la tournée et la fiche de la seconde visite se lisent encore, et la confirmation se garde sur l'appareil, en attente.",
+    "etapes": {
+      "tournee": "Julie Tremblay ouvre sa tournée.",
+      "reseau": "Le réseau tombe : l'application le dit, hors ligne.",
+      "fiche": "Sans réseau, elle ouvre encore la fiche de la seconde visite.",
+      "confirmer": "Elle confirme le service « Réalisé ».",
+      "attente": "La confirmation se garde sur l'appareil : une saisie attend, et rien n'est perdu.",
+      "envois": "Elle ouvre l'état des envois : la saisie y attend, sur l'appareil."
+    },
     "statut": "Réalisé"
   },
   "OVH-6.9-1": {
     "titre": "Retour du réseau : la file part seule; « Mes saisies »",
-    "narration": "Le réseau revient : la confirmation en attente part, sans geste. L'écran des envois ne garde plus rien, et le serveur porte le service rendu de la seconde visite."
+    "etapes": {
+      "tournee": "Julie Tremblay ouvre sa tournée.",
+      "horsLigne": "Le réseau tombe; elle ouvre la seconde visite.",
+      "confirmer": "Elle confirme le service « Réalisé », sans réseau : l'application l'indique hors ligne.",
+      "retour": "Le réseau revient : la confirmation en attente part seule, sans aucun geste.",
+      "envois": "L'état des envois le confirme : rien n'attend plus sur l'appareil."
+    },
+    "statut": "Réalisé"
   }
 }

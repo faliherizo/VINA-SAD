@@ -13,7 +13,14 @@
   },
   "OVH-4.1-1": {
     "titre": "une note d'évolution s'inscrit au dossier, selon le champ d'exercice de l'infirmière",
-    "narration": "Section 4, la documentation clinique. Critère 4.1. L'infirmière rédige une note d'évolution au dossier de Sophie Boucher. Elle ne se voit proposer que les types de note que son champ d'exercice permet. Inscrite, la note entre au dossier et ne se modifie plus.",
+    "etapes": {
+      "ouvrir": "La documentation clinique. Julie Tremblay ouvre les notes et formulaires au dossier de Sophie Boucher.",
+      "types": "Seuls les types de note que son champ d'exercice permet lui sont proposés : l'écran le précise.",
+      "nature": "Elle choisit la nature de la note, un appel téléphonique, et le service, les soins infirmiers.",
+      "duree": "Elle indique une durée de quinze minutes.",
+      "texte": "Elle écrit ce qui a été fait : douleur au talon à trois sur dix, pansement intact. Puis elle inscrit la note.",
+      "inscrite": "La note entre au dossier, avec sa durée et son service, et le champ de saisie se vide."
+    },
     "nature": "Appel téléphonique",
     "service": "Soins infirmiers",
     "duree": "15",
@@ -23,7 +30,14 @@
   },
   "OVH-4.5-1": {
     "titre": "un brouillon de note survit au rechargement de la page, et se reprend depuis « Mes brouillons »",
-    "narration": "Critère 4.5, la saisie progressive. L'infirmière commence une note puis la met de côté : le brouillon s'enregistre au fil de la saisie. Même après un rechargement de la page, il l'attend dans « Mes brouillons ». Elle le reprend, puis le supprime.",
+    "etapes": {
+      "ouvrir": "La saisie progressive. Julie Tremblay ouvre les notes au dossier de Sophie Boucher.",
+      "saisir": "Elle commence une note : le brouillon s'enregistre au fil de la saisie.",
+      "recharger": "Elle recharge la page, comme après une coupure.",
+      "brouillons": "Rien n'est perdu : le brouillon l'attend dans Mes brouillons.",
+      "reprendre": "Elle le reprend : le texte revient tel qu'elle l'avait laissé.",
+      "supprimer": "Elle supprime ensuite ce brouillon, et il disparaît."
+    },
     "texte": "Brouillon : visite à compléter",
     "_apercu": "L'aperçu d'un brouillon s'arrête à 60 caractères : le texte et son suffixe tiennent dedans.",
     "enregistre": "Brouillon enregistré à",
@@ -32,27 +46,55 @@
   },
   "OVH-4.6-1": {
     "titre": "une note consignée en retard est signalée tardive; un addenda la complète, l'original reste lisible",
-    "narration": "Critère 4.6, les notes tardives et les addendas. Une note d'une visite de la veille, consignée aujourd'hui par la tournée, est signalée tardive. L'infirmière y ajoute un addenda : l'addenda est daté et signé de son auteure, et la note d'origine demeure lisible, telle quelle.",
+    "etapes": {
+      "ouvrir": "Les notes tardives. Julie Tremblay ouvre les notes de Sophie Boucher : une visite d'hier y a été consignée aujourd'hui par la tournée.",
+      "tardive": "Cette note est signalée comme tardive.",
+      "addenda": "Elle y ajoute un addenda : le bouton reste inactif tant que le texte manque.",
+      "texte": "Elle écrit que la fille de l'usagère était présente et a reçu l'enseignement, et ajoute l'addenda.",
+      "resultat": "L'addenda s'affiche sous la note, et la note d'origine reste lisible, telle quelle."
+    },
     "texteDeLaNote": "Visite de la veille : changement de pansement, plaie propre",
     "tardive": "Note tardive",
     "addenda": "Addenda : la fille de l'usagère était présente et a reçu l'enseignement"
   },
   "OVH-4.7-1": {
     "titre": "une note se rectifie : la rectification garde son auteure, sa date et son motif, l'original reste au dossier",
-    "narration": "Critère 4.7, la correction d'une note. Une note comporte une erreur de durée. L'infirmière la rectifie et en donne le motif. La rectification s'affiche avec son auteure, sa date et son motif; la note d'origine reste au dossier, rien n'est effacé.",
+    "etapes": {
+      "ouvrir": "La correction d'une note. Julie Tremblay ouvre les notes de Sophie Boucher.",
+      "inscrire": "Elle inscrit une note d'appel : trente minutes avec la fille de l'usagère.",
+      "rectifier": "La durée est fausse : elle ouvre la rectification de la note.",
+      "texte": "Elle corrige le texte, vingt minutes, et donne le motif : durée mal reportée.",
+      "confirmer": "Elle confirme la rectification.",
+      "resultat": "La rectification s'affiche avec son motif et son auteure, et la note d'origine reste au dossier, rien n'est effacé."
+    },
     "texteDeLaNote": "Appel de suivi : 30 minutes avec la fille de l'usagère",
     "texteRectifie": "Appel de suivi : 20 minutes avec la fille de l'usagère",
     "motif": "Durée mal reportée"
   },
   "OVH-4.2-1": {
-    "titre": "un plan s'ouvre et se révise : chaque version garde sa date, son auteure et son motif",
-    "narration": "Critère 4.2, les plans. L'infirmière ouvre un plan thérapeutique infirmier pour Sophie Boucher, puis le révise : l'objectif est reformulé, motif à l'appui. La chronologie garde les deux versions, et la première se relit telle qu'elle était.",
+    "titre": "un plan s'ouvre et se révise : objectif, échéance et résultat attendu; chaque version garde sa date, son auteure et son motif",
+    "etapes": {
+      "plan": "Les plans. Julie Tremblay ouvre le plan thérapeutique infirmier de Sophie Boucher : plaie de pression au talon, cicatrisation en quatre semaines.",
+      "reviser": "Elle révise le plan, et en donne le motif : la plaie est plus profonde qu'estimé.",
+      "objectif": "Elle reformule l'objectif : cicatrisation complète en six semaines.",
+      "echeance": "Elle fixe l'échéance de l'élément dans six semaines, et le résultat attendu.",
+      "enregistrer": "Elle enregistre : la chronologie du plan compte maintenant deux versions, avec le motif de la révision.",
+      "affichee": "La nouvelle version affiche l'objectif reformulé et le résultat attendu.",
+      "version1": "Elle relit la première version, telle qu'elle était."
+    },
     "objectifRevise": "Cicatrisation complète en 6 semaines",
-    "motif": "Plaie plus profonde qu'estimé à l'ouverture"
+    "motif": "Plaie plus profonde qu'estimé à l'ouverture",
+    "echeanceEnJours": 42,
+    "resultatAttendu": "Plaie refermée, peau intacte au talon"
   },
   "OVH-4.8-1": {
     "titre": "une version de plan se signe, l'identité confirmée au besoin; la signature se vérifie",
-    "narration": "Critère 4.8, la signature. L'infirmière signe la version en vigueur du plan. Si sa dernière authentification n'est plus toute récente, la plateforme lui demande d'abord de confirmer son identité. Le plan affiche ensuite la signature, son auteure et l'empreinte du contenu signé; la vérification confirme que le document n'a pas changé depuis.",
+    "etapes": {
+      "plan": "La signature. Julie Tremblay ouvre son plan thérapeutique infirmier : la version en vigueur attend sa signature.",
+      "signer": "Elle signe le document; au besoin, la plateforme lui demande d'abord de confirmer son identité.",
+      "signe": "Le document est signé : son contenu est figé, la signature porte son identifiant et l'empreinte du contenu signé.",
+      "verifier": "Elle vérifie la signature : le contenu est intact, et le sceau est valide."
+    },
     "aSigner": "Non signé|À signer",
     "signe": "Document signé : son contenu est figé.",
     "empreinte": "Empreinte SHA-256 du contenu signé",
@@ -61,7 +103,15 @@
   },
   "OVH-4.11-1": {
     "titre": "deux versions d'un plan se comparent : ajouts, modifications et cessations",
-    "narration": "Critère 4.11, la comparaison des versions. L'infirmière révise de nouveau le plan : un élément s'ajoute, l'objectif en cours cesse. Elle compare ensuite la première version à la dernière : l'écran énumère ce qui a été ajouté, modifié ou cessé.",
+    "etapes": {
+      "plan": "La comparaison des versions. Julie Tremblay rouvre le plan de Sophie Boucher.",
+      "reviser": "Elle le révise de nouveau, motif à l'appui.",
+      "cesser": "L'élément en cours cesse : la plaie est refermée.",
+      "ajouter": "Elle ajoute un élément : le risque de chute à la mobilisation, avec son objectif et ses moyens.",
+      "enregistrer": "Elle enregistre la nouvelle version.",
+      "comparer": "Elle compare la première version à la dernière.",
+      "changements": "L'écran énumère ce qui a été ajouté et ce qui a cessé, dont le nouvel objectif : aucune chute d'ici la prochaine révision."
+    },
     "motif": "Ajout de la prévention des chutes; décharge du talon cessée",
     "nouvelObjectif": "Aucune chute d'ici la prochaine révision",
     "nouvelleProblematique": "Risque de chute à la mobilisation",
@@ -73,30 +123,74 @@
     "titre": "Prise de tension à domicile",
     "destination": "L'intervenant, au dossier de l'usager",
     "questions": [
-      { "code": "NOM", "libelle": "Nom de l'usager", "type": "Texte libre", "preremplir": "Nom (fiche de l'usager)" },
-      { "code": "SYSTOLIQUE", "libelle": "Pression systolique (mm Hg)", "type": "Valeur numérique" },
-      { "code": "DIASTOLIQUE", "libelle": "Pression diastolique (mm Hg)", "type": "Valeur numérique" }
+      {
+        "code": "NOM",
+        "libelle": "Nom de l'usager",
+        "type": "Texte libre",
+        "preremplir": "Nom (fiche de l'usager)"
+      },
+      {
+        "code": "SYSTOLIQUE",
+        "libelle": "Pression systolique (mm Hg)",
+        "type": "Valeur numérique"
+      },
+      {
+        "code": "DIASTOLIQUE",
+        "libelle": "Pression diastolique (mm Hg)",
+        "type": "Valeur numérique"
+      }
     ],
-    "validation": { "code": "TENSION-COHERENTE", "expression": "SYSTOLIQUE > DIASTOLIQUE", "message": "La pression systolique doit dépasser la diastolique.", "question": "SYSTOLIQUE" }
+    "validation": {
+      "code": "TENSION-COHERENTE",
+      "expression": "SYSTOLIQUE > DIASTOLIQUE",
+      "message": "La pression systolique doit dépasser la diastolique.",
+      "question": "SYSTOLIQUE"
+    }
   },
   "OVH-4.3-1": {
     "titre": "un questionnaire se conçoit sans programmation : code normalisé, doublon refusé, validation croisée",
-    "narration": "Critère 4.3, les questionnaires. Le pilote clinique conçoit un formulaire de prise de tension, sans programmation. Le code saisi en minuscules est normalisé en majuscules; un second questionnaire au même code est refusé dès la saisie. Il ajoute trois questions, dont le nom de l'usager prérempli depuis la fiche, et une validation croisée : la systolique doit dépasser la diastolique.",
+    "etapes": {
+      "ouvrir": "Les questionnaires. Le docteur Gagnon, pilote clinique, ouvre la conception des questionnaires, sans aucune programmation.",
+      "creer": "Il crée le brouillon d'une prise de tension à domicile : le code saisi en minuscules est aussitôt normalisé en majuscules.",
+      "doublon": "Il tente un second questionnaire au même code : l'écran le refuse dès la saisie, et la création reste impossible.",
+      "annuler": "Il annule cette création.",
+      "editer": "Il ouvre son brouillon dans l'éditeur.",
+      "destination": "Il en fixe la destination : l'intervenant, au dossier de l'usager.",
+      "questions": "Il ajoute trois questions : le nom de l'usager, prérempli depuis sa fiche, puis les pressions systolique et diastolique.",
+      "enregistrer": "Il enregistre le brouillon.",
+      "validation": "Il ajoute une validation croisée : la pression systolique doit dépasser la diastolique.",
+      "structure": "Il enregistre la structure : la validation est en place."
+    },
     "doublon": "Ce code est déjà pris par un brouillon existant",
     "structure": "Sections et validations enregistrées."
   },
   "OVH-4.10-1": {
-    "titre": "un questionnaire s'essaie en bac à sable, se publie, puis reçoit une nouvelle version",
-    "narration": "Critère 4.10, le cycle de vie d'un questionnaire. Avant de publier, le pilote essaie le brouillon en bac à sable : une saisie incohérente est signalée par le serveur, et rien n'est enregistré. Il publie la version 1, corrige un libellé, puis publie la version 2 : la première reste attachée aux fiches déjà remplies.",
+    "titre": "un questionnaire s'essaie en bac à sable, se publie, reçoit une nouvelle version, puis la première est retirée",
+    "etapes": {
+      "editer": "Le cycle de vie d'un questionnaire. Le docteur Gagnon rouvre son brouillon.",
+      "essayer": "Avant de publier, il l'essaie en bac à sable.",
+      "saisir": "Il saisit une tension incohérente : systolique à quatre-vingts, diastolique à quatre-vingt-dix.",
+      "verifier": "Il fait vérifier la saisie : le serveur signale l'incohérence, avec le message de la validation.",
+      "publier": "Il publie la version 1.",
+      "corriger": "Il modifie un libellé, pression systolique au repos, et enregistre le brouillon.",
+      "publier2": "Il publie la version 2.",
+      "retirer": "Il retire enfin la version 1, motif à l'appui : l'éditeur inscrit le retrait, avec sa date et son motif."
+    },
     "nomDEssai": "Usager fictif de l'essai",
     "systoliqueIncoherente": "80",
     "diastoliqueIncoherente": "90",
     "aucuneAnomalie": "Aucune anomalie",
-    "libelleCorrige": "Pression systolique au repos (mm Hg)"
+    "libelleCorrige": "Pression systolique au repos (mm Hg)",
+    "motifRetrait": "Libellé de la systolique corrigé en version 2"
   },
   "OVH-4.3-2": {
     "titre": "un formulaire se remplit au dossier : réponse obligatoire et validation croisée refusées, puis la fiche est finalisée",
-    "narration": "L'infirmière remplit le formulaire de prise de tension au dossier de Sophie Boucher. Une réponse obligatoire manque : la fiche est refusée. Puis la systolique saisie est inférieure à la diastolique : la validation croisée le dit, et dit quoi corriger. Corrigée, la fiche est finalisée.",
+    "etapes": {
+      "ouvrir": "Julie Tremblay remplit le formulaire de prise de tension au dossier de Sophie Boucher.",
+      "diastolique": "Elle saisit la diastolique, quatre-vingt-deux, et tente de finaliser : la systolique, obligatoire, manque, et la fiche est refusée.",
+      "incoherente": "Elle saisit une systolique de soixante-dix, sous la diastolique : la validation croisée le dit, et dit quoi corriger.",
+      "corriger": "Elle corrige, cent vingt-huit, et finalise : la fiche est enregistrée, parmi les fiches remplies."
+    },
     "systoliqueIncoherente": "70",
     "systolique": "128",
     "diastolique": "82",
@@ -104,13 +198,25 @@
   },
   "OVH-4.4-1": {
     "titre": "le formulaire se préremplit depuis la fiche de l'usager, et en indique la provenance",
-    "narration": "Critère 4.4, le préremplissage. À l'ouverture du formulaire, le nom de l'usagère est déjà inscrit : il vient de sa fiche, et l'écran l'indique. L'infirmière n'a pas à le recopier, et sait d'où vient la valeur. Elle abandonne ensuite cette saisie d'essai.",
+    "etapes": {
+      "ouvrir": "Le préremplissage. Julie Tremblay ouvre, au dossier de Sophie Boucher, le formulaire de prise de tension.",
+      "prerempli": "Le nom de l'usagère est déjà inscrit : il vient de sa fiche, et l'écran en indique la provenance.",
+      "abandonner": "Elle abandonne cette saisie d'essai."
+    },
     "nomPrerempli": "Boucher",
     "provenance": "Prérempli depuis : Nom (fiche de l'usager)"
   },
   "OVH-4.9-1": {
     "titre": "un type de plan n'est proposé que dans le contexte que le pilotage a ciblé, et l'écran dit pourquoi",
-    "narration": "Critère 4.9, les types et gabarits de plan. Le pilote réserve le plan de soins aux visites à domicile. En téléconsultation, l'infirmière qui ouvre un plan ne se le voit pas proposer; en visite à domicile, il apparaît, et l'écran explique que certains types ne sont proposés que dans un contexte. Le pilote rétablit ensuite le ciblage d'origine.",
+    "etapes": {
+      "cibler": "Les types de plan. Le docteur Gagnon réserve le plan de soins aux visites à domicile.",
+      "ciblage": "Le ciblage le dit : le plan de soins n'est plus proposé à tous, mais aux visites à domicile.",
+      "ouvrir": "Julie Tremblay ouvre un nouveau plan au dossier de Sophie Boucher : l'écran explique que certains types ne sont proposés que dans un contexte.",
+      "teleconsultation": "En téléconsultation, le plan de soins ne lui est pas proposé.",
+      "domicile": "En visite à domicile, il apparaît.",
+      "annuler": "Elle annule.",
+      "retablir": "Le docteur Gagnon rétablit ensuite le ciblage d'origine : le plan de soins est de nouveau proposé à tous."
+    },
     "type": "Plan de soins",
     "contexteCible": "Visite à domicile",
     "autreContexte": "Téléconsultation",
@@ -119,7 +225,14 @@
   },
   "OVH-4.8-2": {
     "titre": "un plan signé attend la cosignature du pilotage, qui cosigne depuis sa file",
-    "narration": "Le circuit de signatures. L'administration exige, pour les plans thérapeutiques infirmiers, la cosignature du pilotage clinique. L'infirmière révise puis signe son plan : il attend désormais la cosignature. Le pilote le trouve dans sa file « À décider », et le cosigne. L'administration rétablit ensuite la règle d'origine.",
+    "etapes": {
+      "regle": "Le circuit de signatures. L'administratrice exige, pour les plans thérapeutiques infirmiers, la cosignature du pilotage clinique, et publie la règle.",
+      "reviser": "Julie Tremblay révise son plan, et change les moyens : pansement aux trois jours.",
+      "signer": "Elle signe : le plan attend désormais la cosignature.",
+      "file": "Le docteur Gagnon trouve le plan dans sa file des documents à cosigner, et l'ouvre.",
+      "cosigner": "Il le cosigne : la cosignature est faite, à son nom.",
+      "retablir": "L'administratrice rétablit ensuite la règle d'origine."
+    },
     "typeDeDocument": "Version de plan d'intervention",
     "typeDePlan": "Plan thérapeutique infirmier (PTI)",
     "nature": "Cosignature",

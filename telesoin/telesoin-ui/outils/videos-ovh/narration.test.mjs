@@ -35,7 +35,8 @@ function fichiersFilmes() {
 
 function donneesDe(fichier) {
   const source = readFileSync(join(DOSSIER, fichier), 'utf8');
-  const json = /import\s+\w+\s+from\s+'\.\/(donnees\/[^']+\.json)'/.exec(source);
+  // Les données du cas sont celles que le fichier importe sous le nom DONNEES, quel que soit l'ordre des imports.
+  const json = /import\s+DONNEES\s+from\s+'\.\/(donnees\/[^']+\.json)'/.exec(source);
   assert.ok(json, `${fichier} : fichier de données introuvable`);
   return { source, donnees: JSON.parse(readFileSync(join(DOSSIER, json[1]), 'utf8')) };
 }
