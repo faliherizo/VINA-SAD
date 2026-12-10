@@ -46,10 +46,11 @@ async function retirerUneFois(page: Page, groupeNom: string, champ: string, debu
   if (!(await ficheSad(page).getByText(debut).first().isVisible())) return;
   await ficheSad(page).getByRole('button', { name: 'Modifier la fiche' }).click();
   const groupe = page.getByRole('group', { name: groupeNom, exact: true });
-  await expect(groupe.getByRole('textbox', { name: champ, exact: true }).first()).toBeVisible();
+  await expect(groupe.getByLabel(champ, { exact: true }).first()).toBeVisible();
+  // Par l'étiquette : le nom d'une personne-ressource est un champ à suggestions (combobox), pas une zone de texte.
   for (let essai = 0; essai < 10; essai++) {
     // Toutes les valeurs d'un coup : une rangée se retire par son rang, sans attendre champ par champ.
-    const valeurs = await groupe.getByRole('textbox', { name: champ, exact: true })
+    const valeurs = await groupe.getByLabel(champ, { exact: true })
       .evaluateAll((champs) => champs.map((element) => (element as HTMLInputElement).value));
     const rang = valeurs.findIndex((valeur) => valeur.startsWith(debut));
     if (rang < 0) break;

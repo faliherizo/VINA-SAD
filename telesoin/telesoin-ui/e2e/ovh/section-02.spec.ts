@@ -2,7 +2,7 @@ import { Page, expect, test } from '@playwright/test';
 
 import DONNEES from './donnees/section-02.json' with { type: 'json' };
 import { DemandeACreer, autreGeste, confirmer, messages, ouvrirLaDemande, recevoirUneDemande } from './librairie/demandes-ovh';
-import { DonneesDuCas, casOvh, ouvrir, seConnecter } from './librairie/ovh';
+import { DonneesDuCas, casOvh, ouvrir, seConnecter, trouverDansLesPages } from './librairie/ovh';
 
 /**
  * Campagne OVH, section 2 (campagne-ovh.md) : demandes de services sur la vraie démonstration. Chaque cas reçoit
@@ -82,7 +82,8 @@ test.describe('Section 2 — demandes de services (OVH)', () => {
     }
     await page.getByRole('list', { name: 'Catégories de la file' }).getByRole('button', { name: /^Urgentes/ }).click();
     await expect(page.getByRole('table', { name: /^Demandes — / })).toBeVisible();
-    await expect(page.getByRole('table', { name: /^Demandes — / }).locator(`a[href$="/demandes/${identifiant}"]`)).toBeVisible();
+    await trouverDansLesPages(page.locator('main'),
+      page.getByRole('table', { name: /^Demandes — / }).locator(`a[href$="/demandes/${identifiant}"]`));
   });
 
   casOvh(DONNEES, 'OVH-2.1-3', async ({ page, donnees }) => {
@@ -224,13 +225,18 @@ test.describe('Section 2 — demandes de services (OVH)', () => {
     const liste = page.getByRole('list', { name: 'Inscriptions en attente' });
     // Les inscriptions d'autres exécutions portent le même nom d'usager : la demande du cas se reconnaît à son lien.
     const inscription = liste.getByRole('listitem').filter({ has: page.locator(`a[href$="/demandes/${identifiant}"]`) });
-    await expect(inscription).toBeVisible();
+    await trouverDansLesPages(page.locator('main'), inscription);
     await inscription.getByRole('button', { name: /^Changer la priorité de / }).click();
     await page.getByLabel('Nouvelle priorité').selectOption({ label: texte(donnees['nouvellePriorite']) });
     await page.getByRole('button', { name: 'Enregistrer la priorité' }).click();
     await expect(messages(page).getByText(/exige un motif/).first()).toBeVisible();
     await page.getByLabel('Motif', { exact: true }).fill(texte(donnees['motif']));
     await page.getByRole('button', { name: 'Enregistrer la priorité' }).click();
+    // La liste se relit, rangée par priorité, et l'inscription peut changer de page : on la rouvre depuis la première.
+    await expect(messages(page).getByText(/^Priorité de .* changée\.$/).first()).toBeVisible();
+    await ouvrir(page, '/demandes/listes-d-attente', 'Demandes de services');
+    await page.getByLabel('Service', { exact: true }).selectOption({ label: DONNEES.demande.service });
+    await trouverDansLesPages(page.locator('main'), inscription);
     await inscription.getByRole('button', { name: /^Historique des priorités de / }).click();
     await expect(page.getByRole('list', { name: /^Historique des priorités de / }).last()).toContainText(texte(donnees['motif']));
     await inscription.getByRole('button', { name: /^Sortir .* de la liste$/ }).click();
