@@ -12,12 +12,16 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
+import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
@@ -49,13 +53,16 @@ class ConsulterMesAccesTest {
 
     private DepotsEnMemoire.Consentements consentements;
     private DepotsEnMemoire.Episodes episodes;
+    private DepotsEnMemoire.Usagers usagers;
     private ConsulterMesAcces consulter;
 
     @BeforeEach
     void preparer() {
         consentements = new DepotsEnMemoire.Consentements();
         episodes = new DepotsEnMemoire.Episodes();
-        consulter = new ConsulterMesAcces(consentements, episodes, new ReferentielsDEssai().consultation(),
+        usagers = new DepotsEnMemoire.Usagers();
+        consulter = new ConsulterMesAcces(new ConsulterMesAcces.Sources(consentements, episodes, usagers),
+                new ReferentielsDEssai().consultation(),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -97,6 +104,48 @@ class ConsulterMesAccesTest {
             assertThat(acces.codeProtocole()).isEqualTo("MPOC-STD");
             assertThat(acces.consentementDepuis()).isEqualTo(MAINTENANT.minus(Duration.ofDays(2)));
         });
+    }
+
+    private void inscrire(IdentifiantUsager usager, IdentifiantEtablissement etablissement, String nom,
+                          String prenom) {
+        usagers.enregistrer(Usager.reconstituer(usager, etablissement,
+                new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), nom, prenom,
+                        LocalDate.of(1948, 5, 31), null, null),
+                SourceUsager.SAISIE_MANUELLE, MAINTENANT, "agent.inscription", MAINTENANT));
+    }
+
+    @Test
+    @DisplayName("la personne est nommée comme sa fiche, non par l'identifiant de son dossier (US-610)")
+    void personneNommee() {
+        // Sur la démonstration, l'application proposait « Continuer avec 11111111-… » : un proche ne choisit
+        // pas une personne par trente-six caractères. Les fiches sont lues en une fois pour toute la liste.
+        accorder(USAGER, CAPITALE, new PorteeConsentement(true, false, false));
+        accorder(AUTRE_USAGER, CAPITALE, new PorteeConsentement(true, false, false));
+        inscrire(USAGER, CAPITALE, "Tremblay", "Louise");
+        inscrire(AUTRE_USAGER, CAPITALE, "Gagnon", "Rita");
+
+        assertThat(consulter.executer(proche()))
+                .extracting(ConsulterMesAcces.UsagerAccessible::nomUsager)
+                .containsExactly("Tremblay, Louise", "Gagnon, Rita");
+        assertThat(usagers.interrogationsParIdentifiants).as("une seule lecture des fiches").isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("une fiche illisible laisse le nom vide, sans en inventer; sans accès, aucune fiche n'est lue")
+    void ficheIllisible() {
+        // La fiche d'un autre établissement n'est pas lue : le nom reste vide, l'accès demeure.
+        accorder(USAGER, CAPITALE, new PorteeConsentement(true, false, false));
+        inscrire(USAGER, ABITIBI, "Tremblay", "Louise");
+
+        assertThat(consulter.executer(proche())).singleElement()
+                .satisfies(acces -> assertThat(acces.nomUsager()).isNull());
+
+        DepotsEnMemoire.Usagers vides = new DepotsEnMemoire.Usagers();
+        ConsulterMesAcces sansConsentement = new ConsulterMesAcces(
+                new ConsulterMesAcces.Sources(new DepotsEnMemoire.Consentements(), episodes, vides),
+                new ReferentielsDEssai().consultation(), Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        assertThat(sansConsentement.executer(proche())).isEmpty();
+        assertThat(vides.interrogationsParIdentifiants).as("rien à nommer, rien à lire").isZero();
     }
 
     @Test
