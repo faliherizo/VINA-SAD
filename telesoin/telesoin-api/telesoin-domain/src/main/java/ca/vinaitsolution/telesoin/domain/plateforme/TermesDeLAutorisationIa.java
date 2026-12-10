@@ -13,7 +13,7 @@ public record TermesDeLAutorisationIa(EcritDeLOrganisme ecrit, PeriodeDeValidite
 
     public TermesDeLAutorisationIa {
         if (ecrit == null || periode == null || rubriques == null) {
-            throw new AutorisationIaInvalide(
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.autorisation-porte-ecrit-organisme-periode-validite-rubriques",
                     "Une autorisation porte l'écrit de l'organisme, sa période de validité et ses rubriques.");
         }
         conditions = conditions == null || conditions.isBlank()

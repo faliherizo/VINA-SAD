@@ -21,14 +21,17 @@ public record VersionDeRole(IdentifiantRole role, int numero, String code, Strin
 
     public VersionDeRole {
         if (role == null || signature == null || portee == null) {
-            throw new RoleInvalide("Une version de rôle porte son rôle, sa portée et sa signature.");
+            throw new RoleInvalide("refus.domaine.identite.version-role-porte-role-portee-signature",
+                    "Une version de rôle porte son rôle, sa portée et sa signature.");
         }
         if (numero < 1) {
-            throw new RoleInvalide("Les versions d'un rôle se numérotent à partir de 1.");
+            throw new RoleInvalide("refus.domaine.identite.versions-role-numerotent-partir",
+                    "Les versions d'un rôle se numérotent à partir de 1.");
         }
         RoleDEtablissement.exigerCode(code);
         if (libelle == null || libelle.isBlank()) {
-            throw new RoleInvalide("Une version de rôle porte un libellé.");
+            throw new RoleInvalide("refus.domaine.identite.version-role-porte-libelle",
+                    "Une version de rôle porte un libellé.");
         }
         permissions = Collections.unmodifiableSortedSet(new TreeSet<>(permissions == null ? Set.of() : permissions));
     }

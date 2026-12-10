@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.libelle;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -41,7 +42,8 @@ public final class CatalogueDesLibelles {
      */
     public static CatalogueDesLibelles constituer(Map<LangueDeLibelle, Map<CleDeLibelle, String>> parLangue) {
         if (parLangue == null || !parLangue.containsKey(LangueDeLibelle.FRANCAIS)) {
-            throw new LibelleInvalide("Les libellés de l'interface sont livrés au moins en français.");
+            throw new LibelleInvalide("refus.domaine.libelle.libelles-interface-livres-moins-francais",
+                    "Les libellés de l'interface sont livrés au moins en français.");
         }
         SortedMap<CleDeLibelle, String> reference = new TreeMap<>(parLangue.get(LangueDeLibelle.FRANCAIS));
         SortedMap<LangueDeLibelle, SortedMap<CleDeLibelle, String>> livres = new TreeMap<>();
@@ -61,13 +63,16 @@ public final class CatalogueDesLibelles {
     private static void exigerConcordance(SortedMap<CleDeLibelle, String> reference, LangueDeLibelle langue,
                                           Map<CleDeLibelle, String> valeurs) {
         if (!reference.keySet().containsAll(valeurs.keySet())) {
-            throw new LibelleInvalide("Les libellés livrés en « %s » déclarent une clé que le français ne déclare pas."
-                    .formatted(langue));
+            throw new LibelleInvalide("refus.domaine.libelle.libelles-livres-declarent-cle-francais-declare",
+                    "Les libellés livrés en « {{langue}} » déclarent une clé que le français ne déclare pas.",
+                    ParametreDeRefus.texte("langue", String.valueOf(langue)));
         }
         valeurs.forEach((cle, valeur) -> {
             if (!ParametresDInterpolation.de(valeur).equals(ParametresDInterpolation.de(reference.get(cle)))) {
-                throw new LibelleInvalide("Le libellé livré « %s » en « %s » n'a pas les paramètres du français."
-                        .formatted(cle, langue));
+                throw new LibelleInvalide("refus.domaine.libelle.libelle-livre-parametres-francais",
+                        "Le libellé livré « {{cle}} » en « {{langue}} » n'a pas les paramètres du français.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("langue", String.valueOf(langue)));
             }
         });
     }
@@ -101,7 +106,9 @@ public final class CatalogueDesLibelles {
     /** @throws LibelleInvalide si aucun libellé livré ne porte cette clé : on ne surcharge que l'existant */
     public CleDeLibelle exigerCle(CleDeLibelle cle) {
         if (!cles.contains(cle)) {
-            throw new LibelleInvalide("Aucun libellé de l'interface ne porte la clé « %s ».".formatted(cle));
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-interface-porte-cle",
+                    "Aucun libellé de l'interface ne porte la clé « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         return cle;
     }
@@ -109,8 +116,10 @@ public final class CatalogueDesLibelles {
     private SortedMap<CleDeLibelle, String> exigerLangue(LangueDeLibelle langue) {
         SortedMap<CleDeLibelle, String> valeurs = livres.get(langue);
         if (valeurs == null) {
-            throw new LibelleInvalide("Les libellés de l'interface ne sont pas livrés en « %s » (langues : %s)."
-                    .formatted(langue, livres.keySet()));
+            throw new LibelleInvalide("refus.domaine.libelle.libelles-interface-livres-langues",
+                    "Les libellés de l'interface ne sont pas livrés en « {{langue}} » (langues : {{livres}}).",
+                    ParametreDeRefus.texte("langue", String.valueOf(langue)),
+                    ParametreDeRefus.texte("livres", String.valueOf(livres.keySet())));
         }
         return valeurs;
     }

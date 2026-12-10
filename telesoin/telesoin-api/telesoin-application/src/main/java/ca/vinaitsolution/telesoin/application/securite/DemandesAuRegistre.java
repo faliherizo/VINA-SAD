@@ -40,8 +40,9 @@ public final class DemandesAuRegistre {
 
         RubriquesDuSignalement rubriques() {
             if (personnes == null || personnesAuQuebec == null) {
-                throw new EvenementDeSecuriteInvalide("Rubrique v) : le nombre de personnes concernées et, parmi "
-                        + "elles, celles qui résident au Québec — au besoin approximatifs.");
+                throw new EvenementDeSecuriteInvalide("refus.application.securite.rubrique-nombre-personnes-concernees-parmi-elles-celles",
+                        "Rubrique v) : le nombre de personnes concernées et, parmi elles, celles qui résident au "
+                        + "Québec — au besoin approximatifs.");
             }
             return new RubriquesDuSignalement(new RenseignementsVises(renseignementsVises, raisonSiInconnus),
                     new Circonstances(circonstances, cause),

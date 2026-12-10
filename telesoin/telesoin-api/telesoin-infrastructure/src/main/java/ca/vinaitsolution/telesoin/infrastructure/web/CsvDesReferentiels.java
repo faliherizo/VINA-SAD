@@ -55,7 +55,8 @@ final class CsvDesReferentiels {
         char separateur = separateur(texte);
         List<List<String>> enregistrements = enregistrements(texte, separateur);
         if (enregistrements.isEmpty()) {
-            throw new ReferentielInvalide("Le fichier est vide : la ligne d'en-tête est attendue.");
+            throw new ReferentielInvalide("refus.infrastructure.web.fichier-vide-ligne-tete-attendue",
+                    "Le fichier est vide : la ligne d'en-tête est attendue.");
         }
         List<String> entetes = enregistrements.getFirst().stream().map(e -> e.strip().toLowerCase(java.util.Locale.ROOT)).toList();
         List<EchangerLesReferentiels.LigneLue> lignes = new ArrayList<>();
@@ -116,7 +117,8 @@ final class CsvDesReferentiels {
             }
         }
         if (entreGuillemets) {
-            throw new ReferentielInvalide("Guillemet non refermé : le fichier est tronqué ou mal formé.");
+            throw new ReferentielInvalide("refus.infrastructure.web.guillemet-non-referme-fichier-tronque-mal-forme",
+                    "Guillemet non refermé : le fichier est tronqué ou mal formé.");
         }
         if (cellule.length() > 0 || !courant.isEmpty()) {
             courant.add(cellule.toString());

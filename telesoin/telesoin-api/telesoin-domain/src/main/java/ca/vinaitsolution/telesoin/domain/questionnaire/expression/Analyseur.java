@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire.expression;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +43,9 @@ final class Analyseur {
         Noeud racine = analyseur.ou();
         Lexeur.Lexeme reste = analyseur.courant();
         if (!reste.nature().equals(Lexeur.FIN)) {
-            throw new ExpressionInvalide("élément inattendu « %s ».".formatted(reste.texte()), reste.position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.element-inattendu",
+                    "élément inattendu « {{element}} ».",
+                    reste.position(), ParametreDeRefus.texte("element", reste.texte()));
         }
         return racine;
     }
@@ -84,8 +87,8 @@ final class Analyseur {
         Lexeur.Lexeme operateur = avancer();
         Noeud comparee = new Noeud.Binaire(operateur.texte(), gauche, addition(), operateur.position());
         if (estComparaison(courant())) {
-            throw new ExpressionInvalide("deux comparaisons s'enchaînent : reliez-les par « et ».",
-                    courant().position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.comparaisons-enchainees",
+                    "deux comparaisons s'enchaînent : reliez-les par « et ».", courant().position());
         }
         return comparee;
     }
@@ -131,7 +134,9 @@ final class Analyseur {
                 yield new Noeud.Litteral(new Valeur.Texte(lexeme.texte()), lexeme.position());
             }
             case Lexeur.NOM -> nom(lexeme);
-            case Lexeur.FIN -> throw new ExpressionInvalide("l'expression est incomplète.", lexeme.position());
+            case Lexeur.FIN -> throw new ExpressionInvalide("refus.domaine.questionnaire.expression.incomplete",
+                    "l'expression est incomplète.",
+                    lexeme.position());
             default -> parenthese(lexeme);
         };
     }
@@ -143,14 +148,18 @@ final class Analyseur {
             return new Noeud.Litteral(Valeur.booleen(nom.equals("vrai")), lexeme.position());
         }
         if (MOTS_RESERVES.contains(nom)) {
-            throw new ExpressionInvalide("le mot « %s » est mal placé.".formatted(nom), lexeme.position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.mot-mal-place",
+                    "le mot « {{mot}} » est mal placé.",
+                    lexeme.position(), ParametreDeRefus.texte("mot", nom));
         }
         avancer();
         if (!courant().est(Lexeur.OPERATEUR, "(")) {
             return new Noeud.Reference(nom, lexeme.position());
         }
         if (!Fonctions.existe(nom)) {
-            throw new ExpressionInvalide("la fonction « %s » n'existe pas.".formatted(nom), lexeme.position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.fonction-inconnue",
+                    "la fonction « {{fonction}} » n'existe pas.",
+                    lexeme.position(), ParametreDeRefus.texte("fonction", nom));
         }
         avancer();
         entrer(lexeme.position());
@@ -165,18 +174,19 @@ final class Analyseur {
         exigerFermeture();
         profondeur--;
         if (arguments.size() > Fonctions.ARGUMENTS_MAXIMUM) {
-            throw new ExpressionInvalide("un appel compte au plus %d arguments.".formatted(Fonctions.ARGUMENTS_MAXIMUM),
-                    lexeme.position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.trop-d-arguments",
+                    "un appel compte au plus {{maximum}} arguments.",
+                    lexeme.position(), ParametreDeRefus.nombre("maximum", Fonctions.ARGUMENTS_MAXIMUM));
         }
-        Fonctions.verifierLArite(nom, arguments.size()).ifPresent(message -> {
-            throw new ExpressionInvalide(message, lexeme.position());
-        });
+        Fonctions.verifierLArite(nom, arguments.size(), lexeme.position());
         return new Noeud.Appel(nom, arguments, lexeme.position());
     }
 
     private Noeud parenthese(Lexeur.Lexeme lexeme) {
         if (!lexeme.est(Lexeur.OPERATEUR, "(")) {
-            throw new ExpressionInvalide("élément inattendu « %s ».".formatted(lexeme.texte()), lexeme.position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.element-inattendu",
+                    "élément inattendu « {{element}} ».",
+                    lexeme.position(), ParametreDeRefus.texte("element", lexeme.texte()));
         }
         avancer();
         entrer(lexeme.position());
@@ -188,7 +198,9 @@ final class Analyseur {
 
     private void exigerFermeture() {
         if (!courant().est(Lexeur.OPERATEUR, ")")) {
-            throw new ExpressionInvalide("une parenthèse fermante « ) » est attendue.", courant().position());
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.parenthese-attendue",
+                    "une parenthèse fermante « ) » est attendue.",
+                    courant().position());
         }
         avancer();
     }
@@ -196,8 +208,9 @@ final class Analyseur {
     private void entrer(int position) {
         profondeur++;
         if (profondeur > PROFONDEUR_MAXIMALE) {
-            throw new ExpressionInvalide("une expression s'imbrique sur au plus %d niveaux."
-                    .formatted(PROFONDEUR_MAXIMALE), position);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.trop-imbriquee",
+                    "une expression s'imbrique sur au plus {{maximum}} niveaux.", position,
+                    ParametreDeRefus.nombre("maximum", PROFONDEUR_MAXIMALE));
         }
     }
 

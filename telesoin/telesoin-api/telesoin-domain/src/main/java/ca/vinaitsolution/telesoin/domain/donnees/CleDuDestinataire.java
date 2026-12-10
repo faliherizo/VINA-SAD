@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.donnees;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -22,13 +23,18 @@ public record CleDuDestinataire(EmpreinteDeCle empreinte, AlgorithmeDeLaCle algo
                     "Une clé du destinataire porte son empreinte, son algorithme et son texte.");
         }
         if (!algorithme.estRetenu()) {
-            throw new CleTropFaible("Algorithme de chiffrement non retenu : fournissez une clé RSA d'au moins "
-                    + AlgorithmeDeLaCle.RSA.minimumDeBits() + " bits ou une clé à courbe elliptique (ECDH) d'au moins "
-                    + AlgorithmeDeLaCle.ECDH.minimumDeBits() + " bits.");
+            throw new CleTropFaible("refus.domaine.donnees.algorithme-de-chiffrement-non-retenu",
+                    "Algorithme de chiffrement non retenu : fournissez une clé RSA d'au moins {{bitsRsa}} bits ou une "
+                    + "clé à courbe elliptique (ECDH) d'au moins {{bitsEcdh}} bits.",
+                    ParametreDeRefus.nombre("bitsRsa", AlgorithmeDeLaCle.RSA.minimumDeBits()),
+                    ParametreDeRefus.nombre("bitsEcdh", AlgorithmeDeLaCle.ECDH.minimumDeBits()));
         }
         if (bits < algorithme.minimumDeBits()) {
-            throw new CleTropFaible("Clé trop faible : %s de %d bits; il en faut au moins %d."
-                    .formatted(algorithme, bits, algorithme.minimumDeBits()));
+            throw new CleTropFaible("refus.domaine.donnees.cle-trop-faible-bits-faut-moins",
+                    "Clé trop faible : {{algorithme}} de {{bits}} bits; il en faut au moins {{minimumDeBits}}.",
+                    ParametreDeRefus.texte("algorithme", String.valueOf(algorithme)),
+                    ParametreDeRefus.nombre("bits", bits),
+                    ParametreDeRefus.nombre("minimumDeBits", algorithme.minimumDeBits()));
         }
     }
 

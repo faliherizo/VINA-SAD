@@ -13,7 +13,8 @@ public record MotDePasseDeLecture(String valeur) {
 
     public MotDePasseDeLecture {
         if (valeur == null || valeur.length() < LONGUEUR_MINIMALE || valeur.length() > LONGUEUR_MAXIMALE) {
-            throw new RequeteAnalytiqueInvalide("Un mot de passe de lecture compte de 24 à 200 caractères.");
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.mot-passe-lecture-compte-24-200-caracteres",
+                    "Un mot de passe de lecture compte de 24 à 200 caractères.");
         }
     }
 

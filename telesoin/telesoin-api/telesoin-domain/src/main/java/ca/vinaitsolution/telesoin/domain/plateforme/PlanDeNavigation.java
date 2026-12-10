@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.Collection;
 import java.util.HashSet;
@@ -31,11 +32,15 @@ public final class PlanDeNavigation {
         Set<String> vus = new HashSet<>();
         for (EcranDeNavigation ecran : ecrans) {
             if (!connus.contains(ecran.module())) {
-                throw new EcranInvalide("L'écran « %s » appartient au module inconnu « %s »."
-                        .formatted(ecran.chemin(), ecran.module().valeur()));
+                throw new EcranInvalide("refus.domaine.plateforme.ecran-appartient-module-inconnu",
+                        "L'écran « {{chemin}} » appartient au module inconnu « {{valeur}} ».",
+                        ParametreDeRefus.texte("chemin", String.valueOf(ecran.chemin())),
+                        ParametreDeRefus.texte("valeur", String.valueOf(ecran.module().valeur())));
             }
             if (!vus.add(ecran.surface() + ecran.chemin())) {
-                throw new EcranInvalide("L'écran « %s » est déclaré deux fois.".formatted(ecran.chemin()));
+                throw new EcranInvalide("refus.domaine.plateforme.ecran-declare-deux-fois",
+                        "L'écran « {{chemin}} » est déclaré deux fois.",
+                        ParametreDeRefus.texte("chemin", String.valueOf(ecran.chemin())));
             }
         }
         return new PlanDeNavigation(List.copyOf(ecrans));

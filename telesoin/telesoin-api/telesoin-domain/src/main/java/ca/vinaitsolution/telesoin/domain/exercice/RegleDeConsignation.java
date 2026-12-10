@@ -71,8 +71,9 @@ public record RegleDeConsignation(IdentifiantEtablissement etablissement, Nature
     /** Refuse la consignation à qui ne détient aucun des champs autorisés. */
     public void exigerOuverteA(ChampsDExercice champs) {
         if (!estOuverteA(champs)) {
-            throw new ChampDExerciceNonAutorise("Votre champ d'exercice ne vous permet pas de %s : "
-                    .formatted(nature.geste()) + "l'établissement le réserve à d'autres catégories d'intervenants.");
+            throw new ChampDExerciceNonAutorise("refus.domaine.exercice.champ-d-exercice-non-autorise",
+                    "Votre champ d'exercice ne vous permet pas de {{geste}} : l'établissement le réserve à d'autres "
+                    + "catégories d'intervenants.", ParametreDeRefus.texte("geste", nature.geste()));
         }
     }
 

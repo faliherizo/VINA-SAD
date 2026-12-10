@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire.expression;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,11 +47,12 @@ final class Lexeur {
 
     static List<Lexeme> decouper(String source) {
         if (source == null || source.isBlank()) {
-            throw new ExpressionInvalide("l'expression est vide.", 0);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.vide", "l'expression est vide.", 0);
         }
         if (source.length() > LONGUEUR_MAXIMALE) {
-            throw new ExpressionInvalide("une expression tient en %d caractères.".formatted(LONGUEUR_MAXIMALE),
-                    LONGUEUR_MAXIMALE);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.trop-longue",
+                    "une expression tient en {{maximum}} caractères.",
+                    LONGUEUR_MAXIMALE, ParametreDeRefus.nombre("maximum", LONGUEUR_MAXIMALE));
         }
         Lexeur lexeur = new Lexeur(source);
         lexeur.parcourir();
@@ -81,13 +83,16 @@ final class Lexeur {
         if (curseur < source.length() && source.charAt(curseur) == '.') {
             curseur++;
             if (curseur >= source.length() || !estChiffre(source.charAt(curseur))) {
-                throw new ExpressionInvalide("un chiffre est attendu après le point décimal.", curseur);
+                throw new ExpressionInvalide("refus.domaine.questionnaire.expression.chiffre-apres-le-point",
+                        "un chiffre est attendu après le point décimal.", curseur);
             }
             avancerTantQueChiffre();
         }
         String texte = source.substring(debut, curseur);
         if (texte.replace(".", "").length() > CHIFFRES_MAXIMUM) {
-            throw new ExpressionInvalide("un nombre compte au plus %d chiffres.".formatted(CHIFFRES_MAXIMUM), debut);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.trop-de-chiffres",
+                    "un nombre compte au plus {{maximum}} chiffres.",
+                    debut, ParametreDeRefus.nombre("maximum", CHIFFRES_MAXIMUM));
         }
         ajouter(NOMBRE, texte, debut);
     }
@@ -96,11 +101,14 @@ final class Lexeur {
         int debut = curseur;
         int fin = source.indexOf('\'', debut + 1);
         if (fin < 0) {
-            throw new ExpressionInvalide("le texte ouvert par une apostrophe n'est pas refermé.", debut);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.texte-non-referme",
+                    "le texte ouvert par une apostrophe n'est pas refermé.", debut);
         }
         String texte = source.substring(debut + 1, fin);
         if (texte.length() > TEXTE_MAXIMUM) {
-            throw new ExpressionInvalide("un texte compte au plus %d caractères.".formatted(TEXTE_MAXIMUM), debut);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.texte-trop-long",
+                    "un texte compte au plus {{maximum}} caractères.",
+                    debut, ParametreDeRefus.nombre("maximum", TEXTE_MAXIMUM));
         }
         curseur = fin + 1;
         ajouter(TEXTE, texte, debut);
@@ -113,7 +121,9 @@ final class Lexeur {
             curseur++;
         }
         if (curseur - debut > NOM_MAXIMUM) {
-            throw new ExpressionInvalide("un nom compte au plus %d caractères.".formatted(NOM_MAXIMUM), debut);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.nom-trop-long",
+                    "un nom compte au plus {{maximum}} caractères.",
+                    debut, ParametreDeRefus.nombre("maximum", NOM_MAXIMUM));
         }
         ajouter(NOM, source.substring(debut, curseur), debut);
     }
@@ -127,7 +137,9 @@ final class Lexeur {
             return;
         }
         if ("+-*/(),=<>".indexOf(courant) < 0) {
-            throw new ExpressionInvalide("caractère inattendu « %s ».".formatted(courant), debut);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.caractere-inattendu",
+                    "caractère inattendu « {{caractere}} ».",
+                    debut, ParametreDeRefus.texte("caractere", String.valueOf(courant)));
         }
         curseur++;
         ajouter(OPERATEUR, String.valueOf(courant), debut);
@@ -135,8 +147,9 @@ final class Lexeur {
 
     private void ajouter(String nature, String texte, int position) {
         if (lexemes.size() >= ELEMENTS_MAXIMUM) {
-            throw new ExpressionInvalide("une expression compte au plus %d éléments.".formatted(ELEMENTS_MAXIMUM),
-                    position);
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.trop-d-elements",
+                    "une expression compte au plus {{maximum}} éléments.", position,
+                    ParametreDeRefus.nombre("maximum", ELEMENTS_MAXIMUM));
         }
         lexemes.add(new Lexeme(nature, texte, position));
     }

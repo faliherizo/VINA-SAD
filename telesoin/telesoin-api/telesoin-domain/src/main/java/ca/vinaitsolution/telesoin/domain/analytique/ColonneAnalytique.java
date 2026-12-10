@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.analytique;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.regex.Pattern;
 
 /**
@@ -15,14 +16,19 @@ public record ColonneAnalytique(String nom, NatureDeColonne nature, String descr
 
     public ColonneAnalytique {
         if (nom == null || !IDENTIFIANT.matcher(nom).matches()) {
-            throw new RequeteAnalytiqueInvalide("Nom de colonne analytique invalide : « %s ».".formatted(nom));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.nom-colonne-analytique-invalide",
+                    "Nom de colonne analytique invalide : « {{nom}} ».",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         if (nature == null) {
-            throw new RequeteAnalytiqueInvalide("La colonne « %s » déclare sa nature.".formatted(nom));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.colonne-declare-nature",
+                    "La colonne « {{nom}} » déclare sa nature.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         if (description == null || description.isBlank()) {
-            throw new RequeteAnalytiqueInvalide(
-                    "La colonne « %s » n'est pas documentée au dictionnaire de données.".formatted(nom));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.colonne-documentee-dictionnaire-donnees",
+                    "La colonne « {{nom}} » n'est pas documentée au dictionnaire de données.",
+                    ParametreDeRefus.texte("nom", String.valueOf(nom)));
         }
         description = description.strip();
     }

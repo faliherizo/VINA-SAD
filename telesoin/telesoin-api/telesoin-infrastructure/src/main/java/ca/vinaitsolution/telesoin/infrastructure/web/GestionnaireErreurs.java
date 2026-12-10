@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -279,18 +280,24 @@ public class GestionnaireErreurs {
     }
 
     private Optional<String> traduire(MotifDeRefus motif, LangueDeLibelle langue) {
-        Locale region = Locale.forLanguageTag(langue.code() + "-CA");
         return refus.traduction(new CleDeLibelle(motif.cle()), langue)
-                .map(gabarit -> motif.rediger(gabarit, parametre -> miseEnForme(parametre, region)));
+                .map(gabarit -> motif.rediger(gabarit, parametre -> miseEnForme(parametre, langue)));
     }
 
-    /** Un nombre ou un jour cité, à la forme de la langue demandée. */
-    private static String miseEnForme(ParametreDeRefus parametre, Locale region) {
+    /**
+     * Un nombre ou un jour cité, à la forme de la langue demandée; un refus cité par celui-ci (US-604), traduit à son
+     * tour — en français s'il ne l'est pas.
+     */
+    private String miseEnForme(ParametreDeRefus parametre, LangueDeLibelle langue) {
+        Locale region = Locale.forLanguageTag(langue.code() + "-CA");
         return switch (parametre) {
             case ParametreDeRefus.Nombre nombre -> NumberFormat.getIntegerInstance(region).format(nombre.valeur());
             case ParametreDeRefus.Jour jour ->
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(region).format(jour.valeur());
             case ParametreDeRefus.Texte texte -> texte.enFrancais();
+            case ParametreDeRefus.Motifs motifs -> motifs.motifs().stream()
+                    .map(cite -> traduire(cite, langue).orElseGet(cite::enFrancais))
+                    .collect(Collectors.joining(" "));
         };
     }
 

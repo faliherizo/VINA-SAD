@@ -13,10 +13,12 @@ public record PeriodeDeSurvenance(LocalDate du, LocalDate au, boolean approximat
 
     public PeriodeDeSurvenance {
         if (du == null) {
-            throw new EvenementDeSecuriteInvalide("Rubrique iii) : la date ou le début de la période, au besoin approximatif.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-iii-date-debut-periode-besoin-approximatif",
+                    "Rubrique iii) : la date ou le début de la période, au besoin approximatif.");
         }
         if (au != null && au.isBefore(du)) {
-            throw new EvenementDeSecuriteInvalide("Rubrique iii) : la fin de la période précède son début.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-iii-fin-periode-precede-debut",
+                    "Rubrique iii) : la fin de la période précède son début.");
         }
     }
 

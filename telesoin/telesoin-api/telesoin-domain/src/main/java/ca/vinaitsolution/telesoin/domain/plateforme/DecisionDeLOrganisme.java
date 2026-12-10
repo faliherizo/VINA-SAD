@@ -15,13 +15,15 @@ public record DecisionDeLOrganisme(NatureDeLaDecisionIa nature, EcritDeLOrganism
 
     public DecisionDeLOrganisme {
         if (nature == null || ecrit == null || effectifDu == null || saisie == null) {
-            throw new AutorisationIaInvalide(
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.decision-organisme-porte-nature-ecrit-date-effet",
                     "Une décision de l'organisme porte sa nature, son écrit, sa date d'effet et sa saisie.");
         }
         if (texte == null || texte.isBlank()) {
-            throw new AutorisationIaInvalide(nature == NatureDeLaDecisionIa.RESTRICTION
-                    ? "Une restriction énonce les conditions imposées par l'organisme."
-                    : "Un retrait énonce le motif communiqué par l'organisme.");
+            throw nature == NatureDeLaDecisionIa.RESTRICTION
+                    ? new AutorisationIaInvalide("refus.domaine.plateforme.restriction-sans-conditions",
+                            "Une restriction énonce les conditions imposées par l'organisme.")
+                    : new AutorisationIaInvalide("refus.domaine.plateforme.retrait-sans-motif",
+                            "Un retrait énonce le motif communiqué par l'organisme.");
         }
         texte = RubriquesDeLAutorisationIa.borner(texte.strip(), "Le texte de la décision");
     }

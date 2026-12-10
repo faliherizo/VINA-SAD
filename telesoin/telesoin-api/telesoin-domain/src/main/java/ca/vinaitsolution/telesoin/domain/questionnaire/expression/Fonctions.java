@@ -1,11 +1,11 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire.expression;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.DoubleBinaryOperator;
 import java.util.regex.Pattern;
 
@@ -56,16 +56,21 @@ public final class Fonctions {
         return ARITES.containsKey(nom);
     }
 
-    /** Message d'erreur si l'arité ne convient pas, vide sinon. */
-    static Optional<String> verifierLArite(String nom, int arguments) {
+    /** Refuse un appel dont le nombre d'arguments ne convient pas à la fonction, à la position de l'appel. */
+    static void verifierLArite(String nom, int arguments, int position) {
         int[] arite = ARITES.get(nom);
         if (arguments >= arite[0] && arguments <= arite[1]) {
-            return Optional.empty();
+            return;
         }
         if (arite[0] == arite[1]) {
-            return Optional.of("« %s » attend %d argument(s).".formatted(nom, arite[0]));
+            throw new ExpressionInvalide("refus.domaine.questionnaire.expression.nombre-d-arguments",
+                    "« {{fonction}} » attend {{arite}} argument(s).",
+                    position, ParametreDeRefus.texte("fonction", nom), ParametreDeRefus.nombre("arite", arite[0]));
         }
-        return Optional.of("« %s » attend de %d à %d arguments.".formatted(nom, arite[0], arite[1]));
+        throw new ExpressionInvalide("refus.domaine.questionnaire.expression.nombre-d-arguments-borne",
+                "« {{fonction}} » attend de {{minimum}} à {{maximum}} arguments.", position,
+                ParametreDeRefus.texte("fonction", nom), ParametreDeRefus.nombre("minimum", arite[0]),
+                ParametreDeRefus.nombre("maximum", arite[1]));
     }
 
     static Valeur appliquer(String nom, List<Valeur> arguments, long aujourdhui) {

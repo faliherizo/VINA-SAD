@@ -2,8 +2,10 @@ package ca.vinaitsolution.telesoin.domain.partage;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Une donnée citée par un refus, nommée comme le paramètre {@code {{nom}}} de son gabarit (critère 1.2,
@@ -33,6 +35,14 @@ public sealed interface ParametreDeRefus extends Serializable {
 
     static ParametreDeRefus jour(String nom, LocalDate valeur) {
         return new Jour(nom, valeur);
+    }
+
+    static ParametreDeRefus motifs(String nom, List<MotifDeRefus> motifs) {
+        return new Motifs(nom, motifs);
+    }
+
+    static ParametreDeRefus motif(String nom, MotifDeRefus motif) {
+        return new Motifs(nom, List.of(motif));
     }
 
     /** Un texte cité tel quel : un code, un nom, une valeur saisie. Nul, il s'écrit {@code null}, comme concaténé. */
@@ -69,6 +79,23 @@ public sealed interface ParametreDeRefus extends Serializable {
         @Override
         public String enFrancais() {
             return valeur.toString();
+        }
+    }
+
+    /**
+     * D'autres refus cités par celui-ci, à la suite, séparés d'une espace (US-604) : le détail d'une expression
+     * invalide, les anomalies d'une fiche. Chacun porte sa clé, et la frontière qui traduit le refus traduit
+     * aussi chacun d'eux — sans quoi le refus traduit citerait un détail resté en français.
+     */
+    record Motifs(String nom, List<MotifDeRefus> motifs) implements ParametreDeRefus {
+        public Motifs {
+            exigerNom(nom);
+            motifs = List.copyOf(motifs);
+        }
+
+        @Override
+        public String enFrancais() {
+            return motifs.stream().map(MotifDeRefus::enFrancais).collect(Collectors.joining(" "));
         }
     }
 

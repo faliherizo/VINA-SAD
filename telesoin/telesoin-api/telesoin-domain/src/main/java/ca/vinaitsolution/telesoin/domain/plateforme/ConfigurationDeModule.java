@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Map;
@@ -15,7 +16,8 @@ public record ConfigurationDeModule(CleDeModule module, SortedMap<String, String
 
     public ConfigurationDeModule {
         if (module == null) {
-            throw new ConfigurationInvalide("Une configuration porte son module.");
+            throw new ConfigurationInvalide("refus.domaine.plateforme.configuration-porte-module",
+                    "Une configuration porte son module.");
         }
         valeurs = Collections.unmodifiableSortedMap(new TreeMap<>(valeurs == null ? Map.of() : valeurs));
     }
@@ -43,7 +45,9 @@ public record ConfigurationDeModule(CleDeModule module, SortedMap<String, String
     }
 
     private String exiger(String cle) {
-        return valeur(cle).orElseThrow(() -> new ConfigurationInvalide(
-                "Le module « %s » n'a pas de réglage « %s ».".formatted(module.valeur(), cle)));
+        return valeur(cle).orElseThrow(() -> new ConfigurationInvalide("refus.domaine.plateforme.module-reglage",
+                "Le module « {{valeur}} » n'a pas de réglage « {{cle}} ».",
+                ParametreDeRefus.texte("valeur", String.valueOf(module.valeur())),
+                ParametreDeRefus.texte("cle", String.valueOf(cle))));
     }
 }

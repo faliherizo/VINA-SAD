@@ -24,7 +24,8 @@ public final class AutorisationIa {
     public AutorisationIa(UUID identifiant, TermesDeLAutorisationIa termes, TraceDeSaisie inscription,
                           List<DecisionDeLOrganisme> decisions) {
         if (identifiant == null || termes == null || inscription == null) {
-            throw new AutorisationIaInvalide("Une autorisation porte son identifiant, ses termes et son inscription.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.autorisation-porte-identifiant-termes-inscription",
+                    "Une autorisation porte son identifiant, ses termes et son inscription.");
         }
         this.identifiant = identifiant;
         this.termes = termes;
@@ -89,15 +90,18 @@ public final class AutorisationIa {
      */
     public AutorisationIa decider(DecisionDeLOrganisme decision, LocalDate aujourdHui) {
         if (decision.effectifDu().isBefore(aujourdHui)) {
-            throw new AutorisationIaInvalide("Une décision de l'organisme ne s'inscrit pas rétroactivement : "
-                    + "choisissez aujourd'hui ou une date future.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.decision-organisme-inscrit-retroactivement-choisissez-aujourd-hui",
+                    "Une décision de l'organisme ne s'inscrit pas rétroactivement : choisissez aujourd'hui ou "
+                    + "une date future.");
         }
         if (retrait().isPresent()) {
-            throw new AutorisationIaInvalide("Cette autorisation est déjà retirée : inscrivez une nouvelle "
-                    + "autorisation si l'organisme en accorde une.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.autorisation-retiree-inscrivez-nouvelle-autorisation-organisme-accorde",
+                    "Cette autorisation est déjà retirée : inscrivez une nouvelle autorisation si l'organisme "
+                    + "en accorde une.");
         }
         if (termes.periode().fin().filter(fin -> decision.effectifDu().isAfter(fin)).isPresent()) {
-            throw new AutorisationIaInvalide("Cette autorisation aura expiré à cette date : la décision est sans objet.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.autorisation-aura-expire-date-decision-sans-objet",
+                    "Cette autorisation aura expiré à cette date : la décision est sans objet.");
         }
         List<DecisionDeLOrganisme> suivantes = new ArrayList<>(decisions);
         suivantes.add(decision);

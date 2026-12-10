@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import java.util.Collections;
@@ -42,8 +43,10 @@ public final class CatalogueDesPermissions {
     void exigerComposables(Set<String> permissions) {
         for (String permission : permissions) {
             if (!composables.contains(permission)) {
-                throw new RoleInvalide("La permission « %s » n'existe pas ou n'est pas attribuable à un rôle d'établissement."
-                        .formatted(permission));
+                throw new RoleInvalide("refus.domaine.identite.permission-existe-attribuable-role-etablissement",
+                        "La permission « {{permission}} » n'existe pas ou n'est pas attribuable à un rôle "
+                        + "d'établissement.",
+                        ParametreDeRefus.texte("permission", String.valueOf(permission)));
             }
         }
     }

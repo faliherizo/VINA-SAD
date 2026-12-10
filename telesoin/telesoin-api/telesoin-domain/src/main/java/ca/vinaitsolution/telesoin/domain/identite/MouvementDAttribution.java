@@ -16,7 +16,8 @@ public record MouvementDAttribution(IdentifiantRole role, String compte, boolean
 
     public MouvementDAttribution {
         if (role == null || compte == null || compte.isBlank() || signature == null) {
-            throw new RoleInvalide("Un mouvement d'attribution porte son rôle, son compte et sa signature.");
+            throw new RoleInvalide("refus.domaine.identite.mouvement-attribution-porte-role-compte-signature",
+                    "Un mouvement d'attribution porte son rôle, son compte et sa signature.");
         }
     }
 }

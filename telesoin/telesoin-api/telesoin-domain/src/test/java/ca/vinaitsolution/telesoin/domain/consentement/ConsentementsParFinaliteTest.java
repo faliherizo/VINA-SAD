@@ -7,6 +7,8 @@ import ca.vinaitsolution.telesoin.domain.consentement.DeclarationDeConsentement.
 import ca.vinaitsolution.telesoin.domain.consentement.DeclarationDeConsentement.Preuve;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
@@ -374,10 +376,19 @@ class ConsentementsParFinaliteTest {
         void verdict() {
             assertThat(VerdictDeConsentement.admis().estAdmis()).isTrue();
             VerdictDeConsentement.admis().exiger();
-            assertThatThrownBy(() -> VerdictDeConsentement.refuse("Refusé par l'usager.").exiger())
+            MotifDeRefus refus = MotifDeRefus.de("refus.domaine.consentement.finalite-refusee",
+                    "L'usager a refusé de consentir à la finalité « {{finalite}} », qui encadre {{traitement}} : le "
+                            + "traitement est refusé.", ParametreDeRefus.texte("finalite", "Essai"),
+                    ParametreDeRefus.texte("traitement", "l'essai"));
+            assertThat(VerdictDeConsentement.admis().motif()).isNull();
+            assertThat(VerdictDeConsentement.refuse(refus).motif())
+                    .isEqualTo("L'usager a refusé de consentir à la finalité « Essai », qui encadre l'essai : le "
+                            + "traitement est refusé.");
+            assertThatThrownBy(() -> VerdictDeConsentement.refuse(refus).exiger())
                     .isInstanceOf(ConsentementManquant.class).isInstanceOf(RegleMetierViolee.class)
-                    .hasMessage("Refusé par l'usager.");
-            assertThatThrownBy(() -> VerdictDeConsentement.refuse(" ")).isInstanceOf(RegleMetierViolee.class);
+                    .hasMessage("L'usager a refusé de consentir à la finalité « Essai », qui encadre l'essai : le "
+                            + "traitement est refusé.")
+                    .satisfies(leve -> assertThat(((ConsentementManquant) leve).motif()).contains(refus));
             assertThatThrownBy(() -> VerdictDeConsentement.refuse(null)).isInstanceOf(RegleMetierViolee.class);
         }
 
@@ -385,7 +396,10 @@ class ConsentementsParFinaliteTest {
         @DisplayName("exiger et admet découlent de verifier")
         void port() {
             ConsentementsParFinalite refuseTout = (etablissement, usager, traitement) ->
-                    VerdictDeConsentement.refuse("Non : " + traitement.enClair());
+                    VerdictDeConsentement.refuse(MotifDeRefus.de("refus.domaine.consentement.finalite-refusee",
+                            "L'usager a refusé de consentir à la finalité « {{finalite}} », qui encadre {{traitement}} : "
+                                    + "le traitement est refusé.", ParametreDeRefus.texte("finalite", "Tout"),
+                            ParametreDeRefus.texte("traitement", traitement.enClair())));
             ConsentementsParFinalite admetTout = (etablissement, usager, traitement) -> VerdictDeConsentement.admis();
 
             assertThat(refuseTout.admet(CAPITALE, USAGER, TraitementSoumisAuConsentement.COMMUNICATIONS)).isFalse();
@@ -393,7 +407,8 @@ class ConsentementsParFinaliteTest {
             admetTout.exiger(CAPITALE, USAGER, TraitementSoumisAuConsentement.PORTAIL);
             assertThatThrownBy(() -> refuseTout.exiger(CAPITALE, USAGER, TraitementSoumisAuConsentement.PARTENAIRES))
                     .isInstanceOf(ConsentementManquant.class)
-                    .hasMessage("Non : l'accès d'un partenaire du réseau au dossier");
+                    .hasMessage("L'usager a refusé de consentir à la finalité « Tout », qui encadre l'accès d'un "
+                            + "partenaire du réseau au dossier : le traitement est refusé.");
         }
     }
 }

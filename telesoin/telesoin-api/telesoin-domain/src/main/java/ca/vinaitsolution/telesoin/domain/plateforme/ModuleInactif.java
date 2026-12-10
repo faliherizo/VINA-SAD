@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 
 /**
@@ -16,14 +18,15 @@ public class ModuleInactif extends RessourceIntrouvable {
     private final transient CleDeModule module;
 
     public ModuleInactif(CleDeModule module) {
-        super("Cette fonction relève du module « %s », qui n'est pas offert à votre établissement."
-                .formatted(module));
+        super("refus.domaine.plateforme.module-inactif",
+                "Cette fonction relève du module « {{module}} », qui n'est pas offert à votre établissement.",
+                ParametreDeRefus.texte("module", String.valueOf(module)));
         this.module = module;
     }
 
     /** Pour une fonction plus fine que le module : une fonctionnalité retirée (ADR-0167). */
-    protected ModuleInactif(CleDeModule module, String message) {
-        super(message);
+    protected ModuleInactif(CleDeModule module, MotifDeRefus motif) {
+        super(motif);
         this.module = module;
     }
 

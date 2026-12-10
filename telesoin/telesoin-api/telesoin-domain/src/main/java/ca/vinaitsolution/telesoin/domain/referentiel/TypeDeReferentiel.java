@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.SchemaDeConfiguration;
@@ -27,25 +28,39 @@ public record TypeDeReferentiel(String cle, CleDeModule module, SchemaDeConfigur
 
     public TypeDeReferentiel {
         if (cle == null || !CLE.matcher(cle).matches() || cle.length() > 60) {
-            throw new ReferentielInvalide("Clé de type de référentiel invalide : « %s ».".formatted(cle));
+            throw new ReferentielInvalide("refus.domaine.referentiel.cle-type-referentiel-invalide",
+                    "Clé de type de référentiel invalide : « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (module == null) {
-            throw new ReferentielInvalide("Le type « %s » appartient à un module.".formatted(cle));
+            throw new ReferentielInvalide("refus.domaine.referentiel.type-appartient-module",
+                    "Le type « {{cle}} » appartient à un module.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (cle.equals(typeParent)) {
-            throw new ReferentielInvalide("Le type « %s » ne peut relever de lui-même.".formatted(cle));
+            throw new ReferentielInvalide("refus.domaine.referentiel.type-relever",
+                    "Le type « {{cle}} » ne peut relever de lui-même.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         attributs = attributs == null ? SchemaDeConfiguration.vide() : attributs;
         semence = List.copyOf(semence == null ? List.of() : semence);
         Set<String> codes = new HashSet<>();
         for (SemenceDeValeur valeur : semence) {
             if (!codes.add(valeur.code())) {
-                throw new ReferentielInvalide("La semence de « %s » répète « %s ».".formatted(cle, valeur.code()));
+                throw new ReferentielInvalide("refus.domaine.referentiel.semence-repete",
+                        "La semence de « {{cle}} » répète « {{code}} ».",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("code", String.valueOf(valeur.code())));
             }
             attributs.appliquer(module, valeur.attributs());
             if ((typeParent == null) != (valeur.codeParent() == null)) {
-                throw new ReferentielInvalide("La semence « %s » de « %s » %s.".formatted(valeur.code(), cle,
-                        typeParent == null ? "ne relève d'aucun parent" : "relève d'un parent"));
+                ParametreDeRefus semee = ParametreDeRefus.texte("code", valeur.code());
+                ParametreDeRefus type = ParametreDeRefus.texte("cle", cle);
+                throw typeParent == null
+                        ? new ReferentielInvalide("refus.domaine.referentiel.semence-sans-parent-attendu",
+                                "La semence « {{code}} » de « {{cle}} » ne relève d'aucun parent.", semee, type)
+                        : new ReferentielInvalide("refus.domaine.referentiel.semence-avec-parent-attendu",
+                                "La semence « {{code}} » de « {{cle}} » relève d'un parent.", semee, type);
             }
         }
     }

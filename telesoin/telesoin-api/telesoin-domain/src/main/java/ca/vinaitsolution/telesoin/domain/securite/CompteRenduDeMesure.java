@@ -13,7 +13,8 @@ public record CompteRenduDeMesure(UUID identifiant, UUID mesure, String texte, S
     public CompteRenduDeMesure {
         Inscriptions.exigerIdentite(identifiant, signature);
         if (mesure == null) {
-            throw new EvenementDeSecuriteInvalide("Un compte rendu désigne la mesure dont il rend compte.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.compte-rendu-designe-mesure-dont-rend-compte",
+                    "Un compte rendu désigne la mesure dont il rend compte.");
         }
         texte = Textes.exiger(texte, "l'application et l'efficacité de la mesure");
     }

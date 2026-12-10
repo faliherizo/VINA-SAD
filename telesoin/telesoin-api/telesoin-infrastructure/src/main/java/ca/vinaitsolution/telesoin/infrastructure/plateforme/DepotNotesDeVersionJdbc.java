@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.ContenuDeLaNote;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotNotesDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.ElementDeNote;
@@ -87,8 +88,9 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
                         + ":redigeeA, :publieePar, :publieeA)").params(valeurs).update();
             }
         } catch (DuplicateKeyException concurrente) {
-            throw new NoteDeVersionInvalide("Une note annonce déjà la version %s."
-                    .formatted(contenu.numeroDeVersion()));
+            throw new NoteDeVersionInvalide("refus.infrastructure.plateforme.note-annonce-version",
+                    "Une note annonce déjà la version {{numeroDeVersion}}.",
+                    ParametreDeRefus.texte("numeroDeVersion", String.valueOf(contenu.numeroDeVersion())));
         }
         if (note.publication().isEmpty()) {
             reecrireLesElements(note.identifiant(), contenu.elements());

@@ -7,7 +7,8 @@ public record IdentifiantValeur(UUID valeur) {
 
     public IdentifiantValeur {
         if (valeur == null) {
-            throw new ReferentielInvalide("Une valeur de référentiel a un identifiant.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.valeur-referentiel-identifiant",
+                    "Une valeur de référentiel a un identifiant.");
         }
     }
 }

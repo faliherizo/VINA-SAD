@@ -26,7 +26,8 @@ public final class EvenementDeSecurite {
     public EvenementDeSecurite(UUID identifiant, IdentifiantEtablissement etablissement, Ouverture ouverture,
                                SuitesDeLEvenement suites) {
         if (identifiant == null || etablissement == null || ouverture == null) {
-            throw new EvenementDeSecuriteInvalide("Un événement porte son identifiant, son établissement et son ouverture.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.evenement-porte-identifiant-etablissement-ouverture",
+                    "Un événement porte son identifiant, son établissement et son ouverture.");
         }
         this.identifiant = identifiant;
         this.etablissement = etablissement;
@@ -83,8 +84,9 @@ public final class EvenementDeSecurite {
     public EvenementDeSecurite signaler(Signalement signalement) {
         Objects.requireNonNull(signalement, "signalement");
         if (suites.signalement() != null) {
-            throw new EvenementDeSecuriteInvalide("Cet événement est déjà signalé : ce qui s'apprend ensuite "
-                    + "s'ajoute en complément (10.23.05 b, « au fur et à mesure »).");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.evenement-signale-apprend-ensuite-ajoute-complement-10",
+                    "Cet événement est déjà signalé : ce qui s'apprend ensuite s'ajoute en complément "
+                    + "(10.23.05 b, « au fur et à mesure »).");
         }
         return new EvenementDeSecurite(identifiant, etablissement, ouverture,
                 new SuitesDeLEvenement(signalement, suites.inscriptions(), suites.rapport()));
@@ -93,10 +95,12 @@ public final class EvenementDeSecurite {
     public EvenementDeSecurite inscrire(InscriptionAuRegistre inscription) {
         Objects.requireNonNull(inscription, "inscription");
         if (inscription instanceof Complement && suites.signalement() == null) {
-            throw new EvenementDeSecuriteInvalide("Un complément précise un signalement : signalez d'abord l'événement.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.complement-precise-signalement-signalez-abord-evenement",
+                    "Un complément précise un signalement : signalez d'abord l'événement.");
         }
         if (inscription instanceof CompteRenduDeMesure compteRendu && !mesureInscrite(compteRendu.mesure())) {
-            throw new EvenementDeSecuriteInvalide("Le compte rendu vise une mesure qui n'est pas inscrite à cet événement.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.compte-rendu-vise-mesure-inscrite-evenement",
+                    "Le compte rendu vise une mesure qui n'est pas inscrite à cet événement.");
         }
         List<InscriptionAuRegistre> suivantes = new ArrayList<>(suites.inscriptions());
         suivantes.add(inscription);
@@ -108,11 +112,13 @@ public final class EvenementDeSecurite {
     public EvenementDeSecurite rapporter(RapportPostEvenement rapport) {
         Objects.requireNonNull(rapport, "rapport");
         if (suites.signalement() == null) {
-            throw new EvenementDeSecuriteInvalide("Signalez l'événement avant d'en produire le rapport post-événement.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.signalez-evenement-avant-produire-rapport-post-evenement",
+                    "Signalez l'événement avant d'en produire le rapport post-événement.");
         }
         if (suites.rapport() != null) {
-            throw new EvenementDeSecuriteInvalide("Le rapport post-événement est déjà produit : "
-                    + "une information nouvelle s'ajoute en complément.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rapport-post-evenement-produit-information-nouvelle-ajoute",
+                    "Le rapport post-événement est déjà produit : une information nouvelle s'ajoute en "
+                    + "complément.");
         }
         return new EvenementDeSecurite(identifiant, etablissement, ouverture,
                 new SuitesDeLEvenement(suites.signalement(), suites.inscriptions(), rapport));

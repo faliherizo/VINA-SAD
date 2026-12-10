@@ -7,7 +7,8 @@ public record IdentifiantRole(UUID valeur) {
 
     public IdentifiantRole {
         if (valeur == null) {
-            throw new RoleInvalide("Un rôle a un identifiant.");
+            throw new RoleInvalide("refus.domaine.identite.role-identifiant",
+                    "Un rôle a un identifiant.");
         }
     }
 }

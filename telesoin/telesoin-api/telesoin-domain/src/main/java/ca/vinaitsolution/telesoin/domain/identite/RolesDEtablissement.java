@@ -34,7 +34,8 @@ public final class RolesDEtablissement {
 
     public static RolesDEtablissement de(IdentifiantEtablissement etablissement, Collection<RoleDEtablissement> roles) {
         if (etablissement == null) {
-            throw new RoleInvalide("Les rôles appartiennent à un établissement.");
+            throw new RoleInvalide("refus.domaine.identite.roles-appartiennent-etablissement",
+                    "Les rôles appartiennent à un établissement.");
         }
         return new RolesDEtablissement(etablissement, roles == null ? List.of() : roles);
     }
@@ -68,7 +69,9 @@ public final class RolesDEtablissement {
     public RolesDEtablissement creer(IdentifiantRole id, String code, String libelle, Set<String> permissions,
                                      CatalogueDesPermissions catalogue) {
         if (roles.stream().anyMatch(role -> role.code().equals(code))) {
-            throw new RoleInvalide("Le code de rôle « %s » existe déjà.".formatted(code));
+            throw new RoleInvalide("refus.domaine.identite.code-role-existe",
+                    "Le code de rôle « {{code}} » existe déjà.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         catalogue.exigerComposables(permissions);
         List<RoleDEtablissement> tous = new ArrayList<>(roles);
@@ -132,7 +135,8 @@ public final class RolesDEtablissement {
     /** Restreint un rôle personnalisé à une portée (FONC-T01); un rôle de départ garde la sienne. */
     public RolesDEtablissement porter(IdentifiantRole id, PorteeDuRole portee) {
         if (portee == null) {
-            throw new RoleInvalide("Une portée est requise.");
+            throw new RoleInvalide("refus.domaine.identite.portee-requise",
+                    "Une portée est requise.");
         }
         return remplacer(exigerPersonnalise(id).porter(portee));
     }
@@ -158,9 +162,11 @@ public final class RolesDEtablissement {
     private RoleDEtablissement exigerPersonnalise(IdentifiantRole id) {
         RoleDEtablissement role = role(id);
         if (role.estDeDepart()) {
-            throw new RoleInvalide(("« %s » est un rôle de départ : il se renomme, mais ses permissions restent celles du "
-                    + "modèle tant que des fonctions décident encore par rôle codé. Créez un rôle personnalisé.")
-                    .formatted(role.libelle()));
+            throw new RoleInvalide("refus.domaine.identite.role-depart-renomme-mais-permissions-restent-celles",
+                    "« {{libelle}} » est un rôle de départ : il se renomme, mais ses permissions restent "
+                    + "celles du modèle tant que des fonctions décident encore par rôle codé. Créez un rôle "
+                    + "personnalisé.",
+                    ParametreDeRefus.texte("libelle", String.valueOf(role.libelle())));
         }
         return role;
     }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -31,12 +32,16 @@ public record LieuDeTraitement(String pays, String region) {
     public LieuDeTraitement {
         String code = pays == null ? "" : pays.strip().toUpperCase(Locale.ROOT);
         if (!CODE_DE_PAYS.matcher(code).matches()) {
-            throw new MoteurIaInvalide("Le lieu de traitement d'un moteur d'IA déclare son pays par son code ISO "
-                    + "à deux lettres (« CA » pour le Canada) : « %s » n'en est pas un.".formatted(pays));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.pays-du-lieu-de-traitement-invalide",
+                    "Le lieu de traitement d'un moteur d'IA déclare son pays par son code ISO "
+                    + "à deux lettres (« CA » pour le Canada) : « {{pays}} » n'en est pas un.",
+                    ParametreDeRefus.texte("pays", pays));
         }
         if (region == null || region.isBlank() || region.strip().length() > LONGUEUR_MAXIMALE) {
-            throw new MoteurIaInvalide("Le lieu de traitement d'un moteur d'IA déclare sa région (%d caractères au plus)."
-                    .formatted(LONGUEUR_MAXIMALE));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.lieu-traitement-moteur-ia-declare-region-caracteres",
+                    "Le lieu de traitement d'un moteur d'IA déclare sa région ({{longueurMaximale}} caractères "
+                    + "au plus).",
+                    ParametreDeRefus.nombre("longueurMaximale", LONGUEUR_MAXIMALE));
         }
         pays = code;
         region = region.strip();

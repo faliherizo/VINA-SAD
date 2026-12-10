@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.analytique;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -20,8 +21,10 @@ public record NomDeCompteDeLecture(String valeur) {
 
     public NomDeCompteDeLecture {
         if (valeur == null || !FORME.matcher(valeur).matches()) {
-            throw new RequeteAnalytiqueInvalide(("Nom de compte de lecture invalide : « %s » — « bi_ » suivi de 3 à 40 "
-                    + "minuscules, chiffres ou soulignés.").formatted(valeur));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.nom-compte-lecture-invalide-bi-suivi-40",
+                    "Nom de compte de lecture invalide : « {{valeur}} » — « bi_ » suivi de 3 à 40 minuscules, "
+                    + "chiffres ou soulignés.",
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 
@@ -32,7 +35,8 @@ public record NomDeCompteDeLecture(String valeur) {
     public static NomDeCompteDeLecture pour(IdentifiantEtablissement etablissement, String usage) {
         String suffixe = simplifier(usage == null ? "" : usage);
         if (suffixe.isEmpty()) {
-            throw new RequeteAnalytiqueInvalide("Nommez l'usage du compte, par exemple « powerbi ».");
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.nommez-usage-compte-exemple-powerbi",
+                    "Nommez l'usage du compte, par exemple « powerbi ».");
         }
         suffixe = suffixe.substring(0, Math.min(SUFFIXE_AU_PLUS, suffixe.length()));
         String code = simplifier(etablissement.code());

@@ -19,10 +19,12 @@ public record VersionDeReglages(CleDeModule module, int numero, SortedMap<String
 
     public VersionDeReglages {
         if (module == null || signature == null) {
-            throw new ConfigurationInvalide("Une version de réglages porte son module et sa signature.");
+            throw new ConfigurationInvalide("refus.domaine.plateforme.version-reglages-porte-module-signature",
+                    "Une version de réglages porte son module et sa signature.");
         }
         if (numero < 1) {
-            throw new ConfigurationInvalide("Les versions de réglages se numérotent à partir de 1.");
+            throw new ConfigurationInvalide("refus.domaine.plateforme.versions-reglages-numerotent-partir",
+                    "Les versions de réglages se numérotent à partir de 1.");
         }
         valeurs = Collections.unmodifiableSortedMap(new TreeMap<>(valeurs == null ? Map.of() : valeurs));
     }

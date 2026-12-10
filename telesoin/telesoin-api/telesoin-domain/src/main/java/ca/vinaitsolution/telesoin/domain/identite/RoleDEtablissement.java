@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.Collections;
 import java.util.Optional;
@@ -28,11 +29,13 @@ public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement et
 
     public RoleDEtablissement {
         if (id == null || etablissement == null) {
-            throw new RoleInvalide("Un rôle porte son identifiant et son établissement.");
+            throw new RoleInvalide("refus.domaine.identite.role-porte-identifiant-etablissement",
+                    "Un rôle porte son identifiant et son établissement.");
         }
         exigerCode(code);
         if (libelle == null || libelle.isBlank()) {
-            throw new RoleInvalide("Un rôle porte un libellé.");
+            throw new RoleInvalide("refus.domaine.identite.role-porte-libelle",
+                    "Un rôle porte un libellé.");
         }
         libelle = libelle.strip();
         permissions = Collections.unmodifiableSortedSet(new TreeSet<>(permissions == null ? Set.of() : permissions));
@@ -49,8 +52,10 @@ public record RoleDEtablissement(IdentifiantRole id, IdentifiantEtablissement et
 
     static void exigerCode(String code) {
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new RoleInvalide(("Code de rôle invalide : « %s » — majuscules, chiffres ou "
-                    + "soulignement, 2 à 40 caractères.").formatted(code));
+            throw new RoleInvalide("refus.domaine.identite.code-role-invalide-majuscules-chiffres-soulignement-40",
+                    "Code de rôle invalide : « {{code}} » — majuscules, chiffres ou soulignement, 2 à 40 "
+                    + "caractères.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.analytique;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -57,8 +58,10 @@ public enum NatureDeColonne {
         try {
             return new BigDecimal(valeur.replace(',', '.'));
         } catch (NumberFormatException pasUnNombre) {
-            throw new RequeteAnalytiqueInvalide("La colonne « %s » est numérique : « %s » n'est pas un nombre."
-                    .formatted(colonne, valeur));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.colonne-numerique-nombre",
+                    "La colonne « {{colonne}} » est numérique : « {{valeur}} » n'est pas un nombre.",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 
@@ -66,8 +69,10 @@ public enum NatureDeColonne {
         try {
             return LocalDate.parse(valeur);
         } catch (DateTimeParseException pasUnJour) {
-            throw new RequeteAnalytiqueInvalide("La colonne « %s » est datée : saisissez un jour AAAA-MM-JJ, non « %s »."
-                    .formatted(colonne, valeur));
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.colonne-datee-saisissez-jour-aaaa-mm-jj",
+                    "La colonne « {{colonne}} » est datée : saisissez un jour AAAA-MM-JJ, non « {{valeur}} ».",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
     }
 
@@ -75,8 +80,10 @@ public enum NatureDeColonne {
         return switch (valeur.toLowerCase(Locale.CANADA_FRENCH)) {
             case "vrai", "oui", "true" -> true;
             case "faux", "non", "false" -> false;
-            default -> throw new RequeteAnalytiqueInvalide(
-                    "La colonne « %s » vaut « vrai » ou « faux », non « %s ».".formatted(colonne, valeur));
+            default -> throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.colonne-vaut-vrai-faux-non",
+                    "La colonne « {{colonne}} » vaut « vrai » ou « faux », non « {{valeur}} ».",
+                    ParametreDeRefus.texte("colonne", String.valueOf(colonne)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         };
     }
 }

@@ -49,7 +49,9 @@ public record DescripteurDeModule(CleDeModule cle, String version, String cleLib
         dependances = dependances == null ? new TreeSet<>() : new TreeSet<>(dependances);
         contextes = contextes == null ? new TreeSet<>() : new TreeSet<>(contextes);
         if (dependances.contains(cle)) {
-            throw new DependanceInvalide("Le module « %s » se requiert lui-même.".formatted(cle));
+            throw new DependanceInvalide("refus.domaine.plateforme.module-requiert",
+                    "Le module « {{cle}} » se requiert lui-même.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         permissions = permissions == null ? new TreeSet<>() : new TreeSet<>(permissions);
         referentiels = referentiels == null ? new TreeSet<>() : new TreeSet<>(referentiels);

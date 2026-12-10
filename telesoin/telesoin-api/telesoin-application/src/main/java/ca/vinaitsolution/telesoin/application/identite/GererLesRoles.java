@@ -171,8 +171,9 @@ public class GererLesRoles {
     private RoleDEtablissement personnalise(ContexteAutorisation contexte, UUID id, String compte) {
         exigerAdministration(contexte);
         if (compte.equals(contexte.identifiantUtilisateur())) {
-            throw new RoleInvalide("On ne s'attribue ni ne se retire un rôle à soi-même : demandez-le à une autre "
-                    + "personne de l'administration.");
+            throw new RoleInvalide("refus.application.identite.attribue-retire-role-soi-demandez-autre-personne",
+                    "On ne s'attribue ni ne se retire un rôle à soi-même : demandez-le à une autre personne de "
+                    + "l'administration.");
         }
         comptes.parIdentifiantDeConnexion(compte)
                 .map(CompteUtilisateur::etablissement)
@@ -182,7 +183,8 @@ public class GererLesRoles {
                         ParametreDeRefus.texte("compte", String.valueOf(compte))));
         RoleDEtablissement role = roles.charger(contexte.etablissement()).role(new IdentifiantRole(id));
         if (role.estDeDepart()) {
-            throw new RoleInvalide("Un rôle de départ s'attribue avec le compte, à l'écran des comptes.");
+            throw new RoleInvalide("refus.application.identite.role-depart-attribue-compte-ecran-comptes",
+                    "Un rôle de départ s'attribue avec le compte, à l'écran des comptes.");
         }
         return role;
     }

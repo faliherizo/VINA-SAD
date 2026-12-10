@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.organisation;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationInvalide;
@@ -37,8 +38,10 @@ public final class ParametresLocaux {
                             List<SurchargeDeParametre> surcharges) {
         for (String cle : localisables) {
             if (etablissement.schema().champ(cle).isEmpty()) {
-                throw new ConfigurationInvalide("« %s » n'est pas un paramètre du module « %s »."
-                        .formatted(cle, etablissement.module().valeur()));
+                throw new ConfigurationInvalide("refus.domaine.organisation.parametre-module",
+                        "« {{cle}} » n'est pas un paramètre du module « {{valeur}} ».",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("valeur", String.valueOf(etablissement.module().valeur())));
             }
         }
         this.etablissement = etablissement;
@@ -88,13 +91,16 @@ public final class ParametresLocaux {
                                            LocalDate effectifDu, LocalDate aujourdHui, String auteur,
                                            Instant maintenant) {
         if (!localisables.contains(cle)) {
-            throw new ConfigurationInvalide(("« %s » vaut pour tout l'établissement : il ne se règle ni "
-                    + "par territoire ni par unité.").formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.organisation.vaut-etablissement-regle-territoire-unite",
+                    "« {{cle}} » vaut pour tout l'établissement : il ne se règle ni par territoire ni par "
+                    + "unité.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         LocalDate du = effectifDu == null ? aujourdHui : effectifDu;
         if (du.isBefore(aujourdHui)) {
-            throw new ConfigurationInvalide("Un paramètre ne s'applique pas rétroactivement : choisissez "
-                    + "aujourd'hui ou une date future.");
+            throw new ConfigurationInvalide("refus.domaine.organisation.parametre-applique-retroactivement-choisissez-aujourd-hui-date",
+                    "Un paramètre ne s'applique pas rétroactivement : choisissez aujourd'hui ou une date "
+                    + "future.");
         }
         ChampDeConfiguration champ = etablissement.schema().champ(cle).orElseThrow();
         Optional<String> valeur = brute == null || brute.isBlank()

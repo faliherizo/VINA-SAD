@@ -62,15 +62,19 @@ public class ChoisirLeMoteurIa {
                 "Aucun système d'IA « {{systeme}} » n'est déclaré par la plateforme.",
                 ParametreDeRefus.texte("systeme", String.valueOf(systeme))));
         if (!moteurs.offreUnChoix()) {
-            throw new MoteurIaInvalide("La plateforme n'offre qu'un moteur pour « %s » : il n'y a rien à choisir."
-                    .formatted(systeme));
+            throw new MoteurIaInvalide("refus.application.plateforme.plateforme-offre-moteur-rien-choisir",
+                    "La plateforme n'offre qu'un moteur pour « {{systeme}} » : il n'y a rien à choisir.",
+                    ParametreDeRefus.texte("systeme", String.valueOf(systeme)));
         }
         if (demande == null) {
-            throw new MoteurIaInvalide("Précisez le moteur retenu et le motif du choix.");
+            throw new MoteurIaInvalide("refus.application.plateforme.precisez-moteur-retenu-motif-choix",
+                    "Précisez le moteur retenu et le motif du choix.");
         }
         MoteurDIa moteur = moteurs.offert(demande.moteur()).orElseThrow(() ->
-                new MoteurIaInvalide(("Ce moteur n'est pas offert pour « %s » : choisissez parmi ceux que la "
-                        + "plateforme déclare.").formatted(systeme)));
+                new MoteurIaInvalide("refus.application.plateforme.moteur-offert-choisissez-parmi-ceux-plateforme-declare",
+                        "Ce moteur n'est pas offert pour « {{systeme}} » : choisissez parmi ceux que la plateforme "
+                        + "déclare.",
+                        ParametreDeRefus.texte("systeme", String.valueOf(systeme))));
         Clock horloge = calendrier.horlogeDe(etablissement);
         LocalDate aujourdHui = LocalDate.now(horloge);
         LocalDate effectifDu = demande.effectifDu() == null ? aujourdHui : demande.effectifDu();

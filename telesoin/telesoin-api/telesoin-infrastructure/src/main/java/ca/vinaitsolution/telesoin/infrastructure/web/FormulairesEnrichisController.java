@@ -63,7 +63,18 @@ public class FormulairesEnrichisController {
     /** L'essai : la version qui serait publiée, et ce que le serveur a évalué de la saisie d'exemple. */
     public record VueEssai(FormulairesController.VueFormulaire formulaire, LocalDate aujourdhui,
                            List<String> posees, Map<String, String> retenues, Map<String, Integer> occurrences,
-                           List<EvaluationDuFormulaire.Anomalie> anomalies) {
+                           List<VueAnomalie> anomalies) {
+    }
+
+    /**
+     * Ce qui empêche d'enregistrer la saisie d'exemple, sous le champ en cause, avec le message français de
+     * l'évaluateur : le contrat de l'essai reste celui d'avant US-604, où l'anomalie ne portait que son texte.
+     */
+    public record VueAnomalie(String cle, String nature, String code, String message) {
+
+        static VueAnomalie de(EvaluationDuFormulaire.Anomalie anomalie) {
+            return new VueAnomalie(anomalie.cle(), anomalie.nature(), anomalie.code(), anomalie.message());
+        }
     }
 
     public record VueRetrait(String code, int numeroVersion, Instant effectifA, Instant consigneA, String auteur,
@@ -110,7 +121,8 @@ public class FormulairesEnrichisController {
                 demande.reponses() == null ? Map.of() : demande.reponses());
         EvaluationDuFormulaire evaluation = essai.evaluation();
         return new VueEssai(FormulairesController.versVue(essai.version()), essai.aujourdhui(), evaluation.posees(),
-                evaluation.retenues(), evaluation.occurrences(), evaluation.anomalies());
+                evaluation.retenues(), evaluation.occurrences(),
+                evaluation.anomalies().stream().map(VueAnomalie::de).toList());
     }
 
     @PostMapping("/{code}/versions/{numero}/retrait")
