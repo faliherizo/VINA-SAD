@@ -173,6 +173,31 @@ describe('Vitrine', () => {
     expect(lien.textContent).toContain('Vidéo du cas EF-1.1-1 seul (0:12)');
   });
 
+  it('lit un film narré de la campagne OVH : MP4 seul, narration écrite à côté de chaque cas', async () => {
+    const narre = { mp4: 'cas/OVH-7.1-1.mp4', poster: 'cas/OVH-7.1-1.jpg', duree: 21 };
+    const fixture = await ouvrir(manifeste({
+      film: { mp4: 'film/film-complet.mp4', poster: 'film/film-complet.jpg', duree: 2053 },
+      criteres: [critere('7.1', 7, { mp4: 'criteres/7.1.mp4', poster: 'criteres/7.1.jpg', duree: 21 }, [
+        { id: 'OVH-7.1-1', titre: 'service rendu', resultat: 'reussi', description: "L'infirmière confirme le service rendu.", video: narre },
+      ])],
+    }));
+    const film = racine(fixture).querySelector('video')!;
+    expect([...film.querySelectorAll('source')].map((source) => source.getAttribute('type'))).toEqual(['video/mp4']);
+
+    bouton(fixture, '7.1').click();
+    fixture.detectChanges();
+    const panneau = racine(fixture).querySelector('#critere-7-1')!;
+    const description = panneau.querySelector(`#${panneau.querySelector('video')!.getAttribute('aria-describedby')}`)!;
+    expect(description.querySelector('.cas__description')?.textContent).toBe("L'infirmière confirme le service rendu.");
+  });
+
+  it('tait la narration d’un cas qui n’en a pas', async () => {
+    const fixture = await ouvrir(manifeste());
+    bouton(fixture, '1.1').click();
+    fixture.detectChanges();
+    expect(racine(fixture).querySelector('#critere-1-1 .cas__description')).toBeNull();
+  });
+
   it('nomme les cas sans vidéo et leur raison', async () => {
     const fixture = await ouvrir(manifeste());
     bouton(fixture, '1.1').click();

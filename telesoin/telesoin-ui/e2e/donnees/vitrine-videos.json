@@ -37,10 +37,11 @@
       {
         "id": "7.1", "titre": "Confirmation des services rendus", "statut": "implementee",
         "section": 7, "titreDeLaSection": "Validation et suivi des services rendus",
-        "video": { "mp4": "criteres/7.1.mp4", "webm": "criteres/7.1.webm", "poster": "criteres/7.1.jpg", "duree": 2 },
+        "video": { "mp4": "criteres/7.1.mp4", "poster": "criteres/7.1.jpg", "duree": 2 },
         "cas": [
           { "id": "EF-7.1-1", "titre": "l’intervenante confirme début, fin, durée, lieu, service et tâches", "compte": "intervenant", "resultat": "reussi",
-            "video": { "mp4": "cas/EF-7.1-1.mp4", "webm": "cas/EF-7.1-1.webm", "poster": "cas/EF-7.1-1.jpg", "duree": 2 } }
+            "description": "L'infirmière confirme le service « Réalisé » de la visite; la saisie part aussitôt au serveur.",
+            "video": { "mp4": "cas/EF-7.1-1.mp4", "poster": "cas/EF-7.1-1.jpg", "duree": 2 } }
         ]
       }
     ]

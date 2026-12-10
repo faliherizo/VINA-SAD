@@ -52,7 +52,18 @@ npm run e2e:ovh:sondes               # sondes hors film (e2e/ovh/sondes) : recou
 Les sondes ne font pas partie de la campagne (`testIgnore` du projet `ovh`, sauf `OVH_SONDES=1`); leurs relevés
 vont dans `e2e/resultats/sondes/`, jamais versionné.
 
-Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/assets/videos-ovh/` (MP4 narrés, manifeste).
+Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/assets/videos-ovh/` : MP4 narrés,
+`montage.json` (ce que le montage a produit) et `manifeste.json`, la forme que lit la vitrine — les 70 critères, chaque
+cas avec sa narration écrite à côté de la vidéo, les cas mobiles rangés sous leur critère (table de la section M).
+
+Publication sur la vitrine du serveur, depuis un poste et hors de toute campagne en cours :
+
+```bash
+deploiement/ovh/deposer-les-videos.sh deploy@<hôte> telesoin   # depuis telesoin/
+```
+
+Le dossier est déposé hors des livraisons (`~/telesoin/videos-des-exigences`), monté en lecture seule par
+l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`).
 
 ## Légende
 

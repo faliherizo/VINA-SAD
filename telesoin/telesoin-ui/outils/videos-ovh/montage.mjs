@@ -11,11 +11,20 @@ export const SILENCE_FINAL = 0.8;
 
 const IDENTIFIANT = /^OVH-(M|\d+\.\d+)-(\d+)$/;
 
-/** « OVH-3.4-2 » → « 3.4 »; « OVH-M-7 » → « M ». Un identifiant d'une autre forme est une erreur de campagne. */
+/**
+ * Les cas de l'application mobile et le critère qu'ils démontrent, tels que les range la table de la section M de
+ * `e2e/ovh/campagne-ovh.md` : la vitrine les montre sous ce critère, pas dans une section à part.
+ */
+export const CRITERE_DES_CAS_MOBILES = Object.freeze({ 'OVH-M-1': '6.4', 'OVH-M-2': '7.1', 'OVH-M-3': '4.5' });
+
+/**
+ * « OVH-3.4-2 » → « 3.4 »; un cas mobile → son critère; « OVH-M-7 » inconnu → « M ». Un identifiant d'une autre
+ * forme est une erreur de campagne.
+ */
 export function critereDuCas(id) {
   const trouve = IDENTIFIANT.exec(id);
   if (!trouve) throw new Error(`Identifiant de cas inattendu : ${id}`);
-  return trouve[1];
+  return CRITERE_DES_CAS_MOBILES[id] ?? trouve[1];
 }
 
 /** Ordre de la campagne : sections numériques dans l'ordre naturel (1.2 avant 1.10), le mobile (M) en dernier. */
@@ -110,6 +119,46 @@ export function etablirLeManifeste({ montes, exclus, base = '', genereLe }) {
       fichierDEssai: cas.fichierDEssai,
     })),
     exclus,
+  };
+}
+
+/**
+ * Le manifeste de la vitrine (forme « version 1 » de `videos-des-exigences.ts`) tiré du montage OVH : tous les
+ * critères du Devis, chacun avec ses cas narrés (description écrite comprise) ou sans vidéo. Un cas exclu du
+ * montage y figure comme non filmé, avec sa raison : la vitrine n'en cache aucun.
+ *
+ * @param {ReturnType<typeof etablirLeManifeste>} montage
+ * @param {readonly { id: string, titre: string, statut: string, section: number, titreDeLaSection: string }[]} criteres
+ */
+export function manifesteDeLaVitrine(montage, criteres, base = '') {
+  const video = (chemin, vignette, duree) => ({ mp4: chemin, poster: vignette, duree });
+  const parCritere = new Map(montage.criteres.map((groupe) => [groupe.critere, groupe]));
+  const decrits = criteres.map((critere) => {
+    const groupe = parCritere.get(critere.id);
+    const montes = montage.cas.filter((un) => un.critere === critere.id).map((un) => ({
+      id: un.id, titre: un.titre, resultat: 'reussi', description: un.description, video: video(un.video, un.vignette, un.duree),
+    }));
+    const exclus = montage.exclus.filter((un) => critereDuCas(un.id) === critere.id)
+      .map((un) => ({ id: un.id, titre: un.titre, resultat: 'non-filme', motif: un.raison }));
+    return {
+      id: critere.id, titre: critere.titre, statut: critere.statut, section: critere.section,
+      titreDeLaSection: critere.titreDeLaSection,
+      video: groupe ? video(groupe.video, montes[0]?.video.poster ?? '', groupe.duree) : null,
+      cas: [...montes, ...exclus].sort((un, autre) => comparerLesIdentifiants(un.id, autre.id)),
+    };
+  });
+  const tous = decrits.flatMap((critere) => critere.cas);
+  const reussis = tous.filter((un) => un.resultat === 'reussi').length;
+  return {
+    version: 1,
+    genereLe: montage.genereLe,
+    base,
+    totaux: {
+      criteres: criteres.length, cas: tous.length, applicables: tous.length, reussis, echoues: 0,
+      nonFilmes: tous.length - reussis, nonApplicables: 0, dureeDuFilm: montage.duree,
+    },
+    film: montage.film ? video(montage.film.video, montage.film.vignette, montage.duree) : null,
+    criteres: decrits,
   };
 }
 

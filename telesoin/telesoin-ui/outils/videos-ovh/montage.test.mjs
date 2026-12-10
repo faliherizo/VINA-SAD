@@ -14,6 +14,7 @@ import {
   critereDuCas,
   dureeDuMontage,
   etablirLeManifeste,
+  manifesteDeLaVitrine,
   formaterDuree,
   regrouperParCritere,
   texteAParler,
@@ -28,6 +29,12 @@ describe('critère d’un cas', () => {
     assert.equal(critereDuCas('OVH-3.4-2'), '3.4');
     assert.equal(critereDuCas('OVH-12.1-10'), '12.1');
     assert.equal(critereDuCas('OVH-M-7'), 'M');
+  });
+
+  it('range un cas mobile sous le critère qu’il démontre (table de la section M)', () => {
+    assert.equal(critereDuCas('OVH-M-1'), '6.4');
+    assert.equal(critereDuCas('OVH-M-2'), '7.1');
+    assert.equal(critereDuCas('OVH-M-3'), '4.5');
   });
 
   it('refuse un identifiant hors campagne', () => {
@@ -121,5 +128,57 @@ describe('critères et manifeste', () => {
     const manifeste = etablirLeManifeste({ montes: [], exclus: [], genereLe: 'x' });
     assert.equal(manifeste.film, null);
     assert.equal(manifeste.duree, 0);
+  });
+});
+
+describe('manifeste de la vitrine', () => {
+  const criteres = [
+    { id: '1.1', titre: 'Français', statut: 'implementee', section: 1, titreDeLaSection: 'Généralité' },
+    { id: '6.4', titre: 'Horaire transmis', statut: 'partielle', section: 6, titreDeLaSection: 'Mobilité' },
+    { id: '5.4', titre: 'ADT', statut: 'partielle', section: 5, titreDeLaSection: 'Planification' },
+  ];
+  const montage = etablirLeManifeste({
+    montes: [{ ...cas('OVH-1.1-1'), duree: 12 }, { ...cas('OVH-6.4-1'), duree: 8 }, { ...cas('OVH-M-1'), duree: 20 }],
+    exclus: [{ id: 'OVH-6.4-2', titre: 'sans carte', raison: 'essai en échec (skipped)' }],
+    genereLe: '2026-12-10',
+  });
+  const vitrine = manifesteDeLaVitrine(montage, criteres, 'https://cdn/');
+
+  it('prend la forme « version 1 » que lit la vitrine, avec le film et sa durée', () => {
+    assert.equal(vitrine.version, 1);
+    assert.equal(vitrine.base, 'https://cdn/');
+    assert.deepEqual(vitrine.film, { mp4: 'film/film-complet.mp4', poster: 'film/film-complet.jpg', duree: 40 });
+    assert.deepEqual(vitrine.totaux, {
+      criteres: 3, cas: 4, applicables: 4, reussis: 3, echoues: 0, nonFilmes: 1, nonApplicables: 0, dureeDuFilm: 40,
+    });
+  });
+
+  it('écrit la narration de chaque cas à côté de sa vidéo, MP4 seul', () => {
+    const [premier] = vitrine.criteres[0].cas;
+    assert.deepEqual(premier, {
+      id: 'OVH-1.1-1', titre: 'titre OVH-1.1-1', resultat: 'reussi', description: 'narration OVH-1.1-1',
+      video: { mp4: 'cas/OVH-1.1-1.mp4', poster: 'cas/OVH-1.1-1.jpg', duree: 12 },
+    });
+    assert.deepEqual(vitrine.criteres[0].video, { mp4: 'criteres/1.1.mp4', poster: 'cas/OVH-1.1-1.jpg', duree: 12 });
+  });
+
+  it('montre le cas mobile sous son critère, et le cas exclu comme non filmé avec sa raison', () => {
+    const horaire = vitrine.criteres[1];
+    assert.deepEqual(horaire.cas.map((un) => [un.id, un.resultat]),
+      [['OVH-6.4-1', 'reussi'], ['OVH-6.4-2', 'non-filme'], ['OVH-M-1', 'reussi']]);
+    assert.equal(horaire.cas[1].motif, 'essai en échec (skipped)');
+    assert.equal(horaire.video.duree, 28);
+    assert.equal(horaire.titreDeLaSection, 'Mobilité');
+  });
+
+  it('garde un critère sans cas filmé, sans vidéo', () => {
+    assert.deepEqual(vitrine.criteres[2].cas, []);
+    assert.equal(vitrine.criteres[2].video, null);
+  });
+
+  it('n’annonce aucun film quand rien n’est monté', () => {
+    const vide = manifesteDeLaVitrine(etablirLeManifeste({ montes: [], exclus: [], genereLe: 'x' }), criteres);
+    assert.equal(vide.film, null);
+    assert.equal(vide.base, '');
   });
 });

@@ -43,6 +43,11 @@ services:
     logging: *journaux
     # Rejoint le réseau du nginx central, en plus du réseau interne de la pile.
     networks: [interne, partage]
+    volumes:
+      # Vidéos de démonstration de la vitrine (US-611) : publiées hors des livraisons et hors git par
+      # deploiement/ovh/deposer-les-videos.sh, qui pose TELESOIN_DOSSIER_DES_VIDEOS. Sans elles, le dossier monté
+      # est vide et la vitrine dit qu'aucune vidéo n'est disponible.
+      - ${TELESOIN_DOSSIER_DES_VIDEOS:-./telesoin-ui/videos-non-publiees}:/usr/share/nginx/html/assets/videos-des-exigences:ro
   media:
     mem_limit: 512m
     logging: *journaux

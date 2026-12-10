@@ -132,6 +132,19 @@ test.describe('Vitrine — démonstration filmée des exigences', () => {
     await verifierLEtat(page, 'vidéo ouverte');
   });
 
+  test('E2E-VID-6 : un critère narré de la campagne OVH : MP4 seul, narration écrite à côté', async ({ page }) => {
+    await ouvrirLaVitrine(page);
+    await critere(page, '7.1').click();
+    const video = page.locator('#critere-7-1 video');
+    await expect(video.locator('source')).toHaveCount(1);
+    await expect(video.locator('source')).toHaveAttribute('type', 'video/mp4');
+    const description = page.locator(`#${await video.getAttribute('aria-describedby')}`);
+    await expect(description.locator('.cas__description')).toHaveText(
+      "L'infirmière confirme le service « Réalisé » de la visite; la saisie part aussitôt au serveur.");
+
+    await verifierLEtat(page, 'vidéo narrée ouverte');
+  });
+
   test('E2E-VID-4 : un critère sans vidéo nomme ses cas exclus et leur raison', async ({ page }) => {
     await ouvrirLaVitrine(page);
     await critere(page, '5.4').click();
