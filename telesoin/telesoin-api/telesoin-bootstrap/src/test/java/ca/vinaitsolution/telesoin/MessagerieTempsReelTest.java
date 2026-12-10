@@ -24,6 +24,7 @@ import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -94,6 +95,22 @@ class MessagerieTempsReelTest {
         return attendu;
     }
 
+    @Autowired
+    private SimpUserRegistry abonnes;
+
+    /**
+     * Les abonnements partent chacun sur sa propre connexion : rien n'ordonne leur prise en compte par rapport à
+     * l'envoi d'une autre session. Sans cette attente, un abonné enregistré après la diffusion ne reçoit rien (vu en
+     * intégration continue, 2026-12-10).
+     */
+    private void attendreLesAbonnements(String destination, int nombre) throws InterruptedException {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (abonnes.findSubscriptions(abonnement -> destination.equals(abonnement.getDestination())).size() < nombre) {
+            assertThat(System.nanoTime()).as("%d abonnement(s) à %s attendu(s)", nombre, destination).isLessThan(limite);
+            Thread.sleep(20);
+        }
+    }
+
     @Test
     @Timeout(30)
     @DisplayName("diffuse un message à tous les participants du fil")
@@ -104,6 +121,7 @@ class MessagerieTempsReelTest {
         // L'usager écoute le fil ; c'est lui qui doit voir arriver le message de l'intervenante.
         CompletableFuture<Map<String, Object>> recu =
                 abonner(usager, "/topic/usagers/%s/messages".formatted(USAGER));
+        attendreLesAbonnements("/topic/usagers/%s/messages".formatted(USAGER), 1);
 
         intervenant.send("/app/usagers/%s/messages".formatted(USAGER),
                 Map.of("contenu", "Bonjour, vos mesures sont bien reçues."));
@@ -151,6 +169,7 @@ class MessagerieTempsReelTest {
 
         CompletableFuture<Map<String, Object>> surLeFil =
                 abonner(intervenant, "/topic/usagers/%s/messages".formatted(USAGER));
+        attendreLesAbonnements("/topic/usagers/%s/messages".formatted(USAGER), 1);
         CompletableFuture<Map<String, Object>> refus = abonner(sansTitre, "/user/queue/refus");
 
         sansTitre.send("/app/usagers/%s/messages".formatted(USAGER),
@@ -194,6 +213,7 @@ class MessagerieTempsReelTest {
         StompSession intervenant = ouvrir("inf.tremblay", "ROLE_TS_INTERVENANT");
         CompletableFuture<Map<String, Object>> recu =
                 abonner(intervenant, "/topic/usagers/%s/messages".formatted(USAGER));
+        attendreLesAbonnements("/topic/usagers/%s/messages".formatted(USAGER), 1);
 
         intervenant.send("/app/usagers/%s/messages".formatted(USAGER),
                 Map.of("contenu", "Message écrit en temps réel"));
@@ -218,6 +238,7 @@ class MessagerieTempsReelTest {
         List<CompletableFuture<Map<String, Object>>> attentes = List.of(
                 abonner(usager, "/topic/usagers/%s/messages".formatted(USAGER)),
                 abonner(proche, "/topic/usagers/%s/messages".formatted(USAGER)));
+        attendreLesAbonnements("/topic/usagers/%s/messages".formatted(USAGER), 2);
 
         intervenant.send("/app/usagers/%s/messages".formatted(USAGER),
                 Map.of("contenu", "Message à trois"));

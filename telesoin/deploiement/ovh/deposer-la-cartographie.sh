@@ -57,7 +57,7 @@ while IFS= read -r f; do fichiers+=("$f"); done < <(cd "$SOURCE" && ls rimouski.
 fichiers+=(rimouski-adresses.osm.bz2 tuiles)
 
 echo "Dépôt de la cartographie dans ~/$racine/cartographie sur $hote…"
-tar -C "$SOURCE" -czf - "${fichiers[@]}" \
+tar --no-xattrs -C "$SOURCE" -czf - "${fichiers[@]}" \
     | "${SSH[@]}" "$hote" "test -f ~/$racine/.env || { echo 'palier non préparé : ~/$racine/.env absent' >&2; exit 3; }; mkdir -p ~/$racine/cartographie && tar -xzf - -C ~/$racine/cartographie && chmod -R a+rX ~/$racine/cartographie"
 
 # Réglages du palier. Chaque clé n'est ajoutée que si elle est absente : une valeur posée à la main l'emporte.
