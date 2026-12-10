@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
@@ -28,10 +29,31 @@ public final class VuesDeLaTournee {
      * @param formulaires les formulaires des usagers visités, chacun une fois (critère 6.8, ADR-0118)
      * @param trajet  la route planifiée d'aujourd'hui pour la carte (critère 6.4, ADR-0104); {@code null} si la
      *                personne n'a pas été routée ce jour-là
+     * @param traceExecutee le réglage du tracé de la route exécutée (critère 6.6, ADR-0207) : l'appareil ne relève
+     *                      aucune position s'il est éteint
      */
     public record VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
                             String fuseau, List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
-                            VueTrajet trajet, List<FormulaireDeTournee> formulaires) {
+                            VueTrajet trajet, List<FormulaireDeTournee> formulaires,
+                            VueRecueilDeLaTrace traceExecutee) {
+
+        /** Un paquet d'un établissement qui ne recueille pas le tracé de la route exécutée. */
+        public VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
+                         String fuseau, List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
+                         VueTrajet trajet, List<FormulaireDeTournee> formulaires) {
+            this(intervenant, du, au, telechargeA, expireA, fuseau, visites, dossiers, listes, trajet, formulaires,
+                    new VueRecueilDeLaTrace(false, ReglesDeLaTraceExecutee.eteinte().pasMetres()));
+        }
+    }
+
+    /**
+     * Le réglage du tracé de la route exécutée, tel que l'appareil l'applique (ADR-0207).
+     *
+     * @param recueillie vrai si l'appareil relève des positions pendant la tournée — entre l'arrivée à la première
+     *                   visite et la fin de la dernière, jamais en dehors
+     * @param pasMetres  pas de la grille sur laquelle l'appareil ramène déjà chaque position avant de la garder
+     */
+    public record VueRecueilDeLaTrace(boolean recueillie, int pasMetres) {
     }
 
     /**

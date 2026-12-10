@@ -768,6 +768,7 @@ http POST /api/supervision/alertmanager
 http POST /api/taches
 http POST /api/taches/{identifiant}/reassignation
 http POST /api/taches/{identifiant}/transitions/{transition}
+http POST /api/terrain/positions
 http POST /api/terrain/reconciliations/{tache}/application
 http POST /api/terrain/reconciliations/{tache}/ecart
 http POST /api/terrain/synchronisations

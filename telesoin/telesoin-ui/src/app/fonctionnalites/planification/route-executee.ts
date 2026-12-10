@@ -8,6 +8,7 @@ import { Choix } from '../organisation/service-organisation';
 import { ServicePlanification } from './service-planification';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_ROUTE_EXECUTEE } from './libelles-route-executee';
+import { TraceComparee, VueTraceExecutee } from './trace-comparee';
 
 /** Référentiel des motifs d'écart de route (critère 6.6, ADR-0070). */
 export const MOTIF_D_ECART_DE_ROUTE = 'motif-d-ecart-de-route';
@@ -30,11 +31,22 @@ export interface VueEtapeExecutee {
   readonly justification: { motif: string; precision: string | null; par: string; le: string } | null;
 }
 
+/** Une route du plan, prévue et réelle; ses deux tracés (ADR-0207), nuls s'il n'y en a pas. */
+export interface VueRouteExecutee {
+  readonly intervenant: string;
+  readonly etapes: readonly VueEtapeExecutee[];
+  readonly ecartsNonJustifies: number;
+  readonly tracePlanifie: string | null;
+  readonly traceExecutee: VueTraceExecutee | null;
+}
+
 export interface VueExecution {
   readonly version: number;
   readonly jour: string;
   readonly toleranceMinutes: number;
-  readonly routes: readonly { intervenant: string; etapes: readonly VueEtapeExecutee[]; ecartsNonJustifies: number }[];
+  /** Vrai si l'établissement recueille le tracé de la route exécutée (réglage du module « terrain », ADR-0207). */
+  readonly traceRecueillie: boolean;
+  readonly routes: readonly VueRouteExecutee[];
 }
 
 /**
@@ -45,6 +57,7 @@ export interface VueExecution {
 @Component({
   selector: 'ts-route-executee',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TraceComparee],
   template: `
     <section class="ts-carte" aria-labelledby="titre-execution">
       <div class="ts-carte__entete"><h2 id="titre-execution">{{ t('ecran.route-executee.route-executee') }}</h2></div>
@@ -60,6 +73,9 @@ export interface VueExecution {
         <p role="status" class="ts-carte__corps etat">
           {{ t('ecran.route-executee.version-du-plan-tolerance-de-minutes-ecart', { version: e.version, toleranceMinutes: e.toleranceMinutes, nonJustifies: nonJustifies() }) }}
         </p>
+        @if (!e.traceRecueillie) {
+          <p class="ts-carte__corps etat trace-eteinte">{{ t('ecran.route-executee.trace-non-recueillie') }}</p>
+        }
         @for (route of e.routes; track route.intervenant) {
           <div class="ts-carte__corps defilement">
             <table class="tableau">
@@ -94,6 +110,12 @@ export interface VueExecution {
               </tbody>
             </table>
           </div>
+          @if (e.traceRecueillie) {
+            <div class="ts-carte__corps">
+              <ts-trace-comparee [intervenant]="route.intervenant" [tracePlanifie]="route.tracePlanifie"
+                                 [traceExecutee]="route.traceExecutee" />
+            </div>
+          }
         }
         @if (aMotiver().length) {
           <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); justifier()">
@@ -137,6 +159,7 @@ export interface VueExecution {
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: 0; }
+    .trace-eteinte { color: var(--ts-texte-attenue); }
     .defilement { overflow-x: auto; }
     .tableau { width: 100%; border-collapse: collapse; }
     .tableau caption { text-align: left; font-weight: 600; padding-bottom: var(--ts-espace-1); }

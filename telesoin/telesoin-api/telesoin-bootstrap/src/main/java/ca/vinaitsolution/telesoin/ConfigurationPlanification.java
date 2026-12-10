@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.application.planification.AppliquerLePlanDeRou
 import ca.vinaitsolution.telesoin.application.planification.ConsulterMesAvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesExecutees;
 import ca.vinaitsolution.telesoin.application.servicerendu.ExecutionDesVisitesParLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.planification.SignalerLesAnomaliesDePlanification;
 import ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee;
@@ -177,9 +178,14 @@ public class ConfigurationPlanification {
     @Bean
     public SuivreLaRouteExecutee suivreLaRouteExecutee(DepotRoutes routes, DepotServicesRendus services,
                                                        DepotJustificationsDEcart justifications,
-                                                       ParametresDEtablissement parametres) {
+                                                       ParametresDEtablissement parametres,
+                                                       DepotTracesExecutees traces) {
+        // Le tracé de la route exécutée (ADR-0207) : réglage du module « terrain », qui le recueille.
         return new SuivreLaRouteExecutee(sources, routes, new ExecutionDesVisitesParLesServicesRendus(services),
-                justifications, SuivreLaRouteExecutee.toleranceSelon(parametres));
+                justifications, SuivreLaRouteExecutee.toleranceSelon(parametres),
+                new SuivreLaRouteExecutee.TracesDesRoutes(traces,
+                        ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement
+                                .traceSelon(parametres)));
     }
 
     /** Les avis d'affectation de l'intervenant connecté (critère 6.5, ADR-0069). */

@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.OccurrencesDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue;
 import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.TrajetDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.VisiteDeTournee;
@@ -218,6 +219,21 @@ class TourneeApplicationTest {
             });
             assertThat(paquet.listes().statuts()).hasSize(1);
             assertThat(paquet.trajet()).as("aucune route ce jour-là : pas de carte").isNull();
+            assertThat(paquet.traceExecutee()).as("ADR-0207 : rien n'est relevé tant que l'organisme n'a rien décidé")
+                    .isEqualTo(new VuesDeLaTournee.VueRecueilDeLaTrace(false, 50));
+        }
+
+        @Test
+        @DisplayName("critère 6.6 : le paquet annonce le recueil du tracé allumé par l'établissement, et sa grille")
+        void traceAnnoncee() {
+            TelechargerLaTournee allumee = new TelechargerLaTournee(new TelechargerLaTournee.Lectures(
+                    (contexte, du, au) -> List.of(), (contexte, demandes) -> Map.of(), occurrences,
+                    contexte -> new ListesDeSaisie(null, null, null), (contexte, jour) -> Optional.empty()),
+                    CALENDRIER, etablissement -> ReglesDeLaTournee.parDefaut(),
+                    etablissement -> new ReglesDeLaTraceExecutee(true, 7, 100));
+
+            assertThat(allumee.telecharger(autorisee()).traceExecutee())
+                    .isEqualTo(new VuesDeLaTournee.VueRecueilDeLaTrace(true, 100));
         }
 
         private TelechargerLaTournee avecTrajet(List<VisiteDeTournee> visites, TrajetDeTournee trajet,
@@ -395,6 +411,21 @@ class TourneeApplicationTest {
             valeurs.put(ReglesDeLaTourneeDeLEtablissement.CONSERVATION, "8");
             assertThat(ReglesDeLaTourneeDeLEtablissement.lire(new ConfigurationDeModule(module, valeurs)))
                     .isEqualTo(new ReglesDeLaTournee(2, Duration.ofHours(8)));
+        }
+
+        @Test
+        @DisplayName("ADR-0207 : le tracé de la route exécutée se règle au module « terrain »; éteint par défaut")
+        void reglesDuTrace() {
+            TreeMap<String, String> valeurs = new TreeMap<>();
+            CleDeModule module = new CleDeModule(ReglesDeLaTourneeDeLEtablissement.MODULE);
+
+            assertThat(ReglesDeLaTourneeDeLEtablissement.lireLaTrace(new ConfigurationDeModule(module, valeurs)))
+                    .isEqualTo(ReglesDeLaTraceExecutee.eteinte());
+            valeurs.put(ReglesDeLaTourneeDeLEtablissement.TRACE_EXECUTEE, "true");
+            valeurs.put(ReglesDeLaTourneeDeLEtablissement.TRACE_CONSERVATION, "14");
+            valeurs.put(ReglesDeLaTourneeDeLEtablissement.TRACE_PAS, "200");
+            assertThat(ReglesDeLaTourneeDeLEtablissement.lireLaTrace(new ConfigurationDeModule(module, valeurs)))
+                    .isEqualTo(new ReglesDeLaTraceExecutee(true, 14, 200));
         }
     }
 

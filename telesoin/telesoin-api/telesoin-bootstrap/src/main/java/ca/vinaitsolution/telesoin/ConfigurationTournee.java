@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.application.tournee.FormulairesDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.NotesDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.PreuveDeTerrain;
 import ca.vinaitsolution.telesoin.application.tournee.ReconcilierLesSaisies;
+import ca.vinaitsolution.telesoin.application.tournee.RecueillirLaTraceExecutee;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.tournee.SynchroniserLesSaisies;
 import ca.vinaitsolution.telesoin.application.tournee.TelechargerLaTournee;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.application.tournee.UniteDeTravail;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesExecutees;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotServicesRendus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
@@ -72,7 +74,15 @@ public class ConfigurationTournee {
                         referentiels, parametres), occurrencesDeTerrain,
                 AdaptateursDeLaTournee.listes(referentiels, documenter), AdaptateursDeLaTournee.itineraire(routes),
                 formulairesDeTerrain),
-                parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres));
+                parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres),
+                ReglesDeLaTourneeDeLEtablissement.traceSelon(parametres));
+    }
+
+    /** Le tracé de la route exécutée, recueilli si l'établissement l'a allumé (critère 6.6, ADR-0207). */
+    @Bean
+    public RecueillirLaTraceExecutee recueillirLaTraceExecutee(DepotTracesExecutees traces,
+                                                               ParametresDEtablissement parametres) {
+        return new RecueillirLaTraceExecutee(traces, parametres, ReglesDeLaTourneeDeLEtablissement.traceSelon(parametres));
     }
 
     @Bean

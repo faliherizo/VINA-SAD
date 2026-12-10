@@ -17,7 +17,12 @@ import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ExecutionDesVisites;
 import ca.vinaitsolution.telesoin.domain.route.JustificationDEcart;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesExecutees;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.PositionDeTrace;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
+import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
+import ca.vinaitsolution.telesoin.domain.route.TraceExecutee;
 import ca.vinaitsolution.telesoin.domain.route.RouteExecutee;
 import ca.vinaitsolution.telesoin.domain.route.RouteExecutee.EtapeExecutee;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
@@ -50,6 +55,20 @@ public class SuivreLaRouteExecutee {
     private final ExecutionDesVisites executions;
     private final DepotJustificationsDEcart justifications;
     private final Function<IdentifiantEtablissement, Duration> tolerance;
+    private final TracesDesRoutes traces;
+
+    /**
+     * Le tracé de la route exécutée (ADR-0207) : les positions gardées, et le réglage de l'établissement — éteint, rien
+     * n'est lu.
+     */
+    public record TracesDesRoutes(DepotTracesExecutees depot,
+                                  Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> regles) {
+
+        /** Aucun tracé recueilli, quel que soit l'établissement. */
+        public static TracesDesRoutes aucune() {
+            return new TracesDesRoutes(null, etablissement -> ReglesDeLaTraceExecutee.eteinte());
+        }
+    }
 
     /**
      * @param tolerance l'écart d'arrivée que l'établissement tient pour « à l'heure » (paramètre du module
@@ -58,11 +77,19 @@ public class SuivreLaRouteExecutee {
     public SuivreLaRouteExecutee(SourcesDeLaPlanification sources, DepotRoutes routes, ExecutionDesVisites executions,
                                  DepotJustificationsDEcart justifications,
                                  Function<IdentifiantEtablissement, Duration> tolerance) {
+        this(sources, routes, executions, justifications, tolerance, TracesDesRoutes.aucune());
+    }
+
+    /** @param traces le tracé des routes exécutées et son réglage (ADR-0207) */
+    public SuivreLaRouteExecutee(SourcesDeLaPlanification sources, DepotRoutes routes, ExecutionDesVisites executions,
+                                 DepotJustificationsDEcart justifications,
+                                 Function<IdentifiantEtablissement, Duration> tolerance, TracesDesRoutes traces) {
         this.acces = new AccesALaPlanification(sources);
         this.routes = routes;
         this.executions = executions;
         this.justifications = justifications;
         this.tolerance = tolerance;
+        this.traces = traces;
     }
 
     /** La tolérance de chaque établissement, lue dans les paramètres en vigueur du module « planification ». */
@@ -86,10 +113,25 @@ public class SuivreLaRouteExecutee {
                                    boolean aJustifier, VueJustification justification) {
     }
 
-    public record VueRouteExecutee(String intervenant, List<VueEtapeExecutee> etapes, long ecartsNonJustifies) {
+    /**
+     * Le tracé de la route exécutée (ADR-0207) : les positions relevées pendant la tournée, en polyligne encodée
+     * (précision 5), et l'heure locale de la première et de la dernière.
+     */
+    public record VueTraceExecutee(String polyligne, int positions, String premiere, String derniere) {
     }
 
-    public record VueExecution(int version, String jour, long toleranceMinutes, List<VueRouteExecutee> routes) {
+    /**
+     * @param tracePlanifie le tracé de la route planifiée, en polyligne encodée; {@code null} si la route n'en a pas
+     * @param traceExecutee le tracé de la route exécutée; {@code null} si rien n'a été relevé pendant la tournée, ou si
+     *                      l'établissement ne le recueille pas
+     */
+    public record VueRouteExecutee(String intervenant, List<VueEtapeExecutee> etapes, long ecartsNonJustifies,
+                                   String tracePlanifie, VueTraceExecutee traceExecutee) {
+    }
+
+    /** @param traceRecueillie vrai si l'établissement recueille le tracé de la route exécutée (ADR-0207) */
+    public record VueExecution(int version, String jour, long toleranceMinutes, boolean traceRecueillie,
+                               List<VueRouteExecutee> routes) {
     }
 
     @Journalise(ActeJournalise.CONSULTER_LA_ROUTE_EXECUTEE)
@@ -149,14 +191,37 @@ public class SuivreLaRouteExecutee {
                 ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE);
         Duration permise = tolerance.apply(contexte.etablissement());
         ZoneId fuseau = acces.fuseau(contexte);
+        ReglesDeLaTraceExecutee reglage = traces.regles().apply(contexte.etablissement());
+        // Éteint, rien n'est lu; un jour au-delà de la conservation n'a plus de tracé à montrer.
+        boolean lisible = reglage.recueillie() && reglage.conserve(version.jour(), acces.aujourdHui(contexte));
         List<VueRouteExecutee> vues = version.plan().routes().stream().map(route -> {
             List<VueEtapeExecutee> etapes = RouteExecutee.comparer(route, reelles, permise).stream()
                     .map(etape -> vue(etape, lieux.get(etape.occurrence()), justifiees.get(etape.occurrence()),
                             motifs, fuseau)).toList();
             return new VueRouteExecutee(route.intervenant(), etapes, etapes.stream()
-                    .filter(etape -> etape.aJustifier() && etape.justification() == null).count());
+                    .filter(etape -> etape.aJustifier() && etape.justification() == null).count(),
+                    route.trace().map(TraceDeRoute::polyligne).orElse(null),
+                    lisible ? traceExecutee(contexte, version.jour(), route, reelles, fuseau) : null);
         }).toList();
-        return new VueExecution(version.numero(), version.jour().toString(), permise.toMinutes(), vues);
+        return new VueExecution(version.numero(), version.jour().toString(), permise.toMinutes(),
+                reglage.recueillie(), vues);
+    }
+
+    /**
+     * Les positions de l'intervenant relevées pendant sa tournée : entre le début de sa première visite faite et la fin
+     * de sa dernière. Sans visite faite, il n'y a pas de tournée à tracer.
+     */
+    private VueTraceExecutee traceExecutee(ContexteAutorisation contexte, LocalDate jour, PlanDeRoutes.Route route,
+                                           Map<UUID, Intervalle> reelles, ZoneId fuseau) {
+        List<Intervalle> faites = route.etapes().stream().map(PlanDeRoutes.Etape::occurrence)
+                .filter(reelles::containsKey).map(reelles::get).toList();
+        List<PositionDeTrace> pendant = TraceExecutee.pendant(traces.depot().de(contexte, route.intervenant(), jour),
+                TraceExecutee.tournee(faites));
+        if (pendant.isEmpty()) {
+            return null;
+        }
+        return new VueTraceExecutee(TraceExecutee.encoder(pendant), pendant.size(),
+                local(pendant.getFirst().releveeA(), fuseau), local(pendant.getLast().releveeA(), fuseau));
     }
 
     private static VueEtapeExecutee vue(EtapeExecutee etape, String lieu, JustificationDEcart justification,

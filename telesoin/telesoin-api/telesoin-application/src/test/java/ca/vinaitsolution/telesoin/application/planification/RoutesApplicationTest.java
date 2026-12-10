@@ -45,6 +45,8 @@ import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.AvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
+import ca.vinaitsolution.telesoin.domain.route.PositionDeTrace;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneSignalee;
@@ -616,6 +618,48 @@ class RoutesApplicationTest {
             assertThatThrownBy(() -> suivre.justifier(pilote, sad, new SuivreLaRouteExecutee.CommandeJustification(
                     MARDI, erables, UUID.randomUUID(), null))).isInstanceOf(RuntimeException.class);
             assertThat(justifications.toutes).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ADR-0207 : éteint par défaut, aucun tracé exécuté; la route planifiée garde le sien")
+        void traceEteinte() {
+            faite(9, 40);
+            SuivreLaRouteExecutee.VueExecution vue = suivre.executee(pilote, sad, MARDI);
+
+            assertThat(vue.traceRecueillie()).isFalse();
+            assertThat(vue.routes().getFirst().tracePlanifie()).isNotBlank();
+            assertThat(vue.routes().getFirst().traceExecutee()).isNull();
+        }
+
+        @Test
+        @DisplayName("ADR-0207 : allumé, le tracé exécuté se borne à la tournée — du début de la première visite à la fin "
+                + "de la dernière")
+        void traceAllumee() {
+            RoutesEnMemoire.TracesExecutees traces = new RoutesEnMemoire.TracesExecutees();
+            java.util.concurrent.atomic.AtomicReference<ReglesDeLaTraceExecutee> reglage =
+                    new java.util.concurrent.atomic.AtomicReference<>(new ReglesDeLaTraceExecutee(true, 30, 50));
+            SuivreLaRouteExecutee tracee = new SuivreLaRouteExecutee(sources, routes,
+                    (contexte, occurrences) -> reelles, justifications, etablissement -> java.time.Duration
+                    .ofMinutes(15), new SuivreLaRouteExecutee.TracesDesRoutes(traces, etablissement -> reglage.get()));
+            traces.ajouter(pilote, "inf.a", MARDI, java.util.stream.Stream.of(9 * 60 + 30, 9 * 60 + 45, 10 * 60 + 10,
+                    10 * 60 + 30).map(minutes -> new PositionDeTrace(MARDI.atStartOfDay(TORONTO).toInstant()
+                    .plusSeconds(minutes * 60L), new Coordonnees(48.43 + minutes / 100_000d, -68.54))).toList());
+
+            SuivreLaRouteExecutee.VueExecution sansVisite = tracee.executee(pilote, sad, MARDI);
+            assertThat(sansVisite.traceRecueillie()).isTrue();
+            assertThat(sansVisite.routes().getFirst().traceExecutee()).as("sans visite faite, pas de tournée").isNull();
+
+            faite(9, 40);
+            SuivreLaRouteExecutee.VueTraceExecutee trace = tracee.executee(pilote, sad, MARDI).routes().getFirst()
+                    .traceExecutee();
+            assertThat(trace.positions()).isEqualTo(2);
+            assertThat(trace.premiere()).isEqualTo("2026-11-24T09:45");
+            assertThat(trace.derniere()).isEqualTo("2026-11-24T10:10");
+            assertThat(Polyligne.decoder(trace.polyligne())).hasSize(2);
+
+            reglage.set(ReglesDeLaTraceExecutee.eteinte());
+            assertThat(tracee.executee(pilote, sad, MARDI).routes().getFirst().traceExecutee())
+                    .as("éteint, rien n'est lu, même ce qui avait été recueilli").isNull();
         }
 
         @Test

@@ -1,7 +1,8 @@
 import NetInfo from '@react-native-community/netinfo';
 import * as Crypto from 'expo-crypto';
+import * as Location from 'expo-location';
 
-import { chargerLaTournee, synchroniserLesSaisies } from '../services/api';
+import { chargerLaTournee, envoyerLesPositionsDeLaTournee, synchroniserLesSaisies } from '../services/api';
 import { FOND_DE_CARTE, RACINE_PAR_DEFAUT } from '../services/serveur';
 import { BrouillonsDeTerrain } from './brouillons-de-note';
 import { adresseDuFondDeCarte } from './carte-de-tournee';
@@ -13,6 +14,7 @@ import { FileDeSaisies } from './file-de-saisies';
 import { synchroniserAuRetourDuReseau } from './reseau';
 import { SignataireHorsLigne } from './signature-hors-ligne';
 import { Synchroniseur } from './synchroniseur';
+import { RecueilDeLaTrace, ReleveDeLAppareil } from './trace-de-tournee';
 
 /**
  * Assemblage de la tournée sur l'appareil (ADR-0050, ADR-0078) : son coffre chiffré, et NetInfo pour synchroniser au
@@ -34,6 +36,26 @@ export interface TourneeDeLAppareil {
   readonly suivreLeReseau: (surChangement: (enLigne: boolean) => void) => () => void;
   /** Adresse de l'archive du fond de carte; `null` si aucun fond n'est configuré. */
   readonly fondDeCarte: string | null;
+  /** Le tracé de la route exécutée, si l'établissement le recueille (critère 6.6, ADR-0207). */
+  readonly trace: RecueilDeLaTrace;
+  /** La position de l'appareil, relevée une fois; `null` si la personne refuse la permission ou sans position. */
+  readonly releverLaPosition: () => Promise<ReleveDeLAppareil | null>;
+}
+
+/**
+ * Une position, au premier plan seulement — jamais en arrière-plan : le relevé n'a lieu que l'application ouverte sur
+ * la tournée, et la personne garde la main sur la permission.
+ */
+async function releverAuPremierPlan(): Promise<ReleveDeLAppareil | null> {
+  try {
+    if ((await Location.requestForegroundPermissionsAsync()).status !== 'granted') {
+      return null;
+    }
+    const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    return { latitude: coords.latitude, longitude: coords.longitude, precision: coords.accuracy ?? null };
+  } catch {
+    return null;
+  }
 }
 
 /** Hermes n'a pas WebCrypto : l'empreinte vient du module natif `expo-crypto`, en hexadécimal. */
@@ -57,5 +79,7 @@ export function creerLaTourneeDeLAppareil(): TourneeDeLAppareil {
       (surChangement) => NetInfo.addEventListener((etat) => surChangement(etat.isConnected === true)), synchroniser),
     suivreLeReseau: (surChangement) => NetInfo.addEventListener((etat) => surChangement(etat.isConnected === true)),
     fondDeCarte: adresseDuFondDeCarte(FOND_DE_CARTE, RACINE_PAR_DEFAUT),
+    trace: new RecueilDeLaTrace(coffre, (positions) => envoyerLesPositionsDeLaTournee(positions)),
+    releverLaPosition: releverAuPremierPlan,
   };
 }

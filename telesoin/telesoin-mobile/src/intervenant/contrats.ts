@@ -135,6 +135,18 @@ export interface PaquetDeTournee {
    * le relira au rejeu (ADR-0140); absent d'un serveur antérieur.
    */
   readonly fuseau?: string;
+  /**
+   * Le réglage du tracé de la route exécutée (critère 6.6, ADR-0207) : éteint, l'appareil ne relève aucune position;
+   * absent d'un serveur antérieur, qui ne le recueille pas.
+   */
+  readonly traceExecutee?: ReglageDeLaTrace;
+}
+
+/** Le recueil du tracé de la route exécutée, tel que l'établissement l'a réglé. */
+export interface ReglageDeLaTrace {
+  readonly recueillie: boolean;
+  /** Pas de la grille sur laquelle chaque position est ramenée, en mètres. */
+  readonly pasMetres: number;
 }
 
 /** Une visite de la route, à son rang (1 : la première), localisée à l'adresse déjà emportée avec elle. */

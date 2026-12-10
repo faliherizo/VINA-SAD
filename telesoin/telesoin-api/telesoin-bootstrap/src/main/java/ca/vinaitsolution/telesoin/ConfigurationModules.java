@@ -25,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.ReferentielsDesHoraires;
 import ca.vinaitsolution.telesoin.application.planification.RegleDesConflitsDeLEtablissement;
 import ca.vinaitsolution.telesoin.application.planification.ReglesDeTravailDesLieux;
 import ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.tournee.ReglesDeLaTournee;
 import ca.vinaitsolution.telesoin.domain.planification.GraviteDeConflit;
 import ca.vinaitsolution.telesoin.domain.planification.NatureDeConflit;
@@ -511,7 +512,17 @@ public class ConfigurationModules {
                                 ReglesDeLaTournee.JOURS_SUIVANTS_MAXIMUM, 0),
                         ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.CONSERVATION, 1,
                                 ReglesDeLaTournee.CONSERVATION_MAXIMALE_HEURES,
-                                ReglesDeLaTournee.CONSERVATION_PAR_DEFAUT_HEURES));
+                                ReglesDeLaTournee.CONSERVATION_PAR_DEFAUT_HEURES),
+                        // Critère 6.6 (ADR-0207) : le tracé de la route exécutée est un choix de vie privée de
+                        // l'organisme — éteint par défaut; sa conservation et sa grille, bornées par la minimisation.
+                        ChampDeConfiguration.booleen(ReglesDeLaTourneeDeLEtablissement.TRACE_EXECUTEE, false),
+                        ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.TRACE_CONSERVATION,
+                                ReglesDeLaTraceExecutee.CONSERVATION_MINIMALE_JOURS,
+                                ReglesDeLaTraceExecutee.CONSERVATION_MAXIMALE_JOURS,
+                                ReglesDeLaTraceExecutee.CONSERVATION_PAR_DEFAUT_JOURS),
+                        ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.TRACE_PAS,
+                                ReglesDePosition.ARRONDI_MINIMAL, ReglesDePosition.ARRONDI_MAXIMAL,
+                                ReglesDePosition.ARRONDI_PAR_DEFAUT));
     }
 
     @Bean

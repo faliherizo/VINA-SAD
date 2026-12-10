@@ -36,6 +36,7 @@ import { CompteursDeTaches, PageDeTaches, PortDesTaches } from '../intervenant/t
 import { PortDeLaJournee } from '../intervenant/journee';
 import { DiscussionsDeLEquipe, FilDEchange, PortDesEchanges } from '../intervenant/echanges';
 import { PortDesReconciliations, Reconciliation } from '../intervenant/envois';
+import { PositionDeTournee } from '../intervenant/trace-de-tournee';
 import {
   ActionDeSignature,
   CleDuDocument,
@@ -832,6 +833,14 @@ export async function synchroniserLesSaisies(
     throw new ErreurApi('Réponse de synchronisation vide', 502);
   }
   return reponse;
+}
+
+/**
+ * Envoie les positions relevées pendant la tournée (critère 6.6, ADR-0207), si l'établissement en recueille le tracé.
+ * Un refus (422 : recueil éteint) garde son code : l'appareil efface alors ce qu'il gardait.
+ */
+export async function envoyerLesPositionsDeLaTournee(positions: readonly PositionDeTournee[]): Promise<void> {
+  await ecrire<unknown>('/api/terrain/positions', { positions });
 }
 
 /**

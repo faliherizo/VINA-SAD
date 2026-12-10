@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossierDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.DossiersAVisiter;
@@ -51,6 +52,7 @@ public class TelechargerLaTournee {
     private final Lectures lectures;
     private final CalendrierDesEtablissements calendrier;
     private final Function<IdentifiantEtablissement, ReglesDeLaTournee> regles;
+    private final Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> trace;
 
     /** Ce que la tournée lit des autres modules, toujours par un port; l'itinéraire du jour vient des routes. */
     public record Lectures(VisitesDeLIntervenant visites, DossiersAVisiter dossiers, OccurrencesDeTerrain occurrences,
@@ -65,9 +67,20 @@ public class TelechargerLaTournee {
 
     public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
                                 Function<IdentifiantEtablissement, ReglesDeLaTournee> regles) {
+        this(lectures, calendrier, regles, etablissement -> ReglesDeLaTraceExecutee.eteinte());
+    }
+
+    /**
+     * @param trace le réglage du tracé de la route exécutée de l'établissement (ADR-0207), que le paquet annonce à
+     *              l'appareil
+     */
+    public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
+                                Function<IdentifiantEtablissement, ReglesDeLaTournee> regles,
+                                Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> trace) {
         this.lectures = lectures;
         this.calendrier = calendrier;
         this.regles = regles;
+        this.trace = trace;
     }
 
     /** Le paquet d'un appareil qui n'annonce pas de langage d'expressions — toute version antérieure à ADR-0140. */
@@ -111,7 +124,12 @@ public class TelechargerLaTournee {
                 usagersVisites.stream().map(dossiers::get).filter(Objects::nonNull)
                         .map(dossier -> vue(dossier, formulaires.getOrDefault(dossier.usager(), List.of()),
                                 preremplissages.getOrDefault(dossier.usager(), List.of()))).toList(),
-                lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites), distincts(formulaires));
+                lectures.listes().listes(contexte), trajet(contexte, aujourdHui, visites), distincts(formulaires),
+                recueil(trace.apply(contexte.etablissement())));
+    }
+
+    private static VuesDeLaTournee.VueRecueilDeLaTrace recueil(ReglesDeLaTraceExecutee reglage) {
+        return new VuesDeLaTournee.VueRecueilDeLaTrace(reglage.recueillie(), reglage.pasMetres());
     }
 
     /**

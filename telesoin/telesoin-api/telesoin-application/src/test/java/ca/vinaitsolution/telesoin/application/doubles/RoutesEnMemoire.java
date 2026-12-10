@@ -11,7 +11,9 @@ import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
 import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.BilanDeReprise;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
+import ca.vinaitsolution.telesoin.domain.route.DepotTracesExecutees;
 import ca.vinaitsolution.telesoin.domain.route.DepotTracesReconstituees;
+import ca.vinaitsolution.telesoin.domain.route.PositionDeTrace;
 import ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace;
 import ca.vinaitsolution.telesoin.domain.route.RouteSansTrace;
 import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
@@ -31,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -270,6 +273,45 @@ public final class RoutesEnMemoire {
             toutes.stream().filter(une -> occurrences.contains(une.occurrence()))
                     .forEach(une -> lues.put(une.occurrence(), une));
             return lues;
+        }
+    }
+
+    /**
+     * Les tracés des routes exécutées (ADR-0207), par établissement, intervenant et jour; un instant déjà reçu ne
+     * s'ajoute pas deux fois, comme en base.
+     */
+    public static final class TracesExecutees implements DepotTracesExecutees {
+
+        private record Cle(String etablissement, String intervenant, LocalDate jour) {
+        }
+
+        private final Map<Cle, TreeMap<Instant, PositionDeTrace>> traces = new HashMap<>();
+
+        private static Cle cle(ContexteAutorisation contexte, String intervenant, LocalDate jour) {
+            return new Cle(contexte.etablissement().code(), intervenant, jour);
+        }
+
+        @Override
+        public int ajouter(ContexteAutorisation contexte, String intervenant, LocalDate jour,
+                           List<PositionDeTrace> positions) {
+            TreeMap<Instant, PositionDeTrace> trace = traces.computeIfAbsent(cle(contexte, intervenant, jour),
+                    nouvelle -> new TreeMap<>());
+            int avant = trace.size();
+            positions.forEach(position -> trace.putIfAbsent(position.releveeA(), position));
+            return trace.size() - avant;
+        }
+
+        @Override
+        public List<PositionDeTrace> de(ContexteAutorisation contexte, String intervenant, LocalDate jour) {
+            return List.copyOf(traces.getOrDefault(cle(contexte, intervenant, jour), new TreeMap<>()).values());
+        }
+
+        @Override
+        public int oublierAvant(ContexteAutorisation contexte, LocalDate premierJourConserve) {
+            List<Cle> oubliees = traces.keySet().stream()
+                    .filter(cle -> cle.etablissement().equals(contexte.etablissement().code())
+                            && cle.jour().isBefore(premierJourConserve)).toList();
+            return oubliees.stream().mapToInt(cle -> traces.remove(cle).size()).sum();
         }
     }
 }
