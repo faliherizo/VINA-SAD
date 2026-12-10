@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.cyclevie;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.List;
 import java.util.Set;
 
@@ -16,7 +17,9 @@ public record ObjetACycleDeVie(String cle, Set<String> natures, Set<String> natu
         naturesTerminales = Set.copyOf(naturesTerminales);
         if (!natures.containsAll(naturesTerminales) || !natures.contains(natureInitiale)
                 || naturesTerminales.contains(natureInitiale)) {
-            throw new CycleDeVieInvalide("Les natures de « %s » sont incohérentes.".formatted(cle));
+            throw new CycleDeVieInvalide("refus.domaine.cyclevie.natures-incoherentes",
+                    "Les natures de « {{cle}} » sont incohérentes.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
     }
 

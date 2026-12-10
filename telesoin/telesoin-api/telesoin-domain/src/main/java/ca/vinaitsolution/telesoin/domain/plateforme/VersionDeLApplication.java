@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -21,13 +22,17 @@ public record VersionDeLApplication(String numero, Optional<String> commit, Opti
 
     public VersionDeLApplication {
         if (numero == null || numero.isBlank()) {
-            throw new LivraisonInvalide("Une version porte un numéro.");
+            throw new LivraisonInvalide("refus.domaine.plateforme.version-porte-numero",
+                    "Une version porte un numéro.");
         }
         if (commit == null || construiteLe == null) {
-            throw new LivraisonInvalide("Un commit ou un instant inconnu se dit vide, non nul.");
+            throw new LivraisonInvalide("refus.domaine.plateforme.commit-instant-inconnu-dit-vide-non-nul",
+                    "Un commit ou un instant inconnu se dit vide, non nul.");
         }
         if (commit.isPresent() && !COMMIT.matcher(commit.get()).matches()) {
-            throw new LivraisonInvalide("« %s » n'est pas un commit git.".formatted(commit.get()));
+            throw new LivraisonInvalide("refus.domaine.plateforme.commit-git",
+                    "« {{commit}} » n'est pas un commit git.",
+                    ParametreDeRefus.texte("commit", String.valueOf(commit.get())));
         }
     }
 }

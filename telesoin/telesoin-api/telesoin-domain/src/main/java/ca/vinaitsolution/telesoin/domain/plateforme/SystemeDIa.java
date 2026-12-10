@@ -31,8 +31,9 @@ public record SystemeDIa(String cle, CleDeModule module, String moteur, boolean 
     public SystemeDIa {
         if (cle == null || cle.isBlank() || module == null || moteur == null || moteur.isBlank()
                 || assujettissement == null) {
-            throw new AutorisationIaInvalide(
-                    "Un système d'IA déclare sa clé, son module, son moteur et ce qui le soumet à l'autorisation.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.systeme-ia-declare-cle-module-moteur-soumet",
+                    "Un système d'IA déclare sa clé, son module, son moteur et ce qui le soumet à "
+                    + "l'autorisation.");
         }
     }
 

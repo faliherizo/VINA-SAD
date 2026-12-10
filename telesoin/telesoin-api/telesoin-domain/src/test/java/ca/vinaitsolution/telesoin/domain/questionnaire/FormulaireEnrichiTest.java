@@ -424,16 +424,19 @@ class FormulaireEnrichiTest {
         @DisplayName("regroupe les obligations manquantes, puis dit chaque autre anomalie")
         void refus() {
             EvaluationDuFormulaire evaluation = new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), List.of(
-                    new EvaluationDuFormulaire.Anomalie("A", EvaluationDuFormulaire.MANQUANTE, "A", "« A » est obligatoire."),
-                    new EvaluationDuFormulaire.Anomalie("B", EvaluationDuFormulaire.MANQUANTE, "B", "« B » est obligatoire."),
-                    new EvaluationDuFormulaire.Anomalie("FIN", EvaluationDuFormulaire.VALIDATION, "V", "La fin suit le début.")));
+                    manquante("A"),
+                    manquante("B"),
+                    EvaluationDuFormulaire.Anomalie.deValidation("FIN", "V", "La fin suit le début.")));
 
             assertThat(evaluation.estValide()).isFalse();
             assertThatThrownBy(evaluation::exigerValide).isInstanceOf(RegleMetierViolee.class).hasMessage(
                     "Réponse incomplète : question(s) obligatoire(s) sans réponse — A, B. La fin suit le début.");
             assertThatThrownBy(new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), List.of(
-                    new EvaluationDuFormulaire.Anomalie("X", EvaluationDuFormulaire.INCONNUE, "X", "Inconnue.")))::exigerValide)
-                    .hasMessage("Inconnue.");
+                    new EvaluationDuFormulaire.Anomalie("X", EvaluationDuFormulaire.INCONNUE, "X",
+                            MotifDeRefus.de("refus.domaine.questionnaire.anomalie.question-inconnue",
+                                    "Question inconnue dans ce questionnaire : {{cle}}.",
+                                    ParametreDeRefus.texte("cle", "X")))))::exigerValide)
+                    .hasMessage("Question inconnue dans ce questionnaire : X.");
             assertThatCode(new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), List.of())::exigerValide)
                     .doesNotThrowAnyException();
         }
@@ -442,9 +445,9 @@ class FormulaireEnrichiTest {
         @DisplayName("le refus porte la clé de sa phrase, et cite les obligations manquantes et les autres anomalies")
         void refusTraduisible() {
             EvaluationDuFormulaire.Anomalie manquante =
-                    new EvaluationDuFormulaire.Anomalie("A", EvaluationDuFormulaire.MANQUANTE, "A", "« A » est obligatoire.");
+                    manquante("A");
             EvaluationDuFormulaire.Anomalie autre =
-                    new EvaluationDuFormulaire.Anomalie("FIN", EvaluationDuFormulaire.VALIDATION, "V", "La fin suit le début.");
+                    EvaluationDuFormulaire.Anomalie.deValidation("FIN", "V", "La fin suit le début.");
 
             assertThat(motif(List.of(manquante, autre))).satisfies(motif -> {
                 assertThat(motif.cle()).isEqualTo(
@@ -457,6 +460,12 @@ class FormulaireEnrichiTest {
             assertThat(motif(List.of(manquante)).enFrancais())
                     .isEqualTo("Réponse incomplète : question(s) obligatoire(s) sans réponse — A.");
             assertThat(motif(List.of(autre)).cle()).isEqualTo("refus.domaine.questionnaire.saisie-incoherente");
+        }
+
+        private static EvaluationDuFormulaire.Anomalie manquante(String code) {
+            return new EvaluationDuFormulaire.Anomalie(code, EvaluationDuFormulaire.MANQUANTE, code,
+                    MotifDeRefus.de("refus.domaine.questionnaire.anomalie.obligatoire",
+                            "« {{question}} » est obligatoire.", ParametreDeRefus.texte("question", code)));
         }
 
         private MotifDeRefus motif(List<EvaluationDuFormulaire.Anomalie> anomalies) {

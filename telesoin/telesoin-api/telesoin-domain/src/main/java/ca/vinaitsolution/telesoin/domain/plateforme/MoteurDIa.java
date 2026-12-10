@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -28,19 +29,26 @@ public record MoteurDIa(String cle, String signature, String fournisseur, LieuDe
 
     public MoteurDIa {
         if (cle == null || cle.length() > LONGUEUR_DE_CLE || !CLE.matcher(cle).matches()) {
-            throw new MoteurIaInvalide("Un moteur d'IA porte une clé en minuscules, chiffres et traits d'union "
-                    + "(%d caractères au plus) : « %s ».".formatted(LONGUEUR_DE_CLE, cle));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.cle-de-moteur-ia-invalide",
+                    "Un moteur d'IA porte une clé en minuscules, chiffres et traits d'union "
+                    + "({{longueurDeCle}} caractères au plus) : « {{cle}} ».",
+                    ParametreDeRefus.nombre("longueurDeCle", LONGUEUR_DE_CLE), ParametreDeRefus.texte("cle", cle));
         }
         signature = exiger(signature, "sa signature");
         fournisseur = exiger(fournisseur, "son fournisseur");
         if (lieu == null) {
-            throw new MoteurIaInvalide("Le moteur d'IA « %s » déclare son lieu de traitement (Devis 20.3).".formatted(cle));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.moteur-ia-declare-lieu-traitement-devis-20",
+                    "Le moteur d'IA « {{cle}} » déclare son lieu de traitement (Devis 20.3).",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
     }
 
     private static String exiger(String texte, String quoi) {
         if (texte == null || texte.isBlank() || texte.strip().length() > LONGUEUR_DE_TEXTE) {
-            throw new MoteurIaInvalide("Un moteur d'IA déclare %s (%d caractères au plus).".formatted(quoi, LONGUEUR_DE_TEXTE));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.moteur-ia-declare-caracteres",
+                    "Un moteur d'IA déclare {{quoi}} ({{longueurDeTexte}} caractères au plus).",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.nombre("longueurDeTexte", LONGUEUR_DE_TEXTE));
         }
         return texte.strip();
     }
@@ -53,7 +61,7 @@ public record MoteurDIa(String cle, String signature, String fournisseur, LieuDe
     /** @throws MoteurHorsDuCanada si le moteur déclare traiter hors du Canada (Devis 20.3) */
     public void exigerAuCanada() {
         if (!lieu.estAuCanada()) {
-            throw new MoteurHorsDuCanada(raisonHorsDuCanada());
+            throw horsDuCanada();
         }
     }
 
@@ -66,7 +74,7 @@ public record MoteurDIa(String cle, String signature, String fournisseur, LieuDe
      */
     public Optional<String> empechementLe(RegistreDesAutorisationsIa registre, LocalDate jour) {
         if (!lieu.estAuCanada()) {
-            return Optional.of(raisonHorsDuCanada());
+            return Optional.of(horsDuCanada().getMessage());
         }
         if (!estSoumisALAutorisation()) {
             return Optional.empty();
@@ -86,8 +94,11 @@ public record MoteurDIa(String cle, String signature, String fournisseur, LieuDe
         }
     }
 
-    private String raisonHorsDuCanada() {
-        return "le moteur « %s » de %s est déclaré traité hors du Canada (%s, %s) : il n'est jamais sollicité (Devis 20.3)"
-                .formatted(signature, fournisseur, lieu.pays(), lieu.region());
+    private MoteurHorsDuCanada horsDuCanada() {
+        return new MoteurHorsDuCanada("refus.domaine.plateforme.moteur-hors-du-canada",
+                "le moteur « {{signature}} » de {{fournisseur}} est déclaré traité hors du Canada ({{pays}}, "
+                        + "{{region}}) : il n'est jamais sollicité (Devis 20.3)",
+                ParametreDeRefus.texte("signature", signature), ParametreDeRefus.texte("fournisseur", fournisseur),
+                ParametreDeRefus.texte("pays", lieu.pays()), ParametreDeRefus.texte("region", lieu.region()));
     }
 }

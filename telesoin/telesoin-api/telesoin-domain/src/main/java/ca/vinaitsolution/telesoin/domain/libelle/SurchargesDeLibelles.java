@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.libelle;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -83,7 +84,10 @@ public final class SurchargesDeLibelles {
     public SurchargeDeLibelle retablir(CleDeLibelle cle, LangueDeLibelle langue, String auteur, Instant saisieA) {
         catalogue.livre(cle, langue);
         if (enVigueur(cle, langue).isEmpty()) {
-            throw new LibelleInvalide("« %s » (%s) affiche déjà le libellé livré.".formatted(cle, langue));
+            throw new LibelleInvalide("refus.domaine.libelle.affiche-libelle-livre",
+                    "« {{cle}} » ({{langue}}) affiche déjà le libellé livré.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("langue", String.valueOf(langue)));
         }
         return new SurchargeDeLibelle(cle, langue, Optional.empty(), auteur, saisieA);
     }
@@ -91,18 +95,22 @@ public final class SurchargesDeLibelles {
     private static String exigerUnTexteValide(String texte) {
         String retenu = texte == null ? "" : texte.strip();
         if (retenu.isEmpty()) {
-            throw new LibelleInvalide("Le libellé ne peut pas être vide : « Revenir au libellé livré » rend celui "
-                    + "d'origine.");
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-vide-revenir-libelle-livre-rend-celui",
+                    "Le libellé ne peut pas être vide : « Revenir au libellé livré » rend celui d'origine.");
         }
         if (retenu.length() > LONGUEUR_MAXIMALE) {
-            throw new LibelleInvalide("Le libellé compte %d caractères : %d au plus."
-                    .formatted(retenu.length(), LONGUEUR_MAXIMALE));
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-compte-caracteres",
+                    "Le libellé compte {{retenu}} caractères : {{longueurMaximale}} au plus.",
+                    ParametreDeRefus.nombre("retenu", retenu.length()),
+                    ParametreDeRefus.nombre("longueurMaximale", LONGUEUR_MAXIMALE));
         }
         if (CARACTERE_DE_CONTROLE.matcher(retenu).find()) {
-            throw new LibelleInvalide("Le libellé tient sur une seule ligne, sans caractère de contrôle.");
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-tient-seule-ligne-sans-caractere-controle",
+                    "Le libellé tient sur une seule ligne, sans caractère de contrôle.");
         }
         if (BALISE_OU_ENTITE.matcher(retenu).find()) {
-            throw new LibelleInvalide("Le libellé est du texte seul : ni chevron « < > », ni balise, ni entité HTML.");
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-texte-seul-chevron-balise-entite-html",
+                    "Le libellé est du texte seul : ni chevron « < > », ni balise, ni entité HTML.");
         }
         return retenu;
     }
@@ -111,8 +119,11 @@ public final class SurchargesDeLibelles {
         SortedSet<String> attendus = ParametresDInterpolation.de(livre);
         SortedSet<String> trouves = ParametresDInterpolation.de(retenu);
         if (!attendus.equals(trouves)) {
-            throw new LibelleInvalide("Le libellé doit garder exactement les paramètres du libellé livré : %s (trouvés : %s)."
-                    .formatted(nommer(attendus), nommer(trouves)));
+            throw new LibelleInvalide("refus.domaine.libelle.libelle-garder-exactement-parametres-libelle-livre-trouves",
+                    "Le libellé doit garder exactement les paramètres du libellé livré : {{attendus}} (trouvés "
+                    + ": {{trouves}}).",
+                    ParametreDeRefus.texte("attendus", String.valueOf(nommer(attendus))),
+                    ParametreDeRefus.texte("trouves", String.valueOf(nommer(trouves))));
         }
     }
 

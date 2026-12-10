@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,17 +19,23 @@ public record NoteDeLivraison(LocalDate date, String commit, String titre, List<
 
     public NoteDeLivraison {
         if (date == null) {
-            throw new LivraisonInvalide("Une note de livraison porte une date.");
+            throw new LivraisonInvalide("refus.domaine.plateforme.note-livraison-porte-date",
+                    "Une note de livraison porte une date.");
         }
         if (commit == null || !VersionDeLApplication.COMMIT.matcher(commit).matches()) {
-            throw new LivraisonInvalide("La note « %s » doit nommer un commit git.".formatted(titre));
+            throw new LivraisonInvalide("refus.domaine.plateforme.note-nommer-commit-git",
+                    "La note « {{titre}} » doit nommer un commit git.",
+                    ParametreDeRefus.texte("titre", String.valueOf(titre)));
         }
         if (titre == null || titre.isBlank()) {
-            throw new LivraisonInvalide("La note du commit %s porte un titre.".formatted(commit));
+            throw new LivraisonInvalide("refus.domaine.plateforme.note-commit-porte-titre",
+                    "La note du commit {{commit}} porte un titre.",
+                    ParametreDeRefus.texte("commit", String.valueOf(commit)));
         }
         if (references == null || references.stream().anyMatch(NoteDeLivraison::estVide)) {
-            throw new LivraisonInvalide("Les références de la note du commit %s sont nommées."
-                    .formatted(commit));
+            throw new LivraisonInvalide("refus.domaine.plateforme.references-note-commit-nommees",
+                    "Les références de la note du commit {{commit}} sont nommées.",
+                    ParametreDeRefus.texte("commit", String.valueOf(commit)));
         }
         references = List.copyOf(references);
     }

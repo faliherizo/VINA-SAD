@@ -13,10 +13,12 @@ public record SeuilsDeDetection(Duration fenetre, int refusRepetes, int verrouil
 
     public SeuilsDeDetection {
         if (fenetre == null || fenetre.isNegative() || fenetre.isZero()) {
-            throw new EvenementDeSecuriteInvalide("La fenêtre de détection est une durée positive.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.fenetre-detection-duree-positive",
+                    "La fenêtre de détection est une durée positive.");
         }
         if (refusRepetes < 1 || verrouillages < 1 || tramesInconnues < 1) {
-            throw new EvenementDeSecuriteInvalide("Un seuil de détection vaut au moins 1.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.seuil-detection-vaut-moins",
+                    "Un seuil de détection vaut au moins 1.");
         }
     }
 

@@ -18,8 +18,9 @@ public record SurchargeDeLibelle(CleDeLibelle cle, LangueDeLibelle langue, Optio
     public SurchargeDeLibelle {
         if (cle == null || langue == null || valeur == null || auteur == null || auteur.isBlank()
                 || saisieA == null) {
-            throw new LibelleInvalide("Une surcharge de libellé porte sa clé, sa langue, son texte ou son retour au "
-                    + "libellé livré, son auteur et son instant de saisie.");
+            throw new LibelleInvalide("refus.domaine.libelle.surcharge-libelle-porte-cle-langue-texte-retour",
+                    "Une surcharge de libellé porte sa clé, sa langue, son texte ou son retour au libellé "
+                    + "livré, son auteur et son instant de saisie.");
         }
     }
 

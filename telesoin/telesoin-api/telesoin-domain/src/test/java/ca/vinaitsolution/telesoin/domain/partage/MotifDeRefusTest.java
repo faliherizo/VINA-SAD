@@ -75,6 +75,24 @@ class MotifDeRefusTest {
     }
 
     @Test
+    @DisplayName("US-604 : des refus cités par un autre se suivent en français, séparés d'une espace, chacun avec sa clé")
+    void refusCites() {
+        MotifDeRefus premier = MotifDeRefus.de("refus.domaine.essai.a", "« {{q}} » manque.", ParametreDeRefus.texte("q", "A"));
+        MotifDeRefus second = MotifDeRefus.de("refus.domaine.essai.b", "Rien d'autre.");
+        List<MotifDeRefus> cites = new java.util.ArrayList<>(List.of(premier, second));
+        ParametreDeRefus.Motifs motifs = (ParametreDeRefus.Motifs) ParametreDeRefus.motifs("detail", cites);
+        cites.clear();
+
+        assertThat(motifs.enFrancais()).isEqualTo("« A » manque. Rien d'autre.");
+        assertThat(motifs.motifs()).as("copie défensive").containsExactly(premier, second);
+        assertThat(ParametreDeRefus.motif("detail", second).enFrancais()).isEqualTo("Rien d'autre.");
+        assertThat(ParametreDeRefus.motifs("detail", List.of()).enFrancais()).isEmpty();
+        assertThatThrownBy(() -> ParametreDeRefus.motif("1x", premier)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(new RegleMetierViolee("refus.domaine.essai.c", "Cadre : {{detail}}", motifs))
+                .hasMessage("Cadre : « A » manque. Rien d'autre.");
+    }
+
+    @Test
     @DisplayName("les trois refus de base gardent le français pour message, avec ou sans motif")
     void refusDeBase() {
         List<RuntimeException> motives = List.of(

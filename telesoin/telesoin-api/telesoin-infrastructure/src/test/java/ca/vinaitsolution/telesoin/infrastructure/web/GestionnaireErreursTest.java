@@ -1,17 +1,28 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeFonctionnalite;
+import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
+import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import ca.vinaitsolution.telesoin.domain.questionnaire.EvaluationDuFormulaire;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
+import ca.vinaitsolution.telesoin.domain.questionnaire.expression.ExpressionInvalide;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -240,5 +251,98 @@ class GestionnaireErreursTest {
         ProblemDetail seul = traducteur.accesRefuse(new AccesRefuse("refus.domaine.essai.seul", "Seul."));
         assertThat(seul.getDetail()).isEqualTo("Seul.");
         assertThat(seul.getProperties()).containsEntry("langue", "fr");
+    }
+
+    @Test
+    @DisplayName("US-604 : une expression invalide se lit en anglais, son cadre comme son détail; en français, mot pour mot")
+    void expressionInvalideEnAnglais() {
+        ExpressionInvalide vide = catchThrowableOfType(() -> Expression.analyser(""), ExpressionInvalide.class);
+        ExpressionInvalide arite = catchThrowableOfType(() -> Expression.analyser("abs(1, 2)"), ExpressionInvalide.class);
+
+        requeteEn("en-CA");
+        assertThat(gestionnaire.regleMetierViolee(vide).getDetail())
+                .isEqualTo("Invalid expression (position 0): the expression is empty.");
+        ProblemDetail enAnglais = gestionnaire.regleMetierViolee(arite);
+        assertThat(enAnglais.getDetail()).isEqualTo("Invalid expression (position 0): \"abs\" expects 1 argument(s).");
+        assertThat(enAnglais.getProperties()).containsEntry("langue", "en");
+
+        requeteEn("fr-CA");
+        assertThat(gestionnaire.regleMetierViolee(arite).getDetail())
+                .isEqualTo("Expression invalide (position 0) : « abs » attend 1 argument(s).")
+                .isEqualTo(arite.getMessage());
+    }
+
+    @Test
+    @DisplayName("US-604 : le refus d'une fiche traduit chaque anomalie de l'évaluateur; le message saisi d'une validation reste tel quel")
+    void ficheRefuseeEnAnglais() {
+        MotifDeRefus irrecevable = MotifDeRefus.de("refus.domaine.questionnaire.anomalie.non-recevable",
+                "Réponse non recevable pour « {{question}} ».", ParametreDeRefus.texte("question", "Poids"));
+        EvaluationDuFormulaire evaluation = new EvaluationDuFormulaire(Map.of(), List.of(), Map.of(), List.of(
+                new EvaluationDuFormulaire.Anomalie("A", EvaluationDuFormulaire.MANQUANTE, "A",
+                        MotifDeRefus.de("refus.domaine.questionnaire.anomalie.obligatoire",
+                                "« {{question}} » est obligatoire.", ParametreDeRefus.texte("question", "A"))),
+                new EvaluationDuFormulaire.Anomalie("POIDS", EvaluationDuFormulaire.IRRECEVABLE, "POIDS", irrecevable),
+                EvaluationDuFormulaire.Anomalie.deValidation("FIN", "V", "La fin suit le début.")));
+        RegleMetierViolee refus = catchThrowableOfType(evaluation::exigerValide, RegleMetierViolee.class);
+
+        requeteEn("en");
+        ProblemDetail enAnglais = gestionnaire.regleMetierViolee(refus);
+        assertThat(enAnglais.getDetail()).isEqualTo("Incomplete response: required question(s) left unanswered — A. "
+                + "Answer not acceptable for \"Poids\". La fin suit le début.");
+        assertThat(enAnglais.getProperties()).containsEntry("langue", "en");
+
+        requeteEn("fr");
+        assertThat(gestionnaire.regleMetierViolee(refus).getDetail()).isEqualTo("Réponse incomplète : question(s) "
+                + "obligatoire(s) sans réponse — A. Réponse non recevable pour « Poids ». La fin suit le début.");
+    }
+
+    @Test
+    @DisplayName("US-604 : les exceptions spécialisées se traduisent aussi — module inactif, consentement manquant")
+    void exceptionsSpecialiseesEnAnglais() {
+        requeteEn("en");
+
+        ProblemDetail module = gestionnaire.moduleInactif(new ModuleInactif(new CleDeModule("objets-connectes")));
+        assertThat(module.getDetail()).isEqualTo(
+                "This function belongs to the module \"objets-connectes\", which is not offered to your establishment.");
+        assertThat(module.getProperties()).containsEntry("langue", "en").containsEntry("code", ModuleInactif.CODE);
+
+        CleDeFonctionnalite messagerie = new CleDeFonctionnalite("communication", "messagerieUsager");
+        ProblemDetail fonctionnalite = gestionnaire.fonctionnaliteNonOfferte(new FonctionnaliteNonOfferte(messagerie));
+        assertThat(fonctionnalite.getDetail()).isEqualTo(
+                "This function (\"" + messagerie.valeur() + "\") is not offered to your establishment.");
+        assertThat(fonctionnalite.getProperties()).containsEntry("langue", "en")
+                .containsEntry("code", FonctionnaliteNonOfferte.CODE)
+                .containsEntry("fonctionnalite", messagerie.valeur());
+
+        ProblemDetail consentement = gestionnaire.regleMetierViolee(new ConsentementManquant(MotifDeRefus.de(
+                "refus.domaine.consentement.finalite-sans-consentement",
+                "La finalité « {{finalite}} », qui encadre {{traitement}}, exige le consentement de l'usager, et aucun "
+                        + "n'est consigné : recueillez-le avant de poursuivre.",
+                ParametreDeRefus.texte("finalite", "Recherche"), ParametreDeRefus.texte("traitement", "la recherche"))));
+        assertThat(consentement.getDetail()).isEqualTo("The purpose \"Recherche\", which governs la recherche, requires "
+                + "the patient's consent, and none is recorded: obtain it before proceeding.");
+    }
+
+    @Test
+    @DisplayName("US-604 : un refus cité sans traduction reste en français dans le refus traduit qui le cite")
+    void refusCiteSansTraduction() {
+        var catalogue = CatalogueDesLibelles.constituer(Map.of(
+                LangueDeLibelle.FRANCAIS, Map.of(
+                        new CleDeLibelle("refus.titre.regle-metier"), "Règle",
+                        new CleDeLibelle("refus.domaine.essai.cadre"), "Cadre : {{detail}}",
+                        new CleDeLibelle("refus.domaine.essai.traduit"), "Traduit {{n}}.",
+                        new CleDeLibelle("refus.domaine.essai.francais"), "Resté en français."),
+                new LangueDeLibelle("en"), Map.of(
+                        new CleDeLibelle("refus.domaine.essai.cadre"), "Frame: {{detail}}",
+                        new CleDeLibelle("refus.domaine.essai.traduit"), "Translated {{n}}.")));
+        requeteEn("en");
+
+        ProblemDetail probleme = new GestionnaireErreurs(catalogue).regleMetierViolee(new RegleMetierViolee(
+                "refus.domaine.essai.cadre", "Cadre : {{detail}}", ParametreDeRefus.motifs("detail", List.of(
+                        MotifDeRefus.de("refus.domaine.essai.traduit", "Traduit {{n}}.",
+                                ParametreDeRefus.nombre("n", 1200)),
+                        MotifDeRefus.de("refus.domaine.essai.francais", "Resté en français.")))));
+
+        assertThat(probleme.getDetail()).isEqualTo("Frame: Translated 1,200. Resté en français.");
     }
 }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -16,7 +17,9 @@ public record SemenceDeValeur(String code, Libelles libelles, Map<String, String
     public SemenceDeValeur {
         ValeurDeReferentiel.exigerCode(code);
         if (libelles == null) {
-            throw new ReferentielInvalide("La semence « %s » porte ses libellés.".formatted(code));
+            throw new ReferentielInvalide("refus.domaine.referentiel.semence-porte-libelles",
+                    "La semence « {{code}} » porte ses libellés.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
         attributs = new TreeMap<>(attributs == null ? Map.of() : attributs);
     }

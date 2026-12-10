@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.questionnaire;
 
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.util.List;
@@ -42,9 +43,21 @@ public record EvaluationDuFormulaire(Map<String, String> retenues, List<String> 
      * @param nature  {@link #MANQUANTE}, {@link #IRRECEVABLE}, {@link #HORS_PARCOURS}, {@link #INCONNUE}
      *                ou {@link #VALIDATION}
      * @param code    code de la validation croisée en cause, ou code de la question
-     * @param message ce qu'il faut corriger
+     * @param motif   ce qu'il faut corriger, sous une forme traduisible (critère 1.2, ADR-0123, US-604) : le
+     *                refus d'une fiche le cite dans la langue de la requête
      */
-    public record Anomalie(String cle, String nature, String code, String message) {
+    public record Anomalie(String cle, String nature, String code, MotifDeRefus motif) {
+
+        /** Le message d'une validation croisée, tel que l'administration l'a saisi : il ne se traduit pas. */
+        public static Anomalie deValidation(String cle, String code, String message) {
+            return new Anomalie(cle, VALIDATION, code, MotifDeRefus.de("refus.domaine.questionnaire.anomalie.validation",
+                    "{{message}}", ParametreDeRefus.texte("message", message)));
+        }
+
+        /** Ce qu'il faut corriger, en français. */
+        public String message() {
+            return motif.enFrancais();
+        }
     }
 
     public boolean estValide() {
@@ -56,8 +69,9 @@ public record EvaluationDuFormulaire(Map<String, String> retenues, List<String> 
      *
      * <p>Les obligations manquantes sont regroupées dans la phrase que le moteur d'origine emploie
      * déjà; les autres anomalies suivent, chacune avec son message. Ces messages-là, rédigés par
-     * l'évaluateur pour s'afficher sous leur champ, sont cités tels quels en paramètre
-     * {@code {{anomalies}}} : la clé traduit la phrase qui les encadre, non leur texte (ADR-0123).
+     * l'évaluateur pour s'afficher sous leur champ, sont cités en paramètre {@code {{anomalies}}} avec
+     * leur propre clé : la frontière traduit la phrase qui les encadre et chacun d'eux (ADR-0123, US-604);
+     * seul le message d'une validation croisée, saisi par l'administration, reste tel quel.
      */
     public void exigerValide() {
         if (estValide()) {
@@ -65,11 +79,11 @@ public record EvaluationDuFormulaire(Map<String, String> retenues, List<String> 
         }
         String manquantes = anomalies.stream().filter(anomalie -> anomalie.nature().equals(MANQUANTE))
                 .map(Anomalie::cle).collect(Collectors.joining(", "));
-        String autres = anomalies.stream().filter(anomalie -> !anomalie.nature().equals(MANQUANTE))
-                .map(Anomalie::message).collect(Collectors.joining(" "));
+        List<MotifDeRefus> autres = anomalies.stream().filter(anomalie -> !anomalie.nature().equals(MANQUANTE))
+                .map(Anomalie::motif).toList();
         if (manquantes.isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.questionnaire.saisie-incoherente", "{{anomalies}}",
-                    ParametreDeRefus.texte("anomalies", autres));
+                    ParametreDeRefus.motifs("anomalies", autres));
         }
         if (autres.isEmpty()) {
             throw new RegleMetierViolee("refus.domaine.questionnaire.reponses-obligatoires-manquantes",
@@ -78,6 +92,6 @@ public record EvaluationDuFormulaire(Map<String, String> retenues, List<String> 
         }
         throw new RegleMetierViolee("refus.domaine.questionnaire.reponses-obligatoires-manquantes-et-incoherences",
                 "Réponse incomplète : question(s) obligatoire(s) sans réponse — {{manquantes}}. {{anomalies}}",
-                ParametreDeRefus.texte("manquantes", manquantes), ParametreDeRefus.texte("anomalies", autres));
+                ParametreDeRefus.texte("manquantes", manquantes), ParametreDeRefus.motifs("anomalies", autres));
     }
 }

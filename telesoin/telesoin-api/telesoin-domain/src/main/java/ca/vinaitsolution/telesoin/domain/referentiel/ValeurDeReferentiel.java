@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.referentiel;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
@@ -26,23 +27,28 @@ public record ValeurDeReferentiel(IdentifiantValeur id, IdentifiantEtablissement
 
     public ValeurDeReferentiel {
         if (id == null || etablissement == null || type == null || libelles == null) {
-            throw new ReferentielInvalide("Une valeur porte son identifiant, son établissement, son type et ses libellés.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.valeur-porte-identifiant-etablissement-type-libelles",
+                    "Une valeur porte son identifiant, son établissement, son type et ses libellés.");
         }
         exigerCode(code);
         if (ordre < 0) {
-            throw new ReferentielInvalide("L'ordre d'une valeur est positif.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.ordre-valeur-positif",
+                    "L'ordre d'une valeur est positif.");
         }
         attributs = java.util.Collections.unmodifiableSortedMap(new TreeMap<>(attributs == null ? Map.of() : attributs));
         codeExterne = codeExterne == null || codeExterne.isBlank() ? null : codeExterne.strip();
         if (codeExterne != null && codeExterne.length() > 60) {
-            throw new ReferentielInvalide("Un code externe ne dépasse pas 60 caractères.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.code-externe-depasse-60-caracteres",
+                    "Un code externe ne dépasse pas 60 caractères.");
         }
     }
 
     static void exigerCode(String code) {
         if (code == null || !CODE.matcher(code).matches()) {
-            throw new ReferentielInvalide(("Code de valeur invalide : « %s » — majuscules, chiffres, "
-                    + "tiret ou soulignement, 40 caractères au plus.").formatted(code));
+            throw new ReferentielInvalide("refus.domaine.referentiel.code-valeur-invalide-majuscules-chiffres-tiret-soulignement",
+                    "Code de valeur invalide : « {{code}} » — majuscules, chiffres, tiret ou soulignement, 40 "
+                    + "caractères au plus.",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 

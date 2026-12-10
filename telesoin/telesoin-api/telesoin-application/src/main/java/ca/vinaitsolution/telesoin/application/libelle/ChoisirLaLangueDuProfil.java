@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.libelle.DepotPreferencesDeLangue;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LibelleInvalide;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,7 +44,9 @@ public class ChoisirLaLangueDuProfil {
     public VueLangueDuProfil choisir(ContexteAutorisation contexte, String code) {
         LangueDeLibelle langue = new LangueDeLibelle(code);
         if (!catalogue.langues().contains(langue)) {
-            throw new LibelleInvalide("La langue « %s » n'est pas offerte par l'interface.".formatted(langue));
+            throw new LibelleInvalide("refus.application.libelle.langue-offerte-interface",
+                    "La langue « {{langue}} » n'est pas offerte par l'interface.",
+                    ParametreDeRefus.texte("langue", String.valueOf(langue)));
         }
         depot.retenir(contexte.etablissement(), contexte.identifiantUtilisateur(), langue);
         return vue(Optional.of(langue));

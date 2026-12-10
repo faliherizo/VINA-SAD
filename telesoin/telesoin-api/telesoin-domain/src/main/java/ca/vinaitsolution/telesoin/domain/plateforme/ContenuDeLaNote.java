@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -31,13 +32,17 @@ public record ContenuDeLaNote(String numeroDeVersion, String titre, LocalDate pu
         titre = exigerTexte(titre, LONGUEUR_DU_TITRE, "Le titre de la note");
         titreAnglais = facultatif(titreAnglais, LONGUEUR_DU_TITRE, "Le titre anglais de la note");
         if (publicationPrevueLe == null || dateDEffet == null) {
-            throw new NoteDeVersionInvalide("Une note porte sa date de publication et sa date d'effet.");
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-porte-date-publication-date-effet",
+                    "Une note porte sa date de publication et sa date d'effet.");
         }
         if (!publicationPrevueLe.isBefore(dateDEffet)) {
-            throw new NoteDeVersionInvalide("La note paraît avant la date d'effet de la mise à jour.");
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-parait-avant-date-effet-mise-jour",
+                    "La note paraît avant la date d'effet de la mise à jour.");
         }
         if (elements == null || elements.size() > ELEMENTS_AU_PLUS) {
-            throw new NoteDeVersionInvalide("Une note compte au plus %d éléments.".formatted(ELEMENTS_AU_PLUS));
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.note-compte-elements",
+                    "Une note compte au plus {{elementsAuPlus}} éléments.",
+                    ParametreDeRefus.nombre("elementsAuPlus", ELEMENTS_AU_PLUS));
         }
         elements = List.copyOf(elements);
     }
@@ -65,11 +70,15 @@ public record ContenuDeLaNote(String numeroDeVersion, String titre, LocalDate pu
 
     private static String exigerTexte(String valeur, int longueur, String quoi) {
         if (valeur == null || valeur.isBlank()) {
-            throw new NoteDeVersionInvalide(quoi + " est obligatoire.");
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.element-de-note-obligatoire",
+                    "{{quoi}} est obligatoire.", ParametreDeRefus.texte("quoi", quoi));
         }
         String nettoyee = valeur.strip();
         if (nettoyee.length() > longueur) {
-            throw new NoteDeVersionInvalide("%s tient en %d caractères.".formatted(quoi, longueur));
+            throw new NoteDeVersionInvalide("refus.domaine.plateforme.tient-caracteres",
+                    "{{quoi}} tient en {{longueur}} caractères.",
+                    ParametreDeRefus.texte("quoi", String.valueOf(quoi)),
+                    ParametreDeRefus.nombre("longueur", longueur));
         }
         return nettoyee;
     }

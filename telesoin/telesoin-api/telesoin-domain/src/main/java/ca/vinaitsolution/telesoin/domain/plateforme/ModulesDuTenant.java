@@ -113,8 +113,11 @@ public final class ModulesDuTenant {
         }
         for (CleDeModule requis : catalogue.descripteur(cle).dependances()) {
             if (!estActif(requis, du, catalogue)) {
-                throw new DependanceInactive(("Le module « %s » requiert « %s », inactif au %s : "
-                        + "activez-le d'abord.").formatted(cle, requis, du));
+                throw new DependanceInactive("refus.domaine.plateforme.module-requiert-inactif-activez-abord",
+                        "Le module « {{cle}} » requiert « {{requis}} », inactif au {{du}} : activez-le d'abord.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("requis", String.valueOf(requis)),
+                        ParametreDeRefus.texte("du", String.valueOf(du)));
             }
         }
         if (catalogue.exigeUneAutorisationIa(cle)) {
@@ -145,8 +148,10 @@ public final class ModulesDuTenant {
             boolean actifEnsuite = activationDe(autre.cle())
                     .filter(a -> a.estActiveDepuis(aPartirDu)).isPresent();
             if (requiert && actifEnsuite) {
-                throw new ModuleRequisParUnAutre(("« %s » est requis par « %s », actif : "
-                        + "désactivez « %s » d'abord.").formatted(cle, autre.cle(), autre.cle()));
+                throw new ModuleRequisParUnAutre("refus.domaine.plateforme.requis-actif-desactivez-abord",
+                        "« {{cle}} » est requis par « {{autre}} », actif : désactivez « {{autre}} » d'abord.",
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                        ParametreDeRefus.texte("autre", String.valueOf(autre.cle())));
             }
         }
         Map<CleDeModule, ActivationDeModule> suivantes = new TreeMap<>(activations);
@@ -160,7 +165,9 @@ public final class ModulesDuTenant {
 
     private static void exigerNonSocle(CleDeModule cle, CatalogueDesModules catalogue) {
         if (catalogue.estSocle(cle)) {
-            throw new ModuleSocle("« %s » est un module socle : il est toujours actif.".formatted(cle));
+            throw new ModuleSocle("refus.domaine.plateforme.module-socle-toujours-actif",
+                    "« {{cle}} » est un module socle : il est toujours actif.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
     }
 }

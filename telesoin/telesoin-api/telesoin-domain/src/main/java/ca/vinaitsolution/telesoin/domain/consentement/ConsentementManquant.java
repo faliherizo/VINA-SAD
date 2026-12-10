@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.consentement;
 
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -9,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
  */
 public class ConsentementManquant extends RegleMetierViolee {
 
-    public ConsentementManquant(String message) {
-        super(message);
+    /** Le motif traduisible que le verdict a rédigé (critère 1.2, ADR-0123). */
+    public ConsentementManquant(MotifDeRefus motif) {
+        super(motif);
     }
 }

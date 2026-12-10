@@ -11,7 +11,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 public class RemiseDeFinDeContratManquante extends RegleMetierViolee {
 
     public RemiseDeFinDeContratManquante() {
-        super("La clôture définitive attend la remise du paquet de fin de contrat à l'organisme "
+        super("refus.domaine.donnees.remise-de-fin-de-contrat-manquante",
+                "La clôture définitive attend la remise du paquet de fin de contrat à l'organisme "
                 + "(Contrat 10.06) : produisez-le, remettez-le, puis consignez la remise.");
     }
 }

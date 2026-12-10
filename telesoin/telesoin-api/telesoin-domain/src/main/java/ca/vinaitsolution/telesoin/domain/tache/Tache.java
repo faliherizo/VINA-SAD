@@ -220,8 +220,10 @@ public final class Tache {
      */
     public void transiter(DefinitionDeCycleDeVie cycle, Passage passage) {
         if (cycle.version() != position.version()) {
-            throw new CycleDeVieInvalide("La tâche suit la version %d de son cycle, non la %d."
-                    .formatted(position.version(), cycle.version()));
+            throw new CycleDeVieInvalide("refus.domaine.tache.tache-suit-version-cycle-non",
+                    "La tâche suit la version {{version}} de son cycle, non la {{version2}}.",
+                    ParametreDeRefus.nombre("version", position.version()),
+                    ParametreDeRefus.nombre("version2", cycle.version()));
         }
         TransitionDuCycle transition = cycle.transition(passage.transition(), position.etat());
         EtatTache nature = EtatTache.valueOf(cycle.etat(transition.vers()).nature());

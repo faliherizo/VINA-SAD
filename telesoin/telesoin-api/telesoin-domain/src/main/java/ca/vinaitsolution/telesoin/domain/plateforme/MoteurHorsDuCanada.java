@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -9,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
  * moteur ne démarre pas, plutôt que de servir en attendant qu'on s'en aperçoive.
  */
 public class MoteurHorsDuCanada extends RegleMetierViolee {
-    public MoteurHorsDuCanada(String message) {
-        super(message);
+    /** Un refus traduisible (critère 1.2, ADR-0123) : sa clé, son gabarit français et les données citées. */
+    public MoteurHorsDuCanada(String cle, String gabarit, ParametreDeRefus... parametres) {
+        super(cle, gabarit, parametres);
     }
 }

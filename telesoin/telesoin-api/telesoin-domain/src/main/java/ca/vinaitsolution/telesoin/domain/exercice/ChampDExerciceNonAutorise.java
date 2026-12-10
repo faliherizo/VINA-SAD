@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.exercice;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 
 /**
@@ -9,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
  */
 public class ChampDExerciceNonAutorise extends AccesRefuse {
 
-    public ChampDExerciceNonAutorise(String message) {
-        super(message);
+    /** Un refus traduisible (critère 1.2, ADR-0123) : sa clé, son gabarit français et les données citées. */
+    public ChampDExerciceNonAutorise(String cle, String gabarit, ParametreDeRefus... parametres) {
+        super(cle, gabarit, parametres);
     }
 }

@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.AlgorithmeDeLaCle;
 import ca.vinaitsolution.telesoin.domain.donnees.ClePubliqueIllisible;
 import ca.vinaitsolution.telesoin.domain.donnees.CleDuDestinataire;
 import ca.vinaitsolution.telesoin.domain.donnees.EmpreinteDeCle;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,11 +46,13 @@ record CleOpenPgp(PGPPublicKey principale, PGPPublicKey chiffrement) {
         PGPPublicKeyRing anneau = anneauUnique(armure);
         PGPPublicKey principale = anneau.getPublicKey();
         if (principale.hasRevocation()) {
-            throw new ClePubliqueIllisible("Cette clé est révoquée : demandez au destinataire sa clé en vigueur.");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.cle-revoquee-demandez-destinataire-cle-vigueur",
+                    "Cette clé est révoquée : demandez au destinataire sa clé en vigueur.");
         }
         if (expiree(principale, maintenant)) {
-            throw new ClePubliqueIllisible("Cette clé est expirée : demandez au destinataire de la prolonger ou "
-                    + "d'en fournir une nouvelle.");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.cle-expiree-demandez-destinataire-prolonger-fournir-nouvelle",
+                    "Cette clé est expirée : demandez au destinataire de la prolonger ou d'en fournir une "
+                    + "nouvelle.");
         }
         List<PGPPublicKey> candidates = new ArrayList<>();
         anneau.getPublicKeys().forEachRemaining(candidates::add);
@@ -57,8 +60,9 @@ record CleOpenPgp(PGPPublicKey principale, PGPPublicKey chiffrement) {
                 .filter(cle -> cle.isEncryptionKey() && !cle.hasRevocation() && !expiree(cle, maintenant)
                         && permetLeChiffrement(cle))
                 .findFirst()
-                .orElseThrow(() -> new ClePubliqueIllisible("Cette clé ne porte aucune sous-clé de chiffrement en "
-                        + "vigueur : le destinataire doit en ajouter une (gpg --quick-add-key)."));
+                .orElseThrow(() -> new ClePubliqueIllisible("refus.infrastructure.donnees.cle-porte-sous-cle-chiffrement-vigueur-destinataire",
+                        "Cette clé ne porte aucune sous-clé de chiffrement en vigueur : le destinataire doit en "
+                        + "ajouter une (gpg --quick-add-key)."));
         return new CleOpenPgp(principale, chiffrement);
     }
 
@@ -80,19 +84,23 @@ record CleOpenPgp(PGPPublicKey principale, PGPPublicKey chiffrement) {
 
     private static void exigerUneArmurePublique(String armure) {
         if (armure == null || armure.isBlank()) {
-            throw new ClePubliqueIllisible("Collez la clé publique du destinataire (gpg --armor --export).");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.collez-cle-publique-destinataire-gpg-armor-export",
+                    "Collez la clé publique du destinataire (gpg --armor --export).");
         }
         if (armure.length() > TAILLE_MAXIMALE) {
-            throw new ClePubliqueIllisible("Le texte dépasse %d Ko : collez une seule clé publique."
-                    .formatted(TAILLE_MAXIMALE / 1024));
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.texte-depasse-ko-collez-seule-cle-publique",
+                    "Le texte dépasse {{tailleMaximale}} Ko : collez une seule clé publique.",
+                    ParametreDeRefus.nombre("tailleMaximale", TAILLE_MAXIMALE / 1024));
         }
         if (armure.contains("PRIVATE KEY BLOCK")) {
-            throw new ClePubliqueIllisible("Ce texte est une clé privée : ne la transmettez jamais. Collez la clé "
-                    + "publique (gpg --armor --export).");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.texte-cle-privee-transmettez-jamais-collez-cle",
+                    "Ce texte est une clé privée : ne la transmettez jamais. Collez la clé publique (gpg "
+                    + "--armor --export).");
         }
         if (!armure.contains(DEBUT)) {
-            throw new ClePubliqueIllisible("Le texte doit être une clé publique OpenPGP en armure ASCII, de « "
-                    + DEBUT + " » à la ligne de fin.");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.cle-publique-en-armure-attendue",
+                    "Le texte doit être une clé publique OpenPGP en armure ASCII, de « {{debut}} » à la ligne de fin.",
+                    ParametreDeRefus.texte("debut", DEBUT));
         }
     }
 
@@ -102,12 +110,14 @@ record CleOpenPgp(PGPPublicKey principale, PGPPublicKey chiffrement) {
                 new ByteArrayInputStream(armure.getBytes(StandardCharsets.US_ASCII)))) {
             anneaux = new PGPPublicKeyRingCollection(entree, new BcKeyFingerprintCalculator());
         } catch (IOException | PGPException | RuntimeException illisible) {
-            throw new ClePubliqueIllisible("Clé publique illisible : vérifiez qu'elle est copiée en entier, lignes "
-                    + "de début et de fin comprises.");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.cle-publique-illisible-verifiez-copiee-entier-lignes",
+                    "Clé publique illisible : vérifiez qu'elle est copiée en entier, lignes de début et de fin "
+                    + "comprises.");
         }
         Iterator<PGPPublicKeyRing> parcours = anneaux.getKeyRings();
         if (anneaux.size() != 1) {
-            throw new ClePubliqueIllisible("Collez une seule clé publique à la fois.");
+            throw new ClePubliqueIllisible("refus.infrastructure.donnees.collez-seule-cle-publique-fois",
+                    "Collez une seule clé publique à la fois.");
         }
         return parcours.next();
     }

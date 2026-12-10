@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
@@ -87,7 +88,9 @@ public class EchangerLesReferentiels {
         // Une colonne obligatoire absente est une faute du fichier, non de chaque ligne : on le dit une fois.
         for (String obligatoire : List.of(CODE, FRANCAIS)) {
             if (lignes.stream().anyMatch(ligne -> !ligne.champs().containsKey(obligatoire))) {
-                throw new ReferentielInvalide("Colonne « %s » absente du fichier.".formatted(obligatoire));
+                throw new ReferentielInvalide("refus.application.referentiel.colonne-absente-fichier",
+                        "Colonne « {{obligatoire}} » absente du fichier.",
+                        ParametreDeRefus.texte("obligatoire", String.valueOf(obligatoire)));
             }
         }
         Optional<Referentiel> parents = chargement.parents(contexte.etablissement(), courant.type());
@@ -97,7 +100,9 @@ public class EchangerLesReferentiels {
             String code = valeur(ligne, CODE);
             try {
                 if (code != null && !vus.add(code)) {
-                    throw new ReferentielInvalide("Le code « %s » figure deux fois dans le fichier.".formatted(code));
+                    throw new ReferentielInvalide("refus.application.referentiel.code-figure-deux-fois-fichier",
+                            "Le code « {{code}} » figure deux fois dans le fichier.",
+                            ParametreDeRefus.texte("code", String.valueOf(code)));
                 }
                 Application appliquee = appliquer(courant, ligne, parents);
                 courant = appliquee.referentiel();
@@ -143,7 +148,9 @@ public class EchangerLesReferentiels {
         return switch (actif.toLowerCase(java.util.Locale.ROOT)) {
             case "oui" -> true;
             case "non" -> false;
-            default -> throw new ReferentielInvalide("« actif » vaut « oui » ou « non », non « %s ».".formatted(actif));
+            default -> throw new ReferentielInvalide("refus.application.referentiel.actif-vaut-oui-non-non",
+                    "« actif » vaut « oui » ou « non », non « {{actif}} ».",
+                    ParametreDeRefus.texte("actif", String.valueOf(actif)));
         };
     }
 
@@ -153,7 +160,9 @@ public class EchangerLesReferentiels {
             return null;
         }
         return parents.flatMap(referentiel -> referentiel.parCode(code)).map(ValeurDeReferentiel::id)
-                .orElseThrow(() -> new ReferentielInvalide("Valeur parente inconnue : « %s ».".formatted(code)));
+                .orElseThrow(() -> new ReferentielInvalide("refus.application.referentiel.valeur-parente-inconnue",
+                        "Valeur parente inconnue : « {{code}} ».",
+                        ParametreDeRefus.texte("code", String.valueOf(code))));
     }
 
     private static Map<String, String> attributs(LigneLue ligne, Referentiel referentiel) {

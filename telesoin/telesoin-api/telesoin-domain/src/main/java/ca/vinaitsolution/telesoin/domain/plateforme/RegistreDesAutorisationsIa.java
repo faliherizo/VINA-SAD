@@ -27,7 +27,8 @@ public final class RegistreDesAutorisationsIa {
 
     public RegistreDesAutorisationsIa(IdentifiantEtablissement etablissement, List<AutorisationIa> autorisations) {
         if (etablissement == null) {
-            throw new AutorisationIaInvalide("Un registre d'autorisations est celui d'un établissement.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.registre-autorisations-celui-etablissement",
+                    "Un registre d'autorisations est celui d'un établissement.");
         }
         this.etablissement = etablissement;
         this.autorisations = (autorisations == null ? List.<AutorisationIa>of() : autorisations).stream()
@@ -68,9 +69,11 @@ public final class RegistreDesAutorisationsIa {
     /** @throws AutorisationIaRequise si aucune autorisation n'est en vigueur à cette date */
     public void exigerEnVigueurLe(LocalDate jour) {
         if (enVigueurLe(jour).isEmpty()) {
-            throw new AutorisationIaRequise(("Aucune autorisation écrite de l'organisme d'utiliser l'IA n'est "
-                    + "en vigueur au %s pour « %s » (Contrat 10.26) : inscrivez-la au registre d'abord.")
-                    .formatted(jour, etablissement));
+            throw new AutorisationIaRequise("refus.domaine.plateforme.autorisation-ecrite-organisme-utiliser-ia-vigueur-contrat",
+                    "Aucune autorisation écrite de l'organisme d'utiliser l'IA n'est en vigueur au {{jour}} "
+                    + "pour « {{etablissement}} » (Contrat 10.26) : inscrivez-la au registre d'abord.",
+                    ParametreDeRefus.texte("jour", String.valueOf(jour)),
+                    ParametreDeRefus.texte("etablissement", String.valueOf(etablissement)));
         }
     }
 
@@ -98,7 +101,10 @@ public final class RegistreDesAutorisationsIa {
     public void exigerPourLUsageLe(LocalDate jour, String usage) {
         Optional<String> empechement = empechementLe(jour);
         if (empechement.isPresent()) {
-            throw new AutorisationIaRequise("%s : %s (Contrat 10.26).".formatted(usage, empechement.get()));
+            throw new AutorisationIaRequise("refus.domaine.plateforme.contrat-10-26",
+                    "{{usage}} : {{empechement}} (Contrat 10.26).",
+                    ParametreDeRefus.texte("usage", String.valueOf(usage)),
+                    ParametreDeRefus.texte("empechement", String.valueOf(empechement.get())));
         }
     }
 

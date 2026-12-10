@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,9 @@ public record SchemaDeConfiguration(List<ChampDeConfiguration> champs) {
         Set<String> vues = new HashSet<>();
         for (ChampDeConfiguration champ : champs) {
             if (!vues.add(champ.cle())) {
-                throw new ConfigurationInvalide("Champ « %s » déclaré deux fois.".formatted(champ.cle()));
+                throw new ConfigurationInvalide("refus.domaine.plateforme.champ-declare-deux-fois",
+                        "Champ « {{cle}} » déclaré deux fois.",
+                        ParametreDeRefus.texte("cle", String.valueOf(champ.cle())));
             }
         }
     }
@@ -41,8 +44,10 @@ public record SchemaDeConfiguration(List<ChampDeConfiguration> champs) {
         Map<String, String> valeurs = saisie == null ? Map.of() : saisie;
         for (String cle : valeurs.keySet()) {
             if (champ(cle).isEmpty()) {
-                throw new ConfigurationInvalide(
-                        "Le module « %s » ne connaît pas le réglage « %s ».".formatted(module.valeur(), cle));
+                throw new ConfigurationInvalide("refus.domaine.plateforme.module-connait-reglage",
+                        "Le module « {{valeur}} » ne connaît pas le réglage « {{cle}} ».",
+                        ParametreDeRefus.texte("valeur", String.valueOf(module.valeur())),
+                        ParametreDeRefus.texte("cle", String.valueOf(cle)));
             }
         }
         TreeMap<String, String> retenues = new TreeMap<>();

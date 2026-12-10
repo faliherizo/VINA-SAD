@@ -15,7 +15,8 @@ public record MesureDeSecurite(UUID identifiant, String description, EcheanceDeM
         Inscriptions.exigerIdentite(identifiant, signature);
         description = Textes.exiger(description, "vi) la mesure");
         if (echeance == null) {
-            throw new EvenementDeSecuriteInvalide("Rubrique vi) : une mesure porte sa date ou son délai d'exécution.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-vi-mesure-porte-date-delai-execution",
+                    "Rubrique vi) : une mesure porte sa date ou son délai d'exécution.");
         }
     }
 }

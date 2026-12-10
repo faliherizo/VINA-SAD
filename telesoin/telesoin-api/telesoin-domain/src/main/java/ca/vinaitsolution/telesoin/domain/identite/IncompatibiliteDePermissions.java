@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.domain.identite;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import java.util.Set;
 import java.util.UUID;
@@ -24,16 +25,21 @@ public record IncompatibiliteDePermissions(UUID identifiant, IdentifiantEtabliss
 
     public IncompatibiliteDePermissions {
         if (identifiant == null || etablissement == null || declaration == null) {
-            throw new RoleInvalide("Une incompatibilité porte son identifiant, son établissement et sa signature.");
+            throw new RoleInvalide("refus.domaine.identite.incompatibilite-porte-identifiant-etablissement-signature",
+                    "Une incompatibilité porte son identifiant, son établissement et sa signature.");
         }
         if (premiere == null || premiere.isBlank() || seconde == null || seconde.isBlank()) {
-            throw new RoleInvalide("Une incompatibilité réunit deux permissions.");
+            throw new RoleInvalide("refus.domaine.identite.incompatibilite-reunit-deux-permissions",
+                    "Une incompatibilité réunit deux permissions.");
         }
         if (premiere.equals(seconde)) {
-            throw new RoleInvalide("Une permission n'est pas incompatible avec elle-même : choisissez-en deux différentes.");
+            throw new RoleInvalide("refus.domaine.identite.permission-incompatible-choisissez-deux-differentes",
+                    "Une permission n'est pas incompatible avec elle-même : choisissez-en deux différentes.");
         }
         if (motif == null || motif.isBlank() || motif.strip().length() > MOTIF_MAXIMAL) {
-            throw new RoleInvalide("Une incompatibilité porte un motif de 1 à %d caractères.".formatted(MOTIF_MAXIMAL));
+            throw new RoleInvalide("refus.domaine.identite.incompatibilite-porte-motif-caracteres",
+                    "Une incompatibilité porte un motif de 1 à {{motifMaximal}} caractères.",
+                    ParametreDeRefus.nombre("motifMaximal", MOTIF_MAXIMAL));
         }
         if (premiere.compareTo(seconde) > 0) {
             String echange = premiere;

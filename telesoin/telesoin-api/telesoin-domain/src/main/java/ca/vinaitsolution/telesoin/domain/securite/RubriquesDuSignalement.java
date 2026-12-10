@@ -12,7 +12,7 @@ public record RubriquesDuSignalement(RenseignementsVises renseignements, Circons
 
     public RubriquesDuSignalement {
         if (renseignements == null || circonstances == null || periode == null || personnes == null) {
-            throw new EvenementDeSecuriteInvalide(
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.signalement-porte-rubriques-ii-iii-contrat-10",
                     "Le signalement porte les rubriques i), ii), iii) et v) du contrat (10.23.05 b).");
         }
     }

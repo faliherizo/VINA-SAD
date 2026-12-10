@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.application.antivirus;
 import ca.vinaitsolution.telesoin.application.journal.PrecisionAuJournal;
 import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
+import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 
 /**
@@ -15,7 +17,7 @@ public class FichierRefuseParLAntivirus extends RegleMetierViolee implements Pre
     private final transient Analyse analyse;
 
     public FichierRefuseParLAntivirus(Analyse analyse) {
-        super(message(analyse));
+        super(motif(analyse));
         this.analyse = analyse;
     }
 
@@ -31,13 +33,16 @@ public class FichierRefuseParLAntivirus extends RegleMetierViolee implements Pre
                 ? precision.substring(0, EntreeJournal.PRECISION_MAXIMALE) : precision;
     }
 
-    private static String message(Analyse analyse) {
+    private static MotifDeRefus motif(Analyse analyse) {
+        ParametreDeRefus precision = ParametreDeRefus.texte("precision", precision(analyse));
         if (analyse.estUneMenace()) {
-            return "L'antivirus a détecté une menace dans ce fichier%s : il est refusé. Ne le transmettez pas; "
-                    .formatted(precision(analyse)) + "signalez-le à la sécurité de l'information.";
+            return MotifDeRefus.de("refus.application.antivirus.menace-detectee",
+                    "L'antivirus a détecté une menace dans ce fichier{{precision}} : il est refusé. Ne le transmettez "
+                            + "pas; signalez-le à la sécurité de l'information.", precision);
         }
-        return "L'antivirus n'a pas pu analyser ce fichier%s : il est refusé. Réessayez dans quelques minutes."
-                .formatted(precision(analyse));
+        return MotifDeRefus.de("refus.application.antivirus.fichier-non-analyse",
+                "L'antivirus n'a pas pu analyser ce fichier{{precision}} : il est refusé. Réessayez dans quelques "
+                        + "minutes.", precision);
     }
 
     private static String precision(Analyse analyse) {

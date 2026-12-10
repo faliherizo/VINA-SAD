@@ -13,8 +13,9 @@ public record RenseignementsVises(String description, String raisonSiInconnus) {
         description = Textes.facultatif(description, "i) la description des renseignements visés");
         raisonSiInconnus = Textes.facultatif(raisonSiInconnus, "i) la raison de ne pas pouvoir les décrire");
         if ((description == null) == (raisonSiInconnus == null)) {
-            throw new EvenementDeSecuriteInvalide("Rubrique i) : décrivez les renseignements visés, ou la raison "
-                    + "pour laquelle ils ne sont pas connus — l'un ou l'autre.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-decrivez-renseignements-vises-raison-laquelle-ils",
+                    "Rubrique i) : décrivez les renseignements visés, ou la raison pour laquelle ils ne sont "
+                    + "pas connus — l'un ou l'autre.");
         }
     }
 

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.libelle;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -20,7 +21,9 @@ public record LangueDeLibelle(String code) implements Comparable<LangueDeLibelle
     public LangueDeLibelle {
         code = code == null ? null : code.trim().toLowerCase(Locale.ROOT);
         if (code == null || !FORME.matcher(code).matches()) {
-            throw new LibelleInvalide("« %s » n'est pas un code de langue à deux lettres (fr, en).".formatted(code));
+            throw new LibelleInvalide("refus.domaine.libelle.code-langue-deux-lettres-fr",
+                    "« {{code}} » n'est pas un code de langue à deux lettres (fr, en).",
+                    ParametreDeRefus.texte("code", String.valueOf(code)));
         }
     }
 

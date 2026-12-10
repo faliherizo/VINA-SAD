@@ -12,7 +12,8 @@ public record RapportPostEvenement(String causes, String actions, String mesures
         actions = Textes.exiger(actions, "c) ii) les actions entreprises");
         mesuresDePrevention = Textes.exiger(mesuresDePrevention, "c) iii) les mesures contre la récurrence");
         if (signature == null) {
-            throw new EvenementDeSecuriteInvalide("Le rapport post-événement est signé.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rapport-post-evenement-signe",
+                    "Le rapport post-événement est signé.");
         }
     }
 }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.List;
@@ -24,21 +25,30 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
 
     public ChampDeConfiguration {
         if (cle == null || !CLE.matcher(cle).matches()) {
-            throw new ConfigurationInvalide("Clé de champ invalide : « %s ».".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.cle-champ-invalide",
+                    "Clé de champ invalide : « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (type == null) {
-            throw new ConfigurationInvalide("Le champ « %s » déclare son type.".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.champ-declare-type",
+                    "Le champ « {{cle}} » déclare son type.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         choix = choix == null ? List.of() : List.copyOf(choix);
         if (type == TypeDeChamp.CHOIX && choix.isEmpty()) {
-            throw new ConfigurationInvalide("Le champ « %s » déclare ses choix.".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.champ-declare-choix",
+                    "Le champ « {{cle}} » déclare ses choix.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (minimum != null && maximum != null && minimum > maximum) {
-            throw new ConfigurationInvalide("Bornes inversées pour « %s ».".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.bornes-inversees",
+                    "Bornes inversées pour « {{cle}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (obligatoire && defaut == null) {
-            throw new ConfigurationInvalide(
-                    "Le champ obligatoire « %s » déclare une valeur par défaut.".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.champ-obligatoire-declare-valeur-defaut",
+                    "Le champ obligatoire « {{cle}} » déclare une valeur par défaut.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         if (defaut != null) {
             defaut = canoniser(cle, type, minimum, maximum, choix, defaut);
@@ -75,7 +85,9 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
     private static String canoniser(String cle, TypeDeChamp type, Long minimum, Long maximum,
                                     List<String> choix, String brute) {
         if (brute == null || brute.isBlank()) {
-            throw new ConfigurationInvalide("« %s » est vide.".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.vide",
+                    "« {{cle}} » est vide.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         String valeur = brute.strip();
         return switch (type) {
@@ -92,11 +104,17 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
         try {
             nombre = Long.parseLong(valeur);
         } catch (NumberFormatException e) {
-            throw new ConfigurationInvalide("« %s » attend un nombre entier, non « %s ».".formatted(cle, valeur));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.attend-nombre-entier-non",
+                    "« {{cle}} » attend un nombre entier, non « {{valeur}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
         if ((minimum != null && nombre < minimum) || (maximum != null && nombre > maximum)) {
-            throw new ConfigurationInvalide("« %s » doit être compris entre %d et %d.".formatted(cle,
-                    minimum == null ? Long.MIN_VALUE : minimum, maximum == null ? Long.MAX_VALUE : maximum));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.compris-entre",
+                    "« {{cle}} » doit être compris entre {{minimum}} et {{maximum}}.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.nombre("minimum", minimum == null ? Long.MIN_VALUE : minimum),
+                    ParametreDeRefus.nombre("maximum", maximum == null ? Long.MAX_VALUE : maximum));
         }
         return Long.toString(nombre);
     }
@@ -104,14 +122,19 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
     private static String booleen(String cle, String valeur) {
         String minuscule = valeur.toLowerCase(Locale.ROOT);
         if (!minuscule.equals("true") && !minuscule.equals("false")) {
-            throw new ConfigurationInvalide("« %s » attend vrai ou faux.".formatted(cle));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.attend-vrai-faux",
+                    "« {{cle}} » attend vrai ou faux.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)));
         }
         return minuscule;
     }
 
     private static String parmi(String cle, List<String> choix, String valeur) {
         if (!choix.contains(valeur)) {
-            throw new ConfigurationInvalide("« %s » attend l'une des valeurs %s.".formatted(cle, choix));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.attend-valeurs",
+                    "« {{cle}} » attend l'une des valeurs {{choix}}.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("choix", String.valueOf(choix)));
         }
         return valeur;
     }
@@ -128,16 +151,21 @@ public record ChampDeConfiguration(String cle, TypeDeChamp type, boolean obligat
             zone = null;
         }
         if (zone == null || !zone.getId().contains("/")) {
-            throw new ConfigurationInvalide(("« %s » attend un fuseau horaire de région, par exemple "
-                    + "America/Toronto, non « %s ».").formatted(cle, valeur));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.attend-fuseau-horaire-region-exemple-america-toronto",
+                    "« {{cle}} » attend un fuseau horaire de région, par exemple America/Toronto, non « "
+                    + "{{valeur}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.texte("valeur", String.valueOf(valeur)));
         }
         return zone.getId();
     }
 
     private static String texte(String cle, String valeur) {
         if (valeur.length() > LONGUEUR_TEXTE) {
-            throw new ConfigurationInvalide(
-                    "« %s » dépasse %d caractères.".formatted(cle, LONGUEUR_TEXTE));
+            throw new ConfigurationInvalide("refus.domaine.plateforme.depasse-caracteres",
+                    "« {{cle}} » dépasse {{longueurTexte}} caractères.",
+                    ParametreDeRefus.texte("cle", String.valueOf(cle)),
+                    ParametreDeRefus.nombre("longueurTexte", LONGUEUR_TEXTE));
         }
         return valeur;
     }

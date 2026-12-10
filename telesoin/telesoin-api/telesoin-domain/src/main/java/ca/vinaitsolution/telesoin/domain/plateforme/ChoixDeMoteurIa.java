@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.LocalDate;
 
 /**
@@ -21,14 +22,17 @@ public record ChoixDeMoteurIa(String systeme, String moteur, LocalDate effectifD
 
     public ChoixDeMoteurIa {
         if (estInvalide(systeme) || estInvalide(moteur)) {
-            throw new MoteurIaInvalide("Un choix de moteur d'IA nomme son système et son moteur.");
+            throw new MoteurIaInvalide("refus.domaine.plateforme.choix-moteur-ia-nomme-systeme-moteur",
+                    "Un choix de moteur d'IA nomme son système et son moteur.");
         }
         if (effectifDu == null || saisie == null) {
-            throw new MoteurIaInvalide("Un choix de moteur d'IA porte sa date d'effet et sa saisie.");
+            throw new MoteurIaInvalide("refus.domaine.plateforme.choix-moteur-ia-porte-date-effet-saisie",
+                    "Un choix de moteur d'IA porte sa date d'effet et sa saisie.");
         }
         if (motif == null || motif.isBlank() || motif.strip().length() > LONGUEUR_DU_MOTIF) {
-            throw new MoteurIaInvalide("Un choix de moteur d'IA se motive (%d caractères au plus)."
-                    .formatted(LONGUEUR_DU_MOTIF));
+            throw new MoteurIaInvalide("refus.domaine.plateforme.choix-moteur-ia-motive-caracteres",
+                    "Un choix de moteur d'IA se motive ({{longueurDuMotif}} caractères au plus).",
+                    ParametreDeRefus.nombre("longueurDuMotif", LONGUEUR_DU_MOTIF));
         }
         motif = motif.strip();
     }

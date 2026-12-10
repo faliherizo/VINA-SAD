@@ -7,7 +7,8 @@ public record Constat(SujetObserve sujet, Decompte decompte, CritereDeDetection 
 
     public Constat {
         if (sujet == null || decompte == null || critere == null || releveA == null) {
-            throw new EvenementDeSecuriteInvalide("Un constat porte son sujet, son décompte, son critère et son instant.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.constat-porte-sujet-decompte-critere-instant",
+                    "Un constat porte son sujet, son décompte, son critère et son instant.");
         }
     }
 }

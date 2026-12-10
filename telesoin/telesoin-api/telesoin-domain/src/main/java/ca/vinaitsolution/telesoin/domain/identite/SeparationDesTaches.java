@@ -50,14 +50,19 @@ public final class SeparationDesTaches {
      */
     public SeparationDesTaches declarer(IncompatibiliteDePermissions nouvelle, RolesDEtablissement roles) {
         if (regles.stream().anyMatch(nouvelle::memePaireQue)) {
-            throw new RoleInvalide("Les permissions « %s » et « %s » sont déjà déclarées incompatibles."
-                    .formatted(nouvelle.premiere(), nouvelle.seconde()));
+            throw new RoleInvalide("refus.domaine.identite.permissions-declarees-incompatibles",
+                    "Les permissions « {{premiere}} » et « {{seconde}} » sont déjà déclarées incompatibles.",
+                    ParametreDeRefus.texte("premiere", String.valueOf(nouvelle.premiere())),
+                    ParametreDeRefus.texte("seconde", String.valueOf(nouvelle.seconde())));
         }
         for (RoleDEtablissement role : roles.roles()) {
             if (nouvelle.estReuniePar(role.permissions())) {
-                throw new RoleInvalide(("Le rôle « %s » réunit déjà « %s » et « %s » : retirez l'une des deux de ce "
-                        + "rôle avant de les déclarer incompatibles.").formatted(role.libelle(), nouvelle.premiere(),
-                        nouvelle.seconde()));
+                throw new RoleInvalide("refus.domaine.identite.role-reunit-retirez-deux-role-avant-declarer",
+                        "Le rôle « {{libelle}} » réunit déjà « {{premiere}} » et « {{seconde}} » : retirez l'une "
+                        + "des deux de ce rôle avant de les déclarer incompatibles.",
+                        ParametreDeRefus.texte("libelle", String.valueOf(role.libelle())),
+                        ParametreDeRefus.texte("premiere", String.valueOf(nouvelle.premiere())),
+                        ParametreDeRefus.texte("seconde", String.valueOf(nouvelle.seconde())));
             }
         }
         List<IncompatibiliteDePermissions> toutes = new ArrayList<>(regles);

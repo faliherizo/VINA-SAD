@@ -9,7 +9,8 @@ public record Decompte(int nombre, Instant premiere, Instant derniere) {
 
     public Decompte {
         if (nombre < 1 || premiere == null || derniere == null || derniere.isBefore(premiere)) {
-            throw new EvenementDeSecuriteInvalide("Un décompte porte au moins une occurrence, de la première à la dernière.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.decompte-porte-moins-occurrence-premiere-derniere",
+                    "Un décompte porte au moins une occurrence, de la première à la dernière.");
         }
     }
 

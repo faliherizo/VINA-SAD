@@ -199,8 +199,10 @@ class CleDuDestinataireTest {
         @Test
         @DisplayName("une clé publique illisible est une règle violée, qui dit quoi corriger")
         void illisible() {
-            assertThat(new ClePubliqueIllisible("Collez la clé publique.")).isInstanceOf(RegleMetierViolee.class)
-                    .hasMessage("Collez la clé publique.");
+            assertThat(new ClePubliqueIllisible("refus.infrastructure.donnees.collez-cle-publique",
+                    "Collez la clé publique.")).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessage("Collez la clé publique.")
+                    .satisfies(refus -> assertThat(refus.motif()).isPresent());
         }
     }
 }

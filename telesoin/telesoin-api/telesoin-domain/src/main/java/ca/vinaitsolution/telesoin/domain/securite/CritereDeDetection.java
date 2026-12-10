@@ -10,7 +10,8 @@ public record CritereDeDetection(int seuil, Duration fenetre) {
 
     public CritereDeDetection {
         if (seuil < 1 || fenetre == null) {
-            throw new EvenementDeSecuriteInvalide("Un critère de détection porte son seuil et sa fenêtre.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.critere-detection-porte-seuil-fenetre",
+                    "Un critère de détection porte son seuil et sa fenêtre.");
         }
     }
 }

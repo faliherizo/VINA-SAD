@@ -38,7 +38,8 @@ public final class Referentiel {
     public static Referentiel de(TypeDeReferentiel type, IdentifiantEtablissement etablissement,
                                  List<ValeurDeReferentiel> valeurs) {
         if (type == null || etablissement == null) {
-            throw new ReferentielInvalide("Un référentiel porte son type et son établissement.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.referentiel-porte-type-etablissement",
+                    "Un référentiel porte son type et son établissement.");
         }
         return new Referentiel(type, etablissement, valeurs == null ? List.of() : valeurs);
     }
@@ -88,8 +89,10 @@ public final class Referentiel {
         IdentifiantValeur parent = semence.codeParent() == null ? null
                 : parents.flatMap(p -> p.parCode(semence.codeParent()))
                         .map(ValeurDeReferentiel::id)
-                        .orElseThrow(() -> new ReferentielInvalide("Parent « %s » introuvable pour « %s »."
-                                .formatted(semence.codeParent(), semence.code())));
+                        .orElseThrow(() -> new ReferentielInvalide("refus.domaine.referentiel.parent-introuvable",
+                                "Parent « {{codeParent}} » introuvable pour « {{code}} ».",
+                                ParametreDeRefus.texte("codeParent", String.valueOf(semence.codeParent())),
+                                ParametreDeRefus.texte("code", String.valueOf(semence.code()))));
         return ajouter(new IdentifiantValeur(identifiants.get()),
                 new SaisieDeValeur(semence.code(), semence.libelles(), semence.attributs(), parent, null), parents);
     }
@@ -128,8 +131,10 @@ public final class Referentiel {
 
     public Referentiel ajouter(IdentifiantValeur id, SaisieDeValeur saisie, Optional<Referentiel> parents) {
         if (parCode(saisie.code()).isPresent()) {
-            throw new ReferentielInvalide("Le code « %s » existe déjà dans « %s »."
-                    .formatted(saisie.code(), type.cle()));
+            throw new ReferentielInvalide("refus.domaine.referentiel.code-existe",
+                    "Le code « {{code}} » existe déjà dans « {{cle}} ».",
+                    ParametreDeRefus.texte("code", String.valueOf(saisie.code())),
+                    ParametreDeRefus.texte("cle", String.valueOf(type.cle())));
         }
         ValeurDeReferentiel nouvelle = new ValeurDeReferentiel(id, etablissement, type.cle(), saisie.code(),
                 saisie.libelles(), valeurs.size(), true, null, null, saisie.codeExterne());
@@ -142,7 +147,8 @@ public final class Referentiel {
     public Referentiel modifier(IdentifiantValeur id, SaisieDeValeur saisie, Optional<Referentiel> parents) {
         ValeurDeReferentiel courante = valeur(id);
         if (saisie.code() != null && !saisie.code().equals(courante.code())) {
-            throw new ReferentielInvalide("Le code d'une valeur ne change pas ; créez-en une autre.");
+            throw new ReferentielInvalide("refus.domaine.referentiel.code-valeur-change-creez-autre",
+                    "Le code d'une valeur ne change pas ; créez-en une autre.");
         }
         ValeurDeReferentiel modifiee = completer(courante.renommer(saisie.libelles())
                 .avecCodeExterne(saisie.codeExterne()), saisie, parents);
@@ -179,17 +185,22 @@ public final class Referentiel {
     private IdentifiantValeur parentValide(IdentifiantValeur parent, Optional<Referentiel> parents) {
         if (type.parent().isEmpty()) {
             if (parent != null) {
-                throw new ReferentielInvalide("« %s » n'est pas une liste dépendante.".formatted(type.cle()));
+                throw new ReferentielInvalide("refus.domaine.referentiel.liste-dependante",
+                        "« {{cle}} » n'est pas une liste dépendante.",
+                        ParametreDeRefus.texte("cle", String.valueOf(type.cle())));
             }
             return null;
         }
         if (parent == null) {
-            throw new ReferentielInvalide("Une valeur de « %s » relève d'une valeur de « %s »."
-                    .formatted(type.cle(), type.typeParent()));
+            throw new ReferentielInvalide("refus.domaine.referentiel.valeur-releve-valeur",
+                    "Une valeur de « {{cle}} » relève d'une valeur de « {{typeParent}} ».",
+                    ParametreDeRefus.texte("cle", String.valueOf(type.cle())),
+                    ParametreDeRefus.texte("typeParent", String.valueOf(type.typeParent())));
         }
         Referentiel referentielParent = parents.filter(p -> p.type().cle().equals(type.typeParent()))
-                .orElseThrow(() -> new ReferentielInvalide("Référentiel parent « %s » absent."
-                        .formatted(type.typeParent())));
+                .orElseThrow(() -> new ReferentielInvalide("refus.domaine.referentiel.referentiel-parent-absent",
+                        "Référentiel parent « {{typeParent}} » absent.",
+                        ParametreDeRefus.texte("typeParent", String.valueOf(type.typeParent()))));
         referentielParent.valeur(parent);
         return parent;
     }

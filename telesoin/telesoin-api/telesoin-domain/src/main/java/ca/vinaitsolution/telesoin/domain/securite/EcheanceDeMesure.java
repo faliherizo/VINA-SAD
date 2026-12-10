@@ -10,7 +10,7 @@ public record EcheanceDeMesure(EtatDeLaMesure etat, LocalDate date) {
 
     public EcheanceDeMesure {
         if (etat == null || date == null) {
-            throw new EvenementDeSecuriteInvalide(
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.rubrique-vi-dites-mesure-prise-envisagee-quelle",
                     "Rubrique vi) : dites si la mesure est prise ou envisagée, et à quelle date.");
         }
     }

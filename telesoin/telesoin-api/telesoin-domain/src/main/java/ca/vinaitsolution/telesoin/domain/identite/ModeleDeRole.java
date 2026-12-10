@@ -19,7 +19,8 @@ public record ModeleDeRole(String code, String libelle, Role roleDeDepart, Sorte
     public ModeleDeRole {
         RoleDEtablissement.exigerCode(code);
         if (libelle == null || libelle.isBlank() || roleDeDepart == null) {
-            throw new RoleInvalide("Un modèle de rôle porte un libellé et son rôle de départ.");
+            throw new RoleInvalide("refus.domaine.identite.modele-role-porte-libelle-role-depart",
+                    "Un modèle de rôle porte un libellé et son rôle de départ.");
         }
         permissions = new TreeSet<>(permissions == null ? Set.of() : permissions);
     }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme;
 
+import ca.vinaitsolution.telesoin.domain.partage.ParametreDeRefus;
 import java.time.LocalDate;
 
 /**
@@ -16,12 +17,15 @@ public record EcritDeLOrganisme(String reference, LocalDate date) {
 
     public EcritDeLOrganisme {
         if (reference == null || reference.isBlank() || date == null) {
-            throw new AutorisationIaInvalide("Un écrit de l'organisme porte sa référence et sa date.");
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.ecrit-organisme-porte-reference-date",
+                    "Un écrit de l'organisme porte sa référence et sa date.");
         }
         reference = reference.strip();
         if (reference.length() > LONGUEUR_MAXIMALE_REFERENCE) {
-            throw new AutorisationIaInvalide(("La référence de l'écrit dépasse %d caractères : citez son numéro, "
-                    + "pas son contenu.").formatted(LONGUEUR_MAXIMALE_REFERENCE));
+            throw new AutorisationIaInvalide("refus.domaine.plateforme.reference-ecrit-depasse-caracteres-citez-numero-contenu",
+                    "La référence de l'écrit dépasse {{longueurMaximaleReference}} caractères : citez son "
+                    + "numéro, pas son contenu.",
+                    ParametreDeRefus.nombre("longueurMaximaleReference", LONGUEUR_MAXIMALE_REFERENCE));
         }
     }
 }

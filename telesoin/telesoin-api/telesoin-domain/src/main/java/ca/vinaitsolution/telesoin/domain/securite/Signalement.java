@@ -10,7 +10,8 @@ public record Signalement(RubriquesDuSignalement rubriques, Signature signature)
 
     public Signalement {
         if (rubriques == null || signature == null) {
-            throw new EvenementDeSecuriteInvalide("Un signalement porte ses rubriques et sa signature.");
+            throw new EvenementDeSecuriteInvalide("refus.domaine.securite.signalement-porte-rubriques-signature",
+                    "Un signalement porte ses rubriques et sa signature.");
         }
     }
 }

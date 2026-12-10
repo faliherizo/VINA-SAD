@@ -12,10 +12,12 @@ public record PageDeLecture(long decalage, int taille) {
 
     public PageDeLecture {
         if (decalage < 0) {
-            throw new RequeteAnalytiqueInvalide("Le décalage d'une page n'est jamais négatif.");
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.decalage-page-jamais-negatif",
+                    "Le décalage d'une page n'est jamais négatif.");
         }
         if (taille < 1 || taille > TAILLE_AU_PLUS) {
-            throw new RequeteAnalytiqueInvalide("Une page compte de 1 à 50 000 lignes.");
+            throw new RequeteAnalytiqueInvalide("refus.domaine.analytique.page-compte-50-000-lignes",
+                    "Une page compte de 1 à 50 000 lignes.");
         }
     }
 

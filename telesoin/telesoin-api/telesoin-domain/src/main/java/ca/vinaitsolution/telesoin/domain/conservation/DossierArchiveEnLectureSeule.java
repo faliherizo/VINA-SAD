@@ -9,7 +9,8 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 public class DossierArchiveEnLectureSeule extends RegleMetierViolee {
 
     public DossierArchiveEnLectureSeule() {
-        super("Le dossier de cet usager est archivé (conservation semi-active) : il est en lecture seule, et rien ne "
+        super("refus.domaine.conservation.dossier-archive-en-lecture-seule",
+                "Le dossier de cet usager est archivé (conservation semi-active) : il est en lecture seule, et rien ne "
                 + "peut plus y être ajouté ni modifié.");
     }
 }

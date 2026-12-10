@@ -142,7 +142,9 @@ public class RedigerLesNotesDeVersion {
         boolean prise = depot.toutes().stream().anyMatch(autre -> !autre.identifiant().equals(note.identifiant())
                 && autre.contenu().numeroDeVersion().equalsIgnoreCase(numero));
         if (prise) {
-            throw new NoteDeVersionInvalide("Une note annonce déjà la version %s.".formatted(numero));
+            throw new NoteDeVersionInvalide("refus.application.plateforme.note-annonce-version",
+                    "Une note annonce déjà la version {{numero}}.",
+                    ParametreDeRefus.texte("numero", String.valueOf(numero)));
         }
     }
 
