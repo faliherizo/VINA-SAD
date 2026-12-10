@@ -32,7 +32,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
   },
   {
     famille: 'acces-et-partenaires',
-    chemins: ['/administration', '/roles', '/soutien', '/regles-des-types-de-partenaires', '/clients-externes'],
+    chemins: ['/super-administration', '/administration', '/roles', '/soutien', '/regles-des-types-de-partenaires', '/clients-externes'],
   },
   {
     famille: 'donnees-et-conformite',

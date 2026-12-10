@@ -161,6 +161,7 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/signatures', 'fonctionnalites/signatures/signatures.ts'],
   ['/signatures/regles', 'fonctionnalites/signatures/regles-de-signature.ts'],
   ['/soutien', 'fonctionnalites/soutien/soutien.ts'],
+  ['/super-administration', 'fonctionnalites/super-administration/super-administration.ts'],
   ['/tableau-bord', 'fonctionnalites/tableau-bord/tableau-bord.ts'],
   ['/tableaux-de-bord', 'fonctionnalites/tableaux-de-bord/tableaux-de-bord.ts'],
   ['/taches', 'fonctionnalites/taches/taches.ts'],
