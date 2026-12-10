@@ -5,7 +5,9 @@ import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { Choix, SERVICE_OFFERT } from '../organisation/service-organisation';
 import { ChangementDePriorite, Inscription, PRIORITE, ServiceDemandes } from './service-demandes';
 import { STYLES_DES_DEMANDES } from './styles-demandes';
@@ -32,7 +34,7 @@ interface Edition {
 @Component({
   selector: 'ts-listes-d-attente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, Pagination, RouterLink],
   styles: [STYLES_DES_DEMANDES],
   template: `
     @if (integree()) {
@@ -147,9 +149,7 @@ interface Edition {
               <li class="vide">{{ t('ecran.listes-d-attente.aucune-demande-n-attend-pour-ce-service') }}</li>
             }
           </ul>
-          @if (reste()) {
-            <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.listes-d-attente.afficher-plus-d-inscriptions') }}</button>
-          }
+          <ts-pagination [pagination]="pages" [objet]="t('ecran.listes-d-attente.inscriptions-en-attente')" />
         } @else {
           <p class="vide">{{ t('ecran.listes-d-attente.choisissez-un-service-pour-voir-sa-liste') }}</p>
         }
@@ -171,11 +171,12 @@ export class ListesDAttente {
   protected readonly service = signal('');
   protected readonly inscriptions = signal<readonly Inscription[]>([]);
   protected readonly total = signal(0);
-  protected readonly reste = signal(false);
   protected readonly edition = signal<Edition | null>(null);
   protected readonly historiques = signal<Readonly<Record<string, readonly ChangementDePriorite[]>>>({});
   protected readonly annonce = signal('');
-  private page = 0;
+  private readonly dernierePage = signal<Page<Inscription>>(pageVide());
+  /** Dix inscriptions par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLaListe(rang));
 
   protected priorite = '';
   protected motif = '';
@@ -205,14 +206,8 @@ export class ListesDAttente {
 
   protected async choisirLeService(service: string): Promise<void> {
     this.service.set(service);
-    this.page = 0;
     this.historiques.set({});
-    await this.chargerLaListe();
-  }
-
-  protected async pageSuivante(): Promise<void> {
-    this.page += 1;
-    await this.chargerLaListe();
+    await this.chargerLaListe(0);
   }
 
   protected async basculerLHistorique(inscription: Inscription): Promise<void> {
@@ -246,8 +241,7 @@ export class ListesDAttente {
       this.historiques.set({});
       this.notifications.succes(message);
       this.annonce.set(message);
-      this.page = 0;
-      await this.chargerLaListe();
+      await this.pages.relire();
     } catch {
       // Le refus du serveur — motif exigé, priorité désactivée — est affiché par l'intercepteur.
     }
@@ -266,18 +260,19 @@ export class ListesDAttente {
     }
   }
 
-  private async chargerLaListe(): Promise<void> {
+  private async chargerLaListe(rang: number): Promise<void> {
     if (!this.service()) {
+      this.dernierePage.set(pageVide());
       this.inscriptions.set([]);
       return;
     }
     try {
-      const page = await this.demandes.liste(this.service(), this.page);
-      this.inscriptions.set(accumuler(this.inscriptions(), page));
+      const page = await this.demandes.liste(this.service(), rang);
+      this.dernierePage.set(page);
+      this.inscriptions.set(page.elements);
       this.total.set(page.total);
-      this.reste.set(aUnePageSuivante(page));
     } catch {
-      this.reste.set(false);
+      // L'intercepteur a présenté la panne; la page montrée reste.
     }
   }
 }

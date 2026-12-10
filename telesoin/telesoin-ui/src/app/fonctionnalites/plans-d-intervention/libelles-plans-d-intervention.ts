@@ -14,7 +14,6 @@ export const LIBELLES_PLANS_D_INTERVENTION = {
   'ecran.plans-d-intervention.voir-les-plans': 'Voir les plans de {{nomAffichage}}',
   'ecran.plans-d-intervention.voir-ses-plans': 'Voir ses plans',
   'ecran.plans-d-intervention.aucun-usager-ne-correspond': 'Aucun usager ne correspond.',
-  'ecran.plans-d-intervention.afficher-plus-d-usagers': "Afficher plus d'usagers",
   'ecran.plans-d-intervention.plans': 'Plans de {{nomAffichage}}',
   'ecran.plans-d-intervention.version-en-vigueur': 'Version {{versionEnVigueur}} en vigueur',
   'ecran.plans-d-intervention.aucune-version-en-vigueur': 'Aucune version en vigueur',

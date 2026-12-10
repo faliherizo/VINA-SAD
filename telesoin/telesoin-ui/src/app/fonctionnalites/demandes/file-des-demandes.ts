@@ -1,9 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -16,7 +13,9 @@ import { RouterLink } from '@angular/router';
 
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { Choix, SERVICE_OFFERT, Territoire } from '../organisation/service-organisation';
 import { CATEGORIES, CategorieDeFile, Demande, ServiceDemandes, urgenceRedite } from './service-demandes';
 import { LIBELLES_DES_DEMANDES } from './libelles-des-demandes';
@@ -37,7 +36,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
 @Component({
   selector: 'ts-file-des-demandes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, Pagination, RouterLink],
   styles: [
     STYLES_DES_DEMANDES,
     `
@@ -221,11 +220,7 @@ type EtatDeLaFile = 'lecture' | 'lue' | 'erreur';
           </table>
           </div>
         }
-        @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">
-            {{ t('ecran.demandes.plus') }}
-          </button>
-        }
+        <ts-pagination [pagination]="pages" [objet]="t('ecran.demandes.file')" />
       </div>
     </section>
   `,
@@ -234,8 +229,6 @@ export class FileDesDemandes {
   protected readonly t = libellesDeLEcran(LIBELLES_DES_DEMANDES);
   protected readonly urgenceRedite = urgenceRedite;
   private readonly service$ = inject(ServiceDemandes);
-  private readonly injecteur = inject(Injector);
-  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Change quand une demande vient d'être reçue : la file se relit depuis sa première page. */
   readonly version = input(0);
@@ -249,9 +242,10 @@ export class FileDesDemandes {
   protected readonly demandes = signal<readonly Demande[]>([]);
   protected readonly total = signal(0);
   protected readonly compteurs = signal<Partial<Record<CategorieDeFile, number>>>({});
-  protected readonly reste = signal(false);
   protected readonly etat = signal<EtatDeLaFile>('lecture');
-  private page = 0;
+  private readonly dernierePage = signal<Page<Demande>>(pageVide());
+  /** Dix demandes par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLaFile(rang));
 
   /** La phrase de résultat, annoncée à chaque lecture : « 5 demande(s) affichée(s) sur 24. » */
   protected readonly resultat = computed(() =>
@@ -303,38 +297,22 @@ export class FileDesDemandes {
 
   /** Relit la file depuis sa première page, filtres conservés. */
   protected async recharger(): Promise<void> {
-    this.page = 0;
-    await this.chargerLaFile();
+    await this.chargerLaFile(0);
   }
 
-  /** La page suivante s'ajoute; le focus va à la première demande ajoutée, pour poursuivre la lecture là. */
-  protected async pageSuivante(): Promise<void> {
-    const premiereAjoutee = this.demandes().length;
-    this.page += 1;
-    await this.chargerLaFile();
-    const demande = this.demandes()[premiereAjoutee];
-    if (demande) {
-      afterNextRender(
-        () => this.hote.nativeElement.querySelector<HTMLElement>(`#demande-${CSS.escape(demande.identifiant)}`)?.focus(),
-        { injector: this.injecteur },
-      );
-    }
-  }
-
-  private async chargerLaFile(): Promise<void> {
+  private async chargerLaFile(rang: number): Promise<void> {
     this.etat.set('lecture');
     try {
       const [page, compteurs] = await Promise.all([
-        this.service$.file(this.categorieCourante(), this.service(), this.page, this.territoire()),
+        this.service$.file(this.categorieCourante(), this.service(), rang, this.territoire()),
         this.service$.compteurs(),
       ]);
-      this.demandes.set(accumuler(this.demandes(), page));
+      this.dernierePage.set(page);
+      this.demandes.set(page.elements);
       this.total.set(page.total);
-      this.reste.set(aUnePageSuivante(page));
       this.compteurs.set(compteurs);
       this.etat.set('lue');
     } catch {
-      this.reste.set(false);
       this.etat.set('erreur');
     }
   }

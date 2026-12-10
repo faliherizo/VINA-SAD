@@ -1,7 +1,7 @@
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { ConceptionEnrichie } from './conception-enrichie';
 import { GabaritsDeNotes } from './gabarits-de-notes';
 import { ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
@@ -59,7 +59,7 @@ interface QuestionEditable {
 @Component({
   selector: 'ts-questionnaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChargeurProgressif, ConceptionEnrichie, DateRegionale, GabaritsDeNotes],
+  imports: [Pagination, ConceptionEnrichie, DateRegionale, GabaritsDeNotes],
   template: `
     <section class="entete">
       <div>
@@ -169,14 +169,7 @@ interface QuestionEditable {
               }
             </ul>
 
-            <ts-chargeur-progressif
-              [charges]="service.nombreCharges()"
-              [total]="service.total()"
-              libelle="questionnaires"
-              [resteACharger]="service.resteACharger()"
-              [enChargement]="service.enChargement()"
-              (chargerLaSuite)="service.chargerLaSuite()"
-            />
+            <ts-pagination [pagination]="service.pages" [objet]="t('ecran.questionnaires.brouillons-de-questionnaires')" />
           }
         </div>
       </section>

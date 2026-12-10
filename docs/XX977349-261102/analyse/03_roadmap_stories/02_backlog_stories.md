@@ -178,6 +178,10 @@ l'organisme**. Ce que l'organisme tranchera devient un réglage, jamais un déve
 | US-600 | **Accès au dossier limité au territoire, réglable** : paramètre d'établissement (éteint par défaut) qui borne en plus de l'équipe la lecture d'un dossier aux territoires de l'intervenant | QR-06 (question 5 de la lettre) | 1.3, 18.8 | P1 — ✅ réalisée (2026-12-07, ADR-0197) : `LimitationAuTerritoire` (domaine), `BorneTerritorialeParReglage` appelée par `PorteeDuDossier` après la portée d'équipe; paramètre `usager / accesAuDossierLimiteAuTerritoire` éteint par défaut; BDD CE-01 à CE-08 sur PostgreSQL. Reste : filtrer aussi les listes en base si l'organisme allume le réglage |
 | US-601 | **Recherche d'usager insensible aux accents** : « Belanger » trouve « Bélanger », pour le nom, le prénom et l'adresse | Reste du critère 3.3 | 3.3 | P2 — ✅ réalisée (2026-12-07) : `PliageDesAccents` (`translate`, portable PostgreSQL/Oracle/SQL Server 2017+) sur nom, prénom, adresse et municipalité; PostgreSQL réel |
 
+### 4.6 Stories restantes (2026-12-09)
+
+US-602 à US-611 : voir [05_stories_restantes.md](05_stories_restantes.md), qui en tient l'ordre et le statut.
+
 ## 5. Correspondance avec les anciennes stories
 
 | Ancienne | Nouvelle | Note |

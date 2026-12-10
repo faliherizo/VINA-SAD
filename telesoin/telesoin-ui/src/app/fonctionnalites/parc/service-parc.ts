@@ -4,15 +4,11 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import {
-  Page,
-  TAILLE_PAGE_PAR_DEFAUT,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_PARC } from './libelles-service-parc';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 export type EtatAppareil =
   | 'EN_STOCK'
@@ -104,18 +100,13 @@ export class ServiceParc {
 
   readonly total = computed(() => this.dernierePage().total);
   readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   async rafraichir(): Promise<void> {
     await Promise.all([this.charger(0), this.chargerLesCompteurs()]);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.charger(this.dernierePage().numeroPage + 1);
-  }
 
   readonly modeles = this.modelesCatalogue.asReadonly();
 
@@ -226,7 +217,7 @@ export class ServiceParc {
     try {
       await appel();
       this.notifications.succes(confirmation);
-      await this.rafraichir();
+      await Promise.all([this.pages.relire(), this.chargerLesCompteurs()]);
       return true;
     } catch {
       return false;
@@ -238,7 +229,7 @@ export class ServiceParc {
     try {
       let parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const etat = this.etatFiltre();
       if (etat) {
@@ -254,7 +245,7 @@ export class ServiceParc {
       );
 
       this.dernierePage.set(page);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.lignes.set(page.elements);
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {

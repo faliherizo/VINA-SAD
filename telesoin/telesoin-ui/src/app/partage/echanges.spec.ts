@@ -8,9 +8,10 @@ import { ModulesOfferts } from '../noyau/modules-offerts';
 import { Notifications } from '../noyau/notifications';
 import { Echanges } from './echanges';
 import { RefusTempsReel, EtatTempsReel, ServiceTempsReel } from './service-temps-reel';
+import { SourceDePagination } from './pagination-serveur';
 import { ServiceCommunication, VueMessage, VueRappel } from './service-communication';
 
-/** Doublures des blocs d'appel et du chargeur : ils ont leurs propres essais; ici, seul compte ce qu'on leur passe. */
+/** Doublures des blocs d'appel et du pied de pagination : ils ont leurs propres essais; ici, seul compte ce qu'on leur passe. */
 @Component({ selector: 'ts-appel', template: '<p class="appel">{{ identifiantUsager() }} {{ parLEquipe() }} {{ peutAppeler() }}</p>' })
 class AppelDouble {
   readonly identifiantUsager = input.required<string>();
@@ -23,14 +24,10 @@ class AppelEntrantDouble {
   readonly identifiantUsager = input.required<string>();
   readonly vueProfessionnelle = input(false);
 }
-@Component({ selector: 'ts-chargeur-progressif', template: '<button type="button" class="suite" (click)="chargerLaSuite.emit()">{{ charges() }}/{{ total() }}</button>' })
-class ChargeurDouble {
-  readonly charges = input.required<number>();
-  readonly total = input.required<number>();
-  readonly libelle = input<string>();
-  readonly resteACharger = input.required<boolean>();
-  readonly enChargement = input(false);
-  readonly chargerLaSuite = output<void>();
+@Component({ selector: 'ts-pagination', template: '<button type="button" class="suite" (click)="pagination().allerA(1)">{{ pagination().total() }}</button>' })
+class PaginationDouble {
+  readonly pagination = input.required<SourceDePagination>();
+  readonly objet = input.required<string>();
 }
 
 class ServiceCommunicationDouble {
@@ -39,12 +36,10 @@ class ServiceCommunicationDouble {
   readonly enChargement = signal(false);
   readonly enEnvoi = signal(false);
   readonly total = signal(0);
-  readonly nombreCharges = computed(() => this.messages().length);
-  readonly resteACharger = signal(false);
+  readonly pages = jasmine.createSpyObj<SourceDePagination>('Pages', ['allerA'], { total: computed(() => this.total()) });
   readonly nonLus = computed(() => this.messages().filter((message) => !message.lu).length);
   readonly rappelsEnRetard = computed(() => this.rappels().filter((rappel) => rappel.enRetard).length);
   readonly ouvrir = jasmine.createSpy('ouvrir').and.resolveTo();
-  readonly chargerLaSuite = jasmine.createSpy('chargerLaSuite').and.resolveTo();
   readonly envoyer = jasmine.createSpy('envoyer').and.resolveTo(true);
   readonly marquerLu = jasmine.createSpy('marquerLu').and.resolveTo();
   readonly marquerCommeLus = jasmine.createSpy('marquerCommeLus').and.resolveTo();
@@ -85,7 +80,7 @@ describe('Échanges', () => {
     });
     TestBed.overrideComponent(Echanges, {
       set: {
-        imports: [AppelDouble, AppelEntrantDouble, ChargeurDouble, DateRegionale],
+        imports: [AppelDouble, AppelEntrantDouble, PaginationDouble, DateRegionale],
         providers: [{ provide: ServiceCommunication, useValue: service }],
       },
     });
@@ -185,7 +180,7 @@ describe('Échanges', () => {
     expect(tempsReel.ouvrir).not.toHaveBeenCalled();
   });
 
-  it('fil : vide, en chargement, ou listé avec non-lus et « Marquer comme lu »; la suite se charge', async () => {
+  it('fil : vide, en chargement, ou listé avec non-lus et « Marquer comme lu »; la page suivante se demande', async () => {
     connecter(['ROLE_TS_INTERVENANT']);
     service.enChargement.set(true);
     const fixture = monter();
@@ -208,9 +203,9 @@ describe('Échanges', () => {
     expect(service.marquerLu).toHaveBeenCalledWith('m2');
 
     const suite = messagerie(fixture)!.querySelector<HTMLButtonElement>('button.suite')!;
-    expect(suite.textContent).toBe('2/5');
+    expect(suite.textContent).toBe('5');
     suite.click();
-    expect(service.chargerLaSuite).toHaveBeenCalled();
+    expect(service.pages.allerA).toHaveBeenCalledWith(1);
   });
 
   it('son propre message non encore lu par l’autre ne se marque pas lu : la lecture appartient au destinataire', () => {

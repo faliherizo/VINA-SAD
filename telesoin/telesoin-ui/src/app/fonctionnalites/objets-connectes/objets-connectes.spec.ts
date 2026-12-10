@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { ObjetsConnectes } from './objets-connectes';
 import { ServiceObjetsConnectes, TrameArchivee, VueAppairage, VueModele, VueTrameSimulee } from './service-objets-connectes';
 
@@ -62,13 +63,13 @@ describe('Objets connectés', () => {
   async function monter(): Promise<void> {
     service = jasmine.createSpyObj<ServiceObjetsConnectes>(
       'ServiceObjetsConnectes',
-      ['rafraichir', 'clore', 'inspecter', 'appairer', 'simuler', 'deposerLaSimulation', 'basculerSansTelephone', 'chargerLaSuite'],
+      ['rafraichir', 'clore', 'inspecter', 'appairer', 'simuler', 'deposerLaSimulation', 'basculerSansTelephone'],
       {
         catalogue, elements, enChargement, trames, inspecte, simulation,
         sansTelephone: signal(false),
         total: computed(() => elements().length),
         nombreCharges: computed(() => elements().length),
-        resteACharger: signal(false),
+        pages: new PaginationServeur(computed(() => ({ elements: elements(), numeroPage: 0, taillePage: 10, total: elements().length })), () => Promise.resolve()),
         appareilsActifs: computed(() => elements().filter((ligne) => ligne.actif).length),
       },
     );

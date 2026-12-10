@@ -31,7 +31,6 @@ export const LIBELLES_LISTES_D_ATTENTE = {
   'ecran.listes-d-attente.motif-de-la-sortie': 'Motif de la sortie',
   'ecran.listes-d-attente.confirmer-la-sortie': 'Confirmer la sortie',
   'ecran.listes-d-attente.aucune-demande-n-attend-pour-ce-service': "Aucune demande n'attend pour ce service.",
-  'ecran.listes-d-attente.afficher-plus-d-inscriptions': "Afficher plus d'inscriptions",
   'ecran.listes-d-attente.choisissez-un-service-pour-voir-sa-liste':
     "Choisissez un service pour voir sa liste d'attente.",
   'ecran.listes-d-attente.priorite-de-changee': 'Priorité de {{nomUsager}} changée.',

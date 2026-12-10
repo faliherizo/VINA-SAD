@@ -4,7 +4,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
 import { LecturesDesMessages } from '../noyau/lectures-des-messages';
-import { Page, accumuler, aUnePageSuivante, pageVide } from './modeles-pagination';
+import { Page, pageVide } from './modeles-pagination';
+import { PaginationServeur } from './pagination-serveur';
+import { LIGNES_PAR_PAGE } from './pagination-locale';
 
 export interface VueRappel {
   readonly occurrence: string;
@@ -27,8 +29,6 @@ export interface VueMessage {
   readonly lu: boolean;
 }
 
-/** Le fil est court et récent : vingt messages suffisent à situer un échange. */
-const TAILLE_DU_FIL = 20;
 
 /**
  * Rappels et messagerie d'un usager (lots D et F).
@@ -57,8 +57,8 @@ export class ServiceCommunication {
   readonly enEnvoi = this.envoiEnCours.asReadonly();
 
   readonly total = computed(() => this.dernierePage().total);
-  readonly nombreCharges = computed(() => this.messagesCharges().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesMessages(rang));
   readonly nonLus = computed(() => this.messagesCharges().filter((message) => !message.lu).length);
   readonly rappelsEnRetard = computed(
     () => this.rappelsCourants().filter((rappel) => rappel.enRetard).length,
@@ -71,12 +71,6 @@ export class ServiceCommunication {
     await Promise.all([this.chargerLesRappels(), this.chargerLesMessages(0)]);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.chargerLesMessages(this.dernierePage().numeroPage + 1);
-  }
 
   async envoyer(contenu: string): Promise<boolean> {
     const usager = this.usagerCourant();
@@ -103,7 +97,7 @@ export class ServiceCommunication {
   async marquerLu(identifiantMessage: string): Promise<void> {
     try {
       await this.consignerLaLecture(identifiantMessage);
-      await this.chargerLesMessages(0);
+      await this.pages.relire();
       this.lectures.signaler();
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
@@ -125,7 +119,7 @@ export class ServiceCommunication {
     try {
       const consignees = await Promise.allSettled(aLire.map((identifiant) => this.consignerLaLecture(identifiant)));
       if (consignees.some((consignee) => consignee.status === 'fulfilled')) {
-        await this.chargerLesMessages(0);
+        await this.pages.relire();
         this.lectures.signaler();
       }
     } finally {
@@ -165,7 +159,7 @@ export class ServiceCommunication {
 
     this.chargementEnCours.set(true);
     try {
-      const parametres = new HttpParams().set('page', numeroPage).set('taille', TAILLE_DU_FIL);
+      const parametres = new HttpParams().set('page', numeroPage).set('taille', LIGNES_PAR_PAGE);
 
       const page = await firstValueFrom(
         this.http.get<Page<VueMessage>>(
@@ -175,7 +169,7 @@ export class ServiceCommunication {
       );
 
       this.dernierePage.set(page);
-      this.messagesCharges.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.messagesCharges.set(page.elements);
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     } finally {

@@ -575,5 +575,420 @@
     ],
     "premiereVersion": "Version 12",
     "derniereVersion": "Version 1"
+  },
+  "serveur": {
+    "_description": "ADR-0205 : listes que le serveur découpe. Le registre compte 23 fiches, la file 34 alertes; chaque page est demandée au serveur par dix.",
+    "registre": {
+      "chemin": "/registre-usagers",
+      "compte": "intervenant",
+      "navigation": "Pages : Fiches du registre des usagers",
+      "fiches": [
+        {
+          "identifiant": "f0000001-0000-4000-8000-000000000000",
+          "nam": "TREX500101",
+          "nom": "Tremblay",
+          "prenom": "Usager",
+          "nomAffichage": "Tremblay, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000002-0000-4000-8000-000000000000",
+          "nam": "GAGX510101",
+          "nom": "Gagnon",
+          "prenom": "Usager",
+          "nomAffichage": "Gagnon, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000003-0000-4000-8000-000000000000",
+          "nam": "ROYX520101",
+          "nom": "Roy",
+          "prenom": "Usager",
+          "nomAffichage": "Roy, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000004-0000-4000-8000-000000000000",
+          "nam": "COTX530101",
+          "nom": "Côté",
+          "prenom": "Usager",
+          "nomAffichage": "Côté, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000005-0000-4000-8000-000000000000",
+          "nam": "BOUX540101",
+          "nom": "Bouchard",
+          "prenom": "Usager",
+          "nomAffichage": "Bouchard, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000006-0000-4000-8000-000000000000",
+          "nam": "GAUX550101",
+          "nom": "Gauthier",
+          "prenom": "Usager",
+          "nomAffichage": "Gauthier, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000007-0000-4000-8000-000000000000",
+          "nam": "MORX560101",
+          "nom": "Morin",
+          "prenom": "Usager",
+          "nomAffichage": "Morin, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000008-0000-4000-8000-000000000000",
+          "nam": "LAVX570101",
+          "nom": "Lavoie",
+          "prenom": "Usager",
+          "nomAffichage": "Lavoie, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000009-0000-4000-8000-000000000000",
+          "nam": "FORX580101",
+          "nom": "Fortin",
+          "prenom": "Usager",
+          "nomAffichage": "Fortin, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000010-0000-4000-8000-000000000000",
+          "nam": "GAGX590101",
+          "nom": "Gagné",
+          "prenom": "Usager",
+          "nomAffichage": "Gagné, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000011-0000-4000-8000-000000000000",
+          "nam": "OUEX600101",
+          "nom": "Ouellet",
+          "prenom": "Usager",
+          "nomAffichage": "Ouellet, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000012-0000-4000-8000-000000000000",
+          "nam": "PELX610101",
+          "nom": "Pelletier",
+          "prenom": "Usager",
+          "nomAffichage": "Pelletier, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000013-0000-4000-8000-000000000000",
+          "nam": "BELX620101",
+          "nom": "Bélanger",
+          "prenom": "Usager",
+          "nomAffichage": "Bélanger, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000014-0000-4000-8000-000000000000",
+          "nam": "LEVX630101",
+          "nom": "Lévesque",
+          "prenom": "Usager",
+          "nomAffichage": "Lévesque, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000015-0000-4000-8000-000000000000",
+          "nam": "BERX640101",
+          "nom": "Bergeron",
+          "prenom": "Usager",
+          "nomAffichage": "Bergeron, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000016-0000-4000-8000-000000000000",
+          "nam": "LEBX650101",
+          "nom": "Leblanc",
+          "prenom": "Usager",
+          "nomAffichage": "Leblanc, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000017-0000-4000-8000-000000000000",
+          "nam": "PAQX660101",
+          "nom": "Paquette",
+          "prenom": "Usager",
+          "nomAffichage": "Paquette, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000018-0000-4000-8000-000000000000",
+          "nam": "GIRX670101",
+          "nom": "Girard",
+          "prenom": "Usager",
+          "nomAffichage": "Girard, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000019-0000-4000-8000-000000000000",
+          "nam": "SIMX680101",
+          "nom": "Simard",
+          "prenom": "Usager",
+          "nomAffichage": "Simard, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000020-0000-4000-8000-000000000000",
+          "nam": "BOUX690101",
+          "nom": "Boucher",
+          "prenom": "Usager",
+          "nomAffichage": "Boucher, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000021-0000-4000-8000-000000000000",
+          "nam": "CARX700101",
+          "nom": "Caron",
+          "prenom": "Usager",
+          "nomAffichage": "Caron, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000022-0000-4000-8000-000000000000",
+          "nam": "BEAX710101",
+          "nom": "Beaulieu",
+          "prenom": "Usager",
+          "nomAffichage": "Beaulieu, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        },
+        {
+          "identifiant": "f0000023-0000-4000-8000-000000000000",
+          "nam": "CLOX720101",
+          "nom": "Cloutier",
+          "prenom": "Usager",
+          "nomAffichage": "Cloutier, Usager",
+          "dateDeNaissance": "1950-01-01",
+          "telephone": "418-555-0100",
+          "source": "SAISIE",
+          "libelleSource": "Saisie",
+          "creeA": "2026-12-01T10:00:00Z",
+          "modifieA": "2026-12-01T10:00:00Z"
+        }
+      ],
+      "pages": [
+        {
+          "numero": 1,
+          "etat": "Lignes 1 à 10 sur 23",
+          "lignes": 10,
+          "premier": "Tremblay, Usager"
+        },
+        {
+          "numero": 3,
+          "etat": "Lignes 21 à 23 sur 23",
+          "lignes": 3,
+          "premier": "Caron, Usager"
+        }
+      ],
+      "demandes": [
+        "page=0 taille=10",
+        "page=2 taille=10"
+      ]
+    },
+    "alertes": {
+      "chemin": "/tableau-bord",
+      "compte": "intervenant",
+      "navigation": "Pages : File des alertes",
+      "total": 34,
+      "pages": [
+        {
+          "numero": 1,
+          "etat": "Lignes 1 à 10 sur 34",
+          "lignes": 10,
+          "premier": "Alerte numéro 1"
+        },
+        {
+          "numero": 2,
+          "etat": "Lignes 11 à 20 sur 34",
+          "lignes": 10,
+          "premier": "Alerte numéro 11"
+        }
+      ],
+      "demandes": [
+        "page=0 taille=10",
+        "page=1 taille=10"
+      ]
+    },
+    "demandes": {
+      "chemin": "/demandes",
+      "compte": "pilote",
+      "navigation": "Pages : File de travail",
+      "total": 23,
+      "modele": {
+        "usager": "u-0",
+        "nomUsager": "Arsenault, Gérard",
+        "service": {
+          "id": "s1",
+          "code": "SOINS_INFIRMIERS",
+          "libelle": "Soins infirmiers",
+          "active": true
+        },
+        "programme": null,
+        "territoire": "GASPE",
+        "provenance": {
+          "id": "p1",
+          "code": "CH",
+          "libelle": "Centre hospitalier",
+          "active": true
+        },
+        "priorite": {
+          "id": "r1",
+          "code": "REGULIERE",
+          "libelle": "Régulière",
+          "active": true
+        },
+        "urgente": false,
+        "objet": "Soins de plaie",
+        "elementsManquants": null,
+        "recueA": "2027-03-01T15:00:00Z",
+        "echeance": null,
+        "echue": false,
+        "equipe": {
+          "identifiant": "e1",
+          "libelle": "SAD Nord"
+        },
+        "intervenant": null,
+        "etat": "RECUE",
+        "libelleEtat": "Reçue",
+        "nature": "NOUVELLE",
+        "transitions": [],
+        "premiereInterventionA": null
+      },
+      "pages": [
+        {
+          "numero": 1,
+          "etat": "Lignes 1 à 10 sur 23",
+          "lignes": 10,
+          "premier": "Usager 1"
+        },
+        {
+          "numero": 3,
+          "etat": "Lignes 21 à 23 sur 23",
+          "lignes": 3,
+          "premier": "Usager 21"
+        }
+      ],
+      "demandes": [
+        "page=0 taille=10",
+        "page=2 taille=10"
+      ]
+    }
   }
 }

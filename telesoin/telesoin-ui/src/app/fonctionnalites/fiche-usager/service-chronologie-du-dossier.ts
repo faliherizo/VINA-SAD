@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Page } from '../../partage/modeles-pagination';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 /** Une rubrique du dossier que l'établissement offre aujourd'hui (ADR-0042). */
 export interface RubriqueDuDossier {
@@ -113,7 +114,7 @@ export function parametresDe(filtres: FiltresDuDossier, page: number, avecEquipe
       parametres = parametres.set(cle, valeur.trim());
     }
   }
-  return parametres.set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+  return parametres.set('page', page).set('taille', LIGNES_PAR_PAGE);
 }
 
 /**

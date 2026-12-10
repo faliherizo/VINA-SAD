@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import {
   EtatDuConsentement,
   FinaliteDeLUsager,
@@ -32,7 +34,7 @@ import { LIBELLES_SERVICE_CONSENTEMENTS } from './libelles-service-consentements
 @Component({
   selector: 'ts-consentements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule],
+  imports: [DateRegionale, FormsModule, Pagination],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -227,9 +229,7 @@ import { LIBELLES_SERVICE_CONSENTEMENTS } from './libelles-service-consentements
             <li class="vide">{{ t('ecran.consentements.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
-        @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.consentements.afficher-plus-d-usagers') }}</button>
-        }
+        <ts-pagination [pagination]="pages" [objet]="t('ecran.consentements.usager')" />
       </div>
     </section>
 
@@ -369,18 +369,19 @@ export class Consentements {
   protected readonly moyens = signal<readonly MoyenDeRecueil[]>([]);
   protected readonly edition = signal<string | null>(null);
   protected readonly annonce = signal('');
-  protected readonly reste = signal(false);
   protected readonly peutConsigner = computed(() =>
     this.contexte.possedeLaPermission('usager.consentements.gerer', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT'),
   );
-  private page = 0;
+  private readonly dernierePage = signal<Page<UsagerTrouve>>(pageVide());
+  /** Dix usagers par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesUsagers(rang));
 
   protected terme = '';
   protected formulaire: { nature: NatureDeDeclaration; moyen: string; versionDuTexte: string; motif: string } =
     { nature: 'ACCORD', moyen: '', versionDuTexte: '', motif: '' };
 
   constructor() {
-    void this.chargerLesUsagers();
+    void this.chargerLesUsagers(0);
   }
 
   protected etat(etat: EtatDuConsentement): string {
@@ -400,15 +401,10 @@ export class Consentements {
   }
 
   protected async rechercher(): Promise<void> {
-    this.page = 0;
     this.usagers.set([]);
-    await this.chargerLesUsagers();
+    await this.chargerLesUsagers(0);
   }
 
-  protected async pageSuivante(): Promise<void> {
-    this.page += 1;
-    await this.chargerLesUsagers();
-  }
 
   protected async choisir(usager: UsagerTrouve): Promise<void> {
     this.choisi.set(usager);
@@ -459,13 +455,13 @@ export class Consentements {
     await this.chargerLesFinalites(usager);
   }
 
-  private async chargerLesUsagers(): Promise<void> {
+  private async chargerLesUsagers(rang: number): Promise<void> {
     try {
-      const page = await this.service.usagers(this.terme, this.page);
-      this.usagers.set(accumuler(this.usagers(), page));
-      this.reste.set(aUnePageSuivante(page));
+      const page = await this.service.usagers(this.terme, rang);
+      this.dernierePage.set(page);
+      this.usagers.set(page.elements);
     } catch {
-      this.reste.set(false);
+      // L'intercepteur a présenté la panne; la page montrée reste.
     }
   }
 

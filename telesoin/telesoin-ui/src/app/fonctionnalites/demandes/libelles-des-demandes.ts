@@ -70,7 +70,6 @@ export const LIBELLES_DES_DEMANDES = {
   'ecran.demandes.non-assignee': 'Non assignée ({{equipe}})',
   'ecran.demandes.resultat': '{{affichees}} demande(s) affichée(s) sur {{total}}.',
   'ecran.demandes.aucune': 'Aucune demande dans cette catégorie.',
-  'ecran.demandes.plus': 'Afficher plus de demandes',
   'ecran.demandes.chargement': 'Lecture de la file…',
   'ecran.demandes.erreur': "La file n'a pas pu être lue; vos filtres sont conservés.",
   'ecran.demandes.reessayer': 'Réessayer',

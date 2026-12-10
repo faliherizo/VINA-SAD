@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { MasqueNam, NamPipe, namEstValide, normaliserNam } from '../../partage/nam';
 import { IndexPatient } from './index-patient';
@@ -37,7 +36,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
 @Component({
   selector: 'ts-registre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, FormsModule, RouterLink, ChargeurProgressif, TuileIndicateur, DateRegionale, NamPipe, MasqueNam, RechercheDetaillee, IndexPatient],
+  imports: [Pagination, FormsModule, RouterLink, TuileIndicateur, DateRegionale, NamPipe, MasqueNam, RechercheDetaillee, IndexPatient],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -240,14 +239,7 @@ type Onglet = 'registre' | 'dossier-clinique' | 'index-patient' | 'fichier';
               </table>
             </div>
 
-            <ts-chargeur-progressif
-              [charges]="service.elements().length"
-              [total]="service.total()"
-              libelle="fiches"
-              [resteACharger]="service.resteACharger()"
-              [enChargement]="service.enChargement()"
-              (chargerLaSuite)="service.chargerLaSuite()"
-            />
+            <ts-pagination [pagination]="service.pages" [objet]="t('ecran.registre.fiches-du-registre-des-usagers')" />
           }
         </section>
       }
