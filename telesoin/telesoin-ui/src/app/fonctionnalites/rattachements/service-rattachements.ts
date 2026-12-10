@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Page } from '../../partage/modeles-pagination';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix, PROGRAMME } from '../organisation/service-organisation';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements';
@@ -84,7 +85,7 @@ export class ServiceRattachements {
   }
 
   usagers(terme: string, page = 0): Promise<Page<RattachementUsager>> {
-    let parametres = new HttpParams().set('page', page).set('taille', TAILLE_PAGE_PAR_DEFAUT);
+    let parametres = new HttpParams().set('page', page).set('taille', LIGNES_PAR_PAGE);
     if (terme.trim()) {
       parametres = parametres.set('terme', terme.trim());
     }

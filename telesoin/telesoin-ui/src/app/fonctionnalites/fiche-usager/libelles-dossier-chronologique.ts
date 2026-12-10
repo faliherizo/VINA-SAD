@@ -41,7 +41,6 @@ export const LIBELLES_DOSSIER_CHRONOLOGIQUE = {
   'ecran.dossier-chronologique.par-2': ', par {{auteur}}',
   'ecran.dossier-chronologique.modifications-du-dossier': 'Modifications du dossier',
   'ecran.dossier-chronologique.par-3': '· {{rubriqueLibelle}} · par {{auteur}}',
-  'ecran.dossier-chronologique.afficher-plus': 'Afficher plus',
   'ecran.dossier-chronologique.equipe-du-dossier': 'Équipe du dossier',
   'ecran.dossier-chronologique.un-element-plus-ancien-du-dossier': 'Un élément plus ancien du dossier',
   'ecran.dossier-chronologique.le-dossier-de-cet-usager-ne-peut-pas-etre-lu':

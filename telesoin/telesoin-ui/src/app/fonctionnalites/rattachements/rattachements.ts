@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { Choix, choixProposes } from '../organisation/service-organisation';
 import {
   ChargeDesTerritoires,
@@ -33,7 +35,7 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
 @Component({
   selector: 'ts-rattachements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, Pagination, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -307,9 +309,7 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
             <li class="vide">{{ t('ecran.rattachements.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
-        @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.rattachements.afficher-plus-d-usagers') }}</button>
-        }
+        <ts-pagination [pagination]="pages" [objet]="t('ecran.rattachements.usagers')" />
       </div>
     </section>
 
@@ -403,8 +403,9 @@ export class Rattachements {
   protected readonly programmesProposes = signal<readonly Choix[]>([]);
   protected readonly edition = signal<string | null>(null);
   protected readonly annonce = signal('');
-  protected readonly reste = signal(false);
-  private page = 0;
+  private readonly dernierePage = signal<Page<RattachementUsager>>(pageVide());
+  /** Dix usagers par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesUsagers(rang));
 
   protected terme = '';
   protected formUsager = { territoire: '', programmes: new Set<string>() };
@@ -443,14 +444,9 @@ export class Rattachements {
   }
 
   protected async rechercher(): Promise<void> {
-    this.page = 0;
-    await this.chargerLesUsagers();
+    await this.chargerLesUsagers(0);
   }
 
-  protected async pageSuivante(): Promise<void> {
-    this.page += 1;
-    await this.chargerLesUsagers();
-  }
 
   protected async modifierLUsager(usager: RattachementUsager): Promise<void> {
     if (this.edition() === `usager/${usager.usager}`) {
@@ -484,7 +480,7 @@ export class Rattachements {
         ...this.formUsager.programmes,
       ]);
       this.edition.set(null);
-      await Promise.all([this.chargerLesUsagers(), this.chargerLaCharge()]);
+      await Promise.all([this.pages.relire(), this.chargerLaCharge()]);
     }, this.t('ecran.rattachements.rattachement-de-enregistre', { nomAffichage: usager.nomAffichage }));
   }
 
@@ -512,7 +508,7 @@ export class Rattachements {
   }
 
   private async chargerTout(): Promise<void> {
-    await Promise.all([this.chargerLaCharge(), this.chargerLesUsagers(), this.chargerLesIntervenants()]);
+    await Promise.all([this.chargerLaCharge(), this.chargerLesUsagers(0), this.chargerLesIntervenants()]);
   }
 
   private async chargerLaCharge(): Promise<void> {
@@ -523,13 +519,13 @@ export class Rattachements {
     }
   }
 
-  private async chargerLesUsagers(): Promise<void> {
+  private async chargerLesUsagers(rang: number): Promise<void> {
     try {
-      const page = await this.service.usagers(this.terme, this.page);
-      this.usagers.set(accumuler(this.usagers(), page));
-      this.reste.set(aUnePageSuivante(page));
+      const page = await this.service.usagers(this.terme, rang);
+      this.dernierePage.set(page);
+      this.usagers.set(page.elements);
     } catch {
-      this.reste.set(false);
+      // L'intercepteur a présenté la panne; la page montrée reste.
     }
   }
 

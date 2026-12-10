@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_PAGINATION } from './libelles-pagination';
-import { PaginationLocale } from './pagination-locale';
+import { SourceDePagination } from './pagination-serveur';
 
 /**
  * Pied de tableau paginé (ADR-0198) : où l'on en est, puis précédente, numéros de page et suivante.
@@ -123,7 +123,7 @@ import { PaginationLocale } from './pagination-locale';
 })
 export class Pagination {
   protected readonly t = libellesDeLEcran(LIBELLES_PAGINATION);
-  readonly pagination = input.required<PaginationLocale<unknown>>();
+  readonly pagination = input.required<SourceDePagination>();
   /** Ce que le tableau énumère, pour nommer la navigation : deux tableaux d'un écran ne la partagent pas. */
   readonly objet = input.required<string>();
 }

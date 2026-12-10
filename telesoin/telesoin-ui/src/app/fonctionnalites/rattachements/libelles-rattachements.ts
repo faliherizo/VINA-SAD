@@ -35,7 +35,6 @@ export const LIBELLES_RATTACHEMENTS = {
   'ecran.rattachements.enregistrer-le-rattachement': 'Enregistrer le rattachement',
   'ecran.rattachements.annuler': 'Annuler',
   'ecran.rattachements.aucun-usager-ne-correspond': 'Aucun usager ne correspond.',
-  'ecran.rattachements.afficher-plus-d-usagers': "Afficher plus d'usagers",
   'ecran.rattachements.intervenants': 'Intervenants',
   'ecran.rattachements.les-equipes-se-reglent-a-l-ecran': "Les équipes se règlent à l'écran",
   'ecran.rattachements.le-port-d-attache-situe-l-intervenant':

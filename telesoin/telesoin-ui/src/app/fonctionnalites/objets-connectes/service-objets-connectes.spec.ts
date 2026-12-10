@@ -44,26 +44,25 @@ describe('ServiceObjetsConnectes', () => {
     expect(service.appareilsActifs()).toBe(1);
     expect(service.nombreCharges()).toBe(2);
     expect(service.total()).toBe(3);
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(1);
   });
 
-  it('charge la suite une seule fois, puis s’arrête; un échec garde la liste', async () => {
-    await charger(page([appairage('A')], 0, 2, 1));
-    const suite = service.chargerLaSuite();
+  it('passe à la page suivante, qui remplace la liste; un échec garde la page montrée', async () => {
+    await charger(page([appairage('A')], 0, 12, 10));
+    service.pages.allerA(1);
     expect(service.enChargement()).toBeTrue();
-    await service.chargerLaSuite();
     const requete = lire(APPAIRAGES);
     expect(requete.request.params.get('page')).toBe('1');
+    expect(requete.request.params.get('taille')).toBe('10');
     requete.flush(null, REFUS);
-    await suite;
+    await tic();
     expect(service.elements()).toEqual([appairage('A')]);
     expect(service.enChargement()).toBeFalse();
 
-    const reprise = service.chargerLaSuite();
-    lire(APPAIRAGES).flush(page([appairage('B')], 1, 2, 1));
-    await reprise;
-    await service.chargerLaSuite();
-    expect(service.nombreCharges()).toBe(2);
+    service.pages.allerA(1);
+    lire(APPAIRAGES).flush(page([appairage('B')], 1, 12, 10));
+    await tic();
+    expect(service.elements()).toEqual([appairage('B')]);
   });
 
   it('le filtre « sans téléphone » part au serveur; un catalogue refusé se vide', async () => {

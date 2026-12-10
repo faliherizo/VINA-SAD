@@ -16,14 +16,3 @@ export function pageVide<T>(): Page<T> {
 export function aUnePageSuivante(page: Page<unknown>): boolean {
   return (page.numeroPage + 1) * page.taillePage < page.total;
 }
-
-/**
- * Concatène une page à celles déjà chargées — chargement progressif.
- *
- * Le rechargement de la page 0 remplace l'accumulation au lieu de s'y ajouter : c'est ce qui se
- * produit quand l'intervenant change un filtre, et les résultats précédents ne doivent alors pas
- * subsister sous les nouveaux.
- */
-export function accumuler<T>(dejaCharges: readonly T[], page: Page<T>): readonly T[] {
-  return page.numeroPage === 0 ? page.elements : [...dejaCharges, ...page.elements];
-}

@@ -4,15 +4,11 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import {
-  Page,
-  TAILLE_PAGE_PAR_DEFAUT,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_QUESTIONNAIRES } from './libelles-service-questionnaires';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 export type TypeQuestion =
   | 'OUI_NON'
@@ -188,8 +184,8 @@ export class ServiceQuestionnaires {
   readonly referentiels = this.referentielsOfferts.asReadonly();
 
   readonly total = computed(() => this.dernierePage().total);
-  readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   async rafraichir(): Promise<void> {
     await Promise.all([
@@ -349,12 +345,6 @@ export class ServiceQuestionnaires {
     return insere;
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.charger(this.dernierePage().numeroPage + 1);
-  }
 
   async ouvrir(code: string): Promise<void> {
     try {
@@ -434,7 +424,7 @@ export class ServiceQuestionnaires {
     try {
       await appel();
       this.notifications.succes(confirmation);
-      await this.charger(0);
+      await this.pages.relire();
       return true;
     } catch {
       // Le refus a déjà été expliqué par l'intercepteur ; le brouillon local reste tel quel afin
@@ -448,14 +438,14 @@ export class ServiceQuestionnaires {
     try {
       const parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const page = await firstValueFrom(
         this.http.get<Page<VueBrouillon>>(urlApi('/api/questionnaires'), { params: parametres }),
       );
 
       this.dernierePage.set(page);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.lignes.set(page.elements);
     } catch {
       // Déjà signalé.
     } finally {

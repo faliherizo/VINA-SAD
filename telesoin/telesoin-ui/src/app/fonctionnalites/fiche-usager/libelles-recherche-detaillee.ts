@@ -24,7 +24,6 @@ export const LIBELLES_RECHERCHE_DETAILLEE = {
   'ecran.recherche-detaillee.dossier': '· dossier {{numeroDeDossier}}',
   'ecran.recherche-detaillee.aucun-usager-ne-repond-a-tous-ces-criteres':
     'Aucun usager ne répond à tous ces critères.',
-  'ecran.recherche-detaillee.afficher-plus-d-usagers': "Afficher plus d'usagers",
   'ecran.recherche-detaillee.precisez-au-moins-un-critere': 'Précisez au moins un critère.',
   'ecran.recherche-detaillee.usager-s-trouve': '{{total}} usager(s) trouvé(s).',
 } as const;

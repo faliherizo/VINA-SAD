@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
-import { Page, TAILLE_PAGE_PAR_DEFAUT } from '../../partage/modeles-pagination';
+import { Page } from '../../partage/modeles-pagination';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix } from '../organisation/service-organisation';
 
 /** Référentiels de la fiche (ConfigurationReferentiels, ADR-0026). */
@@ -263,7 +264,7 @@ export class ServiceFicheUsager {
   rechercher(criteres: CriteresDeRecherche, page = 0): Promise<Page<UsagerTrouve>> {
     const parametres = new HttpParams({ fromObject: criteresDonnes(criteres) })
       .set('page', page)
-      .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+      .set('taille', LIGNES_PAR_PAGE);
     return firstValueFrom(
       this.http.get<Page<UsagerTrouve>>(urlApi('/api/registre-usagers/recherche'), { params: parametres }),
     );

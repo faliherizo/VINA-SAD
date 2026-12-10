@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
-import { ChargeurProgressif } from './chargeur-progressif';
+import { Pagination } from './pagination';
 import { Dialogue } from './dialogue';
 import { PanneauDeSignature } from './panneau-de-signature';
 import { RedactionDeNote } from './redaction-de-note';
@@ -25,7 +25,7 @@ import { LIBELLES_SUIVI_CLINIQUE } from './libelles-suivi-clinique';
   selector: 'ts-suivi-clinique',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ServiceDossierClinique],
-  imports: [ChargeurProgressif, DateRegionale, Dialogue, PanneauDeSignature, RedactionDeNote],
+  imports: [Pagination, DateRegionale, Dialogue, PanneauDeSignature, RedactionDeNote],
   template: `
     @if (vueProfessionnelle()) {
       <section class="ts-carte bloc" [attr.aria-label]="t('ecran.suivi-clinique.interventions-realisees')">
@@ -253,14 +253,7 @@ import { LIBELLES_SUIVI_CLINIQUE } from './libelles-suivi-clinique';
             }
           </ts-dialogue>
 
-          <ts-chargeur-progressif
-            [charges]="service.nombreCharges()"
-            [total]="service.total()"
-            libelle="notes"
-            [resteACharger]="service.resteACharger()"
-            [enChargement]="service.enChargement()"
-            (chargerLaSuite)="service.chargerLaSuite()"
-          />
+          <ts-pagination [pagination]="service.pages" [objet]="t('ecran.suivi-clinique.interventions-realisees')" />
         }
       </section>
     }

@@ -19,7 +19,7 @@ import {
   libelleParametre,
   unite,
 } from '../../partage/modeles';
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { Dialogue } from '../../partage/dialogue';
 import { SelectionReferentiel } from '../../partage/selection-referentiel';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
@@ -51,7 +51,7 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
     AUnRole,
     BadgeNiveau,
     TuileIndicateur,
-    ChargeurProgressif,
+    Pagination,
     AnciennetePipe,
     Dialogue,
     SelectionReferentiel,
@@ -292,14 +292,7 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
           }
         </ts-dialogue>
 
-        <ts-chargeur-progressif
-          [charges]="service.nombreCharges()"
-          [total]="service.nombreTotal()"
-          libelle="alertes"
-          [resteACharger]="service.resteACharger()"
-          [enChargement]="service.enChargement()"
-          (chargerLaSuite)="service.chargerLaSuite()"
-        />
+        <ts-pagination [pagination]="service.pages" [objet]="t('ecran.tableau-bord.file-des-alertes')" />
       }
     </section>
   `,

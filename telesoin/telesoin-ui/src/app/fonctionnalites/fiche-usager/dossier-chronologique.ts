@@ -2,7 +2,9 @@ import { DateRegionale, regionDuDocument } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { aUnePageSuivante, accumuler, Page } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import {
   ElementDeChronologie,
   EquipeDuFiltre,
@@ -46,7 +48,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
 @Component({
   selector: 'ts-dossier-chronologique',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule],
+  imports: [DateRegionale, FormsModule, Pagination],
   styles: `
     .entete {
       display: flex;
@@ -237,12 +239,6 @@ export type VueDuDossier = 'chronologie' | 'historique';
       margin: var(--ts-espace-2) 0 0;
       padding-left: var(--ts-espace-4);
       overflow-wrap: anywhere;
-    }
-
-    .suite {
-      display: flex;
-      justify-content: center;
-      margin-top: var(--ts-espace-4);
     }
   `,
   template: `
@@ -519,11 +515,7 @@ export type VueDuDossier = 'chronologie' | 'historique';
       }
     }
 
-    @if (resteAEcharger()) {
-      <div class="suite">
-        <button type="button" class="ts-bouton" (click)="suivante()">{{ t('ecran.dossier-chronologique.afficher-plus') }}</button>
-      </div>
-    }
+    <ts-pagination [pagination]="pages" [objet]="titre()" />
   `,
 })
 export class DossierChronologique {
@@ -556,10 +548,11 @@ export class DossierChronologique {
   protected readonly deplies = signal<ReadonlySet<string>>(new Set());
   protected readonly appliques = signal<FiltresDuDossier>(filtresVides());
   protected readonly actifs = computed(() => nombreDeFiltres(this.appliques()));
-  protected readonly resteAEcharger = computed(() => {
-    const page = this.derniere();
-    return page !== null && aUnePageSuivante(page);
-  });
+  /** Dix éléments par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(
+    computed(() => this.derniere() ?? pageVide()),
+    (rang: number) => this.charger(this.identifiant(), this.vue(), rang),
+  );
   protected readonly annonce = computed(() => {
     const page = this.derniere();
     if (page === null) {
@@ -651,25 +644,18 @@ export class DossierChronologique {
     void this.charger(this.identifiant(), this.vue(), 0);
   }
 
-  protected suivante(): void {
-    const page = this.derniere();
-    if (page !== null) {
-      void this.charger(this.identifiant(), this.vue(), page.numeroPage + 1);
-    }
-  }
-
   private async charger(usager: string, vue: VueDuDossier, page: number): Promise<void> {
     try {
       if (vue === 'chronologie') {
         const resultat = await this.service.chronologie(usager, this.appliques(), page);
-        this.elements.set(accumuler(page === 0 ? [] : (this.elements() ?? []), resultat.page));
+        this.elements.set(resultat.page.elements);
         this.rubriques.set(resultat.rubriques);
         this.services.set(resultat.services ?? []);
         this.actes.set(resultat.actes ?? []);
         this.derniere.set(resultat.page);
       } else {
         const resultat = await this.service.historique(usager, this.appliques(), page);
-        this.modifications.set(accumuler(page === 0 ? [] : (this.modifications() ?? []), resultat.page));
+        this.modifications.set(resultat.page.elements);
         this.rubriques.set(resultat.rubriques);
         this.derniere.set(resultat.page);
       }

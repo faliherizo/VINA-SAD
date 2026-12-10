@@ -2,7 +2,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import { EtatSuivi, ServiceCohorte } from './service-cohorte';
 import { libellesDeLEcran } from '../../noyau/libelles';
@@ -21,7 +21,7 @@ import { LIBELLES_COHORTE } from './libelles-cohorte';
 @Component({
   selector: 'ts-cohorte',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TuileIndicateur, ChargeurProgressif, DateRegionale],
+  imports: [RouterLink, TuileIndicateur, Pagination, DateRegionale],
   template: `
     <section class="entete">
       <div>
@@ -133,14 +133,7 @@ import { LIBELLES_COHORTE } from './libelles-cohorte';
             </table>
           </div>
 
-          <ts-chargeur-progressif
-            [charges]="service.nombreCharges()"
-            [total]="service.total()"
-            libelle="usagers"
-            [resteACharger]="service.resteACharger()"
-            [enChargement]="service.enChargement()"
-            (chargerLaSuite)="service.chargerLaSuite()"
-          />
+          <ts-pagination [pagination]="service.pages" [objet]="t('ecran.cohorte.liste-des-usagers-suivis')" />
         </div>
       }
     </section>

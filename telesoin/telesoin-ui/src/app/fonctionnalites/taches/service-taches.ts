@@ -4,16 +4,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import {
-  Page,
-  TAILLE_PAGE_PAR_DEFAUT,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
 import { Suggestion } from '../../partage/champ-autocompletion';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 /** Une personne à qui la tâche peut être confiée, telle que le serveur la propose. */
 export interface PorteurPropose {
@@ -163,7 +159,8 @@ export class ServiceTaches {
 
   readonly total = computed(() => this.dernierePage().total);
   readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   async rafraichir(): Promise<void> {
     await Promise.all([this.charger(0), this.chargerLesCompteurs()]);
@@ -174,12 +171,6 @@ export class ServiceTaches {
     await this.chargerLesCompteurs();
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.charger(this.dernierePage().numeroPage + 1);
-  }
 
   filtrerParEtat(etat: EtatTache | null): void {
     this.etatFiltre.set(etat);
@@ -238,7 +229,7 @@ export class ServiceTaches {
       return typeof detail === 'string' && detail.trim() ? detail : REFUS_SANS_DETAIL(this.t);
     }
     this.notifications.succes(this.t('ecran.service-taches.fait-realisation-consignee', { transition: transition.libelle }));
-    await this.rafraichir();
+    await Promise.all([this.pages.relire(), this.chargerLesCompteurs()]);
     return null;
   }
 
@@ -304,7 +295,7 @@ export class ServiceTaches {
     try {
       await appel();
       this.notifications.succes(confirmation);
-      await this.rafraichir();
+      await Promise.all([this.pages.relire(), this.chargerLesCompteurs()]);
       return true;
     } catch {
       // L'intercepteur d'erreurs a déjà expliqué le refus ; la file demeure inchangée.
@@ -317,7 +308,7 @@ export class ServiceTaches {
     try {
       let parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const etat = this.etatFiltre();
       if (etat) {
@@ -332,7 +323,7 @@ export class ServiceTaches {
       );
 
       this.dernierePage.set(page);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.lignes.set(page.elements);
     } catch {
       // Déjà signalé par l'intercepteur.
     } finally {

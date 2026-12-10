@@ -13,7 +13,8 @@ import {
 } from '../librairie/mise-en-page';
 
 /**
- * ADR-0198 : tout tableau qui peut dépasser dix lignes se pagine, par un même pied `ts-pagination`. Témoin : la liste
+ * ADR-0198 et ADR-0205 : tout tableau qui peut dépasser dix lignes se pagine, par un même pied `ts-pagination`, qu'il
+ * découpe ce qu'il a reçu ou demande chaque page au serveur. Témoin : la liste
  * des jours fériés. Cas : `pagination-des-tableaux.cas.md`; données : `donnees/pagination-des-tableaux.json`.
  */
 
@@ -123,4 +124,102 @@ test.describe('Pagination des tableaux (ADR-0198)', () => {
     await expect(titres).toHaveCount(2);
     await expect(titres.last()).toContainText(derniereVersion);
   });
+
+  test('CE-PAG-09 — registre des usagers : vingt-trois fiches, chaque page demandée au serveur (ADR-0205)', async ({ page }) => {
+    const { registre } = DONNEES.serveur;
+    const demandes = await servirParPages(page, '**/api/registre-usagers?**', registre.fiches.length,
+      (debut, fin) => registre.fiches.slice(debut, fin), (corps) => corps);
+    await seConnecter(page, 'intervenant');
+    await page.goto(registre.chemin);
+    const pages = page.getByRole('navigation', { name: registre.navigation });
+    const [premiere, derniere] = registre.pages;
+
+    await verifierLaPageServie(page, pages, premiere, page.getByRole('table', { name: /Fiches du registre/ }).locator('tbody tr'));
+    await verifierLAccessibilite(page, 'Registre — page 1 sur 3');
+    await pages.getByRole('button', { name: `Page ${derniere.numero}`, exact: true }).click();
+    await verifierLaPageServie(page, pages, derniere, page.getByRole('table', { name: /Fiches du registre/ }).locator('tbody tr'));
+    expect(demandes).toEqual(registre.demandes);
+  });
+
+  test('CE-PAG-10 — file des alertes : trente-quatre alertes, la page suivante remplace la précédente (ADR-0205)', async ({ page }) => {
+    const { alertes } = DONNEES.serveur;
+    const demandes = await servirParPages(page, '**/api/tableau-bord/alertes**', alertes.total,
+      (debut, fin) => Array.from({ length: fin - debut }, (_, rang) => alerte(debut + rang)),
+      (corps) => ({ page: corps, indicateurs: { total: alertes.total, prioritaires: 0, nonConsultees: alertes.total, anciennetePlusVieilleMinutes: 18 } }));
+    await seConnecter(page, 'intervenant');
+    await page.goto(alertes.chemin);
+    const pages = page.getByRole('navigation', { name: alertes.navigation });
+    const [premiere, deuxieme] = alertes.pages;
+
+    await verifierLaPageServie(page, pages, premiere, page.locator('.ligne'));
+    const suivante = pages.getByRole('button', { name: 'Suivante' });
+    await suivante.focus();
+    await page.keyboard.press('Enter');
+    await verifierLaPageServie(page, pages, deuxieme, page.locator('.ligne'));
+    await expect(suivante).toBeFocused();
+    await verifierLAccessibilite(page, 'File des alertes — page 2 sur 4');
+    expect(demandes).toEqual(alertes.demandes);
+  });
+
+  test('CE-PAG-11 — file des demandes : vingt-trois demandes, chaque page demandée au serveur (ADR-0205)', async ({ page }) => {
+    const { demandes: file } = DONNEES.serveur;
+    const demandes = await servirParPages(page, '**/api/demandes?**', file.total,
+      (debut, fin) => Array.from({ length: fin - debut }, (_, rang) => ({
+        ...file.modele, identifiant: `d-${debut + rang + 1}`, nomUsager: `Usager ${debut + rang + 1}`,
+      })), (corps) => corps);
+    await seConnecter(page, 'pilote');
+    await page.goto(file.chemin);
+    const pages = page.getByRole('navigation', { name: file.navigation });
+    const [premiere, derniere] = file.pages;
+    const lignesDeLaFile = page.getByRole('region', { name: 'File de travail' }).locator('tbody tr');
+
+    await verifierLaPageServie(page, pages, premiere, lignesDeLaFile);
+    await pages.getByRole('button', { name: `Page ${derniere.numero}`, exact: true }).click();
+    await verifierLaPageServie(page, pages, derniere, lignesDeLaFile);
+    await verifierLAccessibilite(page, 'File des demandes — dernière page');
+    expect(demandes).toEqual(file.demandes);
+  });
 });
+
+/** Sert de vraies pages de dix et note chaque demande, pour vérifier que seule la page voulue est lue. */
+async function servirParPages(
+  page: Page,
+  adresse: string,
+  total: number,
+  extraire: (debut: number, fin: number) => unknown[],
+  envelopper: (corps: object) => object,
+): Promise<string[]> {
+  const demandes: string[] = [];
+  await simulerLApi(page);
+  await page.route(adresse, async (route) => {
+    const parametres = new URL(route.request().url()).searchParams;
+    const numeroPage = Number(parametres.get('page') ?? 0);
+    const taillePage = Number(parametres.get('taille') ?? 0);
+    demandes.push(`page=${numeroPage} taille=${taillePage}`);
+    const debut = numeroPage * taillePage;
+    const elements = extraire(debut, Math.min(total, debut + taillePage));
+    await route.fulfill({ json: envelopper({ elements, numeroPage, taillePage, total }) });
+  });
+  return demandes;
+}
+
+function alerte(rang: number): object {
+  return {
+    identifiant: `a1000000-0000-4000-8000-${String(rang).padStart(12, '0')}`,
+    usager: '11111111-1111-4111-8111-111111111111',
+    niveau: 'VIGILANCE', etat: 'GENEREE', parametre: 'SATURATION_OXYGENE', valeurDeclenchante: 90, seuilApplique: '≥ 92',
+    motif: `Alerte numéro ${rang + 1}`, genereeA: '2026-08-18T08:12:00Z', minutesEcoulees: 18, escaladeRequise: false,
+  };
+}
+
+async function verifierLaPageServie(
+  page: Page,
+  pages: Locator,
+  attendue: { numero: number; etat: string; lignes: number; premier: string },
+  lignesMontrees: Locator,
+): Promise<void> {
+  await expect(lignesMontrees).toHaveCount(attendue.lignes);
+  await expect(lignesMontrees.first()).toContainText(attendue.premier);
+  await expect(pages.getByRole('status')).toHaveText(attendue.etat);
+  await expect(pages.getByRole('button', { name: `Page ${attendue.numero}`, exact: true })).toHaveAttribute('aria-current', 'page');
+}
