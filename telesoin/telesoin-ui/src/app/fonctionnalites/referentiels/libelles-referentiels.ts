@@ -33,6 +33,7 @@ export const LIBELLES_REFERENTIELS = {
   'ecran.referentiels.actions': 'Actions',
   'ecran.referentiels.active': 'Active',
   'ecran.referentiels.desactivee': 'Désactivée',
+  'ecran.referentiels.masquer-les-valeurs-desactivees': 'Masquer les valeurs désactivées ({{nombre}})',
   'ecran.referentiels.monter': 'Monter',
   'ecran.referentiels.descendre': 'Descendre',
   'ecran.referentiels.modifier': 'Modifier',

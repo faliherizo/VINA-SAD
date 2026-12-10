@@ -213,6 +213,59 @@ class DictionnaireDesInterventionsTest {
         }
 
         @Test
+        @DisplayName("saisie par erreur, se retire le jour même : ne vaut aucun jour, ne chevauche plus, reste lisible")
+        void retraitLeJourMeme() {
+            Correspondance erronee = correspondance(I_CLSC, "C-ERR", JUILLET, null);
+            Correspondance autre = correspondance(LOCALE, "L-9", JANVIER, null);
+            EntreeDuDictionnaire retiree = entree().ajouter(erronee).ajouter(autre)
+                    .retirer(erronee.identifiant(), JUILLET, "admin2", MAINTENANT);
+
+            Correspondance lue = retiree.correspondances().stream()
+                    .filter(c -> c.identifiant().equals(erronee.identifiant())).findFirst().orElseThrow();
+            assertThat(lue.estRetiree()).isTrue();
+            assertThat(lue.retrait()).isEqualTo(new Correspondance.Retrait("admin2", MAINTENANT));
+            assertThat(lue.validite()).as("la période ne change pas").isEqualTo(erronee.validite());
+            assertThat(lue.couvre(JUILLET)).isFalse();
+            assertThat(autre.estRetiree()).isFalse();
+            assertThat(retiree.enVigueurLe(JUILLET)).extracting(Correspondance::code).containsExactly("L-9");
+            assertThat(retiree.ajouter(correspondance(I_CLSC, "C-1", JUILLET, null)).enVigueurLe(JUILLET))
+                    .as("la nomenclature reçoit le bon code dès aujourd'hui")
+                    .extracting(Correspondance::code).containsExactly("L-9", "C-1");
+        }
+
+        @Test
+        @DisplayName("une correspondance à venir se retire aussi; une retirée ne chevauche pas la nouvelle venue")
+        void retraitAVenir() {
+            Correspondance aVenir = correspondance(I_CLSC, "C-1", JUILLET.plusDays(10), null);
+            EntreeDuDictionnaire retiree = entree().ajouter(aVenir)
+                    .retirer(aVenir.identifiant(), JUILLET, "admin2", MAINTENANT);
+
+            assertThat(retiree.ajouter(correspondance(I_CLSC, "C-2", JUILLET, null)).enVigueurLe(JUILLET.plusDays(20)))
+                    .extracting(Correspondance::code).containsExactly("C-2");
+        }
+
+        @Test
+        @DisplayName("refuse de retirer celle qui a déjà valu, une déjà retirée, ou de fermer une retirée")
+        void retraitRefuse() {
+            Correspondance ancienne = correspondance(I_CLSC, "C-1", JANVIER, null);
+            EntreeDuDictionnaire entree = entree().ajouter(ancienne);
+
+            assertThatThrownBy(() -> entree.retirer(ancienne.identifiant(), JUILLET, "a", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("fermez-le plutôt")
+                    .hasMessageContaining("2026-01-01");
+            EntreeDuDictionnaire retiree = entree.retirer(ancienne.identifiant(), JANVIER, "a", MAINTENANT);
+            assertThatThrownBy(() -> retiree.retirer(ancienne.identifiant(), JANVIER, "a", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà retiré");
+            assertThatThrownBy(() -> retiree.fermer(ancienne.identifiant(), JUILLET, "a", MAINTENANT))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà retiré");
+            assertThatThrownBy(() -> entree.retirer(UUID.randomUUID(), JANVIER, "a", MAINTENANT))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> new Correspondance.Retrait(null, MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Correspondance.Retrait(" ", MAINTENANT)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> new Correspondance.Retrait("a", null)).isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
         @DisplayName("porte un code de 1 à 60 caractères, un libellé facultatif d'au plus 200, sa validité et son auteur")
         void invariants() {
             UUID id = UUID.randomUUID();

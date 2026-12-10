@@ -144,6 +144,46 @@ class RedigerQuestionnaireTest {
             assertThat(rediger.lister(pilote(), Pagination.premiere()).elements())
                     .extracting(BrouillonQuestionnaire::code).containsExactly("MPOC-J");
         }
+
+        @Test
+        @DisplayName("un brouillon jamais publié s'abandonne, et son code se réemploie (US-608)")
+        void abandonnerUnBrouillonJamaisPublie() {
+            creerUnBrouillon();
+
+            rediger.abandonner(pilote(), "MPOC-J");
+
+            assertThat(rediger.lister(pilote(), Pagination.premiere()).elements()).isEmpty();
+            assertThatThrownBy(() -> rediger.consulter(pilote(), "MPOC-J"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            creerUnBrouillon();
+            assertThat(rediger.consulter(pilote(), "MPOC-J").titre()).isEqualTo("Suivi quotidien MPOC");
+        }
+
+        @Test
+        @DisplayName("le brouillon d'un questionnaire déjà publié ne s'abandonne pas : on en retire la version")
+        void brouillonDUnQuestionnairePublie() {
+            creerUnBrouillon();
+            rediger.enregistrer(pilote(), new RedigerQuestionnaire.CommandeRedaction("MPOC-J",
+                    "Suivi quotidien MPOC", List.of(question("TOUX"))));
+            rediger.publier(pilote(), "MPOC-J");
+
+            assertThatThrownBy(() -> rediger.abandonner(pilote(), "MPOC-J"))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« Suivi quotidien MPOC » a déjà une version publiée");
+            assertThat(rediger.consulter(pilote(), "MPOC-J")).isNotNull();
+        }
+
+        @Test
+        @DisplayName("abandonner exige de configurer les questionnaires, dans son établissement")
+        void abandonnerCloisonneEtReserve() {
+            creerUnBrouillon();
+
+            assertThatThrownBy(() -> rediger.abandonner(contexte(CAPITALE, Role.ROLE_TS_INTERVENANT), "MPOC-J"))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> rediger.abandonner(contexte(ABITIBI, Role.ROLE_TS_PILOTAGE), "MPOC-J"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThat(rediger.consulter(pilote(), "MPOC-J")).isNotNull();
+        }
     }
 
     @Nested

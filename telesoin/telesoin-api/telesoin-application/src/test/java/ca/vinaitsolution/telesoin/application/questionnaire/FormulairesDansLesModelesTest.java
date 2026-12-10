@@ -202,6 +202,11 @@ class FormulairesDansLesModelesTest extends ContratDUnVoletDeModele<FormulaireDe
             }
 
             @Override
+            public void abandonnerBrouillon(ContexteAutorisation contexte, String code) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public int prochainNumeroDeVersion(ContexteAutorisation contexte, String code) {
                 return 1;
             }

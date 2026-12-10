@@ -65,3 +65,17 @@ Fonctionnalité: Dictionnaire des interventions et des services (US-413, Devis 1
     Quand on redéfinit la fiche : "Soins infirmiers à domicile et en clinique"
     Alors la fiche dit "Soins infirmiers à domicile et en clinique"
     Et les codes en vigueur le "2026-06-01" sont "SI-01"
+
+  Scénario: CE-11 — un code saisi par erreur se retire le jour même, et le bon le remplace aussitôt
+    Étant donné le service offert "Soins infirmiers" documenté depuis le "2026-01-01"
+    Et la correspondance "SI-0I" de la nomenclature "I-CLSC" depuis le "2026-07-01"
+    Quand on retire la correspondance "SI-0I" le "2026-07-01"
+    Et on ajoute la correspondance "SI-01" de la nomenclature "I-CLSC" depuis le "2026-07-01"
+    Alors les codes en vigueur le "2026-07-01" sont "SI-01"
+    Et la correspondance "SI-0I" reste à la fiche, retirée
+
+  Scénario: CE-12 — un code qui a déjà valu ne se retire pas, il se ferme
+    Étant donné le service offert "Soins infirmiers" documenté depuis le "2026-01-01"
+    Et la correspondance "SI-01" de la nomenclature "I-CLSC" depuis le "2026-01-01"
+    Quand on retire la correspondance "SI-01" le "2026-07-01"
+    Alors la fiche est refusée : "Le code « SI-01 » vaut depuis le 2026-01-01 : fermez-le plutôt, il a pu être transmis."

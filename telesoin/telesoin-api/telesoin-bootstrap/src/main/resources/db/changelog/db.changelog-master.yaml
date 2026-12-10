@@ -388,3 +388,5 @@ databaseChangeLog:
       file: db/changelog/246-compte-partenaire-de-demonstration.sql
   - include:
       file: db/changelog/247-trace-de-la-route-executee.sql
+  - include:
+      file: db/changelog/250-retrait-d-une-correspondance.sql

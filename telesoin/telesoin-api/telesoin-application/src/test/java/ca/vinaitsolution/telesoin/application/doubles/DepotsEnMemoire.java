@@ -1419,6 +1419,11 @@ public final class DepotsEnMemoire {
         }
 
         @Override
+        public void abandonnerBrouillon(ContexteAutorisation contexte, String code) {
+            brouillons.remove(cle(contexte.etablissement(), code));
+        }
+
+        @Override
         public void publier(ContexteAutorisation contexte, VersionQuestionnaire version) {
             publiees.computeIfAbsent(cle(contexte.etablissement(), version.code()),
                     inexistant -> new ArrayList<>()).add(version);

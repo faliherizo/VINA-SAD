@@ -2,6 +2,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { Pagination } from '../../partage/pagination';
+import { Dialogue } from '../../partage/dialogue';
 import { ConceptionEnrichie } from './conception-enrichie';
 import { GabaritsDeNotes } from './gabarits-de-notes';
 import { ServiceFormulairesEnrichis } from './service-formulaires-enrichis';
@@ -59,7 +60,7 @@ interface QuestionEditable {
 @Component({
   selector: 'ts-questionnaires',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, ConceptionEnrichie, DateRegionale, GabaritsDeNotes],
+  imports: [Pagination, ConceptionEnrichie, DateRegionale, GabaritsDeNotes, Dialogue],
   template: `
     <section class="entete">
       <div>
@@ -633,7 +634,30 @@ interface QuestionEditable {
                 {{ t('ecran.questionnaires.enregistrer-le-brouillon') }}
               </button>
               <button type="button" class="ts-bouton" (click)="publier()">{{ t('ecran.questionnaires.publier-une-version') }}</button>
+              <!-- US-608 : un brouillon jamais publié s'abandonne; publié, sa version se retire à date. -->
+              @if (service.versions().length === 0) {
+                <button type="button" class="ts-bouton ts-bouton--discret" (click)="abandonDemande.set(true)">
+                  {{ t('ecran.questionnaires.abandonner-le-brouillon') }}
+                </button>
+              }
             </div>
+
+            <ts-dialogue
+              [titre]="t('ecran.questionnaires.abandonner-le-brouillon-titre')"
+              [ouvert]="abandonDemande()"
+              (ferme)="abandonDemande.set(false)"
+            >
+              <p class="dialogue__contexte">{{ brouillon.code }} — {{ brouillon.titre }}</p>
+              <p>{{ t('ecran.questionnaires.l-abandon-efface-le-brouillon') }}</p>
+              <div class="actions">
+                <button type="button" class="ts-bouton ts-bouton--danger" (click)="abandonner(brouillon.code)">
+                  {{ t('ecran.questionnaires.abandonner-definitivement') }}
+                </button>
+                <button type="button" class="ts-bouton" (click)="abandonDemande.set(false)">
+                  {{ t('ecran.questionnaires.garder-le-brouillon') }}
+                </button>
+              </div>
+            </ts-dialogue>
 
             @if (questions().length > 0) {
               <h3>{{ t('ecran.questionnaires.apercu-ce-que-l-usager-verra') }}</h3>
@@ -1394,6 +1418,15 @@ export class Questionnaires implements OnInit {
 
     if (await this.service.enregistrer(brouillon.code, this.titre().trim(), questions)) {
       this.recopierLeBrouillon();
+    }
+  }
+
+  /** US-608 : la confirmation d'abandon est ouverte. */
+  protected readonly abandonDemande = signal(false);
+
+  protected async abandonner(code: string): Promise<void> {
+    if (await this.service.abandonner(code)) {
+      this.abandonDemande.set(false);
     }
   }
 

@@ -78,7 +78,18 @@ public class DictionnaireDesInterventionsController {
                 correspondance, saisie == null ? null : saisie.le());
     }
 
-    /** Une ligne par correspondance, ou une seule ligne pour une valeur qui n'en a pas. */
+    @PostMapping("/{type}/{valeur}/correspondances/{correspondance}/retrait")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirerUneCorrespondance(HttpServletRequest requete, @PathVariable String type,
+                                         @PathVariable UUID valeur, @PathVariable String correspondance) {
+        dictionnaire.retirerUneCorrespondance(fournisseurContexte.depuis(requete), new Valeur(type, valeur),
+                correspondance);
+    }
+
+    /**
+     * Une ligne par correspondance, ou une seule ligne pour une valeur qui n'en a pas. Une correspondance retirée
+     * n'a valu aucun jour : elle ne s'exporte pas.
+     */
     @GetMapping(value = "/csv", produces = "text/csv;charset=UTF-8")
     public void csv(HttpServletRequest requete, HttpServletResponse reponse) throws IOException {
         List<VueFiche> fiches = dictionnaire.consulter(fournisseurContexte.depuis(requete));
@@ -100,11 +111,12 @@ public class DictionnaireDesInterventionsController {
                 texte(fiche.codeExterne()), texte(fiche.definition()),
                 fiche.unite() == null ? "" : fiche.unite().libelle(), texte(fiche.dureeNormeeMinutes()),
                 texte(fiche.valideDu()), texte(fiche.valideAu()));
-        if (fiche.correspondances().isEmpty()) {
+        List<VueCorrespondance> valables = fiche.correspondances().stream().filter(c -> !c.retiree()).toList();
+        if (valables.isEmpty()) {
             return List.of(avec(communes, List.of("", "", "", "", "")));
         }
         List<List<String>> lignes = new ArrayList<>();
-        for (VueCorrespondance correspondance : fiche.correspondances()) {
+        for (VueCorrespondance correspondance : valables) {
             lignes.add(avec(communes, List.of(correspondance.nomenclature().libelle(), correspondance.code(),
                     texte(correspondance.libelle()), texte(correspondance.valideDu()),
                     texte(correspondance.valideAu()))));

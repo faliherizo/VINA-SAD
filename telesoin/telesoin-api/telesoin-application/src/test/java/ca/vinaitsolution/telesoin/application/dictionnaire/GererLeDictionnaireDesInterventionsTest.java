@@ -148,6 +148,41 @@ class GererLeDictionnaireDesInterventionsTest {
     }
 
     @Test
+    @DisplayName("un code saisi par erreur se retire le jour même : le bon le remplace aussitôt, l'erroné reste lisible")
+    void retraitLeJourMeme() {
+        Valeur valeur = new Valeur(TYPE, appel);
+        dictionnaire.definir(administration(), valeur, new SaisieDeDefinition("D", null, null, null, null));
+        dictionnaire.ajouterUneCorrespondance(administration(), valeur,
+                new SaisieDeCorrespondance(iClsc, "A-0I", null, null, null));
+        String erronee = fiche(appel).correspondances().get(0).identifiant();
+
+        dictionnaire.retirerUneCorrespondance(administration(), valeur, erronee);
+        dictionnaire.ajouterUneCorrespondance(administration(), valeur,
+                new SaisieDeCorrespondance(iClsc, "A-01", null, null, null));
+
+        assertThat(fiche(appel).correspondances())
+                .extracting(c -> c.code() + ":" + c.enVigueur() + ":" + c.retiree())
+                .containsExactlyInAnyOrder("A-0I:false:true", "A-01:true:false");
+        assertThatThrownBy(() -> dictionnaire.retirerUneCorrespondance(administration(), valeur, erronee))
+                .isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> dictionnaire.retirerUneCorrespondance(administration(), valeur, "inconnue"))
+                .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
+    @DisplayName("une correspondance qui a déjà valu ne se retire pas : elle se ferme")
+    void retraitApresUsage() {
+        Valeur valeur = new Valeur(TYPE, appel);
+        dictionnaire.definir(administration(), valeur, new SaisieDeDefinition("D", null, null, null, null));
+        dictionnaire.ajouterUneCorrespondance(administration(), valeur,
+                new SaisieDeCorrespondance(iClsc, "A-01", null, LocalDate.of(2026, 1, 1), null));
+        String ancienne = fiche(appel).correspondances().get(0).identifiant();
+
+        assertThatThrownBy(() -> dictionnaire.retirerUneCorrespondance(administration(), valeur, ancienne))
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("fermez-le plutôt");
+    }
+
+    @Test
     @DisplayName("une correspondance ne vient qu'après la définition, et vers une nomenclature active")
     void prealables() {
         Valeur valeur = new Valeur(TYPE, appel);
@@ -191,6 +226,8 @@ class GererLeDictionnaireDesInterventionsTest {
                 null))).isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> dictionnaire.ajouterUneCorrespondance(lecteur, valeur,
                 new SaisieDeCorrespondance(iClsc, "A", null, null, null))).isInstanceOf(AccesRefuse.class);
+        assertThatThrownBy(() -> dictionnaire.retirerUneCorrespondance(lecteur, valeur, "x"))
+                .isInstanceOf(AccesRefuse.class);
         assertThatThrownBy(() -> dictionnaire.fermerUneCorrespondance(lecteur, valeur, "x", null))
                 .isInstanceOf(AccesRefuse.class);
         assertThat(depot.fiches).isEmpty();

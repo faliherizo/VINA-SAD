@@ -122,6 +122,14 @@ test.describe('Exigences transversales', () => {
     await expect(page.getByText(`« ${aDesactiver} » n'est plus proposée`).first()).toBeVisible();
     await expect(ligne.getByText('Désactivée')).toBeVisible();
     await verifierLAccessibilite(page, 'FONC-T04 — valeur désactivée');
+
+    // Accumulées, les désactivées se masquent sur demande; elles restent lisibles par défaut.
+    const masque = page.getByRole('checkbox', { name: /^Masquer les valeurs désactivées \(\d+\)$/ });
+    await masque.check();
+    await expect(ligne).toHaveCount(0);
+    await verifierAucunRecouvrementGeneral(page, 'FONC-T04 — désactivées masquées');
+    await verifierLAccessibilite(page, 'FONC-T04 — désactivées masquées');
+    await masque.uncheck();
     await ligne.getByRole('button', { name: /^Réactiver/ }).click();
     await expect(ligne.getByText('Active', { exact: true })).toBeVisible();
   });

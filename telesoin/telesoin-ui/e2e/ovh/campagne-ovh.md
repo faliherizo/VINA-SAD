@@ -129,8 +129,9 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 | OVH-4.11-1 | 4.11 | intervenante | Révision : élément ajouté, objectif cessé (motif); comparaison de la version 1 à la dernière | ✅ |
 
 Ce qui reste sur la démonstration : les notes, les plans et les fiches remplies entrent au dossier de Boucher et n'en
-sortent plus (un dossier clinique ne s'efface pas); un brouillon de questionnaire suffixé par exécution (aucun geste
-ne supprime un brouillon). Ce qui est rétabli : brouillons de note et saisies en cours supprimés, versions du
+sortent plus (un dossier clinique ne s'efface pas); le questionnaire suffixé de chaque exécution qui a publié (ses
+versions sont retirées, mais des fiches remplies les référencent). Les brouillons jamais publiés qu'une exécution
+interrompue a laissés s'abandonnent au début de 4.3-1 (US-608). Ce qui est rétabli : brouillons de note et saisies en cours supprimés, versions du
 questionnaire retirées (après le dernier cas), ciblage des types de plan et règle de signature des PTI remis à leur
 état d'origine (une version de règle s'ajoute à l'historique).
 
@@ -252,9 +253,11 @@ corrigé : un partenaire sans capacité déclarée affichait « sur une capacit�
 
 Le cas 9.1 vit dans `section-08.spec.ts` : la facture porte sur l'entente du partenaire que la section 8 inscrit.
 Les sections 10 à 12 (`section-10-12.spec.ts`) retirent ce qu'elles ajoutent : la vue est supprimée, la
-correspondance fermée, la profession désactivée, le cycle de vie republié avec son libellé d'origine (il gagne deux
+correspondance fermée, la profession désactivée (l'écran Référentiels masque sur demande les désactivées qui
+s'accumulent, US-608), le cycle de vie republié avec son libellé d'origine (il gagne deux
 versions par exécution, l'historique les garde). Une correspondance ne se ferme pas le jour où elle commence (le
-serveur refuse une période vide) : le cas la fait partir d'hier, sur une entrée où rien ne la chevauche.
+serveur refuse une période vide) : le cas la fait partir d'hier, sur une entrée où rien ne la chevauche. Saisie
+par erreur, une correspondance qui n'a pas encore valu se retire le jour même depuis US-608 (ADR-0211).
 
 Ces sections ont révélé cinq défauts, corrigés :
 

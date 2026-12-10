@@ -19,3 +19,10 @@ export async function statutDUneEcriture(page: Page, chemin: string, corps: unkn
   const jeton = (await page.context().cookies()).find((temoin) => temoin.name === 'XSRF-TOKEN')?.value;
   return (await page.request.post(chemin, { data: corps, headers: { 'X-XSRF-TOKEN': jeton ?? '' } })).status();
 }
+
+/** Statut d'un effacement (abandon d'un brouillon jamais publié) : le serveur seul juge s'il est permis. */
+export async function statutDUnEffacement(page: Page, chemin: string): Promise<number> {
+  await page.request.get('/api/session');
+  const jeton = (await page.context().cookies()).find((temoin) => temoin.name === 'XSRF-TOKEN')?.value;
+  return (await page.request.delete(chemin, { headers: { 'X-XSRF-TOKEN': jeton ?? '' } })).status();
+}

@@ -2,7 +2,7 @@ import { Browser, Locator, Page, expect, test } from '@playwright/test';
 
 import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import DONNEES from './donnees/section-04.json' with { type: 'json' };
-import { ecrireParLApi } from './librairie/api-ovh';
+import { ecrireParLApi, statutDUnEffacement } from './librairie/api-ovh';
 import { EXECUTION, casOvh, ouvrir, seConnecter, suffixe } from './librairie/ovh';
 
 /**
@@ -127,6 +127,22 @@ async function editerLeQuestionnaire(page: Page): Promise<Locator> {
   const editeur = page.getByRole('region', { name: 'Édition du questionnaire' });
   await expect(editeur.getByRole('heading', { level: 2, name: TITRE_DU_QUESTIONNAIRE })).toBeVisible();
   return editeur;
+}
+
+/**
+ * Les brouillons jamais publiés que des exécutions interrompues ont laissés s'abandonnent (US-608) : sans version,
+ * rien ne les référence. Ceux qui ont publié restent — des fiches remplies au dossier pointent leurs versions.
+ */
+async function abandonnerLesBrouillonsLaisses(page: Page): Promise<void> {
+  const lus = (await (await page.request.get('/api/questionnaires?taille=200')).json()) as { elements: { code: string }[] };
+  const laisses = lus.elements.map(({ code }) => code)
+    .filter((code) => code.startsWith(`${QUESTIONNAIRE.codeSaisi.toUpperCase()}-`) && code !== CODE_NORMALISE);
+  for (const code of laisses) {
+    const versions = (await (await page.request.get(`/api/questionnaires/${encodeURIComponent(code)}/versions`)).json()) as unknown[];
+    if (versions.length === 0) {
+      expect(await statutDUnEffacement(page, `/api/questionnaires/${encodeURIComponent(code)}`), code).toBe(204);
+    }
+  }
 }
 
 const formulaires = (page: Page): Locator => page.getByRole('region', { name: 'Formulaires cliniques' });
@@ -328,6 +344,7 @@ test.describe('Campagne OVH — section 4 : questionnaires (pilotage)', () => {
   });
 
   casOvh(DONNEES, 'OVH-4.3-1', async ({ page, donnees }) => {
+    await abandonnerLesBrouillonsLaisses(page);
     await ouvrir(page, '/questionnaires', 'Questionnaires');
     const creation = page.getByRole('region', { name: "Création d'un questionnaire" });
     const saisirLeCode = async (): Promise<void> => {

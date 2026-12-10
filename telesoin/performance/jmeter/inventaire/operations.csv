@@ -138,6 +138,7 @@ GET,/api/dictionnaire-des-interventions/csv,export,SLO-13,dictionnaire-des-inter
 PUT,/api/dictionnaire-des-interventions/{type}/{valeur},ecriture,SLO-4,dictionnaire-des-interventions,cible-inexistante
 POST,/api/dictionnaire-des-interventions/{type}/{valeur}/correspondances,ecriture,SLO-4,dictionnaire-des-interventions,cible-inexistante
 POST,/api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/fermeture,ecriture,SLO-4,dictionnaire-des-interventions,donnee-creee-par-le-plan
+POST,/api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/retrait,ecriture,SLO-4,dictionnaire-des-interventions,donnee-creee-par-le-plan
 GET,/api/dossier-sante/usagers/{usager}/pieces-jointes,lecture,SLO-3,pieces-jointes,identifiants-recenses
 POST,/api/dossier-sante/usagers/{usager}/pieces-jointes,export,SLO-13,pieces-jointes,creation
 GET,/api/dossier-sante/usagers/{usager}/pieces-jointes/{piece}/contenu,export,SLO-13,pieces-jointes,identifiants-recenses
@@ -529,6 +530,7 @@ GET,/api/questionnaires/sources-de-preremplissage,lecture,SLO-3,formulaires-enri
 GET,/api/questionnaires/types-de-question,lecture,SLO-3,questionnaire,identifiants-recenses
 GET,/api/questionnaires/{code},lecture,SLO-3,questionnaire,identifiants-recenses
 PUT,/api/questionnaires/{code},ecriture,SLO-4,questionnaire,donnee-creee-par-le-plan
+DELETE,/api/questionnaires/{code},ecriture,SLO-4,questionnaire,donnee-creee-par-le-plan
 PUT,/api/questionnaires/{code}/applicabilite,ecriture,SLO-4,formulaires-enrichis,donnee-creee-par-le-plan
 POST,/api/questionnaires/{code}/champs-referentiel,ecriture,SLO-4,questionnaire,donnee-creee-par-le-plan
 PUT,/api/questionnaires/{code}/destination,ecriture,SLO-4,questionnaire,donnee-creee-par-le-plan

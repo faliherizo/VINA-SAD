@@ -238,6 +238,13 @@ public class QuestionnaireController {
                 new RedigerQuestionnaire.CommandeRedaction(code, demande.titre(), questions));
     }
 
+    /** US-608 : un brouillon jamais publié s'abandonne; publié, il prépare la version suivante (422). */
+    @DeleteMapping("/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void abandonner(HttpServletRequest requete, @PathVariable String code) {
+        redigerQuestionnaire.abandonner(contexte(requete), code);
+    }
+
     @PostMapping("/{code}/publication")
     @ResponseStatus(HttpStatus.CREATED)
     public EspaceUsagerController.Accuse publier(HttpServletRequest requete,

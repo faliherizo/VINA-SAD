@@ -91,12 +91,17 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
                 .addValue("au", correspondance.validite().au(), Types.DATE)
                 .addValue("par", correspondance.ajouteePar())
                 .addValue("a", InstantsEnBase.versBase(correspondance.ajouteeA()));
-        int modifiees = jdbc.update("update dictionnaire_correspondance set valide_au = :au "
+        Correspondance.Retrait retrait = correspondance.retrait();
+        valeurs.addValue("retireePar", retrait == null ? null : retrait.par(), Types.VARCHAR)
+                .addValue("retireeA", retrait == null ? null : InstantsEnBase.versBase(retrait.a()), Types.TIMESTAMP);
+        int modifiees = jdbc.update("update dictionnaire_correspondance set valide_au = :au, "
+                + "retiree_par = :retireePar, retiree_a = :retireeA "
                 + "where identifiant = :identifiant and etablissement = :etablissement", valeurs);
         if (modifiees == 0) {
             jdbc.update("insert into dictionnaire_correspondance (identifiant, entree_id, etablissement, "
-                    + "nomenclature_valeur_id, code, libelle, valide_du, valide_au, ajoutee_par, ajoutee_a) values "
-                    + "(:identifiant, :entree, :etablissement, :nomenclature, :code, :libelle, :du, :au, :par, :a)", valeurs);
+                    + "nomenclature_valeur_id, code, libelle, valide_du, valide_au, ajoutee_par, ajoutee_a, "
+                    + "retiree_par, retiree_a) values (:identifiant, :entree, :etablissement, :nomenclature, :code, "
+                    + ":libelle, :du, :au, :par, :a, :retireePar, :retireeA)", valeurs);
         }
     }
 
@@ -104,7 +109,7 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
         List<Ligne> lignes = jdbc.query(requete, parametres, (ligne, rang) -> ligne(ligne));
         Map<UUID, List<Correspondance>> correspondances = new HashMap<>();
         jdbc.query("select identifiant, entree_id, nomenclature_valeur_id, code, libelle, valide_du, valide_au, "
-                        + "ajoutee_par, ajoutee_a from dictionnaire_correspondance where etablissement = :etablissement "
+                        + "ajoutee_par, ajoutee_a, retiree_par, retiree_a from dictionnaire_correspondance where etablissement = :etablissement "
                         + "order by valide_du, code, identifiant", parametres,
                 (ResultSet ligne) -> {
                     correspondances.computeIfAbsent(ligne.getObject("entree_id", UUID.class), cle -> new ArrayList<>())
@@ -137,7 +142,12 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
         return new Correspondance(ligne.getObject("identifiant", UUID.class),
                 new IdentifiantValeur(ligne.getObject("nomenclature_valeur_id", UUID.class)), ligne.getString("code"),
                 ligne.getString("libelle"), validite(ligne), ligne.getString("ajoutee_par"),
-                InstantsEnBase.lire(ligne, "ajoutee_a"));
+                InstantsEnBase.lire(ligne, "ajoutee_a"), retrait(ligne));
+    }
+
+    private static Correspondance.Retrait retrait(ResultSet ligne) throws SQLException {
+        String par = ligne.getString("retiree_par");
+        return par == null ? null : new Correspondance.Retrait(par, InstantsEnBase.lire(ligne, "retiree_a"));
     }
 
     private static PeriodeDeValidite validite(ResultSet ligne) throws SQLException {

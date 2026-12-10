@@ -120,4 +120,9 @@ export const LIBELLES_QUESTIONNAIRES = {
     '— {{nombreDeQuestions}} question(s), en vigueur depuis le {{entreeEnVigueur}}',
   'ecran.questionnaires.aucune-choisissez-d-abord-une-question': 'aucune (choisissez d’abord une question)',
   'ecran.questionnaires.aucune-option-definie': 'aucune option définie',
+  'ecran.questionnaires.abandonner-le-brouillon': 'Abandonner le brouillon…',
+  'ecran.questionnaires.abandonner-le-brouillon-titre': 'Abandonner ce brouillon ?',
+  'ecran.questionnaires.l-abandon-efface-le-brouillon': "Ce questionnaire n'a jamais été publié : l'abandon efface le brouillon et ses questions, et le code redevient libre. Ce geste ne se reprend pas.",
+  'ecran.questionnaires.abandonner-definitivement': 'Abandonner définitivement',
+  'ecran.questionnaires.garder-le-brouillon': 'Garder le brouillon',
 } as const;

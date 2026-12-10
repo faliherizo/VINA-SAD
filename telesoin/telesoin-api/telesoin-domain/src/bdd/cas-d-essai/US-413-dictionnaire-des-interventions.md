@@ -21,3 +21,5 @@
 | CE-08 | « SI-01 » en vigueur | Fermer « SI-01 » le 2026-07-01, puis ajouter « SI-02 » depuis cette date | « SI-01 » en vigueur le 2026-06-30, « SI-02 » le 2026-07-01 | Une correspondance se ferme, elle ne s'efface pas |
 | CE-09 | « SI-01 » fermée le 2026-07-01 | La fermer de nouveau le 2026-08-01 | Refusé : « Cette période est déjà close le 2026-07-01. » | Une fermeture ne se repousse pas |
 | CE-10 | Fiche documentée, « SI-01 » en vigueur | Redéfinir : « Soins infirmiers à domicile et en clinique » | Nouvelle définition; « SI-01 » toujours là | Redéfinir ne touche pas les correspondances |
+| CE-11 (US-608) | « SI-0I », saisi par erreur, depuis le 2026-07-01 | Le retirer le 2026-07-01, puis ajouter « SI-01 » depuis cette date | « SI-01 » seul en vigueur le 2026-07-01; « SI-0I » reste à la fiche, retiré | Un code saisi par erreur se retire le jour même, sans attendre le lendemain d'une fermeture (ADR-0211) |
+| CE-12 (US-608) | « SI-01 » en vigueur depuis le 2026-01-01 | Le retirer le 2026-07-01 | Refusé : « Le code « SI-01 » vaut depuis le 2026-01-01 : fermez-le plutôt, il a pu être transmis. » | Ce qui a déjà valu un jour passé se ferme, ne se retire pas |

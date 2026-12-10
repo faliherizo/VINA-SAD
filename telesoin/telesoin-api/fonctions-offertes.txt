@@ -118,6 +118,7 @@ http DELETE /api/interventions/usagers/{usager}/brouillons/{brouillon}
 http DELETE /api/organisation/equipes/{identifiant}/membres/{membre}
 http DELETE /api/planification/intervenants/{intervenant}/competences/{competence}
 http DELETE /api/profils/moi/photo
+http DELETE /api/questionnaires/{code}
 http DELETE /api/questionnaires/{code}/provenance/droit-d-usage
 http DELETE /api/questions-de-recuperation
 http DELETE /api/rapports/analytique/enregistres/{identifiant}
@@ -523,6 +524,7 @@ http POST /api/demandes/{identifiant}/priorite
 http POST /api/demandes/{identifiant}/transitions
 http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances
 http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/fermeture
+http POST /api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/retrait
 http POST /api/dossier-sante/usagers/{usager}/pieces-jointes
 http POST /api/dossier-sante/usagers/{usager}/pieces-jointes/{piece}/retrait
 http POST /api/echanges/a-deux

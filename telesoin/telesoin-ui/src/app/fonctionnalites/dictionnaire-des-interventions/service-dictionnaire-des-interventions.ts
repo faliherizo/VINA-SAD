@@ -29,6 +29,8 @@ export interface CorrespondanceLue {
   readonly valideDu: string;
   readonly valideAu: string | null;
   readonly enVigueur: boolean;
+  /** Retirée, saisie par erreur : elle n'a valu aucun jour, et reste lisible (US-608). */
+  readonly retiree: boolean;
 }
 
 /** Une valeur documentable : ce que tient son référentiel, puis ce que le dictionnaire y ajoute. */
@@ -123,6 +125,12 @@ export class ServiceDictionnaireDesInterventions {
         urlApi(`${this.adresse(fiche)}/correspondances/${encodeURIComponent(correspondance)}/fermeture`),
         { le: texteOuRien(le) },
       ),
+    );
+  }
+
+  retirerUneCorrespondance(fiche: FicheDuDictionnaire, correspondance: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(urlApi(`${this.adresse(fiche)}/correspondances/${encodeURIComponent(correspondance)}/retrait`), {}),
     );
   }
 

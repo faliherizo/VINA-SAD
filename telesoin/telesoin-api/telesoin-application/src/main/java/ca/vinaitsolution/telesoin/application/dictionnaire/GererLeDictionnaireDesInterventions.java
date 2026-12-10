@@ -67,8 +67,9 @@ public class GererLeDictionnaireDesInterventions {
     public record VueChoix(String identifiant, String code, String libelle) {
     }
 
+    /** @param retiree vrai si elle a été retirée, saisie par erreur : elle n'a valu aucun jour (US-608) */
     public record VueCorrespondance(String identifiant, VueChoix nomenclature, String code, String libelle,
-                                    LocalDate valideDu, LocalDate valideAu, boolean enVigueur) {
+                                    LocalDate valideDu, LocalDate valideAu, boolean enVigueur, boolean retiree) {
     }
 
     /**
@@ -144,6 +145,19 @@ public class GererLeDictionnaireDesInterventions {
                 maintenant(contexte)));
     }
 
+    /**
+     * Retire une correspondance saisie par erreur, tant que son premier jour n'est pas passé (US-608) : la
+     * nomenclature peut recevoir le bon code dès aujourd'hui, sans attendre le lendemain d'une fermeture.
+     */
+    @Journalise(ActeJournalise.ADMINISTRER_LE_DICTIONNAIRE_DES_INTERVENTIONS)
+    public void retirerUneCorrespondance(ContexteAutorisation contexte, Valeur valeur, String correspondance) {
+        exigerLAdministration(contexte);
+        EntreeDuDictionnaire entree = documentee(contexte, valeur);
+        depot.enregistrer(entree.retirer(cle(correspondance, "Correspondance"),
+                calendrier.aujourdHui(contexte.etablissement()), contexte.identifiantUtilisateur(),
+                maintenant(contexte)));
+    }
+
     private static void exigerLAdministration(ContexteAutorisation contexte) {
         contexte.exigerPermission("referentiel.dictionnaire.administrer", Role.ROLE_TS_ADMINISTRATION);
     }
@@ -186,7 +200,8 @@ public class GererLeDictionnaireDesInterventions {
         EntreeDuDictionnaire.Definition definition = entree.map(EntreeDuDictionnaire::definition).orElse(null);
         List<VueCorrespondance> correspondances = entree.map(EntreeDuDictionnaire::correspondances).orElse(List.of())
                 .stream().map(c -> new VueCorrespondance(c.identifiant().toString(), nomenclatures.apply(c.nomenclature()),
-                        c.code(), c.libelle(), c.validite().du(), c.validite().au(), c.validite().couvre(aujourdHui)))
+                        c.code(), c.libelle(), c.validite().du(), c.validite().au(), c.couvre(aujourdHui),
+                        c.estRetiree()))
                 .toList();
         return new VueFiche(type, valeur.id().valeur().toString(), valeur.code(), valeur.libelles().francais(),
                 valeur.active(), valeur.codeExterne(), definition == null ? null : definition.texte(),

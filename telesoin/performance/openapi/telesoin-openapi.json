@@ -23522,6 +23522,46 @@
     ]
    }
   },
+  "/api/dictionnaire-des-interventions/{type}/{valeur}/correspondances/{correspondance}/retrait": {
+   "post": {
+    "operationId": "retirerUneCorrespondance",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "type",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "valeur",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "correspondance",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "dictionnaire-des-interventions-controller"
+    ]
+   }
+  },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes": {
    "get": {
     "operationId": "lister_13",
@@ -37246,6 +37286,27 @@
    }
   },
   "/api/questionnaires/{code}": {
+   "delete": {
+    "operationId": "abandonner_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "questionnaire-controller"
+    ]
+   },
    "get": {
     "operationId": "consulter_1",
     "parameters": [

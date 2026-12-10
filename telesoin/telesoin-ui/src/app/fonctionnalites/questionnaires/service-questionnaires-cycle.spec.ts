@@ -179,6 +179,36 @@ describe('Service des questionnaires — brouillon, publication et provenance', 
       expect(service.brouillon()).toBeNull();
     });
 
+    it('abandonne un brouillon jamais publié, relit la liste et ferme l’éditeur (US-608)', async () => {
+      const ouvert = service.ouvrir('ESSAI');
+      http.expectOne(urlApi('/api/questionnaires/ESSAI')).flush(brouillon('ESSAI'));
+      http.expectOne(urlApi('/api/questionnaires/ESSAI/versions')).flush([]);
+      await ouvert;
+
+      const abandonne = service.abandonner('ESSAI');
+      const envoi = http.expectOne(urlApi('/api/questionnaires/ESSAI'));
+      expect(envoi.request.method).toBe('DELETE');
+      envoi.flush(null);
+      await laisserPasser();
+      repondreALaListe(0, [], 0);
+      expect(await abandonne).toBeTrue();
+      expect(succes).toHaveBeenCalledWith('Brouillon abandonné.');
+      expect(service.brouillon()).toBeNull();
+    });
+
+    it('un abandon refusé (questionnaire déjà publié) laisse le brouillon ouvert', async () => {
+      const ouvert = service.ouvrir('EVAL');
+      http.expectOne(urlApi('/api/questionnaires/EVAL')).flush(brouillon('EVAL'));
+      http.expectOne(urlApi('/api/questionnaires/EVAL/versions')).flush([{ numeroVersion: 1 }]);
+      await ouvert;
+
+      const abandonne = service.abandonner('EVAL');
+      http.expectOne((r) => r.method === 'DELETE').flush('refus', { status: 422, statusText: 'x' });
+      expect(await abandonne).toBeFalse();
+      expect(succes).not.toHaveBeenCalled();
+      expect(service.brouillon()?.code).toBe('EVAL');
+    });
+
     it('un brouillon introuvable ferme l’éditeur plutôt que d’afficher le précédent', async () => {
       const ouvert = service.ouvrir('EVAL');
       http.expectOne(urlApi('/api/questionnaires/EVAL')).flush(brouillon('EVAL'));

@@ -116,8 +116,7 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
                 throw new RegleMetierViolee("refus.domaine.dictionnaire.correspondance-existe-deja",
                         "Cette correspondance existe déjà.");
             }
-            if (existante.nomenclature().equals(nouvelle.nomenclature())
-                    && existante.validite().chevauche(nouvelle.validite())) {
+            if (existante.chevauche(nouvelle)) {
                 throw new RegleMetierViolee("refus.domaine.dictionnaire.nomenclature-deja-code-periode-fermez-avant-ajouter",
                         "La nomenclature a déjà le code « {{existante}} » sur cette période : fermez-le avant d'en ajouter un autre.",
                         ParametreDeRefus.texte("existante", String.valueOf(existante.code())));
@@ -131,20 +130,39 @@ public record EntreeDuDictionnaire(UUID identifiant, IdentifiantEtablissement et
 
     /** Ferme une correspondance ce jour-là : elle reste lisible pour les périodes passées. */
     public EntreeDuDictionnaire fermer(UUID correspondance, LocalDate le, String auteur, Instant maintenant) {
-        Correspondance visee = correspondances.stream().filter(c -> c.identifiant().equals(correspondance))
-                .findFirst().orElseThrow(() -> new RessourceIntrouvable("refus.domaine.dictionnaire.correspondance-introuvable",
-                        "Correspondance introuvable : {{correspondance}}",
-                        ParametreDeRefus.texte("correspondance", String.valueOf(correspondance))));
-        List<Correspondance> toutes = new ArrayList<>();
-        for (Correspondance existante : correspondances) {
-            toutes.add(existante == visee ? visee.fermerLe(le) : existante);
-        }
-        return new EntreeDuDictionnaire(identifiant, etablissement, typeReferentiel, valeur, definition, toutes,
-                auteur, maintenant);
+        Correspondance visee = correspondance(correspondance);
+        return remplacer(visee, visee.fermerLe(le), auteur, maintenant);
+    }
+
+    /**
+     * Retire une correspondance saisie par erreur, dont le premier jour n'est pas passé : elle reste lisible, ne
+     * vaut aucun jour, et sa nomenclature peut recevoir le bon code dès aujourd'hui.
+     */
+    public EntreeDuDictionnaire retirer(UUID correspondance, LocalDate aujourdHui, String auteur, Instant maintenant) {
+        Correspondance visee = correspondance(correspondance);
+        return remplacer(visee, visee.retirer(aujourdHui, new Correspondance.Retrait(auteur, maintenant)), auteur,
+                maintenant);
     }
 
     /** Les correspondances qui valent ce jour-là. */
     public List<Correspondance> enVigueurLe(LocalDate jour) {
-        return correspondances.stream().filter(c -> c.validite().couvre(jour)).toList();
+        return correspondances.stream().filter(c -> c.couvre(jour)).toList();
+    }
+
+    private Correspondance correspondance(UUID identifiantDeLaCorrespondance) {
+        return correspondances.stream().filter(c -> c.identifiant().equals(identifiantDeLaCorrespondance))
+                .findFirst().orElseThrow(() -> new RessourceIntrouvable("refus.domaine.dictionnaire.correspondance-introuvable",
+                        "Correspondance introuvable : {{correspondance}}",
+                        ParametreDeRefus.texte("correspondance", String.valueOf(identifiantDeLaCorrespondance))));
+    }
+
+    private EntreeDuDictionnaire remplacer(Correspondance avant, Correspondance apres, String auteur,
+                                           Instant maintenant) {
+        List<Correspondance> toutes = new ArrayList<>();
+        for (Correspondance existante : correspondances) {
+            toutes.add(existante == avant ? apres : existante);
+        }
+        return new EntreeDuDictionnaire(identifiant, etablissement, typeReferentiel, valeur, definition, toutes,
+                auteur, maintenant);
     }
 }

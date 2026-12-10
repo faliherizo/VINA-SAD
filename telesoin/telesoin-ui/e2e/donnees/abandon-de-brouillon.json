@@ -1,0 +1,15 @@
+{
+  "liste": {
+    "elements": [
+      { "code": "ESSAI-1", "titre": "Essai jamais publié", "modifiePar": "pilote.clinique", "modifieA": "2026-12-09T15:00:00Z", "questions": [], "destination": "USAGER" },
+      { "code": "DYSPNEE", "titre": "Essoufflement quotidien", "modifiePar": "pilote.clinique", "modifieA": "2026-08-18T09:00:00Z", "questions": [], "destination": "USAGER" }
+    ],
+    "numeroPage": 0,
+    "taillePage": 10,
+    "total": 2
+  },
+  "versionsDyspnee": [
+    { "numeroVersion": 1, "titre": "Essoufflement quotidien", "entreeEnVigueur": "2026-08-18T09:05:00Z", "nombreDeQuestions": 1 }
+  ],
+  "confirmation": "Brouillon abandonné."
+}
