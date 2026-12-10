@@ -59,6 +59,9 @@
     <!-- Dependency-Check, première exécution avec la clé NVD (2026-12-04; registre C-2026-007) : -->
     <!-- HttpClient 5.5.2 (client Anthropic) : CVE-2026-71290, vérification du nom d'hôte du client asynchrone. -->
     <httpclient5.version>5.6.5</httpclient5.version>
+    <!-- mssql-jdbc 12.10.2 (pilote SQL Server, US-609) : CVE-2025-59250 et CVE-2026-70003 (porte de sécurité,
+         2026-12-10). La ligne 12.10 n'a plus de révision corrective : passage à la 13.6, Java 11 et plus. -->
+    <mssql-jdbc.version>13.6.3.jre11</mssql-jdbc.version>
     <!-- log4j-api 2.24.3 (pont de journalisation; l'application journalise par Logback) : CVE-2026-34479. -->
     <log4j2.version>2.25.6</log4j2.version>
     <!-- SDK Azure aligné par sa nomenclature : azure-security-keyvault-keys 4.10.7 porte CVE-2026-85922
