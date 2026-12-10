@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -53,15 +54,33 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
     @Transactional
     public void enregistrer(BrouillonDeNote brouillon) {
         MapSqlParameterSource parametres = parametres(brouillon);
+        // Seul un brouillon EN_COURS se réécrit. Deux requêtes concurrentes (une sauvegarde automatique pendant
+        // l'inscription) liraient sinon le même brouillon ouvert, et la seconde heurterait le déclencheur de la base
+        // (500, relevé par le balayage d'intrusion du 2026-12-10) : elle reçoit ici le refus métier du domaine.
         int modifies = jdbc.update("update note_brouillon set modifie_a = :modifie, type_valeur_id = :type, "
                 + "service_valeur_id = :service, texte = :texte, duree_minutes = :duree, realisee_a = :realisee, "
-                + "statut = :statut, note_id = :note, clos_a = :clos where identifiant = :identifiant and etablissement = :etablissement", parametres);
+                + "statut = :statut, note_id = :note, clos_a = :clos where identifiant = :identifiant "
+                + "and etablissement = :etablissement and statut = 'EN_COURS'", parametres);
         if (modifies == 0) {
+            refuserSiDejaClos(parametres);
             jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, ouvert_a, "
                     + "modifie_a, type_valeur_id, service_valeur_id, texte, duree_minutes, realisee_a, statut, note_id, "
                     + "clos_a) values (:identifiant, :etablissement, :usager, :auteur, :gabarit, :ouvert, :modifie, "
                     + ":type, :service, :texte, :duree, :realisee, :statut, :note, :clos)", parametres);
         }
+    }
+
+    private void refuserSiDejaClos(MapSqlParameterSource parametres) {
+        List<String> statuts = jdbc.queryForList("select statut from note_brouillon where identifiant = :identifiant "
+                + "and etablissement = :etablissement", parametres, String.class);
+        if (statuts.isEmpty()) {
+            return;
+        }
+        throw StatutDeBrouillon.valueOf(statuts.getFirst()) == StatutDeBrouillon.INSCRIT
+                ? new RegleMetierViolee("refus.domaine.intervention.brouillon-deja-inscrit-en-note",
+                "Ce brouillon est déjà inscrit en note : il ne se modifie plus.")
+                : new RegleMetierViolee("refus.domaine.intervention.brouillon-supprime",
+                "Ce brouillon a été supprimé : il ne se reprend plus.");
     }
 
     @Override

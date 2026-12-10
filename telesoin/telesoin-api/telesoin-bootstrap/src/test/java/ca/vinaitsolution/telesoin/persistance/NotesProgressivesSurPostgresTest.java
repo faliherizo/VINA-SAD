@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
@@ -87,6 +88,23 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("une sauvegarde concurrente d'un brouillon clos entre-temps reçoit le refus métier, et non l'erreur de la base")
+    void sauvegardeApresFermetureConcurrente() {
+        BrouillonDeNote supprime = ouvert("inf.essai", t0);
+        BrouillonDeNote perime = brouillons.parIdentifiant(contexte, supprime.identifiant()).orElseThrow();
+        supprime.supprimer("inf.essai", t0.plusSeconds(5));
+        brouillons.enregistrer(supprime);
+        perime.enregistrer("inf.essai", new BrouillonDeNote.Contenu(null, "Sauvegarde automatique", null, null),
+                t0.plusSeconds(6));
+
+        assertThatThrownBy(() -> brouillons.enregistrer(perime))
+                .isInstanceOf(RegleMetierViolee.class)
+                .hasMessageContaining("supprimé");
+        assertThat(brouillons.parIdentifiant(contexte, supprime.identifiant()).orElseThrow().statut())
+                .isEqualTo(StatutDeBrouillon.SUPPRIME);
+    }
+
+    @Test
     @DisplayName("l'inscription écrit la note et ferme le brouillon; clos, il ne se réécrit plus")
     void inscription() {
         BrouillonDeNote brouillon = ouvert("inf.essai", t0);
@@ -98,9 +116,15 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
                 NoteIntervention.REFERENTIEL_DU_SERVICE, null, "fr").getFirst().id()));
         NoteIntervention note = NoteIntervention.consigner(usager, ici, appel, "Pansement refait", Duration.ofMinutes(20),
                 null, "inf.essai", t0, t0.plusSeconds(30)).auService(service);
+        BrouillonDeNote perime = brouillons.parIdentifiant(contexte, brouillon.identifiant()).orElseThrow();
         brouillon.marquerInscrit("inf.essai", note, t0.plusSeconds(30));
 
         brouillons.inscrire(brouillon, note);
+        perime.enregistrer("inf.essai", new BrouillonDeNote.Contenu(null, "Sauvegarde automatique", null, null),
+                t0.plusSeconds(31));
+        assertThatThrownBy(() -> brouillons.enregistrer(perime))
+                .as("la sauvegarde automatique concurrente d'un brouillon inscrit est un refus métier")
+                .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà inscrit");
 
         assertThat(interventions.note(contexte, note.identifiant())).hasValueSatisfying(relue ->
                 assertThat(relue.service()).as("critère 3.6 : le service de la note se relit").contains(service));
