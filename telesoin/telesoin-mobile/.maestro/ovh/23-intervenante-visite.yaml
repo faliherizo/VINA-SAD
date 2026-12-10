@@ -1,0 +1,41 @@
+# OM-I-03, OM-I-04 (US-610) : la visite passée (VISITE_PASSEE) s'ouvre et son service se confirme; le serveur est
+# interrogé ensuite par « sur-ovh.mjs verifier intervenante ».
+appId: ca.vinaitsolution.telesoin
+name: OM-I-03 OM-I-04 intervenante sur OVH — visite et service rendu
+tags: [us-610, ovh]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 90000
+# OM-I-03 : la visite passée de Tremblay, Louise s'ouvre en écran poussé.
+- tapOn: "Ma tournée"
+- scrollUntilVisible:
+    element: "${VISITE_PASSEE}.*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "${VISITE_PASSEE}.*Tremblay, Louise.*Ouvrir la fiche"
+- extendedWaitUntil:
+    visible: "Visite — Tremblay, Louise"
+    timeout: 20000
+- assertVisible: "Consignes de sécurité"
+- takeScreenshot: OM-I-03-fiche
+# OM-I-04 : confirmer le service « Réalisé »; la saisie part au serveur.
+- scrollUntilVisible:
+    element: "Réalisé"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Réalisé"
+- scrollUntilVisible:
+    element: "Mettre la confirmation en file"
+    direction: DOWN
+- tapOn: "Mettre la confirmation en file"
+- scrollUntilVisible:
+    element: "Confirmation — Envoyée"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: OM-I-04-confirmation-envoyee
+- scrollUntilVisible:
+    element: "Retour à ma tournée"
+    direction: UP
+- tapOn: "Retour à ma tournée"

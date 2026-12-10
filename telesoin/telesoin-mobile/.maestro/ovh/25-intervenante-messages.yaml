@@ -1,0 +1,39 @@
+# OM-I-06, OM-I-09 (US-610) : une réponse dans la discussion avec le pilote; « Mon compte » dit les rôles (la
+# déconnexion est jouée à la fin, par 99-se-deconnecter.yaml).
+appId: ca.vinaitsolution.telesoin
+name: OM-I-06 OM-I-09 intervenante sur OVH — messages de l'équipe, compte
+tags: [us-610, ovh]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 90000
+# OM-I-06 : répondre dans la discussion avec le pilote.
+- tapOn: "Messages de l'équipe"
+- extendedWaitUntil:
+    visible: "Docteur Gagnon, pilote clinique.*"
+    timeout: 30000
+- tapOn: "Docteur Gagnon, pilote clinique.*"
+- scrollUntilVisible:
+    element: "Votre réponse"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Votre réponse"
+- inputText: "${PREFIXE} réponse écrite depuis le téléphone"
+# Le clavier ouvert couvre « Envoyer » au bas d'un long fil (celui de la démonstration l'est) : le fermer d'abord.
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
+- tapOn: "Envoyer"
+- scrollUntilVisible:
+    element: ".*${PREFIXE} réponse écrite depuis le téléphone.*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: OM-I-06-reponse
+# OM-I-09 : « Mon compte » dit les rôles (la déconnexion est jouée à la fin, par 99-se-deconnecter.yaml).
+- tapOn: "Mon compte"
+- extendedWaitUntil:
+    visible: ".*Intervenant clinique.*"
+    timeout: 30000
+- takeScreenshot: OM-I-09-compte

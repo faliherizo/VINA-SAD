@@ -1,0 +1,65 @@
+{
+  "_description": "US-610 : données de la passe de l'application native contre la vraie API de la démonstration OVH (cas d'essai .maestro/cas-d-essai/US-610-application-mobile-contre-l-api-ovh.md). Comptes fictifs publiés de la démonstration; tout ce que la passe écrit porte le préfixe OVH-MOBILE- suivi du suffixe de l'exécution, et ce qui peut se défaire est défait à la fin (outils/ovh/sur-ovh.mjs nettoyer).",
+  "racine": "https://telesoin.vinaitsolution.com",
+  "motDePasse": "Telesoin2026!",
+  "prefixe": "OVH-MOBILE-",
+  "comptes": {
+    "intervenante": { "identifiant": "inf.tremblay", "nom": "Julie Tremblay, infirmière" },
+    "usagere": { "identifiant": "louise.tremblay", "nom": "Louise Tremblay", "dossier": "11111111-1111-4111-8111-111111111111" },
+    "proche": { "identifiant": "proche.demonstration", "nom": "Proche aidant de Louise Tremblay" },
+    "pilote": { "identifiant": "dr.gagnon", "nom": "Docteur Gagnon, pilote clinique" },
+    "journal": { "identifiant": "admin.capitale", "nom": "Administratrice des accès" }
+  },
+  "dossierHorsPortee": "33333333-3333-4333-8333-333333333333",
+  "planification": {
+    "equipe": "ea000000-0000-4000-8000-000000000001",
+    "service": "SOINS_INFIRMIERS",
+    "mode": "VISITE_A_DOMICILE",
+    "priorite": "REGULIERE",
+    "dureeMinutes": 30,
+    "lieu": "Domicile de l'usagère, passe mobile native",
+    "motifDeNettoyage": "Nettoyage de la passe mobile native (US-610)",
+    "visitePasseeHeuresAvant": 2,
+    "visiteAVenirHeuresApres": 3
+  },
+  "intervenante": {
+    "onglets": ["Ma journée", "Ma tournée", "Mes tâches", "Messages de l'équipe", "Mon compte"],
+    "ongletsAbsents": ["Mes mesures", "Ma santé"],
+    "usagerDeLaTournee": "Tremblay, Louise",
+    "statut": "Réalisé",
+    "tache": "tâche ajoutée depuis le téléphone",
+    "motifDAnnulation": "Tâche d'essai de la passe mobile, annulée",
+    "discussion": "Docteur Gagnon, pilote clinique",
+    "reponse": "réponse écrite depuis le téléphone",
+    "refus": [
+      { "methode": "GET", "chemin": "/api/administration/comptes", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/registre-usagers/{horsPortee}/mes-consentements", "statut": 403 }
+    ]
+  },
+  "usagere": {
+    "onglets": ["Accueil", "Mes mesures", "Messages", "Ma santé", "Mes fiches et questionnaires", "Mon compte"],
+    "ongletsAbsents": ["Ma tournée", "Mes tâches"],
+    "probleme": "Insuffisance cardiaque",
+    "fiche": "Bien mesurer sa saturation",
+    "mesure": { "libelle": "Saturation en oxygène", "valeur": "96" },
+    "message": "message écrit par l'usagère depuis le téléphone",
+    "proche": "Proche aidant de Louise Tremblay",
+    "refus": [
+      { "methode": "GET", "chemin": "/api/espace-usager/{horsPortee}", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/espace-usager/{horsPortee}/prochaines-visites", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/terrain/tournee?langage=1", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/espace-usager/mes-acces", "statut": 403 }
+    ]
+  },
+  "proche": {
+    "personne": "Tremblay, Louise",
+    "onglets": ["Accueil", "Mes mesures", "Messages", "Ma santé", "Mes fiches et questionnaires", "Mon compte"],
+    "message": "message écrit par le proche depuis le téléphone",
+    "refus": [
+      { "methode": "GET", "chemin": "/api/espace-usager/{horsPortee}", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/communication/usagers/{horsPortee}/messages?page=0&taille=50", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/registre-usagers/{dossier}/mes-consentements", "statut": 403 },
+      { "methode": "GET", "chemin": "/api/espace-usager/{dossier}/consentement-aide", "statut": 403 }
+    ]
+  }
+}

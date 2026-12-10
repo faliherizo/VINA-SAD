@@ -1,0 +1,56 @@
+# OM-I-05 (US-610) : une tâche ajoutée depuis le téléphone pour Tremblay, Louise, puis annulée avec son motif.
+appId: ca.vinaitsolution.telesoin
+name: OM-I-05 intervenante sur OVH — ajouter puis annuler une tâche
+tags: [us-610, ovh]
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 90000
+# OM-I-05 : ajouter une tâche pour Tremblay, Louise, puis l'annuler avec son motif.
+- tapOn: "Mes tâches"
+- extendedWaitUntil:
+    visible: "Ajouter une tâche"
+    timeout: 30000
+- tapOn: "Ajouter une tâche"
+- tapOn: "Tremblay, Louise"
+- tapOn: "Ce qu’il faut faire"
+- inputText: "${PREFIXE} tâche ajoutée depuis le téléphone"
+- tapOn: "Échéance \\(AAAA-MM-JJ\\)"
+- inputText: ${DEMAIN}
+- tapOn: "Nouvelle tâche"
+- scrollUntilVisible:
+    element: "Ajouter la tâche"
+    direction: DOWN
+- tapOn: "Ajouter la tâche"
+- extendedWaitUntil:
+    visible: "Tâche ajoutée\\."
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Changer l'état : ${PREFIXE} tâche ajoutée depuis le téléphone"
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: OM-I-05-tache-ajoutee
+- tapOn: "Changer l'état : ${PREFIXE} tâche ajoutée depuis le téléphone"
+- scrollUntilVisible:
+    element: "Annuler"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Annuler"
+# Pas de « centerElement » : sur OVH, la tâche d'essai est la dernière de la liste, et le motif ne peut pas monter au
+# centre de l'écran — Maestro attend alors en vain.
+- scrollUntilVisible:
+    element: "Motif \\(exigé\\)"
+    direction: DOWN
+- tapOn: "Motif \\(exigé\\)"
+- inputText: "Tâche d'essai de la passe mobile, annulée"
+- tapOn: "Changer l'état"
+- scrollUntilVisible:
+    element: "Enregistrer l'état"
+    direction: DOWN
+- tapOn: "Enregistrer l'état"
+- extendedWaitUntil:
+    visible: "État enregistré\\."
+    timeout: 30000
+- assertNotVisible: "Changer l'état : ${PREFIXE} tâche ajoutée depuis le téléphone"
+- takeScreenshot: OM-I-05-tache-annulee

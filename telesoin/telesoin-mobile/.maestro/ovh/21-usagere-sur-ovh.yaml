@@ -1,0 +1,110 @@
+# OM-U-01 à OM-U-07 (US-610) : l'usagère sur la vraie API de la démonstration OVH, construction native. La visite à
+# venir (VISITE_A_VENIR) a été planifiée par « sur-ovh.mjs preparer »; les preuves au serveur sont lues ensuite par
+# « sur-ovh.mjs verifier usagere ».
+appId: ca.vinaitsolution.telesoin
+name: OM-U usagère sur OVH
+tags: [us-610, ovh]
+env:
+  IDENTIFIANT: louise.tremblay
+  MOT_DE_PASSE: Telesoin2026!
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# OM-U-01 : l'accueil, et les six onglets de l'usager — ni tournée ni tâches d'équipe.
+- extendedWaitUntil:
+    visible: "Prochaine visite"
+    timeout: 90000
+- assertVisible: "Mes mesures"
+- assertVisible: "Messages"
+- assertVisible: "Ma santé"
+- assertVisible: "Mes fiches et questionnaires"
+- assertVisible: "Mon compte"
+- assertNotVisible: "Ma tournée"
+- assertNotVisible: "Mes tâches"
+# OM-U-02 : la visite à venir, lue au point d'entrée « prochaines-visites » (US-594).
+- extendedWaitUntil:
+    visible: ".*vers ${HEURE_A_VENIR}.*"
+    timeout: 30000
+- takeScreenshot: OM-U-02-accueil
+# OM-U-03 : une mesure saisie et envoyée.
+- tapOn: "Mes mesures"
+- extendedWaitUntil:
+    visible: "Saisir ma mesure"
+    timeout: 30000
+- tapOn: "Saisir ma mesure"
+- tapOn: "Inscrivez votre saturation en oxygène en %"
+- inputText: "96"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
+- tapOn: "Envoyer"
+- scrollUntilVisible:
+    element: "Merci, votre mesure est transmise\\."
+    direction: UP
+    timeout: 30000
+- takeScreenshot: OM-U-03-mesure-envoyee
+# OM-U-04 : un message à l'équipe.
+- tapOn: "Messages"
+- extendedWaitUntil:
+    visible: "Écrire à mon équipe"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Nouveau message"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Nouveau message"
+- inputText: "${PREFIXE} message écrit par l'usagère depuis le téléphone"
+- tapOn: "Écrire à mon équipe"
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
+- tapOn: "Envoyer"
+- scrollUntilVisible:
+    element: "${PREFIXE} message écrit par l'usagère depuis le téléphone"
+    direction: UP
+    timeout: 30000
+- takeScreenshot: OM-U-04-message
+# OM-U-05 : « Ma santé » porte le problème consigné par l'équipe.
+- tapOn: "Ma santé"
+- extendedWaitUntil:
+    visible: ".*Insuffisance cardiaque.*"
+    timeout: 30000
+- takeScreenshot: OM-U-05-sante
+# OM-U-06 : la fiche remise — sous l'onglet « Fiches d’information », les questionnaires s'ouvrant d'abord.
+- tapOn: "Mes fiches et questionnaires"
+- extendedWaitUntil:
+    visible: "Fiches d.information"
+    timeout: 30000
+- tapOn: "Fiches d.information"
+- extendedWaitUntil:
+    visible: ".*Bien mesurer sa saturation.*"
+    timeout: 30000
+- takeScreenshot: OM-U-06-fiches
+# OM-U-07 : qui voit mes données — le proche aidant consenti; « Mes consentements » s'ouvre.
+- tapOn: "Mon compte"
+- scrollUntilVisible:
+    element: "Qui a accès à mes données"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Proche aidant"
+    direction: DOWN
+- takeScreenshot: OM-U-07-acces
+- scrollUntilVisible:
+    element: "Mes consentements"
+    direction: DOWN
+- tapOn: "Mes consentements"
+- extendedWaitUntil:
+    visible: ".*Communications.*"
+    timeout: 30000
+- takeScreenshot: OM-U-07-consentements
+- scrollUntilVisible:
+    element: "Revenir au compte"
+    direction: DOWN
+- tapOn: "Revenir au compte"
+- extendedWaitUntil:
+    visible: "Mon compte"
+    timeout: 30000

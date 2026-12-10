@@ -10,6 +10,11 @@
  * nominative faute de rôle dans la hiérarchie : les segments d'une barre d'onglets — frères de même parent, même
  * taille, jointifs bord à bord sur une même rangée ou colonne. Une barre d'onglets est un seul contrôle segmenté.
  *
+ * L'écart ne se mesure qu'entre touchables d'un même conteneur défilant (US-610) : entre une carte de la liste et la
+ * barre d'onglets fixée sous elle, il dépend de la position du défilement — sur la démonstration OVH, la dernière
+ * visite s'arrêtait à 5 points de la barre, et un geste de plus l'en éloignait. Un chevauchement, lui, est toujours
+ * signalé : un contenu dessiné par-dessus la barre la rendrait inatteignable.
+ *
  * Usage : node outils/verifier-hierarchie-maestro.mjs <hierarchie.json> <pixels par point>
  * (Android : densité / 160; iOS : 1, Maestro y donne déjà des points.) Code de sortie 1 au premier écart.
  */
@@ -102,6 +107,11 @@ function verifierLesEspacements() {
       if (contient(a, b) || contient(b, a) || sontDesSegments(a, b)) continue;
       const horizontal = Math.max(a.gauche, b.gauche) - Math.min(a.droite, b.droite);
       const vertical = Math.max(a.haut, b.haut) - Math.min(a.bas, b.bas);
+      if (horizontal < 0 && vertical < 0) {
+        ecarts.push(`touchables superposés : « ${a.nom} » et « ${b.nom} »`);
+        continue;
+      }
+      if (a.defilant !== b.defilant) continue;
       const colles = (vertical < 0 && horizontal + TOLERANCE_PT < ECART_MINIMAL_PT)
         || (horizontal < 0 && vertical + TOLERANCE_PT < ECART_MINIMAL_PT);
       if (colles) {
@@ -130,7 +140,7 @@ function parcourir(noeud, defilant = null, enfants = noeud.children ?? [], paren
     if (plusPetit + TOLERANCE_PT < CIBLE_MINIMALE_PT) {
       ecarts.push(`cible de ${plusPetit.toFixed(1)} pt (< ${CIBLE_MINIMALE_PT}) : « ${nom.trim()} » ${attributs.bounds}`);
     }
-    mesures.push({ ...bornesEnPoints(attributs.bounds), nom: nom.trim(), parent });
+    mesures.push({ ...bornesEnPoints(attributs.bounds), nom: nom.trim(), parent, defilant });
   }
   const conteneur = attributs.scrollable === 'true' ? attributs.bounds : defilant;
   enfants.forEach((enfant) => parcourir(enfant, conteneur, enfant.children ?? [], noeud));
