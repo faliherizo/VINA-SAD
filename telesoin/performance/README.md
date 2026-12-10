@@ -21,6 +21,7 @@ Deux scénarios JMeter, une seule analyse :
 | Calcul des SLI et verdict | `outils/analyser-sli.py` |
 | Générateur du plan d'inventaire | `outils/generer-plan-inventaire.py`, paquet `outils/inventaire/` |
 | Porte des outils (essais, couverture ≥ 96 % par fichier, plan à jour, documents) | `outils/verifier.sh` |
+| Essai à deux instances (Devis 17.5, ADR-0210) : plan, compte, lanceur | `jmeter/telesoin-deux-instances.jmx`, `jmeter/donnees/deux-instances.csv`, `outils/deux-instances.sh` |
 | Résultats de référence | `resultats/<essai>/resultats.jtl`, `sli-mesures.csv`, `sli-par-classe.csv`, `sli-par-requete.csv` |
 
 Documentation : `docs/XX977349-261102/analyse/02_architecture/18_sli_slo_sla_par_classe_d_operation.md`
@@ -93,3 +94,37 @@ Les noms d'échantillonneurs commencent par l'identifiant du SLO qu'ils mesurent
 `SLO-13 · export · rapports · GET /api/rapports/{code}/csv`) : c'est ainsi que l'analyse les rattache à leur
 objectif, à leur classe et à leur domaine. Les requêtes de préparation (`Préparation · …`) et de connexion
 (`Session · …`) ne comptent dans aucun SLO.
+
+## Deux instances (Devis 17.5, ADR-0210)
+
+`jmeter/telesoin-deux-instances.jmx` éprouve ce que deux instances de l'API doivent partager : chaque utilisateur
+virtuel ouvre sa session sur A puis la lit sur B; le compteur de débit (`RateLimit-Remaining`) doit décroître
+strictement d'une requête à l'autre, quelle que soit l'instance; une session fermée sur B est refusée sur A (401);
+une présence ouverte en STOMP sur B est vue depuis A. Le témoin de session est porté explicitement d'une instance à
+l'autre : rien ne relie A et B que la base et le courtier.
+
+```bash
+# PostgreSQL et Artemis en conteneurs, puis l'API A (18081) et l'API B (18082, sans Liquibase)
+outils/deux-instances.sh demarrer
+
+jmeter -n -t jmeter/telesoin-deux-instances.jmx -q jmeter/user.properties -Jdonnees=jmeter/donnees \
+  -JmotDePasse="$MOT_DE_PASSE" -Jutilisateurs=4 -JdureeSecondes=120 \
+  -l resultats/deux-instances-locale/resultats.jtl
+python3 -I outils/analyser-sli.py resultats/deux-instances-locale/resultats.jtl slo/slo.csv \
+  resultats/deux-instances-locale --profil=fumee
+
+outils/deux-instances.sh arreter
+```
+
+`MOT_DE_PASSE` est celui de la cohorte de démonstration du profil `test-postgres`. Tous les fils partagent le compte
+de `deux-instances.csv` (le seul intervenant de la cohorte) : son quota de 1 200 requêtes par minute borne
+`utilisateurs`; au-delà, les 429 sont des refus légitimes, non des erreurs. Le plan n'écrit rien : SLO-4 n'est pas
+échantillonné et l'analyse le signale (code de sortie 1 pour cette seule raison); les SLO jugés sont SLO-1, SLO-3 et
+SLO-12. Référence locale (4 utilisateurs, 120 s) : 394 échantillons, 0 erreur, p95 292 ms.
+
+**Témoin négatif.** Relancer B avec `--telesoin.debit.compteur=instance` : l'assertion du compteur doit échouer (11
+échecs au relevé du 2026-12-10). Un essai qui passe aussi dans ce cas n'éprouve rien.
+
+**Avec Docker Compose.** `docker compose -f docker-compose.yml -f docker-compose.deux-instances.yml up -d` sert
+l'API sur 18081 et 18082 et deux nœuds du serveur média reliés par Redis (`TELESOIN_MEDIA_REDIS_MOTDEPASSE` dans
+`.env`); le plan s'y lance tel quel.

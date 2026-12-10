@@ -1,64 +1,60 @@
 package ca.vinaitsolution.telesoin.application.analytique;
 
+import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Freine qui essaie des mots de passe sur le flux analytique (critère 11.3, ADR-0098; devis 18.14).
  *
  * <p>Le flux s'authentifie par la base, qui ne verrouille rien : sans ce frein, le flux deviendrait un banc d'essai
  * de mots de passe. Après {@value #ECHECS_ADMIS} échecs pour un même compte dans la fenêtre, il est refusé sans
- * interroger la base jusqu'à la fin de la fenêtre. L'état vit dans l'instance : une instance redémarrée oublie, ce
- * qui ne rouvre qu'une fenêtre — la longueur des mots de passe générés fait le reste.
+ * interroger la base jusqu'à la fin de la fenêtre.
+ *
+ * <p>Les échecs sont retenus par {@link EchecsDuFlux} : en base, ils valent pour toutes les instances de l'API
+ * (Devis 17.5, ADR-0210). Retenus par instance, derrière un répartiteur à N instances, le frein admettait N fois
+ * {@value #ECHECS_ADMIS} essais par fenêtre. Le nom du compte est condensé avant d'être confié au magasin : une table
+ * technique n'a aucune raison de le lire en clair.
  */
 public class TentativesDuFlux {
 
     static final int ECHECS_ADMIS = 5;
     static final Duration FENETRE = Duration.ofMinutes(15);
+    private static final String ESPACE = "flux-analytique:";
 
+    private final EchecsDuFlux echecs;
+    private final FonctionDEmpreinte empreintes;
     private final Clock horloge;
-    private final Map<String, Deque<Instant>> echecs = new ConcurrentHashMap<>();
 
-    public TentativesDuFlux(Clock horloge) {
+    public TentativesDuFlux(EchecsDuFlux echecs, FonctionDEmpreinte empreintes, Clock horloge) {
+        this.echecs = echecs;
+        this.empreintes = empreintes;
         this.horloge = horloge;
     }
 
     /** L'attente restante si ce compte est freiné, vide sinon. */
     public Optional<Duration> attente(String compte) {
-        Deque<Instant> recents = recents(compte);
-        synchronized (recents) {
-            if (recents.size() < ECHECS_ADMIS) {
-                return Optional.empty();
-            }
-            return Optional.of(Duration.between(horloge.instant(), recents.peekFirst().plus(FENETRE)));
+        Instant maintenant = horloge.instant();
+        List<Instant> recents = echecs.depuis(cle(compte), maintenant.minus(FENETRE));
+        if (recents.size() < ECHECS_ADMIS) {
+            return Optional.empty();
         }
+        return Optional.of(Duration.between(maintenant, recents.get(0).plus(FENETRE)));
     }
 
     public void echec(String compte) {
-        Deque<Instant> recents = recents(compte);
-        synchronized (recents) {
-            recents.addLast(horloge.instant());
-        }
+        Instant maintenant = horloge.instant();
+        echecs.noter(cle(compte), maintenant, maintenant.minus(FENETRE));
     }
 
     public void reussite(String compte) {
-        echecs.remove(compte);
+        echecs.effacer(cle(compte));
     }
 
-    private Deque<Instant> recents(String compte) {
-        Deque<Instant> recents = echecs.computeIfAbsent(compte, cle -> new ArrayDeque<>());
-        Instant limite = horloge.instant().minus(FENETRE);
-        synchronized (recents) {
-            while (!recents.isEmpty() && !recents.peekFirst().isAfter(limite)) {
-                recents.removeFirst();
-            }
-        }
-        return recents;
+    private String cle(String compte) {
+        return empreintes.calculer(ESPACE + compte).valeur();
     }
 }

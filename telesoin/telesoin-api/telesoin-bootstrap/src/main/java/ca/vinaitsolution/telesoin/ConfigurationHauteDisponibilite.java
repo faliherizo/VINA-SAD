@@ -1,14 +1,17 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.analytique.EchecsDuFlux;
 import ca.vinaitsolution.telesoin.application.debit.CompteurDeTentativesParQuota;
 import ca.vinaitsolution.telesoin.application.debit.CompteurParFenetre;
 import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
 import ca.vinaitsolution.telesoin.application.identite.CompteurDeTentatives;
 import ca.vinaitsolution.telesoin.domain.debit.Quota;
 import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
+import ca.vinaitsolution.telesoin.infrastructure.analytique.EchecsDuFluxEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessions;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
@@ -38,7 +41,8 @@ import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCu
  *       instance l'exécute à la fois, à l'horloge de la base;</li>
  *   <li><strong>quotas et freins d'authentification</strong> — comptés en base pour toutes les
  *       instances ({@code telesoin.debit.compteur=partage}, défaut), ou par instance sur le poste de
- *       développement et dans les essais ({@code instance}).</li>
+ *       développement et dans les essais ({@code instance}); de même pour les échecs du flux analytique
+ *       (ADR-0210).</li>
  * </ul>
  */
 @Configuration
@@ -116,5 +120,18 @@ public class ConfigurationHauteDisponibilite {
     @ConditionalOnProperty(name = COMPTEUR, havingValue = "instance")
     public CompteurDeTentatives tentativesDeLInstance(Clock horloge) {
         return new CompteurDeTentativesEnMemoire(horloge);
+    }
+
+    /** Échecs du flux analytique retenus pour toutes les instances (critère 11.3, Devis 17.5; ADR-0210). */
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
+    public EchecsDuFlux echecsDuFluxPartages(JdbcTemplate jdbc) {
+        return new EchecsDuFluxJdbc(jdbc);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = COMPTEUR, havingValue = "instance")
+    public EchecsDuFlux echecsDuFluxDeLInstance() {
+        return new EchecsDuFluxEnMemoire();
     }
 }

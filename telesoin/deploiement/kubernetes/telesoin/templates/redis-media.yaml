@@ -1,0 +1,89 @@
+{{- if and .Values.media.actif (gt (len .Values.media.grappe.instances) 0) .Values.media.grappe.redis.interne }}
+{{- $racine := . }}
+{{- $composant := dict "racine" $racine "composant" "redis-media" }}
+# Redis du serveur média en grappe (ADR-0210), pour la grappe locale et la démonstration seulement : la production
+# désigne Azure Cache for Redis en TLS (media.grappe.redis.adresse), et le rendu refuse ce Redis-ci en production.
+# Une instance, sans persistance : salles et nœuds sont un état éphémère que les serveurs média réinscrivent.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-media
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "telesoin.securitePod" 999 | nindent 8 }}
+      containers:
+        - name: redis
+          image: {{ include "telesoin.image" (list . .Values.images.redis) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          # Le mot de passe vient du secret, jamais de la ligne de commande rendue.
+          command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$REDIS_MOTDEPASSE\""]
+          env:
+            - name: REDIS_MOTDEPASSE
+              valueFrom: { secretKeyRef: { name: {{ .Values.secrets.noms.mediaRedis }}, key: TELESOIN_MEDIA_REDIS_MOTDEPASSE } }
+          ports:
+            - { name: redis, containerPort: 6379, protocol: TCP }
+          readinessProbe:
+            tcpSocket: { port: redis }
+            periodSeconds: 10
+          securityContext:
+            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: donnees, mountPath: /data }
+      volumes:
+        - name: donnees
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-media
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: redis, port: 6379, targetPort: redis, protocol: TCP }
+---
+# Joint des seuls serveurs média; ne joint rien.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-media
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "media") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 6379 }
+  egress: []
+{{- end }}

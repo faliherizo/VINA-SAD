@@ -16,8 +16,29 @@ exigé (⛔ tant que l'abonnement n'est pas souscrit), et la base doit avoir son
 {{- if and .Values.entree.actif (not .Values.entree.hote) }}
 {{- fail "entree.hote est requis quand l'entrée est active (nom public, E-13)" }}
 {{- end }}
-{{- if and .Values.media.actif (not .Values.media.ipPublique) }}
+{{- $grappeMedia := .Values.media.grappe.instances }}
+{{- if and .Values.media.actif (not $grappeMedia) (not .Values.media.ipPublique) }}
 {{- fail "media.ipPublique est requis : adresse annoncée dans les candidats ICE (--node-ip)" }}
+{{- end }}
+{{- if and .Values.media.actif $grappeMedia }}
+{{- /* Grappe du serveur média (ADR-0210) : deux instances au moins, chacune son adresse, un Redis désigné. */}}
+{{- if lt (len $grappeMedia) 2 }}
+{{- fail "media.grappe.instances : deux instances au moins, ou aucune (instance seule par media.ipPublique)" }}
+{{- end }}
+{{- range $rang, $instance := $grappeMedia }}
+{{- if not $instance.ipPublique }}
+{{- fail (printf "media.grappe.instances[%d].ipPublique est requis : chaque instance annonce sa propre adresse" $rang) }}
+{{- end }}
+{{- end }}
+{{- if and .Values.media.grappe.redis.interne (eq .Values.environnement "production") }}
+{{- fail "media.grappe.redis.interne est refusé en production : désigner Azure Cache for Redis en TLS (media.grappe.redis.adresse)" }}
+{{- end }}
+{{- if not .Values.media.grappe.redis.interne }}
+{{- $_ := required "media.grappe.redis.adresse est requis en grappe : hôte:port du Redis partagé" .Values.media.grappe.redis.adresse }}
+{{- if not .Values.media.grappe.redis.reseau }}
+{{- fail "media.grappe.redis.reseau est requis en grappe : sous-réseau du Redis partagé (politique réseau)" }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- if lt (int .Values.api.repliques) 2 }}
 {{- fail "api.repliques doit valoir au moins 2 (Devis 17.5, ADR-0049)" }}

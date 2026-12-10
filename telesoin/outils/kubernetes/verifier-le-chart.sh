@@ -16,7 +16,8 @@
 #      espace de noms en Pod Security « restricted », PostgreSQL en pod (TLS), secrets Kubernetes à la place du CSI;
 #      rendu de production soumis à l'admission du serveur (dry-run) : aucune violation « restricted »;
 #   5. installation : migrations jouées par le travail, API prête, interface servie en TLS vérifié et relayant l'API,
-#      configuration de l'interface identique à celle du point d'entrée de l'image, paire de courtiers reliée;
+#      configuration de l'interface identique à celle du point d'entrée de l'image, paire de courtiers reliée,
+#      deux serveurs média inscrits au même Redis (ADR-0210);
 #   6. politiques réseau : un pod quelconque ne joint ni la base ni l'API; le même pod, aux étiquettes de l'API, joint
 #      la base (témoin positif); un pod privilégié est refusé.
 # ---------------------------------------------------------------------------
@@ -115,6 +116,30 @@ if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yam
 else
     ok "empreinte mal formée refusée au rendu"
 fi
+# Serveur média en grappe (ADR-0210) : deux instances au moins, chacune son adresse; Redis désigné, et celui du chart
+# refusé en production.
+GRAPPE_MEDIA=(--set 'media.grappe.instances[0].ipPublique=192.0.2.10' --set 'media.grappe.instances[1].ipPublique=192.0.2.11')
+refus_grappe() {
+    local motif="$1"; shift
+    if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" "$@" \
+        >/dev/null 2>"$TRAVAIL/refus-grappe.txt"; then
+        echec "grappe média : rendu accepté — $motif"
+    else
+        ok "grappe média refusée — $motif"
+    fi
+}
+refus_grappe "une seule instance" --set 'media.grappe.instances[0].ipPublique=192.0.2.10'
+refus_grappe "sans Redis désigné" "${GRAPPE_MEDIA[@]}"
+refus_grappe "Redis du chart en production" "${GRAPPE_MEDIA[@]}" --set media.grappe.redis.interne=true
+if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" "${GRAPPE_MEDIA[@]}" \
+    --set media.grappe.redis.adresse=cache.invalid:6380 --set 'media.grappe.redis.reseau[0].ipBlock.cidr=192.0.2.32/28' \
+    >"$TRAVAIL/rendu-grappe-media.yaml" && [ "$(grep -c 'name: LIVEKIT_REDIS_ADDRESS' "$TRAVAIL/rendu-grappe-media.yaml")" = 2 ] \
+    && kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -skip SecretProviderClass \
+        "$TRAVAIL/rendu-grappe-media.yaml" >"$TRAVAIL/kubeconform-grappe.txt" 2>&1; then
+    ok "grappe média de production (Azure Cache for Redis) : 2 instances reliées — $(tail -1 "$TRAVAIL/kubeconform-grappe.txt")"
+else
+    echec "grappe média de production : rendu ou schéma invalide"
+fi
 CATALOGUE='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 for jeu in production preprod dev demonstration local; do
     supplement=()
@@ -177,7 +202,8 @@ construire telesoin-api:k8s-essai "$RACINE/telesoin-api"
 construire telesoin-ui:k8s-essai "$RACINE/telesoin-ui"
 construire telesoin-base:k8s-essai --target base -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
 construire telesoin-outillage:k8s-essai --target outillage -f "$RACINE/outils/sauvegarde/Dockerfile" "$RACINE/outils"
-for image in nginxinc/nginx-unprivileged:1.29-alpine clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
+for image in nginxinc/nginx-unprivileged:1.29-alpine clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0 \
+    redis:7.4-alpine; do
     docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null
 done
 
@@ -188,7 +214,7 @@ export KUBECONFIG="$TRAVAIL/kubeconfig"
 k3d kubeconfig get "$GRAPPE" >"$KUBECONFIG"
 # Une image à la fois, trois essais chacune : sur un hôte chargé, le démon Docker répond parfois 500 à l'import.
 for image in telesoin-api:k8s-essai telesoin-ui:k8s-essai telesoin-base:k8s-essai nginxinc/nginx-unprivileged:1.29-alpine \
-    clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0; do
+    clamav/clamav:1.4 livekit/livekit-server:v1.9 apache/activemq-artemis:2.40.0 redis:7.4-alpine; do
     for essai in 1 2 3; do
         k3d image import -c "$GRAPPE" "$image" >/dev/null 2>&1 && break
         [ "$essai" = 3 ] && { echo "Import impossible : $image" >&2; exit 70; }
@@ -234,6 +260,8 @@ kubectl -n "$ESPACE" create secret generic telesoin-api \
     --from-file="$TRAVAIL/certificats/ca.crt" >/dev/null
 kubectl -n "$ESPACE" create secret generic telesoin-media \
     --from-literal=TELESOIN_MEDIA_CLE="$CLE_MEDIA" --from-literal=TELESOIN_MEDIA_SECRET="$SECRET_MEDIA" >/dev/null
+kubectl -n "$ESPACE" create secret generic telesoin-media-redis \
+    --from-literal=TELESOIN_MEDIA_REDIS_MOTDEPASSE="$(alea)" >/dev/null
 kubectl -n "$ESPACE" create secret generic telesoin-courtier \
     --from-literal=ARTEMIS_PASSWORD="$MDP_COURTIER" --from-literal=TELESOIN_COURTIER_GRAPPE_MOTDEPASSE="$(alea)" >/dev/null
 
@@ -296,6 +324,11 @@ servi="$(kubectl -n "$ESPACE" exec deploy/ui -c ui -- cat /etc/nginx/politique-c
 grappe_courtier="$(kubectl -n "$ESPACE" logs courtier-0 -c artemis 2>/dev/null | grep -c 'AMQ221027' || true)"
 [ "${grappe_courtier:-0}" -ge 1 ] && ok "paire de courtiers reliée en TLS (AMQ221027 : pont de grappe connecté, courtier-0)" \
     || echec "pont de grappe des courtiers non connecté"
+# Serveur média en grappe (ADR-0210) : les deux instances inscrites au registre de nœuds du même Redis.
+noeuds="$(kubectl -n "$ESPACE" exec deploy/redis-media -c redis -- sh -c \
+    'redis-cli -a "$REDIS_MOTDEPASSE" --no-auth-warning hlen nodes' 2>/dev/null | tr -d '[:space:]' || true)"
+[ "${noeuds:-0}" = 2 ] && ok "serveur média en grappe : 2 instances inscrites au même Redis" \
+    || echec "serveur média en grappe : ${noeuds:-0} instance(s) inscrite(s) au Redis, 2 attendues"
 liens="$(kubectl -n "$ESPACE" logs deploy/api -c api 2>/dev/null | grep -i -E 'courtier|clamav|antivirus' | grep -i -E 'tls|connect|relais' | head -2 | cut -c1-160 || true)"
 [ -n "$liens" ] && echo "  (journal de l'API) $liens"
 
