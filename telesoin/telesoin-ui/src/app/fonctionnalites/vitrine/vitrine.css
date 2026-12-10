@@ -532,6 +532,12 @@
   color: var(--ts-accent);
 }
 
+/* La narration écrite du cas : texte courant, au contraste du corps et non atténué. */
+.cas__description {
+  margin: var(--ts-espace-1) 0 0;
+  color: var(--ts-texte);
+}
+
 .cas__intitule {
   margin: var(--ts-espace-4) 0 var(--ts-espace-2);
   font-weight: var(--ts-graisse-moyenne);

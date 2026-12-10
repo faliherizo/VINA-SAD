@@ -111,6 +111,25 @@ function fenetre(maintenant, heures) {
   return { jour: jourDeLEtablissement(debut), debut: heureDeLEtablissement(debut), fin: heureDeLEtablissement(fin) };
 }
 
+/**
+ * Les débuts (« 2026-12-10 14:30 ») des visites non annulées de la tournée de l'intervenante : une passe lancée moins
+ * d'une demi-heure après la précédente tomberait sinon sur la visite que celle-ci a déjà rendue, et le parcours, qui
+ * vise la visite par son heure, ouvrirait la mauvaise.
+ */
+async function creneauxOccupes() {
+  const { visites } = await lire('intervenante', '/api/terrain/tournee');
+  return new Set(visites.filter((visite) => !visite.annulee).map((visite) => `${visite.jour} ${visite.debut}`));
+}
+
+/** La première demi-heure libre à partir de « heures », en reculant (pas < 0) ou en avançant (pas > 0). */
+function fenetreLibre(maintenant, heures, pas, occupees) {
+  for (let essai = 0; essai < 8; essai++) {
+    const candidate = fenetre(maintenant, heures + essai * pas);
+    if (!occupees.has(`${candidate.jour} ${candidate.debut}`)) return candidate;
+  }
+  throw new Error('aucune demi-heure libre dans la tournée de l\'intervenante');
+}
+
 async function valeur(type, code) {
   const valeurs = await lire('pilote', `/api/referentiels/${type}`);
   const trouvee = valeurs.find((choix) => choix.code === code);
@@ -141,8 +160,9 @@ async function preparer() {
   const execution = (process.env.OVH_EXECUTION ?? Date.now().toString(36)).toUpperCase();
   const maintenant = new Date();
   const p = DONNEES.planification;
-  const passee = await planifier(execution, fenetre(maintenant, -p.visitePasseeHeuresAvant));
-  const aVenir = await planifier(execution, fenetre(maintenant, p.visiteAVenirHeuresApres));
+  const occupees = await creneauxOccupes();
+  const passee = await planifier(execution, fenetreLibre(maintenant, -p.visitePasseeHeuresAvant, -0.5, occupees));
+  const aVenir = await planifier(execution, fenetreLibre(maintenant, p.visiteAVenirHeuresApres, 0.5, occupees));
   const etat = { execution, debutDeLaPasse: maintenant.toISOString(), visites: { passee, aVenir } };
   ecrireLEtat(etat);
   // Les variables des parcours : le shell les lit telles quelles.

@@ -8,10 +8,11 @@ import { Injectable } from '@angular/core';
  * fichier. La vitrine n'invente rien : sans manifeste, elle dit qu'aucune vidéo n'est disponible.
  */
 
-/** Un fichier vidéo, ses deux encodages et sa vignette, en chemins relatifs à {@link Manifeste.base}. */
+/** Un fichier vidéo, ses encodages et sa vignette, en chemins relatifs à {@link Manifeste.base}. */
 export interface Video {
   readonly mp4: string;
-  readonly webm: string;
+  /** Absent des films narrés de la campagne OVH, livrés en MP4 seulement. */
+  readonly webm?: string;
   readonly poster: string;
   /** En secondes, à vitesse réelle. */
   readonly duree: number;
@@ -26,6 +27,8 @@ export interface CasFilme {
   readonly resultat: ResultatDuCas;
   /** Motif de non-applicabilité, repris des données de la campagne. */
   readonly motif?: string;
+  /** Ce que la narration dit du cas, écrit à côté de la vidéo (WCAG 1.2.3) — présent pour la campagne OVH. */
+  readonly description?: string;
   readonly video?: Video;
 }
 

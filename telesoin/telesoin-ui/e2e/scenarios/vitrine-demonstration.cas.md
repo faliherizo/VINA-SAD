@@ -15,4 +15,5 @@
 | E2E-VID-2 | Au clavier : tabuler jusqu'au critère 1.1, Entrée | `aria-expanded="true"`; la vidéo du critère et, à côté, ses deux cas dans l'ordre avec le lien « Vidéo du cas EF-1.1-1 seul (0:02) »; le cas non applicable avec son motif |
 | E2E-VID-3 | Lire la vidéo du critère ouvert (`play()`) | La vidéo avance (temps > 0), à vitesse 1 (`playbackRate` = 1), sans son ni texte ajouté |
 | E2E-VID-4 | Ouvrir le critère 5.4 (sans vidéo) | « Aucune vidéo pour ce critère »; « En échec à l'enregistrement : vidéo exclue. »; « Pas encore filmé. »; motif QR-24 |
+| E2E-VID-6 | Ouvrir le critère 7.1, filmé comme la campagne OVH (narré, MP4 seul) | Une seule source `video/mp4`; à côté de la vidéo, la narration écrite du cas EF-7.1-1 |
 | E2E-VID-5 | Manifeste absent (404) | « Aucune vidéo n'est disponible sur cet environnement. » annoncé (`role="status"`); aucun lecteur, aucun critère |

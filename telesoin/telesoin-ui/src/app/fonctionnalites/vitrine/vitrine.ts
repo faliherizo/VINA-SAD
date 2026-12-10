@@ -239,6 +239,9 @@ interface SectionFilmee {
                                       <li>
                                         <span class="cas__id">{{ cas.id }}</span>
                                         <span lang="fr">{{ cas.titre }}</span>
+                                        @if (cas.description) {
+                                          <p class="cas__description" lang="fr">{{ cas.description }}</p>
+                                        }
                                         @if (cas.video; as sienne) {
                                           <a class="cas__lien" [href]="adresse(sienne.mp4)">
                                             {{ t('ecran.vitrine.video-du-cas', { id: cas.id, duree: formater(sienne.duree) }) }}
@@ -294,7 +297,9 @@ interface SectionFilmee {
               [attr.aria-describedby]="decrit"
             >
               <source [src]="adresse(video.mp4)" type="video/mp4" />
-              <source [src]="adresse(video.webm)" type="video/webm" />
+              @if (video.webm) {
+                <source [src]="adresse(video.webm)" type="video/webm" />
+              }
               {{ t('ecran.vitrine.votre-navigateur-ne-peut-pas-lire-cette-video') }}
               <a [href]="adresse(video.mp4)">{{ t('ecran.vitrine.la-telecharger') }}</a>
             </video>

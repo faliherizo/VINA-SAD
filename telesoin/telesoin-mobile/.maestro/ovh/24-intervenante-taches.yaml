@@ -32,15 +32,17 @@ tags: [us-610, ovh]
     centerElement: true
 - takeScreenshot: OM-I-05-tache-ajoutee
 - tapOn: "Changer l'état : ${PREFIXE} tâche ajoutée depuis le téléphone"
+# Pas de « centerElement » : la tâche d'essai est la dernière de la liste, son choix « Annuler » ne monte pas au centre.
 - scrollUntilVisible:
-    element: "Annuler"
+    element: ".*Annuler"
     direction: DOWN
-    centerElement: true
-- tapOn: "Annuler"
+- tapOn: ".*Annuler"
 # Pas de « centerElement » : sur OVH, la tâche d'essai est la dernière de la liste, et le motif ne peut pas monter au
 # centre de l'écran — Maestro attend alors en vain.
+# Descendre jusqu'au bouton qui suit le champ : l'étiquette seule peut être en bas de l'écran, son champ sous la barre
+# d'onglets — toucher l'étiquette n'ouvre alors pas le clavier.
 - scrollUntilVisible:
-    element: "Motif \\(exigé\\)"
+    element: "Enregistrer l'état"
     direction: DOWN
 - tapOn: "Motif \\(exigé\\)"
 - inputText: "Tâche d'essai de la passe mobile, annulée"

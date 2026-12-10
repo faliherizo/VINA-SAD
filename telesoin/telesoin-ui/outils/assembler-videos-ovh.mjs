@@ -12,7 +12,9 @@
  *
  * Sortie (jamais versionnée, `src/assets/videos-ovh/` par défaut) :
  *   - `cas/<id>.{mp4,jpg}`, `criteres/<x.y>.mp4`, `film/film-complet.{mp4,jpg}`;
- *   - `manifeste.json` — cas, descriptions, critères, durées, exclus.
+ *   - `montage.json` — cas, descriptions, critères, durées, exclus, tels que le montage les a produits;
+ *   - `manifeste.json` — ce que lit la vitrine (`videos-des-exigences.ts`) : tous les critères du Devis, leurs cas
+ *     narrés et leur description écrite. Le dossier entier se publie tel quel sous `assets/videos-des-exigences/`.
  *
  * Emploi : node outils/assembler-videos-ovh.mjs [--sortie <dossier>] [--base <adresse>] [--voix <nom>] [--refaire]
  * Un cas déjà monté dont ni la vidéo ni la narration n'ont changé n'est pas refait, sauf avec --refaire.
@@ -23,10 +25,16 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { dureeDuMontage, etablirLeManifeste, formaterDuree, regrouperParCritere, texteAParler, trierLesCas, DECALAGE_DE_LA_VOIX } from './videos-ovh/montage.mjs';
+import { lireLesCriteres, lireLesSections } from './videos-des-exigences/catalogue.mjs';
+import {
+  dureeDuMontage, etablirLeManifeste, formaterDuree, manifesteDeLaVitrine, regrouperParCritere, texteAParler, trierLesCas,
+  DECALAGE_DE_LA_VOIX,
+} from './videos-ovh/montage.mjs';
 
 const RACINE = process.cwd();
 const RESULTATS = join(RACINE, 'e2e/resultats/ovh/resultats.json');
+const DONNEES = join(RACINE, 'e2e/exigences/donnees');
+const MATRICE = resolve(RACINE, '../../docs/XX977349-261102/analyse/01_analyse/10_exigences_du_devis.md');
 
 function option(nom, defaut) {
   const rang = process.argv.indexOf(`--${nom}`);
@@ -92,6 +100,20 @@ function mettreBoutABout(fichiers, cible) {
   ffmpeg('-f', 'concat', '-safe', '0', '-i', liste, '-c', 'copy', '-movflags', '+faststart', cible);
 }
 
+/** Les 70 critères du Devis, titrés et rangés par section comme sur la vitrine des exigences. */
+function criteresDuDevis() {
+  const lire = (fichier) => JSON.parse(readFileSync(join(DONNEES, fichier), 'utf8'));
+  const sections = lireLesSections(readFileSync(MATRICE, 'utf8'));
+  return lireLesCriteres({
+    unAQuatre: lire('fonctionnelles-sections-01-a-04.json'),
+    cinqASix: lire('fonctionnelles-sections-05-a-06.json'),
+    septADouze: lire('fonctionnelles-sections-07-a-12.json'),
+  }).map((critere) => {
+    const section = Number(critere.id.split('.')[0]);
+    return { id: critere.id, titre: critere.titre, statut: critere.statut, section, titreDeLaSection: sections.get(section) ?? '' };
+  });
+}
+
 function principal() {
   if (!existsSync(RESULTATS)) {
     console.error(`Aucun résultat : ${RESULTATS}. Lancer d'abord « npm run e2e:ovh ».`);
@@ -111,8 +133,10 @@ function principal() {
     mettreBoutABout(montes.map((cas) => join(SORTIE, 'cas', `${cas.id}.mp4`)), film);
     ffmpeg('-ss', '2', '-i', film, '-frames:v', '1', '-q:v', '4', join(SORTIE, 'film', 'film-complet.jpg'));
   }
-  const manifeste = etablirLeManifeste({ montes, exclus, base: BASE, genereLe: new Date().toISOString() });
-  writeFileSync(join(SORTIE, 'manifeste.json'), `${JSON.stringify(manifeste, null, 2)}\n`, 'utf8');
+  const manifeste = etablirLeManifeste({ montes, exclus, genereLe: new Date().toISOString() });
+  writeFileSync(join(SORTIE, 'montage.json'), `${JSON.stringify(manifeste, null, 2)}\n`, 'utf8');
+  const vitrine = manifesteDeLaVitrine(manifeste, criteresDuDevis(), BASE);
+  writeFileSync(join(SORTIE, 'manifeste.json'), `${JSON.stringify(vitrine, null, 2)}\n`, 'utf8');
   rmSync(join(TRAVAIL, 'liste.txt'), { force: true });
   console.log(`${montes.length} cas montés, ${exclus.length} exclus — film complet : ${manifeste.dureeLisible}.`);
   for (const exclu of exclus) console.log(`  exclu ${exclu.id} : ${exclu.raison}`);
