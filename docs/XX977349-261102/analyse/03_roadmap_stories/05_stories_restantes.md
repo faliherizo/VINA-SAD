@@ -1,4 +1,4 @@
-# 5. Stories restantes — état au 2026-12-09
+# 5. Stories restantes — état au 2026-12-10
 
 > Réponse à la question « est-ce que toutes les stories sont traitées ? ». **Non** : toutes les stories du backlog
 > sont livrées, mais il reste dix stories logicielles, plus les attentes externes (§ 3). Ce document les liste. Elles
@@ -46,8 +46,16 @@ matrice sont repris au § 2 (US-604 à US-607).
 | 8 h | **US-609-h** | **Montée Java 25 / Spring Boot 4.1**, puis `vhp-persistance` à la place du paquet `sgbd` | ADR-0213 | ⏳ |
 | 8 i | **US-609-i** | **Oracle 23ai** : `DialecteOracle`, propriétés de type, VPD par `VHP_CTX_PKG` | ADR-0213 | ⏳ |
 | 9 | **US-610** | **Application mobile contre l'API OVH** : rejouer les fonctions mobiles (intervenante, usagère, proche) contre le vrai serveur de démonstration, plus seulement contre la doublure. **Fait** : passe Maestro de l'APK Android sur émulateur contre l'API OVH (`.maestro/ovh/`, `outils/ovh/`), cas OM-I, OM-U, OM-P, OM-J, OM-A; quatre défauts corrigés — D1 `mes-acces` sans le nom de la personne (API + mobile), D2 compteur « Tâches » d'équipe, D3 écrans poussés ouverts au défilement de la liste, D4 ses propres messages comptés non lus. OM-I-08 attend US-612; OM-P-01 attend le déploiement de D1. iOS non joué (Xcode 16.2 < 26). | Demande du 2026-12-07 | ✅ 2026-12-10 (OVH : 22 cas ✅, OM-P-01 ⏳ déploiement, OM-I-08 ⏳ US-612; mobile npm test ≥ 96 %/fichier, Playwright mobile-natif 176/176, application 485 BDD) |
-| 10 | **US-611** | **E2e complets sur OVH, web et mobile, avec vidéos vitrine** : toutes les exigences fonctionnelles, y compris ajout, modification, refus et consultation. Les vidéos sont tournées à vitesse normale, sans sous-titres. Cette story passe en dernier. | Demande du 2026-12-07 | ⏳ |
-| 11 | **Revue finale** | **Réanalyse de conformité des exigences fonctionnelles** : une fois toutes les stories traitées, chaque exigence fonctionnelle du devis est relue contre le code livré et ses essais, pas contre la matrice. Le résultat attendu est 100 % implémenté, hors dépendances externes (§ 3). Chaque écart trouvé devient une story. | Demande du 2026-12-09 | ⏳ |
+| 10 | **US-611** | **E2e complets sur OVH, web et mobile, avec vidéos vitrine** : toutes les exigences fonctionnelles, y compris ajout, modification, refus et consultation. Les vidéos sont tournées à vitesse normale, sans sous-titres. Cette story passe en dernier. | Demande du 2026-12-07 | ✅ 2026-12-10 : campagne web sur OVH, 98 cas filmés réussis plus 10 cas d'accès (OVH-6.1-2 non joué); film narré de 34 min 13 s, 98 cas, 70 critères (`npm run videos:ovh`); mobile sur OVH rejoué (US-610) |
+| 11 | **Revue finale** | **Réanalyse de conformité des exigences fonctionnelles** : une fois toutes les stories traitées, chaque exigence fonctionnelle du devis est relue contre le code livré et ses essais, pas contre la matrice. Le résultat attendu est 100 % implémenté, hors dépendances externes (§ 3). Chaque écart trouvé devient une story. | Demande du 2026-12-09 | ✅ 2026-12-10 : [revue](../06_ecarts/02_revue_finale_2026-12-10.md) — 58 ✅, 8 ⚠️, 0 ❌, 3 ⛔; les huit partiels deviennent US-613 à US-620 |
+| 12 | **US-613** | **Paramètres SAD réglables par territoire et unité** : délais cibles, tolérance d'écart de route, sévérité des conflits, seuil de note tardive, durée hors ligne — en plus des 4 déjà réglables. | Revue finale, critère 1.3 | ⏳ |
+| 13 | **US-614** | **Préremplissage enrichi des formulaires** : prénom, adresse ou lieu de prestation, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur, dernière note. | Revue finale, critère 4.4 | ⏳ |
+| 14 | **US-615** | **Gabarits de note au cycle des formulaires** : version d'essai, publication, retrait daté et motivé. | Revue finale, critère 4.10 | ⏳ |
+| 15 | **US-616** | **Conciliation par prestataire** : ne compter que le réalisé sous le mandat du prestataire qui facture. | Revue finale, critère 9.1 | ⏳ |
+| 16 | **US-617** | **Avis au partenaire des modifications** : échéance ou priorité d'une demande confiée, pièce partagée ou retirée, décision sur un dépôt ou un service déclaré, plan partagé modifié. | Revue finale, critère 8.6 | ⏳ |
+| 17 | **US-618** | **Détail des indicateurs** pour les 6 autres rapports et les tuiles des tableaux de bord. | Revue finale, critère 11.2 | ⏳ |
+| 18 | **US-619** | **Extraction pseudonymisée SAD élargie** : plans PII/PSI, évaluations, notes, orientations et mandats, heures autorisées. | Revue finale, critères 11.1 et 11.3 | ⏳ |
+| 19 | **US-620** | **Restes mineurs** : plusieurs responsables d'un partenaire à l'écran (8.1); confirmation mobile avec lieu, service et tâches (7.1); correction à l'écran d'une fiche d'une version retirée (4.6); matrice réalignée sur le code (revue § Matrice). | Revue finale | ⏳ |
 
 ## 3. Attentes externes — signalées, jamais inventées
 

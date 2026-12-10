@@ -366,6 +366,19 @@ Exécution finale : ZQ7 (toutes sections), section 7 rejouée en QV4; 93 cas ré
 `npm run videos:ovh` en a monté le film complet (34 min 32 s). OVH-2.6-1 se joue, mais reste ⛔ : il montre le
 suivi des flux sans destinataire I-CLSC réel (E-02).
 
+- **Pagination serveur** (ADR-0205; 2.1-2, 2.5-2, 4.5-1, 4.6-1) : la file des demandes, la liste d'attente et
+  les notes viennent page par page du serveur. `trouverDansLesPages` (`librairie/ovh.ts`) attend le réseau, puis
+  avance en attendant que le décompte « Lignes x à y » change — sans cette attente, la boucle dépassait la note
+  cherchée. La liste d'attente se rouvre après un changement de priorité, qui peut changer l'inscription de page;
+  l'état du brouillon se distingue du décompte, qui est lui aussi un `p.etat` à rôle `status`.
+- **Nom d'une personne-ressource** (3.2-2) : devenu un champ à suggestions (`combobox`), il se cherche par son
+  libellé.
+
+Exécution US-611 (2026-12-10, révision `ad069a51` déployée) : F611A (toutes sections, 49 min), puis les cinq cas
+corrigés rejoués en F611B et F611E; **98 cas filmés réussis**, plus les 10 cas d'accès (section A, hors film);
+OVH-6.1-2 non joué (palier de cartographie allumé : il se joue avec `OVH_CARTOGRAPHIE=0`). `npm run videos:ovh`
+en a monté le film complet (34 min 13 s, 98 cas, 70 critères, narration en français).
+
 Un cas ne se rejoue jamais sous le suffixe d'une exécution déjà faite : ce qu'elle a créé (plan, signatures) le
 ferait échouer.
 
@@ -378,10 +391,10 @@ ferait échouer.
 | 3 | 13 | 13 | 0 | 0 |
 | 4 | 13 | 13 | 0 | 0 |
 | 5 | 15 | 14 | 0 | 1 |
-| 6 | 10 | 4 | 0 | 6 |
+| 6 | 10 | 10 | 0 | 0 |
 | 7 | 6 | 6 | 0 | 0 |
 | 8 | 6 | 6 | 0 | 0 |
 | 9 à 12 | 9 | 9 | 0 | 0 |
 | M | 3 | 3 | 0 | 0 |
 | A | 10 | 10 | 0 | 0 |
-| **Total** | **110** | **102** | **0** | **8** |
+| **Total** | **110** | **108** | **0** | **2** |
