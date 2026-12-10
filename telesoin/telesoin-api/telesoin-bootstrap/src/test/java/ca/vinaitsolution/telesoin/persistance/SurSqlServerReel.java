@@ -40,9 +40,19 @@ public abstract class SurSqlServerReel {
         return DockerClientFactory.instance().isDockerAvailable();
     }
 
-    /** Source de données sur la base {@code telesoin}, schéma des modules portés appliqué. */
+    /**
+     * Source de données sur la base {@code telesoin}, schéma des modules portés appliqué.
+     *
+     * <p>Un conteneur arrêté entre deux classes est recréé : SQL Server réclame deux gigaoctets, et la machine
+     * virtuelle de Docker, partagée avec les autres conteneurs d'une passe complète, peut l'abattre faute de
+     * mémoire — la classe suivante trouverait sinon un pool sans serveur et échouerait trente secondes par essai.
+     */
     @SuppressWarnings("resource") // conteneur et pool de la JVM, arrêtés à sa sortie (Ryuk pour le conteneur)
     protected static synchronized HikariDataSource source() {
+        if (source != null && !sqlServer.isRunning()) {
+            source.close();
+            source = null;
+        }
         if (source == null) {
             sqlServer = new MSSQLServerContainer<>(IMAGE).acceptLicense();
             sqlServer.start();
@@ -79,6 +89,12 @@ public abstract class SurSqlServerReel {
         } catch (Exception echec) {
             throw new IllegalStateException("Journal Liquibase de SQL Server non appliqué", echec);
         }
+    }
+
+    /** Arrête le conteneur comme le ferait un manque de mémoire de Docker; réservé à l'essai de reprise. */
+    static synchronized void arreterLeConteneur() {
+        source();
+        sqlServer.stop();
     }
 
     public JdbcTemplate jdbc() {
