@@ -90,7 +90,8 @@ socle.
   SQL Server part du **schéma actuel**, un module porté à la fois.
 - Chaque module porté reçoit un fichier **portable** (`createTable`, `addPrimaryKey`, `createIndex` en YAML, avec
   `remarks` à la place de `comment on`). Il est numéroté dans la séquence commune (251 pour le débit) et **inclus dans
-  les deux journaux**. Sur PostgreSQL, il est filtré par `dbms: "!postgresql"` quand l'historique a déjà créé l'objet.
+  les deux journaux**. Sur PostgreSQL, il est réservé aux SGBD portés par `dbms: mssql,oracle` (une liste positive, pour que la base H2 en mémoire
+  du profil par défaut ne le joue pas non plus) quand l'historique a déjà créé l'objet.
   Un changement à venir sur un module porté s'écrit une seule fois, sans filtre, et vaut pour tous les SGBD.
 - Les types qui divergent passent par une propriété Liquibase par SGBD, déclarée dans le 251 et reprise par les
   fichiers suivants. Par exemple, `horodatage` vaut `datetimeoffset(6)` sur SQL Server et `timestamp with time zone`

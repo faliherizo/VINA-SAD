@@ -4,9 +4,11 @@
 # Premier module porté vers un second SGBD. Le format est celui des types de changement Liquibase (createTable,
 # createIndex), que Liquibase traduit pour chaque SGBD : un seul fichier sert SQL Server, et servira Oracle.
 #
-# Sur PostgreSQL, la table existe depuis la 093 : le changement y est filtré (dbms « !postgresql ») et l'historique
-# PostgreSQL reste tel quel. Le fichier est inclus dans les deux journaux — db.changelog-master.yaml (PostgreSQL) et
-# db/sqlserver/db.changelog-sqlserver.yaml — à la même place de la séquence commune.
+# Sur PostgreSQL, la table existe depuis la 093 : le changement est réservé aux SGBD portés (dbms « mssql, oracle »)
+# et l'historique PostgreSQL reste tel quel. Une liste positive plutôt que « !postgresql » : la base H2 en mémoire
+# du profil par défaut (poste de développement, essais de contexte) ne doit pas le jouer non plus. Le fichier est
+# inclus dans les deux journaux — db.changelog-master.yaml (PostgreSQL) et db/sqlserver/db.changelog-sqlserver.yaml —
+# à la même place de la séquence commune.
 #
 # Les types qui divergent passent par une propriété par SGBD, déclarée une fois ici et reprise par les fichiers
 # portables suivants :
@@ -26,7 +28,7 @@ databaseChangeLog:
   - changeSet:
       id: 251-compteur-de-debit-portable
       author: telesoin
-      dbms: "!postgresql"
+      dbms: mssql,oracle
       comment: Devis 19.2, 17.5 (ADR-0049, ADR-0213) — quotas de requêtes et freins d'authentification partagés.
       changes:
         - createTable:
