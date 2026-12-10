@@ -14,10 +14,11 @@ tags: [us-610, ovh]
     visible: "Docteur Gagnon, pilote clinique.*"
     timeout: 30000
 - tapOn: "Docteur Gagnon, pilote clinique.*"
+# Pas de « centerElement » : le champ clôt le fil, il ne peut pas monter au centre — Maestro attendrait en vain.
 - scrollUntilVisible:
     element: "Votre réponse"
     direction: DOWN
-    centerElement: true
+    timeout: 90000
 - tapOn: "Votre réponse"
 - inputText: "${PREFIXE} réponse écrite depuis le téléphone"
 # Le clavier ouvert couvre « Envoyer » au bas d'un long fil (celui de la démonstration l'est) : le fermer d'abord.

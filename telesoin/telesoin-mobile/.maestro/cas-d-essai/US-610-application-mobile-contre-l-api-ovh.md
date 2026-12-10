@@ -72,6 +72,50 @@
 | OM-J | Lire le journal d'utilisation (compte d'administration) | Les actes de chacun des trois comptes depuis le début de la passe sont consignés | API |
 | OM-A | Hiérarchie de chaque onglet de chaque rôle (`90-onglet.yaml` puis `verifier-hierarchie-maestro.mjs`) | Aucun élément actionnable sans nom; cibles ≥ 44 points; aucun touchable superposé; écart ≥ 8 points entre cibles d’un même défilant | hiérarchie Maestro |
 
-## Résultats
+## Résultats de la passe — 2026-12-10
 
-Voir la section « Résultats de la passe » plus bas, tenue à chaque exécution.
+**Outillage** : émulateur Android TelesoinDemo (Android 14, x86_64), APK de développement au JavaScript embarqué,
+Maestro, contre `https://telesoin.vinaitsolution.com` (version servie construite le 2026-12-10, develop `8c2816dd`, puis
+redéployée à 15 h 03 Z en cours de passe). iOS non joué : Expo 57 exige Xcode 26, le poste n'a que macOS 14 / Xcode 16.2.
+
+**Passes retenues** : `20261210-092340` (complète, onglets compris : OM-A), `20261210-101330` (intervenante, après
+correctifs), `20261210-104415` (usagère) et `20261210-105001` (proche), ces deux dernières avec l'APK portant tous les
+correctifs. Chaque passe a été nettoyée (visites annulées, tâches d'essai annulées).
+
+| Cas | Résultat | Remarque |
+|---|---|---|
+| OM-I-01 | ✅ | |
+| OM-I-02 | ✅ | Échouait d'abord : défaut D2 (compteur d'équipe), corrigé |
+| OM-I-03 | ✅ | Échouait d'abord : défaut D3 (fiche ouverte au défilement de la tournée), corrigé |
+| OM-I-04 | ✅ écran + API | |
+| OM-I-05 | ✅ écran + API | |
+| OM-I-06 | ✅ écran + API | |
+| OM-I-07 | ✅ API | |
+| OM-I-08 | ⏳ | US-612 (cartographie OVH) |
+| OM-I-09 | ✅ | |
+| OM-U-01 à OM-U-03 | ✅ (écran + API pour 02 et 03) | |
+| OM-U-04 | ✅ écran + API | Défaut D4 relevé ici (ses propres messages comptés « non lus »), corrigé |
+| OM-U-05 à OM-U-07 | ✅ | |
+| OM-U-08 | ✅ API | |
+| OM-P-01 | ❌ sur l'API servie, ⏳ déploiement | Défaut D1 : `mes-acces` ne nommait pas la personne. Corrigé (API + application) sur la branche; l'API servie ne l'a pas encore : l'application montre « Personne suivie (nom non communiqué) » et le reste du parcours est joué avec `OVH_PERSONNE` |
+| OM-P-02 à OM-P-04 | ✅ (écran + API pour 03) | |
+| OM-P-05 | ✅ API | `mes-acces` ne compte qu'une personne |
+| OM-J | ✅ | Actes des trois comptes consignés |
+| OM-A | ✅ | Intervenante 5 onglets, usagère 6, proche 3 : aucun élément sans nom, cibles ≥ 44 pt, aucun touchable superposé |
+
+**Défauts corrigés** (chacun avec ses essais) :
+
+- **D1** — `GET /api/espace-usager/mes-acces` sans le nom de la personne : `ConsulterMesAcces` rend `nomUsager`
+  (une lecture des fiches); l'écran du proche l'affiche, ou « Personne suivie (nom non communiqué) ».
+- **D2** — compteur « Tâches » de la journée calculé sur toute l'équipe : il compte désormais les tâches ouvertes de
+  l'intervenante, comme « Mes tâches » qu'il ouvre.
+- **D3** — visite, fiche et questionnaire ouverts au défilement de la liste (titre et retour hors de l'écran) : une clé
+  propre à chaque écran poussé (VI-06, FI-03, QU-03; ME-08 en garde).
+- **D4** — l'usagère et le proche voyaient leurs propres messages « non lus » (pastille, « Votre équipe vous a écrit »,
+  « Marquer comme lu ») : le serveur ne tient qu'un drapeau « lu » par message; un message de soi n'est plus à lire
+  (ML-01 à ML-03, MS-03).
+
+**Constats non corrigés** (hors périmètre, à arbitrer) : « Qui vous lit » affiche des identifiants et la profession
+« Autre » (données de démonstration et noms d'auteurs); pour le proche, un message de la personne accompagnée est
+annoncé « Votre équipe vous a écrit »; une tâche d'équipe sans assignation n'apparaît pas dans « Mes tâches »; les fils
+de la démonstration s'allongent à chaque passe (messages préfixés `OVH-MOBILE-`, actes cliniques conservés).

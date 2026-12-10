@@ -11,6 +11,7 @@ tags: [us-610, ovh]
 - scrollUntilVisible:
     element: "Me déconnecter"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Me déconnecter"
 - extendedWaitUntil:
     visible: "Votre identifiant"

@@ -33,16 +33,21 @@ env:
 - takeScreenshot: OM-P-02-sante
 # OM-P-03 : un message au fil de la personne, sous l'identité du proche.
 - tapOn: "Messages"
+# Le champ clôt un fil qui s'allonge à chaque passe : attendre l'écran par son préambule, puis descendre au champ.
 - extendedWaitUntil:
-    visible: "Écrire à mon équipe"
+    visible: "Vos messages restent dans l'application.*"
     timeout: 30000
+# « Nouveau message » nomme aussi l'avis d'arrivée, en haut de l'écran : viser le champ, sous son étiquette.
 - scrollUntilVisible:
-    element: "Nouveau message"
+    element: "Écrire à mon équipe"
     direction: DOWN
-    centerElement: true
-- tapOn: "Nouveau message"
+    timeout: 90000
+- tapOn:
+    text: "Nouveau message"
+    below: "Écrire à mon équipe"
 - inputText: "${PREFIXE} message écrit par le proche depuis le téléphone"
-- tapOn: "Écrire à mon équipe"
+# Le fil est long : l'étiquette du champ peut être hors de l'écran, clavier ouvert. Fermer le clavier directement.
+- hideKeyboard
 - scrollUntilVisible:
     element: "Envoyer"
     direction: DOWN

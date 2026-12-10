@@ -35,7 +35,9 @@ tags: [us-610, ovh]
     direction: DOWN
     timeout: 60000
 - takeScreenshot: OM-I-04-confirmation-envoyee
+# La fiche de la démonstration est longue : remonter jusqu'au retour dépasse les 20 s par défaut.
 - scrollUntilVisible:
     element: "Retour à ma tournée"
     direction: UP
+    timeout: 90000
 - tapOn: "Retour à ma tournée"

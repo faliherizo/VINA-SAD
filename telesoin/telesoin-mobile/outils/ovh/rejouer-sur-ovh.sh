@@ -7,6 +7,7 @@
 # Prérequis : un émulateur démarré (ou l'AVD $AVD, défaut TelesoinDemo), l'APK construite par
 # outils/demontrer-sur-appareils.sh android (android/app/build/outputs/apk/debug/app-debug.apk), Maestro.
 # Sorties : .maestro/resultats/ovh/<horodatage>/ (hors dépôt) : bilan.txt, journaux, captures, hiérarchies.
+# OVH_ONGLETS=non : saute la lecture de la hiérarchie onglet par onglet (OM-A), pour rejouer vite les seuls parcours.
 # OVH_PERSONNE : le nom que le proche doit lire (motif Maestro). Tant que l'API servie ne porte pas encore le nom
 # de la personne accompagnée (US-610, D1), OVH_PERSONNE='Personne suivie .nom non communiqué.' joue le reste du parcours.
 set -uo pipefail
@@ -97,6 +98,7 @@ jouer() {
 # hiérarchie serait celle d'un autre écran, et sa réussite un faux témoignage.
 onglets() {
   local role=$1; shift
+  [[ ${OVH_ONGLETS:-oui} == non ]] && { noter "NON LU  OM-A [$role] : lecture des onglets écartée (OVH_ONGLETS=non)"; return; }
   local onglet
   for onglet in "$@"; do
     SUFFIXE="-$role-$onglet" jouer 90-onglet.yaml -e "ONGLET=$onglet" \
