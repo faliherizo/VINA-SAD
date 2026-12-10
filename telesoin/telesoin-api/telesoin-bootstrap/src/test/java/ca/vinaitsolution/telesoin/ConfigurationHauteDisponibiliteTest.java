@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
 import jakarta.servlet.http.HttpSession;
 import java.time.Clock;
@@ -55,7 +56,7 @@ class ConfigurationHauteDisponibiliteTest {
                 new EmpreinteSha256(), Clock.systemUTC());
 
         assertThat(configuration.compteurDeLInstance()).isInstanceOf(CompteurParFenetreEnMemoire.class);
-        assertThat(configuration.compteurPartage(mock(JdbcTemplate.class))).isInstanceOf(CompteurParFenetreJdbc.class);
+        assertThat(configuration.compteurPartage(mock(JdbcTemplate.class), new DialectePostgres())).isInstanceOf(CompteurParFenetreJdbc.class);
         assertThat(configuration.tentativesPartagees(quotas)).isInstanceOf(CompteurDeTentativesParQuota.class);
         assertThat(configuration.tentativesDeLInstance(Clock.systemUTC()))
                 .isInstanceOf(CompteurDeTentativesEnMemoire.class);

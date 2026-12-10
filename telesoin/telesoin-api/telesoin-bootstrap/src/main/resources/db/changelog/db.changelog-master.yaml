@@ -394,3 +394,6 @@ databaseChangeLog:
       file: db/changelog/249-echecs-du-flux-analytique-partages.sql
   - include:
       file: db/changelog/250-retrait-d-une-correspondance.sql
+  # Format portable (ADR-0213) : filtré sur PostgreSQL, où la 093 a créé la table; joué sur SQL Server.
+  - include:
+      file: db/changelog/251-compteur-de-debit-portable.yaml

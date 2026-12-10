@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessions;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
 import java.time.Clock;
@@ -84,8 +85,8 @@ public class ConfigurationHauteDisponibilite {
 
     @Bean
     @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
-    public CompteurParFenetre compteurPartage(JdbcTemplate jdbc) {
-        return new CompteurParFenetreJdbc(jdbc);
+    public CompteurParFenetre compteurPartage(JdbcTemplate jdbc, DialecteSql dialecte) {
+        return new CompteurParFenetreJdbc(jdbc, dialecte);
     }
 
     @Bean

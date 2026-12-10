@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.debit.CompteurParFenetre;
 import ca.vinaitsolution.telesoin.domain.debit.FenetreDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ContratDuCompteurParFenetre;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,10 +21,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class CompteurParFenetreSurPostgresTest extends SurPostgresReel implements ContratDuCompteurParFenetre {
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private DialecteSql dialecte;
 
     @Override
     public CompteurParFenetre compteur() {
-        return new CompteurParFenetreJdbc(jdbc);
+        return new CompteurParFenetreJdbc(jdbc, dialecte);
     }
 
     @Test

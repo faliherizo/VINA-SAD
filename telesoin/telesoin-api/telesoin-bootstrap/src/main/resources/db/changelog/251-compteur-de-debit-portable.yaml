@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# 251 — Compteur de débit, en format portable (US-609, ADR-0213)
+#
+# Premier module porté vers un second SGBD. Le format est celui des types de changement Liquibase (createTable,
+# createIndex), que Liquibase traduit pour chaque SGBD : un seul fichier sert SQL Server, et servira Oracle.
+#
+# Sur PostgreSQL, la table existe depuis la 093 : le changement est réservé aux SGBD portés (dbms « mssql, oracle »)
+# et l'historique PostgreSQL reste tel quel. Une liste positive plutôt que « !postgresql » : la base H2 en mémoire
+# du profil par défaut (poste de développement, essais de contexte) ne doit pas le jouer non plus. Le fichier est
+# inclus dans les deux journaux — db.changelog-master.yaml (PostgreSQL) et db/sqlserver/db.changelog-sqlserver.yaml —
+# à la même place de la séquence commune.
+#
+# Les types qui divergent passent par une propriété par SGBD, déclarée une fois ici et reprise par les fichiers
+# portables suivants :
+#   horodatage  — instant absolu : timestamp with time zone (PostgreSQL, Oracle), datetimeoffset(6) (SQL Server).
+#                 Jamais datetime2, qui perdrait le décalage et relirait l'heure dans le fuseau du serveur.
+# ---------------------------------------------------------------------------
+databaseChangeLog:
+  - property:
+      name: horodatage
+      value: datetimeoffset(6)
+      dbms: mssql
+  - property:
+      name: horodatage
+      value: timestamp with time zone
+      dbms: postgresql,oracle
+
+  - changeSet:
+      id: 251-compteur-de-debit-portable
+      author: telesoin
+      dbms: mssql,oracle
+      comment: Devis 19.2, 17.5 (ADR-0049, ADR-0213) — quotas de requêtes et freins d'authentification partagés.
+      changes:
+        - createTable:
+            tableName: compteur_de_debit
+            remarks: Quotas de requêtes et freins d'authentification partagés entre les instances (Devis 19.2, 18.14; ADR-0049). Éphémère, les fenêtres closes sont effacées chaque minute.
+            columns:
+              - column:
+                  name: cle
+                  type: varchar(128)
+                  remarks: Empreinte SHA-256 du client (compte ou adresse) et du quota; jamais la valeur en clair.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: debut_fenetre
+                  type: ${horodatage}
+                  remarks: Début de la fenêtre de comptage, aligné sur l'époque.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fin_fenetre
+                  type: ${horodatage}
+                  remarks: Fin (exclue) de la fenêtre de comptage.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: nombre
+                  type: bigint
+                  remarks: Requêtes du client dans la fenêtre, refusées comprises.
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: compteur_de_debit
+            columnNames: cle, debut_fenetre
+            constraintName: pk_compteur_de_debit
+        - createIndex:
+            tableName: compteur_de_debit
+            indexName: ix_compteur_de_debit_fin
+            columns:
+              - column:
+                  name: fin_fenetre
