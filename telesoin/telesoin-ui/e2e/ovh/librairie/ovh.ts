@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BrowserContext, Page, expect, test } from '@playwright/test';
+import { BrowserContext, Locator, Page, expect, test } from '@playwright/test';
 
 import COMPTES from '../donnees/comptes-ovh.json' with { type: 'json' };
 import { verifierLAccessibilite } from '../../librairie/accessibilite';
@@ -118,4 +118,24 @@ export async function verifierAucuneValeurBrute(page: Page, id: string): Promise
 export async function ouvrir(page: Page, chemin: string, titre: string | RegExp): Promise<void> {
   await page.goto(chemin, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1, name: titre })).toBeVisible();
+}
+
+/**
+ * Avance dans un tableau ou une liste paginés (`ts-pagination`) jusqu'à rendre `cible` visible : la démonstration
+ * accumule les données des campagnes, et ce qu'un cas vient de créer peut se ranger sur une page lointaine.
+ * Après chaque clic, attend que le décompte « Lignes x à y sur n » change : la page suivante vient du serveur.
+ */
+export async function trouverDansLesPages(conteneur: Locator, cible: Locator, pagesAuPlus = 60): Promise<void> {
+  const suivante = conteneur.locator('nav.pagination [data-cible="suivante"]');
+  const decompte = conteneur.locator('nav.pagination p.etat[role="status"]');
+  for (let rang = 0; rang < pagesAuPlus; rang++) {
+    // La liste et son pied arrivent après le titre : décider avant leur arrivée conclurait à tort à une page unique.
+    await conteneur.page().waitForLoadState('networkidle');
+    if (await cible.first().isVisible()) break;
+    if ((await suivante.count()) === 0 || (await suivante.isDisabled())) break;
+    const avant = await decompte.textContent();
+    await suivante.click();
+    await expect(decompte).not.toHaveText(avant ?? '');
+  }
+  await expect(cible.first()).toBeVisible();
 }

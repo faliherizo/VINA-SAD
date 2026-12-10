@@ -3,7 +3,7 @@ import { Browser, Locator, Page, expect, test } from '@playwright/test';
 import COMPTES from './donnees/comptes-ovh.json' with { type: 'json' };
 import DONNEES from './donnees/section-04.json' with { type: 'json' };
 import { ecrireParLApi, statutDUnEffacement } from './librairie/api-ovh';
-import { EXECUTION, casOvh, ouvrir, seConnecter, suffixe } from './librairie/ovh';
+import { EXECUTION, casOvh, ouvrir, seConnecter, suffixe, trouverDansLesPages } from './librairie/ovh';
 
 /**
  * Campagne OVH, section 4 (campagne-ovh.md) : documentation clinique. Une note ou un plan inscrit au dossier de
@@ -33,6 +33,9 @@ async function attendreLesNotes(page: Page): Promise<void> {
 }
 
 /** La note du cas, repérée par son texte suffixé : le dossier de démonstration en accumule d'une exécution à l'autre. */
+/** L'état du brouillon, et non le décompte du pied de pagination, qui est lui aussi un `p.etat` à rôle `status`. */
+const etatDuBrouillon = (page: Page): Locator => notes(page).locator('p.etat[role="status"]:not(nav.pagination p)');
+
 const laNote = (page: Page, contenu: string): Locator => notes(page).getByRole('listitem').filter({ hasText: contenu });
 
 /**
@@ -40,13 +43,8 @@ const laNote = (page: Page, contenu: string): Locator => notes(page).getByRole('
  * derrière celles du jour dès que les exécutions s'accumulent. On avance de page en page jusqu'à la voir.
  */
 async function chargerJusquALaNote(page: Page, contenu: string): Promise<void> {
-  const suivante = notes(page).getByRole('navigation', { name: /^Pages :/ }).getByRole('button', { name: 'Suivante' });
   await expect(notes(page).getByRole('listitem').first()).toBeVisible();
-  for (let rang = 0; rang < 50 && !(await laNote(page, contenu).isVisible()) && (await suivante.isVisible())
-    && (await suivante.getAttribute('aria-disabled')) !== 'true'; rang++) {
-    await suivante.click();
-    await page.waitForLoadState('networkidle');
-  }
+  await trouverDansLesPages(notes(page), laNote(page, contenu));
 }
 
 async function inscrireUneNote(page: Page, contenu: string): Promise<void> {
@@ -229,16 +227,16 @@ test.describe('Campagne OVH — section 4 : documentation clinique', () => {
     const contenu = suffixe(texte(donnees['texte']));
     const saisie = notes(page).getByRole('textbox', { name: 'Ce qui a été fait' });
     await saisie.fill(contenu);
-    await expect(notes(page).locator('p.etat[role="status"]')).toContainText(texte(donnees['enregistre']), { timeout: 15_000 });
+    await expect(etatDuBrouillon(page)).toContainText(texte(donnees['enregistre']), { timeout: 15_000 });
     await page.reload();
     await attendreLesNotes(page);
     const brouillons = notes(page).getByRole('region', { name: 'Mes brouillons' });
     await expect(brouillons).toContainText(contenu);
     await brouillons.getByRole('button', { name: `Reprendre le brouillon « ${contenu} »` }).click();
     await expect(saisie).toHaveValue(contenu);
-    await expect(notes(page).locator('p.etat[role="status"]')).toContainText(texte(donnees['repris']));
+    await expect(etatDuBrouillon(page)).toContainText(texte(donnees['repris']));
     await notes(page).getByRole('button', { name: 'Supprimer le brouillon' }).click();
-    await expect(notes(page).locator('p.etat[role="status"]')).toContainText(texte(donnees['supprime']));
+    await expect(etatDuBrouillon(page)).toContainText(texte(donnees['supprime']));
     await expect(notes(page).getByText(contenu)).toHaveCount(0);
   });
 
@@ -250,16 +248,18 @@ test.describe('Campagne OVH — section 4 : documentation clinique', () => {
       { type: await typeDAppel(page), resume: contenu, dureeMinutes: 20, realiseeA: hier });
     await ouvrirLeDossier(page, 'notes-et-formulaires');
     await chargerJusquALaNote(page, contenu);
-    await expect(laNote(page, contenu)).toContainText(texte(donnees['tardive']));
-    await laNote(page, contenu).getByRole('button', { name: /Ajouter un addenda/ }).click();
+    // Une reprise retrouve aussi la note de la première tentative, au même suffixe : la plus récente suffit.
+    const note = laNote(page, contenu).first();
+    await expect(note).toContainText(texte(donnees['tardive']));
+    await note.getByRole('button', { name: /Ajouter un addenda/ }).click();
     const dialogue = page.getByRole('dialog', { name: 'Ajouter un addenda' });
     await expect(dialogue.getByRole('button', { name: 'Ajouter l’addenda' })).toBeDisabled();
     const addenda = suffixe(texte(donnees['addenda']));
     await dialogue.getByRole('textbox', { name: 'Texte de l’addenda' }).fill(addenda);
     await dialogue.getByRole('button', { name: 'Ajouter l’addenda' }).click();
     await expect(dialogue).toBeHidden();
-    await expect(laNote(page, contenu).getByRole('list', { name: 'Addenda de la note' })).toContainText(addenda);
-    await expect(laNote(page, contenu)).toContainText(contenu);
+    await expect(note.getByRole('list', { name: 'Addenda de la note' })).toContainText(addenda);
+    await expect(note).toContainText(contenu);
   });
 
   casOvh(DONNEES, 'OVH-4.7-1', async ({ page, donnees }) => {
