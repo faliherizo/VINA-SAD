@@ -172,4 +172,23 @@ test.describe('US-592 — messages de l’équipe de l’intervenante (M09)', ()
     await expect(page.getByText('Mme Tremblay est déplacée à 15 h, sa fille sera présente.')).toBeVisible();
     await verifierLEtat(page, 'messages — paysage');
   });
+
+  test('ME-08 : la liste défilée, le fil s’ouvre en haut — titre et retour à l’écran', async ({ page }) => {
+    // US-610 : garde du défaut vu sur la tournée, les fiches et les questionnaires (écran poussé ouvert au défilement
+    // de la liste). Le fil y échappe parce qu'il se charge d'abord, court; ce cas le tient s'il venait à changer.
+    await page.setViewportSize({ width: 390, height: 300 });
+    await simuler(page);
+    // Un fil long, comme celui de la démonstration : plus court que l'écran, le défaut ne se voit pas.
+    const fil = DONNEES.fils['f-a-deux'];
+    const messages = Array.from({ length: 30 }, (_, rang) => ({ ...fil.messages[0], identifiant: `m-long-${rang}` }));
+    await page.route('**/api/echanges/fils/f-a-deux', (route) => route.fulfill(json({ ...fil, messages })));
+    await ouvrirLesMessages(page);
+    await filADeux(page).scrollIntoViewIfNeeded();
+    await page.mouse.move(195, 150);
+    await page.mouse.wheel(0, 2000);
+    await expect(page.getByRole('heading', { name: "Messages de l'équipe" })).not.toBeInViewport();
+    await filADeux(page).click();
+    await expect(page.getByRole('heading', { name: 'Gagnon, Rita' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Retour aux fils' })).toBeInViewport();
+  });
 });

@@ -4,6 +4,7 @@ import { GrosBouton } from '../composants/GrosBouton';
 import {
   libellesDeLAccompagnement as libelles,
   nomAccessibleDuChoix,
+  nomDeLaPersonne,
   personnesAProposer,
   precisionDuChoix,
 } from '../local/accompagnement';
@@ -50,7 +51,7 @@ export function ChoisirLaPersonne({ personnes, courante, onChoisir, onRevenir, l
       {personnesAProposer(personnes ?? [], courante).map((personne) => (
         <View key={personne.usager} style={[styles.profil, personne.usager === courante && styles.profilCourant]}>
           <View style={styles.profilTexte}>
-            <Text style={styles.profilNom}>{personne.usager}</Text>
+            <Text style={styles.profilNom}>{nomDeLaPersonne(personne)}</Text>
             <Text style={styles.precision}>{precisionDuChoix(personne)}</Text>
             {personne.usager === courante ? <Text style={styles.precision}>{libelles.courante}</Text> : null}
             {/* Un consentement survit à la fin du suivi : le taire ferait attendre des mesures qui ne viendront plus. */}

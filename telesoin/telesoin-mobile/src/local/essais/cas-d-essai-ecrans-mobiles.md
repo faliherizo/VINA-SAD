@@ -30,6 +30,8 @@
 | FI-02 | Serveur qui refuse l'accusé de lecture | « J'ai lu cette fiche » | « Votre accusé de lecture n'a pas pu partir … », annoncé; effacé en revenant |
 | QU-01 | Deux questionnaires à remplir | Parcourir les boutons | « Répondre au questionnaire « <titre> » » pour chacun |
 | QU-02 | Réponses envoyées (ou refusées) | — | Le message de retour à la liste est annoncé (`alert`) |
+| FI-03 | Fiche longue, liste défilée (390 × 360), constat US-610 sur OVH | « Lire la fiche » | La fiche s'ouvre en haut : son titre à l'écran |
+| QU-03 | Questionnaire long, liste défilée (390 × 360), constat US-610 sur OVH | « Répondre » | Le questionnaire s'ouvre en haut : son titre à l'écran |
 | MP-01 | Mot de passe provisoire | Taper deux mots de passe différents | « Les deux ne sont pas identiques. » annoncé poliment, sans déplacer le focus |
 
 ## Ma tournée — réseau perdu en cours de tournée (US-552)

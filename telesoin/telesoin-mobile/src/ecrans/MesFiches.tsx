@@ -50,8 +50,10 @@ export function MesFiches({ titre = 'Mes fiches', entete = null }: ProprietesDeL
   const fiche = fiches.find((candidate) => candidate.identifiant === ouverte) ?? null;
 
   if (fiche) {
+    // Clé propre à l'écran poussé (US-610) : sans elle, React reprend le défilant de la liste, et l'écran s'ouvre au
+    // défilement de la liste — titre et retour hors de l'écran, lecteur d'écran au milieu du contenu.
     return (
-      <Ecran titre={fiche.titre}>
+      <Ecran key={`fiche-${fiche.identifiant}`} titre={fiche.titre}>
         <Text style={styles.contenu}>{fiche.contenu}</Text>
 
         {!fiche.lueA ? (

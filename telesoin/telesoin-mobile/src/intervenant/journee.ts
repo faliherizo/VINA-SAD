@@ -158,15 +158,16 @@ export interface CompteursDeLaJournee {
 }
 
 export interface PortDeLaJournee {
-  compteursDesTaches(): Promise<CompteursDeTaches>;
+  /** Ses tâches ouvertes à elle — celles que « Mes tâches » montre —, comptées. */
+  compteursDesTaches(moi: string): Promise<CompteursDeTaches>;
   documentsATraiter(): Promise<readonly unknown[]>;
   echanges(): Promise<{ readonly nonLus: number }>;
 }
 
 /** Lit les trois compteurs en même temps, chacun pour soi. */
-export async function lireLesCompteurs(port: PortDeLaJournee): Promise<CompteursDeLaJournee> {
+export async function lireLesCompteurs(port: PortDeLaJournee, moi: string): Promise<CompteursDeLaJournee> {
   const [taches, aSigner, echanges] = await Promise.allSettled([
-    port.compteursDesTaches(), port.documentsATraiter(), port.echanges()]);
+    port.compteursDesTaches(moi), port.documentsATraiter(), port.echanges()]);
   return {
     taches: taches.status === 'fulfilled' ? taches.value : null,
     aSigner: aSigner.status === 'fulfilled' ? aSigner.value.length : null,

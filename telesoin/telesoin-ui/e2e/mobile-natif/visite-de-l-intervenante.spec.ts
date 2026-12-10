@@ -120,4 +120,22 @@ test.describe('US-593 — la visite en écran poussé (M04)', () => {
     await case_(page, DONNEES.interventions[0]).click();
     await verifierLEtat(page, 'visite — paysage');
   });
+
+  test('VI-06 : la tournée défilée, la visite s’ouvre en haut — titre et retour à l’écran', async ({ page }) => {
+    // US-610 : constaté sur l'API OVH — l'écran poussé reprenait le défilement de la tournée et s'ouvrait au milieu
+    // de la fiche, titre et « Retour à ma tournée » hors de l'écran.
+    await page.setViewportSize({ width: 390, height: 520 });
+    await simuler(page);
+    await page.goto('/');
+    await page.getByLabel('Votre identifiant').fill('inf.roy');
+    await page.getByLabel('Votre mot de passe').fill('Telesoin2026!');
+    await page.getByRole('button', { name: 'Me connecter' }).click();
+    await page.getByRole('tab', { name: /Ma tournée/ }).click({ timeout: 20_000 });
+    const ouvrir = page.getByRole('button', { name: /Tremblay, Louise.*Ouvrir la fiche/ });
+    await ouvrir.scrollIntoViewIfNeeded({ timeout: 20_000 });
+    await page.mouse.wheel(0, 2000);
+    await ouvrir.click();
+    await expect(page.getByRole('heading', { name: 'Visite — Tremblay, Louise' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Retour à ma tournée' })).toBeInViewport();
+  });
 });

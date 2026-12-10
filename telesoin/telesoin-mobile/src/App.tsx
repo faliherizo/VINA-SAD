@@ -561,7 +561,8 @@ function Application() {
       rendu: () => (ecranPousse === 'signatures'
         ? <DocumentsASigner port={SIGNATURES_EN_LIGNE} retour={() => setEcranPousse(null)} />
         : (
-          <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} aller={setOngletActif}
+          <JourneeDeLIntervenante tournee={tournee} port={JOURNEE_EN_LIGNE} moi={session.identifiantUtilisateur}
+            aller={setOngletActif}
             ouvrirLesSignatures={() => setEcranPousse('signatures')} />
         )),
     },

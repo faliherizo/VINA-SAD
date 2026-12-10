@@ -14,6 +14,7 @@ export const ROLES_SANS_ACCOMPAGNEMENT: readonly string[] = ['ROLE_TS_USAGER', '
 /** Ce que le choix lit d'une personne accessible (structure de `UsagerAccessible`, servie par `mes-acces`). */
 export interface PersonneAccompagnable {
   readonly usager: string;
+  readonly nomUsager?: string | null;
   readonly libelleLien: string;
   readonly peutSaisir: boolean;
   readonly suiviOuvert: boolean;
@@ -28,6 +29,7 @@ export const libellesDeLAccompagnement = {
   consultation: 'consultation seulement',
   suiviTermine: 'Son suivi est terminé.',
   continuer: 'Continuer',
+  sansNom: 'Personne suivie (nom non communiqué)',
   courante: 'Affichée en ce moment',
   changer: 'Changer de personne accompagnée',
   revenir: 'Revenir',
@@ -39,6 +41,17 @@ export const libellesDeLAccompagnement = {
 /** Un compte qui porte l'un de ces rôles n'accompagne personne : il n'a ni choix à faire, ni personne à changer. */
 export function estAccompagnant(roles: readonly string[] | undefined): boolean {
   return !(roles ?? []).some((role) => ROLES_SANS_ACCOMPAGNEMENT.includes(role));
+}
+
+/**
+ * Le nom sous lequel la personne se choisit : celui de sa fiche (US-610).
+ *
+ * <p>L'écran affichait l'identifiant du dossier — trente-six caractères qu'un proche ne retient pas, et qui ne
+ * distinguent pas son père de sa mère. La doublure de l'essai rendait un nom à cette place; le vrai serveur rendait
+ * l'identifiant, comme son contrat le dit. Sans nom connu, l'écran le dit en clair plutôt que de montrer l'identifiant.
+ */
+export function nomDeLaPersonne(personne: PersonneAccompagnable): string {
+  return personne.nomUsager?.trim() || libellesDeLAccompagnement.sansNom;
 }
 
 /** La ligne qui suit le nom : le lien, puis ce que le consentement permet. */
@@ -55,7 +68,7 @@ export function precisionDuChoix(personne: PersonneAccompagnable): string {
  * est dite telle.
  */
 export function nomAccessibleDuChoix(personne: PersonneAccompagnable, courante: string | null): string {
-  const base = `${libellesDeLAccompagnement.continuer} avec ${personne.usager}`;
+  const base = `${libellesDeLAccompagnement.continuer} avec ${nomDeLaPersonne(personne)}`;
   return personne.usager === courante ? `${base}, ${libellesDeLAccompagnement.courante.toLowerCase()}` : base;
 }
 
