@@ -68,6 +68,38 @@ export function dureeDuMontage(dureeVideo, dureeVoix) {
   return { total: arrondir(total), prolongation: arrondir(total - dureeVideo) };
 }
 
+/**
+ * Narration synchronisée : chaque phrase posée à son moment dans l'essai (`debutMs`, mesuré par la campagne depuis la
+ * première image). La vidéo n'est ni accélérée ni coupée; elle n'est prolongée sur sa dernière image que si la
+ * dernière phrase finit après elle.
+ *
+ * @param {readonly { debutMs: number, dureeMs: number }[]} etapes
+ * @returns {{ total: number, prolongation: number, retardsMs: number[] }}
+ */
+export function planDeLaVoix(etapes, dureeVideo) {
+  if (!(dureeVideo > 0)) throw new Error('La vidéo de l’essai est vide.');
+  if (etapes.length === 0) throw new Error('Aucune phrase à poser.');
+  const retardsMs = etapes.map((phrase) => Math.max(0, Math.round(phrase.debutMs)));
+  const finDeLaVoix = Math.max(...etapes.map((phrase, rang) => retardsMs[rang] + phrase.dureeMs)) / 1000;
+  const total = Math.max(dureeVideo, finDeLaVoix + SILENCE_FINAL);
+  return { total: arrondir(total), prolongation: arrondir(total - dureeVideo), retardsMs };
+}
+
+/** La narration synchronisée d'un cas, s'il en a une : ses phrases, dans l'ordre où elles sont dites. */
+export function estSynchronise(cas) {
+  return Array.isArray(cas.etapes) && cas.etapes.length > 0;
+}
+
+/** Durée minimale du film de présentation, demandée le 2026-12-10 : 50 minutes. */
+export const DUREE_MINIMALE_DU_FILM = 50 * 60;
+
+/** Refuse un film plus court que le plancher : la démonstration doit couvrir assez de gestes pour le tenir. */
+export function verifierLaDureeDuFilm(duree, minimum = DUREE_MINIMALE_DU_FILM) {
+  if (duree < minimum) {
+    throw new Error(`Film de ${formaterDuree(duree)} : la présentation dure au moins ${formaterDuree(minimum)}.`);
+  }
+}
+
 /** « 3725 » → « 1 h 02 min 05 s »; sert au journal et au manifeste. */
 export function formaterDuree(secondes) {
   const entier = Math.round(secondes);

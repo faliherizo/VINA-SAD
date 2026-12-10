@@ -15,6 +15,10 @@ import {
   dureeDuMontage,
   etablirLeManifeste,
   manifesteDeLaVitrine,
+  planDeLaVoix,
+  verifierLaDureeDuFilm,
+  DUREE_MINIMALE_DU_FILM,
+  estSynchronise,
   formaterDuree,
   regrouperParCritere,
   texteAParler,
@@ -180,5 +184,50 @@ describe('manifeste de la vitrine', () => {
     const vide = manifesteDeLaVitrine(etablirLeManifeste({ montes: [], exclus: [], genereLe: 'x' }), criteres);
     assert.equal(vide.film, null);
     assert.equal(vide.base, '');
+  });
+});
+
+describe('narration synchronisée', () => {
+  const etapes = [{ cle: 'a', texte: 'un', debutMs: 1200.4, dureeMs: 2000 }, { cle: 'b', texte: 'deux', debutMs: 6000, dureeMs: 1500 }];
+
+  it('pose chaque phrase à son moment, sans prolonger une vidéo plus longue que la voix', () => {
+    assert.deepEqual(planDeLaVoix(etapes, 12), { total: 12, prolongation: 0, retardsMs: [1200, 6000] });
+  });
+
+  it('prolonge la dernière image quand la dernière phrase finit après la vidéo', () => {
+    assert.deepEqual(planDeLaVoix(etapes, 7), { total: arrondi(7.5 + SILENCE_FINAL), prolongation: arrondi(0.5 + SILENCE_FINAL), retardsMs: [1200, 6000] });
+  });
+
+  it('ne pose jamais une phrase avant la première image', () => {
+    assert.deepEqual(planDeLaVoix([{ debutMs: -40, dureeMs: 1000 }], 5).retardsMs, [0]);
+  });
+
+  it('refuse une vidéo vide ou une narration sans phrase', () => {
+    assert.throws(() => planDeLaVoix(etapes, 0), /vide/);
+    assert.throws(() => planDeLaVoix([], 5), /Aucune phrase/);
+  });
+
+  it('reconnaît un cas synchronisé à ses phrases', () => {
+    assert.equal(estSynchronise({ etapes }), true);
+    assert.equal(estSynchronise({ etapes: [] }), false);
+    assert.equal(estSynchronise({ narration: 'x' }), false);
+  });
+});
+
+function arrondi(valeur) {
+  return Math.round(valeur * 10) / 10;
+}
+
+describe('durée minimale du film', () => {
+  it('est de 50 minutes', () => {
+    assert.equal(DUREE_MINIMALE_DU_FILM, 3000);
+  });
+
+  it('refuse un film plus court, en disant les deux durées', () => {
+    assert.throws(() => verifierLaDureeDuFilm(2053.3), /Film de 34 min 13 s : la présentation dure au moins 50 min 00 s/);
+  });
+
+  it('accepte un film qui atteint le plancher', () => {
+    assert.doesNotThrow(() => verifierLaDureeDuFilm(3000));
   });
 });

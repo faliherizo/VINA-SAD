@@ -31,7 +31,7 @@
     "videos:exigences": "playwright test --project=videos-des-exigences --reporter=list,./e2e/videos-des-exigences/rapporteur.ts",
     "videos:assembler": "node outils/assembler-videos-des-exigences.mjs",
     "videos:ovh": "node outils/assembler-videos-ovh.mjs",
-    "test:videos": "node --test outils/videos-des-exigences/catalogue.test.mjs outils/videos-ovh/montage.test.mjs",
+    "test:videos": "node --test outils/videos-des-exigences/catalogue.test.mjs outils/videos-ovh/montage.test.mjs outils/videos-ovh/narration.test.mjs",
     "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
   },

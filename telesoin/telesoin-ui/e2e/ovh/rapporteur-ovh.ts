@@ -3,6 +3,8 @@ import { join, relative } from 'node:path';
 
 import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 
+import type { PhraseDite } from './librairie/narration';
+
 /**
  * Rapporteur de la campagne OVH (ADR-0201) : pour chaque cas OVH-x.y-n, son résultat, sa vidéo brute, son titre et sa
  * narration, dans `e2e/resultats/ovh/resultats.json`. Les cas rejoués seuls complètent le fichier sans effacer les
@@ -13,6 +15,8 @@ export interface ResultatOvh {
   readonly id: string;
   readonly titre: string;
   readonly narration: string;
+  /** Les phrases dites et leur moment dans la vidéo (narration synchronisée); vide pour un cas d'un seul tenant. */
+  readonly etapes: readonly PhraseDite[];
   readonly statut: TestResult['status'];
   readonly dureeMs: number;
   /** 0 au premier essai; 1 quand le cas n'a réussi qu'à la reprise (aléa du réseau) — signalé, jamais caché. */
@@ -30,6 +34,17 @@ export function identifiantOvh(titre: string): string | null {
 
 const annotation = (test: TestCase, type: string): string =>
   test.annotations.find((note) => note.type === type)?.description ?? '';
+
+/** Les phrases notées par `casOvh`; absentes ou illisibles, le cas garde sa narration d'un seul tenant. */
+export function lireLesEtapes(texte: string): readonly PhraseDite[] {
+  if (!texte) return [];
+  try {
+    const valeur: unknown = JSON.parse(texte);
+    return Array.isArray(valeur) ? (valeur as PhraseDite[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Les cas sont déclarés par `casOvh` dans la bibliothèque : le fichier qui compte est celui de la suite. */
 function fichierDeLaSuite(test: TestCase): string {
@@ -53,6 +68,7 @@ export default class RapporteurOvh implements Reporter {
       id,
       titre: annotation(test, 'titre') || test.title,
       narration: annotation(test, 'narration'),
+      etapes: lireLesEtapes(annotation(test, 'etapes')),
       statut: resultat.status,
       dureeMs: resultat.duration,
       reprise: resultat.retry,

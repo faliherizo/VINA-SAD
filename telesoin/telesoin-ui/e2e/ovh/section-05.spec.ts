@@ -178,23 +178,41 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
     await expect(lAbsence).toContainText(texte(donnees['annulee']));
   });
 
-  casOvh(DONNEES, 'OVH-5.7-1', async ({ page, donnees }) => {
+  casOvh(DONNEES, 'OVH-5.7-1', async ({ page, donnees, dire }) => {
     // Une tâche ne se supprime pas : chaque passage (reprise comprise) ouvre la sienne, sous un libellé qui lui est propre.
     const libelle = `${suffixe(texte(donnees['texte']))}-${Date.now().toString(36)}`;
+    await dire('ouvrir');
     await ouvrir(page, '/taches', 'Tâches de suivi');
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
     const ouverture = page.getByRole('region', { name: 'Ouverture d\'une tâche' });
+    await dire('usager');
     await ouverture.getByRole('searchbox', { name: /^Usager/ }).fill(texte(donnees['usager']));
     await ouverture.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button')
       .filter({ hasText: texte(donnees['nomUsager']) }).first().click();
+    await dire('texte');
     await ouverture.getByLabel('Ce qu\'il y a à faire').fill(libelle);
+    await dire('sansEcheance');
     await ouverture.getByRole('button', { name: 'Ouvrir la tâche' }).click();
     await expect(ouverture.getByRole('alert')).toContainText('échéance');
+    await dire('echeance');
     await ouverture.getByLabel('Échéance').fill(iso(jourDe(1)));
     await ouverture.getByRole('button', { name: 'Ouvrir la tâche' }).click();
-
     const ligne = page.getByRole('row').filter({ hasText: libelle });
     await expect(ligne).toContainText('À faire');
+
+    await dire('reassigner');
+    await ligne.getByRole('button', { name: `Réassigner… — ${libelle}` }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Réassigner la tâche' });
+    await dire('chercher');
+    const qui = dialogue.getByRole('combobox', { name: /Confier à/ });
+    await qui.pressSequentially(texte(donnees['collegue']), { delay: 120 });
+    await dialogue.getByRole('option').filter({ hasText: new RegExp(texte(donnees['nomCollegue']), 'i') }).first().click();
+    await dire('motif');
+    await dialogue.getByRole('textbox', { name: /^Motif/ }).fill(texte(donnees['motifReassignation']));
+    await dialogue.getByRole('button', { name: 'Réassigner', exact: true }).click();
+    await expect(ligne).toContainText(new RegExp(texte(donnees['nomCollegue']), 'i'));
+
+    await dire('terminer');
     await ligne.getByRole('button', { name: `Terminer… — ${libelle}` }).click();
     const realisation = page.getByRole('region')
       .filter({ has: page.getByRole('heading', { name: 'Documenter la réalisation' }) });
@@ -203,8 +221,10 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
 
     await page.getByRole('button', { name: 'Toutes', exact: true }).click();
     await expect(ligne).toContainText('Faite');
+    await dire('historique');
     await ligne.getByRole('button', { name: `Historique — ${libelle}` }).click();
     await expect(page.getByText(texte(donnees['constat'])).first()).toBeVisible();
+    await expect(page.getByText(texte(donnees['motifReassignation'])).first()).toBeVisible();
   });
 });
 

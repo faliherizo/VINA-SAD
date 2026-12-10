@@ -3,7 +3,10 @@
   "equipe": "Soutien à domicile — secteur Nord",
   "intervenante": "inf.tremblay",
   "remplacante": "inf.cote",
-  "usager": { "recherche": "Bouch", "nom": "Boucher, Sophie" },
+  "usager": {
+    "recherche": "Bouch",
+    "nom": "Boucher, Sophie"
+  },
   "motifDeNettoyage": "Nettoyage de la campagne de démonstration",
   "OVH-5.1-1": {
     "titre": "Mon horaire : déclarer une absence, chevauchement refusé, annuler avec motif",
@@ -85,12 +88,26 @@
     "etat": "Annulée"
   },
   "OVH-5.7-1": {
-    "titre": "Tâche ponctuelle : échéance exigée, ouvrir, terminer, historique",
-    "narration": "Julie Tremblay ouvre une tâche pour Louise Tremblay : sans échéance, le bouton reste inactif. Avec l'échéance, la tâche s'ouvre; elle la termine en notant son constat, puis en relit l'historique.",
+    "titre": "Tâche ponctuelle : échéance exigée, ouvrir, confier à une collègue, terminer, historique",
+    "etapes": {
+      "ouvrir": "Julie Tremblay ouvre les tâches de suivi et commence une nouvelle tâche.",
+      "usager": "Elle cherche l'usagère par son nom, Tremblay, et choisit Louise Tremblay.",
+      "texte": "Elle écrit ce qu'il y a à faire : rappeler la pharmacie pour le renouvellement.",
+      "sansEcheance": "Sans échéance, la tâche est refusée : l'écran demande la date.",
+      "echeance": "Elle fixe l'échéance à demain, et la tâche s'ouvre, à faire.",
+      "reassigner": "Elle confie maintenant la tâche à une collègue.",
+      "chercher": "Elle tape les premières lettres de son identifiant, et choisit l'infirmière Côté parmi les suggestions.",
+      "motif": "Elle donne le motif, puis réassigne : la tâche porte désormais le nom de sa collègue.",
+      "terminer": "La tâche faite, elle la termine en notant son constat : renouvellement confirmé par la pharmacie.",
+      "historique": "L'historique de la tâche garde tout : l'ouverture, la réassignation avec son motif, et la réalisation."
+    },
     "usager": "Tremblay",
     "nomUsager": "Tremblay, Louise",
     "texte": "Rappeler la pharmacie pour le renouvellement",
-    "constat": "Renouvellement confirmé par la pharmacie"
+    "constat": "Renouvellement confirmé par la pharmacie",
+    "collegue": "inf.co",
+    "nomCollegue": "cote",
+    "motifReassignation": "Visite de suivi prévue par ma collègue demain"
   },
   "OVH-5.8-1": {
     "titre": "Agenda en calendrier : semaine, jour, ouvrir une visite",
