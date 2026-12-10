@@ -139,7 +139,7 @@ describe('FicheUsager — onglet Fiche', () => {
 
   beforeEach(() => {
     permissions = new Set(['usager.fiches.modifier', 'usager.consignes.gerer', 'usager.consignes.consulter']);
-    service = jasmine.createSpyObj<ServiceFicheUsager>('ServiceFicheUsager', ['fiche', 'listes', 'enregistrer']);
+    service = jasmine.createSpyObj<ServiceFicheUsager>('ServiceFicheUsager', ['fiche', 'listes', 'enregistrer', 'chercherDesProches']);
     service.fiche.and.resolveTo(FICHE);
     service.listes.and.resolveTo(LISTES);
     consignes = jasmine.createSpyObj<ServiceConsignes>('ServiceConsignes', ['consignes', 'categories', 'consigner', 'retirer']);
@@ -237,7 +237,7 @@ describe('FicheUsager — onglet Fiche', () => {
     bouton('Ajouter un identifiant source').click();
     await stabiliser();
     expect(racine().querySelectorAll('[id^="adresse-civique-"]').length).toBe(2);
-    expect(racine().querySelectorAll('[id^="personne-nom-"]').length).toBe(2);
+    expect(racine().querySelectorAll('input[id^="personne-nom-"]').length).toBe(2);
     expect(racine().querySelectorAll('[id^="source-valeur-"]').length).toBe(2);
 
     const lieux = racine().querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
@@ -269,6 +269,40 @@ describe('FicheUsager — onglet Fiche', () => {
     bouton('Annuler').click();
     await stabiliser();
     expect(racine().querySelector('#fiche-numero')).toBeNull();
+  });
+
+  it('propose les proches qui ont un compte; le choisir reprend son adresse sans écraser un courriel saisi', async () => {
+    service.chercherDesProches.and.resolveTo([
+      { valeur: 'Paul Tremblay', libelle: 'Paul Tremblay', details: 'paul@exemple.ca' },
+      { valeur: 'Paul Tremblay', libelle: 'Paul Tremblay', details: 'paul.tremblay' },
+    ]);
+    await ouvrir();
+    bouton('Modifier la fiche').click();
+    await stabiliser();
+
+    const nom = racine().querySelector<HTMLInputElement>('input#personne-nom-0')!;
+    const courriel = racine().querySelector<HTMLInputElement>('#personne-courriel-0')!;
+    const choisir = async (rang: number): Promise<void> => {
+      nom.value = 'pau';
+      nom.dispatchEvent(new Event('input'));
+      await new Promise((resolu) => setTimeout(resolu, 300));
+      await stabiliser();
+      racine().querySelectorAll<HTMLLIElement>('#personne-nom-0-suggestions [role="option"]')[rang].click();
+      await stabiliser();
+    };
+
+    await choisir(1);
+    expect(service.chercherDesProches).toHaveBeenCalledWith('pau');
+    expect(nom.value).toBe('Paul Tremblay');
+    expect(courriel.value).withContext('un identifiant qui n’est pas une adresse').toBe('');
+
+    await choisir(0);
+    expect(courriel.value).toBe('paul@exemple.ca');
+
+    courriel.value = 'autre@exemple.ca';
+    courriel.dispatchEvent(new Event('input'));
+    await choisir(0);
+    expect(courriel.value).withContext('le courriel saisi reste').toBe('autre@exemple.ca');
   });
 
   it('un refus d’enregistrement garde le formulaire ouvert; des listes illisibles laissent ce que la fiche retient', async () => {

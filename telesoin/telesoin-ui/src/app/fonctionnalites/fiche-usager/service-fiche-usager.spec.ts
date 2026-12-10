@@ -191,4 +191,12 @@ describe('Fiche usager', () => {
     requete.flush({ nam: 'TREL48031212', namFormate: 'TREL-4803-1212' });
     expect((await affiche).namFormate).toBe('TREL-4803-1212');
   });
+
+  it('propose les proches qui ont un compte : le nom est retenu, l’identifiant les distingue (ADR-0206)', async () => {
+    const proposes = service.chercherDesProches('tre');
+    const requete = http.expectOne((r) => r.url === urlApi('/api/registre-usagers/proches-connus'));
+    expect(requete.request.params.get('saisie')).toBe('tre');
+    requete.flush([{ identifiant: 'paul@exemple.ca', nom: 'Paul Tremblay' }]);
+    expect(await proposes).toEqual([{ valeur: 'Paul Tremblay', libelle: 'Paul Tremblay', details: 'paul@exemple.ca' }]);
+  });
 });

@@ -22,11 +22,13 @@ import {
   FicheUsager as Fiche,
   ListesDeLaFiche,
   SaisieFiche,
+  SaisiePersonne,
   ServiceFicheUsager,
   adresseEnClair,
   saisieDe,
 } from './service-fiche-usager';
 import { libellesDeLEcran } from '../../noyau/libelles';
+import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
 import { LIBELLES_FICHE_USAGER } from './libelles-fiche-usager';
 import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consignes';
 
@@ -48,7 +50,16 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 @Component({
   selector: 'ts-fiche-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink, NamDeLaFiche, MilieuDeVie, HeuresAutorisees, EvaluationsRsipa],
+  imports: [
+    DateRegionale,
+    FormsModule,
+    RouterLink,
+    NamDeLaFiche,
+    MilieuDeVie,
+    HeuresAutorisees,
+    EvaluationsRsipa,
+    ChampAutocompletion,
+  ],
   styles: `
     .ts-carte + .ts-carte,
     ts-milieu-de-vie + .ts-carte,
@@ -342,11 +353,16 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
                   <fieldset>
                     <legend>{{ t('ecran.fiche-usager.personne-ressource', { rang: rang + 1 }) }}</legend>
                     <div class="grille">
-                      <div class="ts-champ">
-                        <label class="ts-champ__intitule" [for]="'personne-nom-' + rang">{{ t('ecran.fiche-usager.nom') }}</label>
-                        <input [id]="'personne-nom-' + rang" class="ts-champ__controle" [name]="'personne-nom-' + rang"
-                               [(ngModel)]="personne.nom" required />
-                      </div>
+                      <ts-champ-autocompletion
+                        [identifiant]="'personne-nom-' + rang"
+                        [nom]="'personne-nom-' + rang"
+                        [intitule]="t('ecran.fiche-usager.nom')"
+                        [indication]="t('ecran.fiche-usager.proches-qui-ont-un-compte')"
+                        [requis]="true"
+                        [rechercher]="chercherDesProches"
+                        [(valeur)]="personne.nom"
+                        (choisie)="reprendreLeProche(personne, $event)"
+                      />
                       <div class="ts-champ">
                         <label class="ts-champ__intitule" [for]="'personne-lien-' + rang">{{ t('ecran.fiche-usager.lien-avec-l-usager') }}</label>
                         <select [id]="'personne-lien-' + rang" class="ts-champ__controle" [name]="'personne-lien-' + rang"
@@ -710,6 +726,20 @@ export class FicheUsager {
       lieuDePrestation: false,
       indications: '',
     });
+  }
+
+  /** Ce que le serveur admettra comme proche connu : le service tranche, l'écran ne fait que proposer (ADR-0206). */
+  protected readonly chercherDesProches = (saisie: string): Promise<readonly Suggestion[]> =>
+    this.service.chercherDesProches(saisie);
+
+  /**
+   * Un proche choisi parmi les comptes : son identifiant, quand c'est une adresse, devient le courriel de la fiche,
+   * sans écraser un courriel déjà saisi.
+   */
+  protected reprendreLeProche(personne: SaisiePersonne, proche: Suggestion): void {
+    if (personne.courriel.trim() === '' && proche.details?.includes('@')) {
+      personne.courriel = proche.details;
+    }
   }
 
   protected ajouterUnePersonne(): void {

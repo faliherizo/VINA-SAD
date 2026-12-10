@@ -12,7 +12,7 @@
         },
         {
           "titre": "Open an account",
-          "texte": "“Login identifier”, “Display name”, “Initial password” (at least 12 characters) and at least one authorization, then “Open the account”. The initial password is known to two people: the platform requires it to be changed at the first sign-in."
+          "texte": "“Login identifier”, “Display name”, “Initial password” (at least 12 characters) and at least one authorization, then “Open the account”. From three letters of the “Display name”, open or closed accounts with a similar name are suggested, and a name already in use is flagged: check that this is a different person, or reopen their account rather than opening a second one. The initial password is known to two people: the platform requires it to be changed at the first sign-in."
         },
         {
           "titre": "Troubleshoot",

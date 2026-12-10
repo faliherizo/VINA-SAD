@@ -126,6 +126,18 @@ describe('Champ à autocomplétion', () => {
     expect(liste().hidden).toBeTrue();
   });
 
+  it('remet la suggestion choisie entière à l’écran qui l’accueille, et rien pour une saisie libre', async () => {
+    const choisies: Suggestion[] = [];
+    fixture.componentInstance.choisie.subscribe((suggestion) => choisies.push(suggestion));
+    taper('gag');
+    await laisserChercher();
+    expect(choisies).toEqual([]);
+
+    options()[0].click();
+
+    expect(choisies).toEqual([GAGNON]);
+  });
+
   it('dit qu’aucune suggestion ne correspond, et les flèches n’ouvrent rien', async () => {
     rechercher.and.resolveTo([]);
     taper('zzz');
