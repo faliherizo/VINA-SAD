@@ -184,24 +184,35 @@ l'état « Réalisée », affichée(s) ci-dessous ».
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-6.1-1 | 6.1 | pilote | Routes : optimiser la journée; non affectées nommées avec leur raison | ⛔ |
-| OVH-6.1-2 | 6.1 | pilote | Sans cartographie : « planification des routes indisponible », la main reste ouverte (503) | ✅ |
-| OVH-6.2-1 | 6.2 | pilote | Modifier l'ordre, verrouiller, relancer | ⛔ |
-| OVH-6.3-1 | 6.3 | pilote | Carte : séquence, distances, temps; tableau des trajets | ⛔ |
-| OVH-6.4-1 | 6.4 | intervenante | Mon agenda et Mon horaire : la journée transmise, consignes | ⛔ |
-| OVH-6.5-1 | 6.5 | pilote | Réaffecter une route (motif exigé) | ⛔ |
-| OVH-6.6-1 | 6.6 | pilote | Route exécutée contre planifiée, motifs d'écart | ⛔ |
+| OVH-6.1-1 | 6.1 | pilote | Routes : optimiser la journée; non affectées nommées avec leur raison | ✅ |
+| OVH-6.1-2 | 6.1 | pilote | Sans cartographie : « planification des routes indisponible », la main reste ouverte (503) | ✅ (palier éteint, `OVH_CARTOGRAPHIE=0`) |
+| OVH-6.2-1 | 6.2 | pilote | Modifier l'ordre, verrouiller, relancer | ✅ |
+| OVH-6.3-1 | 6.3 | pilote | Carte : séquence, distances, temps; tableau des trajets | ✅ |
+| OVH-6.4-1 | 6.4 | intervenante | Mon agenda et Mon horaire : la journée transmise, consignes | ✅ |
+| OVH-6.5-1 | 6.5 | pilote | Réaffecter une route (motif exigé) | ✅ |
+| OVH-6.6-1 | 6.6 | pilote | Route exécutée contre planifiée, motifs d'écart | ✅ |
 | OVH-6.7-1 | 6.7 | pilote | Anomalies : interventions non assignées ou en chevauchement | ✅ |
 | OVH-6.8-1 | M | intervenante | 📱 Hors ligne : bandeau, fiche lue sans réseau, confirmation mise en file | ✅ |
 | OVH-6.9-1 | M | intervenante | 📱 Retour du réseau : la file part seule; « Mes saisies » | ✅ |
 
-La cartographie auto-hébergée (Nominatim, OSRM, VROOM : profil `cartographie`) n'est pas déployée sur l'hôte partagé
-de la démonstration, faute de mémoire (décision du 2026-12-08) : 6.1-1 à 6.6-1 sont ⛔ sur OVH, et s'exécutent avec
-`OVH_CARTOGRAPHIE=1` là où elle l'est; la pile réelle locale les éprouve (`e2e/pile-reelle/cartographie-sur-pile-reelle.spec.ts`).
-6.4-1 en dépend aussi : l'avis d'affectation naît de l'application d'un plan de routes. 6.1-2 éprouve ce que la
-démonstration montre à la place — le refus 503 « Planification des routes indisponible », qui laisse la planification
-à la main ouverte (il répondait 500 avant). Les visites de la journée de l'exécution sont annulées en fin de section;
-6.7-1 planifie une visite non assignée dans les sept jours, elle aussi annulée. 6.8-1 et 6.9-1 se jouent à la section M.
+La cartographie de démonstration (OpenStreetMap : Nominatim, OSRM, VROOM et fond de carte PMTiles, extrait de Rimouski)
+est déployée sur l'hôte depuis le 2026-12-10 (US-612, ADR-0212) : 6.1-1 à 6.6-1 s'y exécutent par défaut, exécution
+C612H : 7 cas réussis. `OVH_CARTOGRAPHIE=0` les écarte sur un palier où elle est éteinte; 6.1-2 éprouve alors le refus
+503 « Planification des routes indisponible », qui laisse la planification à la main ouverte. Points d'attention :
+
+- **Jour de l'exécution** : l'empreinte du suffixe choisit un rang parmi 2 000 jours ouvrables; deux suffixes
+  voisins ne tombent plus sur le même jour (C612F et C612G se retrouvaient sur le même lundi, et le second héritait du
+  plan déjà appliqué du premier).
+- **Versions du plan** : comparées à la version lue (une reprise rejoue tout le bloc en série), jamais à un numéro fixe.
+- **Carte** : avec le fond de carte, c'est la carte MapLibre (région manipulable au clavier), et non le schéma SVG.
+- **Retour au point de départ** : ligne propre de chaque séquence, écartée du compte des visites et vérifiée à part.
+- **6.5-1** : les contrôles d'assignation lèvent des avertissements selon ce que l'équipe porte déjà; le pilote les
+  accepte d'avance, motif à l'appui.
+- **6.2-1** verrouille une visite chez Julie Tremblay : l'optimiseur pouvait tout confier à une seule route, et 6.4-1
+  (l'avis d'affectation de l'intervenante) n'avait alors rien à montrer.
+
+Les visites de la journée de l'exécution sont annulées en fin de section; 6.7-1 planifie une visite non assignée dans
+les sept jours, elle aussi annulée. 6.8-1 et 6.9-1 se jouent à la section M.
 
 ## Section 7 — Services rendus
 

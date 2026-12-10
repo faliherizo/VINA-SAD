@@ -202,6 +202,9 @@ seule) :
 7. santé : `api` et `ui` « healthy » (60 sondes de 10 s);
 8. `docker exec vina_nginx nginx -t && … nginx -s reload` (l'adresse des conteneurs recréés a changé);
 9. essai de fumée public; échec → retour arrière (§ 7); réussite → ménage (trois livraisons gardées).
+   Le ménage retire aussi les images de Télésoin qu'aucune livraison courante ou précédente d'aucun palier de l'hôte
+   ne désigne (`docker rmi` sans forcer; rien n'est retiré si aucune livraison n'est lisible) : chaque livraison tire
+   environ 1,3 Go, et le disque de l'hôte partagé avait atteint 97 % le 2026-12-10.
 
 ## 7. Promouvoir, revenir en arrière
 

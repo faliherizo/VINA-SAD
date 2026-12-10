@@ -19,8 +19,8 @@
   "OVH-6.1-1": {
     "titre": "Routes : optimiser la journée; la visite non localisée nommée avec sa raison",
     "narration": "Le pilote ouvre les routes de l'équipe de Rimouski pour une journée de cinq visites et lance l'optimisation. Quatre visites sont géocodées et placées sur les routes; la cinquième, à une adresse inexistante, est nommée avec la raison de son exclusion.",
-    "version": "Version 1 — Optimisation",
-    "nonLocalisee": "n'a pas pu être localisée"
+    "nonLocalisee": "n'a pas pu être localisée",
+    "origine": "Optimisation"
   },
   "OVH-6.1-2": {
     "titre": "Routes sans cartographie : l'écran dit que la planification automatique est indisponible",
@@ -30,14 +30,16 @@
   },
   "OVH-6.3-1": {
     "titre": "Carte des routes : séquence, distances et temps; tableau des trajets",
-    "narration": "Le plan se relit : la carte sur le fond auto-hébergé, et pour chaque intervenante le tableau de sa séquence, avec la distance routière de chaque déplacement."
+    "narration": "Le plan se relit : la carte MapLibre sur le fond auto-hébergé (OpenStreetMap), et pour chaque intervenante le tableau de sa séquence, avec la distance routière de chaque déplacement.",
+    "carte": "Carte des routes : flèches pour déplacer, plus et moins pour zoomer",
+    "retour": "Retour au point de départ"
   },
   "OVH-6.2-1": {
     "titre": "Modifier l'ordre d'une route, verrouiller une visite, relancer",
-    "narration": "Le pilote descend la première visite d'une route : une nouvelle version, faite à la main, recalcule les distances. Il verrouille ensuite une visite à une intervenante et relance l'optimisation avec un motif.",
+    "narration": "Le pilote descend la première visite d'une route : une nouvelle version, faite à la main, recalcule les distances. Il verrouille ensuite une visite chez Julie Tremblay et relance l'optimisation avec un motif : une version de plus.",
     "versionManuelle": "Modification à la main",
     "motif": "Visite à garder avec la même intervenante",
-    "versionRelance": "Version 3"
+    "verrouChez": "inf.tremblay"
   },
   "OVH-6.7-1": {
     "titre": "Anomalies : intervention non assignée dans les sept prochains jours",
@@ -46,10 +48,11 @@
   },
   "OVH-6.5-1": {
     "titre": "Appliquer le plan aux assignations, avec motif",
-    "narration": "Le plan arrêté, le pilote l'applique aux assignations : le bouton reste inactif tant que le motif manque. Appliqué, le plan réaffecte les visites et avise les intervenantes.",
+    "narration": "Le plan arrêté, le pilote l'applique aux assignations : le bouton reste inactif tant que le motif manque. Il accepte d'avance, motif à l'appui, les avertissements des contrôles d'assignation. Appliqué, le plan réaffecte les visites et avise les intervenantes.",
     "motif": "Répartition de la charge",
     "precision": "Tournée de démonstration",
-    "appliquee": "appliquée"
+    "appliquee": "appliquée",
+    "acceptation": "Tournée de démonstration validée par le pilotage"
   },
   "OVH-6.4-1": {
     "titre": "L'intervenante reçoit sa journée : avis d'affectation à l'agenda",
