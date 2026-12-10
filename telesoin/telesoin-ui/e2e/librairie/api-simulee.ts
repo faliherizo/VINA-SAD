@@ -1157,12 +1157,20 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({ json: (options.rappels ?? rappels) as object });
   });
 
+  // Un message affiché est lu : la lecture consignée se relit, comme au serveur — sans quoi l'écran, qui relit le fil
+  // après chaque lecture, le trouverait encore non lu et le consignerait sans fin.
+  const lus = new Set<string>();
   await page.route('**/api/communication/usagers/*/messages**', async (route) => {
     if (route.request().method() !== 'GET') {
       await repondreALEcriture(route, options, 'Message envoyé.');
       return;
     }
-    await route.fulfill({ json: messages as object });
+    await route.fulfill({ json: { ...messages, elements: messages.elements.map((message) =>
+      lus.has(message.identifiant) ? { ...message, lu: true } : message) } });
+  });
+  await page.route('**/api/communication/messages/*/lecture', async (route) => {
+    lus.add(new URL(route.request().url()).pathname.split('/').at(-2) ?? '');
+    await route.fulfill({ status: 204 });
   });
 
   // Lot G : les écrans en dépendent, sans que ce soit l'objet des scénarios ci-dessous. Une

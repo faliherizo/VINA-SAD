@@ -101,6 +101,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : "
                     + "minimisation d'une donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur "
                     + "l'établissement du contexte"),
+            Map.entry("EchecsDuFluxJdbc", "Devis 17.5 (ADR-0210) : échecs du frein du flux analytique, partagés entre "
+                    + "les instances, oubliés hors de leur fenêtre de quinze minutes ou après un succès; compteur "
+                    + "technique sous une empreinte du compte, sans usager ni donnée clinique"),
             Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
                     + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
                     + "clinique"),

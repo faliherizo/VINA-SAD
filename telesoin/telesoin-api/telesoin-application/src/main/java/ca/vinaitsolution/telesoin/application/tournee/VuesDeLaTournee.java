@@ -1,6 +1,5 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
-import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
 import ca.vinaitsolution.telesoin.domain.tournee.FormulaireDeTournee;
 import ca.vinaitsolution.telesoin.domain.tournee.IssueDeLOperation;
 import ca.vinaitsolution.telesoin.domain.tournee.ListesDeSaisie;
@@ -36,14 +35,6 @@ public final class VuesDeLaTournee {
                             String fuseau, List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
                             VueTrajet trajet, List<FormulaireDeTournee> formulaires,
                             VueRecueilDeLaTrace traceExecutee) {
-
-        /** Un paquet d'un établissement qui ne recueille pas le tracé de la route exécutée. */
-        public VuePaquet(String intervenant, LocalDate du, LocalDate au, Instant telechargeA, Instant expireA,
-                         String fuseau, List<VueVisite> visites, List<VueDossier> dossiers, ListesDeSaisie listes,
-                         VueTrajet trajet, List<FormulaireDeTournee> formulaires) {
-            this(intervenant, du, au, telechargeA, expireA, fuseau, visites, dossiers, listes, trajet, formulaires,
-                    new VueRecueilDeLaTrace(false, ReglesDeLaTraceExecutee.eteinte().pasMetres()));
-        }
     }
 
     /**

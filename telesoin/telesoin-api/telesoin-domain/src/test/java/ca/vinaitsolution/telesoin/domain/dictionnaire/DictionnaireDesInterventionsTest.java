@@ -227,6 +227,10 @@ class DictionnaireDesInterventionsTest {
             assertThat(lue.validite()).as("la période ne change pas").isEqualTo(erronee.validite());
             assertThat(lue.couvre(JUILLET)).isFalse();
             assertThat(autre.estRetiree()).isFalse();
+            Correspondance memePeriode = correspondance(I_CLSC, "C-1", JUILLET, null);
+            assertThat(memePeriode.chevauche(lue)).as("une active ne chevauche pas une retirée").isFalse();
+            assertThat(lue.chevauche(memePeriode)).isFalse();
+            assertThat(memePeriode.chevauche(erronee)).isTrue();
             assertThat(retiree.enVigueurLe(JUILLET)).extracting(Correspondance::code).containsExactly("L-9");
             assertThat(retiree.ajouter(correspondance(I_CLSC, "C-1", JUILLET, null)).enVigueurLe(JUILLET))
                     .as("la nomenclature reçoit le bon code dès aujourd'hui")

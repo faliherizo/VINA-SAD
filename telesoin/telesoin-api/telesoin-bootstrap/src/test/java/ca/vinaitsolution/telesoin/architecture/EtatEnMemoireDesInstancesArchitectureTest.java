@@ -122,8 +122,13 @@ class EtatEnMemoireDesInstancesArchitectureTest {
         return acces.anyMatch(appel -> CONTENEURS_CONCURRENTS.contains(appel.getTargetOwner().getName()));
     }
 
+    /**
+     * Un champ synthétique est un artefact du compilateur, non un état : celui d'Eclipse (extension Java de l'éditeur)
+     * engendre une table d'aiguillage {@code $SWITCH_TABLE$} volatile pour un {@code switch} sur une énumération.
+     */
     private static boolean declareUnChampVolatile(JavaClass classe) {
         return classe.getFields().stream().map(JavaField::getModifiers)
+                .filter(modificateurs -> !modificateurs.contains(JavaModifier.SYNTHETIC))
                 .anyMatch(modificateurs -> modificateurs.contains(JavaModifier.VOLATILE));
     }
 }
