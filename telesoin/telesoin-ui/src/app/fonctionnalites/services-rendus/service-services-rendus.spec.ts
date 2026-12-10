@@ -63,6 +63,24 @@ describe('Services rendus, corrections et écarts', () => {
     await tranchee;
   });
 
+  it('ouvre et abandonne la signature sur place de la même confirmation (ADR-0209)', async () => {
+    const ouverte = service.ouvrirSignatureSurPlace('o 1', constat);
+    const ouverture = http.expectOne(urlApi('/api/services-rendus/occurrences/o%201/signature-sur-place'));
+    expect(ouverture.request.method).toBe('POST');
+    expect(ouverture.request.body).toEqual(constat);
+    ouverture.flush({ enveloppe: 'env-1', adresse: 'https://s.essai/integre/j', origine: 'https://s.essai',
+      expireLe: '2027-03-02T15:05:00Z' });
+    expect((await ouverte).enveloppe).toBe('env-1');
+
+    const abandonnee = service.annulerSignatureSurPlace('o1', 'env 1', constat);
+    const annulation = http.expectOne(
+      urlApi('/api/services-rendus/occurrences/o1/signature-sur-place/env%201/annulation'));
+    expect(annulation.request.method).toBe('POST');
+    expect(annulation.request.body).toEqual(constat);
+    annulation.flush(null);
+    await abandonnee;
+  });
+
   it('lit les corrections à approuver et la file des écarts, filtrée ou non', async () => {
     const corrections = service.corrections();
     http.expectOne(urlApi('/api/services-rendus/corrections')).flush([{ serviceRendu: 'sr1' }]);

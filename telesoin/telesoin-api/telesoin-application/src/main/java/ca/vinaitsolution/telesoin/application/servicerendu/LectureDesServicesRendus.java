@@ -143,7 +143,8 @@ final class LectureDesServicesRendus {
             case SignatureDeLUsager signee -> new VuePreuve(new VueSignatureDeLUsager(signee.nom(),
                     signee.qualite().name(), signee.trace().map(TraceManuscrite::chemin).orElse(null),
                     signee.recapitulatif(), signee.sceau().empreinte(), signee.sceau().fournisseur(),
-                    signee.sceau().horodate(), signee.sceau().scelleLe(), signee.estIntegre()), null, null);
+                    signee.sceau().horodate(), signee.sceau().scelleLe(), signee.estIntegre(),
+                    signee.enveloppe().orElse(null)), null, null);
             case PositionALaConfirmation position -> new VuePreuve(null, new VuePosition(position.constat().name(),
                     position.distanceMetres().orElse(null), position.toleranceMetres()), null);
             case AppelDeConfirmation appel -> new VuePreuve(null, null, new VueAppel(local(appel.appeleLe()),

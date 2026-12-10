@@ -113,9 +113,10 @@ renseignement de santé ne quitte Télésoin — et sans changer le comportement
      une invitation; `utilisateur-application` exige une attestation), et aucune API pour en déclarer un par
      organisation : bloque la signature de l'usager en session intégrée (voir « Reste »).
 - **Reste** :
-  - **Signature de l'usager** (consentement par finalité, ADR-0028; confirmation de service 7.6, ADR-0103) comme
-    signataire invité sur place, représentant légal compris : **non livrée** — dépend des défauts 1 et 4 ci-dessus;
-    elle s'ajoutera derrière le même port (`SignatairePersonnel` est scellée et s'ouvrira à un `SignataireInvite`).
+  - **Signature de l'usager** sur place, représentant légal compris : **livrée pour la confirmation de service 7.6
+    par ADR-0209** (US-606), derrière le même port (`SignatairePersonnel` s'ouvre à `SignataireSurPlace`), une fois
+    les défauts 1 à 4 ci-dessus corrigés sur la branche `correctifs-telesoin` de VinaSign (VS-ADR-010, VS-142,
+    VS-143). Le consentement par finalité (ADR-0028) par la même voie reste à faire.
   - Le niveau exigé (D-04) et l'enregistrement de Télésoin chez VinaSign (portées, JWKS, origine déclarée, destination
     de webhooks et secret) : exploitation et organisme.
   - Une identité fédérée n'atteste aucune méthode : au niveau renforcé, elle passe par la réauthentification locale

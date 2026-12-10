@@ -612,6 +612,13 @@ public enum ActeJournalise {
     CONSULTER_LES_CORRECTIONS_A_APPROUVER("Consultation des corrections de services rendus à approuver", false),
     CONSULTER_LES_ECARTS_DE_SERVICE("Consultation des écarts entre services autorisés, planifiés et rendus", false),
     CONSTATER_LA_PREMIERE_INTERVENTION("Première intervention d'une demande constatée par un service rendu", false),
+    /*
+     * Signature de l'usager sur place chez le fournisseur de signature (critère 7.6, ADR-0209) : l'ouverture atteste
+     * l'intervenant présent et nomme le signataire déclaré; l'annulation abandonne l'enveloppe non signée. La
+     * confirmation elle-même reste CONFIRMER_UN_SERVICE_RENDU.
+     */
+    OUVRIR_UNE_SIGNATURE_SUR_PLACE("Signature de l'usager sur place ouverte chez le fournisseur de signature", false),
+    ANNULER_UNE_SIGNATURE_SUR_PLACE("Signature de l'usager sur place abandonnée chez le fournisseur", false),
 
     /*
      * Charges de travail et charges de cas (critères 5.9 et 5.10 du Devis, ADR-0045). Attribuer un usager à un

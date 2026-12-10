@@ -669,7 +669,7 @@ class ServicesRendusApplicationTest {
         @DisplayName("un mécanisme offert mais non livré est refusé comme non offert")
         void nonLivre() {
             MecanismesDeConfirmation intervenantSeul = new MecanismesDeConfirmation(
-                    List.of(new ConfirmationParLIntervenant()));
+                    List.of(new ConfirmationParLIntervenant()), new ca.vinaitsolution.telesoin.domain.servicerendu.AucuneSignatureSurPlace());
             assertThatThrownBy(() -> intervenantSeul.exiger(ModeDeConfirmation.SAISIE_ADMINISTRATIVE, pilote, visite,
                     null, ReglesDesServicesRendus.parDefaut())).hasMessageContaining("n'est pas offert");
             assertThat(new ConfirmationParLIntervenant().refus().getMessage()).contains("assigné");

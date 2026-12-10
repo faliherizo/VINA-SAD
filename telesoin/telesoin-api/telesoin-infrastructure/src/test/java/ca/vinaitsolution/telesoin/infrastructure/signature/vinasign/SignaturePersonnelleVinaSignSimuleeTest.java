@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.signature.EnveloppeDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.IssueDeSignaturePersonnelle.Statut;
 import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification;
+import ca.vinaitsolution.telesoin.domain.signature.QualiteSurPlace;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
@@ -88,6 +89,44 @@ class SignaturePersonnelleVinaSignSimuleeTest extends ContratDuServiceDeSignatur
 
         assertThat(simulateur.derniereReference())
                 .isEqualTo("telesoin-sha256-" + empreinte.hex() + "-" + demande.reference());
+    }
+
+    @Test
+    @DisplayName("sur place (VS-ADR-010) : type, qualité, personne représentée, sans courriel; titre et empreinte déclarés")
+    void surPlace() throws Exception {
+        EmpreinteDuContenu empreinte = empreinte();
+        DemandeDeSignaturePersonnelle demande = demandeSurPlace(empreinte, QualiteSurPlace.REPRESENTANT_LEGAL,
+                Optional.of("Léo Roy"));
+
+        vinaSign.ouvrir(demande);
+
+        var signataire = simulateur.dernierSignataire();
+        assertThat(signataire.path("type").asText()).isEqualTo("sur-place");
+        assertThat(signataire.path("qualite").asText()).isEqualTo("representant-legal");
+        assertThat(signataire.path("represente").asText()).isEqualTo("Léo Roy");
+        assertThat(signataire.path("nom").asText()).isEqualTo("Julie Roy");
+        assertThat(signataire.has("courriel")).isFalse();
+        assertThat(signataire.path("sujetExterne").asText()).isEqualTo(demande.signataire().atteste().sujet());
+        assertThat(SignedJWT.parse(simulateur.derniereAttestation()).getJWTClaimsSet().getSubject())
+                .isEqualTo(demande.signataire().atteste().sujet());
+        var enveloppe = simulateur.dernierCorpsDEnveloppe();
+        assertThat(enveloppe.path("titre").asText()).isEqualTo(SignaturePersonnelleVinaSign.TITRE_SUR_PLACE);
+        assertThat(enveloppe.path("empreinte").path("algorithme").asText()).isEqualTo("sha-256");
+        assertThat(enveloppe.path("empreinte").path("valeur").asText()).isEqualTo(empreinte.hex());
+    }
+
+    @Test
+    @DisplayName("l'usager lui-même ne nomme personne; l'enveloppe d'un professionnel ne déclare ni titre ni empreinte")
+    void usagerSurPlace() {
+        vinaSign.ouvrir(demandeSurPlace(empreinte(), QualiteSurPlace.USAGER, Optional.empty()));
+        assertThat(simulateur.dernierSignataire().path("qualite").asText()).isEqualTo("usager");
+        assertThat(simulateur.dernierSignataire().has("represente")).isFalse();
+
+        vinaSign.ouvrir(demande(empreinte()));
+        assertThat(simulateur.dernierSignataire().path("type").asText()).isEqualTo("utilisateur-application");
+        assertThat(simulateur.dernierSignataire().has("qualite")).isFalse();
+        assertThat(simulateur.dernierCorpsDEnveloppe().has("titre")).isFalse();
+        assertThat(simulateur.dernierCorpsDEnveloppe().has("empreinte")).isFalse();
     }
 
     @Test

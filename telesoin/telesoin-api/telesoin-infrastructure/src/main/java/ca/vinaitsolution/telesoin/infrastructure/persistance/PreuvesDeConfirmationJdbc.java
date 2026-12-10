@@ -28,7 +28,7 @@ final class PreuvesDeConfirmationJdbc {
 
     private static final String COLONNES = "version_id, mecanisme, signataire, qualite_du_signataire, trace, "
             + "recapitulatif, fournisseur, empreinte, sceau, horodate, scelle_le, constat_de_position, distance_metres, "
-            + "tolerance_metres, arrondi_metres, appele_le, joint, interlocuteur, issue";
+            + "tolerance_metres, arrondi_metres, appele_le, joint, interlocuteur, issue, enveloppe";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -54,7 +54,8 @@ final class PreuvesDeConfirmationJdbc {
                     .addValue("empreinte", signee.sceau().empreinte())
                     .addValue("sceau", signee.sceau().signature().orElse(null))
                     .addValue("horodate", signee.sceau().horodate())
-                    .addValue("scelle_le", InstantsEnBase.versBase(signee.sceau().scelleLe()));
+                    .addValue("scelle_le", InstantsEnBase.versBase(signee.sceau().scelleLe()))
+                    .addValue("enveloppe", signee.enveloppe().orElse(null));
             case PositionALaConfirmation position -> valeurs
                     .addValue("constat_de_position", position.constat().name())
                     .addValue("distance_metres", position.distanceMetres().orElse(null))
@@ -67,7 +68,8 @@ final class PreuvesDeConfirmationJdbc {
         jdbc.update("insert into preuve_de_confirmation (etablissement, usager_id, " + COLONNES + ") values "
                 + "(:etablissement, :usager, :version, :mecanisme, :signataire, :qualite_du_signataire, :trace, "
                 + ":recapitulatif, :fournisseur, :empreinte, :sceau, :horodate, :scelle_le, :constat_de_position, "
-                + ":distance_metres, :tolerance_metres, :arrondi_metres, :appele_le, :joint, :interlocuteur, :issue)", valeurs);
+                + ":distance_metres, :tolerance_metres, :arrondi_metres, :appele_le, :joint, :interlocuteur, :issue, "
+                + ":enveloppe)", valeurs);
     }
 
     /** Les preuves des versions de ces services rendus, par version. */
@@ -95,7 +97,8 @@ final class PreuvesDeConfirmationJdbc {
                     Optional.ofNullable(ligne.getString("trace")).map(TraceManuscrite::new),
                     ligne.getString("recapitulatif"), new SceauDeLaPreuve(ligne.getString("fournisseur"),
                     ligne.getString("empreinte"), Optional.ofNullable(ligne.getString("sceau")),
-                    ligne.getBoolean("horodate"), InstantsEnBase.lire(ligne, "scelle_le")));
+                    ligne.getBoolean("horodate"), InstantsEnBase.lire(ligne, "scelle_le")),
+                    Optional.ofNullable(ligne.getString("enveloppe")));
             case GEOLOCALISATION -> new PositionALaConfirmation(
                     ConstatDePosition.valueOf(ligne.getString("constat_de_position")),
                     Optional.ofNullable(ligne.getObject("distance_metres", Integer.class)),

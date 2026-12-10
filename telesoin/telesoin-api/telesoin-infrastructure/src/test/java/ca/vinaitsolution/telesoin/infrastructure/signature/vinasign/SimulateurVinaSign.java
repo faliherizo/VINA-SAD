@@ -54,6 +54,8 @@ final class SimulateurVinaSign implements AutoCloseable {
     private final java.util.Map<String, Enveloppe> enveloppes = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile String derniereAttestation;
     private volatile String derniereReference;
+    private volatile JsonNode dernierCorpsDEnveloppe;
+    private volatile JsonNode dernierSignataire;
 
     SimulateurVinaSign(RSAPublicKey clePublique) throws IOException {
         this.clePublique = clePublique;
@@ -206,6 +208,7 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     private void creer(HttpExchange echange) throws IOException {
         JsonNode corps = JSON.readTree(echange.getRequestBody());
+        dernierCorpsDEnveloppe = corps;
         derniereReference = corps.path("externalReference").asText();
         String id = java.util.UUID.randomUUID().toString();
         enveloppes.put(id, new Enveloppe(id, derniereReference, null, null, null, "brouillon", null, null));
@@ -214,11 +217,36 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     private void definirLeSignataire(HttpExchange echange, Enveloppe enveloppe) throws IOException {
         JsonNode signataire = JSON.readTree(echange.getRequestBody()).path(0);
+        dernierSignataire = signataire;
+        if ("sur-place".equals(signataire.path("type").asText()) && !surPlaceValide(signataire)) {
+            repondre(echange, 422, Map.of("status", 422, "detail", "Signataire sur place invalide (VS-ADR-010)."));
+            return;
+        }
         Enveloppe definie = new Enveloppe(enveloppe.id(), enveloppe.reference(), java.util.UUID.randomUUID().toString(),
                 signataire.path("sujetExterne").asText(), signataire.path("niveau").asText(), enveloppe.statut(),
                 "en-attente", null);
         enveloppes.put(enveloppe.id(), definie);
         repondre(echange, 200, vue(definie));
+    }
+
+    /**
+     * VS-ADR-010 : un signataire sur place n'a pas de courriel, a une qualité, et un représentant légal nomme la personne
+     * représentée.
+     */
+    private static boolean surPlaceValide(JsonNode signataire) {
+        String qualite = signataire.path("qualite").asText("");
+        return !signataire.has("courriel") && !qualite.isEmpty()
+                && (!"representant-legal".equals(qualite) || !signataire.path("represente").asText("").isEmpty());
+    }
+
+    /** Le dernier corps de création d'enveloppe reçu. */
+    JsonNode dernierCorpsDEnveloppe() {
+        return dernierCorpsDEnveloppe;
+    }
+
+    /** Le dernier signataire désigné. */
+    JsonNode dernierSignataire() {
+        return dernierSignataire;
     }
 
     /** VS-044 : l'attestation est vérifiée comme VinaSign le fait — signature, émetteur, audience, sujet, seconde preuve. */

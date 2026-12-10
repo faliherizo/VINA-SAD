@@ -17,12 +17,14 @@ import {
   LIBELLES_DES_MECANISMES,
   LIBELLES_DES_SITUATIONS,
   MECANISMES_A_PREUVE,
+  CommandeConstat,
   Mecanisme,
   MotifPropose,
   Nature,
   OccurrenceARendre,
   SaisieDuConstat,
   ServiceServicesRendus,
+  SessionSurPlace,
   Version,
   aEteRendu,
   commandeDepuis,
@@ -38,6 +40,8 @@ import { LIBELLES_OCCURRENCE_A_RENDRE } from './libelles-occurrence-a-rendre';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { FenetreDeSignatureSurPlace } from './fenetre-de-signature-sur-place';
+import { LIBELLES_SIGNATURE_SUR_PLACE } from './libelles-signature-sur-place';
 
 type Geste = 'confirmer' | 'corriger';
 
@@ -50,8 +54,8 @@ type Geste = 'confirmer' | 'corriger';
 @Component({
   selector: 'ts-occurrence-a-rendre',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FormsModule, PreuveDeLaVersion, RouterLink,
-    SaisieDeLaPreuveEncart],
+  imports: [AnnonceDuRefus, AppelsDeLOccurrenceEncart, ConsultationsDeLOccurrenceEncart, FenetreDeSignatureSurPlace, FormsModule,
+    PreuveDeLaVersion, RouterLink, SaisieDeLaPreuveEncart],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -335,7 +339,8 @@ type Geste = 'confirmer' | 'corriger';
               }
 
               @if (g === 'confirmer' && aUnePreuve(saisie.mode)) {
-                <ts-saisie-de-la-preuve [mode]="saisie.mode" [recapitulatif]="recapitulatif(occ)" [saisie]="preuve" />
+                <ts-saisie-de-la-preuve [mode]="saisie.mode" [recapitulatif]="recapitulatif(occ)" [saisie]="preuve"
+                                        [offreSurPlace]="occ.signatureSurPlace" [usager]="occ.usager ?? ''" />
               }
 
               @if (g === 'corriger') {
@@ -362,6 +367,10 @@ type Geste = 'confirmer' | 'corriger';
         </section>
       } @else if (!occ.serviceRendu && !occ.annulee && !occ.mecanismes.length) {
         <p class="aide">{{ t('ecran.occurrence-a-rendre.aucun-mecanisme-de-confirmation-ne-vous') }}</p>
+      }
+      @if (sessionSurPlace(); as session) {
+        <ts-fenetre-de-signature-sur-place [session]="session" [signataire]="preuve.signataire"
+                                           (signee)="signeeSurPlace($event)" (abandonnee)="abandonneeSurPlace($event)" />
       }
       @if (!geste() && erreur()) {
         <p class="erreur" role="alert" [tsRefusDuServeur]="erreur()">{{ erreur() }}</p>
@@ -413,6 +422,11 @@ export class OccurrenceARendreEcran {
   protected motifCorrection = '';
   /** La preuve du mécanisme à preuve choisi (ADR-0103). */
   protected preuve: SaisieDeLaPreuve = saisieDeLaPreuveVide();
+  /** La session VinaSign ouverte pour la signature sur place (ADR-0209), le temps que la personne signe. */
+  protected readonly sessionSurPlace = signal<SessionSurPlace | null>(null);
+  /** La confirmation présentée à la signature : son annulation doit nommer la même (ADR-0209). */
+  private commandeSurPlace: CommandeConstat | null = null;
+  private readonly sp = libellesDeLEcran(LIBELLES_SIGNATURE_SUR_PLACE);
 
   /** Les heures d'un appel relié (critère 5.8, ADR-0074) reprises dans le constat : début, fin et durée. */
   protected reprendre(heures: HeuresDeLAppel): void {
@@ -515,10 +529,48 @@ export class OccurrenceARendreEcran {
       return;
     }
     const commande = { ...commandeDepuis(this.saisie, this.nature()), ...(preuve ? { preuve } : {}) };
+    if (geste === 'confirmer' && this.preuve.moyen === 'SUR_PLACE' && !this.preuve.enveloppe) {
+      await this.ouvrirSurPlace(vue.occurrence, commande);
+      return;
+    }
     await this.agir(() => geste === 'confirmer'
       ? this.service.confirmer(vue.occurrence, commande)
       : this.service.proposer(vue.serviceRendu!.identifiant, commande, this.motifCorrection),
     this.t(geste === 'confirmer' ? 'ecran.occurrence-a-rendre.service-confirme' : 'ecran.occurrence-a-rendre.correction-soumise-elle-attend-son-approbation'));
+  }
+
+  /** La confirmation telle qu'elle sera signée part chez VinaSign; la fenêtre de signature s'ouvre. */
+  private async ouvrirSurPlace(occurrence: string, commande: CommandeConstat): Promise<void> {
+    this.erreur.set('');
+    try {
+      this.sessionSurPlace.set(await this.service.ouvrirSignatureSurPlace(occurrence, commande));
+      this.commandeSurPlace = commande;
+    } catch (erreur) {
+      this.erreur.set(refusEnClair(erreur, this.t));
+      this.annonce.set(this.erreur());
+    }
+  }
+
+  /** La personne a signé : la confirmation nomme l'enveloppe, dont le serveur relit l'état chez VinaSign. */
+  protected async signeeSurPlace(enveloppe: string): Promise<void> {
+    this.sessionSurPlace.set(null);
+    this.commandeSurPlace = null;
+    this.preuve = { ...this.preuve, enveloppe };
+    await this.enregistrer('confirmer');
+    this.preuve = { ...this.preuve, enveloppe: '' };
+  }
+
+  /** La fenêtre est refermée sans signature : l'enveloppe est annulée chez VinaSign, rien n'est confirmé. */
+  protected async abandonneeSurPlace(enveloppe: string): Promise<void> {
+    const occurrence = this.vue()?.occurrence;
+    const commande = this.commandeSurPlace;
+    this.sessionSurPlace.set(null);
+    this.commandeSurPlace = null;
+    this.annonce.set(this.sp('ecran.signature-sur-place.abandonnee'));
+    if (occurrence && commande) {
+      // Une enveloppe qu'on n'a pu annuler expire d'elle-même chez VinaSign : l'échec ne bloque pas l'intervenant.
+      await this.service.annulerSignatureSurPlace(occurrence, enveloppe, commande).catch(() => undefined);
+    }
   }
 
   protected async decider(version: Version, approuver: boolean): Promise<void> {

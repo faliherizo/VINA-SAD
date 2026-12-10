@@ -38,6 +38,8 @@ export interface SignatureDeLUsager {
   readonly horodate: boolean;
   readonly scelleLe: string;
   readonly integre: boolean;
+  /** L'enveloppe du fournisseur, si la personne a signé sur place dans sa session (ADR-0209). */
+  readonly enveloppe?: string | null;
 }
 
 /** Le constat de position, sans coordonnées. */
@@ -64,7 +66,13 @@ export interface Preuve {
 
 /** La preuve envoyée avec la confirmation; seule la partie du mécanisme employé est lue. */
 export interface CommandePreuve {
-  readonly signature?: { readonly signataire: string; readonly qualite: string; readonly trace: string | null };
+  readonly signature?: {
+    readonly signataire: string;
+    readonly qualite: string;
+    readonly trace: string | null;
+    /** L'enveloppe signée sur place dans la session du fournisseur (ADR-0209); sans tracé. */
+    readonly enveloppe?: string | null;
+  };
   readonly position?: {
     readonly latitude: number | null;
     readonly longitude: number | null;
@@ -170,6 +178,22 @@ export interface OccurrenceARendre {
   readonly serviceRendu: ServiceRendu | null;
   readonly ecarts: readonly Ecart[];
   readonly choix: ChoixDeSaisie;
+  /** La signature sur place qu'offre l'établissement (ADR-0209), si la personne peut faire signer l'usager. */
+  readonly signatureSurPlace?: OffreDeSignatureSurPlace | null;
+}
+
+/** Le fournisseur de signature retenu pour signer sur place, et l'origine de son interface intégrée (ADR-0209). */
+export interface OffreDeSignatureSurPlace {
+  readonly fournisseur: string;
+  readonly origine: string;
+}
+
+/** La session du fournisseur à intégrer : l'enveloppe, l'adresse éphémère, l'origine et l'échéance (ADR-0209). */
+export interface SessionSurPlace {
+  readonly enveloppe: string;
+  readonly adresse: string;
+  readonly origine: string;
+  readonly expireLe: string;
 }
 
 export interface CorrectionAApprouver {
@@ -278,6 +302,20 @@ export class ServiceServicesRendus {
 
   confirmer(occurrence: string, constat: CommandeConstat): Promise<OccurrenceARendre> {
     return firstValueFrom(this.http.post<OccurrenceARendre>(urlOccurrence(occurrence), constat));
+  }
+
+  /**
+   * Ouvre la session du fournisseur où l'usager, ou son représentant, signe sur place la confirmation telle qu'elle
+   * sera envoyée (ADR-0209) : seule l'empreinte de son récapitulatif part chez le fournisseur.
+   */
+  ouvrirSignatureSurPlace(occurrence: string, constat: CommandeConstat): Promise<SessionSurPlace> {
+    return firstValueFrom(this.http.post<SessionSurPlace>(`${urlOccurrence(occurrence)}/signature-sur-place`, constat));
+  }
+
+  /** Abandonne l'enveloppe que la personne n'a pas signée; la confirmation doit être la même. */
+  annulerSignatureSurPlace(occurrence: string, enveloppe: string, constat: CommandeConstat): Promise<void> {
+    return firstValueFrom(this.http.post<void>(
+      `${urlOccurrence(occurrence)}/signature-sur-place/${encodeURIComponent(enveloppe)}/annulation`, constat));
   }
 
   proposer(service: string, constat: CommandeConstat, motif: string): Promise<OccurrenceARendre> {

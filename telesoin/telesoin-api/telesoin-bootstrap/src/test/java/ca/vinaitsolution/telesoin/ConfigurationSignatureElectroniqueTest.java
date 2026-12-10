@@ -110,6 +110,53 @@ class ConfigurationSignatureElectroniqueTest {
     }
 
     @Test
+    @DisplayName("ADR-0209 — sans configuration : aucune signature sur place offerte, aucune origine")
+    void surPlaceParDefaut() {
+        var surPlace = configuration.signaturesSurPlace(
+                configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC()), new MockEnvironment());
+
+        assertThat(surPlace.offre(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")))
+                .isEmpty();
+        assertThat(ConfigurationSignatureElectronique.origines(Binder.get(new MockEnvironment()
+                .withProperty("telesoin.signature-electronique.vinasign.origine-signataire", "https://signer.test"))))
+                .as("une origine sans serveur VinaSign n'est pas retenue").isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0209 — VinaSign retenu pour signer sur place : offert à l'établissement nommé, avec l'origine "
+            + "de son interface intégrée; aux autres, rien")
+    void surPlaceConfiguree() throws Exception {
+        MockEnvironment environnement = new MockEnvironment()
+                .withProperty("telesoin.signature-electronique.vinasign.serveur", "https://vinasign.test")
+                .withProperty("telesoin.signature-electronique.vinasign.emetteur", "https://vinasign.test")
+                .withProperty("telesoin.signature-electronique.vinasign.client-id", "telesoin")
+                .withProperty("telesoin.signature-electronique.vinasign.cle-privee", pem())
+                .withProperty("telesoin.signature-electronique.vinasign.origine-signataire", "https://signer.vinasign.test")
+                .withProperty("telesoin.signature-electronique.sur-place.par-etablissement.CN", "vinasign");
+
+        var surPlace = configuration.signaturesSurPlace(
+                configuration.signaturesPersonnelles(environnement, Clock.systemUTC()), environnement);
+        var offre = surPlace.offre(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN"))
+                .orElseThrow();
+
+        assertThat(offre.fournisseur()).isEqualTo("vinasign");
+        assertThat(offre.origine()).isEqualTo("https://signer.vinasign.test");
+        assertThat(surPlace.offre(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("AT")))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("ADR-0209 — signature sur place retenue sans VinaSign configuré : le démarrage est refusé")
+    void surPlaceSansFournisseur() {
+        MockEnvironment environnement = new MockEnvironment()
+                .withProperty("telesoin.signature-electronique.sur-place.par-etablissement.CN", "vinasign");
+        var personnelles = configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC());
+
+        assertThatThrownBy(() -> configuration.signaturesSurPlace(personnelles, environnement))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("vinasign");
+    }
+
+    @Test
     @DisplayName("ADR-0126 — signature personnelle exigée sans VinaSign configuré : le démarrage est refusé")
     void personnelleSansFournisseur() {
         MockEnvironment environnement = new MockEnvironment()

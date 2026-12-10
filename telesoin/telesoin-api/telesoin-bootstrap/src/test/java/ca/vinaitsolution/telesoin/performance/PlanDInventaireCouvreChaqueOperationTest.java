@@ -83,8 +83,7 @@ class PlanDInventaireCouvreChaqueOperationTest {
                         .header("X-Telesoin-Etablissement", "SQ-CN")
                         .header("X-Telesoin-Roles", "ROLE_TS_PILOTAGE"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        return lecteur.readTree(corps);
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);        return lecteur.readTree(corps);
     }
 
     private static Set<String> operations(JsonNode description) {

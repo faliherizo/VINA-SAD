@@ -8,12 +8,14 @@ import ca.vinaitsolution.telesoin.domain.signature.IssueDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
+import ca.vinaitsolution.telesoin.domain.signature.SignataireSurPlace;
 import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,8 +46,23 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
     /** Le préfixe de la référence externe; l'empreinte suit, puis la référence propre à la demande. */
     static final String REFERENCE = "telesoin-sha256-";
 
-    /** Ce que la composition fixe : type de signataire du référentiel de VinaSign et durée de l'enveloppe. */
-    public record Reglages(String typeDeSignataire, Duration dureeDeLEnveloppe) {
+    /** Le type de signataire « sur place » du référentiel de VinaSign (VS-ADR-010). */
+    public static final String TYPE_SUR_PLACE = "sur-place";
+
+    /** Le titre d'une enveloppe signée sur place : ni usager, ni service, ni contenu. */
+    public static final String TITRE_SUR_PLACE = "Confirmation d'un service à domicile";
+
+    /**
+     * Ce que la composition fixe : types de signataire du référentiel de VinaSign (le professionnel, la personne sur
+     * place), durée de l'enveloppe et titre, non nominatif, d'une enveloppe signée sur place.
+     */
+    public record Reglages(String typeDeSignataire, Duration dureeDeLEnveloppe, String typeSurPlace,
+                           String titreSurPlace) {
+
+        /** Le type « sur place » et le titre par défaut (VS-ADR-010). */
+        public Reglages(String typeDeSignataire, Duration dureeDeLEnveloppe) {
+            this(typeDeSignataire, dureeDeLEnveloppe, TYPE_SUR_PLACE, TITRE_SUR_PLACE);
+        }
     }
 
     private final AccesVinaSign acces;
@@ -75,28 +92,58 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
 
     @Override
     public SessionDeSignaturePersonnelle ouvrir(DemandeDeSignaturePersonnelle demande) {
-        SignataireAtteste signataire = (SignataireAtteste) demande.signataire();
-        JsonNode enveloppe = appeler(() -> client.post().uri(adresse("/api/v1/envelopes")).header(HttpHeaders.AUTHORIZATION, porteur())
-                .header("Idempotency-Key", demande.reference()).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("externalReference", REFERENCE + demande.empreinte().hex() + "-" + demande.reference(),
-                        "mode", "empreinte", "expiresAt", horloge.instant().plus(reglages.dureeDeLEnveloppe()).toString()))
-                .retrieve().body(JsonNode.class));
-        String id = enveloppe.path("id").asText();
+        String id = creer(demande).path("id").asText();
         JsonNode definie = appeler(() -> client.put().uri(adresse("/api/v1/envelopes/" + id + "/signers")).header(HttpHeaders.AUTHORIZATION, porteur())
-                .contentType(MediaType.APPLICATION_JSON).body(List.of(Map.of("nom", signataire.nom(),
-                        "langue", demande.langue(), "type", reglages.typeDeSignataire(), "ordre", 1,
-                        "sujetExterne", signataire.sujet(), "niveau", demande.niveau().code())))
+                .contentType(MediaType.APPLICATION_JSON).body(List.of(signataire(demande)))
                 .retrieve().body(JsonNode.class));
         String signataireVinaSign = definie.path("signataires").path(0).path("id").asText();
         appeler(() -> client.post().uri(adresse("/api/v1/envelopes/" + id + "/send")).header(HttpHeaders.AUTHORIZATION, porteur())
                 .retrieve().body(JsonNode.class));
         JsonNode session = appeler(() -> client.post().uri(adresse("/api/v1/envelopes/" + id + "/sessions")).header(HttpHeaders.AUTHORIZATION, porteur())
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("signataire", signataireVinaSign,
-                        "actions", List.of("signer", "refuser"), "attestation", attestations.attester(signataire),
+                        "actions", List.of("signer", "refuser"),
+                        "attestation", attestations.attester(demande.signataire().atteste()),
                         "niveau", demande.niveau().code()))
                 .retrieve().body(JsonNode.class));
         return new SessionDeSignaturePersonnelle(new EnveloppeDeSignature(id), URI.create(session.path("url").asText()),
                 Instant.parse(session.path("expireLe").asText()));
+    }
+
+    /**
+     * L'enveloppe « empreinte ». Pour un signataire sur place (VS-ADR-010), elle déclare aussi son titre, non nominatif,
+     * et l'empreinte qu'elle fait signer (VS-143) : seul ce type les exige, l'enveloppe d'un professionnel reste celle
+     * de l'ADR-0126, que tout serveur VinaSign v1 accepte.
+     */
+    private JsonNode creer(DemandeDeSignaturePersonnelle demande) {
+        Map<String, Object> corps = new LinkedHashMap<>(Map.of("externalReference", REFERENCE + demande.empreinte().hex()
+                        + "-" + demande.reference(), "mode", "empreinte",
+                "expiresAt", horloge.instant().plus(reglages.dureeDeLEnveloppe()).toString()));
+        if (demande.signataire() instanceof SignataireSurPlace) {
+            corps.put("titre", reglages.titreSurPlace());
+            corps.put("empreinte", Map.of("algorithme", "sha-256", "valeur", demande.empreinte().hex()));
+        }
+        return appeler(() -> client.post().uri(adresse("/api/v1/envelopes")).header(HttpHeaders.AUTHORIZATION, porteur())
+                .header("Idempotency-Key", demande.reference()).contentType(MediaType.APPLICATION_JSON).body(corps)
+                .retrieve().body(JsonNode.class));
+    }
+
+    /**
+     * Le signataire tel que VinaSign le désigne : un professionnel « utilisateur de l'application » dont le sujet est son
+     * compte; ou une personne « sur place », sans courriel, dont le sujet est le professionnel présent (VS-ADR-010).
+     */
+    private Map<String, Object> signataire(DemandeDeSignaturePersonnelle demande) {
+        Map<String, Object> designe = new LinkedHashMap<>(Map.of("nom", demande.signataire().nom(),
+                "langue", demande.langue(), "ordre", 1, "sujetExterne", demande.signataire().atteste().sujet(),
+                "niveau", demande.niveau().code()));
+        switch (demande.signataire()) {
+            case SignataireAtteste atteste -> designe.put("type", reglages.typeDeSignataire());
+            case SignataireSurPlace surPlace -> {
+                designe.put("type", reglages.typeSurPlace());
+                designe.put("qualite", surPlace.qualite().code());
+                surPlace.represente().ifPresent(represente -> designe.put("represente", represente));
+            }
+        }
+        return designe;
     }
 
     @Override

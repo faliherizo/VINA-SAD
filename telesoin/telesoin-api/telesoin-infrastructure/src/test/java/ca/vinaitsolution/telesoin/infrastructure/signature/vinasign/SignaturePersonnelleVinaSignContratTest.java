@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
+import ca.vinaitsolution.telesoin.domain.signature.QualiteSurPlace;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
 import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
@@ -18,6 +19,7 @@ import ca.vinaitsolution.telesoin.infrastructure.signature.ContratDuServiceDeSig
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -132,6 +134,23 @@ class SignaturePersonnelleVinaSignContratTest extends ContratDuServiceDeSignatur
         assertThat(verification.valide()).isTrue();
         assertThat(verification.niveau()).contains("CAdES-B-T");
         assertThat(cachet.verifier(empreinte(), signature.sceau()).valide()).isFalse();
+    }
+
+    @Test
+    @DisplayName("sur place (ADR-0209, VS-ADR-010) : l'écran présente titre, empreinte et qualité, sans document à lire")
+    void ecranSurPlace() {
+        EmpreinteDuContenu empreinte = empreinte();
+        SessionDeSignaturePersonnelle session = vinaSign.ouvrir(demandeSurPlace(empreinte,
+                QualiteSurPlace.REPRESENTANT_LEGAL, Optional.of("Léo Roy")));
+
+        var vue = signataire.ouvrir(session);
+
+        assertThat(vue.path("titre").asText()).isEqualTo(SignaturePersonnelleVinaSign.TITRE_SUR_PLACE);
+        assertThat(vue.path("empreinte").path("valeur").asText()).isEqualTo(empreinte.hex());
+        assertThat(vue.path("qualite").asText()).isEqualTo("representant-legal");
+        assertThat(vue.path("represente").asText()).isEqualTo("Léo Roy");
+        assertThat(vue.path("documentALire").asBoolean(true)).isFalse();
+        assertThat(vue.path("nom").asText()).isEqualTo("Julie Roy");
     }
 
     @Test

@@ -11,10 +11,13 @@ import ca.vinaitsolution.telesoin.domain.signature.IssueDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.IssueDeSignaturePersonnelle.Statut;
 import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification;
+import ca.vinaitsolution.telesoin.domain.signature.QualiteSurPlace;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
+import ca.vinaitsolution.telesoin.domain.signature.SignataireSurPlace;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +48,43 @@ public abstract class ContratDuServiceDeSignaturePersonnelle {
                 new SignataireAtteste("inf.tremblay-" + UUID.randomUUID(), "Julie Tremblay",
                         new PreuveDAuthentification(Instant.now().minusSeconds(20), Set.of("pwd", "otp"))),
                 NiveauDeSignature.RENFORCE, "fr");
+    }
+
+    /** L'usager, ou son représentant légal, signe sur place devant l'intervenante attestée (ADR-0209). */
+    protected static DemandeDeSignaturePersonnelle demandeSurPlace(EmpreinteDuContenu empreinte, QualiteSurPlace qualite,
+                                                                   Optional<String> represente) {
+        return new DemandeDeSignaturePersonnelle(empreinte, UUID.randomUUID().toString(),
+                new SignataireSurPlace("Julie Roy", qualite, represente, new SignataireAtteste(
+                        "inf.tremblay-" + UUID.randomUUID(), "Julie Tremblay",
+                        new PreuveDAuthentification(Instant.now().minusSeconds(20), Set.of("pwd")))),
+                NiveauDeSignature.SIMPLE, "fr");
+    }
+
+    @Test
+    @DisplayName("contrat — sur place (ADR-0209) : l'usager signe, et l'enveloppe porte le sceau de l'empreinte demandée")
+    void signeeSurPlace() {
+        EmpreinteDuContenu empreinte = empreinte();
+        SessionDeSignaturePersonnelle session = service().ouvrir(demandeSurPlace(empreinte, QualiteSurPlace.USAGER,
+                Optional.empty()));
+
+        assertThat(service().issue(session.enveloppe(), empreinte).statut()).isEqualTo(Statut.EN_COURS);
+        signer(session);
+
+        IssueDeSignaturePersonnelle issue = service().issue(session.enveloppe(), empreinte);
+        assertThat(issue.statut()).isEqualTo(Statut.SIGNEE);
+        assertThat(issue.signature().orElseThrow().sceau().empreinte()).isEqualTo(empreinte);
+    }
+
+    @Test
+    @DisplayName("contrat — sur place (ADR-0209) : le représentant légal signe au nom de l'usager, ou refuse")
+    void representantSurPlace() {
+        EmpreinteDuContenu empreinte = empreinte();
+        SessionDeSignaturePersonnelle session = service().ouvrir(demandeSurPlace(empreinte,
+                QualiteSurPlace.REPRESENTANT_LEGAL, Optional.of("Léo Roy")));
+
+        refuser(session);
+
+        assertThat(service().issue(session.enveloppe(), empreinte).statut()).isEqualTo(Statut.REFUSEE);
     }
 
     @Test

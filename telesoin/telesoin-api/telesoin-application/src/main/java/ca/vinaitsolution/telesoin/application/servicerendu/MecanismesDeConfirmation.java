@@ -2,10 +2,13 @@ package ca.vinaitsolution.telesoin.application.servicerendu;
 
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.servicerendu.AucuneSignatureSurPlace;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ModeDeConfirmation;
+import ca.vinaitsolution.telesoin.domain.servicerendu.OffreDeSignatureSurPlace;
 import ca.vinaitsolution.telesoin.domain.servicerendu.OccurrencePrevue;
 import ca.vinaitsolution.telesoin.domain.servicerendu.PreuveDeConfirmation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDesServicesRendus;
+import ca.vinaitsolution.telesoin.domain.servicerendu.SignaturesSurPlace;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +22,11 @@ import java.util.Optional;
 final class MecanismesDeConfirmation {
 
     private final Map<ModeDeConfirmation, MecanismeDeConfirmation> parMode = new EnumMap<>(ModeDeConfirmation.class);
+    private final SignaturesSurPlace surPlace;
 
-    MecanismesDeConfirmation(List<MecanismeDeConfirmation> livres) {
+    MecanismesDeConfirmation(List<MecanismeDeConfirmation> livres, SignaturesSurPlace surPlace) {
         livres.forEach(mecanisme -> parMode.put(mecanisme.mode(), mecanisme));
+        this.surPlace = surPlace;
     }
 
     /**
@@ -30,7 +35,7 @@ final class MecanismesDeConfirmation {
      */
     static MecanismesDeConfirmation livres() {
         return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative(),
-                new ConfirmationParLePartenaire()));
+                new ConfirmationParLePartenaire()), new AucuneSignatureSurPlace());
     }
 
     /**
@@ -40,7 +45,17 @@ final class MecanismesDeConfirmation {
     static MecanismesDeConfirmation livres(OutilsDesPreuves outils) {
         return new MecanismesDeConfirmation(List.of(new ConfirmationParLIntervenant(), new SaisieAdministrative(),
                 new ConfirmationParLePartenaire(), new SignatureDeLUsagerRecueillie(outils),
-                new ConfirmationGeolocalisee(outils), new AppelDeConfirmationConsigne()));
+                new ConfirmationGeolocalisee(outils), new AppelDeConfirmationConsigne()), outils.surPlace());
+    }
+
+    /**
+     * La signature sur place que l'établissement offre (ADR-0209), quand la signature de l'usager fait partie des
+     * mécanismes que la personne peut employer.
+     */
+    Optional<OffreDeSignatureSurPlace> signatureSurPlace(ContexteAutorisation contexte,
+                                                         List<ModeDeConfirmation> employables) {
+        return employables.contains(ModeDeConfirmation.SIGNATURE_DE_L_USAGER)
+                ? surPlace.offre(contexte.etablissement()) : Optional.empty();
     }
 
     /**
