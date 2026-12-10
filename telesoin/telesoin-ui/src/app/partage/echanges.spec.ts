@@ -47,6 +47,7 @@ class ServiceCommunicationDouble {
   readonly chargerLaSuite = jasmine.createSpy('chargerLaSuite').and.resolveTo();
   readonly envoyer = jasmine.createSpy('envoyer').and.resolveTo(true);
   readonly marquerLu = jasmine.createSpy('marquerLu').and.resolveTo();
+  readonly marquerCommeLus = jasmine.createSpy('marquerCommeLus').and.resolveTo();
 }
 
 class TempsReelDouble {
@@ -212,6 +213,17 @@ describe('Échanges', () => {
     expect(service.chargerLaSuite).toHaveBeenCalled();
   });
 
+  it('son propre message non encore lu par l’autre ne se marque pas lu : la lecture appartient au destinataire', () => {
+    connecter(['ROLE_TS_INTERVENANT']);
+    const fixture = monter();
+    service.messages.set([
+      { identifiant: 'm3', auteur: 'p1', nomAuteur: 'Personne', roleAuteur: 'INTERVENANT', libelleRoleAuteur: 'Équipe', contenu: 'Je vous rappelle', envoyeA: '2026-11-30T12:00:00Z', lu: false },
+    ]);
+    fixture.detectChanges();
+
+    expect(messagerie(fixture)!.querySelector('li.message button')).toBeNull();
+  });
+
   it('liaison instantanée dégradée ou retirée : c’est dit, une seule fois annoncé', () => {
     connecter(['ROLE_TS_INTERVENANT']);
     tempsReel.etat.set('degrade');
@@ -257,6 +269,25 @@ describe('Échanges', () => {
     service.enEnvoi.set(true);
     fixture.detectChanges();
     expect(envoyer.disabled).toBeTrue();
+  });
+
+  it('un message reçu affiché est lu de lui-même; pas son propre message, ni par qui ne fait que parcourir', () => {
+    connecter(['ROLE_TS_INTERVENANT']);
+    const fixture = monter();
+    service.messages.set([{ ...MESSAGES[1], auteur: 'p1' }]);
+    fixture.detectChanges();
+    expect(service.marquerCommeLus).withContext('son propre message n’est pas « non lu » pour soi').not.toHaveBeenCalled();
+
+    service.messages.set(MESSAGES);
+    fixture.detectChanges();
+    expect(service.marquerCommeLus).toHaveBeenCalledOnceWith('p1');
+  });
+
+  it('le pilote clinique qui parcourt le fil ne l’efface pas pour l’équipe', () => {
+    connecter(['ROLE_TS_PILOTAGE']);
+    service.messages.set(MESSAGES);
+    monter();
+    expect(service.marquerCommeLus).not.toHaveBeenCalled();
   });
 
   it('un pilote clinique lit sans écrire : la raison est dite, aucun champ offert, et l’appel lui est refusé', () => {

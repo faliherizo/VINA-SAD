@@ -242,6 +242,15 @@ describe('ServiceTaches', () => {
     expect(await attente).toBeTrue();
   });
 
+  it('cherche les porteurs par la saisie, et propose leur nom en retenant leur identifiant', async () => {
+    const attente = service.chercherDesPorteurs('gag');
+    const requete = http.expectOne((appel) => appel.url.endsWith('/api/taches/porteurs'));
+
+    expect(requete.request.params.get('saisie')).toBe('gag');
+    requete.flush([{ identifiant: 'inf.gagnon', nom: 'Émilie Gagnon' }]);
+    expect(await attente).toEqual([{ valeur: 'inf.gagnon', libelle: 'Émilie Gagnon', details: 'inf.gagnon' }]);
+  });
+
   it('une réassignation sans motif, là où il n’est pas exigé, ne transmet que la personne', async () => {
     const attente = service.reassigner('T-1', 'inf.gagnon');
     await laisserPartirLesRequetes();

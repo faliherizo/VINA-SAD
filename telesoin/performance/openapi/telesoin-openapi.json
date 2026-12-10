@@ -5723,6 +5723,17 @@
     },
     "type": "object"
    },
+   "LibelleDeModule": {
+    "properties": {
+     "cle": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Ligne": {
     "properties": {
      "candidats": {
@@ -6937,6 +6948,17 @@
      },
      "vide": {
       "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "PorteurPropose": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -24912,6 +24934,116 @@
     ]
    }
   },
+  "/api/etablissement/modules": {
+   "get": {
+    "operationId": "listerLesMiens",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueModuleDuTenant"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/libelles": {
+   "get": {
+    "operationId": "libelles",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LibelleDeModule"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/{cle}/activation": {
+   "post": {
+    "operationId": "activerLeMien",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cle",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeBascule"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
+  "/api/etablissement/modules/{cle}/desactivation": {
+   "post": {
+    "operationId": "desactiverLeMien",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cle",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDeBascule"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "modules-de-mon-etablissement-controller"
+    ]
+   }
+  },
   "/api/evenements-de-securite": {
    "get": {
     "operationId": "pourLEtablissement_1",
@@ -42550,6 +42682,39 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/CompteursTaches"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "tache-controller"
+    ]
+   }
+  },
+  "/api/taches/porteurs": {
+   "get": {
+    "operationId": "porteurs",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PorteurPropose"
+         },
+         "type": "array"
         }
        }
       },

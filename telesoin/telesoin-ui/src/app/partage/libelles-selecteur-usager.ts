@@ -11,6 +11,7 @@ export const LIBELLES_SELECTEUR_USAGER = {
   'ecran.selecteur-usager.cherchez-parmi-les-usagers-que-vous-suivez':
     'Cherchez parmi les usagers que vous suivez, puis choisissez-en un dans la liste.',
   'ecran.selecteur-usager.recherche': 'Recherche…',
+  'ecran.selecteur-usager.au-moins-trois-caracteres': 'Saisissez au moins 3 caractères du nom ou du numéro.',
   'ecran.selecteur-usager.aucun-usager-suivi-ne-correspond': 'Aucun usager suivi ne correspond à « {{terme}} ».',
   'ecran.selecteur-usager.usagers-trouves': 'Usagers trouvés',
   'ecran.selecteur-usager.jour': '{{codeProtocole}} · {{libelleEtat}} · {{joursDeSuivi}} jour(s)',

@@ -69,6 +69,7 @@ public class GererLesTaches {
 
     private final CyclesDeVie cycles;
     private final MotifDeReassignation motifDeReassignation;
+    private final PorteursDeTaches porteursAdmissibles;
     private final CalendrierDesEtablissements calendrier;
     private final Clock horloge;
 
@@ -78,7 +79,7 @@ public class GererLesTaches {
      * (Devis 5.7).
      */
     public record Regles(CyclesDeVie cycles, MotifDeReassignation motifDeReassignation,
-                         CalendrierDesEtablissements calendrier) {
+                         CalendrierDesEtablissements calendrier, PorteursDeTaches porteurs) {
     }
 
     public GererLesTaches(DepotTaches depot, DepotEpisodesSuivi depotEpisodes,
@@ -87,6 +88,7 @@ public class GererLesTaches {
         this.cycles = regles.cycles();
         this.motifDeReassignation = regles.motifDeReassignation();
         this.calendrier = regles.calendrier();
+        this.porteursAdmissibles = regles.porteurs();
         this.depot = depot;
         this.depotEpisodes = depotEpisodes;
         this.portee = new PorteeDesEquipes(depotOrganisation);
@@ -204,6 +206,7 @@ public class GererLesTaches {
 
         IdentifiantEquipe equipe = episode.equipeResponsable().orElse(null);
         String assigne = commande.assigneA();
+        exigerUnPorteurAdmissible(contexte, assigne);
         if ((assigne == null || assigne.isBlank()) && equipe == null) {
             // Ni intervenant nommé, ni équipe sur l'épisode : la tâche revient à son auteur, qui
             // sait au moins pourquoi il l'a créée.
@@ -384,10 +387,22 @@ public class GererLesTaches {
     public void reassigner(ContexteAutorisation contexte, String identifiant, Reassignation demande) {
         Tache tache = charger(contexte, identifiant);
         portee.exiger(contexte, GERER, tache.equipeAssignee());
+        exigerUnPorteurAdmissible(contexte, demande.intervenant());
         tache.reassigner(new Tache.Reassignation(demande.intervenant(), demande.motif(),
                         contexte.identifiantUtilisateur(), horloge.instant()),
                 motifDeReassignation.estExige(tache.etablissement()));
         depot.enregistrer(tache);
+    }
+
+    /** Un porteur nommé doit pouvoir traiter la tâche; n'en nommer aucun la laisse à son équipe. */
+    private void exigerUnPorteurAdmissible(ContexteAutorisation contexte, String porteur) {
+        if (porteur == null || porteur.isBlank() || porteursAdmissibles.peutRecevoir(contexte, porteur)) {
+            return;
+        }
+        throw new RegleMetierViolee("refus.application.tache.porteur-non-admissible",
+                "« {{porteur}} » ne peut pas recevoir de tâche : seule une personne de l'établissement qui gère "
+                        + "les tâches le peut, jamais l'usager ni son proche.",
+                ParametreDeRefus.texte("porteur", porteur.strip()));
     }
 
     @Journalise(ActeJournalise.CONSULTER_LES_TACHES)

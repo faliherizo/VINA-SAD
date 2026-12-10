@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DependanceInactive;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleSocle;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import java.time.Clock;
@@ -125,6 +126,79 @@ class ModulesDuTenantApplicationTest {
                     .isInstanceOf(RessourceIntrouvable.class);
             assertThatThrownBy(() -> gerer.activer(exploitant, "SQ-GIM", "education", null))
                     .isInstanceOf(DependanceInactive.class);
+        }
+    }
+
+    private static ContexteAutorisation superAdministration(IdentifiantEtablissement etablissement) {
+        return new ContexteAutorisation("admin", etablissement, Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+    }
+
+    @Nested
+    @DisplayName("ADR-0204 — l'établissement règle ses propres modules")
+    class ParLEtablissement {
+
+        @Test
+        @DisplayName("active et désactive les siens, sans toucher l'établissement voisin")
+        void lesSiensSeulement() {
+            ContexteAutorisation gaspesie = superAdministration(GIM);
+
+            activerOrganisation(gaspesie);
+            assertThat(gerer.listerLesMiens(gaspesie))
+                    .filteredOn(VueModuleDuTenant::actif).extracting(VueModuleDuTenant::cle)
+                    .containsExactly("organisation", "plateforme");
+            assertThat(depot.de(BSL).activationDe(new CleDeModule("organisation")))
+                    .as("le voisin n'est pas touché").isEmpty();
+
+            gerer.desactiverLeMien(gaspesie, "organisation", null);
+            assertThat(gerer.listerLesMiens(gaspesie))
+                    .filteredOn(VueModuleDuTenant::actif).extracting(VueModuleDuTenant::cle)
+                    .containsExactly("plateforme");
+        }
+
+        private void activerOrganisation(ContexteAutorisation gaspesie) {
+            gerer.activerLeMien(gaspesie, "organisation", null);
+            assertThat(depot.de(GIM).activationDe(new CleDeModule("organisation")).orElseThrow().du())
+                    .as("aujourd'hui par défaut").isEqualTo(AUJOURDHUI);
+        }
+
+        @Test
+        @DisplayName("date d'effet choisie")
+        void dateDEffet() {
+            gerer.activerLeMien(superAdministration(GIM), "organisation", AUJOURDHUI.plusDays(3));
+            gerer.desactiverLeMien(superAdministration(GIM), "organisation", AUJOURDHUI.plusDays(5));
+
+            assertThat(depot.de(GIM).activationDe(new CleDeModule("organisation")).orElseThrow().fin())
+                    .contains(AUJOURDHUI.plusDays(5));
+        }
+
+        @Test
+        @DisplayName("refusé à qui n'a pas la permission; le socle et les dépendances restent gardés")
+        void refus() {
+            ContexteAutorisation intervenante = intervenante(GIM);
+            ContexteAutorisation gaspesie = superAdministration(GIM);
+
+            assertThatThrownBy(() -> gerer.listerLesMiens(intervenante)).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.activerLeMien(intervenante, "organisation", null))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.desactiverLeMien(intervenante, "organisation", null))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.listerLesMiens(exploitant()))
+                    .as("l'exploitant passe par son propre écran").isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> gerer.desactiverLeMien(gaspesie, "plateforme", null))
+                    .isInstanceOf(ModuleSocle.class);
+            assertThatThrownBy(() -> gerer.activerLeMien(gaspesie, "education", null))
+                    .isInstanceOf(DependanceInactive.class);
+        }
+
+        @Test
+        @DisplayName("une permission résolue l'accorde à un rôle personnalisé, et son absence la retire")
+        void parPermission() {
+            ContexteAutorisation avec = intervenante(GIM).avecPermissions(Set.of("plateforme.modules.activer"));
+            ContexteAutorisation sans = superAdministration(GIM).avecPermissions(Set.of());
+
+            assertThatCode(() -> gerer.listerLesMiens(avec)).doesNotThrowAnyException();
+            assertThatThrownBy(() -> gerer.listerLesMiens(sans)).isInstanceOf(AccesRefuse.class);
         }
     }
 

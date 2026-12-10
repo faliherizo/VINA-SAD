@@ -139,4 +139,26 @@ class CatalogueDesModulesApplicationTest {
                 List.of(new VueChamp("delaiJours", "integer", true, "7", 1L, 30L, List.of(), "delaiJours"))));
         assertThatThrownBy(() -> consulter.executer(administration)).isInstanceOf(AccesRefuse.class);
     }
+
+    @Test
+    @DisplayName("ADR-0204 — l'établissement lit le nom des modules en vigueur, sans leurs permissions; l'intervenant non")
+    void libellesPourLEtablissement() {
+        synchroniser(catalogue("identite", "ancien"), T0).executer();
+        synchroniser(catalogue("identite", "usager"), T0.plusSeconds(60)).executer();
+        ConsulterLeCatalogue consulter = new ConsulterLeCatalogue(depot,
+                cle -> cle.contains("usager") ? java.util.Optional.empty()
+                        : java.util.Optional.of("Identité"), catalogue("identite", "usager"));
+        ContexteAutorisation administration = new ContexteAutorisation("admin",
+                IdentifiantEtablissement.capitaleNationale(), Set.of(),
+                EnumSet.of(Role.ROLE_TS_ADMINISTRATION));
+        ContexteAutorisation intervenante = new ContexteAutorisation("inf",
+                IdentifiantEtablissement.capitaleNationale(), Set.of(),
+                EnumSet.of(Role.ROLE_TS_INTERVENANT));
+
+        assertThat(consulter.libellesPourMonEtablissement(administration)).containsExactly(
+                new ConsulterLeCatalogue.LibelleDeModule("identite", "Identité"),
+                new ConsulterLeCatalogue.LibelleDeModule("usager", "usager"));
+        assertThatThrownBy(() -> consulter.libellesPourMonEtablissement(intervenante))
+                .isInstanceOf(AccesRefuse.class);
+    }
 }

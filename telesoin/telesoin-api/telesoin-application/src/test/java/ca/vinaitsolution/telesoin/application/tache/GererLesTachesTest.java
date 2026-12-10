@@ -35,6 +35,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -77,6 +78,8 @@ class GererLesTachesTest {
     private final CyclesDeVieDEssai cyclesDEssai = new CyclesDeVieDEssai(Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     /** La règle de l'établissement, réglable par essai : exigé par défaut, comme le paramètre. */
     private boolean motifDeReassignationExige;
+    /** Ceux que les comptes de l'établissement refusent comme porteurs : l'usager, son proche, un inconnu. */
+    private final Set<String> porteursRefuses = new HashSet<>();
 
     @BeforeEach
     void preparer() {
@@ -87,7 +90,8 @@ class GererLesTachesTest {
         motifDeReassignationExige = true;
         gerer = new GererLesTaches(taches, episodes, organisation, usagers,
                 new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> motifDeReassignationExige,
-                        etablissement -> Clock.fixed(MAINTENANT, TORONTO)),
+                        etablissement -> Clock.fixed(MAINTENANT, TORONTO),
+                        (contexte, porteur) -> !porteursRefuses.contains(porteur)),
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -151,6 +155,18 @@ class GererLesTachesTest {
             assertThat(vue.etat()).isEqualTo(EtatTache.A_FAIRE.name());
             assertThat(vue.creePar()).isEqualTo("inf.tremblay");
             assertThat(vue.enRetard()).isFalse();
+        }
+
+        @Test
+        @DisplayName("une tâche ne s'ouvre pas au nom de l'usager ni de son proche : seul un intervenant la porte")
+        void porteurNonAdmissible() {
+            ouvrirUnEpisode(null);
+            porteursRefuses.add("proche.lavoie");
+
+            assertThatThrownBy(() -> gerer.ouvrir(intervenante(), commande("proche.lavoie", null)))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« proche.lavoie » ne peut pas recevoir de tâche");
+            assertThat(taches.contenu).isEmpty();
         }
 
         @Test
@@ -267,6 +283,20 @@ class GererLesTachesTest {
             assertThat(vue.equipeAssignee())
                     .as("réassigner une personne ne sort pas la tâche de son équipe")
                     .isEqualTo(equipe.valeur().toString());
+        }
+
+        @Test
+        @DisplayName("une tâche ne se réassigne pas à l'usager ni à son proche, et garde son porteur")
+        void reassignationNonAdmissible() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            porteursRefuses.add("usager.lavoie");
+
+            assertThatThrownBy(() -> gerer.reassigner(intervenante(), identifiant,
+                    new GererLesTaches.Reassignation("usager.lavoie", "Absence")))
+                    .isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("« usager.lavoie »");
+            assertThat(seule().assigneA()).isEqualTo("inf.gagnon");
         }
 
         @Test

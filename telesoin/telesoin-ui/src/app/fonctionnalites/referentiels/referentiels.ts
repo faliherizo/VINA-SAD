@@ -325,10 +325,15 @@ export interface RapportDImport {
       }
     }
 
+    /* La marge appartient à la carte, non à la liste : une carte vide garde aussi son contenu loin du cadre. */
+    .types {
+      padding: var(--ts-espace-2);
+    }
+
     .types ul {
       list-style: none;
       margin: 0;
-      padding: var(--ts-espace-2);
+      padding: 0;
     }
 
     .type {

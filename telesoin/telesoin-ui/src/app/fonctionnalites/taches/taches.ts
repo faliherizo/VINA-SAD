@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { Dialogue } from '../../partage/dialogue';
 import { ChargeurProgressif } from '../../partage/chargeur-progressif';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
+import { ChampAutocompletion } from '../../partage/champ-autocompletion';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import {
   ETATS_TACHE,
@@ -49,7 +50,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
 @Component({
   selector: 'ts-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, SelecteurUsager, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue, SaisieDansLeFlux],
+  imports: [AnnonceDuRefus, SelecteurUsager, ChampAutocompletion, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -406,19 +407,16 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
                   transmet ; le champ le dit en toutes lettres, et non par un astérisque seul.
                 -->
                 <form class="reassignation__forme" (submit)="reassigner($event, tache)">
-                  <label class="ts-champ">
-                    <span class="ts-champ__intitule">{{ t('ecran.taches.confier') }}</span>
-                    <input
-                      id="qui-reassignation"
-                      class="ts-champ__controle"
-                      name="assigneA"
-                      required
-                      autocomplete="off"
-                      [attr.placeholder]="t('ecran.taches.identifiant-de-la-personne')"
-                      [value]="destinataire()"
-                      (input)="changerLeDestinataire($event)"
-                    />
-                  </label>
+                  <ts-champ-autocompletion
+                    identifiant="qui-reassignation"
+                    nom="assigneA"
+                    [intitule]="t('ecran.taches.confier')"
+                    [indication]="t('ecran.taches.identifiant-de-la-personne')"
+                    [requis]="true"
+                    [rechercher]="chercherDesPorteurs"
+                    [valeur]="destinataire()"
+                    (valeurChange)="destinataireSaisi.set($event)"
+                  />
                   <label class="ts-champ reassignation__motif">
                     <span class="ts-champ__intitule">
                       {{ t(tache.motifDeReassignationExige ? 'ecran.taches.motif-obligatoire' : 'ecran.taches.motif-facultatif') }}
@@ -943,8 +941,10 @@ export class Taches implements OnInit {
     this.reassignationEnCours.set(null);
   }
   protected readonly reassignationOuverte = this.reassignationEnCours.asReadonly();
-  private readonly destinataireSaisi = signal('');
+  protected readonly destinataireSaisi = signal('');
   protected readonly destinataire = this.destinataireSaisi.asReadonly();
+  /** Les suggestions du champ « Confier à », liées au service pour être passées telles quelles au champ. */
+  protected readonly chercherDesPorteurs = (saisie: string) => this.service.chercherDesPorteurs(saisie);
 
   private readonly motifDeReassignation = signal('');
   protected readonly motifSaisi = this.motifDeReassignation.asReadonly();
@@ -953,10 +953,6 @@ export class Taches implements OnInit {
     this.reassignationEnCours.update((courant) => (courant === identifiant ? null : identifiant));
     this.destinataireSaisi.set('');
     this.motifDeReassignation.set('');
-  }
-
-  protected changerLeDestinataire(evenement: Event): void {
-    this.destinataireSaisi.set((evenement.target as HTMLInputElement).value);
   }
 
   protected changerLeMotif(evenement: Event): void {

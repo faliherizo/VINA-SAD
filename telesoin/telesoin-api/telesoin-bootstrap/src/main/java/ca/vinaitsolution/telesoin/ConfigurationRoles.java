@@ -356,6 +356,8 @@ public class ConfigurationRoles {
                         "partenaires.regles.administrer",
                         // ADR-0105 : ses demandes de soutien, et le suivi de toutes celles de l'établissement.
                         DEMANDER_DU_SOUTIEN, "plateforme.billetterie.suivre",
+                        // ADR-0204 : l'espace de super-administration de l'établissement règle ses modules.
+                        "plateforme.modules.activer",
                         // ADR-0128 : l'import des dossiers de démarrage (usagers et suivis), refusé à tout autre rôle.
                         "prise-en-charge.demarrage.importer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,

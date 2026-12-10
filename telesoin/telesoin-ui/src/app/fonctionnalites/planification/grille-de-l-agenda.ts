@@ -33,6 +33,10 @@ export interface ColonneDeLAgenda {
  */
 /** Largeur minimale d'une voie quand des interventions se chevauchent : un nom courant y tient sur une ligne. */
 const LARGEUR_D_UNE_VOIE_EN_REM = 7.5;
+/** Largeur minimale de toute colonne : son titre et son décompte y tiennent sans déborder sur la voisine. */
+const LARGEUR_MINIMALE_D_UNE_COLONNE_EN_REM = 7;
+/** Au-delà de six voies côte à côte, la colonne ne s'élargit plus. */
+const VOIES_ELARGIES_AU_PLUS = 6;
 
 @Component({
   selector: 'ts-grille-de-l-agenda',
@@ -135,15 +139,16 @@ export class GrilleDeLAgenda {
 
   /**
    * Largeur minimale de chaque colonne (ADR-0199) : 7,5 rem par voie, pour qu'un nom tienne dans un bloc posé à côté
-   * d'un autre, et 7 rem au moins au-delà de sept colonnes. Quand la place manque, le calendrier défile de côté en
-   * lui-même; la page, jamais.
+   * d'un autre, et 7 rem pour toute colonne — sans ce plancher, une journée chargée prenait toute la place et les
+   * autres, réduites à rien, empilaient leurs en-têtes les uns sur les autres. L'élargissement s'arrête à six voies :
+   * au-delà, les blocs se partagent la colonne et se lisent au focus et au panneau, plutôt que d'étirer la grille sur
+   * plusieurs écrans. Quand la place manque, le calendrier défile de côté en lui-même; la page, jamais.
    */
   protected readonly gabarit = computed(() => {
-    const plancher = this.colonnes().length > 7 ? 7 : 0;
     return this.colonnes().map((colonne) => {
       const voies = Math.max(1, ...[...(this.placements().get(colonne.cle)?.values() ?? [])].map((place) => place.voies));
-      const minimum = voies > 1 ? Math.max(plancher, voies * LARGEUR_D_UNE_VOIE_EN_REM) : plancher;
-      return `minmax(${minimum}rem, 1fr)`;
+      const minimum = voies > 1 ? Math.min(voies, VOIES_ELARGIES_AU_PLUS) * LARGEUR_D_UNE_VOIE_EN_REM : 0;
+      return `minmax(${Math.max(LARGEUR_MINIMALE_D_UNE_COLONNE_EN_REM, minimum)}rem, 1fr)`;
     }).join(' ');
   });
 

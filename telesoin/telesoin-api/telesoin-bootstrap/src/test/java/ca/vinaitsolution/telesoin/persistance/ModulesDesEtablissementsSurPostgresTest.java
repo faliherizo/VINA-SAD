@@ -121,4 +121,51 @@ class ModulesDesEtablissementsSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get(chemin(concerne, "")), concerne, "ROLE_TS_ADMINISTRATION"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("ADR-0204 — l'administration de l'établissement règle les siens, pour lui seul")
+    void parLEtablissementLuiMeme() throws Exception {
+        IdentifiantEtablissement concerne = nouvelEtablissement();
+        IdentifiantEtablissement voisin = nouvelEtablissement();
+        String administration = "ROLE_TS_ADMINISTRATION";
+
+        mvc.perform(en(get("/api/etablissement/modules"), concerne, administration))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.cle == 'identite')].socle").value(true))
+                .andExpect(jsonPath("$[?(@.cle == 'education')].actif").value(true));
+
+        mvc.perform(en(post("/api/etablissement/modules/education/desactivation"), concerne, administration))
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(en(post("/api/etablissement/modules/ia-assistance/desactivation"), concerne, administration))
+                .andExpect(status().isNoContent());
+        mvc.perform(en(post("/api/etablissement/modules/education/desactivation"), concerne, administration))
+                .andExpect(status().isNoContent());
+        mvc.perform(en(post("/api/etablissement/modules/identite/desactivation"), concerne, administration))
+                .andExpect(status().isUnprocessableEntity());
+
+        mvc.perform(en(get("/api/etablissement/modules"), concerne, administration))
+                .andExpect(jsonPath("$[?(@.cle == 'education')].actif").value(false));
+        mvc.perform(en(get("/api/education/fiches"), concerne, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isNotFound());
+        mvc.perform(en(get("/api/education/fiches"), voisin, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isOk());
+
+        mvc.perform(en(post("/api/etablissement/modules/education/activation"), concerne, administration))
+                .andExpect(status().isNoContent());
+        mvc.perform(en(get("/api/education/fiches"), concerne, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isOk());
+
+        mvc.perform(en(get("/api/etablissement/modules/libelles"), concerne, administration))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.cle == 'telesurveillance')].libelle")
+                        .value("Télésurveillance : mesures, protocoles et alertes"))
+                .andExpect(jsonPath("$[0].permissions").doesNotExist());
+
+        mvc.perform(en(get("/api/etablissement/modules"), concerne, "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/etablissement/modules/libelles"), concerne, "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isForbidden());
+        mvc.perform(en(post("/api/etablissement/modules/education/desactivation"), concerne, "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isForbidden());
+    }
 }

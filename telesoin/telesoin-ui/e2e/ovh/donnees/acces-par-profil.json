@@ -1,0 +1,288 @@
+{
+  "_description": "Accès par profil (campagne-ovh.md, section A) : pour chaque compte de démonstration, les écrans que le serveur lui ouvre — exactement ceux-là —, un écran témoin qui s'ouvre, un écran d'un autre profil refusé à l'adresse tapée, et des lectures de l'API refusées par le serveur lui-même (refus par défaut). Aucun cas n'écrit quoi que ce soit.",
+  "OVH-A-1": {
+    "titre": "Intervenante : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil intervenante. Le serveur ne lui ouvre que ses 27 écrans; l'écran « /taches » s'ouvre. L'adresse « /administration », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "intervenante",
+    "ecrans": [
+      "/agenda",
+      "/cohorte",
+      "/consentements",
+      "/console-objets",
+      "/demandes",
+      "/demandes-de-soutien",
+      "/doublons-d-usagers",
+      "/echanges",
+      "/horaire-des-rappels",
+      "/imports-rsipa",
+      "/integration",
+      "/interpretations",
+      "/lancement-contextuel",
+      "/listes-d-attente",
+      "/mandats-partenaires",
+      "/messagerie",
+      "/mon-horaire",
+      "/nouveautes",
+      "/objets-connectes",
+      "/organisation",
+      "/parc",
+      "/partenaires",
+      "/plans-d-intervention",
+      "/registre-usagers",
+      "/signatures",
+      "/tableau-bord",
+      "/taches"
+    ],
+    "ecranTemoin": "/taches",
+    "ecranRefuse": "/administration",
+    "apiRefusees": [
+      "/api/administration/comptes",
+      "/api/exploitation/etablissements",
+      "/api/etablissement/modules"
+    ]
+  },
+  "OVH-A-2": {
+    "titre": "Pilote clinique : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil pilote clinique. Le serveur ne lui ouvre que ses 50 écrans; l'écran « /rapports » s'ouvre. L'adresse « /exploitation », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "pilote",
+    "ecrans": [
+      "/agenda",
+      "/changements-de-situation",
+      "/charge-de-travail",
+      "/charges-de-cas",
+      "/cohorte",
+      "/consentements",
+      "/console-objets",
+      "/constructeur-de-rapports",
+      "/continuite",
+      "/demandes",
+      "/demandes-de-soutien",
+      "/dictionnaire-de-donnees",
+      "/dictionnaire-des-interventions",
+      "/disponibilites-de-l-equipe",
+      "/doublons-d-usagers",
+      "/echanges",
+      "/extraction",
+      "/factures-des-prestataires",
+      "/faits-iclsc",
+      "/formats-de-factures",
+      "/horaire-des-rappels",
+      "/horaires",
+      "/integration",
+      "/interfaces",
+      "/interpretations",
+      "/journal",
+      "/lancement-contextuel",
+      "/listes-d-attente",
+      "/mandats-partenaires",
+      "/messagerie",
+      "/mon-horaire",
+      "/nouveautes",
+      "/objets-connectes",
+      "/organisation",
+      "/parc",
+      "/partenaires",
+      "/plans-d-intervention",
+      "/protocoles",
+      "/questionnaires",
+      "/rapports",
+      "/rattachements",
+      "/registre-usagers",
+      "/routes",
+      "/services-rendus",
+      "/signatures",
+      "/suivi-des-interventions",
+      "/tableau-bord",
+      "/tableaux-de-bord",
+      "/taches",
+      "/utilisation"
+    ],
+    "ecranTemoin": "/rapports",
+    "ecranRefuse": "/exploitation",
+    "apiRefusees": [
+      "/api/administration/roles",
+      "/api/exploitation/incidents"
+    ]
+  },
+  "OVH-A-3": {
+    "titre": "Agente d'inscription : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil agente d'inscription. Le serveur ne lui ouvre que ses 16 écrans; l'écran « /registre-usagers » s'ouvre. L'adresse « /rapports », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "inscription",
+    "ecrans": [
+      "/cohorte",
+      "/consentements",
+      "/demandes",
+      "/doublons-d-usagers",
+      "/echanges",
+      "/horaire-des-rappels",
+      "/imports-rsipa",
+      "/integration",
+      "/lancement-contextuel",
+      "/listes-d-attente",
+      "/mon-horaire",
+      "/nouveautes",
+      "/objets-connectes",
+      "/organisation",
+      "/registre-usagers",
+      "/taches"
+    ],
+    "ecranTemoin": "/registre-usagers",
+    "ecranRefuse": "/rapports",
+    "apiRefusees": [
+      "/api/exploitation/billetterie",
+      "/api/administration/parametres"
+    ]
+  },
+  "OVH-A-4": {
+    "titre": "Administration de l'établissement : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil administration de l'établissement. Le serveur ne lui ouvre que ses 27 écrans; l'écran « /roles » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "administration",
+    "ecrans": [
+      "/administration",
+      "/clients-externes",
+      "/conservation",
+      "/console-objets",
+      "/cycles-de-vie",
+      "/demandes-de-soutien",
+      "/destructions",
+      "/dictionnaire-de-donnees",
+      "/dictionnaire-des-interventions",
+      "/donnees",
+      "/evenements-de-securite",
+      "/gouvernance-ia",
+      "/import-de-demarrage",
+      "/journal",
+      "/libelles-de-l-interface",
+      "/nouveautes",
+      "/parametres",
+      "/parametres-locaux",
+      "/partenaires",
+      "/rattachements",
+      "/referentiels",
+      "/regles-de-consignation",
+      "/regles-des-types-de-partenaires",
+      "/roles",
+      "/signatures/regles",
+      "/soutien",
+      "/super-administration"
+    ],
+    "ecranTemoin": "/roles",
+    "ecranRefuse": "/taches",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/exploitation/etablissements"
+    ]
+  },
+  "OVH-A-5": {
+    "titre": "Magasinier (parc d'appareils) : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil magasinier (parc d'appareils). Le serveur ne lui ouvre que ses 6 écrans; l'écran « /parc » s'ouvre. L'adresse « /registre-usagers », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "magasinier",
+    "ecrans": [
+      "/console-objets",
+      "/integration",
+      "/nouveautes",
+      "/objets-connectes",
+      "/parc",
+      "/taches"
+    ],
+    "ecranTemoin": "/parc",
+    "ecranRefuse": "/registre-usagers",
+    "apiRefusees": [
+      "/api/tableau-bord/cohorte",
+      "/api/administration/comptes"
+    ]
+  },
+  "OVH-A-6": {
+    "titre": "Exploitant de la plateforme : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil exploitant de la plateforme. Le serveur ne lui ouvre que ses 16 écrans; l'écran « /exploitation/billetterie » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "exploitation",
+    "ecrans": [
+      "/exploitation",
+      "/exploitation/billetterie",
+      "/exploitation/destructions",
+      "/exploitation/evenements-de-securite",
+      "/exploitation/incidents",
+      "/exploitation/journal",
+      "/exploitation/jours-feries",
+      "/exploitation/lecture-analytique",
+      "/exploitation/modeles-de-parametrage",
+      "/exploitation/modules",
+      "/exploitation/notes-de-version",
+      "/exploitation/soutien",
+      "/exploitation/tentatives-sur-compte-inconnu",
+      "/exploitation/travaux-planifies",
+      "/exploitation/vue-d-ensemble",
+      "/nouveautes"
+    ],
+    "ecranTemoin": "/exploitation/billetterie",
+    "ecranRefuse": "/taches",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/tableau-bord/cohorte"
+    ]
+  },
+  "OVH-A-7": {
+    "titre": "Milieu de vie : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil milieu de vie. Le serveur ne lui ouvre que ses 3 écrans; l'écran « /mes-acces » s'ouvre. L'adresse « /cohorte », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "milieuDeVie",
+    "ecrans": [
+      "/mes-acces",
+      "/messagerie",
+      "/nouveautes"
+    ],
+    "ecranTemoin": "/mes-acces",
+    "ecranRefuse": "/cohorte",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/tableau-bord/cohorte"
+    ]
+  },
+  "OVH-A-8": {
+    "titre": "Usagère : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil usagère. Le serveur ne lui ouvre que ses 3 écrans; l'écran « /mon-suivi » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "usagere",
+    "ecrans": [
+      "/messagerie",
+      "/mon-suivi",
+      "/nouveautes"
+    ],
+    "ecranTemoin": "/mon-suivi",
+    "ecranRefuse": "/taches",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/tableau-bord/cohorte",
+      "/api/administration/comptes"
+    ]
+  },
+  "OVH-A-9": {
+    "titre": "Proche aidant : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil proche aidant. Le serveur ne lui ouvre que ses 3 écrans; l'écran « /mes-acces » s'ouvre. L'adresse « /registre-usagers », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "proche",
+    "ecrans": [
+      "/mes-acces",
+      "/messagerie",
+      "/nouveautes"
+    ],
+    "ecranTemoin": "/mes-acces",
+    "ecranRefuse": "/registre-usagers",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/tableau-bord/cohorte"
+    ]
+  },
+  "OVH-A-10": {
+    "titre": "Partenaire (portail) : ses écrans, rien d'autre; l'API refuse le reste",
+    "narration": "Profil partenaire (portail). Le serveur ne lui ouvre que ses 2 écrans; l'écran « /portail-partenaire » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "profil": "partenaire",
+    "ecrans": [
+      "/nouveautes",
+      "/portail-partenaire"
+    ],
+    "ecranTemoin": "/portail-partenaire",
+    "ecranRefuse": "/taches",
+    "apiRefusees": [
+      "/api/taches",
+      "/api/tableau-bord/cohorte"
+    ]
+  }
+}

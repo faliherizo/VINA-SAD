@@ -68,7 +68,7 @@ describe('Tâches de suivi', () => {
   async function monter(): Promise<void> {
     service = jasmine.createSpyObj<ServiceTaches>(
       'ServiceTaches',
-      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard', 'chargerLaSuite'],
+      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'chercherDesPorteurs', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard', 'chargerLaSuite'],
       {
         elements,
         enChargement,
@@ -80,6 +80,7 @@ describe('Tâches de suivi', () => {
         resteACharger: signal(false),
       },
     );
+    service.chercherDesPorteurs.and.resolveTo([]);
     service.rafraichir.and.resolveTo();
     service.transiter.and.resolveTo(true);
     TestBed.configureTestingModule({
@@ -313,6 +314,22 @@ describe('Tâches de suivi', () => {
       envoyer();
       await stabiliser();
       expect(racine().querySelector('#qui-reassignation')).toBeNull();
+    });
+
+    it('propose dès trois caractères les personnes qui gèrent les tâches, et retient celle qu’on choisit', async () => {
+      await monter();
+      service.chercherDesPorteurs.and.resolveTo([{ valeur: 'inf.gagnon', libelle: 'Émilie Gagnon', details: 'inf.gagnon' }]);
+      bouton('Réassigner…').click();
+      await stabiliser();
+
+      saisir('#qui-reassignation', 'gag');
+      await new Promise((suite) => setTimeout(suite, 300));
+      await stabiliser();
+      expect(service.chercherDesPorteurs).toHaveBeenCalledOnceWith('gag');
+      racine().querySelector<HTMLElement>('[role="option"]')!.click();
+      await stabiliser();
+
+      expect(racine().querySelector<HTMLInputElement>('#qui-reassignation')!.value).toBe('inf.gagnon');
     });
 
     it('la fermeture du dialogue le vide, et la saisie repart de zéro', async () => {

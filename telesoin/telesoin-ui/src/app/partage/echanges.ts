@@ -1,5 +1,5 @@
 import { DateRegionale } from '../noyau/formats-regionaux';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -119,7 +119,7 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
                 <span class="message__date">{{ message.envoyeA | date: 'short' }}</span>
               </div>
               <p class="message__contenu">{{ message.contenu }}</p>
-              @if (!message.lu) {
+              @if (!message.lu && message.auteur !== contexte.utilisateur()?.identifiant) {
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--discret"
@@ -340,7 +340,7 @@ export class Echanges {
 
   protected readonly tempsReel = inject(ServiceTempsReel);
 
-  private readonly contexte = inject(ContexteUtilisateur);
+  protected readonly contexte = inject(ContexteUtilisateur);
   private readonly modules = inject(ModulesOfferts);
 
   /**
@@ -386,6 +386,17 @@ export class Echanges {
         void this.service.ouvrir(usager);
       }
       this.tempsReel.ouvrir(usager);
+    });
+
+    // Un message affiché est un message lu : la lecture se consigne d'elle-même, et la pastille de l'en-tête
+    // disparaît sans attendre. Seul qui répond au fil le marque lu — un pilote qui le parcourt ne l'efface
+    // pas pour l'équipe.
+    effect(() => {
+      const lecteur = this.contexte.utilisateur()?.identifiant;
+      const aLire = this.service.messages().some((message) => !message.lu && message.auteur !== lecteur);
+      if (lecteur && aLire && this.peutEcrire()) {
+        untracked(() => void this.service.marquerCommeLus(lecteur));
+      }
     });
 
     // Un message reçu en direct recharge le fil depuis le serveur plutôt que d'être inséré tel

@@ -398,6 +398,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
     libelle: 'Administration',
     entrees: [
       {
+        // ADR-0204 — l'espace de super-administration de l'établissement.
+        libelle: 'Super-administration de l’établissement',
+        chemin: '/super-administration',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Modules offerts, demandes de soutien P1 à P4 et comptes',
+      },
+      {
         libelle: "Comptes de l'établissement",
         chemin: '/administration',
         roles: ['ROLE_TS_ADMINISTRATION'],

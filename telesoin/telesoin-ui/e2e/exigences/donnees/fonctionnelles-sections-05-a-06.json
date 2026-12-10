@@ -2163,7 +2163,7 @@
         {
           "action": "saisir",
           "cible": {
-            "role": "textbox",
+            "role": "combobox",
             "nom": "Confier à",
             "dans": {
               "role": "dialog",

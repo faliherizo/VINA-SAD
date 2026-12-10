@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../noyau/configuration';
+import { LecturesDesMessages } from '../noyau/lectures-des-messages';
 import { ServiceCommunication, VueMessage, VueRappel } from './service-communication';
 
 /** Rappels et fil de messages d'un usager : jamais les messages d'un autre, et rien ne part à vide. */
@@ -114,5 +115,51 @@ describe('ServiceCommunication', () => {
     http.expectOne(urlApi('/api/communication/messages/m-1/lecture')).flush(null);
     await lecture;
     expect(service.messages()).toEqual([]);
+  });
+
+  describe('lecture du fil affiché', () => {
+    const recu = (identifiant: string, auteur: string, lu = false) => ({ identifiant, auteur, lu }) as VueMessage;
+    const LECTURE = (identifiant: string) => urlApi(`/api/communication/messages/${identifiant}/lecture`);
+
+    it('consigne la lecture des seuls messages reçus, relit le fil une fois et prévient l’en-tête', async () => {
+      const lectures = TestBed.inject(LecturesDesMessages);
+      await ouvrir(page([recu('m-1', 'louise'), recu('m-2', 'inf.roy'), recu('m-3', 'louise', true), recu('m-4', 'proche')]));
+
+      const lecture = service.marquerCommeLus('inf.roy');
+      expect(service.marquerCommeLus('inf.roy')).withContext('une seule consignation à la fois').toBeDefined();
+      http.expectOne(LECTURE('m-1')).flush(null);
+      http.expectOne(LECTURE('m-4')).flush(null);
+      http.expectNone(LECTURE('m-2'));
+      await tic();
+      lire().flush(page([recu('m-1', 'louise', true), recu('m-2', 'inf.roy'), recu('m-4', 'proche', true)]));
+      await lecture;
+
+      expect(lectures.consignees()).toBe(1);
+      expect(service.messages().filter((m) => !m.lu).map((m) => m.identifiant)).toEqual(['m-2']);
+    });
+
+    it('rien à lire : aucune requête; tout refusé : ni relecture ni signal', async () => {
+      const lectures = TestBed.inject(LecturesDesMessages);
+      await ouvrir(page([recu('m-1', 'inf.roy'), recu('m-2', 'louise', true)]));
+      await service.marquerCommeLus('inf.roy');
+      http.expectNone(LECTURE('m-1'));
+
+      await ouvrir(page([recu('m-3', 'louise')]));
+      const refusee = service.marquerCommeLus('inf.roy');
+      http.expectOne(LECTURE('m-3')).flush(null, REFUS);
+      await refusee;
+      expect(lectures.consignees()).toBe(0);
+    });
+
+    it('un marquage manuel prévient aussi l’en-tête', async () => {
+      const lectures = TestBed.inject(LecturesDesMessages);
+      await ouvrir(page([message('m-1', false)]));
+      const lecture = service.marquerLu('m-1');
+      http.expectOne(LECTURE('m-1')).flush(null);
+      await tic();
+      lire().flush(page([message('m-1', true)]));
+      await lecture;
+      expect(lectures.consignees()).toBe(1);
+    });
   });
 });

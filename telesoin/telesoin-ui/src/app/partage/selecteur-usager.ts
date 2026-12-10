@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   model,
   signal,
@@ -12,6 +13,7 @@ import { urlApi } from '../noyau/configuration';
 import { Page } from './modeles-pagination';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SELECTEUR_USAGER } from './libelles-selecteur-usager';
+import { CARACTERES_AVANT_SUGGESTION } from './champ-autocompletion';
 
 /** Un usager de la cohorte, tel qu'on le choisit. */
 export interface UsagerTrouve {
@@ -76,7 +78,9 @@ export interface UsagerTrouve {
         </span>
       </label>
 
-      @if (enRecherche()) {
+      @if (tropCourt()) {
+        <p class="etat" role="status">{{ t('ecran.selecteur-usager.au-moins-trois-caracteres') }}</p>
+      } @else if (enRecherche()) {
         <p class="etat" role="status">{{ t('ecran.selecteur-usager.recherche') }}</p>
       } @else if (resultats().length === 0 && terme().length > 0) {
         <p class="etat" role="status">{{ t('ecran.selecteur-usager.aucun-usager-suivi-ne-correspond', { terme: terme() }) }}</p>
@@ -191,11 +195,24 @@ export class SelecteurUsager {
   protected chercher(terme: string): void {
     this.terme.set(terme);
     clearTimeout(this.minuterie);
+    const cherche = terme.trim();
+    // Une ou deux lettres désignent la moitié de la cohorte : les suggestions attendent trois caractères. Le champ
+    // vide, lui, montre le début de la cohorte.
+    if (cherche.length > 0 && cherche.length < CARACTERES_AVANT_SUGGESTION) {
+      this.resultats.set([]);
+      return;
+    }
 
     // Une requête par frappe interrogerait la base à chaque lettre : la recherche part quand la
     // frappe s'arrête, ce qui est aussi le moment où le terme a un sens.
-    this.minuterie = setTimeout(() => void this.interroger(terme.trim()), 250);
+    this.minuterie = setTimeout(() => void this.interroger(cherche), 250);
   }
+
+  /** Une ou deux lettres saisies : trop peu pour chercher. */
+  protected readonly tropCourt = computed(() => {
+    const longueur = this.terme().trim().length;
+    return longueur > 0 && longueur < CARACTERES_AVANT_SUGGESTION;
+  });
 
   protected retenir(usager: UsagerTrouve): void {
     this.choisi.set(usager);

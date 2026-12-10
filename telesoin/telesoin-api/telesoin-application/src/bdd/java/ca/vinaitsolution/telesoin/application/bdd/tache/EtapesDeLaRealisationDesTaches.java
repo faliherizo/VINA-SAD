@@ -61,7 +61,7 @@ public class EtapesDeLaRealisationDesTaches {
                 horloge.instant().minusSeconds(86_400), "pilote.clinique"));
         gerer = new GererLesTaches(taches, episodes, organisation, new DepotsEnMemoire.Usagers(),
                 new GererLesTaches.Regles(new CyclesDeVieDEssai(horloge).cycles(), etablissement -> true,
-                        etablissement -> horloge), horloge);
+                        etablissement -> horloge, (contexte, porteur) -> true), horloge);
     }
 
     @Etantdonné("une tâche ponctuelle {string} ouverte par une intervenante de l'équipe, à échéance le {string}")

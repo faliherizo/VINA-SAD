@@ -236,7 +236,24 @@ test.describe('Réassignation motivée d’une tâche', () => {
     await expect(motif).toHaveAccessibleDescription(/consigné à l'historique/);
     const valider = dialogue.getByRole('button', { name: 'Réassigner', exact: true });
 
-    await dialogue.getByRole('textbox', { name: 'Confier à' }).fill('inf.lavoie');
+    // ADR-0203 : dès trois caractères, seules les personnes qui gèrent les tâches sont proposées.
+    let saisie: string | null = null;
+    await page.route('**/api/taches/porteurs?*', async (route) => {
+      saisie = new URL(route.request().url()).searchParams.get('saisie');
+      await route.fulfill({ json: [{ identifiant: 'inf.lavoie', nom: 'Marie Lavoie' }] });
+    });
+    const confierA = dialogue.getByRole('combobox', { name: 'Confier à' });
+    await confierA.fill('la');
+    await expect(dialogue.getByRole('status').filter({ hasText: 'au moins 3 caractères' })).toBeVisible();
+    await confierA.fill('lav');
+    const suggestion = dialogue.getByRole('option', { name: /Marie Lavoie/ });
+    await expect(suggestion).toBeVisible();
+    expect(saisie).toBe('lav');
+    await verifierLAccessibilite(page, 'Tâches — réassignation, suggestions ouvertes');
+    await confierA.press('ArrowDown');
+    await confierA.press('Enter');
+    await expect(confierA).toHaveValue('inf.lavoie');
+    await expect(suggestion).toBeHidden();
     await expect(valider).toBeDisabled();
     await verifierLAccessibilite(page, 'Tâches — réassignation, motif manquant');
 
@@ -260,7 +277,7 @@ test.describe('Réassignation motivée d’une tâche', () => {
       'required',
       '',
     );
-    await dialogue.getByRole('textbox', { name: 'Confier à' }).fill('inf.lavoie');
+    await dialogue.getByRole('combobox', { name: 'Confier à' }).fill('inf.lavoie');
     await expect(dialogue.getByRole('button', { name: 'Réassigner', exact: true })).toBeEnabled();
   });
 

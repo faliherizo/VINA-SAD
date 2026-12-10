@@ -28,6 +28,7 @@ import { simulerLaFicheUsager } from './fiche-usager-simulee';
 import { simulerLaMedicationEnSad } from './medication-en-sad-simulee';
 import { simulerLImportRsipa } from './rsipa-simule';
 import { simulerLesPlansPartages } from './plans-partages-simules';
+import { simulerLaSuperAdministration } from './super-administration-simulee';
 import { simulerLesConsentementsParFinalite } from './consentements-par-finalite-simule';
 import { simulerLaConservation } from './conservation-simulee';
 import { simulerLeSoutien } from './soutien-simule';
@@ -765,7 +766,7 @@ const ECRANS_WEB: readonly string[] = [
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles',
   '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/exploitation/jours-feries', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
-  '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord',
+  '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord', '/super-administration',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2427,6 +2428,10 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
         : []) as object,
     });
   });
+
+  // ADR-0204 — modules, demandes de soutien et comptes de l'espace de super-administration. Les comptes
+  // déclarés juste après remplacent ceux de ce jeu, comme le voulait chaque écran qui les lit déjà.
+  await simulerLaSuperAdministration(page);
 
   await page.route('**/api/administration/comptes', async (route) => {
     if (route.request().method() === 'POST') {

@@ -70,6 +70,7 @@ import { LIBELLES_INCIDENTS_EXPLOITATION } from '../fonctionnalites/exploitation
 import { LIBELLES_TENTATIVES_COMPTE_INCONNU } from '../fonctionnalites/exploitation/libelles-tentatives-compte-inconnu';
 import { LIBELLES_LECTURE_ANALYTIQUE } from '../fonctionnalites/exploitation/libelles-lecture-analytique';
 import { LIBELLES_MODULES_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-modules-etablissement';
+import { LIBELLES_SUPER_ADMINISTRATION } from '../fonctionnalites/super-administration/libelles-super-administration';
 import { LIBELLES_NOTES_DE_VERSION } from '../fonctionnalites/exploitation/libelles-notes-de-version';
 import { LIBELLES_TRAVAUX_PLANIFIES } from '../fonctionnalites/exploitation/libelles-travaux-planifies';
 import { LIBELLES_JOURS_FERIES } from '../fonctionnalites/exploitation/libelles-jours-feries';
@@ -248,6 +249,7 @@ import { LIBELLES_PHOTO_DE_PROFIL } from '../partage/libelles-photo-de-profil';
 import { LIBELLES_REDACTION_DE_NOTE } from '../partage/libelles-redaction-de-note';
 import { LIBELLES_REFUS_EN_CLAIR } from '../partage/libelles-refus-en-clair';
 import { LIBELLES_SELECTEUR_USAGER } from '../partage/libelles-selecteur-usager';
+import { LIBELLES_CHAMP_AUTOCOMPLETION } from '../partage/libelles-champ-autocompletion';
 import { LIBELLES_SELECTION_REFERENTIEL } from '../partage/libelles-selection-referentiel';
 import { LIBELLES_SERVICE_APPELS } from '../partage/libelles-service-appels';
 import { LIBELLES_SERVICE_ASSISTANT } from '../partage/libelles-service-assistant';
@@ -339,6 +341,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_JOURS_FERIES,
     LIBELLES_LECTURE_ANALYTIQUE,
     LIBELLES_MODULES_ETABLISSEMENT,
+    LIBELLES_SUPER_ADMINISTRATION,
     LIBELLES_NOTES_DE_VERSION,
     LIBELLES_TRAVAUX_PLANIFIES,
     LIBELLES_REGLAGES_MODULE,
@@ -516,6 +519,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_REDACTION_DE_NOTE,
     LIBELLES_REFUS_EN_CLAIR,
     LIBELLES_SELECTEUR_USAGER,
+    LIBELLES_CHAMP_AUTOCOMPLETION,
     LIBELLES_SELECTION_REFERENTIEL,
     LIBELLES_SERVICE_APPELS,
     LIBELLES_SERVICE_ASSISTANT,

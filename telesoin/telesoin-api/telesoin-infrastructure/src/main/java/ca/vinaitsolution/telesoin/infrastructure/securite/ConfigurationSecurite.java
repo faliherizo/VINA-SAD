@@ -306,6 +306,9 @@ public class ConfigurationSecurite {
                         // Devis 14.1, 14.2 (ADR-0105) : demandes de soutien de l'établissement; la permission
                         // (plateforme.billetterie.demander) se vérifie dans le cas d'utilisation.
                         .requestMatchers("/api/soutien/**").authenticated()
+                        // ADR-0204 : les modules de son propre établissement; la permission
+                        // (plateforme.modules.activer) se vérifie dans le cas d'utilisation.
+                        .requestMatchers("/api/etablissement/**").authenticated()
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface de son établissement, pour tous.
                         .requestMatchers("/api/interface/libelles").authenticated()
                         // DYN-07 : la saisie d'un formulaire décide par permission dans le cas

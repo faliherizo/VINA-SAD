@@ -55,6 +55,7 @@ export const STYLES_DU_CALENDRIER = `
 
   .calendrier__precision {
     display: block;
+    overflow-wrap: anywhere;
     font-size: var(--ts-taille-s);
     font-weight: var(--ts-graisse-normale);
     color: var(--ts-texte-attenue);
@@ -139,7 +140,12 @@ export const STYLES_DU_CALENDRIER = `
   }
 
   @container (min-width: 52rem) {
+    /*
+     * Référence des éléments positionnés : un texte réservé aux lecteurs d'écran, placé en absolu, échappait au
+     * défilement et élargissait la page entière (WCAG 1.4.10).
+     */
     .calendrier__defilement {
+      position: relative;
       overflow-x: auto;
     }
 

@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
 import { ARRIERE_PLAN } from '../../noyau/session';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_MESSAGERIE } from './libelles-service-messagerie';
@@ -47,6 +48,16 @@ export class ServiceMessagerie {
 
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
+  private readonly lectures = inject(LecturesDesMessages);
+
+  constructor() {
+    // Un fil vient d'être lu : le compte de l'en-tête est relevé tout de suite, non au prochain relevé.
+    effect(() => {
+      if (this.lectures.consignees() > 0) {
+        untracked(() => void this.rafraichir());
+      }
+    });
+  }
 
   private readonly resume = signal<ResumeDeMessagerie | null>(null);
   /**

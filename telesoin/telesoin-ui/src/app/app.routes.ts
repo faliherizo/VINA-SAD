@@ -660,6 +660,16 @@ const declarees: Routes = [
     ],
   },
   {
+    // ADR-0204 — espace de super-administration de l'établissement : modules, soutien P1 à P4, comptes.
+    path: 'super-administration',
+    title: 'Super-administration de l’établissement — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/super-administration/super-administration').then(
+        (module) => module.SuperAdministration,
+      ),
+  },
+  {
     // Contrat technique d'intégration : protocoles, formats, adresses, charges utiles.
     // Comptes de son établissement. Le cloisonnement tient au serveur, qui prend l'établissement
     // dans le contexte de session et jamais dans la demande.

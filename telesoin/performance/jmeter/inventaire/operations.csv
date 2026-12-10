@@ -179,6 +179,10 @@ POST,/api/espace-usager/{identifiantUsager}/questionnaires/{codeQuestionnaire},e
 GET,/api/espace-usager/{identifiantUsager}/rapport-de-sante,export,SLO-13,espace-usager,identifiants-recenses
 POST,/api/espace-usager/{identifiantUsager}/rapport-de-sante,export,SLO-13,espace-usager,creation
 GET,/api/espace-usager/{identifiantUsager}/sante,lecture,SLO-3,espace-usager,identifiants-recenses
+GET,/api/etablissement/modules,lecture,SLO-3,modules-de-mon-etablissement,identifiants-recenses
+GET,/api/etablissement/modules/libelles,lecture,SLO-3,modules-de-mon-etablissement,identifiants-recenses
+POST,/api/etablissement/modules/{cle}/activation,ecriture,SLO-4,modules-de-mon-etablissement,cible-inexistante
+POST,/api/etablissement/modules/{cle}/desactivation,ecriture,SLO-4,modules-de-mon-etablissement,cible-inexistante
 GET,/api/evenements-de-securite,lecture,SLO-3,evenements-de-securite,identifiants-recenses
 POST,/api/evenements-de-securite/{evenement}/observations,ecriture,SLO-4,evenements-de-securite,cible-inexistante
 GET,/api/exploitation/billetterie,lecture,SLO-3,billetterie-du-soutien,identifiants-recenses
@@ -674,6 +678,7 @@ GET,/api/tableau-bord/volumetrie,lecture,SLO-3,tableau-bord,identifiants-recense
 GET,/api/taches,lecture,SLO-3,tache,identifiants-recenses
 POST,/api/taches,ecriture,SLO-4,tache,creation
 GET,/api/taches/compteurs,lecture,SLO-3,tache,identifiants-recenses
+GET,/api/taches/porteurs,lecture,SLO-3,tache,identifiants-recenses
 GET,/api/taches/{identifiant}/historique,lecture,SLO-3,tache,identifiants-recenses
 POST,/api/taches/{identifiant}/reassignation,ecriture,SLO-4,tache,donnee-creee-par-le-plan
 POST,/api/taches/{identifiant}/transitions/{transition},ecriture,SLO-4,tache,cible-inexistante

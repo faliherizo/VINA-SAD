@@ -38,7 +38,7 @@ public final class MedicationEnSadDEssai {
     public final GererLesTaches gererLesTaches = new GererLesTaches(taches, banc.episodes,
             new DepotsEnMemoire.Organisation(), banc.usagers, new GererLesTaches.Regles(
             new CyclesDeVieDEssai(ConsignationDEssai.HORLOGE).cycles(), etablissement -> false,
-            etablissement -> ConsignationDEssai.HORLOGE), ConsignationDEssai.HORLOGE);
+            etablissement -> ConsignationDEssai.HORLOGE, (contexte, porteur) -> true), ConsignationDEssai.HORLOGE);
 
     public final ConsulterLeSuiviDeLaMedication consulter = new ConsulterLeSuiviDeLaMedication(sources);
     public final ConsignerUneAdministration administrer = new ConsignerUneAdministration(sources,

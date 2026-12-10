@@ -179,7 +179,7 @@ class PorteeDesListesTest {
         GererLesTaches gerer = new GererLesTaches(taches, episodes, organisation,
                 new DepotsEnMemoire.Usagers(),
                 new GererLesTaches.Regles(cyclesDEssai.cycles(), etablissement -> true,
-                        etablissement -> HORLOGE), HORLOGE);
+                        etablissement -> HORLOGE, (contexte, porteur) -> true), HORLOGE);
         ContexteAutorisation auteur = new ContexteAutorisation("pilote", CAPITALE, Set.of(),
                 Set.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of("prise-en-charge.taches.gerer"));
         for (IdentifiantUsager usager : Set.of(DE_L_EST, DE_L_OUEST, DU_NORD, SANS_EQUIPE)) {

@@ -3,9 +3,12 @@ package ca.vinaitsolution.telesoin.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+
 import ca.vinaitsolution.telesoin.application.cyclevie.CyclesDeVie;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.application.tache.GererLesTaches;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
@@ -61,14 +64,18 @@ class MotifsDesCorrectionsSurPostgresTest extends SurPostgresReel {
     @Autowired private CyclesDeVie cycles;
     @Autowired private ConsulterLesReferentiels referentiels;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private DepotComptes comptes;
 
     private final Instant t0 = Instant.now().truncatedTo(ChronoUnit.MICROS);
     private IdentifiantEtablissement etablissement;
     private ContexteAutorisation contexte;
+    /** La collègue à qui la tâche se confie : un compte de l'établissement qui gère les tâches (ADR-0203). */
+    private String lavoie;
 
     @BeforeEach
     void preparer() {
         etablissement = nouvelEtablissement();
+        lavoie = ouvrirUnCompte("inf.lavoie.", Role.ROLE_TS_INTERVENANT);
         contexte = new ContexteAutorisation("inf.essai", etablissement, Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT));
     }
 
@@ -92,16 +99,16 @@ class MotifsDesCorrectionsSurPostgresTest extends SurPostgresReel {
         String identifiant = tache.identifiant().toString();
 
         assertThatThrownBy(() -> gererLesTaches.reassigner(contexte, identifiant,
-                new GererLesTaches.Reassignation("inf.lavoie", " ")))
+                new GererLesTaches.Reassignation(lavoie, " ")))
                 .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("exige un motif");
         assertThat(actes("REASSIGNER_UNE_TACHE", false)).isEqualTo(1);
         assertThat(taches.historique(contexte, tache.identifiant()).transitions()).hasSize(1);
 
         gererLesTaches.reassigner(contexte, identifiant,
-                new GererLesTaches.Reassignation("inf.lavoie", "Congé de l'infirmière"));
+                new GererLesTaches.Reassignation(lavoie, "Congé de l'infirmière"));
 
         assertThat(actes("REASSIGNER_UNE_TACHE", true)).isEqualTo(1);
-        assertThat(taches.tache(contexte, tache.identifiant()).orElseThrow().assigneA()).contains("inf.lavoie");
+        assertThat(taches.tache(contexte, tache.identifiant()).orElseThrow().assigneA()).contains(lavoie);
         TransitionDeTache ligne = taches.historique(contexte, tache.identifiant()).transitions().getLast();
         assertThat(ligne.estReassignation()).isTrue();
         assertThat(ligne.de()).isEqualTo("A_FAIRE");
@@ -109,12 +116,35 @@ class MotifsDesCorrectionsSurPostgresTest extends SurPostgresReel {
         assertThat(ligne.transition()).isNull();
         assertThat(ligne.auteur()).isEqualTo("inf.essai");
         assertThat(ligne.motif()).isEqualTo("Congé de l'infirmière");
-        assertThat(ligne.reassignation()).isEqualTo(new TransitionDeTache.ChangementDePorteur("inf.gagnon", "inf.lavoie"));
+        assertThat(ligne.reassignation()).isEqualTo(new TransitionDeTache.ChangementDePorteur("inf.gagnon", lavoie));
         assertThat(gererLesTaches.historique(contexte, identifiant).complet()).isTrue();
 
         assertThatThrownBy(() -> jdbc.update("update tache_transition set motif = 'x' where identifiant = ?",
                 ligne.identifiant())).as("la ligne de réassignation est en ajout seul, comme toute autre")
                 .hasMessageContaining("ajout seul");
+    }
+
+    private String ouvrirUnCompte(String prefixe, Role role) {
+        String identifiant = prefixe + etablissement.code().toLowerCase();
+        comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(identifiant, null, etablissement,
+                identifiant, Set.of(role), "empreinte", false), t0));
+        return identifiant;
+    }
+
+    @Test
+    @DisplayName("réassignation : l'usager et son proche, comptes de l'établissement, ne reçoivent pas de tâche")
+    void porteurNonAdmissible() {
+        Tache tache = tacheEnregistree();
+        String usager = ouvrirUnCompte("usager.", Role.ROLE_TS_USAGER);
+        String proche = ouvrirUnCompte("proche.", Role.ROLE_TS_PROCHE);
+
+        for (String porteur : List.of(usager, proche, "inconnu.total")) {
+            assertThatThrownBy(() -> gererLesTaches.reassigner(contexte, tache.identifiant().toString(),
+                    new GererLesTaches.Reassignation(porteur, "Absence")))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("ne peut pas recevoir de tâche");
+        }
+        assertThat(taches.tache(contexte, tache.identifiant()).orElseThrow().assigneA()).contains("inf.gagnon");
+        assertThat(taches.historique(contexte, tache.identifiant()).transitions()).hasSize(1);
     }
 
     @Test
@@ -125,7 +155,7 @@ class MotifsDesCorrectionsSurPostgresTest extends SurPostgresReel {
         Tache tache = tacheEnregistree();
 
         gererLesTaches.reassigner(contexte, tache.identifiant().toString(),
-                new GererLesTaches.Reassignation("inf.lavoie", null));
+                new GererLesTaches.Reassignation(lavoie, null));
 
         TransitionDeTache ligne = taches.historique(contexte, tache.identifiant()).transitions().getLast();
         assertThat(ligne.estReassignation()).isTrue();
@@ -142,7 +172,7 @@ class MotifsDesCorrectionsSurPostgresTest extends SurPostgresReel {
                 EnumSet.of(Role.ROLE_TS_INTERVENANT));
 
         assertThatThrownBy(() -> gererLesTaches.reassigner(ailleurs, tache.identifiant().toString(),
-                new GererLesTaches.Reassignation("inf.lavoie", "Absence")))
+                new GererLesTaches.Reassignation(lavoie, "Absence")))
                 .isInstanceOf(RessourceIntrouvable.class);
         assertThat(taches.historique(contexte, tache.identifiant()).transitions()).hasSize(1);
     }

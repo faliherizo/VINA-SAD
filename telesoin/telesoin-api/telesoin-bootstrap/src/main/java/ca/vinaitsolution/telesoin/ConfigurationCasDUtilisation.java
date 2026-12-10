@@ -809,13 +809,25 @@ public class ConfigurationCasDUtilisation {
                 porteeDuDossier, horloge);
     }
 
+    /** Qui peut porter une tâche : un compte de l'établissement qui gère les tâches, jamais l'usager (ADR-0203). */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches porteursConnusDesTaches(
+            DepotComptes comptes, ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles roles,
+            ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles attributions) {
+        return new ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches(comptes, roles,
+                attributions);
+    }
+
     @Bean
     public GererLesTaches gererLesTaches(DepotTaches depotTaches, DepotEpisodesSuivi depotEpisodes,
                                          DepotOrganisation depotOrganisation,
                                          DepotUsagers depotUsagers, CyclesDeVie cycles,
-                                         ParametresDEtablissement parametres, Clock horloge) {
+                                         ParametresDEtablissement parametres,
+                                         ca.vinaitsolution.telesoin.application.tache.PorteursConnusDesTaches porteurs,
+                                         Clock horloge) {
         return new GererLesTaches(depotTaches, depotEpisodes, depotOrganisation, depotUsagers,
-                new GererLesTaches.Regles(cycles, MotifDeReassignation.selon(parametres), parametres), horloge);
+                new GererLesTaches.Regles(cycles, MotifDeReassignation.selon(parametres), parametres, porteurs),
+                horloge);
     }
 
     @Bean

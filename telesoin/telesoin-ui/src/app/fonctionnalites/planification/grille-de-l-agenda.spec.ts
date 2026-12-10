@@ -79,12 +79,20 @@ describe('Grille de l’agenda', () => {
     expect(equipeSurLaSemaine.querySelectorAll('h3').length).toBe(7);
   });
 
-  it('une colonne où des interventions se chevauchent réserve 7,5 rem par voie; les autres partagent la place', () => {
+  it('une colonne où des interventions se chevauchent réserve 7,5 rem par voie; les autres gardent 7 rem', () => {
     const chevauchante = { ...ANNULEE, identifiant: 'o-5', debut: '14:15', fin: '14:45' };
     const page = monter({ agenda: jourDEquipe([ANNULEE, chevauchante, RENCONTRE]), membres: ['inf.tremblay'], parIntervenant: true });
 
     const gabarit = page.querySelector<HTMLElement>('.calendrier__grille')!.style.getPropertyValue('--gabarit');
-    expect(gabarit).toBe('minmax(15rem, 1fr) minmax(0rem, 1fr)');
+    expect(gabarit).toBe('minmax(15rem, 1fr) minmax(7rem, 1fr)');
+  });
+
+  it('une journée chargée ne s’élargit plus au-delà de six voies : les autres colonnes ne sont jamais écrasées', () => {
+    const simultanees = Array.from({ length: 9 }, (_, rang) => ({ ...ANNULEE, identifiant: `o-s${rang}`, debut: '14:15', fin: '14:45' }));
+    const page = monter({ agenda: jourDEquipe(simultanees), membres: ['inf.tremblay'], parIntervenant: true });
+
+    const gabarit = page.querySelector<HTMLElement>('.calendrier__grille')!.style.getPropertyValue('--gabarit');
+    expect(gabarit).toBe('minmax(45rem, 1fr) minmax(7rem, 1fr)');
   });
 
   it('une occurrence conjointe paraît dans la colonne de chacun de ses participants', () => {

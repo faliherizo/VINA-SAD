@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { LecturesDesMessages } from '../noyau/lectures-des-messages';
 import { Page, accumuler, aUnePageSuivante, pageVide } from './modeles-pagination';
 
 export interface VueRappel {
@@ -39,6 +40,9 @@ const TAILLE_DU_FIL = 20;
 @Injectable()
 export class ServiceCommunication {
   private readonly http = inject(HttpClient);
+  private readonly lectures = inject(LecturesDesMessages);
+  /** Une seule consignation à la fois : le fil relu par la première ne doit pas en relancer une seconde. */
+  private lectureEnCours = false;
 
   private readonly usagerCourant = signal<string | null>(null);
   private readonly rappelsCourants = signal<readonly VueRappel[]>([]);
@@ -98,16 +102,41 @@ export class ServiceCommunication {
 
   async marquerLu(identifiantMessage: string): Promise<void> {
     try {
-      await firstValueFrom(
-        this.http.post(
-          urlApi(`/api/communication/messages/${encodeURIComponent(identifiantMessage)}/lecture`),
-          {},
-        ),
-      );
+      await this.consignerLaLecture(identifiantMessage);
       await this.chargerLesMessages(0);
+      this.lectures.signaler();
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     }
+  }
+
+  /**
+   * Les messages reçus que le fil affiche sont lus : leur lecture est consignée d'un coup, le fil relu une fois, et
+   * la pastille de l'en-tête prévenue. Ce que le lecteur a écrit lui-même n'est jamais « non lu » pour lui.
+   */
+  async marquerCommeLus(lecteur: string): Promise<void> {
+    const aLire = this.messagesCharges()
+      .filter((message) => !message.lu && message.auteur !== lecteur)
+      .map((message) => message.identifiant);
+    if (aLire.length === 0 || this.lectureEnCours) {
+      return;
+    }
+    this.lectureEnCours = true;
+    try {
+      const consignees = await Promise.allSettled(aLire.map((identifiant) => this.consignerLaLecture(identifiant)));
+      if (consignees.some((consignee) => consignee.status === 'fulfilled')) {
+        await this.chargerLesMessages(0);
+        this.lectures.signaler();
+      }
+    } finally {
+      this.lectureEnCours = false;
+    }
+  }
+
+  private async consignerLaLecture(identifiantMessage: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(urlApi(`/api/communication/messages/${encodeURIComponent(identifiantMessage)}/lecture`), {}),
+    );
   }
 
   private async chargerLesRappels(): Promise<void> {

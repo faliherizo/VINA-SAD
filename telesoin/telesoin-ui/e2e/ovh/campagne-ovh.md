@@ -300,6 +300,27 @@ Cette section a révélé un défaut, corrigé :
 
 ---
 
+## Section A — Accès par profil
+
+Un compte de démonstration par profil (`donnees/comptes-ovh.json`). Pour chacun, le serveur ouvre **exactement** les
+écrans attendus (`donnees/acces-par-profil.json` : un écran de plus ou de moins fait échouer le cas — refus par
+défaut, Devis 5.3); un écran témoin s'ouvre; l'écran d'un autre profil, tapé à la main, est refusé avec sa raison
+(« Écran non accessible »); et l'API refuse d'elle-même (401, 403 ou 404) des lectures qui ne lui appartiennent pas.
+Aucun cas n'écrit. L'usager, le proche, le milieu de vie et le partenaire ne voient que leur propre espace.
+
+| Cas | Critère | Compte | Parcours sur OVH | État |
+|---|---|---|---|---|
+| OVH-A-1 | 5.3 | intervenante | 27 écrans ouverts, exactement; « /taches » s'ouvre; « /administration » refusé à l'adresse tapée; GET /api/administration/comptes, GET /api/exploitation/etablissements, GET /api/etablissement/modules (ADR-0204) refusés par le serveur | 🔲 à rejouer après déploiement |
+| OVH-A-2 | 5.3 | pilote | 50 écrans ouverts, exactement; « /rapports » s'ouvre; « /exploitation » refusé à l'adresse tapée; GET /api/administration/roles, GET /api/exploitation/incidents refusés par le serveur | ✅ |
+| OVH-A-3 | 5.3 | inscription | 16 écrans ouverts, exactement; « /registre-usagers » s'ouvre; « /rapports » refusé à l'adresse tapée; GET /api/exploitation/billetterie, GET /api/administration/parametres refusés par le serveur | ✅ |
+| OVH-A-4 | 5.3 | administration | 27 écrans ouverts, exactement (dont « /super-administration », ADR-0204); « /roles » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/exploitation/etablissements refusés par le serveur | 🔲 à rejouer après déploiement |
+| OVH-A-5 | 5.3 | magasinier | 6 écrans ouverts, exactement; « /parc » s'ouvre; « /registre-usagers » refusé à l'adresse tapée; GET /api/tableau-bord/cohorte, GET /api/administration/comptes refusés par le serveur | ✅ |
+| OVH-A-6 | 5.3 | exploitation | 16 écrans ouverts, exactement; « /exploitation/billetterie » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
+| OVH-A-7 | 5.3 | milieuDeVie | 3 écrans ouverts, exactement; « /mes-acces » s'ouvre; « /cohorte » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
+| OVH-A-8 | 5.3 | usagere | 3 écrans ouverts, exactement; « /mon-suivi » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte, GET /api/administration/comptes refusés par le serveur | ✅ |
+| OVH-A-9 | 5.3 | proche | 3 écrans ouverts, exactement; « /mes-acces » s'ouvre; « /registre-usagers » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
+| OVH-A-10 | 5.3 | partenaire | 2 écrans ouverts, exactement; « /portail-partenaire » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
+
 ## Campagne complète
 
 Jouée d'un trait (plus d'une demi-heure, toutes sections), la campagne a révélé ce que chaque section jouée seule
@@ -318,6 +339,14 @@ ne montrait pas — des défauts des essais, non de l'application :
 - **Retrait des rangées de la fiche** (3.2-2, 3.2-3) : les valeurs se lisent d'un coup et le retrait se rejoue
   jusqu'à ce que la fiche ne montre plus la rangée.
 
+- **Tableau paginé** (7.4-1) : les campagnes précédentes du même jour repoussaient les lignes de l'exécution
+  au-delà de la première page des écarts (ADR-0198); l'essai parcourt les pages, et attend la relecture avant de
+  saisir une nouvelle période.
+
+Exécution finale : ZQ7 (toutes sections), section 7 rejouée en QV4; 93 cas réussis, 6 exclus (6.1 à 6.6);
+`npm run videos:ovh` en a monté le film complet (34 min 32 s). OVH-2.6-1 se joue, mais reste ⛔ : il montre le
+suivi des flux sans destinataire I-CLSC réel (E-02).
+
 Un cas ne se rejoue jamais sous le suffixe d'une exécution déjà faite : ce qu'elle a créé (plan, signatures) le
 ferait échouer.
 
@@ -335,4 +364,5 @@ ferait échouer.
 | 8 | 6 | 6 | 0 | 0 |
 | 9 à 12 | 9 | 9 | 0 | 0 |
 | M | 3 | 3 | 0 | 0 |
-| **Total** | **100** | **92** | **0** | **8** |
+| A | 10 | 10 | 0 | 0 |
+| **Total** | **110** | **102** | **0** | **8** |

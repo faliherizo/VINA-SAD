@@ -179,6 +179,29 @@ test.describe('Campagne OVH — section 7 : services rendus (intervenante)', () 
   });
 });
 
+/** Parcourt les pages du tableau jusqu'au texte cherché; échoue s'il n'est sur aucune. */
+async function trouverDansLesPages(page: Page, tableau: Locator, cherche: string): Promise<void> {
+  const pages = page.getByRole('navigation', { name: /^Pages : Occurrences en écart du / });
+  // « Afficher » relit la période depuis sa première page.
+  const relue = page.waitForResponse((reponse) => reponse.url().includes('/api/services-rendus/ecarts'));
+  await page.getByRole('button', { name: 'Afficher' }).click();
+  await relue;
+  await expect(tableau).toBeVisible();
+  for (let tour = 0; tour < 30; tour++) {
+    if ((await tableau.textContent())?.includes(cherche)) {
+      return;
+    }
+    const suivante = pages.getByRole('button', { name: 'Suivante', exact: true });
+    if ((await suivante.count()) === 0 || (await suivante.getAttribute('aria-disabled')) === 'true') {
+      break;
+    }
+    const avant = await tableau.textContent();
+    await suivante.click();
+    await expect(tableau).not.toHaveText(avant ?? '');
+  }
+  await expect(tableau, `« ${cherche} » sur aucune page du tableau`).toContainText(cherche);
+}
+
 test.describe('Campagne OVH — section 7 : services rendus (pilotage)', () => {
   test.beforeEach(async ({ page }) => {
     await seConnecter(page, 'pilote');
@@ -192,8 +215,11 @@ test.describe('Campagne OVH — section 7 : services rendus (pilotage)', () => {
     await page.getByLabel('Au', { exact: true }).fill(AUJOURDHUI);
     await page.getByRole('button', { name: 'Afficher' }).click();
     const ecarts = page.getByRole('table', { name: `Occurrences en écart du ${AUJOURDHUI} au ${AUJOURDHUI}` });
-    await expect(ecarts).toContainText(texte(donnees['ecart']));
-    await expect(ecarts).toContainText(texte(donnees['sansAutorisation']));
+    await expect(ecarts).toBeVisible();
+    // Le tableau est paginé (ADR-0198) : les campagnes précédentes du même jour peuvent repousser les lignes
+    // de celle-ci au-delà de la première page.
+    await trouverDansLesPages(page, ecarts, texte(donnees['ecart']));
+    await trouverDansLesPages(page, ecarts, texte(donnees['sansAutorisation']));
 
     const veille = new Date(`${AUJOURDHUI}T12:00:00`);
     veille.setDate(veille.getDate() - 1);
