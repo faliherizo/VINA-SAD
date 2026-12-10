@@ -46,7 +46,11 @@ cd telesoin/telesoin-ui
 npm run e2e:ovh                      # toute la campagne, filmée (plus d'une heure)
 npm run e2e:ovh -- -g "OVH-2\.2-"    # un seul critère
 npm run videos:ovh                   # narration (say + ffmpeg), vidéos par cas, par critère, film complet
+npm run e2e:ovh:sondes               # sondes hors film (e2e/ovh/sondes) : recouvrements, accès, agenda, cumuls
 ```
+
+Les sondes ne font pas partie de la campagne (`testIgnore` du projet `ovh`, sauf `OVH_SONDES=1`); leurs relevés
+vont dans `e2e/resultats/sondes/`, jamais versionné.
 
 Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/assets/videos-ovh/` (MP4 narrés, manifeste).
 
