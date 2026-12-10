@@ -310,10 +310,10 @@ Aucun cas n'écrit. L'usager, le proche, le milieu de vie et le partenaire ne vo
 
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
-| OVH-A-1 | 5.3 | intervenante | 27 écrans ouverts, exactement; « /taches » s'ouvre; « /administration » refusé à l'adresse tapée; GET /api/administration/comptes, GET /api/exploitation/etablissements, GET /api/etablissement/modules (ADR-0204) refusés par le serveur | 🔲 à rejouer après déploiement |
+| OVH-A-1 | 5.3 | intervenante | 27 écrans ouverts, exactement; « /taches » s'ouvre; « /administration » refusé à l'adresse tapée; GET /api/administration/comptes, GET /api/exploitation/etablissements, GET /api/etablissement/modules (ADR-0204) refusés par le serveur | ✅ |
 | OVH-A-2 | 5.3 | pilote | 50 écrans ouverts, exactement; « /rapports » s'ouvre; « /exploitation » refusé à l'adresse tapée; GET /api/administration/roles, GET /api/exploitation/incidents refusés par le serveur | ✅ |
 | OVH-A-3 | 5.3 | inscription | 16 écrans ouverts, exactement; « /registre-usagers » s'ouvre; « /rapports » refusé à l'adresse tapée; GET /api/exploitation/billetterie, GET /api/administration/parametres refusés par le serveur | ✅ |
-| OVH-A-4 | 5.3 | administration | 27 écrans ouverts, exactement (dont « /super-administration », ADR-0204); « /roles » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/exploitation/etablissements refusés par le serveur | 🔲 à rejouer après déploiement |
+| OVH-A-4 | 5.3 | administration | 27 écrans ouverts, exactement (dont « /super-administration », ADR-0204); « /roles » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/exploitation/etablissements refusés par le serveur | ✅ |
 | OVH-A-5 | 5.3 | magasinier | 6 écrans ouverts, exactement; « /parc » s'ouvre; « /registre-usagers » refusé à l'adresse tapée; GET /api/tableau-bord/cohorte, GET /api/administration/comptes refusés par le serveur | ✅ |
 | OVH-A-6 | 5.3 | exploitation | 16 écrans ouverts, exactement; « /exploitation/billetterie » s'ouvre; « /taches » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
 | OVH-A-7 | 5.3 | milieuDeVie | 3 écrans ouverts, exactement; « /mes-acces » s'ouvre; « /cohorte » refusé à l'adresse tapée; GET /api/taches, GET /api/tableau-bord/cohorte refusés par le serveur | ✅ |
