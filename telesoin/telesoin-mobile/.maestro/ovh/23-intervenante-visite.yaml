@@ -13,7 +13,8 @@ tags: [us-610, ovh]
 - scrollUntilVisible:
     element: "${VISITE_PASSEE}.*Tremblay, Louise.*Ouvrir la fiche"
     direction: DOWN
-    timeout: 60000
+    # La tournée du jour garde les visites annulées des passes précédentes : la visite d'essai peut être loin.
+    timeout: 240000
 - tapOn: "${VISITE_PASSEE}.*Tremblay, Louise.*Ouvrir la fiche"
 - extendedWaitUntil:
     visible: "Visite — Tremblay, Louise"

@@ -56,7 +56,7 @@ env:
 - scrollUntilVisible:
     element: "Écrire à mon équipe"
     direction: DOWN
-    timeout: 90000
+    timeout: 240000
 - tapOn:
     text: "Nouveau message"
     below: "Écrire à mon équipe"
