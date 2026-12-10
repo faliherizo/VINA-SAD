@@ -1,0 +1,12 @@
+echantillonneur,requetes,echecs,erreurs_5xx,part_2xx_pct,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+"Partage · jeton anti-rejeu de la session, lu sur B",1,0,0,100.0,64,64,64,64,64
+"Partage · présence : connecté sur B, joignable vu de A, puis plus",1,0,0,100.0,2753,2753,2753,2753,2753
+Partage · session fermée sur B,1,0,0,100.0,44,44,44,44,44
+"Partage · session fermée sur B, refusée par A",1,0,0,0.0,23,23,23,23,23
+"Partage · session ouverte sur A, servie par B",4,0,0,100.0,116,216,216,216,216
+SLO-3 · A · GET /api/tableau-bord/alertes,96,0,0,100.0,147,261,306,508,508
+SLO-3 · A · GET /api/usagers/{usager}/dossier,94,0,0,100.0,161,234,276,428,428
+SLO-3 · B · GET /api/tableau-bord/alertes,96,0,0,100.0,158,245,354,506,506
+SLO-3 · B · GET /api/usagers/{usager}/dossier,95,0,0,100.0,156,225,262,645,645
+Session · POST /api/session (A),4,0,0,100.0,479,1408,1408,1408,1408
+"Session · POST /api/session (A, session à fermer)",1,0,0,100.0,403,403,403,403,403

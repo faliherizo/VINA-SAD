@@ -58,6 +58,15 @@ media:
   ipPublique: 127.0.0.1
   servicePublic:
     actif: false
+  # Deux instances reliées par le Redis du chart (ADR-0210) : la grappe locale vérifie qu'elles s'inscrivent toutes
+  # deux au même registre de nœuds. Le trafic média, lui, n'y est pas éprouvé (une seule machine, aucune IP publique).
+  grappe:
+    instances:
+      - ipPublique: 127.0.0.1
+      - ipPublique: 127.0.0.1
+    repartitionParZone: ScheduleAnyway
+    redis:
+      interne: true
   ressources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { memory: 512Mi }

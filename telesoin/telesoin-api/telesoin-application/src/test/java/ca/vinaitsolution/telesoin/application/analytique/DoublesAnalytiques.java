@@ -23,6 +23,8 @@ import ca.vinaitsolution.telesoin.domain.analytique.RegistreDesComptesDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.VueAnalytique;
+import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
+import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -47,7 +49,31 @@ public final class DoublesAnalytiques {
             new ColonneAnalytique("heures", NatureDeColonne.NOMBRE, "Délai")));
     public static final CatalogueAnalytique CATALOGUE = new CatalogueAnalytique(List.of(DEMANDES));
 
+    /** Empreinte d'essai : déterministe et hexadécimale; l'algorithme réel est éprouvé dans l'infrastructure. */
+    public static final FonctionDEmpreinte EMPREINTE = forme -> new Empreinte("%016x".formatted((long) forme.hashCode()));
+
     private DoublesAnalytiques() {
+    }
+
+    /** Échecs du flux en mémoire, au contrat de {@link EchecsDuFlux}; garde les clés reçues, pour l'essai. */
+    public static final class Echecs implements EchecsDuFlux {
+        public final Map<String, List<Instant>> parCle = new HashMap<>();
+
+        @Override
+        public void noter(String cle, Instant moment, Instant limite) {
+            parCle.values().forEach(serie -> serie.removeIf(echec -> !echec.isAfter(limite)));
+            parCle.computeIfAbsent(cle, inconnue -> new ArrayList<>()).add(moment);
+        }
+
+        @Override
+        public List<Instant> depuis(String cle, Instant limite) {
+            return parCle.getOrDefault(cle, List.of()).stream().filter(echec -> echec.isAfter(limite)).sorted().toList();
+        }
+
+        @Override
+        public void effacer(String cle) {
+            parCle.remove(cle);
+        }
     }
 
     /** Une ligne par établissement et par état; garde la dernière requête et la dernière page lues. */

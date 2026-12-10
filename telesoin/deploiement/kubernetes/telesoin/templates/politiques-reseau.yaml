@@ -161,6 +161,23 @@ spec:
         - ipBlock: { cidr: 0.0.0.0/0 }
       ports:
         - { protocol: UDP }
+    {{- if gt (len .Values.media.grappe.instances) 0 }}
+    # Grappe (ADR-0210) : état partagé dans Redis, celui du chart ou Azure Cache for Redis (sous-réseau désigné).
+    {{- if .Values.media.grappe.redis.interne }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "redis-media") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 6379 }
+    {{- else }}
+    - to:
+        {{- toYaml .Values.media.grappe.redis.reseau | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: {{ .Values.media.grappe.redis.port }} }
+    {{- end }}
+    # Relais de la signalisation entre instances (psrpc sur Redis) : rien d'autre ne passe d'une instance à l'autre.
+    {{- end }}
 {{- end }}
 {{- if .Values.courtier.actif }}
 ---

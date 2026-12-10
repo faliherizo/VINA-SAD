@@ -9,10 +9,12 @@ import static org.mockito.Mockito.when;
 import ca.vinaitsolution.telesoin.application.debit.CompteurDeTentativesParQuota;
 import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.infrastructure.analytique.EchecsDuFluxEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
 import jakarta.servlet.http.HttpSession;
@@ -59,6 +61,13 @@ class ConfigurationHauteDisponibiliteTest {
                 .isInstanceOf(CompteurDeTentativesEnMemoire.class);
         assertThat(configuration.sessionsSurPostgres()).isNotNull();
         assertThat(configuration.verrouDesTachesPlanifiees(new JdbcTemplate(mock(DataSource.class)))).isNotNull();
+    }
+
+    @Test
+    @DisplayName("les échecs du flux analytique sont partagés ou propres à l'instance, selon la configuration (ADR-0210)")
+    void echecsDuFlux() {
+        assertThat(configuration.echecsDuFluxPartages(mock(JdbcTemplate.class))).isInstanceOf(EchecsDuFluxJdbc.class);
+        assertThat(configuration.echecsDuFluxDeLInstance()).isInstanceOf(EchecsDuFluxEnMemoire.class);
     }
 
     @Test

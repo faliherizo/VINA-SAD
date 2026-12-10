@@ -1,0 +1,3 @@
+classe,requetes,echecs,erreurs_5xx,part_2xx_pct,p50_ms,p90_ms,p95_ms,p99_ms,max_ms
+hors-slo,13,0,0,92.3,216,1408,2753,2753,2753
+lecture,381,0,0,100.0,155,238,292,506,645

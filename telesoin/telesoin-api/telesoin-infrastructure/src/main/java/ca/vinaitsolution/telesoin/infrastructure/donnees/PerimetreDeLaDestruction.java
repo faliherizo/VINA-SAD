@@ -77,6 +77,8 @@ public class PerimetreDeLaDestruction {
                     + "détruit étant fermée, ses connexions tombent avec elle."),
             Map.entry("compteur_de_debit", "Compteurs de quotas (ADR-0049) : empreintes de clients, jamais en clair, et nombres "
                     + "de requêtes; chaque fenêtre est effacée dans la minute qui suit sa fin."),
+            Map.entry("echec_du_flux_analytique", "Échecs récents du flux analytique (ADR-0210) : empreintes de comptes "
+                    + "de lecture, jamais en clair, et instants; rien n'y survit aux quinze minutes du frein."),
             Map.entry("empreinte_d_environnement", "Empreinte d'environnement de la base de la plateforme (Devis 16.12, "
                     + "ADR-0086) : nature et identifiant de la base, sans renseignement personnel."),
             Map.entry("secret_de_pseudonymisation", "Sel des pseudonymes des vues analytiques (ADR-0098), commun à la "

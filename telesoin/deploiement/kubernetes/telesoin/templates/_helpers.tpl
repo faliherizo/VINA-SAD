@@ -201,3 +201,15 @@ locale). Arguments : dict racine, configMap (nom), secret (nom).
     - { protocol: UDP, port: 53 }
     - { protocol: TCP, port: 53 }
 {{- end }}
+
+{{/*
+Redis du serveur média en grappe (ADR-0210) : celui du chart (« redis-media », grappe locale et démonstration), ou
+l'adresse désignée (Azure Cache for Redis en production, ⛔ abonnement).
+*/}}
+{{- define "telesoin.adresseRedisMedia" -}}
+{{- if .Values.media.grappe.redis.interne -}}
+redis-media:6379
+{{- else -}}
+{{- .Values.media.grappe.redis.adresse -}}
+{{- end -}}
+{{- end }}

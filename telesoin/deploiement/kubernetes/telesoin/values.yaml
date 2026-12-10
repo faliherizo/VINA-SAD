@@ -30,6 +30,8 @@ images:
   relaisTls: { depot: nginxinc/nginx-unprivileged, etiquette: "1.29-alpine" }
   clamav: { depot: clamav/clamav, etiquette: "1.4" }
   media: { depot: livekit/livekit-server, etiquette: v1.9 }
+  # Redis du serveur média en grappe, quand le chart le fournit (media.grappe.redis.interne, ADR-0210).
+  redis: { depot: redis, etiquette: 7.4-alpine }
   courtier: { depot: apache/activemq-artemis, etiquette: "2.40.0" }
 
 # ---------------------------------------------------------------------------- Secrets
@@ -45,6 +47,8 @@ secrets:
     api: telesoin-api
     migration: telesoin-migration
     media: telesoin-media
+    # Mot de passe du Redis du serveur média en grappe (TELESOIN_MEDIA_REDIS_MOTDEPASSE), lu seulement en grappe.
+    mediaRedis: telesoin-media-redis
     courtier: telesoin-courtier
     certificatsInternes: telesoin-certificats-internes
   # Noms des secrets au Key Vault, par clé du secret Kubernetes. Le certificat interne est un certificat du Key Vault
@@ -65,6 +69,8 @@ secrets:
     media:
       TELESOIN_MEDIA_CLE: telesoin-media-cle
       TELESOIN_MEDIA_SECRET: telesoin-media-secret
+    mediaRedis:
+      TELESOIN_MEDIA_REDIS_MOTDEPASSE: telesoin-media-redis-motdepasse
     courtier:
       ARTEMIS_PASSWORD: telesoin-courtier-motdepasse
       TELESOIN_COURTIER_GRAPPE_MOTDEPASSE: telesoin-courtier-grappe-motdepasse
@@ -212,6 +218,26 @@ media:
     annotations: {}
     #  service.beta.kubernetes.io/azure-pip-name: pip-telesoin-media
     #  service.beta.kubernetes.io/azure-load-balancer-resource-group: rg-telesoin-reseau
+  # Plusieurs instances (Devis 17.5, ADR-0210). Vide : une seule instance (ipPublique, servicePublic ci-dessus).
+  # Deux entrées ou plus : une instance par entrée (media-0, media-1…), chacune avec son IP publique dédiée et son
+  # Service LoadBalancer (media-public-0…); salles, nœuds et routage de la signalisation partagés par Redis. Le poste
+  # joint directement l'instance qui héberge sa salle : chaque instance annonce sa propre adresse.
+  grappe:
+    instances: []
+    #  - ipPublique: 203.0.113.10
+    #    annotations: { service.beta.kubernetes.io/azure-pip-name: pip-telesoin-media-0 }
+    #  - ipPublique: 203.0.113.11
+    #    annotations: { service.beta.kubernetes.io/azure-pip-name: pip-telesoin-media-1 }
+    repartitionParZone: DoNotSchedule
+    redis:
+      # Redis du chart (une instance, sans persistance, en clair dans l'espace de noms) : grappe locale et
+      # démonstration seulement; refusé en production.
+      interne: false
+      # Sinon, Azure Cache for Redis (⛔ abonnement) : hôte:port, en TLS, et le sous-réseau de son point privé.
+      adresse: ""                # <cache>.redis.cache.windows.net:6380
+      port: 6380
+      tls: true
+      reseau: []                 # [{ ipBlock: { cidr: … } }] (⛔ plan d'adressage)
 
 # ---------------------------------------------------------------------------- Courtier temps réel
 courtier:

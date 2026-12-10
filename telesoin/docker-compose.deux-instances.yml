@@ -1,0 +1,88 @@
+# surcharge de : docker-compose.yml
+# ---------------------------------------------------------------------------
+# Deux instances de l'API et deux du serveur média (Devis 17.5, ADR-0210)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.deux-instances.yml --profile courtier up -d --build
+#
+# À renseigner dans le .env : TELESOIN_TEMPSREEL_COURTIER_HOTE=courtier-temps-reel (diffusions et présence partagées,
+# ADR-0131, ADR-0191) et TELESOIN_MEDIA_REDIS_MOTDEPASSE (Redis du serveur média).
+#
+# - API : « api » (A) et « api-b » (B), même base, même courtier. B ne joue pas les migrations : A les a jouées. Toutes
+#   deux sont publiées sur la boucle locale seulement (18081, 18082) pour l'essai de charge à deux instances
+#   (performance/jmeter/telesoin-deux-instances.jmx), qui nomme l'instance de chaque requête. L'interface relaie
+#   toujours vers « api » : le répartiteur entre instances est celui de l'hébergeur (Application Gateway, ⛔ E-10).
+# - Serveur média : « media » (A) et « media-b » (B), reliés par « redis-media » (salles, nœuds, routage de la
+#   signalisation). Chacun annonce ses propres ports, identiques dans le conteneur et sur l'hôte (ICE) : B prend
+#   7982/TCP, 30301/UDP et 7990 (signalisation, poste de développement). Le relais TLS de B, et la répartition de la
+#   signalisation entre A et B, sont ceux de l'hébergeur (chart Helm, media.grappe; ⛔ E-10).
+# ---------------------------------------------------------------------------
+
+services:
+  api:
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_API_A:-18081}:8080"
+
+  api-b:
+    extends:
+      file: docker-compose.yml
+      service: api
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # A a joué les migrations; B démarre sur le schéma en place, comme une réplique du chart (ADR-0136).
+      SPRING_LIQUIBASE_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_API_B:-18082}:8080"
+
+  # Redis du serveur média : état éphémère (salles, nœuds), sans persistance, joignable du seul réseau interne.
+  redis-media:
+    image: redis:7.4-alpine
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_MOTDEPASSE\""]
+    environment:
+      REDIS_MOTDEPASSE: ${TELESOIN_MEDIA_REDIS_MOTDEPASSE:?le mot de passe du Redis du serveur média doit être défini dans .env}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_MOTDEPASSE\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+  media:
+    depends_on:
+      redis-media:
+        condition: service_healthy
+    environment:
+      LIVEKIT_REDIS_ADDRESS: redis-media:6379
+      LIVEKIT_REDIS_PASSWORD: ${TELESOIN_MEDIA_REDIS_MOTDEPASSE:?le mot de passe du Redis du serveur média doit être défini dans .env}
+
+  media-b:
+    image: livekit/livekit-server:v1.9
+    command: --config /etc/livekit.yaml --node-ip ${TELESOIN_MEDIA_IP:-127.0.0.1} --bind ${TELESOIN_MEDIA_LIAISON:-0.0.0.0}
+    depends_on:
+      redis-media:
+        condition: service_healthy
+    volumes:
+      - ./media/livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: "${TELESOIN_MEDIA_CLE:?la clé du serveur média doit être définie dans .env}: ${TELESOIN_MEDIA_SECRET:?le secret du serveur média doit être défini dans .env}"
+      LIVEKIT_REDIS_ADDRESS: redis-media:6379
+      LIVEKIT_REDIS_PASSWORD: ${TELESOIN_MEDIA_REDIS_MOTDEPASSE:?le mot de passe du Redis du serveur média doit être défini dans .env}
+      # Ports annoncés dans les candidats ICE : propres à B, identiques dans le conteneur et sur l'hôte.
+      LIVEKIT_RTC_TCP_PORT: "7982"
+      UDP_PORT: "30301"
+    ports:
+      - "${TELESOIN_PORT_MEDIA_B:-7990}:7880"
+      - "7982:7982/tcp"
+      - "30301:30301/udp"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]

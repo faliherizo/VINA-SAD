@@ -2,10 +2,27 @@
 {{- $racine := . }}
 {{- $composant := dict "racine" $racine "composant" "media" }}
 {{- $secret := .Values.secrets.noms.media }}
+{{- $grappe := gt (len .Values.media.grappe.instances) 0 }}
+{{- /*
+Une instance (défaut) : le Deployment « media » et son Service « media-public », comme avant ADR-0210.
+En grappe (media.grappe.instances, deux au moins) : une instance par entrée, chacune avec son IP publique dédiée et son
+Service LoadBalancer, toutes reliées par Redis. Le poste joint directement l'instance qui héberge la salle : chacune
+annonce sa propre adresse (--node-ip), et un même Service ne peut pas répartir le trafic ICE entre plusieurs serveurs.
+*/ -}}
+{{- $instances := list (dict "nom" "media" "ip" .Values.media.ipPublique "public" "media-public"
+    "annotations" .Values.media.servicePublic.annotations "selecteur" dict) }}
+{{- if $grappe }}
+{{- $instances = list }}
+{{- range $rang, $instance := .Values.media.grappe.instances }}
+{{- $nom := printf "media-%d" $rang }}
+{{- $instances = append $instances (dict "nom" $nom "ip" $instance.ipPublique "public" (printf "media-public-%d" $rang)
+    "annotations" ($instance.annotations | default dict) "selecteur" (dict "telesoin.vinaitsolution.ca/instance-media" $nom)) }}
+{{- end }}
+{{- end }}
 # Serveur média des appels (section 10.6). Aucun composant d'enregistrement n'est déployé (media/livekit.yaml).
 # Signalisation et API sur la boucle locale, derrière le relais TLS 7443 (ADR-0131) que l'Application Gateway joint
-# pour /rtc; trafic média direct (7981/TCP, 30300/UDP) par l'IP publique dédiée du Load Balancer (ADR-0133 § 4.1).
-# Une seule instance : plusieurs serveurs LiveKit exigent un Redis partagé (reste nommé à ADR-0136).
+# pour /rtc; trafic média direct (7981/TCP, 30300/UDP) par l'IP publique dédiée de chaque instance (ADR-0133 § 4.1).
+# Plusieurs instances partagent salles, nœuds et routage de la signalisation par Redis (ADR-0210).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -15,13 +32,15 @@ metadata:
 data:
   livekit.yaml: |-
 {{ .Files.Get "files/livekit.yaml" | indent 4 }}
+{{- range $instance := $instances }}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: media
+  name: {{ $instance.nom }}
   labels:
     {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+    {{- with $instance.selecteur }}{{ toYaml . | nindent 4 }}{{ end }}
 spec:
   replicas: 1
   revisionHistoryLimit: 5
@@ -30,12 +49,14 @@ spec:
   selector:
     matchLabels:
       {{- include "telesoin.selecteur" $composant | nindent 6 }}
+      {{- with $instance.selecteur }}{{ toYaml . | nindent 6 }}{{ end }}
   template:
     metadata:
       labels:
         {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+        {{- with $instance.selecteur }}{{ toYaml . | nindent 8 }}{{ end }}
       annotations:
-        checksum/configuration: {{ .Files.Get "files/livekit.yaml" | sha256sum }}
+        checksum/configuration: {{ $racine.Files.Get "files/livekit.yaml" | sha256sum }}
     spec:
       serviceAccountName: telesoin-services
       automountServiceAccountToken: false
@@ -43,19 +64,22 @@ spec:
       terminationGracePeriodSeconds: 30
       securityContext:
         {{- include "telesoin.securitePod" 65532 | nindent 8 }}
+      {{- if $grappe }}
+      {{- include "telesoin.repartition" (dict "racine" $racine "composant" "media" "regle" $racine.Values.media.grappe.repartitionParZone) | nindent 6 }}
+      {{- end }}
       containers:
         - name: livekit
-          image: {{ include "telesoin.image" (list . .Values.images.media) }}
-          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          image: {{ include "telesoin.image" (list $racine $racine.Values.images.media) }}
+          imagePullPolicy: {{ $racine.Values.images.politiqueDeTirage }}
           args:
             - --config
             - /etc/livekit/livekit.yaml
             - --node-ip
-            - {{ .Values.media.ipPublique | quote }}
+            - {{ $instance.ip | quote }}
             - --bind
             - 127.0.0.1
           securityContext:
-            {{- include "telesoin.securiteConteneur" . | nindent 12 }}
+            {{- include "telesoin.securiteConteneur" $racine | nindent 12 }}
           env:
             - name: TELESOIN_MEDIA_CLE
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_MEDIA_CLE } }
@@ -63,11 +87,20 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: TELESOIN_MEDIA_SECRET } }
             - name: LIVEKIT_KEYS
               value: "$(TELESOIN_MEDIA_CLE): $(TELESOIN_MEDIA_SECRET)"
+            {{- if $grappe }}
+            # État partagé (ADR-0210) : salles, nœuds et routage de la signalisation dans Redis.
+            - name: LIVEKIT_REDIS_ADDRESS
+              value: {{ include "telesoin.adresseRedisMedia" $racine | quote }}
+            - name: LIVEKIT_REDIS_USE_TLS
+              value: {{ and (not $racine.Values.media.grappe.redis.interne) $racine.Values.media.grappe.redis.tls | quote }}
+            - name: LIVEKIT_REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ $racine.Values.secrets.noms.mediaRedis }}, key: TELESOIN_MEDIA_REDIS_MOTDEPASSE } }
+            {{- end }}
           ports:
             - { name: rtc-tcp, containerPort: 7981, protocol: TCP }
             - { name: rtc-udp, containerPort: 30300, protocol: UDP }
           resources:
-            {{- toYaml .Values.media.ressources | nindent 12 }}
+            {{- toYaml $racine.Values.media.ressources | nindent 12 }}
           volumeMounts:
             - { name: configuration, mountPath: /etc/livekit, readOnly: true }
             - { name: temporaire, mountPath: /tmp }
@@ -78,8 +111,34 @@ spec:
             name: media-configuration
         - name: temporaire
           emptyDir: { sizeLimit: 64Mi }
-        {{- include "telesoin.volumesRelaisTls" . | nindent 8 }}
+        {{- include "telesoin.volumesRelaisTls" $racine | nindent 8 }}
+{{- if $racine.Values.media.servicePublic.actif }}
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $instance.public }}
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+  {{- with $instance.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  # L'adresse du poste est conservée : LiveKit la voit telle quelle dans les échanges ICE.
+  externalTrafficPolicy: Local
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+    {{- with $instance.selecteur }}{{ toYaml . | nindent 4 }}{{ end }}
+  ports:
+    - { name: rtc-tcp, port: 7981, targetPort: rtc-tcp, protocol: TCP }
+    - { name: rtc-udp, port: 30300, targetPort: rtc-udp, protocol: UDP }
+{{- end }}
+{{- end }}
+---
+# Signalisation : l'une ou l'autre instance; en grappe, celle qui reçoit la connexion la relaie par Redis à celle qui
+# héberge la salle.
 apiVersion: v1
 kind: Service
 metadata:
@@ -92,26 +151,18 @@ spec:
     {{- include "telesoin.selecteur" $composant | nindent 4 }}
   ports:
     - { name: https, port: 7443, targetPort: tls, protocol: TCP }
-{{- if .Values.media.servicePublic.actif }}
+{{- if $grappe }}
 ---
-apiVersion: v1
-kind: Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: media-public
+  name: media
   labels:
     {{- include "telesoin.etiquettes" $composant | nindent 4 }}
-  {{- with .Values.media.servicePublic.annotations }}
-  annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
 spec:
-  type: LoadBalancer
-  # L'adresse du poste est conservée : LiveKit la voit telle quelle dans les échanges ICE.
-  externalTrafficPolicy: Local
+  maxUnavailable: 1
   selector:
-    {{- include "telesoin.selecteur" $composant | nindent 4 }}
-  ports:
-    - { name: rtc-tcp, port: 7981, targetPort: rtc-tcp, protocol: TCP }
-    - { name: rtc-udp, port: 30300, targetPort: rtc-udp, protocol: UDP }
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
 {{- end }}
 {{- end }}

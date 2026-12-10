@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.ApplicationTelesoin;
 import ca.vinaitsolution.telesoin.OrdonnanceurDesCompteursDeDebit;
+import ca.vinaitsolution.telesoin.application.analytique.TentativesDuFlux;
 import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
 import ca.vinaitsolution.telesoin.domain.debit.Quota;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
@@ -51,8 +52,8 @@ import org.springframework.mock.web.MockHttpSession;
  * démarrée sur la même base, avec son propre serveur. Rien ne relie les deux que la base : ce que
  * l'une voit de l'autre, elle l'a lu en base. C'est la démonstration attendue — une session ouverte sur
  * A sert sur B et se ferme sur B pour A; un verrou de tâche pris par A tient B à l'écart; un quota
- * entamé sur A est épuisé sur B. L'infrastructure redondante elle-même (répartiteur, zones) relève de
- * l'hébergeur et n'est pas éprouvée ici.
+ * entamé sur A est épuisé sur B; le frein du flux analytique nourri sur A freine sur B (ADR-0210).
+ * L'infrastructure redondante elle-même (répartiteur, zones) relève de l'hébergeur et n'est pas éprouvée ici.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.autoconfigure.exclude=",
@@ -78,6 +79,7 @@ class HauteDisponibiliteSurPostgresTest extends SurPostgresReel {
     @Autowired private ConsommerUnQuota quotas;
     @Autowired private ValiditeDesSessions validite;
     @Autowired private OrdonnanceurDesCompteursDeDebit ordonnanceur;
+    @Autowired private TentativesDuFlux tentativesDuFlux;
 
     /**
      * Démarre l'instance B une fois, sur la base de A. Les réglages passent en arguments de ligne de
@@ -224,6 +226,21 @@ class HauteDisponibiliteSurPostgresTest extends SurPostgresReel {
         assertThat(quotas.consommer(client, deux).acceptee()).isFalse();
         assertThat(jdbc.queryForObject("select count(*) from compteur_de_debit where cle like ?", Long.class,
                 "%" + marque + "%")).isZero();
+    }
+
+    @Test
+    @DisplayName("le frein du flux analytique, nourri sur A, freine aussi sur B (ADR-0210)")
+    void freinDuFluxPartage() {
+        String compte = "bi_ha_" + UUID.randomUUID().toString().substring(0, 8);
+        TentativesDuFlux deB = instanceB.getBean(TentativesDuFlux.class);
+
+        for (int essai = 0; essai < 5; essai++) {
+            tentativesDuFlux.echec(compte);
+        }
+
+        assertThat(deB.attente(compte)).as("B voit les cinq échecs constatés par A").isPresent();
+        tentativesDuFlux.reussite(compte);
+        assertThat(deB.attente(compte)).isEmpty();
     }
 
     @Test
