@@ -149,28 +149,29 @@ describe('Dossier chronologique — lecture', () => {
     await stabiliser();
   });
 
-  it('« Afficher plus » ajoute la page suivante avec les mêmes filtres, jusqu’à la fin', async () => {
-    await ouvrir('chronologie', page([element('1')], 0, 2, 1));
-    expect(texte()).toContain('1 élément(s) affiché(s) sur 2.');
-    bouton('Afficher plus').click();
+  it('pagine par dix : la page suivante, avec les mêmes filtres, remplace la précédente (ADR-0205)', async () => {
+    await ouvrir('chronologie', page([element('1')], 0, 12, 10));
+    expect(texte()).toContain('1 élément(s) affiché(s) sur 12.');
+    expect(racine().querySelector('nav[aria-label="Pages : Chronologie du dossier"]')).not.toBeNull();
+    bouton('Suivante').click();
     const requete = lecture();
     expect(requete.request.params.get('page')).toBe('1');
-    requete.flush(page([element('2')], 1, 2, 1));
+    expect(requete.request.params.get('taille')).toBe('10');
+    requete.flush(page([element('2')], 1, 12, 10));
     await stabiliser();
-    expect(racine().querySelectorAll('ol.liste > li').length).toBe(2);
-    expect(texte()).toContain('2 élément(s) affiché(s) sur 2.');
-    expect(bouton('Afficher plus')).toBeUndefined();
+    expect(racine().querySelectorAll('ol.liste > li').length).toBe(1);
+    expect(racine().querySelector('ol.liste > li')!.textContent).toContain('2');
   });
 
-  it('l’historique dit qui a modifié quoi, sans filtre d’équipe, et s’allonge de même', async () => {
+  it('l’historique dit qui a modifié quoi, sans filtre d’équipe, et se pagine de même', async () => {
     const ligne = (identifiant: string) => ({ identifiant, rubrique: 'PLAN', rubriqueLibelle: 'Plan',
       objet: `Plan ${identifiant}`, changements: ['Échéance repoussée'], auteur: 'inf.roy',
       consigneeA: '2026-11-20T14:00:00Z' });
-    await ouvrir('historique', page([ligne('1')], 0, 2, 1));
+    await ouvrir('historique', page([ligne('1')], 0, 12, 10));
     expect(racine().querySelector('h1')).withContext('le nom de l’usager est le h1 du bandeau').toBeNull();
     expect(racine().querySelector('h2')!.textContent).toContain('Historique du dossier');
     expect(racine().querySelector('h3.element__titre')!.textContent).toContain('Plan 1');
-    expect(texte()).toContain('1 modification(s) affichée(s) sur 2.');
+    expect(texte()).toContain('1 modification(s) affichée(s) sur 12.');
     expect(texte()).toContain('Échéance repoussée');
     expect(texte()).toContain('par inf.roy');
 
@@ -181,10 +182,10 @@ describe('Dossier chronologique — lecture', () => {
     await stabiliser();
     expect(racine().querySelector('input[name="auteur"]')).not.toBeNull();
     expect(racine().querySelector('select[name="equipe"]')).toBeNull();
-    bouton('Afficher plus').click();
-    lecture(HISTORIQUE).flush(page([ligne('2')], 1, 2, 1));
+    bouton('Suivante').click();
+    lecture(HISTORIQUE).flush(page([ligne('2')], 1, 12, 10));
     await stabiliser();
-    expect(racine().querySelectorAll('ol.liste > li').length).toBe(2);
+    expect(racine().querySelector('h3.element__titre')!.textContent).toContain('Plan 2');
   });
 
   it('un dossier refusé le dit en clair, sans liste ni suite; l’effacement des filtres relit', async () => {
@@ -192,7 +193,7 @@ describe('Dossier chronologique — lecture', () => {
     expect(texte()).toContain('Chronologie du dossier indisponible');
     expect(texte()).toContain('ne peut pas être lu avec votre habilitation');
     expect(racine().querySelector('ol.liste')).toBeNull();
-    expect(bouton('Afficher plus')).toBeUndefined();
+    expect(racine().querySelector('nav.pagination')).toBeNull();
 
     bouton('Filtres').click();
     await stabiliser();

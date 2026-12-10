@@ -1,0 +1,20 @@
+{
+  "proches": {
+    "saisieCourte": "pa",
+    "saisie": "pau",
+    "reponse": [
+      { "identifiant": "paul.boucher@exemple.ca", "nom": "Paul Boucher" },
+      { "identifiant": "paul.boucher", "nom": "Paul Boucher" }
+    ],
+    "nomRetenu": "Paul Boucher",
+    "courrielRepris": "paul.boucher@exemple.ca"
+  },
+  "comptes": {
+    "saisie": "trem",
+    "suggestion": "Tremblay, Julie",
+    "details": "Compte déjà ouvert : inf.tremblay",
+    "nomEnDouble": "tremblay, julie",
+    "avertissement": "Un compte porte déjà ce nom (inf.tremblay)",
+    "nomNouveau": "Nouvelle agente"
+  }
+}

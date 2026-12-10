@@ -231,7 +231,6 @@ import { LIBELLES_ASSISTANT } from '../partage/libelles-assistant';
 import { LIBELLES_BANDEAU_CONSIGNES } from '../partage/libelles-bandeau-consignes';
 import { LIBELLES_BANNIERE_DES_TRAVAUX } from '../partage/libelles-banniere-des-travaux';
 import { LIBELLES_BANNIERE_DU_SOUTIEN } from '../partage/libelles-banniere-du-soutien';
-import { LIBELLES_CHARGEUR_PROGRESSIF } from '../partage/libelles-chargeur-progressif';
 import { LIBELLES_CONSIGNES_SIGNALEES } from '../partage/libelles-consignes-signalees';
 import { LIBELLES_DE_LA_VERIFICATION } from '../partage/libelles-de-la-verification';
 import { LIBELLES_DES_NIVEAUX_D_ALERTE } from '../partage/libelles-des-niveaux-d-alerte';
@@ -501,7 +500,6 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_BANDEAU_CONSIGNES,
     LIBELLES_BANNIERE_DES_TRAVAUX,
     LIBELLES_BANNIERE_DU_SOUTIEN,
-    LIBELLES_CHARGEUR_PROGRESSIF,
     LIBELLES_CONSIGNES_SIGNALEES,
     LIBELLES_DE_LA_VERIFICATION,
     LIBELLES_DES_NIVEAUX_D_ALERTE,

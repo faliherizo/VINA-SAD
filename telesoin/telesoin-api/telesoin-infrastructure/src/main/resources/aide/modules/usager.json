@@ -44,7 +44,7 @@
         },
         {
           "titre": "Modifier la fiche",
-          "texte": "« Modifier la fiche » ouvre le formulaire à la place de la fiche. Une seule adresse est le lieu de prestation; une personne-ressource a un lien, un rôle et au moins un téléphone ou un courriel; le code postal a la forme A1A 1A1. « Enregistrer la fiche » : si quelqu'un l'a modifiée entre-temps, l'enregistrement est refusé — rechargez la page pour repartir de sa version. L'identité (nom, NAM, naissance) se corrige au registre."
+          "texte": "« Modifier la fiche » ouvre le formulaire à la place de la fiche. Une seule adresse est le lieu de prestation; une personne-ressource a un lien, un rôle et au moins un téléphone ou un courriel. Dès trois lettres de son nom, les proches qui ont déjà un compte sont proposés : en choisir un reprend son nom exact et, si son identifiant est une adresse, remplit le courriel encore vide; le code postal a la forme A1A 1A1. « Enregistrer la fiche » : si quelqu'un l'a modifiée entre-temps, l'enregistrement est refusé — rechargez la page pour repartir de sa version. L'identité (nom, NAM, naissance) se corrige au registre."
         },
         {
           "titre": "Historique de la fiche",

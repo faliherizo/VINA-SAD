@@ -6,7 +6,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { PanneauDeSignature } from '../../partage/panneau-de-signature';
 import { PartenairesDuPlan } from '../partenaires/partenaires-du-plan';
 import { refusEnClair } from '../../partage/refus-en-clair';
@@ -85,8 +87,7 @@ export type SectionDesPlans =
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, AvancementDeLaSignature, DateRegionale, FormsModule, LectureDesRegistres,
-    NgTemplateOutlet, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
+  imports: [AnnonceDuRefus, AvancementDeLaSignature, DateRegionale, FormsModule, LectureDesRegistres, NgTemplateOutlet, Pagination, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -358,9 +359,7 @@ export type SectionDesPlans =
             <li class="vide">{{ t('ecran.plans-d-intervention.aucun-usager-ne-correspond') }}</li>
           }
         </ul>
-        @if (reste()) {
-          <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.plans-d-intervention.afficher-plus-d-usagers') }}</button>
-        }
+        <ts-pagination [pagination]="pages" [objet]="t('ecran.plans-d-intervention.usager')" />
       </div>
     </section>
     }
@@ -869,7 +868,6 @@ export class PlansDIntervention {
   /** Sans gabarit, ou avec un gabarit qui en prévoit, le plan porte des éléments. */
   protected readonly avecElements = computed(() => !this.gabarit() || !!this.sectionDesElements());
   protected readonly annonce = signal('');
-  protected readonly reste = signal(false);
   protected readonly peutRediger = computed(() =>
     this.contexte.possedeLaPermission('dossier-sante.plans.rediger', 'ROLE_TS_INTERVENANT'),
   );
@@ -877,7 +875,9 @@ export class PlansDIntervention {
     this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE'),
   );
   protected readonly etats = ETATS;
-  private page = 0;
+  private readonly dernierePage = signal<Page<UsagerTrouve>>(pageVide());
+  /** Dix usagers par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesUsagers(rang));
   private ajouts: AjoutDeResponsable[] = [];
 
   protected terme = '';
@@ -915,7 +915,7 @@ export class PlansDIntervention {
     const plan = this.route.snapshot.queryParamMap.get('plan');
     effect(() => {
       const deLEspace = this.usagerDeLEspace();
-      untracked(() => void (deLEspace ? this.ouvrirDepuisLeLien(deLEspace, plan) : this.chargerLesUsagers()));
+      untracked(() => void (deLEspace ? this.ouvrirDepuisLeLien(deLEspace, plan) : this.chargerLesUsagers(0)));
     });
   }
 
@@ -1008,15 +1008,10 @@ export class PlansDIntervention {
   }
 
   protected async rechercher(): Promise<void> {
-    this.page = 0;
     this.usagers.set([]);
-    await this.chargerLesUsagers();
+    await this.chargerLesUsagers(0);
   }
 
-  protected async pageSuivante(): Promise<void> {
-    this.page += 1;
-    await this.chargerLesUsagers();
-  }
 
   protected async choisir(usager: UsagerTrouve): Promise<void> {
     this.choisi.set(usager);
@@ -1246,13 +1241,13 @@ export class PlansDIntervention {
     }
   }
 
-  private async chargerLesUsagers(): Promise<void> {
+  private async chargerLesUsagers(rang: number): Promise<void> {
     try {
-      const page = await this.service.usagers(this.terme, this.page);
-      this.usagers.set(accumuler(this.usagers(), page));
-      this.reste.set(aUnePageSuivante(page));
+      const page = await this.service.usagers(this.terme, rang);
+      this.dernierePage.set(page);
+      this.usagers.set(page.elements);
     } catch {
-      this.reste.set(false);
+      // L'intercepteur a présenté la panne; la page montrée reste.
     }
   }
 

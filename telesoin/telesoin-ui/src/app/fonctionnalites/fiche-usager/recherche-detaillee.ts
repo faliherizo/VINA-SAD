@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { aUnePageSuivante, accumuler } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
+import { Pagination } from '../../partage/pagination';
+import { PaginationServeur } from '../../partage/pagination-serveur';
 import { CriteresDeRecherche, ServiceFicheUsager, UsagerTrouve, criteresDonnes } from './service-fiche-usager';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_RECHERCHE_DETAILLEE } from './libelles-recherche-detaillee';
@@ -22,7 +24,7 @@ function criteresVides(): CriteresDeRecherche {
 @Component({
   selector: 'ts-recherche-detaillee',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, RouterLink],
+  imports: [DateRegionale, FormsModule, Pagination, RouterLink],
   styles: `
     :host {
       display: block;
@@ -156,9 +158,7 @@ function criteresVides(): CriteresDeRecherche {
               <li class="vide">{{ t('ecran.recherche-detaillee.aucun-usager-ne-repond-a-tous-ces-criteres') }}</li>
             }
           </ul>
-          @if (reste()) {
-            <button type="button" class="ts-bouton ts-bouton--discret" (click)="pageSuivante()">{{ t('ecran.recherche-detaillee.afficher-plus-d-usagers') }}</button>
-          }
+          <ts-pagination [pagination]="pages" [objet]="t('ecran.recherche-detaillee.usagers-trouves')" />
         }
       </div>
     }
@@ -171,24 +171,19 @@ export class RechercheDetaillee {
   protected readonly ouverte = signal(false);
   protected readonly cherche = signal(false);
   protected readonly resultats = signal<readonly UsagerTrouve[]>([]);
-  protected readonly reste = signal(false);
   protected readonly annonce = signal('');
   protected criteres = criteresVides();
-  private page = 0;
+  private readonly dernierePage = signal<Page<UsagerTrouve>>(pageVide());
+  /** Dix usagers par page, chacune demandée au serveur (ADR-0205). */
+  protected readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   protected async rechercher(): Promise<void> {
     if (Object.keys(criteresDonnes(this.criteres)).length === 0) {
       this.annonce.set(this.t('ecran.recherche-detaillee.precisez-au-moins-un-critere'));
       return;
     }
-    this.page = 0;
     this.resultats.set([]);
-    await this.charger();
-  }
-
-  protected async pageSuivante(): Promise<void> {
-    this.page += 1;
-    await this.charger();
+    await this.charger(0);
   }
 
   protected effacer(): void {
@@ -198,16 +193,15 @@ export class RechercheDetaillee {
     this.annonce.set('');
   }
 
-  private async charger(): Promise<void> {
+  private async charger(rang: number): Promise<void> {
     try {
-      const page = await this.service.rechercher(this.criteres, this.page);
-      this.resultats.set(accumuler(this.resultats(), page));
-      this.reste.set(aUnePageSuivante(page));
+      const page = await this.service.rechercher(this.criteres, rang);
+      this.dernierePage.set(page);
+      this.resultats.set(page.elements);
       this.cherche.set(true);
       this.annonce.set(this.t('ecran.recherche-detaillee.usager-s-trouve', { total: page.total }));
     } catch {
       // L'intercepteur a présenté le refus (critère mal formé, habilitation).
-      this.reste.set(false);
     }
   }
 }

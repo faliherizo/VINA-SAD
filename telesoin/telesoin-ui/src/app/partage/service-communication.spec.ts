@@ -41,9 +41,8 @@ describe('ServiceCommunication', () => {
     expect(service.rappels().length).toBe(2);
     expect(service.rappelsEnRetard()).toBe(1);
     expect(service.nonLus()).toBe(1);
-    expect(service.nombreCharges()).toBe(2);
     expect(service.total()).toBe(3);
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(1);
   });
 
   it('vide le fil dès qu’un autre usager s’ouvre, avant même la réponse du serveur', async () => {
@@ -58,17 +57,15 @@ describe('ServiceCommunication', () => {
     expect(service.enChargement()).toBeFalse();
   });
 
-  it('charge la suite du fil sans doubler la requête, puis s’arrête', async () => {
-    await ouvrir(page([message('m-1')], 0, 2, 1));
-    const suite = service.chargerLaSuite();
-    await service.chargerLaSuite();
+  it('passe à la page suivante du fil, qui remplace la précédente', async () => {
+    await ouvrir(page([message('m-1')], 0, 12, 10));
+    service.pages.allerA(1);
     const requete = lire();
     expect(requete.request.params.get('page')).toBe('1');
-    requete.flush(page([message('m-2')], 1, 2, 1));
-    await suite;
-    expect(service.messages().map((m) => m.identifiant)).toEqual(['m-1', 'm-2']);
-    await service.chargerLaSuite();
-    expect(service.resteACharger()).toBeFalse();
+    expect(requete.request.params.get('taille')).toBe('10');
+    requete.flush(page([message('m-2')], 1, 12, 10));
+    await tic();
+    expect(service.messages().map((m) => m.identifiant)).toEqual(['m-2']);
   });
 
   it('n’envoie ni sans usager ouvert, ni un texte vide', async () => {
@@ -87,7 +84,7 @@ describe('ServiceCommunication', () => {
     await tic();
     lire().flush(page([message('m-1')]));
     expect(await envoi).toBeTrue();
-    expect(service.nombreCharges()).toBe(1);
+    expect(service.messages().length).toBe(1);
 
     const refuse = service.envoyer('Encore');
     http.expectOne({ method: 'POST', url: MESSAGES() }).flush(null, REFUS);
@@ -107,7 +104,7 @@ describe('ServiceCommunication', () => {
     const refuse = service.marquerLu('m-1');
     http.expectOne(urlApi('/api/communication/messages/m-1/lecture')).flush(null, REFUS);
     await refuse;
-    expect(service.nombreCharges()).toBe(1);
+    expect(service.messages().length).toBe(1);
   });
 
   it('sans usager ouvert, aucune lecture ne part après un marquage', async () => {

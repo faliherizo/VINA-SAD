@@ -42,8 +42,7 @@ describe('ServiceParc', () => {
     await fin;
     expect(service.compteurs()?.total).toBe(1);
     expect(service.total()).toBe(2);
-    expect(service.nombreCharges()).toBe(1);
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(1);
 
     const refuse = service.rafraichir();
     lire().flush(null, REFUS);
@@ -54,19 +53,17 @@ describe('ServiceParc', () => {
     expect(service.enChargement()).toBeFalse();
   });
 
-  it('charge la suite une seule fois, puis s’arrête', async () => {
+  it('passe à la page suivante, qui remplace la précédente', async () => {
     const debut = service.rafraichir();
-    await relecture(page([appareil('A')], 0, 2, 1));
+    await relecture(page([appareil('A')], 0, 12, 10));
     await debut;
-    const suite = service.chargerLaSuite();
-    await service.chargerLaSuite();
+    service.pages.allerA(1);
     const requete = lire();
     expect(requete.request.params.get('page')).toBe('1');
-    requete.flush(page([appareil('B')], 1, 2, 1));
-    await suite;
-    expect(service.elements()).toEqual([appareil('A'), appareil('B')]);
-    await service.chargerLaSuite();
-    expect(service.resteACharger()).toBeFalse();
+    expect(requete.request.params.get('taille')).toBe('10');
+    requete.flush(page([appareil('B')], 1, 12, 10));
+    await tic();
+    expect(service.elements()).toEqual([appareil('B')]);
   });
 
   it('cumule les filtres d’état et de famille, et les retire', async () => {

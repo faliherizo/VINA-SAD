@@ -4,15 +4,11 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
 import { Notifications } from '../noyau/notifications';
-import {
-  Page,
-  TAILLE_PAGE_PAR_DEFAUT,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from './modeles-pagination';
+import { Page, pageVide } from './modeles-pagination';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SERVICE_DOSSIER_CLINIQUE } from './libelles-service-dossier-clinique';
+import { PaginationServeur } from './pagination-serveur';
+import { LIGNES_PAR_PAGE } from './pagination-locale';
 
 export interface VueNote {
   readonly identifiant: string;
@@ -108,8 +104,8 @@ export class ServiceDossierClinique {
   readonly bibliotheque = this.bibliothequeCourante.asReadonly();
 
   readonly total = computed(() => this.dernierePage().total);
-  readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesNotes(rang));
 
   /** Durée cumulée des interventions chargées — la charge réelle, souvent sous-estimée. */
   readonly minutesCumulees = computed(() =>
@@ -143,12 +139,6 @@ export class ServiceDossierClinique {
     ]);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.chargerLesNotes(this.dernierePage().numeroPage + 1);
-  }
 
   /** Relit les notes depuis la première page : une note vient d'être inscrite (ADR-0057). */
   async rechargerLesNotes(): Promise<void> {
@@ -230,22 +220,10 @@ export class ServiceDossierClinique {
     try {
       await appel();
       this.notifications.succes(confirmation);
-      await this.relireLesPagesChargees();
+      await this.pages.relire();
       return true;
     } catch {
       return false;
-    }
-  }
-
-  /**
-   * Relit toutes les pages déjà chargées, dans l'ordre : la note qu'on vient de compléter ou de rectifier, venue d'un
-   * lot suivant, reste à l'écran au lieu de disparaître derrière « Charger les suivants ».
-   */
-  private async relireLesPagesChargees(): Promise<void> {
-    const derniere = this.dernierePage().numeroPage;
-    this.lignes.set([]);
-    for (let numeroPage = 0; numeroPage <= derniere; numeroPage++) {
-      await this.chargerLesNotes(numeroPage);
     }
   }
 
@@ -258,7 +236,7 @@ export class ServiceDossierClinique {
     try {
       const parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const page = await firstValueFrom(
         this.http.get<Page<VueNote>>(
@@ -268,7 +246,7 @@ export class ServiceDossierClinique {
       );
 
       this.dernierePage.set(page);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, page));
+      this.lignes.set(page.elements);
     } catch {
       // Déjà signalé.
     } finally {

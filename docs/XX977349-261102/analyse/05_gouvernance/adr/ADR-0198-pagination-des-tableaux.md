@@ -78,3 +78,9 @@ corrigés :
 Restent hors pagination, et c'est délibéré : les tableaux d'explication de l'écran « Intégration » (contenu fixe de
 quelques lignes) et les lectures d'une trame décodée dans la console des objets connectés (une lecture par paramètre
 de la trame). Essais : CE-PAG-07 et CE-PAG-08 (`pagination-des-tableaux`).
+
+## Note du 2026-12-09 — listes découpées par le serveur
+
+Les listes que le serveur découpe, laissées ici au chargement progressif par tranches de 25, se paginent elles aussi
+par dix depuis [ADR-0205](ADR-0205-pagination-des-listes-decoupees-par-le-serveur.md), avec le même pied. `ChargeurProgressif`
+est retiré.

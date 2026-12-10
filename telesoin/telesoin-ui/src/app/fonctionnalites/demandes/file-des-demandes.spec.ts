@@ -37,7 +37,7 @@ export function demandeDEssai(identifiant: string, autres: Partial<Demande> = {}
 
 /**
  * File de travail des demandes (critère 2.1, US-574, maquette E02) : catégories comptées, filtres service et
- * territoire lus en base, tableau dans l'ordre du serveur, mots plutôt que couleurs, page suivante qui garde le fil.
+ * territoire lus en base, tableau dans l'ordre du serveur, mots plutôt que couleurs, pages de dix demandées au serveur.
  */
 describe('File des demandes', () => {
   let fixture: ComponentFixture<FileDesDemandes>;
@@ -144,22 +144,15 @@ describe('File des demandes', () => {
     expect(racine().querySelector('table')).toBeNull();
   });
 
-  it('ajoute la page suivante et porte le focus sur la première demande ajoutée', async () => {
+  it('montre dix demandes par page; la page suivante remplace la précédente (ADR-0205)', async () => {
     await servirLaFile([demandeDEssai('d1')], 30);
-    bouton('Afficher plus de demandes').click();
+    expect(racine().querySelector('nav[aria-label="Pages : File de travail"]')).not.toBeNull();
+    bouton('Suivante').click();
     const parametres = await servirLaFile([demandeDEssai('d2')], 30, 1);
     expect(parametres.get('page')).toBe('1');
+    expect(parametres.get('taille')).toBe('10');
     await stabiliser();
-    expect(racine().querySelectorAll('tbody tr').length).toBe(2);
-    expect(document.activeElement?.id).toBe('demande-d2');
-    expect(racine().textContent).not.toContain('Afficher plus de demandes');
-  });
-
-  it('une page suivante vide ne déplace pas le focus', async () => {
-    await servirLaFile([demandeDEssai('d1')], 30);
-    bouton('Afficher plus de demandes').click();
-    await servirLaFile([], 30, 1);
-    expect(racine().querySelectorAll('tbody tr').length).toBe(1);
+    expect([...racine().querySelectorAll('tbody tr a.file__usager')].map((lien) => lien.id)).toEqual(['demande-d2']);
   });
 
   it('en panne, le dit, garde les filtres, et réessaie', async () => {

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import { LigneCohorte, ServiceCohorte } from './service-cohorte';
 
-/** Cohorte paginée : les filtres partent au serveur et remplacent la liste; une suite s'y ajoute. */
+/** Cohorte paginée : les filtres partent au serveur et remplacent la liste; chaque page remplace la précédente (ADR-0205). */
 describe('ServiceCohorte', () => {
   let http: HttpTestingController;
   let service: ServiceCohorte;
@@ -39,24 +39,25 @@ describe('ServiceCohorte', () => {
     expect(service.nombreCharges()).toBe(2);
     expect(service.nombreInterrompus()).toBe(1);
     expect(service.total()).toBe(3);
-    expect(service.resteACharger()).toBeTrue();
+    expect(service.pages.nombreDePages()).toBe(1);
+    expect(requete.request.params.get('taille')).toBe('10');
     expect(service.enChargement()).toBeFalse();
   });
 
-  it('charge la suite en l’ajoutant, une seule fois pendant la lecture, puis s’arrête à la fin', async () => {
+  it('passe à la page suivante, qui remplace la précédente', async () => {
     const debut = service.rafraichir();
-    lecture().flush(page([ligne('e-1')], 0, 2, 1));
+    lecture().flush(page([ligne('e-1')], 0, 12, 10));
     await debut;
 
-    const suite = service.chargerLaSuite();
-    await service.chargerLaSuite();
+    service.pages.allerA(1);
     const requete = lecture();
     expect(requete.request.params.get('page')).toBe('1');
-    requete.flush(page([ligne('e-2')], 1, 2, 1));
-    await suite;
-    expect(service.elements().map((element) => element.identifiantEpisode)).toEqual(['e-1', 'e-2']);
+    requete.flush(page([ligne('e-2')], 1, 12, 10));
+    await tic();
+    expect(service.elements().map((element) => element.identifiantEpisode)).toEqual(['e-2']);
+    expect(service.pages.page()).toBe(1);
 
-    await service.chargerLaSuite();
+    service.pages.allerA(1);
     http.expectNone(COHORTE);
   });
 

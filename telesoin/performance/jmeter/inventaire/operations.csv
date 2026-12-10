@@ -587,6 +587,7 @@ POST,/api/registre-usagers/import,export,SLO-13,registre-usagers,refus-de-valida
 GET,/api/registre-usagers/import/format,lecture,SLO-3,registre-usagers,identifiants-recenses
 POST,/api/registre-usagers/index-patient/recherche,ecriture,SLO-4,index-patient,creation
 POST,/api/registre-usagers/index-patient/retenue,ecriture,SLO-4,index-patient,creation
+GET,/api/registre-usagers/proches-connus,lecture,SLO-3,fiche-usager,identifiants-recenses
 GET,/api/registre-usagers/rattachements,lecture,SLO-3,rattachements-des-usagers,identifiants-recenses
 GET,/api/registre-usagers/recherche,lecture,SLO-3,fiche-usager,identifiants-recenses
 POST,/api/registre-usagers/rsipa/essais,ecriture,SLO-4,import-rsipa,creation

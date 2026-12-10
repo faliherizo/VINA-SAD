@@ -5,14 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { LigneFile, NiveauAlerte } from '../../partage/modeles';
-import {
-  Page,
-  accumuler,
-  aUnePageSuivante,
-  pageVide,
-} from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_ALERTES } from './libelles-service-alertes';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 /**
  * Dix alertes par tranche — la file a sa propre taille, plus courte que les autres listes.
@@ -26,7 +23,6 @@ import { LIBELLES_SERVICE_ALERTES } from './libelles-service-alertes';
  * <p>Dix est aussi ce qui rend le chargement au défilement supportable : chaque tranche arrive
  * assez vite pour que la liste ne saute pas sous le doigt.
  */
-const TAILLE_DE_TRANCHE = 10;
 
 /** Indicateurs portant sur la file entière, calculés par le serveur. */
 interface Indicateurs {
@@ -87,19 +83,13 @@ export class ServiceAlertes {
     () => this.lignes().filter((ligne) => ligne.escaladeRequise).length,
   );
 
-  readonly nombreCharges = computed(() => this.lignes().length);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   async rafraichir(): Promise<void> {
     await this.charger(0);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargementEnCours()) {
-      return;
-    }
-    await this.charger(this.dernierePage().numeroPage + 1);
-  }
 
   /** Le filtrage est appliqué par le serveur : filtrer la page reçue donnerait un résultat faux. */
   filtrerParNiveau(niveau: NiveauAlerte | 'TOUS'): void {
@@ -112,7 +102,7 @@ export class ServiceAlertes {
     try {
       let parametres = new HttpParams()
         .set('page', numeroPage)
-        .set('taille', TAILLE_DE_TRANCHE);
+        .set('taille', LIGNES_PAR_PAGE);
 
       const niveau = this.filtreNiveau();
       if (niveau !== 'TOUS') {
@@ -125,7 +115,7 @@ export class ServiceAlertes {
 
       this.dernierePage.set(reponse.page);
       this.indicateursCourants.set(reponse.indicateurs);
-      this.lignes.update((dejaCharges) => accumuler(dejaCharges, reponse.page));
+      this.lignes.set(reponse.page.elements);
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur ; on conserve l'affichage précédent
       // plutôt que de vider la file sous les yeux de l'intervenant.
@@ -179,7 +169,7 @@ export class ServiceAlertes {
         this.http.post<void>(urlApi(`/api/alertes/${identifiant}/${action}`), corps),
       );
       this.notifications.succes(confirmation);
-      await this.rafraichir();
+      await this.pages.relire();
     } catch {
       // L'intercepteur d'erreurs a déjà informé l'utilisateur.
     }

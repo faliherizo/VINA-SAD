@@ -400,6 +400,7 @@ http GET /api/registre-usagers/dossier-clinique
 http GET /api/registre-usagers/dossier-clinique/{nam}/comparaison
 http GET /api/registre-usagers/doublons
 http GET /api/registre-usagers/import/format
+http GET /api/registre-usagers/proches-connus
 http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/recherche
 http GET /api/registre-usagers/rsipa/format

@@ -19,7 +19,7 @@ describe('Consentements par finalité', () => {
     formulaire: { nature: string; moyen: string; versionDuTexte: string; motif: string };
     edition: { (): string | null; set(valeur: string | null): void };
     rechercher(): Promise<void>;
-    pageSuivante(): Promise<void>;
+    pages: { allerA(rang: number): void; page(): number };
     choisir(usager: UsagerTrouve): Promise<void>;
     ouvrir(finalite: FinaliteDeLUsager): Promise<void>;
     consigner(finalite: FinaliteDeLUsager): Promise<void>;
@@ -76,21 +76,22 @@ describe('Consentements par finalité', () => {
     peutConsigner = true;
     creer();
     serveur.expectOne((r) => r.url === registre).flush({
-      elements: [usager], numeroPage: 0, taillePage: 25, total: 30,
+      elements: [usager], numeroPage: 0, taillePage: 10, total: 30,
     });
     await stabiliser();
   });
 
   afterEach(() => serveur.verify());
 
-  it('liste les usagers, en charge la suite, et relance la recherche', async () => {
+  it('liste les usagers par pages de dix, passe à la suivante, et relance la recherche', async () => {
     expect(texte()).toContain('Boucher, Sophie');
-    expect(texte()).toContain('Afficher plus d\'usagers');
+    expect(texte()).toContain('Suivante');
 
-    const suite = ecran.pageSuivante();
-    serveur.expectOne((r) => r.url === registre && r.params.get('page') === '1')
-      .flush({ elements: [], numeroPage: 1, taillePage: 25, total: 30 });
-    await suite;
+    ecran.pages.allerA(1);
+    serveur.expectOne((r) => r.url === registre && r.params.get('page') === '1' && r.params.get('taille') === '10')
+      .flush({ elements: [], numeroPage: 1, taillePage: 10, total: 30 });
+    await stabiliser();
+    expect(ecran.pages.page()).toBe(1);
 
     ecran.terme = 'Gagnon';
     const recherche = ecran.rechercher();

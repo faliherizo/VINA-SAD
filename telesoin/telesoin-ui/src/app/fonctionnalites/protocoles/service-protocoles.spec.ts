@@ -43,23 +43,22 @@ describe('ServiceProtocoles', () => {
     await fin;
   }
 
-  it('lit la liste et sa suite, une seule fois, et garde la liste sur un échec', async () => {
+  it('lit la liste par pages de dix, chacune remplaçant la précédente, et garde la page sur un échec', async () => {
     const debut = service.rafraichir();
     expect(service.enChargement()).toBeTrue();
-    lire().flush(page([brouillon('A')], 0, 2, 1));
+    const premiere = lire();
+    expect(premiere.request.params.get('taille')).toBe('10');
+    premiere.flush(page([brouillon('A')], 0, 12, 10));
     await debut;
-    const suite = service.chargerLaSuite();
-    await service.chargerLaSuite();
+    service.pages.allerA(1);
     lire().flush(null, REFUS);
-    await suite;
-    expect(service.nombreCharges()).toBe(1);
-    expect(service.resteACharger()).toBeTrue();
-    const reprise = service.chargerLaSuite();
-    lire().flush(page([brouillon('B')], 1, 2, 1));
-    await reprise;
-    await service.chargerLaSuite();
-    expect(service.elements().map((b) => b.code)).toEqual(['A', 'B']);
-    expect(service.total()).toBe(2);
+    await tic();
+    expect(service.elements().map((b) => b.code)).toEqual(['A']);
+    service.pages.allerA(1);
+    lire().flush(page([brouillon('B')], 1, 12, 10));
+    await tic();
+    expect(service.elements().map((b) => b.code)).toEqual(['B']);
+    expect(service.total()).toBe(12);
   });
 
   it('ouvre le brouillon et ses versions, puis ferme tout', async () => {

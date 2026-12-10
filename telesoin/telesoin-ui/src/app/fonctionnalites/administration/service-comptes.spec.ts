@@ -43,6 +43,28 @@ describe('ServiceComptes', () => {
     expect(service.comptes().length).withContext('la liste affichée reste').toBe(2);
   });
 
+  it('rapproche une saisie des comptes déjà ouverts dès trois lettres, casse et accents mis à part', async () => {
+    const nomme = (identifiant: string, nomAffichage: string, actif = true) =>
+      ({ identifiant, nomAffichage, actif }) as VueCompte;
+    const fin = service.charger();
+    await relecture(
+      nomme('inf.gagnon', 'Émilie Gagnon'),
+      nomme('inf.roy', 'Anne Roy', false),
+      ...Array.from({ length: 12 }, (_, rang) => nomme(`aux.${rang}`, `Auxiliaire ${rang}`)),
+    );
+    await fin;
+
+    expect(service.semblables('em')).withContext('en deçà de trois lettres').toEqual([]);
+    expect(service.semblables('  EMI ').map((c) => c.identifiant)).toEqual(['inf.gagnon']);
+    expect(service.semblables('inf.r').map((c) => c.identifiant)).withContext('par l’identifiant, fermé compris')
+      .toEqual(['inf.roy']);
+    expect(service.semblables('auxiliaire').length).withContext('au plus dix').toBe(10);
+
+    expect(service.homonyme('emilie gagnon')?.identifiant).toBe('inf.gagnon');
+    expect(service.homonyme('Émilie Gagnon-Roy')).withContext('un nom qui ne fait que contenir').toBeUndefined();
+    expect(service.homonyme('   ')).withContext('rien de saisi').toBeUndefined();
+  });
+
   it('ouvre un compte, l’annonce et relit; un refus n’annonce rien', async () => {
     const succes = spyOn(TestBed.inject(Notifications), 'succes');
     const fin = service.creer('inf.roy', 'Anne Roy', ['ROLE_TS_INTERVENANT'], 'Provisoire-2026');

@@ -63,7 +63,7 @@ describe('ServiceChronologieDuDossier', () => {
     expect(avecEquipe.get('equipe')).toBe('e1');
     expect(avecEquipe.has('texte')).toBeFalse();
     expect(avecEquipe.get('page')).toBe('2');
-    expect(avecEquipe.get('taille')).toBe('25');
+    expect(avecEquipe.get('taille')).toBe('10');
     expect(parametresDe(filtres, 0, false).has('equipe')).toBeFalse();
   });
 

@@ -145,7 +145,8 @@ câblage — l'essai unitaire, qui fournissait ses propres libellés, ne pouvait
 La campagne complète a révélé un troisième défaut, corrigé : un addenda (ou une rectification) porté à une note
 d'un lot suivant ramenait la liste à son premier lot de 25 — la note qu'on venait de compléter disparaissait derrière
 « Charger les suivants ». Le dossier relit désormais toutes les pages déjà chargées (4.6-1 charge les lots jusqu'à
-la note, datée de la veille, que les notes du jour repoussent).
+la note, datée de la veille, que les notes du jour repoussent). Depuis ADR-0205, les notes se paginent par dix :
+le dossier relit la page montrée, et 4.6-1 avance de page en page jusqu'à la note.
 
 ## Section 5 — Planification et horaires
 

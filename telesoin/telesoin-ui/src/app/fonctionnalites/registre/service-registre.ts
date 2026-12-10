@@ -4,9 +4,11 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
-import { Page, TAILLE_PAGE_PAR_DEFAUT, accumuler, aUnePageSuivante, pageVide } from '../../partage/modeles-pagination';
+import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_REGISTRE } from './libelles-service-registre';
+import { PaginationServeur } from '../../partage/pagination-serveur';
+import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 
 /** Une fiche du registre local. */
 export interface VueUsager {
@@ -121,7 +123,8 @@ export class ServiceRegistre {
   readonly archives = this.archivesSeulement.asReadonly();
   readonly enChargement = this.chargement.asReadonly();
   readonly total = computed(() => this.dernierePage().total);
-  readonly resteACharger = computed(() => aUnePageSuivante(this.dernierePage()));
+  /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
+  readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.charger(rang));
 
   readonly annuaire = this.annuaireCourant.asReadonly();
   readonly enRechercheAnnuaire = this.rechercheAnnuaire.asReadonly();
@@ -143,12 +146,6 @@ export class ServiceRegistre {
     await this.charger(0);
   }
 
-  async chargerLaSuite(): Promise<void> {
-    if (!this.resteACharger() || this.chargement()) {
-      return;
-    }
-    await this.charger(this.dernierePage().numeroPage + 1);
-  }
 
   rechercher(terme: string): void {
     this.termeCourant.set(terme);
@@ -167,7 +164,7 @@ export class ServiceRegistre {
       const parametres = new HttpParams()
         .set('terme', this.termeCourant())
         .set('page', numeroPage)
-        .set('taille', TAILLE_PAGE_PAR_DEFAUT)
+        .set('taille', LIGNES_PAR_PAGE)
         .set('archives', this.archivesSeulement());
 
       const page = await firstValueFrom(
@@ -176,7 +173,7 @@ export class ServiceRegistre {
 
       // Une nouvelle recherche remplace ; une page suivante accumule. Empiler les résultats d'un
       // critère abandonné donnerait une liste qui ne correspond à aucune recherche.
-      this.fiches.set(numeroPage === 0 ? page.elements : accumuler(this.fiches(), page));
+      this.fiches.set(page.elements);
       this.dernierePage.set(page);
     } catch {
       this.notifications.erreur(this.t('ecran.service-registre.le-registre-n-a-pas-pu-etre-charge'));
@@ -254,7 +251,7 @@ export class ServiceRegistre {
       this.notifications.succes(this.t('ecran.service-registre.fiche-rapatriee'), fiche.nomAffichage);
       this.comparaisonCourante.set(null);
       this.identiteCourante.set(null);
-      await Promise.all([this.rafraichir(), this.rechargerLAnnuaire()]);
+      await Promise.all([this.pages.relire(), this.rechargerLAnnuaire()]);
       return true;
     } catch (echec) {
       this.notifications.erreur(this.t('ecran.service-registre.le-rapatriement-a-ete-refuse'), motif(echec));
@@ -316,7 +313,7 @@ export class ServiceRegistre {
         this.notifications.succes(this.t('ecran.service-registre.fiche-s-creee', { creees: compte.creees }),
           compte.deja > 0 ? this.t('ecran.service-registre.personne-s-figuraient-deja-au-registre', { deja: compte.deja }) : undefined);
       }
-      await this.rafraichir();
+      await this.pages.relire();
     } catch (echec) {
       this.notifications.erreur(this.t('ecran.service-registre.le-fichier-n-a-pas-pu-etre-importe'), motif(echec));
     } finally {

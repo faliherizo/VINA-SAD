@@ -1,7 +1,7 @@
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
 import {
   NIVEAUX,
@@ -32,7 +32,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
 @Component({
   selector: 'ts-protocoles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, ChargeurProgressif, DateRegionale],
+  imports: [TuileIndicateur, Pagination, DateRegionale],
   template: `
     <section class="entete">
       <div>
@@ -117,14 +117,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
               }
             </ul>
 
-            <ts-chargeur-progressif
-              [charges]="service.nombreCharges()"
-              [total]="service.total()"
-              libelle="protocoles"
-              [resteACharger]="service.resteACharger()"
-              [enChargement]="service.enChargement()"
-              (chargerLaSuite)="service.chargerLaSuite()"
-            />
+            <ts-pagination [pagination]="service.pages" [objet]="t('ecran.protocoles.protocoles-de-l-etablissement')" />
           </div>
         }
       </section>

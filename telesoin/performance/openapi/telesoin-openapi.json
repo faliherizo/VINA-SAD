@@ -7068,6 +7068,17 @@
     },
     "type": "object"
    },
+   "ProchePropose": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "ProprietesDeModele": {
     "properties": {
      "afficherSi": {
@@ -39268,6 +39279,39 @@
     },
     "tags": [
      "index-patient-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/proches-connus": {
+   "get": {
+    "operationId": "prochesConnus",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProchePropose"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "fiche-usager-controller"
     ]
    }
   },

@@ -26,7 +26,7 @@ describe('Plans d’intervention', () => {
     a: number;
     mode: { (): string | null };
     rechercher(): Promise<void>;
-    pageSuivante(): Promise<void>;
+    pages: { allerA(rang: number): void; page(): number };
     choisir(usager: UsagerTrouve): Promise<void>;
     lire(identifiant: string): Promise<void>;
     lireLaVersion(plan: PlanLu, numero: number): Promise<void>;
@@ -152,7 +152,7 @@ describe('Plans d’intervention', () => {
     peutRediger = true;
     peutCibler = false;
     creer();
-    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 25, total: 30 });
+    serveur.expectOne((r) => r.url === registre).flush({ elements: [usager], numeroPage: 0, taillePage: 10, total: 30 });
     await stabiliser();
   });
 
@@ -166,12 +166,13 @@ describe('Plans d’intervention', () => {
     serveur.verify();
   });
 
-  it('liste les usagers, en charge la suite, et relance la recherche', async () => {
+  it('liste les usagers par pages de dix, passe à la suivante, et relance la recherche', async () => {
     expect(texte()).toContain('Gagnon, Paul');
-    const suite = ecran.pageSuivante();
-    serveur.expectOne((r) => r.url === registre && r.params.get('page') === '1')
-      .flush({ elements: [], numeroPage: 1, taillePage: 25, total: 30 });
-    await suite;
+    ecran.pages.allerA(1);
+    serveur.expectOne((r) => r.url === registre && r.params.get('page') === '1' && r.params.get('taille') === '10')
+      .flush({ elements: [], numeroPage: 1, taillePage: 10, total: 30 });
+    await stabiliser();
+    expect(ecran.pages.page()).toBe(1);
 
     ecran.terme = 'Roy';
     const recherche = ecran.rechercher();

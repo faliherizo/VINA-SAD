@@ -12,7 +12,7 @@ import {
 
 import { RouterLink } from '@angular/router';
 
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { Dialogue } from '../../partage/dialogue';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
@@ -44,7 +44,7 @@ type Action =
 @Component({
   selector: 'ts-parc',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, SelecteurUsager, Dialogue],
+  imports: [TuileIndicateur, Pagination, DateRegionale, RouterLink, SelecteurUsager, Dialogue],
   template: `
     <section class="entete">
       <div>
@@ -338,14 +338,7 @@ type Action =
             </ts-dialogue>
           </div>
 
-          <ts-chargeur-progressif
-            [charges]="service.nombreCharges()"
-            [total]="service.total()"
-            libelle="appareils"
-            [resteACharger]="service.resteACharger()"
-            [enChargement]="service.enChargement()"
-            (chargerLaSuite)="service.chargerLaSuite()"
-          />
+          <ts-pagination [pagination]="service.pages" [objet]="t('ecran.parc.inventaire-du-parc')" />
         </div>
       }
     </section>

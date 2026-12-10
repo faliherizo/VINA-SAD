@@ -44,6 +44,7 @@ export const LIBELLES_FICHE_USAGER = {
   'ecran.fiche-usager.personnes-ressources': 'Personnes-ressources',
   'ecran.fiche-usager.personne-ressource': 'Personne-ressource {{rang}}',
   'ecran.fiche-usager.nom': 'Nom',
+  'ecran.fiche-usager.proches-qui-ont-un-compte': 'Dès trois lettres, les proches qui ont déjà un compte sont proposés',
   'ecran.fiche-usager.lien-avec-l-usager': "Lien avec l'usager",
   'ecran.fiche-usager.role': 'Rôle',
   'ecran.fiche-usager.un-telephone-ou-un-courriel-au-moins': 'Un téléphone ou un courriel, au moins.',

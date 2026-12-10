@@ -14,6 +14,7 @@ import { libellesDeLEcran, Traduction } from '../../noyau/libelles';
 import { LIBELLES_ADMINISTRATION } from './libelles-administration';
 import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
+import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
 
 /** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
 const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION>) => ([
@@ -38,7 +39,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
 @Component({
   selector: 'ts-administration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, Dialogue],
+  imports: [Pagination, Dialogue, ChampAutocompletion],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -66,16 +67,14 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
               spellcheck="false"
             />
           </div>
-          <div class="ts-champ">
-            <label class="ts-champ__intitule" for="nom-affiche">{{ t('ecran.administration.nom-affiche') }}</label>
-            <input
-              id="nom-affiche"
-              class="ts-champ__controle"
-              [value]="nomAffichage()"
-              (input)="nomAffichage.set($any($event.target).value)"
-              [attr.placeholder]="t('ecran.administration.tremblay-julie')"
-            />
-          </div>
+          <ts-champ-autocompletion
+            identifiant="nom-affiche"
+            [intitule]="t('ecran.administration.nom-affiche')"
+            [indication]="t('ecran.administration.tremblay-julie')"
+            [rechercher]="chercherDesComptesSemblables"
+            [valeur]="nomAffichage()"
+            (valeurChange)="nomAffichage.set($event)"
+          />
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="mot-de-passe">{{ t('ecran.administration.mot-de-passe-initial') }}</label>
             <input
@@ -87,6 +86,15 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
               autocomplete="new-password"
             />
           </div>
+        </div>
+
+        <!-- La zone d'état existe avant l'avertissement : un lecteur d'écran n'annonce que ce qui change en elle. -->
+        <div role="status" class="homonyme">
+          @if (homonyme(); as existant) {
+            <p class="ts-avis ts-avis--avertissement">
+              {{ t('ecran.administration.un-compte-porte-deja-ce-nom', { identifiant: existant.identifiant }) }}
+            </p>
+          }
         </div>
 
         <fieldset class="roles">
@@ -419,6 +427,14 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
       gap: var(--ts-espace-2);
     }
 
+    .homonyme:empty {
+      display: none;
+    }
+
+    .homonyme {
+      margin-top: var(--ts-espace-3);
+    }
+
     .precision,
     .vide {
       margin: var(--ts-espace-3) 0;
@@ -446,6 +462,21 @@ export class Administration implements OnInit {
   protected readonly nomAffichage = signal('');
   protected readonly motDePasse = signal('');
   protected readonly roles = signal<readonly string[]>([]);
+
+  /** Le compte qui porte déjà le nom saisi : l'ouverture reste permise (deux homonymes existent), mais avertie. */
+  protected readonly homonyme = computed(() => this.service.homonyme(this.nomAffichage()));
+
+  /** Les comptes déjà chargés suffisent : la liste de l'établissement est à l'écran (ADR-0206). */
+  protected readonly chercherDesComptesSemblables = (saisie: string): Promise<readonly Suggestion[]> =>
+    Promise.resolve(
+      this.service.semblables(saisie).map((compte) => ({
+        valeur: compte.nomAffichage,
+        libelle: compte.nomAffichage,
+        details: this.t(compte.actif ? 'ecran.administration.compte-deja-ouvert' : 'ecran.administration.compte-deja-ferme', {
+          identifiant: compte.identifiant,
+        }),
+      })),
+    );
 
   ngOnInit(): void {
     void this.service.charger();

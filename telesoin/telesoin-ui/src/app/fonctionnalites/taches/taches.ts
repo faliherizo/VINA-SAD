@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { Dialogue } from '../../partage/dialogue';
-import { ChargeurProgressif } from '../../partage/chargeur-progressif';
+import { Pagination } from '../../partage/pagination';
 import { SelecteurUsager } from '../../partage/selecteur-usager';
 import { ChampAutocompletion } from '../../partage/champ-autocompletion';
 import { TuileIndicateur } from '../../partage/tuile-indicateur';
@@ -50,7 +50,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
 @Component({
   selector: 'ts-taches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, SelecteurUsager, ChampAutocompletion, TuileIndicateur, ChargeurProgressif, DateRegionale, RouterLink, Dialogue, SaisieDansLeFlux],
+  imports: [AnnonceDuRefus, SelecteurUsager, ChampAutocompletion, TuileIndicateur, Pagination, DateRegionale, RouterLink, Dialogue, SaisieDansLeFlux],
   template: `
     <section class="entete">
       <div>
@@ -544,14 +544,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
               }
             </ts-dialogue>
 
-          <ts-chargeur-progressif
-            [charges]="service.nombreCharges()"
-            [total]="service.total()"
-            libelle="tâches"
-            [resteACharger]="service.resteACharger()"
-            [enChargement]="service.enChargement()"
-            (chargerLaSuite)="service.chargerLaSuite()"
-          />
+          <ts-pagination [pagination]="service.pages" [objet]="t('ecran.taches.file-des-taches')" />
         </div>
       }
     </section>
