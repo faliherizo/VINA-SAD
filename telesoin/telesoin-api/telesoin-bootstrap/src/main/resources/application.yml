@@ -116,6 +116,11 @@ telesoin:
     # « partage » : quotas et freins d'authentification comptés en base pour toutes les instances.
     # « instance » : comptés en mémoire, chacune pour soi — poste de développement et essais.
     compteur: ${TELESOIN_DEBIT_COMPTEUR:partage}
+  persistance:
+    # ADR-0213 (US-609) : SGBD servi, « postgresql » ou « sqlserver » — même valeur que vhp.persistance.sgbd de
+    # vhp-socle. Seuls les modules portés (inventaire 02_architecture/19) savent servir SQL Server; les autres
+    # refusent leur instruction (SgbdNonPrisEnCharge) plutôt que d'envoyer du SQL PostgreSQL.
+    sgbd: ${TELESOIN_SGBD:postgresql}
   billetterie:
     # Devis 14.1, 14.2; Contrat 10.19 (ADR-0105) — règles de la billetterie du soutien. Une cible vide est « non
     # fixée » : aucun délai n'est calculé pour elle. Notation : ouvrables:PT2H (heures de soutien), horloge:PT3H,

@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — journal des changements de schéma, SQL Server / Azure SQL (US-609, ADR-0213)
+#
+# Second journal, à côté de db/changelog/db.changelog-master.yaml (PostgreSQL). L'historique PostgreSQL
+# (001 à 250) n'est pas rejoué ici : il est écrit en SQL PostgreSQL et décrit l'évolution d'une base qui existe.
+# Une base SQL Server part du schéma actuel, module par module, à mesure qu'ils sont portés : chaque module porté
+# ajoute ici son fichier portable (YAML Liquibase), numéroté dans la séquence commune et inclus aussi, filtré ou
+# non, dans le journal PostgreSQL.
+#
+# Choisi par spring.liquibase.change-log=classpath:db/sqlserver/db.changelog-sqlserver.yaml quand
+# telesoin.persistance.sgbd=sqlserver. Modules portés : voir l'inventaire 02_architecture/19.
+# ---------------------------------------------------------------------------
+databaseChangeLog:
+  - include:
+      file: db/changelog/251-compteur-de-debit-portable.yaml

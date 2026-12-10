@@ -320,5 +320,12 @@ Ce sont celles qui ne se rattrapent pas après coup ; elles sont donc implantée
   [quatre tests d'intégration](telesoin-api/telesoin-bootstrap/src/test/java/ca/vinaitsolution/telesoin/persistance/PersistanceSurPostgresTest.java)
   s'exécutent sur une **vraie base PostgreSQL** via Testcontainers. Ils sont ignorés — et non en
   échec — sur un poste sans démon Docker.
+- **Second SGBD (US-609, ADR-0213)** : SQL Server 2022 / Azure SQL, choisi par
+  `telesoin.persistance.sgbd` (`postgresql` par défaut, `sqlserver`). Les modules portés gardent leur SQL par SGBD
+  (`infrastructure.sgbd.SqlParSgbd`), et leurs essais tournent aussi sur un vrai SQL Server
+  (`SurSqlServerReel`, journal `db/sqlserver/db.changelog-sqlserver.yaml`). Seul le compteur de débit est porté
+  pour l'instant. L'API entière ne démarre pas encore sur SQL Server : l'inventaire
+  ([19](../docs/XX977349-261102/analyse/02_architecture/19_inventaire_sql_propre_a_postgresql.md)) liste les lots
+  qui restent.
 - **Internationalisation** : les libellés sont en français dans le code. Le mécanisme de
   `msgbundles` servis par le serveur, utilisé par le socle, sera repris au lot 3.
