@@ -9,6 +9,8 @@ import ca.vinaitsolution.telesoin.domain.route.ReconstitutionDeTrace;
 import ca.vinaitsolution.telesoin.domain.route.RouteSansTrace;
 import ca.vinaitsolution.telesoin.domain.route.TailleDeLot;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,10 +32,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotTracesReconstitueesJdbc implements DepotTracesReconstituees {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert CONSIGNER = Upsert.dans("trace_reconstituee").colonne("version_id", ":version")
+            .colonne("etablissement", ":etablissement").colonne("intervenant", ":intervenant").colonne("issue", ":issue")
+            .colonne("trace", ":trace").colonne("passages", ":passages").colonne("reconstitue_le", ":le")
+            .surLaCle("version_id", "intervenant").neRienFaire();
 
-    public DepotTracesReconstitueesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotTracesReconstitueesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     private static LocalDateTime utc(Instant instant) {
@@ -52,11 +61,11 @@ public class DepotTracesReconstitueesJdbc implements DepotTracesReconstituees {
                 + "r.retour_metres from retour_de_route r join version_de_plan_de_routes v on v.identifiant = r.version_id "
                 + "where r.etablissement = :etablissement and r.trace is null and not exists (select 1 from "
                 + "trace_reconstituee t where t.version_id = r.version_id and t.intervenant = r.intervenant) "
-                + "order by v.jour, v.le, r.version_id, r.intervenant limit :lot",
+                + "order by v.jour, v.le, r.version_id, r.intervenant " + dialecte.limiter(":lot"),
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("lot", lot.valeur()),
-                (ligne, rang) -> new Retour(ligne.getObject("version_id", UUID.class),
-                        new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)),
+                (ligne, rang) -> new Retour(dialecte.lireUuid(ligne, "version_id"),
+                        new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")),
                         ligne.getObject("jour", LocalDate.class), ligne.getString("intervenant"),
                         ligne.getLong("retour_secondes"), ligne.getLong("retour_metres")));
         if (retours.isEmpty()) {
@@ -67,9 +76,9 @@ public class DepotTracesReconstitueesJdbc implements DepotTracesReconstituees {
                 + "from etape_de_route where version_id in (:versions) order by version_id, intervenant, rang",
                 new MapSqlParameterSource("versions", retours.stream().map(Retour::version).distinct().toList()),
                 ligne -> {
-                    etapes.computeIfAbsent(ligne.getObject("version_id", UUID.class) + "/"
+                    etapes.computeIfAbsent(dialecte.lireUuid(ligne, "version_id") + "/"
                             + ligne.getString("intervenant"), cle -> new ArrayList<>()).add(new PlanDeRoutes.Etape(
-                            ligne.getObject("occurrence_id", UUID.class),
+                            dialecte.lireUuid(ligne, "occurrence_id"),
                             ligne.getObject("arrivee", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                             ligne.getObject("depart", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                             ligne.getLong("trajet_secondes"), ligne.getLong("distance_metres")));
@@ -83,9 +92,7 @@ public class DepotTracesReconstitueesJdbc implements DepotTracesReconstituees {
     @Transactional
     public boolean consigner(ContexteAutorisation contexte, ReconstitutionDeTrace reconstitution) {
         // Une reprise concurrente a pu consigner la même route : la première fait foi, la seconde n'écrit rien.
-        return jdbc.update("insert into trace_reconstituee (version_id, etablissement, intervenant, issue, trace, "
-                + "passages, reconstitue_le) values (:version, :etablissement, :intervenant, :issue, :trace, :passages, "
-                + ":le) on conflict (version_id, intervenant) do nothing",
+        return jdbc.update(dialecte.upsert(CONSIGNER),
                 new MapSqlParameterSource("version", reconstitution.version())
                         .addValue("etablissement", contexte.etablissement().code())
                         .addValue("intervenant", reconstitution.intervenant())

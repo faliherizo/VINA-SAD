@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.domain.interfacage.FaitRecuDICLSC;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -28,20 +30,25 @@ public class DepotFaitsICLSCJdbc implements DepotFaitsICLSC {
             + "d.motif, d.par, d.le from fait_recu_d_iclsc f "
             + "left join decision_sur_fait_iclsc d on d.fait_id = f.identifiant where f.etablissement = :etablissement ";
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert PROPOSER = Upsert.dans("fait_recu_d_iclsc").colonne("identifiant", ":fait")
+            .colonne("etablissement", ":etablissement").colonne("usager_id", ":usager").colonne("cle", ":cle")
+            .colonne("nature", ":nature").colonne("identifiant_iclsc", ":iclsc").colonne("objet", ":objet")
+            .colonne("survenu", ":survenu").colonne("code_de_service", ":service").colonne("detail", ":detail")
+            .colonne("lot_id", ":lot").colonne("recu_le", ":recu").surLaCle("etablissement", "cle").neRienFaire();
 
-    public DepotFaitsICLSCJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotFaitsICLSCJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public boolean proposer(FaitICLSCPropose propose) {
         FaitRecuDICLSC fait = propose.fait();
-        return jdbc.update("insert into fait_recu_d_iclsc (identifiant, etablissement, usager_id, cle, nature, "
-                        + "identifiant_iclsc, objet, survenu, code_de_service, detail, lot_id, recu_le) values "
-                        + "(:fait, :etablissement, :usager, :cle, :nature, :iclsc, :objet, :survenu, :service, :detail, "
-                        + ":lot, :recu) on conflict (etablissement, cle) do nothing",
+        return jdbc.update(dialecte.upsert(PROPOSER),
                 communs(propose).addValue("cle", fait.cle()).addValue("nature", fait.nature().name())
                         .addValue("iclsc", fait.identifiantICLSC()).addValue("objet", fait.objet())
                         .addValue("survenu", utc(fait.survenu())).addValue("service", fait.codeDeService())
@@ -63,7 +70,7 @@ public class DepotFaitsICLSCJdbc implements DepotFaitsICLSC {
     @Transactional(readOnly = true)
     public Optional<FaitICLSCPropose> parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(LECTURE + "and f.identifiant = :fait", new MapSqlParameterSource("fait", identifiant)
-                .addValue("etablissement", contexte.etablissement().code()), DepotFaitsICLSCJdbc::lire).stream()
+                .addValue("etablissement", contexte.etablissement().code()), this::lire).stream()
                 .findFirst();
     }
 
@@ -71,9 +78,10 @@ public class DepotFaitsICLSCJdbc implements DepotFaitsICLSC {
     @Transactional(readOnly = true)
     public List<FaitICLSCPropose> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
         String filtre = aDeciderSeulement ? "and d.fait_id is null order by f.recu_le, f.survenu, f.identifiant "
-                : "order by d.fait_id is not null, f.recu_le desc, f.survenu desc, f.identifiant ";
-        return jdbc.query(LECTURE + filtre + "limit :limite", new MapSqlParameterSource("limite", limite)
-                .addValue("etablissement", contexte.etablissement().code()), DepotFaitsICLSCJdbc::lire);
+                : "order by case when d.fait_id is null then 0 else 1 end, f.recu_le desc, f.survenu desc, "
+                + "f.identifiant ";
+        return jdbc.query(LECTURE + filtre + dialecte.limiter(":limite"), new MapSqlParameterSource("limite", limite)
+                .addValue("etablissement", contexte.etablissement().code()), this::lire);
     }
 
     private static MapSqlParameterSource communs(FaitICLSCPropose fait) {
@@ -81,18 +89,18 @@ public class DepotFaitsICLSCJdbc implements DepotFaitsICLSC {
                 .addValue("etablissement", fait.etablissement().code()).addValue("usager", fait.usager().valeur());
     }
 
-    private static FaitICLSCPropose lire(ResultSet ligne, int rang) throws SQLException {
+    private FaitICLSCPropose lire(ResultSet ligne, int rang) throws SQLException {
         String issue = ligne.getString("issue");
         Optional<FaitICLSCPropose.Decision> decision = issue == null ? Optional.empty()
                 : Optional.of(new FaitICLSCPropose.Decision(FaitICLSCPropose.Issue.valueOf(issue),
                         ligne.getString("motif"), ligne.getString("par"), instant(ligne, "le")));
-        return new FaitICLSCPropose(ligne.getObject("identifiant", UUID.class),
+        return new FaitICLSCPropose(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 new FaitRecuDICLSC(ligne.getString("cle"), FaitRecuDICLSC.Nature.valueOf(ligne.getString("nature")),
                         ligne.getString("identifiant_iclsc"), ligne.getString("objet"), instant(ligne, "survenu"),
                         ligne.getString("code_de_service"), ligne.getString("detail")),
-                ligne.getObject("lot_id", UUID.class), instant(ligne, "recu_le"), decision);
+                dialecte.lireUuid(ligne, "lot_id"), instant(ligne, "recu_le"), decision);
     }
 
     private static Instant instant(ResultSet ligne, String colonne) throws SQLException {

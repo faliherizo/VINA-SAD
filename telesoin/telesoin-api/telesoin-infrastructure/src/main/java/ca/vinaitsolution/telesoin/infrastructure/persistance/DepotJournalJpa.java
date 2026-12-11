@@ -41,14 +41,16 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
     private final Repositories.TeteDeChaineRepository tetes;
     private final FonctionDEmpreinte fonction;
     private final CloisonnementDeLaBase cloisonnement;
+    private final AmorceDeLaTeteDeChaineJdbc amorce;
 
     public DepotJournalJpa(Repositories.JournalRepository repository,
                            Repositories.TeteDeChaineRepository tetes, FonctionDEmpreinte fonction,
-                           CloisonnementDeLaBase cloisonnement) {
+                           CloisonnementDeLaBase cloisonnement, AmorceDeLaTeteDeChaineJdbc amorce) {
         this.repository = repository;
         this.tetes = tetes;
         this.fonction = fonction;
         this.cloisonnement = cloisonnement;
+        this.amorce = amorce;
     }
 
     /**
@@ -66,7 +68,7 @@ public class DepotJournalJpa implements DepotJournal, ChaineDuJournal {
 
     private void sceller(EntreeJournal entree) {
         String etablissement = entree.etablissement().code();
-        tetes.amorcer(etablissement, Empreinte.origine().valeur());
+        amorce.amorcer(etablissement, Empreinte.origine().valeur());
         TeteDeChaineJpa tete = tetes.verrouiller(etablissement).orElseThrow();
         MaillonDuJournal maillon = new TeteDeChaine(tete.getRang(), new Empreinte(tete.getEmpreinte()))
                 .sceller(entree, fonction);

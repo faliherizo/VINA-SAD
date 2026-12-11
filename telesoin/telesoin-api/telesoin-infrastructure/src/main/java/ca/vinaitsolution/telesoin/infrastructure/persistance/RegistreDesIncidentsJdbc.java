@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.domain.incident.JournalDesSignauxDAlerte;
 import ca.vinaitsolution.telesoin.domain.incident.SignalDAlerte;
 import ca.vinaitsolution.telesoin.domain.incident.SourceDIncidents;
 import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -30,21 +32,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class RegistreDesIncidentsJdbc implements JournalDesSignauxDAlerte, SourceDIncidents {
 
-    private final JdbcClient jdbc;
+    /* La clé primaire est tirée au hasard : seule l'unicité (empreinte, début, état) écarte une répétition. */
+    private static final Upsert CONSIGNER = Upsert.dans("signal_d_alerte").colonne("id", "?").colonne("empreinte", "?")
+            .colonne("alerte", "?").colonne("gravite", "?").colonne("etat", "?").colonne("resume", "?")
+            .colonne("debut_a", "?").colonne("retabli_a", "?").colonne("recu_a", "?")
+            .surChaqueCle(List.of("id"), List.of("empreinte", "debut_a", "etat")).neRienFaire();
 
-    public RegistreDesIncidentsJdbc(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
+
+    public RegistreDesIncidentsJdbc(JdbcClient jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public boolean consigner(SignalDAlerte signal) {
-        return jdbc.sql("""
-                        insert into signal_d_alerte
-                            (id, empreinte, alerte, gravite, etat, resume, debut_a, retabli_a, recu_a)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        on conflict do nothing
-                        """)
+        return jdbc.sql(dialecte.upsert(CONSIGNER))
                 .params(UUID.randomUUID(), signal.empreinte().valeur(), signal.alerte(), signal.gravite().name(),
                         signal.etat().name(), signal.resume(), utc(signal.debutA()),
                         signal.retabliA().map(RegistreDesIncidentsJdbc::utc).orElse(null), utc(signal.recuA()))

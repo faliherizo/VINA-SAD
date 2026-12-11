@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.AppelTenu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AppelsTenus;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDAppel;
 import ca.vinaitsolution.telesoin.domain.servicerendu.LienDAppel;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -26,10 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AppelsDesOccurrencesJdbc implements AppelsTenus, DepotLiensDAppel {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert LIER = Upsert.dans("lien_appel_occurrence").colonne("occurrence_id", ":occurrence")
+            .colonne("appel_id", ":appel").colonne("etablissement", ":etab").colonne("relie_par", ":par")
+            .colonne("relie_le", ":le").surChaqueCle(List.of("occurrence_id", "appel_id")).neRienFaire();
 
-    public AppelsDesOccurrencesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public AppelsDesOccurrencesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     private static LocalDateTime utc(Instant instant) {
@@ -48,8 +56,8 @@ public class AppelsDesOccurrencesJdbc implements AppelsTenus, DepotLiensDAppel {
                         + "order by ouvert_a, identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("usager", usager.valeur())
                         .addValue("du", utc(periode.debut())).addValue("au", utc(periode.fin())),
-                (ligne, rang) -> new AppelTenu(ligne.getObject("identifiant", UUID.class),
-                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                (ligne, rang) -> new AppelTenu(dialecte.lireUuid(ligne, "identifiant"),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                         ligne.getObject("ouvert_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         instant(ligne.getObject("demarre_a", LocalDateTime.class)),
                         instant(ligne.getObject("termine_a", LocalDateTime.class)), ligne.getBoolean("avec_video")));
@@ -58,8 +66,7 @@ public class AppelsDesOccurrencesJdbc implements AppelsTenus, DepotLiensDAppel {
     @Override
     @Transactional
     public void lier(LienDAppel lien) {
-        jdbc.update("insert into lien_appel_occurrence (occurrence_id, appel_id, etablissement, relie_par, relie_le) "
-                        + "values (:occurrence, :appel, :etab, :par, :le) on conflict do nothing",
+        jdbc.update(dialecte.upsert(LIER),
                 new MapSqlParameterSource("occurrence", lien.occurrence()).addValue("appel", lien.appel())
                         .addValue("etab", lien.etablissement().code()).addValue("par", lien.par())
                         .addValue("le", utc(lien.le())));
@@ -71,8 +78,8 @@ public class AppelsDesOccurrencesJdbc implements AppelsTenus, DepotLiensDAppel {
         return jdbc.query("select occurrence_id, appel_id, etablissement, relie_par, relie_le from lien_appel_occurrence "
                         + "where etablissement = :etab and occurrence_id = :occurrence order by relie_le, appel_id",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("occurrence", occurrence),
-                (ligne, rang) -> new LienDAppel(ligne.getObject("occurrence_id", UUID.class),
-                        ligne.getObject("appel_id", UUID.class),
+                (ligne, rang) -> new LienDAppel(dialecte.lireUuid(ligne, "occurrence_id"),
+                        dialecte.lireUuid(ligne, "appel_id"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("relie_par"),
                         ligne.getObject("relie_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
     }
