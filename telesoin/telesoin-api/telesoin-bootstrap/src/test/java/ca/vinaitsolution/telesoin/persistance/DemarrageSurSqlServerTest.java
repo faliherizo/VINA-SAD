@@ -62,17 +62,7 @@ class DemarrageSurSqlServerTest extends SurSqlServerReel {
 
     @DynamicPropertySource
     static void configurerLaSource(DynamicPropertyRegistry registre) {
-        registre.add("spring.datasource.url", () -> {
-            sourceApplicative();
-            return adresseJdbc();
-        });
-        registre.add("spring.datasource.username", () -> COMPTE_APPLICATIF);
-        registre.add("spring.datasource.password", () -> MOT_DE_PASSE_APPLICATIF);
-        registre.add("spring.datasource.hikari.maximum-pool-size", () -> "6");
-        registre.add("spring.datasource.hikari.minimum-idle", () -> "0");
-        registre.add("spring.liquibase.url", SurSqlServerReel::adresseJdbc);
-        registre.add("spring.liquibase.user", SurSqlServerReel::compteAdministrateur);
-        registre.add("spring.liquibase.password", SurSqlServerReel::motDePasseAdministrateur);
+        brancherLApplication(registre);
     }
 
     private static HttpHeaders comme(String etablissement, String utilisateur, String roles) {

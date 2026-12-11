@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.objetconnecte.DepotObjetsConnectes;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.CodesDesAutresEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
@@ -89,8 +90,12 @@ class GardesInterEtablissementsSurPostgresTest extends SurPostgresReel {
                 UUID.randomUUID(), code, version);
     }
 
+    /* Les codes possédés ailleurs, lus comme l'export et la destruction les lisent (ADR-0229). */
     private Map<String, Object> parametresDeA() {
-        return Map.of("etablissement", a.code());
+        return Map.of("etablissement", a.code(),
+                "protocolesDAutresEtablissements", CodesDesAutresEtablissements.protocoles(requetes, cloisonnement, a),
+                "questionnairesDAutresEtablissements",
+                CodesDesAutresEtablissements.questionnaires(requetes, cloisonnement, a));
     }
 
     @Test
@@ -107,6 +112,11 @@ class GardesInterEtablissementsSurPostgresTest extends SurPostgresReel {
         assertThat(parSousRequete).isEmpty();
         assertThat(parLaFonction).contains(partage).doesNotContain(propreAA);
         assertThat(questionnaires).contains("Q-" + partage);
+        assertThat(cloisonnement.restreindreA(a, () -> CodesDesAutresEtablissements.protocoles(requetes, cloisonnement,
+                a))).as("la lecture portable, sous le contournement de la vérification d'unicité")
+                .contains(partage).doesNotContain(propreAA);
+        assertThat(cloisonnement.restreindreA(a, () -> CodesDesAutresEtablissements.questionnaires(requetes,
+                cloisonnement, a))).contains("Q-" + partage);
     }
 
     @Test

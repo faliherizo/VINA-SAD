@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.bdd.plateforme;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.GardeDuTransportVersLaBase;
+import ca.vinaitsolution.telesoin.TransportVersLaBase;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -28,7 +29,7 @@ public class EtapesDuTransportVersLaBase {
     @Quand("l'application démarre en exigeant TLS vers la base")
     public void demarrer() {
         try {
-            new GardeDuTransportVersLaBase(source, List.of(adresse), true).run(null);
+            new GardeDuTransportVersLaBase(source, List.of(adresse), true, TransportVersLaBase.POSTGRESQL).run(null);
         } catch (Exception leve) {
             refus = leve;
         }

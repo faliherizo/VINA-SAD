@@ -67,6 +67,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
     @Autowired private org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired private ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments entrepot;
     @Autowired private ca.vinaitsolution.telesoin.domain.cles.ChiffrementDesDonnees chiffrement;
+    @Autowired private ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement;
 
     private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
                                                    IdentifiantEtablissement etablissement, String roles) {
@@ -528,7 +529,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees-jsonl/")).count())
                 .isEqualTo(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees/")).count());
 
-        List<ReimportDuPaquet.Rapprochement> rapprochements = new ReimportDuPaquet(jdbc, schema).rapprocher(archive, ici);
+        List<ReimportDuPaquet.Rapprochement> rapprochements = new ReimportDuPaquet(jdbc, schema, cloisonnement).rapprocher(archive, ici);
 
         assertThat(rapprochements).hasSizeGreaterThan(70);
         assertThat(rapprochements).filteredOn(rapprochement -> !rapprochement.concorde())
@@ -613,7 +614,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         peupler(ici, "sanssceau");
         ProducteurDePaquetZip.Contenus contenus = new ProducteurDePaquetZip.Contenus(entrepot, chiffrement);
         ProducteurDePaquetZip sansSceau = new ProducteurDePaquetZip(schema, source, transactions, contenus,
-                new ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres());
+                new ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres(), cloisonnement);
         java.io.ByteArrayOutputStream archive = new java.io.ByteArrayOutputStream();
 
         sansSceau.produire(new EnTeteDuPaquet(UUID.randomUUID(), ici, Instant.now(), "admin"), archive);

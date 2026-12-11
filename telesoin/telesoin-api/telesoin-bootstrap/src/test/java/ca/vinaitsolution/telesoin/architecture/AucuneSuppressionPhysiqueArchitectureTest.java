@@ -72,6 +72,15 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             "DepotConfigurationsDesModulesJpa.enregistrer",
             "réglages d'un module remplacés entiers, configuration de plateforme non clinique");
 
+    /*
+     * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
+     * (EffacementParSgbd, US-609-g), une classe par SGBD.
+     */
+    private static final String DESTRUCTION = "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
+            + "l'organisme, ou de tout l'établissement clôturé au terme du contrat, menée par EffaceurDeDonneesJdbc; "
+            + "chaque sélection est ancrée sur l'établissement (un voisin reste intact), et les verrous en ajout seul "
+            + "ne cèdent qu'à une instruction de fin de contrat (Liquibase 051, 304)";
+
     /**
      * Classe dont le texte écrit une suppression SQL ou JPQL → motif. La destruction de renseignements
      * est la seule suppression que le contrat <em>exige</em> (10.23.06) : elle est admise ici, dans sa
@@ -131,10 +140,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DepotTableauxDeBordJdbc", "tableau de bord supprimé par son auteur : définitions des tuiles "
                     + "(vue, mesure, regroupement, filtres), sans résultat ni donnée d'usager (ADR-0139); l'acte est "
                     + "journalisé (ENREGISTRER_UN_TABLEAU_DE_BORD)"),
-            Map.entry("EffaceurDeDonneesJdbc", "Contrat 10.23.06 a) et b), annexe A : destruction sur instruction de "
-                    + "l'organisme, ou de tout l'établissement clôturé au terme du contrat; chaque sélection est "
-                    + "ancrée sur l'établissement (DestructionSurPostgresTest prouve qu'un voisin est intact), et "
-                    + "les verrous en ajout seul ne cèdent qu'à une instruction de fin de contrat (Liquibase 051)"));
+            Map.entry("EffacementSurPostgres", DESTRUCTION + " — sur PostgreSQL (DestructionSurPostgresTest)"),
+            Map.entry("EffacementSurSqlServer", DESTRUCTION + " — sur SQL Server (DestructionSurSqlServerTest; "
+                    + "ADR-0229)"));
+
 
     private static final List<Path> SOURCES = List.of(
             Path.of("..", "telesoin-domain", "src", "main", "java"),

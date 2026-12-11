@@ -356,14 +356,26 @@ class GardesDuSchemaMetierSurSqlServerTest extends SurSqlServerReel {
         for (String vue : vues) {
             assertThat(jdbc().queryForObject("select count(*) from analytique." + vue, Integer.class)).as(vue).isZero();
         }
-        // Comme sur PostgreSQL (120), libelle() lit la langue « fr », et elle seule.
+        // Comme sur PostgreSQL (272), libelle() lit la langue « fr-CA », celle de tous les libellés (309).
         commeLEffaceur(jdbc -> {
-            String valeur = jdbc.queryForObject("select top 1 cast(id as varchar(36)) from dbo.valeur_referentiel "
-                    + "where id not in (select valeur_id from dbo.libelle_referentiel where langue = N'fr')",
-                    String.class);
+            String soins = jdbc.queryForObject("select top 1 cast(v.id as varchar(36)) from dbo.valeur_referentiel v "
+                    + "where v.code = N'SURVEILLANCE'", String.class);
+            assertThat(jdbc.queryForObject("select analytique.libelle(?)", String.class, soins))
+                    .as("valeur des données de référence").isNotBlank()
+                    .isEqualTo(jdbc.queryForObject("select libelle from dbo.libelle_referentiel where valeur_id = ? "
+                            + "and langue = N'fr-CA'", String.class, soins));
+            // Toute valeur de référence a son libellé fr-CA : une valeur neuve, sans libellé, dans le même référentiel.
+            String valeur = java.util.UUID.randomUUID().toString();
+            jdbc.update("insert into dbo.valeur_referentiel (id, etablissement, type_cle, code, ordre, actif) "
+                    + "select ?, etablissement, type_cle, ?, 999, 1 from dbo.valeur_referentiel where id = ?", valeur,
+                    "ESSAI-" + valeur.substring(0, 8), soins);
             assertThat(jdbc.queryForObject("select analytique.libelle(?)", String.class, valeur)).isNull();
             jdbc.update("insert into dbo.libelle_referentiel (valeur_id, langue, libelle) values (?, N'fr', N'Évalué')",
                     valeur);
+            assertThat(jdbc.queryForObject("select analytique.libelle(?)", String.class, valeur))
+                    .as("une autre langue ne compte pas").isNull();
+            jdbc.update("insert into dbo.libelle_referentiel (valeur_id, langue, libelle) values (?, N'fr-CA', "
+                    + "N'Évalué')", valeur);
             assertThat(jdbc.queryForObject("select analytique.libelle(?)", String.class, valeur)).isEqualTo("Évalué");
             assertThat(jdbc.queryForObject("select analytique.libelle(newid())", String.class)).isNull();
         });

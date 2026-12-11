@@ -146,10 +146,11 @@ Voir 05_stories_restantes.md, ligne « 8 g », pour les chiffres de la passe.
 - Le journal SQL Server part d'un état figé : toute migration PostgreSQL ultérieure doit être écrite deux fois
   (la parité l'exige, elle ne la rédige pas).
 - La cohorte de démonstration (302) porte des instants figés à la rédaction, là où PostgreSQL les calcule.
-- `libelle()` lit la langue `fr`, alors que les libellés de démonstration sont en `fr-CA` : même comportement que
-  PostgreSQL, conservé à l'identique (parité), à revoir des deux côtés.
+- ~~`libelle()` lit la langue `fr`, alors que les libellés de démonstration sont en `fr-CA`~~ : corrigé des deux côtés
+  par de nouveaux changesets (272, 309), [ADR-0229](ADR-0229-destruction-export-et-transport-portables-sur-sql-server.md).
 - La tranche « sqlserver » ne joue que les essais écrits pour SQL Server; la suite d'intégration complète de
-  PostgreSQL n'y est pas rejouée. Restent propres à PostgreSQL, et à porter avant de la rejouer :
-  `EffaceurDeDonneesJdbc` (`delete … returning`, `string_agg`, `sha256`, `set_config`), la liste d'UUID liée de
-  `RetenueDuJournal`, et `GardeDuTransportVersLaBase` (`pg_stat_ssl`; sur SQL Server, l'état du chiffrement se lit
-  par `sys.dm_exec_connections`, qui exige un droit serveur à arbitrer).
+  PostgreSQL n'y est pas rejouée. ~~Restent propres à PostgreSQL `EffaceurDeDonneesJdbc`, la liste d'UUID liée de
+  `RetenueDuJournal` et `GardeDuTransportVersLaBase`~~ : portés par
+  [ADR-0229](ADR-0229-destruction-export-et-transport-portables-sur-sql-server.md), avec l'export de l'établissement
+  que la fin de contrat produit. Le reste du SQL propre à PostgreSQL disparaît avec la migration des dépôts JDBC vers
+  Spring Data JPA (lot h).

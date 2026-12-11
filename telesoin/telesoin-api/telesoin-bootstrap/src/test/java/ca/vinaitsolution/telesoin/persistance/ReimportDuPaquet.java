@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.donnees.CodesDesAutresEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -79,11 +80,22 @@ public final class ReimportDuPaquet {
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate requetes;
     private final SchemaDeLaBase schema;
+    private final ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement;
 
-    public ReimportDuPaquet(JdbcTemplate jdbc, SchemaDeLaBase schema) {
+    public ReimportDuPaquet(JdbcTemplate jdbc, SchemaDeLaBase schema,
+                            ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement) {
         this.jdbc = jdbc;
         this.requetes = new NamedParameterJdbcTemplate(jdbc);
         this.schema = schema;
+        this.cloisonnement = cloisonnement;
+    }
+
+    /* Les paramètres de l'export lui-même : établissement et codes possédés ailleurs (ADR-0229). */
+    private Map<String, Object> parametres(IdentifiantEtablissement etablissement) {
+        return Map.of("etablissement", etablissement.code(), "protocolesDAutresEtablissements",
+                CodesDesAutresEtablissements.protocoles(requetes, cloisonnement, etablissement),
+                "questionnairesDAutresEtablissements",
+                CodesDesAutresEtablissements.questionnaires(requetes, cloisonnement, etablissement));
     }
 
     /** Recharge le paquet dans un schéma jetable, rapproche chaque table, puis retire le schéma. */
@@ -96,8 +108,9 @@ public final class ReimportDuPaquet {
         jdbc.execute("create schema " + bac);
         try {
             List<Rapprochement> rapprochements = new ArrayList<>();
+            Map<String, Object> parametres = parametres(etablissement);
             for (PerimetreDeLExport.TableExportee table : new PerimetreDeLExport().selectionner(schema.tables())) {
-                rapprochements.add(rapprocher(table, paquet, manifeste, bac, etablissement));
+                rapprochements.add(rapprocher(table, paquet, manifeste, bac, parametres));
             }
             return rapprochements;
         } finally {
@@ -107,14 +120,15 @@ public final class ReimportDuPaquet {
 
     private Rapprochement rapprocher(PerimetreDeLExport.TableExportee table, Map<String, byte[]> paquet,
                                      Map<String, JsonNode> manifeste, String bac,
-                                     IdentifiantEtablissement etablissement) throws IOException {
+                                     Map<String, Object> parametres) throws IOException {
         String nom = table.table().nom();
         byte[] fichier = paquet.get(table.fichierJsonLignes());
         JsonNode decrit = manifeste.get(table.fichierJsonLignes());
         String colonnes = table.nomsDesColonnes().stream().map(ReimportDuPaquet::cite).collect(Collectors.joining(", "));
         String source = "select " + colonnes + " from " + cite(nom) + " where " + table.filtre();
-        Map<String, Object> parametres = Map.of("etablissement", etablissement.code());
+        // Structure seule (limit 0) : les paramètres liés y deviennent des littéraux neutres.
         jdbc.execute("create table " + bac + "." + cite(nom) + " as " + source.replace(":etablissement", "null")
+                .replace(":protocolesDAutresEtablissements", "''").replace(":questionnairesDAutresEtablissements", "''")
                 + " limit 0");
         List<String> binaires = table.table().colonnes().stream().filter(colonne -> colonne.type().equals("bytea"))
                 .map(colonne -> colonne.nom()).toList();

@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -33,14 +34,19 @@ public class PerimetreDeLExport {
     private static final String SECRETS = "Secret d'authentification : inutilisable hors de la plateforme, "
             + "et sa sortie affaiblirait la protection des comptes.";
     /*
-     * « Aucun autre établissement ne possède ce code » : sous la sécurité au niveau des lignes, une sous-requête ne
-     * voit pas les autres établissements, et la garde serait vide. Les fonctions du propriétaire (Liquibase 133,
-     * ADR-0090) rendent les seuls codes possédés ailleurs, sans aucune ligne.
+     * « Aucun autre établissement ne possède ce code » : sous le cloisonnement, une sous-requête ne voit pas les autres
+     * établissements, et la garde serait vide. Les seuls codes possédés ailleurs, sans aucune ligne, sont lus avant
+     * l'export (CodesDesAutresEtablissements, ADR-0090, ADR-0229) et liés comme des listes jamais vides — même SQL sur
+     * PostgreSQL et SQL Server.
      */
+    static final String PROTOCOLES_D_AUTRES_ETABLISSEMENTS = "protocolesDAutresEtablissements";
+    static final String QUESTIONNAIRES_D_AUTRES_ETABLISSEMENTS = "questionnairesDAutresEtablissements";
     private static final String PROTOCOLE_SANS_AUTRE_PROPRIETAIRE =
-            "code_protocole not in (select telesoin_protocoles_d_autres_etablissements(:etablissement))";
+            "code_protocole not in (:" + PROTOCOLES_D_AUTRES_ETABLISSEMENTS + ")";
     private static final String QUESTIONNAIRE_SANS_AUTRE_PROPRIETAIRE =
-            " not in (select telesoin_questionnaires_d_autres_etablissements(:etablissement))";
+            " not in (:" + QUESTIONNAIRES_D_AUTRES_ETABLISSEMENTS + ")";
+    /* Toute la table : « where true » n'est pas du T-SQL, « 1 = 1 » vaut sur chaque SGBD. */
+    private static final String TOUTE_LA_TABLE = "1 = 1";
 
     private static final String ETAT_TECHNIQUE_EPHEMERE = "État technique éphémère du fonctionnement à plusieurs "
             + "instances (ADR-0049) : sessions, verrous des tâches planifiées ou compteurs de quotas, effacés "
@@ -93,9 +99,9 @@ public class PerimetreDeLExport {
             "regle_alerte", new Selection(PROTOCOLE_SANS_AUTRE_PROPRIETAIRE, PUBLIEE_OU_COMMUNE),
             "questionnaire_protocole", new Selection(PROTOCOLE_SANS_AUTRE_PROPRIETAIRE
                     + " and code_questionnaire" + QUESTIONNAIRE_SANS_AUTRE_PROPRIETAIRE, PUBLIEE_OU_COMMUNE),
-            "module_catalogue", new Selection("true", COMMUNE),
-            "module_dependance", new Selection("true", COMMUNE),
-            "sante_produit", new Selection("true", COMMUNE),
+            "module_catalogue", new Selection(TOUTE_LA_TABLE, COMMUNE),
+            "module_dependance", new Selection(TOUTE_LA_TABLE, COMMUNE),
+            "sante_produit", new Selection(TOUTE_LA_TABLE, COMMUNE),
             // Devis 15.3 (ADR-0038) : les notes de version publiées sont la documentation remise à tous;
             // les brouillons sont des documents de travail de l'exploitation.
             "note_de_version", new Selection("etat = 'PUBLIEE'", COMMUNE));
@@ -167,7 +173,11 @@ public class PerimetreDeLExport {
             return table.colonnes().stream().map(TableDuSchema.ColonneDuSchema::nom).toList();
         }
 
-        /** Le paramètre nommé {@code :etablissement} porte le code de l'établissement exporté. */
+        /**
+         * Le paramètre nommé {@code :etablissement} porte le code de l'établissement exporté; les listes
+         * {@code :protocolesDAutresEtablissements} et {@code :questionnairesDAutresEtablissements}, les codes possédés
+         * ailleurs.
+         */
         public String requete() {
             return "select " + nomsDesColonnes().stream().map(PerimetreDeLExport::cite)
                     .collect(Collectors.joining(", ")) + " from " + cite(table.nom()) + " where " + filtre;
@@ -187,13 +197,13 @@ public class PerimetreDeLExport {
         Map<String, TableDuSchema> parNom = schema.stream()
                 .collect(Collectors.toMap(TableDuSchema::nom, Function.identity(), (a, b) -> a, TreeMap::new));
         List<String> nonClassees = parNom.keySet().stream()
-                .filter(nom -> !TABLES_EXCLUES.containsKey(nom) && selection(nom, parNom) == null).toList();
+                .filter(nom -> !exclue(nom) && selection(nom, parNom) == null).toList();
         if (!nonClassees.isEmpty()) {
             throw new IllegalStateException("Tables ni classées ni exclues du périmètre de l'export : "
                     + String.join(", ", nonClassees));
         }
         List<TableExportee> exportees = new ArrayList<>();
-        parNom.values().stream().filter(table -> !TABLES_EXCLUES.containsKey(table.nom())).forEach(table -> {
+        parNom.values().stream().filter(table -> !exclue(table.nom())).forEach(table -> {
             Selection selection = selection(table.nom(), parNom);
             exportees.add(new TableExportee(sansColonnesExclues(table), selection.portee(), selection.filtre()));
         });
@@ -204,6 +214,14 @@ public class PerimetreDeLExport {
         Map<String, String> toutes = new TreeMap<>(TABLES_EXCLUES);
         toutes.putAll(COLONNES_EXCLUES);
         return toutes.entrySet().stream().map(exclue -> new Exclusion(exclue.getKey(), exclue.getValue())).toList();
+    }
+
+    /*
+     * Sur SQL Server, Liquibase et Spring Session créent leurs tables en majuscules (DATABASECHANGELOG,
+     * SPRING_SESSION) : l'exclusion se reconnaît sans égard à la casse (ADR-0229).
+     */
+    static boolean exclue(String nom) {
+        return TABLES_EXCLUES.containsKey(nom.toLowerCase(Locale.ROOT));
     }
 
     /** Sélection d'une table, ou {@code null} si elle n'est pas classée. */

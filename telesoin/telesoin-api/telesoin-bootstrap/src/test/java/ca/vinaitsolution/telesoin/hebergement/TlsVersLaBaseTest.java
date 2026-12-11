@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.GardeDuTransportVersLaBase;
+import ca.vinaitsolution.telesoin.TransportVersLaBase;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsDEssai;
 import java.nio.file.Files;
@@ -141,9 +142,11 @@ class TlsVersLaBaseTest {
         String requise = adresse("sslmode=require");
 
         assertThatCode(() -> new GardeDuTransportVersLaBase(new DriverManagerDataSource(verifiee, "telesoin",
-                "essai-tls"), List.of(verifiee), true).run(null)).doesNotThrowAnyException();
+                "essai-tls"), List.of(verifiee), true,
+                TransportVersLaBase.POSTGRESQL).run(null)).doesNotThrowAnyException();
         assertThatThrownBy(() -> new GardeDuTransportVersLaBase(new DriverManagerDataSource(requise, "telesoin",
-                "essai-tls"), List.of(requise), true).run(null)).hasMessageContaining("verify-full");
+                "essai-tls"), List.of(requise), true,
+                TransportVersLaBase.POSTGRESQL).run(null)).hasMessageContaining("verify-full");
     }
 
     @Test
@@ -168,7 +171,8 @@ class TlsVersLaBaseTest {
             }
         };
 
-        assertThatCode(() -> new GardeDuTransportVersLaBase(sousLeRole, List.of(verifiee), true).run(null))
+        assertThatCode(() -> new GardeDuTransportVersLaBase(sousLeRole, List.of(verifiee), true,
+                TransportVersLaBase.POSTGRESQL).run(null))
                 .doesNotThrowAnyException();
         try (Connection connexion = sousLeRole.getConnection(); Statement instruction = connexion.createStatement();
              ResultSet resultat = instruction.executeQuery("select current_user")) {

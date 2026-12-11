@@ -39,6 +39,13 @@ class GardesInterEtablissementsArchitectureTest {
     /** Les fonctions du propriétaire qui rendent les codes possédés ailleurs : le mécanisme lui-même. */
     private static final Set<String> MIGRATIONS_ADMISES = Set.of("133-gardes-inter-etablissements.sql");
 
+    /**
+     * La lecture portable des codes possédés ailleurs (ADR-0229) : ses requêtes ne s'exécutent que sous le contournement
+     * nommé {@code VERIFICATION_D_UNICITE}, qui l'emporte sur l'identité, et ne rendent que des codes — le pendant, sur
+     * les deux SGBD, des fonctions de la 133.
+     */
+    private static final Set<String> CLASSES_ADMISES = Set.of("CodesDesAutresEtablissements.java");
+
     /** {@code etablissement <> …}, {@code … != :etablissement}, guillemets et alias compris. */
     static final Pattern INEGALITE = Pattern.compile(
             "etablissement\\\\?\"?\\s*(<>|!=)|(<>|!=)\\s*:?\\\\?\"?\\w*\\.?etablissement");
@@ -49,7 +56,7 @@ class GardesInterEtablissementsArchitectureTest {
     @Test
     @DisplayName("le code ne compare jamais l'établissement par une inégalité dans une requête")
     void codeSansInegalite() {
-        assertThat(fautifs(SOURCES, ".java", Set.of())).isEmpty();
+        assertThat(fautifs(SOURCES, ".java", CLASSES_ADMISES)).isEmpty();
     }
 
     @Test

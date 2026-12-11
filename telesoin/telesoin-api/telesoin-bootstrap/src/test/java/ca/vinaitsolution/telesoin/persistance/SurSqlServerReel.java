@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.MSSQLServerContainer;
 
@@ -51,8 +52,27 @@ public abstract class SurSqlServerReel {
     private static HikariDataSource source;
     private static javax.sql.DataSource application;
 
-    static boolean dockerDisponible() {
+    public static boolean dockerDisponible() {
         return DockerClientFactory.instance().isDockerAvailable();
+    }
+
+    /**
+     * Branche une application Spring sur ce conteneur, comme l'exploitation la branche (US-609-g) : connexion sous le
+     * compte membre de {@code telesoin_application}, soumis à la Security Policy; migrations sous l'administrateur.
+     * Pour les essais qui ne peuvent hériter de cette classe (une suite déjà écrite pour un autre SGBD).
+     */
+    public static void brancherLApplication(DynamicPropertyRegistry registre) {
+        registre.add("spring.datasource.url", () -> {
+            sourceApplicative();
+            return adresseJdbc();
+        });
+        registre.add("spring.datasource.username", () -> COMPTE_APPLICATIF);
+        registre.add("spring.datasource.password", () -> MOT_DE_PASSE_APPLICATIF);
+        registre.add("spring.datasource.hikari.maximum-pool-size", () -> "6");
+        registre.add("spring.datasource.hikari.minimum-idle", () -> "0");
+        registre.add("spring.liquibase.url", SurSqlServerReel::adresseJdbc);
+        registre.add("spring.liquibase.user", SurSqlServerReel::compteAdministrateur);
+        registre.add("spring.liquibase.password", SurSqlServerReel::motDePasseAdministrateur);
     }
 
     /**

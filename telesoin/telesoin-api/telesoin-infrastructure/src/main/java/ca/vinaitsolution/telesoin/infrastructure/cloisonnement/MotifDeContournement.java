@@ -53,7 +53,8 @@ public enum MotifDeContournement {
 
     /**
      * Vérification qu'un identifiant unique sur toute la plateforme — identifiant de connexion, appareil apparié —
-     * n'est pas déjà pris dans un autre établissement. La lecture ne rend qu'un booléen.
+     * n'est pas déjà pris dans un autre établissement. La lecture ne rend qu'un booléen, ou les seuls codes de protocole
+     * et de questionnaire possédés ailleurs (export et destruction, ADR-0229), jamais une ligne.
      */
     VERIFICATION_D_UNICITE("verification-d-unicite", false),
 
@@ -80,5 +81,23 @@ public enum MotifDeContournement {
     /** Vrai si le traitement garde le rôle propriétaire du schéma au lieu d'endosser le rôle applicatif. */
     public boolean droitsDuProprietaire() {
         return droitsDuProprietaire;
+    }
+
+    /**
+     * Vrai si ce contournement l'emporte sur l'identité authentifiée du fil (US-609-g, ADR-0229) :
+     * <ul>
+     *   <li>{@link #APPAREIL_INCONNU} : la passerelle qui dépose la trame est authentifiée sous son établissement, mais
+     *       la trame d'un appareil qu'aucun appairage ne rattache s'archive sous le code {@code INCONNU}, qu'aucun
+     *       établissement ne peut écrire. Sans cette préséance, la base refusait l'archivage, et la trame refusée — ce
+     *       qu'il faut pouvoir consulter — était perdue avec une erreur 500;</li>
+     *   <li>{@link #VERIFICATION_D_UNICITE} : la vérification est demandée par une personne authentifiée (un
+     *       administrateur qui crée un compte, qui exporte); sous son seul établissement, elle ne verrait jamais ce
+     *       qu'elle doit vérifier ailleurs. Sur PostgreSQL, des fonctions du propriétaire hors RLS tenaient ce rôle pour
+     *       les codes (133); la Security Policy de SQL Server vise aussi le propriétaire.</li>
+     * </ul>
+     * Les autres motifs, ouverts plus haut sur le fil, cèdent à l'identité.
+     */
+    public boolean prevautSurLIdentite() {
+        return this == APPAREIL_INCONNU || this == VERIFICATION_D_UNICITE;
     }
 }
