@@ -16,9 +16,10 @@
 | Addenda no 2 | US-596 à US-601 | ✅ toutes réalisées (2026-12-07) | Backlog § 4.5 |
 | Travaux du 2026-12-08 et 2026-12-09 | Espace de super-administration (ADR-0204), porteurs des tâches (ADR-0203), pagination des tableaux (ADR-0198) | ✅ | ADR correspondants |
 
-La matrice du Devis compte **0 critère absent (❌)**. Les 106 critères partiels (🟡) attendent presque tous une
-décision, un compte ou une infrastructure de l'organisme (§ 3). Les seuls restes **logiciels** relevés dans la
-matrice sont repris au § 2 (US-604 à US-607).
+La matrice du Devis compte, après l'addenda no 3 (2026-12-11), **1 critère absent (❌)** — 17.6, ajouté par l'addenda,
+US-622 — et **83 critères partiels (🟡)**. Sept de ces 83 seulement appellent du code (US-621, US-623 à US-626); les
+autres attendent un engagement, l'hébergement Azure, une décision de l'organisme ou un appareil réel : le § 4 les
+classe un par un.
 
 > Le [journal de réalisation](03_journal_realisation.md) n'a pas été tenu après le 2026-11-17. Le suivi s'est fait
 > dans le planificateur (jusqu'au 2026-11-22), puis dans la colonne d'état du backlog et dans les ADR. Ce document
@@ -53,6 +54,7 @@ matrice sont repris au § 2 (US-604 à US-607).
 | 22 | **US-623** | **Mode de réalisation des interventions** (Q19) : présentiel, visioconférence, téléphone… selon le cadre normatif I-CLSC, au service rendu, au fait I-CLSC et aux rapports | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 24 | **US-625** | **Protection d'application Intune sur appareil personnel** (Q21) : Intune App SDK iOS et Android | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ (essai réel ⛔ locataire Intune) |
+| 25 | **US-626** | **Signature de l'usager sur place dans l'application mobile** (critère 7.6) : session intégrée VinaSign comme sur le web (ADR-0209), au lieu du seul tracé | § 4, ADR-0126 | ⏳ (fusion VinaSign ⛔) |
 | 12 | **US-613** | **Paramètres SAD réglables par territoire et unité** : délais cibles, tolérance d'écart de route, sévérité des conflits, seuil de note tardive, durée hors ligne — en plus des 4 déjà réglables. | Revue finale, critère 1.3 | ✅ 2026-12-11 (ADR-0214, sans migration) : 5 paramètres inscrits localisables, lus au lieu de l'objet (équipe → unité, intervenante → port d'attache, usager → territoire); écran et OpenAPI à jour. Essais : application 2 749 réussis (classes touchées 100 % de lignes), BDD 8 scénarios / 36 étapes, `SocleOrganisationnelSurPostgresTest` 6/6, architecture et configuration réussis, Karma 2 844 réussis (porte : lignes 99,78 %, 670/670 fichiers ≥ 96 %). Limite : surcharge par unité sans effet sur un paramètre lu à l'usager. |
 | 13 | **US-614** | **Préremplissage enrichi des formulaires** : prénom, adresse ou lieu de prestation, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur, dernière note. | Revue finale, critère 4.4, ADR-0217 | ✅ 2026-12-11 : douze sources de plus, une famille par module lue par ses ports (plan et note muets sans droit ou hors portée d'équipe); domaine 4051 essais, application 2758 essais dont BDD 493 scénarios (US-614 : 8/8), architecture 59/59, PostgreSQL `PreremplissageEnrichiSurPostgresTest` 1/1 et `FormulairesEnrichisSurPostgresTest` + `AdaptateursDesFormulairesDeTerrainTest` 9/9; couverture 100 % lignes et branches sur chaque classe ajoutée ou modifiée; sans migration ni écran touché |
 | 14 | **US-615** | **Gabarits de note au cycle des formulaires** : version d'essai, publication, retrait daté et motivé. | Revue finale, critère 4.10 | ✅ 2026-12-11 : ADR-0219, Liquibase 258; essai sans publication, publication par version, retrait daté et motivé (`RetraitDeVersion` partagé, `gabarit_de_note_retrait` en ajout seul), versions lisibles, brouillon lié à la version exacte (`GabaritUtilise`); écran d'administration des gabarits enrichi. Domaine 4 164 essais (539 BDD, 100 % sur les classes touchées); application 513 ciblés (9 BDD US-615), 100 % sur les cas d'utilisation touchés; architecture 60/60; intégration PostgreSQL 60 ciblés (12 BDD US-615); Karma 2 843, 98,86 % lignes, 669/669 fichiers ≥ 96 %; Playwright non joué (campagne OVH en cours) |
@@ -77,3 +79,106 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | Décisions de l'organisme | 1.2, 3.7, 3.8, 4.1, 4.2, 4.8, 4.9, 8.2 à 8.5, 9.1, 16.12, 16.13, 18.8, 18.13, 19.7, 20.2 | Réglages à choisir (mécanismes livrés, éteints ou par défaut) |
 | Engagements à signer, soutien humain | 13.1, 13.10, 14.1 à 14.8, 15.1 à 15.6, 16.1, 16.2, 17.3, 17.4, 19.1, 20.1, 20.5, 20.6, 21.1 à 21.7, 22.1 à 22.3 | Dossier prêt à signer (24), coordonnées, ligne sans frais |
 | Outils de l'organisme | 11.3 (Power BI), 23.3 (Microsoft 365) | Démonstration sur ses outils |
+
+## 4. Les 83 critères partiels (🟡) — ce qui leur manque
+
+> Ajouté le 2026-12-11, après l'addenda no 3, en réponse à la question « les 83 🟡 sont-ils des fonctionnalités ? ».
+> **Non, pour l'essentiel.** Sept seulement appellent du code (🛠️), dont trois en partie seulement. Les autres attendent un engagement à signer,
+> l'hébergement Azure, une décision ou une donnée de l'organisme, un appareil réel ou un service humain du
+> fournisseur. Source : colonne « Reste » de la matrice [10](../01_analyse/10_exigences_du_devis.md), résumée.
+
+| Nature du reste | Critères | Qui agit, et quand |
+|---|---:|---|
+| 🛠️ Logiciel — story | 7 | Nous, avant le dépôt (US-621, US-623, US-624) ou après (US-625, US-626) |
+| 📄 Document ou engagement du fournisseur | 14 | Nous : rédiger ou signer pour le dépôt (dossier [24](../05_gouvernance/24_dossier_a_signer.md)) |
+| 👥 Service humain du fournisseur | 4 | Nous : organiser le soutien (ligne, astreinte, contacts 24/7) |
+| ☁️ Hébergement Azure (après l'adjudication) | 21 | Nous, à l'ouverture de l'abonnement Azure, après l'adjudication |
+| 🏛️ Décision ou donnée de l'organisme | 30 | L'organisme, à l'implantation (mécanisme livré, réglable) |
+| 📱 Appareil réel ou poste de l'organisme | 7 | Nous, avec des appareils réels; Intune de l'organisme pour l'inscription |
+| **Total** | **83** | |
+
+| Critère | Grille | Intitulé (début) | Nature | Ce qui manque |
+|---|---|---|---|---|
+| 1.2 | Fonctionnelle | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être … | 🏛️ Décision ou donnée de l'organisme | Relecture par une personne de langue anglaise des traductions; terminologie « patient » à valider (ADR-0122) |
+| 2.6 | Fonctionnelle | La SOLUTION transmet à I-CLSC, les dates d'ouverture, les statuts, assignations, … | 🛠️ Logiciel | **US-623** : mode de réalisation (présentiel, visio…) dans la statistique I-CLSC (addenda 3, Q19) |
+| 7.6 | Fonctionnelle | La SOLUTION permet plusieurs mécanismes de confirmation du service selon les profils … | 🛠️ Logiciel | **US-626** : signature de l'usager dans l'**application mobile** (web livré); fusion de la branche VinaSign ⛔; essai sur appareil réel |
+| 8.3 | Fonctionnelle | La SOLUTION permet de gèrer différents types de prestataires du continuum SAD, dont les … | 🛠️ Logiciel | **US-624** : second facteur imposé à tout compte de partenaire (addenda 3, Q16) |
+| 9.1 | Fonctionnelle | La SOLUTION assure que les services facturés concordent avec les services autorisés et … | 🏛️ Décision ou donnée de l'organisme | Format réel des factures et grilles tarifaires de l'organisme |
+| 13.1 | TI | Le SOUMISSIONNAIRE doit s'assurer que la SOLUTION et les services offerts dans le cadre … | 📄 Document ou engagement du fournisseur | Déclaration à signer (S-01); validation juridique des références |
+| 13.2 | TI | Le SOUMISSIONNAIRE doit assurer, pendant toute la durée du contrat, l'exploitation … | 📄 Document ou engagement du fournisseur | Engagement d'exploitation à signer (S-02, S-03); conditions de l'abonnement Azure |
+| 13.3 | TI | Le SOUMISSIONNAIRE doit fournir une matrice précisant les responsabilités respectives du … | ☁️ Hébergement Azure | Lignes de la matrice à confirmer par l'abonnement Azure; à signer |
+| 13.5 | TI | Nonobstant 13.4, une composante technologique locale peut être autorisée lorsqu'elle est … | 🏛️ Décision ou donnée de l'organisme | Passerelle d'interface locale ou non (QR-31) |
+| 13.6 | TI | Le SOUMISSIONNAIRE doit demeurer responsable envers l'ORGANISME PUBLIC de l'ensemble du … | 📄 Document ou engagement du fournisseur | Liste des tiers : téléphonie à choisir, attestations SOC 2 / ISO de Microsoft à joindre |
+| 13.7 | TI | Le SOUMISSIONNAIRE doit dimensionner, fournir et exploiter les ressources nécessaires … | ☁️ Hébergement Azure | Abonnement Azure à souscrire, dimensionner et éprouver |
+| 13.8 | TI | Le SOUMISSIONNAIRE doit fournir périodiquement un rapport opérationnel présentant … | ☁️ Hébergement Azure | Prometheus, Alertmanager, sondes multi-régions à installer sur Azure |
+| 13.9 | TI | Le SOUMISSIONNAIRE doit fournir un schéma de l'architecture physique identifiant les … | ☁️ Hébergement Azure | Identifiants réels des ressources et flux à éprouver sur Azure |
+| 13.10 | TI | Les composantes du service demeurent supportées par leur fabricant ou mainteneur; tout … | 📄 Document ou engagement du fournisseur | Dates de fin de soutien au dépôt; engagement à signer (S-05) |
+| 13.12 | TI | Le SOUMISSIONNAIRE remet un plan d'implantation couvrant étapes, responsabilités, … | 📄 Document ou engagement du fournisseur | Plan d'implantation à recaler sur le 31 mars 2027 |
+| 13.13 | TI | Le SOUMISSIONNAIRE réalise la migration, les essais, la correction des anomalies, la … | 🏛️ Décision ou donnée de l'organisme | Inventaire des données sources et exécution de la reprise (prestation d'implantation) |
+| 14.1 | TI | Le SOUMISSIONNAIRE doit offrir un service de soutien aux utilisateurs en français durant … | 👥 Service humain du fournisseur | Ligne sans frais, adresse et portail de soutien, personnel francophone 8 h-17 h |
+| 14.2 | TI | Le SOUMISSIONNAIRE doit offrir un service de soutien technique permettant la prise en … | 👥 Service humain du fournisseur | Heures de soutien technique et astreinte niveaux 1 et 2 |
+| 14.3 | TI | Le SOUMISSIONNAIRE doit maintenir une procédure documentée d'escalade pour les incidents … | 👥 Service humain du fournisseur | Noms et coordonnées de la matrice d'escalade |
+| 14.4 | TI | Le SOUMISSIONNAIRE doit surveiller de façon proactive la disponibilité, la performance et … | ☁️ Hébergement Azure | Supervision de production sur Azure; astreinte; processus d'incident à exercer |
+| 14.5 | TI | Le SOUMISSIONNAIRE dispose d'un processus de gestion des incidents de sécurité et de … | 👥 Service humain du fournisseur | Points de contact 24/7 (sous-traitance acceptée, addenda 3 Q7) et canal de notification |
+| 14.6 | TI | Le SOUMISSIONNAIRE doit assurer, sans frais additionnels autres que ceux indiqués au … | 📄 Document ou engagement du fournisseur | Engagement MCO « sans frais additionnels » à signer (S-07) |
+| 14.7 | TI | Les mises à jour et correctifs sont validés dans l'environnement de Test/Formation, … | ☁️ Hébergement Azure | Environnement Test/Formation et chaîne CI/CD en service; acceptation à convenir |
+| 14.8 | TI | Le SOUMISSIONNAIRE avise l'ORGANISME PUBLIC au moins 5 jours avant une mise à jour … | 📄 Document ou engagement du fournisseur | Politique à réécrire à 5 jours de préavis (addenda 3) |
+| 15.1 | TI | Le SOUMISSIONNAIRE doit fournir en français la formation initiale nécessaire à … | 🏛️ Décision ou donnée de l'organisme | Licence d'enregistrement des formations, durées et calendrier (Q-15.1, Q-15.6) |
+| 15.2 | TI | Lorsqu'une mise à jour majeure ou une évolution de la SOLUTION modifie substantiellement … | 📄 Document ou engagement du fournisseur | Engagement de gestion des versions à signer (S-08) |
+| 15.3 | TI | Pour toute mise à jour ayant une incidence sur les utilisateurs sans nécessiter une … | 📄 Document ou engagement du fournisseur | Première fiche de version réelle à produire |
+| 15.4 | TI | Le SOUMISSIONNAIRE remet un plan de transfert de connaissances permettant aux personnes … | 🏛️ Décision ou donnée de l'organisme | Critères d'achèvement du transfert de connaissances (Q-15.4) |
+| 15.5 | TI | Le SOUMISSIONNAIRE doit permettre aux participants aux formations nécessitant une mise en … | ☁️ Hébergement Azure | Environnement Test/Formation hébergé et jeu de données fictives SAD |
+| 15.6 | TI | Le SOUMISSIONNAIRE doit soumettre, avant le début des activités de formation, un plan de … | 📄 Document ou engagement du fournisseur | Engagement de formation à signer (S-09); plan détaillé |
+| 16.4 | TI | Un processus documenté de gestion des vulnérabilités et correctifs couvre la SOLUTION, … | ☁️ Hébergement Azure | Chaîne CI de l'hébergeur et Defender for Cloud à activer; clé NVD |
+| 16.5 | TI | Les correctifs critiques sont validés et déployés selon un délai fondé sur le risque, … | 🏛️ Décision ou donnée de l'organisme | Approbateur des correctifs côté organisme (Q-16.5) |
+| 16.6 | TI | Le SOUMISSIONNAIRE avise sans délai l'ORGANISME PUBLIC de toute vulnérabilité importante … | 🏛️ Décision ou donnée de l'organisme | Destinataire des avis de vulnérabilité (Q-16.6) |
+| 16.7 | TI | Toute prise en charge à distance d'une session ou tout accès de soutien aux données est … | 🏛️ Décision ou donnée de l'organisme | Plafond et destinataires des accès de soutien; Azure Bastion à installer |
+| 16.8 | TI | Les données sensibles sont chiffrées au repos par défaut, incluant les bases de données, … | ☁️ Hébergement Azure | Preuve du chiffrement effectif au repos et en transit sur Azure |
+| 16.9 | TI | Les données sensibles en transit doivent être protégées au moyen de TLS 1.2 ou d'une … | ☁️ Hébergement Azure | TLS sur l'hébergement réel : certificats, scan, OCSP |
+| 16.10 | TI | Le SOUMISSIONNAIRE documente et applique le cycle de vie des clés cryptographiques, … | ☁️ Hébergement Azure | Coffre de clés réel, région et séquestre (QR-19) |
+| 16.11 | TI | Les données conservées localement en mode déconnecté sont minimisées, chiffrées et … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareil réel inscrit à Intune |
+| 16.12 | TI | Les environnements de test / formation utilisent uniquement des données synthétiques, … | 🏛️ Décision ou donnée de l'organisme | Liste des textes libres réels à anonymiser |
+| 16.13 | TI | La SOLUTION journalise les authentifications, consultations, créations, modifications, … | 🏛️ Décision ou donnée de l'organisme | Échanges d'interface aux deux journaux ou à un seul (réglage) |
+| 16.14 | TI | Les journaux sont horodatés de façon synchronisée, protégés contre l'altération, … | ☁️ Hébergement Azure | Immuabilité des journaux sur Blob réel; heure des hôtes à attester |
+| 16.18 | TI | La SOLUTION gère les consentements de l'usager, leurs finalités, leur révocation et leur … | 🏛️ Décision ou donnée de l'organisme | Consentements : finalités de recherche, valeurs semées à valider par le responsable PRP |
+| 16.19 | TI | La SOLUTION applique les calendriers approuvés de conservation, archivage, gel et … | 🏛️ Décision ou donnée de l'organisme | Calendriers de conservation approuvés de l'organisme |
+| 17.2 | TI | La SOLUTION doit respecter un objectif cible de perte de données (RPO) de 1 h. Le … | ☁️ Hébergement Azure | RPO 1 h à démontrer sur l'abonnement (copie immuable) |
+| 17.3 | TI | La SOLUTION doit permettre le rétablissement du service dans un délai cible (RTO) de 4 h … | ☁️ Hébergement Azure | Essai de relève Canada Central → Canada East; engagement à signer (S-12) |
+| 17.4 | TI | Le SOUMISSIONNAIRE doit assurer les sauvegardes et restaurations relevant de son … | ☁️ Hébergement Azure | Copie immuable à provisionner; politique de sauvegarde à signer (S-13) |
+| 18.6 | TI | Chaque utilisateur dispose d'un identifiant unique; les comptes partagés sont interdits … | 🏛️ Décision ou donnée de l'organisme | Validation du modèle IAM; fournisseurs d'identités de l'organisme |
+| 18.8 | TI | La SOLUTION doit permettre l'attribution des droits et privilèges en fonction de rôles, … | 🏛️ Décision ou donnée de l'organisme | Correspondance groupes IdP → rôles; paires à séparer |
+| 18.10 | TI | Les clés d'accès des comptes racines sont supprimées ou strictement limitées et les … | ☁️ Hébergement Azure | Key Vault, Bastion et PIM à mettre en place avec l'inventaire réel des comptes |
+| 18.11 | TI | Tous les mots de passe non gérés par le service institutionnel de gestion des identités … | ☁️ Hébergement Azure | Comptes et politiques de mots de passe sur Azure Flexible Server |
+| 18.13 | TI | La SOLUTION journalise les authentifications, consultations, créations, modifications, … | 🏛️ Décision ou donnée de l'organisme | Voir 16.13 : réglage des journaux à confirmer |
+| 19.1 | TI | Le SOUMISSIONNAIRE maintient pendant toute la durée du contrat les API et mécanismes … | 📄 Document ou engagement du fournisseur | Engagement de maintien des interfaces à signer (S-14); raccordement réel à l'implantation |
+| 19.2 | TI | Les API sont sécurisées, authentifiées, autorisées, chiffrées, versionnées, supervisées … | ☁️ Hébergement Azure | mTLS derrière l'Application Gateway de production |
+| 19.7 | TI | La SOLUTION conserve les identifiants des systèmes sources, prévient les doublons et … | 🏛️ Décision ou donnée de l'organisme | Fusion logique : vues regroupées ou redirection à décider |
+| 19.8 | TI | La SOLUTION s'interface avec I-CLSC tout en maintenant I-CLSC comme système source pour … | 🛠️ Logiciel | **US-623** (mode de réalisation dans les statistiques); profil I-CLSC réel à l'implantation (démo simulée recevable) |
+| 19.9 | TI | La SOLUTION s'interface avec l'index patient maître **ou** les différents index patients … | 🛠️ Logiciel | **US-621** : messages A02, A21, A22 (devis ADD3) |
+| 19.11 | TI | Le SOUMISSIONNAIRE documente les interfaces entrantes et sortantes, tables de … | 🏛️ Décision ou donnée de l'organisme | Spécifications réelles des systèmes; coûts récurrents des interfaces |
+| 19.13 | TI | Le SOUMISSIONNAIRE réalise l'importation initiale des dossiers, configurations et données … | 🏛️ Décision ou donnée de l'organisme | Inventaire et extraction des systèmes sources; import sur données réelles |
+| 20.1 | TI | L'ORGANISME PUBLIC demeure propriétaire de ses données, documents, configurations et … | 📄 Document ou engagement du fournisseur | Engagement de souveraineté à signer (S-15) |
+| 20.2 | TI | Pendant toute la durée du contrat, l'ORGANISME PUBLIC doit pouvoir accéder à ses données … | 🏛️ Décision ou donnée de l'organisme | Export en clair, fournisseur de signature des archives, coûts hors devis |
+| 20.5 | TI | Tout changement de localisation, sous-traitant critique ou chaîne de service est … | 🏛️ Décision ou donnée de l'organisme | Délai et canal de préavis (Q-20.5) |
+| 20.6 | TI | Le SOUMISSIONNAIRE doit évaluer périodiquement les risques associés à ses sous-traitants, … | 🏛️ Décision ou donnée de l'organisme | Fréquence d'évaluation; première revue |
+| 21.1 | TI | Le SOUMISSIONNAIRE doit déclarer toute fonctionnalité de la SOLUTION utilisant ou … | 🏛️ Décision ou donnée de l'organisme | Qualification des règles d'IA par l'organisme (QR-17) |
+| 21.2 | TI | Pour chaque fonctionnalité déclarée, le SOUMISSIONNAIRE doit documenter : sa finalité; … | 🏛️ Décision ou donnée de l'organisme | Relecture des fiches d'IA (Q-21.7) |
+| 21.3 | TI | Les données, documents, requêtes ou résultats appartenant ou confiés au SOUMISSIONNAIRE … | 📄 Document ou engagement du fournisseur | Clauses « sans entraînement » des fournisseurs; engagement à signer (S-16) |
+| 21.4 | TI | Le SOUMISSIONNAIRE doit identifier tous les sous-traitants, services infonuagiques, API … | 🏛️ Décision ou donnée de l'organisme | Choix du fournisseur d'IA et preuve du lieu (Q-21.4) |
+| 21.7 | TI | Toute fonctionnalité d'intelligence artificielle traitant des renseignements personnels … | 🏛️ Décision ou donnée de l'organisme | Gabarit d'EFVP de l'organisme (Q-21.7) |
+| 22.1 | TI | Le SOUMISSIONNAIRE maintient une stratégie de sortie permettant de restituer les données, … | 🏛️ Décision ou donnée de l'organisme | Canal de remise du fichier chiffré, fournisseur de signature |
+| 22.2 | TI | Les données, métadonnées, documents, configurations et autres actifs devant être … | 📄 Document ou engagement du fournisseur | Exemple d'export complet (paquet ZIP) à produire sur la démo pour le dépôt |
+| 22.3 | TI | Les délais, efforts, coûts, volumes, canaux sécurisés et services d'assistance à la … | 🏛️ Décision ou donnée de l'organisme | Volumes, assistance à la sortie et canal de remise (coûts : inclus, addenda 3 Q2) |
+| 22.4 | TI | Après confirmation par l'ORGANISME PUBLIC de la récupération des données, le … | ☁️ Hébergement Azure | Conditions Azure et addenda de protection des données; répliques à éprouver |
+| 22.5 | TI | Le SOUMISSIONNAIRE livre et maintient la documentation d'architecture, d'intégration, … | 🏛️ Décision ou donnée de l'organisme | Documentation d'intégration propre à chaque partenaire réel |
+| 23.1 | TI | La SOLUTION doit être accessible au moyen de technologies Web modernes ou d'applications … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareils réels iOS et Android; versions minimales |
+| 23.2 | TI | Le SOUMISSIONNAIRE doit documenter les configurations minimales et recommandées … | 📱 Appareil réel ou poste de l'organisme | Versions minimales iOS/Android; latence mesurée sur données réelles |
+| 23.3 | TI | Lorsque la SOLUTION échange, génère, ouvre ou modifie des documents bureautiques, elle … | 🏛️ Décision ou donnée de l'organisme | Vérification sur la version Microsoft 365 de l'organisme |
+| 23.4 | TI | La SOLUTION doit demeurer compatible avec les versions de Microsoft Windows et de … | 📱 Appareil réel ou poste de l'organisme | Edge sur le poste Windows de l'organisme |
+| 23.5 | TI | La SOLUTION ne doit pas exiger la désactivation, la réduction ou le contournement des … | ☁️ Hébergement Azure | Démonstration derrière le pare-feu de l'organisme, sur l'hébergement réel |
+| 23.6 | TI | L'interface de la SOLUTION doit s'adapter aux dimensions, à la résolution et à … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur poste, tablette et téléphone réels |
+| 23.7 | TI | La SOLUTION doit permettre un accès sécurisé à partir des appareils et plateformes … | 🛠️ Logiciel | **US-625** : appareils personnels protégés par Intune; qualification des versions |
+| 23.8 | TI | Lorsqu'une application cliente est installée sur un appareil mobile, elle doit pouvoir … | 🛠️ Logiciel | **US-625** : Intune App SDK; essai avec le locataire Intune de l'organisme ⛔ |
+| 23.9 | TI | La SOLUTION doit minimiser les données conservées sur les postes et appareils clients. … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareil réel inscrit à Intune |
+| 23.10 | TI | Le SOUMISSIONNAIRE doit fournir la liste complète des prérequis réseau nécessaires à … | ☁️ Hébergement Azure | Domaines, certificats et mesures de bande passante sur l'hébergement réel |
+| 23.11 | TI | Le SOUMISSIONNAIRE doit identifier tout logiciel, agent, service, extension de … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareil inscrit à Intune |
