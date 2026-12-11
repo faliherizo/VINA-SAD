@@ -71,3 +71,5 @@ le catalogue, ciblage des types de plan :
 | CE-42 | — | `PUT /api/plans-d-intervention/ciblages/{PI}` (profession INFIRMIERE) par le pilotage; `GET …/ciblages`; types proposés et ouverture d'un PI par la travailleuse sociale | 200; ciblage relu; PI non proposé (« profession hors de : INFIRMIERE »); 422 | 4.9 pour les plans |
 | CE-43 | — | Ciblage sur une profession « PLOMBIER » | 422 | Codes vérifiés |
 | CE-44 | — | Ciblage, puis lecture des ciblages, par l'infirmière | 403; 403 | Permission `dossier-sante.plans.configurer` |
+| CE-45 | Fiche « EVAL-D2 » remplie, puis version 1 retirée (US-620) | `GET /api/formulaires/usagers/{u}/fiches/{f}/version`, puis correction | 200 : version 1 et sa question « MODALITE »; 201 : la correction garde la version d'origine | Correction d'une fiche de version retirée (4.6) |
+| CE-46 | Fiche remplie | Même lecture par un usager; fiche inconnue; identifiant illisible; « ts.bdd » quand le formulaire est réservé à « INFIRMIERE » | 403; 404; 400; 403 | Refus par défaut, champ vérifié |

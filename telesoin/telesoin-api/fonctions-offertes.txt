@@ -265,6 +265,7 @@ http GET /api/facturation/partenaires/{partenaire}/tarifs
 http GET /api/formulaires
 http GET /api/formulaires/usagers/{usager}/applicables
 http GET /api/formulaires/usagers/{usager}/fiches
+http GET /api/formulaires/usagers/{usager}/fiches/{fiche}/version
 http GET /api/formulaires/usagers/{usager}/provenances
 http GET /api/formulaires/usagers/{usager}/saisies
 http GET /api/formulaires/usagers/{usager}/saisies/{saisie}

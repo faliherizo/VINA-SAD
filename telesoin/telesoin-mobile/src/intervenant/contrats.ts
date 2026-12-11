@@ -183,6 +183,10 @@ export interface ListesDeSaisie {
   readonly statuts: readonly Choix[];
   readonly motifs: readonly Choix[];
   readonly typesDeNote: readonly Choix[];
+  /** Critère 7.1 (US-620) : services que la confirmation peut nommer; absents d'un serveur antérieur. */
+  readonly services?: readonly Choix[];
+  /** Critère 7.1 (US-620) : tâches réalisées que la confirmation peut cocher; absentes d'un serveur antérieur. */
+  readonly taches?: readonly Choix[];
 }
 
 export type NatureDeSaisie = 'CONFIRMATION_DE_SERVICE' | 'NOTE_D_INTERVENTION' | 'FORMULAIRE';
@@ -195,6 +199,12 @@ export interface ContenuDeConfirmation {
   readonly dureeMinutes: number | null;
   readonly motif: string | null;
   readonly precision: string | null;
+  /** Critère 7.1 (US-620) : le service rendu s'il diffère du planifié; absent ou `null`, celui du planifié. */
+  readonly service?: string | null;
+  /** Le lieu de la prestation s'il diffère du planifié; absent ou `null`, celui du planifié. */
+  readonly lieu?: string | null;
+  /** Les tâches réalisées cochées. */
+  readonly taches?: readonly string[];
   /** Preuve recueillie hors ligne (ADR-0118); scellée ou comparée au lieu par le serveur au rejeu. */
   readonly preuve?: PreuveEnvoyee;
 }

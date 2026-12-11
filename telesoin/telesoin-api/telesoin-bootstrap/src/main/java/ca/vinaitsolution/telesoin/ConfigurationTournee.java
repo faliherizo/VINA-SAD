@@ -41,7 +41,6 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Duration;
-import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.context.annotation.Bean;
@@ -147,14 +146,15 @@ public class ConfigurationTournee {
     }
 
     /**
-     * La confirmation par l'intervenant assigné; service, lieu et tâches sont ceux du planifié. La preuve saisie hors
+     * La confirmation par l'intervenant assigné, avec le service, le lieu et les tâches saisis sur l'appareil — ceux du
+     * planifié s'il n'en dit rien (critère 7.1, US-620). La preuve saisie hors
      * ligne dit le mécanisme (ADR-0118) : la signature se scelle et la position se compare au lieu ici, au rejeu.
      */
     static ConfirmationsDeTerrain confirmations(ConfirmerLesServicesRendus confirmer) {
         return (contexte, occurrence, saisie) -> confirmer.confirmer(contexte, occurrence.toString(),
-                new CommandeConstat(mecanisme(saisie.preuve()), null, saisie.statut(), null, saisie.debut(),
-                        saisie.fin(), saisie.dureeMinutes(), null, List.of(), saisie.motif(), saisie.precision(),
-                        preuve(saisie.preuve())));
+                new CommandeConstat(mecanisme(saisie.preuve()), null, saisie.statut(), saisie.service(),
+                        saisie.debut(), saisie.fin(), saisie.dureeMinutes(), saisie.lieu(), saisie.taches(),
+                        saisie.motif(), saisie.precision(), preuve(saisie.preuve())));
     }
 
     static ModeDeConfirmation mecanisme(PreuveDeTerrain preuve) {

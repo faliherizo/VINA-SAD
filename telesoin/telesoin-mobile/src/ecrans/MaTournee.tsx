@@ -11,6 +11,7 @@ import { TourneeDeLAppareil } from '../intervenant/appareil';
 import { Choix, ListesDeSaisie, PaquetDeTournee, PlanDeTournee, VisiteDeTournee } from '../intervenant/contrats';
 import {
   Construction,
+  basculerLaTache,
   construireConfirmation,
   construireNote,
   listesUtilisables,
@@ -438,6 +439,9 @@ function Saisies(
   const [fin, setFin] = useState(heureLocale(visite.jour, visite.fin));
   const [motif, setMotif] = useState<string | null>(null);
   const [precision, setPrecision] = useState('');
+  const [service, setService] = useState<string | null>(null);
+  const [lieu, setLieu] = useState(visite.lieu ?? '');
+  const [taches, setTaches] = useState<readonly string[]>([]);
   const [type, setType] = useState<string | null>(null);
   const [texte, setTexte] = useState('');
   const [duree, setDuree] = useState(String(dureeEnMinutes(visite.debut, visite.fin)));
@@ -493,6 +497,13 @@ function Saisies(
 
   const statutChoisi = listes.statuts.find((choix) => choix.id === statut);
   const motifChoisi = listes.motifs.find((choix) => choix.id === motif);
+  const services = listes.services ?? [];
+  const tachesProposees = listes.taches ?? [];
+  // Critère 7.1 (US-620) : la saisie dit, comme à l'écran web, le service, le lieu et les tâches réalisées.
+  const entree = { statut, debut, fin, motif, precision, service, lieu, taches };
+  // L'option vide désigne le service planifié : le serveur le reprend tel quel.
+  const choixDeService: readonly Choix[] = [
+    { id: '', libelle: libelles.servicePlanifie(visite.service), nature: null, precisionExigee: false }, ...services];
 
   const mettreEnFile = async <T,>(construction: Construction<T>, action: (contenu: T) => Promise<unknown>) => {
     if ('erreur' in construction) {
@@ -512,10 +523,24 @@ function Saisies(
     <View style={styles.fiche}>
       <Text accessibilityRole="header" style={styles.texteFort}>{libelles.confirmation}</Text>
       <ChoixUnique titre={libelles.statut} choix={listes.statuts} valeur={statut} changer={setStatut} />
+      {services.length > 0 ? (
+        <ChoixUnique titre={libelles.serviceRendu} choix={choixDeService} valeur={service ?? ''}
+          changer={(id) => setService(id === '' ? null : id)} />
+      ) : null}
       {periodeExigee(statutChoisi) ? (
         <>
           <Champ libelle={libelles.debut} valeur={debut} changer={setDebut} />
           <Champ libelle={libelles.fin} valeur={fin} changer={setFin} />
+          <Champ libelle={libelles.lieu} valeur={lieu} changer={setLieu} />
+          {tachesProposees.length > 0 ? (
+            <View style={styles.champBloc} accessibilityRole="list" accessibilityLabel={libelles.tachesRealisees}>
+              <Text style={styles.texte}>{libelles.tachesRealisees}</Text>
+              {tachesProposees.map((tache) => (
+                <CaseACocher key={tache.id} libelle={tache.libelle} coche={taches.includes(tache.id)}
+                  changer={() => setTaches((actuelles) => basculerLaTache(actuelles, tache.id))} />
+              ))}
+            </View>
+          ) : null}
         </>
       ) : null}
       {motifExige(statutChoisi) ? (
@@ -532,7 +557,7 @@ function Saisies(
       <GrosBouton
         libelle={libelles.confirmer}
         onPress={() => void mettreEnFile(
-          construireConfirmation(listes, { statut, debut, fin, motif, precision }),
+          construireConfirmation(listes, entree),
           (contenu) => tournee.file.confirmer(visite, contenu),
         )}
       />
@@ -546,7 +571,8 @@ function Saisies(
           await apresSaisie();
         }}
         statut={statutChoisi?.libelle ?? '—'}
-        constat={() => construireConfirmation(listes, { statut, debut, fin, motif, precision })}
+        listes={listes}
+        constat={() => construireConfirmation(listes, entree)}
       />
 
       <Text accessibilityRole="header" style={styles.texteFort}>{libelles.note}</Text>

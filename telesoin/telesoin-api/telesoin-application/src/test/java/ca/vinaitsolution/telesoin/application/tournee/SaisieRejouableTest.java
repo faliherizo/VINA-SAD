@@ -41,6 +41,43 @@ class SaisieRejouableTest {
     }
 
     @Test
+    @DisplayName("US-620 (7.1) : le service, le lieu et les tâches réalisées se relisent, et se lisent en clair")
+    void serviceLieuEtTaches() {
+        OperationDeTerrain operation = operation(NatureDOperation.CONFIRMATION_DE_SERVICE);
+        UUID service = UUID.randomUUID();
+        UUID bain = UUID.randomUUID();
+        UUID repas = UUID.randomUUID();
+        SaisieDeConfirmation situee = new SaisieDeConfirmation(UUID.randomUUID(), LocalDateTime.of(2027, 3, 1, 9, 0),
+                LocalDateTime.of(2027, 3, 1, 9, 50), 50, null, null, null, service, "  Chez la fille & le gendre ",
+                java.util.List.of(bain, repas));
+
+        CommandeDeSaisie relue = SaisieRejouable.decoder(operation,
+                SaisieRejouable.encoder(new CommandeDeSaisie(operation, situee, null)));
+
+        assertThat(situee.lieu()).isEqualTo("Chez la fille & le gendre");
+        assertThat(relue.confirmation()).isEqualTo(situee);
+        assertThat(relue.confirmation().taches()).containsExactly(bain, repas);
+        assertThat(situee.enClair()).contains(", service " + service, ", lieu « Chez la fille & le gendre »",
+                ", tâches [" + bain + ", " + repas + "]");
+    }
+
+    @Test
+    @DisplayName("US-620 (7.1) : sans service, lieu ni tâches, la saisie garde ceux du planifié et la forme n'en dit rien")
+    void sansServiceNiLieu() {
+        OperationDeTerrain operation = operation(NatureDOperation.CONFIRMATION_DE_SERVICE);
+        SaisieDeConfirmation vide = new SaisieDeConfirmation(UUID.randomUUID(), null, null, null, null, null, null,
+                null, "   ", null);
+
+        String forme = SaisieRejouable.encoder(new CommandeDeSaisie(operation, vide, null));
+
+        assertThat(vide.lieu()).isNull();
+        assertThat(vide.taches()).isEmpty();
+        assertThat(forme).doesNotContain("service", "lieu", "taches");
+        assertThat(vide.enClair()).doesNotContain("service", "lieu", "tâches");
+        assertThat(SaisieRejouable.decoder(operation, forme).confirmation()).isEqualTo(vide);
+    }
+
+    @Test
     @DisplayName("la preuve hors ligne se relit : la signature entière, de la position seulement son constat (ADR-0118)")
     void preuve() {
         OperationDeTerrain operation = operation(NatureDOperation.CONFIRMATION_DE_SERVICE);

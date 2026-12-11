@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanificatio
 import ca.vinaitsolution.telesoin.application.planification.VuesDeLaPlanification.VueOccurrence;
 import ca.vinaitsolution.telesoin.application.servicerendu.ConfirmerLesServicesRendus;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
+import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -176,7 +177,10 @@ final class AdaptateursDeLaTournee {
         return element.intention().objectif() + " (" + element.intention().moyens() + ")";
     }
 
-    /** Statuts et motifs actifs des services rendus, et types de note que la personne peut consigner. */
+    /**
+     * Statuts et motifs actifs des services rendus, types de note que la personne peut consigner, et — critère 7.1
+     * (US-620) — services offerts et tâches réalisées actifs, les mêmes que propose l'écran web.
+     */
     static ListesDeTerrain listes(ConsulterLesReferentiels referentiels, DocumenterUneIntervention documenter) {
         return contexte -> new ListesDeSaisie(
                 actives(referentiels, contexte, ReferentielsDesServicesRendus.STATUT).stream()
@@ -191,7 +195,17 @@ final class AdaptateursDeLaTournee {
                         .toList(),
                 documenter.typesPermis(contexte).stream()
                         .map(type -> new ListesDeSaisie.Choix(type.identifiant(), type.libelle(), null, false))
-                        .toList());
+                        .toList(),
+                simples(referentiels, contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT),
+                simples(referentiels, contexte, ReferentielsDesServicesRendus.TACHE));
+    }
+
+    private static List<ListesDeSaisie.Choix> simples(ConsulterLesReferentiels referentiels,
+                                                      ContexteAutorisation contexte, String type) {
+        return actives(referentiels, contexte, type).stream()
+                .map(valeur -> new ListesDeSaisie.Choix(valeur.id().valeur().toString(), valeur.libelles().francais(),
+                        null, false))
+                .toList();
     }
 
     private static List<ValeurDeReferentiel> actives(ConsulterLesReferentiels referentiels,

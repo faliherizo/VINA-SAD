@@ -15,3 +15,5 @@
 | CE-04 | Service confirmé par un autre depuis le téléchargement | Synchronisation de la confirmation | En conflit, tâche de réconciliation ouverte, saisie conservée | Jamais d'écrasement |
 | CE-05 | Occurrence hors de la tournée | Synchronisation | Refusée, rien de conservé | Pas de rejeu hors de sa tournée |
 | CE-06 | Identifiant déjà reçu pour une autre saisie | Synchronisation | Lot refusé entier, rien rejoué | Identifiant non ambigu |
+| CE-07 | Confirmation hors ligne qui dit le service, le lieu et deux tâches réalisées (US-620, critère 7.1) | Synchronisation | Appliquée; le service, le lieu et les tâches parviennent tels quels aux services rendus | Parité avec l'écran web |
+| CE-08 | Confirmation hors ligne sans service, lieu ni tâches | Synchronisation | Appliquée; service et lieu absents (ceux du planifié), aucune tâche | Le planifié par défaut |

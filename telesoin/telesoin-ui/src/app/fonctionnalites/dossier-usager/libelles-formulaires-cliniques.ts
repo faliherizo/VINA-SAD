@@ -41,6 +41,8 @@ export const LIBELLES_FORMULAIRES_CLINIQUES = {
   'ecran.formulaires-cliniques.renoncer-a-la-correction': 'Renoncer à la correction',
   'ecran.formulaires-cliniques.corriger-la-fiche': 'Corriger la fiche {{fiche}} du {{rempliA}}',
   'ecran.formulaires-cliniques.corriger-cette-fiche': 'Corriger cette fiche',
+  'ecran.formulaires-cliniques.version-retiree-la-correction-garde-la-version':
+    'Cette fiche a été remplie sur la version {{numeroVersion}}, qui n’est plus offerte : la correction se fait sur cette même version, et la fiche d’origine demeure lisible.',
   'ecran.formulaires-cliniques.signature-de-la-fiche': 'Signature de la fiche {{fiche}} du {{rempliA}}',
   'ecran.formulaires-cliniques.signature': 'Signature',
   'ecran.formulaires-cliniques.brouillon-ouvert-il-s-enregistre-au-fil':

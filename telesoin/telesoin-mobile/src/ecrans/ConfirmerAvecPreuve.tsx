@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
-import { ContenuDeConfirmation } from '../intervenant/contrats';
+import { ContenuDeConfirmation, ListesDeSaisie } from '../intervenant/contrats';
 import { CONFIRMATIONS_EN_LIGNE, LOCALISATEUR_DE_L_APPAREIL } from '../intervenant/en-ligne';
 import {
   LIBELLES_DES_MECANISMES,
@@ -46,6 +46,8 @@ interface Proprietes {
   /** Nom de l'usager emporté avec la tournée, pour le récapitulatif hors ligne. */
   readonly usager: string | null;
   readonly mettreEnFile: MiseEnFile;
+  /** Les listes emportées : le récapitulatif y lit les libellés du service et des tâches (critère 7.1, US-620). */
+  readonly listes?: ListesDeSaisie | null;
 }
 
 type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
@@ -56,7 +58,7 @@ type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
 /** Pas, en points, entre deux points dessinés d'un même trait : un trait continu sans bibliothèque de dessin. */
 const PAS_DU_DESSIN = 3;
 
-export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmportes, usager, mettreEnFile }
+export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmportes, usager, mettreEnFile, listes }
   : Proprietes) {
   const [etat, setEtat] = useState<Etat>({ phase: 'ferme' });
   const [mode, setMode] = useState<MecanismeMobile | null>(null);
@@ -158,7 +160,7 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
           />
           {mode === 'SIGNATURE_DE_L_USAGER' ? (
             <Signature
-              recapitulatif={'erreur' in construit ? construit.erreur : recapitulatif(etat.usager, statut, construit.contenu)}
+              recapitulatif={'erreur' in construit ? construit.erreur : recapitulatif(etat.usager, statut, construit.contenu, listes)}
               saisie={saisie}
               changer={completer}
             />

@@ -303,7 +303,23 @@ class TourneeTest {
             assertThat(vides.statuts()).isEmpty();
             assertThat(vides.motifs()).isEmpty();
             assertThat(vides.typesDeNote()).isEmpty();
+            assertThat(vides.services()).isEmpty();
+            assertThat(vides.taches()).isEmpty();
             assertThat(new ListesDeSaisie(List.of(realise), List.of(), List.of()).statuts()).containsExactly(realise);
+        }
+
+        @Test
+        @DisplayName("US-620 (7.1) : les services et les tâches voyagent avec les listes, vides plutôt qu'absents")
+        void servicesEtTaches() {
+            ListesDeSaisie.Choix soins = new ListesDeSaisie.Choix("s1", "Soins infirmiers", null, false);
+            ListesDeSaisie.Choix bain = new ListesDeSaisie.Choix("t1", "Bain", null, false);
+            ListesDeSaisie avec = new ListesDeSaisie(List.of(), List.of(), List.of(), List.of(soins), List.of(bain));
+            ListesDeSaisie sans = new ListesDeSaisie(List.of(), List.of(), List.of(), null, null);
+
+            assertThat(avec.services()).containsExactly(soins);
+            assertThat(avec.taches()).containsExactly(bain);
+            assertThat(sans.services()).isEmpty();
+            assertThat(sans.taches()).isEmpty();
         }
     }
 }
