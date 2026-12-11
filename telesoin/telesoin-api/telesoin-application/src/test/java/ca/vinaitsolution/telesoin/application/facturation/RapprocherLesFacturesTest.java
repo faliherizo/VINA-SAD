@@ -118,7 +118,8 @@ class RapprocherLesFacturesTest {
                         Map.of("AIDE", AIDE), List.of(new FaitsDuPrestataire.Couverture(AIDE, JOUR.minusDays(60),
                         Optional.empty())), List.copyOf(tarifs), List.of(new FaitsDuPrestataire.Autorisation(LOUISE,
                         AIDE, JOUR.minusDays(5).atStartOfDay(TORONTO).toInstant(), Optional.empty())),
-                        List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(90))), Set.of()),
+                        List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(90),
+                                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)), Set.of()),
                 partenaires, new FormatsEnMemoire()), etablissement -> TORONTO, Clock.fixed(MAINTENANT, ZoneOffset.UTC), UUID::randomUUID);
     }
 

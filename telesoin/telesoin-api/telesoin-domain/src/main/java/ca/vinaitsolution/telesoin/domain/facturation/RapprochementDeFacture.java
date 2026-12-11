@@ -17,7 +17,8 @@ import java.util.Set;
 
 /**
  * Le rapprochement d'une facture de prestataire avec l'autorisé et le réalisé (critère 9.1, ADR-0067) : chaque ligne
- * est confrontée à l'usager, au service, à l'entente et à son tarif, au mandat, et aux services réalisés ce jour-là;
+ * est confrontée à l'usager, au service, à l'entente et à son tarif, au mandat, et aux services que le prestataire a
+ * lui-même réalisés ce jour-là sous ce mandat (US-616);
  * ses écarts en ressortent. Fonction pure : le fuseau, où commence et finit un jour, est donné.
  */
 public final class RapprochementDeFacture {
@@ -88,18 +89,31 @@ public final class RapprochementDeFacture {
                                     FaitsDuPrestataire faits, ZoneId fuseau, Set<EcartDeFacture> ecarts) {
         Instant debut = ligne.jour().atStartOfDay(fuseau).toInstant();
         Instant fin = ligne.jour().plusDays(1).atStartOfDay(fuseau).toInstant();
-        boolean autorise = faits.autorisations().stream().anyMatch(mandat -> mandat.usager().equals(usager)
-                && mandat.service().equals(service) && mandat.du().isBefore(fin)
-                && mandat.au().filter(fini -> !fini.isAfter(debut)).isEmpty());
+        boolean autorise = faits.autorisations().stream()
+                .anyMatch(mandat -> mandat.couvre(usager, service, debut, fin));
         if (!autorise) {
             ecarts.add(EcartDeFacture.NON_AUTORISE);
         }
-        List<FaitsDuPrestataire.Realise> realises = faits.realises().stream().filter(realise -> realise.usager()
+        List<FaitsDuPrestataire.Realise> duJour = faits.realises().stream().filter(realise -> realise.usager()
                 .equals(usager) && realise.service().equals(service) && realise.jour().equals(ligne.jour())).toList();
-        if (realises.isEmpty()) {
+        if (duJour.isEmpty()) {
             ecarts.add(EcartDeFacture.NON_REALISE);
             return;
         }
+        // Le réalisé d'un autre — le CLSC, un autre prestataire — ne fait pas concorder la facture de celui-ci
+        // (US-616); le mandat qui couvre la ligne couvre aussi le réalisé du même jour.
+        List<FaitsDuPrestataire.Realise> sousLeMandat = duJour.stream()
+                .filter(realise -> autorise && realise.estRenduParLePrestataire()).toList();
+        if (sousLeMandat.isEmpty()) {
+            ecarts.add(EcartDeFacture.REALISE_HORS_MANDAT);
+            return;
+        }
+        quantiteFacturee(ligne, service, sousLeMandat, faits, ecarts);
+    }
+
+    private static void quantiteFacturee(LigneDeFacture ligne, IdentifiantValeur service,
+                                         List<FaitsDuPrestataire.Realise> realises, FaitsDuPrestataire faits,
+                                         Set<EcartDeFacture> ecarts) {
         Optional<UniteDeTarif> unite = Tarif.enVigueur(faits.tarifs(), service, ligne.jour()).map(Tarif::unite);
         // Une quantité convertie (minutes) se compare au centième, comme le réalisé.
         BigDecimal facturee = ligne.quantite().setScale(2, RoundingMode.HALF_UP);

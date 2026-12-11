@@ -115,7 +115,8 @@ public class EtapesDeLaFacturation {
     public void mandatEtRealise(String jour) {
         mandats.add(new FaitsDuPrestataire.Autorisation(LOUISE, AIDE, LocalDate.of(2027, 2, 1).atStartOfDay(TORONTO)
                 .toInstant(), Optional.empty()));
-        realises.add(new FaitsDuPrestataire.Realise(LOUISE, AIDE, LocalDate.parse(jour), Duration.ofMinutes(90)));
+        realises.add(new FaitsDuPrestataire.Realise(LOUISE, AIDE, LocalDate.parse(jour), Duration.ofMinutes(90),
+                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE));
     }
 
     @Etantdonné("le pilote a importé la ligne {string}, {double} h pour {string} dollars")

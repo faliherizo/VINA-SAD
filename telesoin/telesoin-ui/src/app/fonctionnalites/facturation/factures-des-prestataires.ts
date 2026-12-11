@@ -53,6 +53,24 @@ export interface VueFacture {
   readonly detail: readonly VueLigne[];
 }
 
+/**
+ * La clé de libellé de chaque écart d'une ligne (critère 9.1) : traduite à l'écran, comme le reste de la page. Un écart
+ * que l'interface ne connaît pas encore garde le libellé que le serveur a rendu.
+ */
+const CLES_DES_ECARTS: Readonly<Partial<Record<string, keyof typeof LIBELLES_FACTURES_DES_PRESTATAIRES>>> = {
+  USAGER_INCONNU: 'ecran.factures-des-prestataires.ecart-usager-inconnu',
+  SERVICE_INCONNU: 'ecran.factures-des-prestataires.ecart-service-inconnu',
+  HORS_ENTENTE: 'ecran.factures-des-prestataires.ecart-hors-entente',
+  NON_AUTORISE: 'ecran.factures-des-prestataires.ecart-non-autorise',
+  NON_REALISE: 'ecran.factures-des-prestataires.ecart-non-realise',
+  REALISE_HORS_MANDAT: 'ecran.factures-des-prestataires.ecart-realise-hors-mandat',
+  QUANTITE_EXCEDENTAIRE: 'ecran.factures-des-prestataires.ecart-quantite-excedentaire',
+  TARIF_ABSENT: 'ecran.factures-des-prestataires.ecart-tarif-absent',
+  MONTANT_HORS_TARIF: 'ecran.factures-des-prestataires.ecart-montant-hors-tarif',
+  UNITE_DIFFERENTE: 'ecran.factures-des-prestataires.ecart-unite-differente',
+  EN_DOUBLE: 'ecran.factures-des-prestataires.ecart-en-double',
+};
+
 /** Le format qui lira les factures du prestataire; sans version, le format livré (ADR-0110). */
 export interface VueFormatEnVigueur {
   readonly nom: string;
@@ -231,7 +249,7 @@ export function enDollars(cents: number | null | undefined): string {
                   <td data-intitule="Quantité">{{ ligne.quantite }}</td>
                   <td data-intitule="Facturé">{{ dollars(ligne.montantEnCents) }}</td>
                   <td data-intitule="Au tarif">{{ dollars(ligne.montantAttenduEnCents) }}</td>
-                  <td data-intitule="Écarts">{{ ligne.libellesDEcarts.length ? ligne.libellesDEcarts.join(' ; ') : t('ecran.factures-des-prestataires.concorde') }}</td>
+                  <td data-intitule="Écarts">{{ ligne.ecarts.length ? ecartsEnClair(ligne) : t('ecran.factures-des-prestataires.concorde') }}</td>
                 </tr>
               }
             </tbody>
@@ -320,6 +338,14 @@ export class FacturesDesPrestataires implements OnInit {
   ngOnInit(): void {
     void this.partenairesService.partenaires().then((liste) => this.partenaires.set(liste), () => undefined);
     void this.chargerLesFactures();
+  }
+
+  /** Les écarts d'une ligne, chacun dans la langue de la page (US-616 : « réalisé hors mandat du prestataire »). */
+  protected ecartsEnClair(ligne: VueLigne): string {
+    return ligne.ecarts.map((code, rang) => {
+      const cle = CLES_DES_ECARTS[code];
+      return cle ? this.t(cle) : (ligne.libellesDEcarts[rang] ?? code);
+    }).join(' ; ');
   }
 
   protected dollars(cents: number | null | undefined): string {

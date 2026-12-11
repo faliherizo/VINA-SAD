@@ -395,6 +395,8 @@ class ListesMetierArchitectureTest {
             Map.entry("facturation/UniteFacturee", "unités de quantité que la lecture convertit; les codes du "
                     + "prestataire qui les disent sont configurés par l'établissement (ADR-0110)"),
             Map.entry("facturation/FactureDePrestataire.Issue", "issues d'une décision sur une facture (ADR-0067)"),
+            Map.entry("facturation/FaitsDuPrestataire.RenduPar", "qui a rendu un service, vu du prestataire qui "
+                    + "facture : lui ou un autre, que la règle de conciliation lit (ADR-0216)"),
             Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
                     + "intervention du plan (ADR-0069)"),
             Map.entry("planification/AnomaliesDePlanification.Nature", "natures d'anomalie que le calcul détecte : non "
