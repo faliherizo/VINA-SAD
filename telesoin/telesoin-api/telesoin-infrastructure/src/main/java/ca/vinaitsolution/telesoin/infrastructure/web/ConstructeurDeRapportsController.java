@@ -170,7 +170,7 @@ public class ConstructeurDeRapportsController {
                         ParametreDeRefus.texte("saisi", String.valueOf(saisi))));
     }
 
-    private static List<List<String>> textes(ResultatAnalytique resultat) {
+    static List<List<String>> textes(ResultatAnalytique resultat) {
         return resultat.lignes().stream().map(ligne -> ligne.stream().map(Cellule::enTexte).toList()).toList();
     }
 

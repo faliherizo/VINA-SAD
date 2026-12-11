@@ -69,11 +69,12 @@ export interface VueEnregistree {
 }
 
 export interface ElementDuDetail {
-  readonly lien: string;
+  /** L'écran de l'élément; absent pour un appareil ou une entrée du journal, qui n'en ont pas (US-618). */
+  readonly lien: string | null;
   readonly cellules: readonly string[];
 }
 
-/** La liste nominative derrière une ligne d'un rapport (critère 11.2). */
+/** La liste des éléments derrière une ligne d'un rapport (critère 11.2, US-618). */
 export interface DetailDUnIndicateur {
   readonly code: string;
   readonly titre: string;

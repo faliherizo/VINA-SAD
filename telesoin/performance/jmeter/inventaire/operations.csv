@@ -558,6 +558,7 @@ POST,/api/rapports/analytique/enregistres,ecriture,SLO-4,constructeur-de-rapport
 PUT,/api/rapports/analytique/enregistres/{identifiant},ecriture,SLO-4,constructeur-de-rapports,donnee-creee-par-le-plan
 DELETE,/api/rapports/analytique/enregistres/{identifiant},ecriture,SLO-4,constructeur-de-rapports,donnee-creee-par-le-plan
 POST,/api/rapports/analytique/graphique,export,SLO-13,tableaux-de-bord,creation
+POST,/api/rapports/analytique/graphique/detail,export,SLO-13,tableaux-de-bord,creation
 GET,/api/rapports/analytique/tableaux-de-bord,export,SLO-13,tableaux-de-bord,identifiants-recenses
 POST,/api/rapports/analytique/tableaux-de-bord,ecriture,SLO-4,tableaux-de-bord,creation
 PUT,/api/rapports/analytique/tableaux-de-bord/{identifiant},ecriture,SLO-4,tableaux-de-bord,donnee-creee-par-le-plan

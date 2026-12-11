@@ -832,8 +832,9 @@ public class ConfigurationCasDUtilisation {
 
     @Bean
     public ProduireUnRapport produireUnRapport(DepotRapports depotRapports, GardeDesModules garde,
-                                               GardeDesFonctionnalites fonctionnalites) {
-        return new ProduireUnRapport(depotRapports, garde::estActif, fonctionnalites);
+                                               GardeDesFonctionnalites fonctionnalites,
+                                               ca.vinaitsolution.telesoin.domain.rapport.CatalogueDesDetails details) {
+        return new ProduireUnRapport(depotRapports, garde::estActif, fonctionnalites, details);
     }
 
     // --- Identité : comptes d'accès et locataires.

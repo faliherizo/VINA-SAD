@@ -50,6 +50,13 @@ public class IndicateursDAttenteDeLEtablissement {
         return IndicateursDAttente.detail(faits.faits(contexte, portefeuille), portefeuille.fin(), ligne, portee);
     }
 
+    /** US-618 : les demandes qu'une ligne de la durée de l'attente mesure, des mêmes faits que le rapport. */
+    public List<LigneDeDetail> detailDeLaDuree(ContexteAutorisation contexte, PortefeuilleRapport portefeuille,
+                                               Map<String, String> ligne, PorteeDeLecture portee) {
+        return IndicateursDAttente.detailDeLaDuree(faits.faits(contexte, portefeuille), portefeuille.debut(),
+                portefeuille.fin(), ligne, portee);
+    }
+
     private IndicateursDAttente indicateurs(ContexteAutorisation contexte, PortefeuilleRapport portefeuille) {
         LocalDate jour = LocalDate.ofInstant(portefeuille.fin().minusNanos(1),
                 calendrier.horlogeDe(contexte.etablissement()).getZone());

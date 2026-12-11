@@ -16,11 +16,13 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
+import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
-import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
+import ca.vinaitsolution.telesoin.domain.rapport.CatalogueDesDetails;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotVuesEnregistrees;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
+import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DictionnaireDeDonnees;
 import ca.vinaitsolution.telesoin.domain.rapport.FiltreDeColonne;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
@@ -29,6 +31,7 @@ import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
 import ca.vinaitsolution.telesoin.domain.rapport.Rapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SensDuTri;
+import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.TriDeColonne;
 import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.VueEnregistree;
@@ -68,14 +71,18 @@ class VuesEtDetailDesRapportsTest {
     private static final IdentifiantEquipe DISSOUTE = new IdentifiantEquipe(UUID.fromString("00000000-0000-4000-8000-0000000000e3"));
     private static final List<String> PILOTAGE = List.of("rapports.rapports.consulter", "rapports.rapports.produire",
             "rapports.vues.partager", "rapports.detail.consulter", "demandes.demandes.consulter",
-            "rapports.dictionnaire.consulter");
+            "rapports.dictionnaire.consulter", "telesurveillance.alertes.consulter", "objets-connectes.parc.consulter");
+    private static final ModulesOfferts TOUS_LES_MODULES = (contexte, module) -> true;
     private static final List<String> EXTRACTION = List.of("rapports.rapports.consulter", "rapports.rapports.produire",
             "rapports.dictionnaire.consulter");
 
     private final DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
     private final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
     private final VuesEnMemoire vues = new VuesEnMemoire();
-    private final DetailEnMemoire detail = new DetailEnMemoire();
+    private final DetailEnMemoire detail = new DetailEnMemoire(DetailsDesRapports.DELAIS_DES_DEMANDES);
+    private final DetailEnMemoire alertes = new DetailEnMemoire(DetailsDesRapports.ALERTES);
+    private final DetailEnMemoire parc = new DetailEnMemoire(DetailsDesRapports.PARC);
+    private final CatalogueDesDetails details = new CatalogueDesDetails(List.of(detail, alertes, parc));
     private GererLesVuesEnregistrees gerer;
     private ForerUnIndicateur forer;
     private IdentifiantUsager louise;
@@ -92,7 +99,8 @@ class VuesEtDetailDesRapportsTest {
         AtomicLong compteur = new AtomicLong();
         gerer = new GererLesVuesEnregistrees(vues, organisation, Clock.fixed(MAINTENANT, ZoneOffset.UTC),
                 () -> new UUID(0xF, compteur.incrementAndGet()));
-        forer = new ForerUnIndicateur(detail, organisation, usagers, (contexte, fonctionnalite) -> true);
+        forer = new ForerUnIndicateur(details, organisation, usagers,
+                new OffreDesRapports(TOUS_LES_MODULES, (contexte, fonctionnalite) -> true));
         Usager usager = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"), "Tremblay",
                 "Louise", LocalDate.of(1948, 3, 12), "418-555-0100", null), SourceUsager.SAISIE_MANUELLE, MAINTENANT,
                 "agent");
@@ -124,7 +132,7 @@ class VuesEtDetailDesRapportsTest {
         @Test
         @DisplayName("applique filtres et tri aux lignes du rapport, sous la permission de produire")
         void filtreEtTrie() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true, details);
             AffichageDuRapport affichage = new AffichageDuRapport(List.of(),
                     Optional.of(new TriDeColonne("nombre", SensDuTri.DECROISSANT)));
 
@@ -142,7 +150,7 @@ class VuesEtDetailDesRapportsTest {
             ProduireUnRapport produire = new ProduireUnRapport((contexte, type, portefeuille) -> {
                 lus.add(type);
                 return depot.produire(contexte, type, portefeuille);
-            }, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
+            }, TOUS_OFFERTS, (contexte, fonctionnalite) -> true, details);
 
             assertThatThrownBy(() -> produire.executer(en("pilote", PILOTAGE), TypeRapport.PARC, PERIODE,
                     new AffichageDuRapport(List.of(new FiltreDeColonne("usager_id", OperateurDeFiltre.EGAL, "x")),
@@ -153,7 +161,7 @@ class VuesEtDetailDesRapportsTest {
         @Test
         @DisplayName("le catalogue n'annonce le détail qu'à qui peut l'ouvrir")
         void catalogueEtDetail() {
-            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true);
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true, details);
 
             assertThat(produire.catalogue(en("pilote", PILOTAGE)))
                     .filteredOn(vue -> vue.code().equals("delais_des_demandes")).singleElement()
@@ -161,9 +169,28 @@ class VuesEtDetailDesRapportsTest {
                             "intervalle"));
             assertThat(produire.catalogue(en("pilote", PILOTAGE)))
                     .filteredOn(vue -> vue.code().equals("parc")).singleElement()
-                    .satisfies(vue -> assertThat(vue.dimensionsDuDetail()).isEmpty());
+                    .satisfies(vue -> assertThat(vue.dimensionsDuDetail()).containsExactly("famille", "etat"));
             assertThat(produire.catalogue(en("analyste", EXTRACTION)))
                     .allSatisfy(vue -> assertThat(vue.dimensionsDuDetail()).isEmpty());
+        }
+
+        @Test
+        @DisplayName("US-618 : le détail d'un rapport inscrit n'est annoncé qu'avec le droit de ses données")
+        void catalogueEtDroitDesDonnees() {
+            ProduireUnRapport produire = new ProduireUnRapport(depot, TOUS_OFFERTS, (contexte, fonctionnalite) -> true,
+                    details);
+            List<String> sansAlertes = PILOTAGE.stream()
+                    .filter(permission -> !permission.equals("telesurveillance.alertes.consulter")).toList();
+
+            assertThat(produire.catalogue(en("pilote", PILOTAGE)))
+                    .filteredOn(vue -> vue.code().equals("alertes")).singleElement()
+                    .satisfies(vue -> assertThat(vue.dimensionsDuDetail()).containsExactly("niveau"));
+            assertThat(produire.catalogue(en("pilote", sansAlertes)))
+                    .filteredOn(vue -> vue.code().equals("alertes")).singleElement()
+                    .satisfies(vue -> assertThat(vue.dimensionsDuDetail()).isEmpty());
+            assertThat(produire.catalogue(en("pilote", PILOTAGE)))
+                    .filteredOn(vue -> vue.code().equals("utilisation")).singleElement()
+                    .satisfies(vue -> assertThat(vue.dimensionsDuDetail()).isEmpty());
         }
     }
 
@@ -346,6 +373,46 @@ class VuesEtDetailDesRapportsTest {
         }
 
         @Test
+        @DisplayName("US-618 : les alertes se bornent à la portée d'équipe de leur propre droit")
+        void porteeDesAlertes() {
+            ContexteAutorisation limitee = en("pilote", PILOTAGE).avecPortee(Set.of("telesurveillance.alertes.consulter"));
+            alertes.lignes.add(new LigneDeDetail("a-1", louise, null, List.of("2026-11-01T10:00:00Z", "OUVERTE", "",
+                    "", "false")));
+
+            ForerUnIndicateur.VueDuDetail vue = forer.detail(limitee, TypeRapport.ALERTES, PERIODE,
+                    Map.of("niveau", "URGENTE"));
+
+            assertThat(alertes.portee.limiteeAuxEquipes()).isTrue();
+            assertThat(alertes.portee.equipes()).containsExactly(EST);
+            assertThat(vue.elements()).singleElement().satisfies(element -> {
+                assertThat(element.lien()).isEqualTo("/usagers/" + louise);
+                assertThat(element.cellules()).startsWith("Tremblay, Louise", "Sans équipe");
+            });
+            forer.detail(en("pilote", PILOTAGE).avecPortee(Set.of("demandes.demandes.consulter")), TypeRapport.ALERTES,
+                    PERIODE, Map.of("niveau", "URGENTE"));
+            assertThat(alertes.portee.limiteeAuxEquipes()).as("la portée d'un autre droit ne s'applique pas").isFalse();
+        }
+
+        @Test
+        @DisplayName("US-618 : un appareil ne nomme personne et se lit sur tout l'établissement, sans écran propre")
+        void parcAnonyme() {
+            parc.lignes.add(LigneDeDetail.anonyme("SN-1", List.of("SN-1", "Oxy 3", "2026-01-01T00:00:00Z", "true",
+                    "2")));
+            ContexteAutorisation limitee = en("pilote", PILOTAGE).avecPortee(Set.of("objets-connectes.parc.consulter"));
+
+            ForerUnIndicateur.VueDuDetail vue = forer.detail(limitee, TypeRapport.PARC, PERIODE,
+                    Map.of("famille", "OXYMETRE", "etat", "ATTRIBUE"));
+
+            assertThat(parc.portee.limiteeAuxEquipes()).isFalse();
+            assertThat(vue.colonnes()).extracting(ForerUnIndicateur.VueColonne::nom).doesNotContain("usager");
+            assertThat(vue.elements()).singleElement().satisfies(element -> {
+                assertThat(element.lien()).isNull();
+                assertThat(element.cellules()).containsExactly("SN-1", "Oxy 3", "2026-01-01T00:00:00Z", "true", "2");
+            });
+            assertThat(usagers.interrogationsParIdentifiants).as("aucun usager à nommer").isZero();
+        }
+
+        @Test
         @DisplayName("montre au plus 500 éléments et dit qu'il y en a d'autres")
         void tronque() {
             IntStream.range(0, DetailOffert.LIGNES_AU_PLUS + 1).forEach(rang -> detail.lignes.add(
@@ -367,18 +434,32 @@ class VuesEtDetailDesRapportsTest {
                     ligne)).isInstanceOf(AccesRefuse.class).hasMessageContaining("rapports.detail.consulter");
             assertThatThrownBy(() -> forer.detail(en("x", sansDemandes), TypeRapport.DELAIS_DES_DEMANDES, PERIODE,
                     ligne)).isInstanceOf(AccesRefuse.class).hasMessageContaining("demandes.demandes.consulter");
-            assertThatThrownBy(() -> forer.detail(en("pilote", PILOTAGE), TypeRapport.PARC, PERIODE, ligne))
+            assertThatThrownBy(() -> forer.detail(en("pilote", PILOTAGE), TypeRapport.UTILISATION, PERIODE, ligne))
                     .isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> forer.detail(en("x", List.of("rapports.detail.consulter",
+                    "demandes.demandes.consulter")), TypeRapport.ALERTES, PERIODE, Map.of("niveau", "URGENTE")))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("telesurveillance.alertes.consulter");
             assertThatThrownBy(() -> forer.detail(en("pilote", PILOTAGE), TypeRapport.DELAIS_DES_DEMANDES, PERIODE,
                     Map.of("service", "S"))).isInstanceOf(RegleMetierViolee.class);
-            assertThat(detail.appels).isZero();
+            assertThat(detail.appels + alertes.appels).isZero();
+        }
+
+        @Test
+        @DisplayName("US-618 : le détail d'un rapport d'un module non offert ne s'ouvre pas")
+        void moduleInactif() {
+            ForerUnIndicateur sansTelesurveillance = new ForerUnIndicateur(details, organisation, usagers,
+                    new OffreDesRapports((contexte, module) -> false, (contexte, fonctionnalite) -> true));
+
+            assertThatThrownBy(() -> sansTelesurveillance.detail(en("pilote", PILOTAGE), TypeRapport.ALERTES, PERIODE,
+                    Map.of("niveau", "URGENTE"))).isInstanceOf(ModuleInactif.class);
+            assertThat(alertes.appels).isZero();
         }
 
         @Test
         @DisplayName("US-567 : le détail d'un rapport retiré à l'établissement ne s'ouvre pas")
         void rapportRetire() {
-            ForerUnIndicateur sansDelais = new ForerUnIndicateur(detail, organisation, usagers,
-                    (contexte, fonctionnalite) -> false);
+            ForerUnIndicateur sansDelais = new ForerUnIndicateur(details, organisation, usagers,
+                    new OffreDesRapports(TOUS_LES_MODULES, (contexte, fonctionnalite) -> false));
 
             assertThatThrownBy(() -> sansDelais.detail(en("pilote", PILOTAGE), TypeRapport.DELAIS_DES_DEMANDES,
                     PERIODE, ligne)).isInstanceOf(FonctionnaliteNonOfferte.class)
@@ -441,16 +522,25 @@ class VuesEtDetailDesRapportsTest {
     }
 
     /** Retient la portée reçue : c'est elle qui prouve que le détail est borné comme la liste d'origine. */
-    private static final class DetailEnMemoire implements DepotDetailDesRapports {
+    private static final class DetailEnMemoire implements SourceDuDetail {
 
+        private final DetailOffert offert;
         private final List<LigneDeDetail> lignes = new ArrayList<>();
         private PorteeDeLecture portee;
         private int appels;
 
+        DetailEnMemoire(DetailOffert offert) {
+            this.offert = offert;
+        }
+
         @Override
-        public List<LigneDeDetail> detail(ContexteAutorisation contexte, DetailOffert offert,
-                                          PortefeuilleRapport portefeuille, Map<String, String> ligne,
-                                          PorteeDeLecture porteeRecue) {
+        public DetailOffert offert() {
+            return offert;
+        }
+
+        @Override
+        public List<LigneDeDetail> detail(ContexteAutorisation contexte, PortefeuilleRapport portefeuille,
+                                          Map<String, String> ligne, PorteeDeLecture porteeRecue) {
             appels++;
             this.portee = porteeRecue;
             return lignes;

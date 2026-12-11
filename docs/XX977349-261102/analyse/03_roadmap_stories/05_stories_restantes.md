@@ -53,7 +53,7 @@ matrice sont repris au § 2 (US-604 à US-607).
 | 14 | **US-615** | **Gabarits de note au cycle des formulaires** : version d'essai, publication, retrait daté et motivé. | Revue finale, critère 4.10 | ⏳ |
 | 15 | **US-616** | **Conciliation par prestataire** : ne compter que le réalisé sous le mandat du prestataire qui facture. | Revue finale, critère 9.1 | ⏳ |
 | 16 | **US-617** | **Avis au partenaire des modifications** : échéance ou priorité d'une demande confiée, pièce partagée ou retirée, décision sur un dépôt ou un service déclaré, plan partagé modifié. | Revue finale, critère 8.6 | ⏳ |
-| 17 | **US-618** | **Détail des indicateurs** pour les 6 autres rapports et les tuiles des tableaux de bord. | Revue finale, critère 11.2 | ⏳ |
+| 17 | **US-618** | **Détail des indicateurs** pour les 6 autres rapports et les tuiles des tableaux de bord. | Revue finale, critère 11.2, ADR-0220 | ✅ 2026-12-11 (8 rapports et les tuiles; API 6967 unitaires, BDD 492 scénarios, PostgreSQL 22, Karma 2842/2842) |
 | 18 | **US-619** | **Extraction pseudonymisée SAD élargie** : plans PII/PSI, évaluations, notes, orientations et mandats, heures autorisées. | Revue finale, critères 11.1 et 11.3 | ⏳ |
 | 19 | **US-620** | **Restes mineurs** : plusieurs responsables d'un partenaire à l'écran (8.1); confirmation mobile avec lieu, service et tâches (7.1); correction à l'écran d'une fiche d'une version retirée (4.6); matrice réalignée sur le code (revue § Matrice). | Revue finale | ⏳ |
 

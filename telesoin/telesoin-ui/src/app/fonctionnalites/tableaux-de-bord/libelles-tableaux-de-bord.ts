@@ -61,4 +61,13 @@ export const LIBELLES_TABLEAUX_DE_BORD = {
   'ecran.tableaux-de-bord.tableau-supprime': 'Tableau « {{tableau}} » supprimé.',
   'ecran.tableaux-de-bord.nouveau-tableau-vide': 'Nouveau tableau, vide.',
   'ecran.tableaux-de-bord.filtree-par': 'Filtrée par : {{filtres}}',
+  'ecran.tableaux-de-bord.detail-du-point': 'Détail de « {{titre}} » — {{groupe}}',
+  'ecran.tableaux-de-bord.fermer-le-detail': 'Fermer le détail',
+  'ecran.tableaux-de-bord.detail-pseudonymise': 'Les lignes de la vue analytique qui composent ce point : usagers pseudonymisés, comme au constructeur de rapports.',
+  'ecran.tableaux-de-bord.detail-indisponible': 'Détail indisponible',
+  'ecran.tableaux-de-bord.detail-tronque': 'Seules les {{lignes}} premières lignes sont montrées : filtrez la tuile, ou exportez la vue au constructeur de rapports.',
+  'ecran.tableaux-de-bord.detail-vide': 'Aucune ligne ne compose ce point.',
+  'ecran.tableaux-de-bord.lignes-du-point': 'Lignes du point',
+  'ecran.tableaux-de-bord.detail-affiche': 'Détail affiché : {{lignes}} ligne(s).',
+  'ecran.tableaux-de-bord.detail-ferme': 'Détail fermé.',
 } as const;

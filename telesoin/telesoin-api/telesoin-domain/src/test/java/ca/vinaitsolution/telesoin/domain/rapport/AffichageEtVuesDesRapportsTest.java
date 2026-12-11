@@ -329,23 +329,21 @@ class AffichageEtVuesDesRapportsTest {
     class Detail {
 
         @Test
-        @DisplayName("seuls les délais des demandes offrent un détail; les autres rapports le refusent en clair")
+        @DisplayName("les délais des demandes déclarent leur détail : dimensions, colonnes, écran et droit")
         void offert() {
-            DetailOffert delais = DetailOffert.exiger(TypeRapport.DELAIS_DES_DEMANDES);
+            DetailOffert delais = DetailsDesRapports.DELAIS_DES_DEMANDES;
 
             assertThat(delais.dimensions()).containsExactly("service", "territoire", "intervalle");
             assertThat(delais.colonnes()).extracting(TypeRapport.ColonneRapport::nom)
                     .startsWith("usager", "equipe");
-            assertThat(delais.chemin()).isEqualTo("/demandes/{reference}");
-            assertThat(DetailOffert.de(TypeRapport.PARC)).isEmpty();
-            assertThatThrownBy(() -> DetailOffert.exiger(TypeRapport.ALERTES))
-                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("n'offre pas de détail");
+            assertThat(delais.elements().chemin()).isEqualTo("/demandes/{reference}");
+            assertThat(delais.droit().permission()).isEqualTo("demandes.demandes.consulter");
         }
 
         @Test
         @DisplayName("une ligne se désigne par exactement ses dimensions; une valeur absente se lit vide")
         void ligne() {
-            DetailOffert delais = DetailOffert.exiger(TypeRapport.DELAIS_DES_DEMANDES);
+            DetailOffert delais = DetailsDesRapports.DELAIS_DES_DEMANDES;
             Map<String, String> valeurs = new java.util.HashMap<>(Map.of("service", " Soins ", "intervalle", "X"));
             valeurs.put("territoire", null);
 
@@ -358,17 +356,20 @@ class AffichageEtVuesDesRapportsTest {
         }
 
         @Test
-        @DisplayName("un élément porte sa référence, son usager et son équipe")
+        @DisplayName("un élément porte sa référence; l'usager et l'équipe peuvent manquer")
         void element() {
             IdentifiantUsager usager = new IdentifiantUsager(UUID.randomUUID());
-            assertThat(new LigneDeDetail("d1", usager, EQUIPE, null).valeurs()).isEmpty();
+            LigneDeDetail complet = new LigneDeDetail("d1", usager, EQUIPE, null);
+            assertThat(complet.valeurs()).isEmpty();
+            assertThat(complet.usagerVise()).contains(usager);
+            assertThat(complet.equipePorteuse()).contains(EQUIPE);
+            LigneDeDetail anonyme = LigneDeDetail.anonyme("SN-1", List.of("x"));
+            assertThat(anonyme.usagerVise()).isEmpty();
+            assertThat(anonyme.equipePorteuse()).isEmpty();
+            assertThat(anonyme.valeurs()).containsExactly("x");
             assertThatThrownBy(() -> new LigneDeDetail(null, usager, EQUIPE, List.of()))
                     .isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> new LigneDeDetail(" ", usager, EQUIPE, List.of()))
-                    .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new LigneDeDetail("d1", null, EQUIPE, List.of()))
-                    .isInstanceOf(RegleMetierViolee.class);
-            assertThatThrownBy(() -> new LigneDeDetail("d1", usager, null, List.of()))
                     .isInstanceOf(RegleMetierViolee.class);
         }
 

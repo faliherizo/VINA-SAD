@@ -8,8 +8,12 @@ import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
 import ca.vinaitsolution.telesoin.domain.analytique.DefinitionDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.DonneesDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.MesureDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
+import ca.vinaitsolution.telesoin.domain.analytique.PointAForer;
 import ca.vinaitsolution.telesoin.domain.analytique.PointDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.RegroupementDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
+import ca.vinaitsolution.telesoin.domain.analytique.ValeurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.analytique.TableauDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.TuileDeTableau;
 import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
@@ -94,6 +98,47 @@ class TableauxDeBordTest {
             assertThatThrownBy(() -> graphiques.composer(pilote("louise"), PAR_ETAT)).isInstanceOf(AccesRefuse.class)
                     .hasMessageContaining(ActivationAnalytique.CONSTRUCTEUR);
             assertThat(agregateur.derniere).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("US-618 : détail d'un point de tuile (critère 11.2)")
+    class Forer {
+
+        private final DoublesAnalytiques.Lecteur lecteur = new DoublesAnalytiques.Lecteur();
+        private final DoublesAnalytiques.Activations activations = new DoublesAnalytiques.Activations().tout(ICI);
+        private final ForerUneTuile forer = new ForerUneTuile(lecteur, activations);
+
+        @Test
+        @DisplayName("lit, dans l'établissement de l'appelant, les lignes de la vue qui composent le point")
+        void detail() {
+            ResultatAnalytique lu = forer.detail(pilote("louise"), PAR_ETAT, new PointAForer("RECUE", false, false));
+
+            assertThat(lecteur.etablissement).isEqualTo(ICI);
+            assertThat(lecteur.page).isEqualTo(PageDeLecture.premieres(ConstruireDesRapportsAnalytiques.APERCU));
+            assertThat(lecteur.derniere.compter()).isFalse();
+            assertThat(lecteur.derniere.filtres()).singleElement().satisfies(filtre -> {
+                assertThat(filtre.colonne().nom()).isEqualTo("etat");
+                assertThat(filtre.valeur()).isEqualTo(new ValeurDeFiltre.Texte("RECUE"));
+            });
+            assertThat(lu.entetes()).containsExactly("etablissement", "etat", "heures");
+            assertThat(lu.lignes()).singleElement().satisfies(ligne -> assertThat(ligne.getFirst())
+                    .isEqualTo(new Cellule.Texte(ICI.code())));
+        }
+
+        @Test
+        @DisplayName("mêmes droits que la tuile : sans la permission de construire ou sans activation, rien ne se lit")
+        void droits() {
+            PointAForer point = new PointAForer("RECUE", false, false);
+            assertThatThrownBy(() -> forer.detail(qui("lea", ICI), PAR_ETAT, point)).isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining(ConstruireDesRapportsAnalytiques.PERMISSION);
+            assertThatThrownBy(() -> forer.detail(pilote("louise"), new DefinitionDeGraphique("demandes",
+                    TypeDeGraphique.BARRES, MesureDeGraphique.compte(), RegroupementDeGraphique.parValeur("usager_id"),
+                    List.of()), point)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("usager_id");
+            activations.parEtablissement.put(ICI, new ActivationAnalytique(true, true, false));
+            assertThatThrownBy(() -> forer.detail(pilote("louise"), PAR_ETAT, point)).isInstanceOf(AccesRefuse.class)
+                    .hasMessageContaining(ActivationAnalytique.CONSTRUCTEUR);
+            assertThat(lecteur.derniere).isNull();
         }
     }
 

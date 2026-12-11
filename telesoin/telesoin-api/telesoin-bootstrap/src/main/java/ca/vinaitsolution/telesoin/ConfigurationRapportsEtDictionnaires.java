@@ -2,20 +2,24 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.dictionnaire.GererLeDictionnaireDesInterventions;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesFonctionnalites;
+import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
 import ca.vinaitsolution.telesoin.application.rapport.ConsulterLeDictionnaireDeDonnees;
 import ca.vinaitsolution.telesoin.application.rapport.ForerUnIndicateur;
 import ca.vinaitsolution.telesoin.application.rapport.GererLesCiblesDIndicateurs;
 import ca.vinaitsolution.telesoin.application.rapport.GererLesVuesEnregistrees;
+import ca.vinaitsolution.telesoin.application.rapport.OffreDesRapports;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.DepotDictionnaire;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotOrganisation;
 import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotCiblesDIndicateurs;
-import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
+import ca.vinaitsolution.telesoin.domain.rapport.CatalogueDesDetails;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotVuesEnregistrees;
 import ca.vinaitsolution.telesoin.domain.rapport.DictionnaireDeDonnees;
+import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,10 +37,21 @@ public class ConfigurationRapportsEtDictionnaires {
         return new GererLesVuesEnregistrees(vues, organisation, horloge, UUID::randomUUID);
     }
 
+    /**
+     * US-618 (ADR-0220) : le registre des détails d'indicateurs, fait des sources inscrites — un rapport de plus offre
+     * son détail en ajoutant sa source, sans toucher à ce registre.
+     */
     @Bean
-    public ForerUnIndicateur forerUnIndicateur(DepotDetailDesRapports detail, DepotOrganisation organisation,
-                                               DepotUsagers usagers, GardeDesFonctionnalites fonctionnalites) {
-        return new ForerUnIndicateur(detail, organisation, usagers, fonctionnalites);
+    public CatalogueDesDetails catalogueDesDetails(List<SourceDuDetail> sources) {
+        return new CatalogueDesDetails(sources);
+    }
+
+    @Bean
+    public ForerUnIndicateur forerUnIndicateur(CatalogueDesDetails details, DepotOrganisation organisation,
+                                               DepotUsagers usagers, GardeDesModules garde,
+                                               GardeDesFonctionnalites fonctionnalites) {
+        return new ForerUnIndicateur(details, organisation, usagers, new OffreDesRapports(garde::estActif,
+                fonctionnalites));
     }
 
     @Bean
