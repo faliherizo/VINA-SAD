@@ -30,7 +30,7 @@ public class RegistreDesClesJdbc implements RegistreDesCles {
     public void consigner(EvenementDeCle evenement) {
         jdbc.update("insert into registre_des_cles (identifiant, etablissement, nature, version_de_cle, par, le, motif) "
                         + "values (:identifiant, :etablissement, :nature, :version, :par, :le, :motif)",
-                new MapSqlParameterSource("identifiant", evenement.identifiant())
+                new MapSqlParameterSource("identifiant", dialecte.versBase(evenement.identifiant()))
                         .addValue("etablissement", evenement.etablissement().code())
                         .addValue("nature", evenement.nature().name())
                         .addValue("version", evenement.versionDeCle())

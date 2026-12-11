@@ -1,6 +1,9 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionSqlServer;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.SourceDeDonneesCloisonnee;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSqlServer;
 import com.zaxxer.hikari.HikariConfig;
@@ -33,8 +36,14 @@ public abstract class SurSqlServerReel {
     static final String IMAGE = "mcr.microsoft.com/mssql/server:2022-latest";
     static final String JOURNAL = "classpath:db/sqlserver/db.changelog-sqlserver.yaml";
 
+    /* Compte jetable d'un conteneur d'essai, celui du contrat de cloisonnement (US-609-b) : pas un secret. */
+    static final String COMPTE_APPLICATIF = "telesoin_app_essai";
+    static final String MOT_DE_PASSE_APPLICATIF = "Essai_Cloisonnement_2026!";
+    private static final CloisonnementDeLaBase CLOISONNEMENT = new CloisonnementDeLaBase(new ContexteSessionSqlServer());
+
     private static MSSQLServerContainer<?> sqlServer;
     private static HikariDataSource source;
+    private static javax.sql.DataSource application;
 
     static boolean dockerDisponible() {
         return DockerClientFactory.instance().isDockerAvailable();
@@ -52,6 +61,7 @@ public abstract class SurSqlServerReel {
         if (source != null && !sqlServer.isRunning()) {
             source.close();
             source = null;
+            application = null;
         }
         if (source == null) {
             sqlServer = new MSSQLServerContainer<>(IMAGE).acceptLicense();
@@ -72,8 +82,11 @@ public abstract class SurSqlServerReel {
         try (Connection connexion = sqlServer.createConnection("");
              Statement instruction = connexion.createStatement()) {
             // Classement sensible aux accents et à la casse, comme les comparaisons de PostgreSQL : un classement
-            // insensible ferait de « Élise » et « elise » une même clé.
-            instruction.execute("create database telesoin collate French_100_CS_AS_SC_UTF8");
+            // insensible ferait de « Élise » et « elise » une même clé. Confinement partiel, comme le fait
+            // l'exploitation (natif sur Azure SQL) : les comptes de lecture analytique sont des utilisateurs contenus
+            // de la base (Liquibase 293, ADR-0227).
+            instruction.execute("exec sp_configure 'contained database authentication', 1; reconfigure;");
+            instruction.execute("create database telesoin containment = partial collate French_100_CS_AS_SC_UTF8");
         } catch (SQLException echec) {
             throw new IllegalStateException("Base telesoin non créée sur SQL Server", echec);
         }
@@ -91,6 +104,37 @@ public abstract class SurSqlServerReel {
         reglages.setPassword(motDePasse);
         reglages.setMaximumPoolSize(4);
         return new HikariDataSource(reglages);
+    }
+
+    /** Adresse JDBC de la base {@code telesoin}, sans compte : celle que reçoit l'adaptateur des comptes de lecture. */
+    protected static String adresseJdbc() {
+        source();
+        return sqlServer.getJdbcUrl() + ";databaseName=telesoin;encrypt=false";
+    }
+
+    /**
+     * Source de l'application, cloisonnée comme en service (US-609-f) : un compte de connexion membre du rôle
+     * {@code telesoin_application} de la 270 — l'utilisateur que l'exploitation ajoute sur Azure SQL —, dont chaque
+     * emprunt pose la portée de {@link #cloisonnementDeLApplication()}.
+     */
+    protected static synchronized javax.sql.DataSource sourceApplicative() {
+        if (application == null) {
+            new JdbcTemplate(source()).execute("""
+                    if suser_id(N'%1$s') is null
+                        create login %1$s with password = N'%2$s', check_policy = off;
+                    if database_principal_id(N'%1$s') is null
+                        create user %1$s for login %1$s;
+                    alter role telesoin_application add member %1$s;
+                    """.formatted(COMPTE_APPLICATIF, MOT_DE_PASSE_APPLICATIF));
+            application = new SourceDeDonneesCloisonnee(sourceSous(COMPTE_APPLICATIF, MOT_DE_PASSE_APPLICATIF),
+                    CLOISONNEMENT);
+        }
+        return application;
+    }
+
+    /** Le cloisonnement de l'application sur SQL Server ({@code SESSION_CONTEXT}, ADR-0223). */
+    protected static CloisonnementDeLaBase cloisonnementDeLApplication() {
+        return CLOISONNEMENT;
     }
 
     static void migrer(HikariDataSource cible) {

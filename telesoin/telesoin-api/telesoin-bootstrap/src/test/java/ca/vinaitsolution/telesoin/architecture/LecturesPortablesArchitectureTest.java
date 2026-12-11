@@ -65,10 +65,12 @@ class LecturesPortablesArchitectureTest {
             "upsert écrit", Pattern.compile("\\bon\\s+conflict\\b|\\bmerge\\s+(into\\s+)?[\\w.%]+\\s+with\\b",
                     Pattern.CASE_INSENSITIVE));
 
-    /** Classe pas encore portée → lot qui la portera, et pourquoi elle n'est pas des lots d et e. */
-    private static final Map<String, String> PAS_ENCORE_PORTEES = Map.ofEntries(
-            Map.entry("EpurateurDuJournalJdbc", "US-609-f : variable de session posée par l'adaptateur"),
-            Map.entry("SchemaDeLaBase", "US-609-f : catalogue de la base (databasechangelog, pg_*)"));
+    /**
+     * Classe pas encore portée → lot qui la portera. Vide depuis US-609-f : les deux dernières
+     * ({@code EpurateurDuJournalJdbc}, {@code SchemaDeLaBase}) passent par le dialecte (ADR-0227). Une classe qui y
+     * reviendrait devrait nommer son lot.
+     */
+    private static final Map<String, String> PAS_ENCORE_PORTEES = Map.of();
 
     @Test
     @DisplayName("aucun adaptateur porté n'écrit de lecture propre à PostgreSQL; chaque exception sert encore")
