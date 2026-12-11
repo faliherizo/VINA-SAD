@@ -23,7 +23,7 @@ class UpsertTest {
     @Test
     @DisplayName("ignorer sur une clé : on conflict (clé) do nothing / merge sans branche « présente »")
     void ignorerSurUneCle() {
-        assertThat(POSTGRES.upsert(IGNORER)).isEqualTo("insert into lieu_localise as cible (etablissement, adresse, "
+        assertThat(POSTGRES.upsert(IGNORER)).isEqualTo("insert into lieu_localise (etablissement, adresse, "
                 + "latitude) values (:etab, :adresse, :lat) on conflict (etablissement, adresse) do nothing");
         assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (holdlock) as cible using (select "
                 + ":etab as etablissement, :adresse as adresse, :lat as latitude) as source on "
@@ -39,7 +39,7 @@ class UpsertTest {
                 .colonne("utilisateur", "?").colonne("plateforme", "?").surLaCle("etablissement", "jeton")
                 .remplacer("utilisateur", "plateforme");
 
-        assertThat(POSTGRES.upsert(jeton)).isEqualTo("insert into jeton_d_appareil as cible (etablissement, jeton, "
+        assertThat(POSTGRES.upsert(jeton)).isEqualTo("insert into jeton_d_appareil (etablissement, jeton, "
                 + "utilisateur, plateforme) values (?, ?, ?, ?) on conflict (etablissement, jeton) do update set "
                 + "utilisateur = excluded.utilisateur, plateforme = excluded.plateforme");
         assertThat(SQL_SERVER.upsert(jeton)).isEqualTo("merge jeton_d_appareil with (holdlock) as cible using (select "
@@ -56,8 +56,9 @@ class UpsertTest {
         Upsert compteur = Upsert.dans("compteur_de_billets").colonne("annee", "?").colonne("dernier", "1")
                 .surLaCle("annee").incrementer("dernier").renvoyer("dernier");
 
-        assertThat(POSTGRES.upsert(compteur)).isEqualTo("insert into compteur_de_billets as cible (annee, dernier) "
-                + "values (?, 1) on conflict (annee) do update set dernier = cible.dernier + 1 returning dernier");
+        assertThat(POSTGRES.upsert(compteur)).isEqualTo("insert into compteur_de_billets (annee, dernier) "
+                + "values (?, 1) on conflict (annee) do update set dernier = compteur_de_billets.dernier + 1 "
+                + "returning dernier");
         assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (holdlock) as cible using "
                 + "(select ? as annee, 1 as dernier) as source on (cible.annee = source.annee) when matched then "
                 + "update set dernier = cible.dernier + 1 when not matched then insert (annee, dernier) values "
@@ -70,7 +71,7 @@ class UpsertTest {
         Upsert message = Upsert.dans("message_d_interface").colonne("identifiant", ":id").colonne("flux", ":flux")
                 .surLaContrainte("uq_provenance", "flux").neRienFaire();
 
-        assertThat(POSTGRES.upsert(message)).isEqualTo("insert into message_d_interface as cible (identifiant, flux) "
+        assertThat(POSTGRES.upsert(message)).isEqualTo("insert into message_d_interface (identifiant, flux) "
                 + "values (:id, :flux) on conflict on constraint uq_provenance do nothing");
         assertThat(SQL_SERVER.upsert(message)).contains("on (cible.flux = source.flux) when not matched");
     }
@@ -82,7 +83,7 @@ class UpsertTest {
                 .colonne("equipe_id", ":equipe")
                 .surChaqueCle(List.of("identifiant"), List.of("etablissement", "equipe_id")).neRienFaire();
 
-        assertThat(POSTGRES.upsert(fil)).isEqualTo("insert into essai.fil as cible (identifiant, etablissement, "
+        assertThat(POSTGRES.upsert(fil)).isEqualTo("insert into essai.fil (identifiant, etablissement, "
                 + "equipe_id) values (:id, :etab, :equipe) on conflict do nothing");
         assertThat(SQL_SERVER.upsert(fil)).contains("as source on (cible.identifiant = source.identifiant) or "
                 + "(cible.etablissement = source.etablissement and cible.equipe_id = source.equipe_id) when not");

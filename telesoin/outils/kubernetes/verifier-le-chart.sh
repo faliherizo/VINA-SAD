@@ -104,8 +104,11 @@ else
 fi
 # Images promues par empreinte (ADR-0162) : « dépôt@sha256:… », et une empreinte mal formée refusée au rendu.
 EMPREINTE="sha256:$(printf 'a%.0s' {1..64})"
-if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" \
-    --set-string "images.api.empreinte=$EMPREINTE" | grep -q "image: registre.invalid/telesoin-api@$EMPREINTE"; then
+# Rendu écrit d'abord : sous « pipefail », « helm … | grep -q » échoue au hasard quand grep, sorti à la première
+# ligne trouvée, coupe le tube pendant que helm écrit encore (SIGPIPE).
+helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" \
+    --set-string "images.api.empreinte=$EMPREINTE" > "$TRAVAIL/empreinte.yaml"
+if grep -q "image: registre.invalid/telesoin-api@$EMPREINTE" "$TRAVAIL/empreinte.yaml"; then
     ok "image de l'API désignée par son empreinte"
 else
     echec "l'empreinte de l'image de l'API n'est pas rendue"
