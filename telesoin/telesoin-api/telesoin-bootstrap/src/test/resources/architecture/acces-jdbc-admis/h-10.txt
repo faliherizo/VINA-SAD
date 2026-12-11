@@ -1,0 +1,18 @@
+# Accès JDBC admis jusqu'au lot US-609-h-10 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+DelaisDesDemandesJdbc           # Rapports et indicateurs : Projection (min corrélés par jalon); moyenne, médiane et percentiles calculés en Java.
+DepotAccesDeSoutienJdbc         # Soutien : Ajout seul (accès, portées, décisions au rang).
+DepotDictionnaireJdbc           # Rapports et indicateurs : CRUD (update de définition, fermeture de validité).
+DepotRapportsAnalytiquesJdbc    # Rapports et indicateurs : CRUD de définitions (colonnes, filtres en JSON), comptage, suppression.
+DepotTableauxDeBordJdbc         # Rapports et indicateurs : CRUD avec tuiles en JSON, comptage, suppression (le « analytique » n'est que le paquet du domaine).
+DepotVuesEnregistreesJdbc       # Rapports et indicateurs : CRUD avec filtres réécrits en bloc, comptage, suppression.
+DetailDeLActiviteCliniqueJdbc   # Rapports et indicateurs : Projection de détail filtrée par période : JPQL.
+DetailDeLAdhesionJdbc           # Rapports et indicateurs : Projection de détail filtrée par période.
+DetailDeLUtilisationJdbc        # Rapports et indicateurs : Projection de détail filtrée par période.
+DetailDesAlertesJdbc            # Rapports et indicateurs : Projection de détail filtrée par période.
+DetailDesDelaisDesDemandesJdbc  # Rapports et indicateurs : Projection en sous-requête (min corrélés) paginée.
+DetailDuParcJdbc                # Rapports et indicateurs : Projection filtrée.
+FaitsDesDemandesEnAttenteJdbc   # Rapports et indicateurs : Projection en sous-requête (min corrélés, cast) : JPQL/HQL 6 ou vue.
+RegistreDesActesDeSoutienJdbc   # Soutien : Ajout seul + liste filtrée.

@@ -1,0 +1,9 @@
+# Accès JDBC admis en attendant un arbitrage (US-609-h, ADR-0229, inventaire 20 § 4). Chaque ligne dit ce qu'il faut
+# décider; l'arbitrage rendu, la classe passe en JPA (lot h-12) ou rejoint securite-sgbd.txt avec son motif.
+
+BilletterieJdbc              # Mêle des écritures ordinaires (billets, historique) et un compteur atomique de numéros (compteur_de_billets, increment-and-return) : décider de sortir le compteur dans une classe SÉCURITÉ-SGBD, sur le patron de CompteurParFenetreJdbc, et de passer le reste en JPA.
+DepotMessagesDInterfaceJdbc  # Journal en ajout seul (JPA), mais tableau de bord des flux par CTE + count(*) filter (where) + extract(epoch) : décider HQL 6, vue en base ou SQL natif par SGBD.
+FaitsDeFacturationJdbc       # Rapprochement des factures en distinct on (propre à PostgreSQL) avec exists imbriqués : décider réécriture row_number en HQL 6, vue en base ou SQL natif par SGBD.
+ProducteurDePaquetZip        # Export de réversibilité de tout un établissement, table par table, piloté par le catalogue, en flux et en lecture répétable : décider s'il reste en JDBC générique (hors couche sécurité) ou s'il passe par le métamodèle Hibernate.
+SchemaDeLaBase               # Introspection générique du catalogue par SGBD (dialecte.tablesDuSchemaCourant) : décider si elle rejoint la couche SQL par SGBD ou le métamodèle JPA (qui ne voit pas les tables non mappées).
+SourcesICLSCJdbc             # Extraction statistique par CTE multiples (with iclsc, effectives, presents, premiers…) : décider HQL 6 (CTE), vue en base ou SQL natif.

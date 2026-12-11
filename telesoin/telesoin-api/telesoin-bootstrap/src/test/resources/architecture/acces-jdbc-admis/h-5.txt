@@ -1,0 +1,12 @@
+# Accès JDBC admis jusqu'au lot US-609-h-5 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+DepotConflitsDeTerrainJdbc        # Planification et tournées : Ajout seul de la décision + liste avec jointure externe.
+DepotInterventionsPlanifieesJdbc  # Planification et tournées : CRUD volumineux (occurrence mise à jour, participants et retraits en ajout seul); à découper en entités.
+DepotLieuxJdbc                    # Planification et tournées : Cache de géocodage : lecture + upsert ne-rien-faire.
+DepotOperationsDeTerrainJdbc      # Planification et tournées : Journal en ajout seul (unicité intervenant/identifiant client) + liste.
+DepotRoutesJdbc                   # Planification et tournées : Versions en ajout seul + dernière version par max(numero).
+DepotTracesExecuteesJdbc          # Planification et tournées : Insertion idempotente (upsert ne-rien-faire), liste, purge des jours échus.
+DepotTracesReconstitueesJdbc      # Planification et tournées : Ajout seul + lectures filtrées (not exists).
+LiensDeConsultationJdbc           # Planification et tournées : Ajout seul idempotent (upsert ne-rien-faire) + liste.
