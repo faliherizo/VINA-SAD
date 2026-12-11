@@ -4,6 +4,9 @@
 **Destinataire :** Direction de la logistique, Santé Québec Bas-Saint-Laurent, agente d'approvisionnement\
 **Date :** 7 décembre 2026
 
+> **Réponses reçues (addenda no 3, 11 décembre 2026).** Les seize questions sont répondues, dans l'ordre, par les
+> questions Q9 à Q24 de l'addenda; analyse : [`reponses_addenda_3.md`](reponses_addenda_3.md).
+
 Bonjour,
 
 Merci pour les addenda no 1 (30 novembre 2026) et no 2 (4 décembre 2026). Il nous reste seize précisions
