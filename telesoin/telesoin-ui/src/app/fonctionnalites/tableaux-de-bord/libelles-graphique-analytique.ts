@@ -17,4 +17,9 @@ export const LIBELLES_GRAPHIQUE_ANALYTIQUE = {
   'ecran.graphique-analytique.resume-vide': '{{titre}} : aucune donnée.',
   'ecran.graphique-analytique.axe-maximum': 'Maximum : {{valeur}}',
   'ecran.graphique-analytique.axe-minimum': 'Minimum : {{valeur}}',
+  'ecran.graphique-analytique.detail': 'Détail',
+  'ecran.graphique-analytique.voir-le-detail': 'Voir le détail',
+  'ecran.graphique-analytique.voir-le-detail-de-l-indicateur': 'Voir les lignes qui composent « {{titre}} »',
+  'ecran.graphique-analytique.voir-le-detail-du-groupe': 'Voir les lignes du groupe « {{groupe}} »',
+  'ecran.graphique-analytique.sans-detail': 'Sans détail',
 } as const;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { regionDuDocument } from '../../noyau/formats-regionaux';
@@ -7,6 +7,7 @@ import { Graphique, Point } from './service-tableaux-de-bord';
 
 /** Un point prêt à dessiner : son étiquette lisible, sa valeur, sa série (1 à 6) et sa part du total. */
 interface PointDessine {
+  readonly source: Point;
   readonly etiquette: string;
   readonly valeur: number | null;
   readonly texte: string;
@@ -60,6 +61,11 @@ export function traceDuSecteur(debut: number, fin: number, rayon = 90, interieur
           <span class="indicateur__valeur">{{ points()[0]?.texte }}</span>
           <span class="indicateur__mesure">{{ mesure() }}</span>
         </p>
+        @if (forable() && points()[0]; as seul) {
+          <button type="button" class="ts-bouton ts-bouton--compact detail"
+                  [attr.aria-label]="t('ecran.graphique-analytique.voir-le-detail-de-l-indicateur', { titre: titre() })"
+                  (click)="forer.emit(seul.source)">{{ t('ecran.graphique-analytique.voir-le-detail') }}</button>
+        }
       } @else if (points().length === 0) {
         <p class="vide">{{ t('ecran.graphique-analytique.aucune-donnee') }}</p>
       } @else if (donnees().type === 'BARRES') {
@@ -145,6 +151,9 @@ export function traceDuSecteur(debut: number, fin: number, rayon = 90, interieur
                 @if (donnees().type === 'ANNEAU') {
                   <th scope="col">{{ t('ecran.graphique-analytique.part') }}</th>
                 }
+                @if (forable()) {
+                  <th scope="col">{{ t('ecran.graphique-analytique.detail') }}</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -154,6 +163,17 @@ export function traceDuSecteur(debut: number, fin: number, rayon = 90, interieur
                   <td>{{ point.texte }}</td>
                   @if (donnees().type === 'ANNEAU') {
                     <td>{{ pourcentage(point.part) }}</td>
+                  }
+                  @if (forable()) {
+                    <td>
+                      @if (point.source.autres || point.source.vide) {
+                        <span class="sans-detail">{{ t('ecran.graphique-analytique.sans-detail') }}</span>
+                      } @else {
+                        <button type="button" class="ts-bouton ts-bouton--compact"
+                                [attr.aria-label]="t('ecran.graphique-analytique.voir-le-detail-du-groupe', { groupe: point.etiquette })"
+                                (click)="forer.emit(point.source)">{{ t('ecran.graphique-analytique.detail') }}</button>
+                      }
+                    </td>
                   }
                 </tr>
               }
@@ -193,6 +213,9 @@ export function traceDuSecteur(debut: number, fin: number, rayon = 90, interieur
     .legende__pastille { width: 1rem; height: 1rem; flex: none; }
     .donnees summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ts-accent-fort); font-weight: var(--ts-graisse-moyenne); }
     .ts-tableau-cadre { overflow-x: auto; max-width: 100%; }
+    .detail { align-self: flex-start; min-height: 44px; }
+    .ts-tableau .ts-bouton { min-height: 44px; min-width: 44px; }
+    .sans-detail { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); }
   `,
 })
 export class GraphiqueAnalytique {
@@ -205,6 +228,10 @@ export class GraphiqueAnalytique {
   readonly regroupement = input('');
   /** Distingue les motifs SVG de plusieurs graphiques d'une même page. */
   readonly identifiant = input.required<string>();
+  /** US-618 (critère 11.2) : vrai si chaque point ouvre le détail des lignes qui le composent. */
+  readonly forable = input(false);
+  /** Le point dont la personne demande le détail. */
+  readonly forer = output<Point>();
 
   protected readonly series = Array.from({ length: SERIES }, (_, rang) => rang + 1);
 
@@ -215,6 +242,7 @@ export class GraphiqueAnalytique {
   protected readonly points = computed<readonly PointDessine[]>(() => {
     const total = this.total();
     return this.donnees().points.map((point, rang) => ({
+      source: point,
       etiquette: this.etiquette(point),
       valeur: point.valeur,
       texte: this.format(point.valeur),

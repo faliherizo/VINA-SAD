@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.analytique.ComposerDesGraphiquesAnalytiques;
+import ca.vinaitsolution.telesoin.application.analytique.ForerUneTuile;
 import ca.vinaitsolution.telesoin.application.analytique.GererLesTableauxDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.AgregatDeMesure;
 import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
@@ -9,8 +10,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.DefinitionDeRapport;
 import ca.vinaitsolution.telesoin.domain.analytique.DonneesDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.GranulariteDeRegroupement;
 import ca.vinaitsolution.telesoin.domain.analytique.MesureDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.PointAForer;
 import ca.vinaitsolution.telesoin.domain.analytique.PointDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.RegroupementDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.TableauDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.TuileDeTableau;
 import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
@@ -42,20 +45,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Les tableaux de bord graphiques sur les vues analytiques (critère 11.3 du Devis, ADR-0139) : composer ou
- * rafraîchir un graphique, enregistrer, partager et supprimer un tableau. Les décisions sont prises par les cas
- * d'utilisation; cette classe ne fait que traduire.
+ * rafraîchir un graphique, enregistrer, partager et supprimer un tableau; ouvrir le détail d'un point (critère 11.2,
+ * US-618). Les décisions sont prises par les cas d'utilisation; cette classe ne fait que traduire.
  */
 @RestController
 @RequestMapping("/api/rapports/analytique")
 public class TableauxDeBordController {
 
     private final ComposerDesGraphiquesAnalytiques graphiques;
+    private final ForerUneTuile forer;
     private final GererLesTableauxDeBord tableaux;
     private final FournisseurContexte fournisseurContexte;
 
-    public TableauxDeBordController(ComposerDesGraphiquesAnalytiques graphiques, GererLesTableauxDeBord tableaux,
-                                    FournisseurContexte fournisseurContexte) {
+    public TableauxDeBordController(ComposerDesGraphiquesAnalytiques graphiques, ForerUneTuile forer,
+                                    GererLesTableauxDeBord tableaux, FournisseurContexte fournisseurContexte) {
         this.graphiques = graphiques;
+        this.forer = forer;
         this.tableaux = tableaux;
         this.fournisseurContexte = fournisseurContexte;
     }
@@ -90,6 +95,15 @@ public class TableauxDeBordController {
     public record Graphique(String type, List<Point> points, boolean tronque) {
     }
 
+    /** Le point d'une tuile dont on ouvre le détail : la tuile telle qu'elle est composée, puis le point rendu. */
+    public record SaisieDuDetail(@NotNull @Valid SaisieDeGraphique graphique, String etiquette, boolean vide,
+                                 boolean autres) {
+    }
+
+    /** Les lignes pseudonymisées de la vue qui composent le point; {@code suite} si d'autres ne sont pas montrées. */
+    public record DetailDUnPoint(List<String> entetes, List<List<String>> lignes, boolean suite) {
+    }
+
     public record TableauEnregistre(String identifiant, String nom, List<SaisieDeTuile> tuiles, String partage,
                                     boolean mien, Instant modifieA) {
     }
@@ -97,6 +111,13 @@ public class TableauxDeBordController {
     @PostMapping("/graphique")
     public Graphique graphique(HttpServletRequest requete, @Valid @RequestBody SaisieDeGraphique saisie) {
         return graphique(graphiques.composer(fournisseurContexte.depuis(requete), definition(saisie)));
+    }
+
+    @PostMapping("/graphique/detail")
+    public DetailDUnPoint detail(HttpServletRequest requete, @Valid @RequestBody SaisieDuDetail saisie) {
+        ResultatAnalytique lu = forer.detail(fournisseurContexte.depuis(requete), definition(saisie.graphique()),
+                new PointAForer(saisie.etiquette(), saisie.vide(), saisie.autres()));
+        return new DetailDUnPoint(lu.entetes(), ConstructeurDeRapportsController.textes(lu), lu.suite());
     }
 
     @GetMapping("/tableaux-de-bord")

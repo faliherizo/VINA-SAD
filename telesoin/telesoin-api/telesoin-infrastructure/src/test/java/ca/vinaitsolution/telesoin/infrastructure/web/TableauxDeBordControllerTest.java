@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.application.analytique.ComposerDesGraphiquesAnalytiques;
+import ca.vinaitsolution.telesoin.application.analytique.ForerUneTuile;
 import ca.vinaitsolution.telesoin.application.analytique.GererLesTableauxDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.AgregatDeMesure;
 import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
@@ -23,8 +24,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.DefinitionDeRapport;
 import ca.vinaitsolution.telesoin.domain.analytique.DonneesDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.GranulariteDeRegroupement;
 import ca.vinaitsolution.telesoin.domain.analytique.MesureDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.PointAForer;
 import ca.vinaitsolution.telesoin.domain.analytique.PointDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.RegroupementDeGraphique;
+import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.TableauDeBord;
 import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -58,6 +61,7 @@ class TableauxDeBordControllerTest {
 
     private final ComposerDesGraphiquesAnalytiques graphiques = mock(ComposerDesGraphiquesAnalytiques.class);
     private final GererLesTableauxDeBord tableaux = mock(GererLesTableauxDeBord.class);
+    private final ForerUneTuile forer = mock(ForerUneTuile.class);
     private final FournisseurContexte contextes = mock(FournisseurContexte.class);
     private final ContexteAutorisation louise = new ContexteAutorisation("louise", ICI, Set.of(), Set.of());
     private MockMvc mvc;
@@ -70,7 +74,7 @@ class TableauxDeBordControllerTest {
     @BeforeEach
     void preparer() {
         when(contextes.depuis(any())).thenReturn(louise);
-        mvc = MockMvcBuilders.standaloneSetup(new TableauxDeBordController(graphiques, tableaux, contextes)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new TableauxDeBordController(graphiques, forer, tableaux, contextes)).build();
     }
 
     private static TableauxDeBordController.SaisieDeGraphique saisie(String type, String agregat, String granularite,
@@ -101,6 +105,26 @@ class TableauxDeBordControllerTest {
                 .andExpect(jsonPath("$.points[1].vide").value(true))
                 .andExpect(jsonPath("$.points[1].valeur").doesNotExist())
                 .andExpect(jsonPath("$.points[2].autres").value(true));
+    }
+
+    @Test
+    @DisplayName("US-618 : le détail d'un point rend les lignes pseudonymisées de la vue, en texte")
+    void detailDUnPoint() throws Exception {
+        when(forer.detail(eq(louise), eq(new DefinitionDeGraphique("demandes", TypeDeGraphique.BARRES,
+                MesureDeGraphique.compte(), RegroupementDeGraphique.parValeur("etat"), List.of())),
+                eq(new PointAForer("RECUE", false, false)))).thenReturn(new ResultatAnalytique(
+                List.of("usager", "etat", "heures"), List.of(List.of(new Cellule.Texte("u-7f3a"),
+                new Cellule.Texte("RECUE"), new Cellule.Nombre(BigDecimal.TEN))), true));
+        mvc.perform(post(RACINE + "/graphique/detail").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"graphique":{"vue":"demandes","type":"BARRES","mesure":{"agregat":"COMPTE"},
+                         "regroupement":{"colonne":"etat"}},"etiquette":"RECUE","vide":false,"autres":false}""")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entetes[0]").value("usager"))
+                .andExpect(jsonPath("$.lignes[0][0]").value("u-7f3a"))
+                .andExpect(jsonPath("$.lignes[0][2]").value("10"))
+                .andExpect(jsonPath("$.suite").value(true));
+        mvc.perform(post(RACINE + "/graphique/detail").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"etiquette\":\"RECUE\"}")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -140,7 +164,7 @@ class TableauxDeBordControllerTest {
                         new DefinitionDeGraphique("demandes", TypeDeGraphique.INDICATEUR, MesureDeGraphique.compte(),
                                 null, List.of()))), null), Instant.parse("2026-11-26T14:00:00Z"));
         when(tableaux.lister(louise)).thenReturn(List.of(tableau));
-        assertThat(new TableauxDeBordController(graphiques, tableaux, contextes).lister(null)).singleElement()
+        assertThat(new TableauxDeBordController(graphiques, forer, tableaux, contextes).lister(null)).singleElement()
                 .satisfies(vue -> {
                     assertThat(vue.mien()).isTrue();
                     assertThat(vue.tuiles().getFirst().graphique().regroupement()).isNull();

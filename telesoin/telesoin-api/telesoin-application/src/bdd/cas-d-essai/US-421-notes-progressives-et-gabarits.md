@@ -4,7 +4,7 @@
   4.9 (gabarits de notes configurables selon la profession, le rôle, le service, le programme, le territoire et
   le contexte d'intervention).
 - **Objet essayé** : `RedigerUneNote` (gabaritsProposes, ouvrir, mesBrouillons, reprendre, enregistrer,
-  supprimer, inscrire), `DefinirLesGabaritsDeNotes` (lister, definir) (ADR-0057).
+  supprimer, inscrire), `DefinirLesGabaritsDeNotes` (definir) (ADR-0057; la liste et le retrait daté : US-615).
 - **Fonctionnalité** : `src/bdd/resources/bdd/application/intervention/notes-progressives-et-gabarits.feature`.
 
 Banc `ConsignationDEssai` : doubles en mémoire, horloge fixe, une infirmière (« inf.essai ») et une

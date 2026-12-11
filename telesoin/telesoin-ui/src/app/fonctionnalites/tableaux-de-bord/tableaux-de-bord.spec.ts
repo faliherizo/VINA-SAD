@@ -302,6 +302,59 @@ describe('Tableaux de bord analytiques', () => {
     expect(racine().querySelectorAll('.grille .tuile').length).toBe(1);
   });
 
+  it('US-618 (critère 11.2) : le détail d’un point lit les lignes pseudonymisées, par pages, puis se ferme', async () => {
+    await ouvrir([ENREGISTRE]);
+    bouton('Ouvrir « Suivi »').click();
+    await repondre(GRAPHIQUE);
+    racine().querySelector<HTMLButtonElement>('.grille .tuile tbody button')!.click();
+    fixture.detectChanges();
+    expect(element('#titre-detail-tuile').textContent).toContain('Détail de « Par état » — RECUE');
+    const requete = http.expectOne(urlApi('/api/rapports/analytique/graphique/detail'));
+    expect(requete.request.method).toBe('POST');
+    expect(requete.request.body).toEqual({ graphique: PAR_ETAT, etiquette: 'RECUE', vide: false, autres: false });
+    expect(requete.request.context.get((await import('../../noyau/sans-annonce')).SANS_ANNONCE)).toBeTrue();
+    const lignes = Array.from({ length: 30 }, (_, rang) => [`P-${rang}`, 'RECUE']);
+    requete.flush({ entetes: ['usager', 'etat'], lignes, suite: true });
+    await stabiliser();
+    expect(racine().textContent).toContain('usagers pseudonymisés');
+    expect(racine().textContent).toContain('Seules les 30 premières lignes');
+    expect(racine().textContent).toContain('Détail affiché : 30 ligne(s).');
+    const section = element('#titre-detail-tuile').closest('section')!;
+    expect([...section.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toEqual(['usager', 'etat']);
+    expect(section.querySelectorAll('tbody tr').length).toBeLessThan(30);
+    expect(section.querySelector('ts-pagination')).not.toBeNull();
+    expect(document.activeElement).toBe(element('#titre-detail-tuile'));
+
+    bouton('Fermer le détail').click();
+    fixture.detectChanges();
+    expect(element('#titre-detail-tuile')).toBeNull();
+    expect(racine().textContent).toContain('Détail fermé.');
+  });
+
+  it('US-618 : un point sans ligne le dit; un refus du serveur s’affiche avec son motif, ou un motif générique', async () => {
+    await ouvrir([ENREGISTRE]);
+    bouton('Ouvrir « Suivi »').click();
+    await repondre(GRAPHIQUE);
+    const forer = (): void => racine().querySelector<HTMLButtonElement>('.grille .tuile tbody button')!.click();
+    forer();
+    http.expectOne(urlApi('/api/rapports/analytique/graphique/detail')).flush({ entetes: ['usager'], lignes: [], suite: false });
+    await stabiliser();
+    expect(racine().textContent).toContain('Aucune ligne ne compose ce point.');
+    expect(racine().textContent).not.toContain('premières lignes');
+
+    forer();
+    http.expectOne(urlApi('/api/rapports/analytique/graphique/detail'))
+      .flush({ detail: 'La part « Autres » n’a pas de détail.' }, { status: 422, statusText: 'Refus' });
+    await stabiliser();
+    expect(racine().textContent).toContain('Détail indisponible');
+    expect(racine().textContent).toContain('La part « Autres » n’a pas de détail.');
+
+    forer();
+    http.expectOne(urlApi('/api/rapports/analytique/graphique/detail')).error(new ProgressEvent('panne'));
+    await stabiliser();
+    expect(element('#titre-detail-tuile').closest('section')!.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it('un constructeur non activé dit pourquoi; une panne du catalogue le dit aussi', async () => {
     http.expectOne(urlApi('/api/rapports/analytique/catalogue'))
       .flush({ detail: 'Paramètre « constructeurDeRapports » non activé.' }, { status: 403, statusText: 'Interdit' });

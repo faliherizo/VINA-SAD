@@ -4,9 +4,9 @@ import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
 import ca.vinaitsolution.telesoin.domain.rapport.AffichageDuRapport;
+import ca.vinaitsolution.telesoin.domain.rapport.CatalogueDesDetails;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
@@ -28,13 +28,14 @@ import java.util.List;
 public class ProduireUnRapport {
 
     private final DepotRapports depot;
-    private final ModulesOfferts modules;
-    private final OffreDesFonctionnalites fonctionnalites;
+    private final OffreDesRapports offre;
+    private final CatalogueDesDetails details;
 
-    public ProduireUnRapport(DepotRapports depot, ModulesOfferts modules, OffreDesFonctionnalites fonctionnalites) {
+    public ProduireUnRapport(DepotRapports depot, ModulesOfferts modules, OffreDesFonctionnalites fonctionnalites,
+                             CatalogueDesDetails details) {
         this.depot = depot;
-        this.modules = modules;
-        this.fonctionnalites = fonctionnalites;
+        this.offre = new OffreDesRapports(modules, fonctionnalites);
+        this.details = details;
     }
 
     /**
@@ -58,14 +59,13 @@ public class ProduireUnRapport {
         // Le détail n'est annoncé qu'à qui peut l'ouvrir : l'extraction, pseudonymisée, ne voit pas de noms.
         boolean peutForer = contexte.possedePermission("rapports.detail.consulter", Role.ROLE_TS_PILOTAGE);
         return Arrays.stream(TypeRapport.values())
-                .filter(type -> estOffert(contexte, type))
+                .filter(type -> offre.estOffert(contexte, type))
                 .map(type -> new VueTypeRapport(type.code(), type.titre(), type.description(),
                         type.colonnes().stream()
                                 .map(colonne -> new VueColonne(colonne.nom(), colonne.description(),
                                         colonne.type()))
                                 .toList(),
-                        DetailOffert.de(type).filter(detail -> peutForer).map(DetailOffert::dimensions)
-                                .orElse(List.of())))
+                        dimensionsDuDetail(contexte, type, peutForer)))
                 .toList();
     }
 
@@ -90,19 +90,18 @@ public class ProduireUnRapport {
     private Rapport produire(ContexteAutorisation contexte, TypeRapport type, PortefeuilleRapport portefeuille) {
         contexte.exigerPermission("rapports.rapports.produire",
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_EXTRACTION);
-        type.moduleRequis().filter(module -> !modules.estOffert(contexte, module)).ifPresent(module -> {
-            throw new ModuleInactif(module);
-        });
-        fonctionnalites.exigerOfferte(contexte, type.fonctionnalite());
+        offre.exigerOffert(contexte, type);
         return depot.produire(contexte, type, portefeuille);
     }
 
     /**
-     * Un rapport propre à un module facultatif (ADR-0166) n'est offert qu'avec ce module; et aucun ne l'est si
-     * l'exploitation l'a retiré à l'établissement (US-567, ADR-0167).
+     * Les colonnes qui désignent une ligne détaillable (critère 11.2, US-618) : seulement si le rapport inscrit un
+     * détail, et si la personne a le droit au détail <em>et</em> celui des données qu'il nomme — un bouton qui
+     * mènerait à un refus n'est pas offert.
      */
-    private boolean estOffert(ContexteAutorisation contexte, TypeRapport type) {
-        return type.moduleRequis().map(module -> modules.estOffert(contexte, module)).orElse(true)
-                && fonctionnalites.estOfferte(contexte, type.fonctionnalite());
+    private List<String> dimensionsDuDetail(ContexteAutorisation contexte, TypeRapport type, boolean peutForer) {
+        return details.offert(type).filter(detail -> peutForer)
+                .filter(detail -> contexte.possedePermission(detail.droit().permission(), detail.droit().roles()))
+                .map(DetailOffert::dimensions).orElse(List.of());
     }
 }

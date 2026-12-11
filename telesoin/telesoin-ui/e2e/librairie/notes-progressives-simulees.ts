@@ -7,6 +7,10 @@ import { Page, Route } from '@playwright/test';
  * supprime; un gabarit est proposé selon le contexte d'intervention déclaré, et chaque définition en est une
  * version nouvelle.
  *
+ * <p>Cycle des gabarits (US-615, critère 4.10, ADR-0219) : l'essai évalue sans rien écrire, le retrait daté et
+ * motivé ne se reprend pas (409 s'il existe déjà), une version retirée n'est plus proposée, et le brouillon garde
+ * la version du gabarit dont il est parti.
+ *
  * <p>« Mes brouillons » (US-573, Q-E01-1) : les brouillons en cours, tous usagers confondus, nommés sans leur contenu,
  * comme `GET /api/interventions/brouillons/miens`.
  */
@@ -18,6 +22,7 @@ interface Brouillon {
   /** L'usager du dossier où il a été ouvert : « mes brouillons » le nomme. */
   usager: string;
   gabarit: string | null;
+  gabaritVersion: number | null;
   type: string | null;
   texte: string;
   dureeMinutes: number | null;
@@ -41,6 +46,15 @@ interface Gabarit {
   definiA: string;
 }
 
+interface Retrait {
+  code: string;
+  version: number;
+  effectifA: string;
+  consigneA: string;
+  auteur: string;
+  motif: string;
+}
+
 const AUCUN = { professions: [], roles: [], services: [], programmes: [], territoires: [], contextes: [] };
 
 export async function simulerLesNotesProgressives(page: Page): Promise<void> {
@@ -53,7 +67,19 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
       texte: 'Motif de l’appel :\nÉtat rapporté :', applicabilite: { ...AUCUN }, actif: true,
       definiPar: 'pilote.clinique', definiA: '2026-11-20T08:00:00Z' }],
   ]);
+  const historique = new Map<string, Gabarit[]>([...gabarits.values()].map((gabarit) => [gabarit.code, [gabarit]]));
+  const retraits = new Map<string, Retrait>();
   let rang = 0;
+
+  const retraitDe = (gabarit: Gabarit): Retrait | null => retraits.get(`${gabarit.code}/${gabarit.version}`) ?? null;
+  const etatDe = (gabarit: Gabarit): string => {
+    const retrait = retraitDe(gabarit);
+    if (retrait) {
+      return new Date(retrait.effectifA) > new Date() ? 'RETRAIT_PREVU' : 'RETIREE';
+    }
+    return gabarit.actif ? 'PROPOSEE' : 'RETIREE';
+  };
+  const administre = (gabarit: Gabarit): object => ({ ...gabarit, etat: etatDe(gabarit), retrait: retraitDe(gabarit) });
 
   const maintenant = (): string => new Date().toISOString();
   const refus = (route: Route, status: number, detail: string): Promise<void> => route.fulfill({
@@ -61,7 +87,7 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
 
   await page.route('**/api/interventions/usagers/*/gabarits**', async (route) => {
     const contexte = new URL(route.request().url()).searchParams.get('contexte');
-    await route.fulfill({ json: [...gabarits.values()].filter((gabarit) => gabarit.actif
+    await route.fulfill({ json: [...gabarits.values()].filter((gabarit) => etatDe(gabarit) !== 'RETIREE'
       && (gabarit.applicabilite['contextes'].length === 0
         || (contexte !== null && gabarit.applicabilite['contextes'].includes(contexte)))) });
   });
@@ -79,7 +105,7 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
       const gabarit = demande.gabarit ? gabarits.get(demande.gabarit) : undefined;
       const usager = new URL(requete.url()).pathname.split('/usagers/')[1]?.split('/')[0] ?? '';
       const ouvert: Brouillon = { identifiant: `b0000000-0000-4000-8000-${String(++rang).padStart(12, '0')}`, usager,
-        gabarit: gabarit?.code ?? null, type: gabarit?.type ?? null, texte: gabarit?.texte ?? '', dureeMinutes: null,
+        gabarit: gabarit?.code ?? null, gabaritVersion: gabarit?.version ?? null, type: gabarit?.type ?? null, texte: gabarit?.texte ?? '', dureeMinutes: null,
         realiseeA: null, statut: 'EN_COURS', ouvertA: maintenant(), modifieA: maintenant(), note: null,
         service: null };
       brouillons.set(ouvert.identifiant, ouvert);
@@ -123,15 +149,51 @@ export async function simulerLesNotesProgressives(page: Page): Promise<void> {
 
   await page.route('**/api/interventions/gabarits**', async (route) => {
     const requete = route.request();
-    const code = decodeURIComponent(new URL(requete.url()).pathname.split('/gabarits/')[1] ?? '');
-    if (requete.method() !== 'PUT') {
-      await route.fulfill({ json: [...gabarits.values()] });
+    const [code, geste, version, retrait] = (new URL(requete.url()).pathname.split('/gabarits/')[1] ?? '')
+      .split('/').map(decodeURIComponent);
+    if (!code) {
+      await route.fulfill({ json: [...gabarits.values()].map(administre) });
+      return;
+    }
+    if (geste === 'essai') {
+      const demande = requete.postDataJSON() as { gabarit: Gabarit; situation: { contexte: string | null } };
+      const contextes = demande.gabarit.applicabilite['contextes'] ?? [];
+      const propose = contextes.length === 0 || contextes.includes(demande.situation.contexte ?? '');
+      await route.fulfill({ json: { version: (gabarits.get(code)?.version ?? 0) + 1, propose,
+        motifs: propose ? [] : ['le contexte d’intervention n’est pas ciblé'], type: demande.gabarit.type,
+        texte: demande.gabarit.texte } });
+      return;
+    }
+    if (geste === 'versions' && retrait === 'retrait') {
+      await retirer(route, code, Number(version));
+      return;
+    }
+    if (geste === 'versions') {
+      await route.fulfill({ json: [...(historique.get(code) ?? [])].reverse().map(administre) });
       return;
     }
     const definition = requete.postDataJSON() as Omit<Gabarit, 'code' | 'version' | 'definiPar' | 'definiA'>;
     const defini: Gabarit = { ...definition, applicabilite: { ...AUCUN, ...definition.applicabilite }, code,
       version: (gabarits.get(code)?.version ?? 0) + 1, definiPar: 'pilote.clinique', definiA: maintenant() };
     gabarits.set(code, defini);
+    historique.set(code, [...(historique.get(code) ?? []), defini]);
     await route.fulfill({ json: defini });
   });
+
+  async function retirer(route: Route, code: string, version: number): Promise<void> {
+    const cle = `${code}/${version}`;
+    if (!historique.get(code)?.some((gabarit) => gabarit.version === version)) {
+      await refus(route, 404, 'Version de gabarit de note introuvable.');
+      return;
+    }
+    if (retraits.has(cle)) {
+      await refus(route, 409, 'Cette version du gabarit de note est déjà retirée.');
+      return;
+    }
+    const demande = route.request().postDataJSON() as { motif: string; effectifA: string | null };
+    const consigne: Retrait = { code, version, effectifA: demande.effectifA ?? maintenant(), consigneA: maintenant(),
+      auteur: 'pilote.clinique', motif: demande.motif };
+    retraits.set(cle, consigne);
+    await route.fulfill({ status: 201, json: consigne });
+  }
 }

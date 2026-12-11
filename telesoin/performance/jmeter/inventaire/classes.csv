@@ -11,5 +11,5 @@ motif;classe;raison
 ^[A-Z]+ /api/mon-compte/mot-de-passe;authentification;Changement de mot de passe
 ^GET .*(/export|/csv|\.csv|\.json|\.pdf|\.xlsx|/contenu|/paquet|/rapport-de-sante)$;export;Fichier produit à la demande : export, extraction, contenu d'une pièce
 ^GET /api/(rapports|exploitation/billetterie/rapport|utilisation/journal/integrite);export;Rapports calculés et vérification d'intégrité de la chaîne du journal
-^POST /api/rapports/analytique/(apercu|csv|graphique)$;export;Requêtes analytiques composées à la demande
+^POST /api/rapports/analytique/(apercu|csv|graphique|graphique/detail)$;export;Requêtes analytiques composées à la demande
 ^POST .*(/import|/simulation|/rapatriement|/pieces-jointes|/pieces-deposees|/pieces|/photo|/rapport-de-sante|/rapport)$;export;Téléversements, imports et rapports produits

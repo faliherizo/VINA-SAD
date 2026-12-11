@@ -1793,12 +1793,20 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await section.getByRole('textbox', { name: 'Texte de départ' }).fill(valeur(cas, 'texte'));
     await section.getByRole('checkbox').first().check();
     await verifierLEtat(page, cas, 'gabarit en définition');
-    await bouton(section, 'Enregistrer le gabarit').click();
+    await bouton(section, 'Essayer sans publier').click();
+    await expect(section.getByRole('region', { name: "Résultat de l'essai" })).toContainText(attendu(cas, 'essai'));
+    await verifierLEtat(page, cas, 'gabarit essayé sans publication');
+    await bouton(section, 'Publier le gabarit').click();
     const gabarit = section.getByRole('listitem').filter({ hasText: valeur(cas, 'libelle') });
     await expect(gabarit).toContainText(attendu(cas, 'version'));
     await fermerLesMessages(page);
     await bouton(section, `Retirer le gabarit ${valeur(cas, 'libelle')}`).click();
+    const retrait = section.getByRole('region', { name: new RegExp(`^Retrait daté de « ${echapper(valeur(cas, 'libelle'))} »`) });
+    await retrait.getByRole('textbox', { name: 'Motif (obligatoire)' }).fill(valeur(cas, 'motif'));
+    await verifierLEtat(page, cas, 'retrait de gabarit en saisie');
+    await bouton(retrait, 'Confirmer le retrait').click();
     await expect(gabarit).toContainText(attendu(cas, 'retire'));
+    await expect(gabarit).toContainText(valeur(cas, 'motif'));
     await verifierLEtat(page, cas, 'gabarit retiré');
   },
 

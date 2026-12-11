@@ -4,6 +4,7 @@
  * libellés effectifs.
  */
 export const LIBELLES_SERVICE_GABARITS_DE_NOTES = {
-  'ecran.service-gabarits-de-notes.gabarit-enregistre': 'Gabarit enregistré.',
-  'ecran.service-gabarits-de-notes.gabarit-retire': 'Gabarit retiré.',
+  'ecran.service-gabarits-de-notes.gabarit-enregistre': 'Version du gabarit publiée.',
+  'ecran.service-gabarits-de-notes.gabarit-retire':
+    'Retrait consigné : les brouillons déjà ouverts depuis cette version la gardent.',
 } as const;

@@ -4,11 +4,13 @@ import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotRetraitsDeGabarits;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.questionnaire.RetraitDeVersion;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -85,6 +87,39 @@ public final class NotesProgressivesEnMemoire {
         @Override
         public Optional<GabaritDeNote> enVigueur(IdentifiantEtablissement etablissement, String code) {
             return enVigueur(etablissement).stream().filter(gabarit -> gabarit.code().equals(code)).findFirst();
+        }
+
+        @Override
+        public List<GabaritDeNote> versions(IdentifiantEtablissement etablissement, String code) {
+            return versions.stream()
+                    .filter(gabarit -> gabarit.etablissement().equals(etablissement) && gabarit.code().equals(code))
+                    .sorted(Comparator.comparingInt(GabaritDeNote::version).reversed())
+                    .toList();
+        }
+    }
+
+    /** Retraits de versions de gabarits, en ajout seul, une fois par version (US-615). */
+    public static final class RetraitsDeGabarits implements DepotRetraitsDeGabarits {
+
+        public final List<RetraitDeVersion> consignes = new ArrayList<>();
+
+        @Override
+        public void consigner(RetraitDeVersion retrait) {
+            if (consignes.stream().anyMatch(deja -> deja.etablissement().equals(retrait.etablissement())
+                    && deja.vise(retrait.code(), retrait.numeroVersion()))) {
+                throw new IllegalStateException("Une version ne se retire qu'une fois.");
+            }
+            consignes.add(retrait);
+        }
+
+        @Override
+        public List<RetraitDeVersion> retraits(IdentifiantEtablissement etablissement) {
+            return consignes.stream().filter(retrait -> retrait.etablissement().equals(etablissement)).toList();
+        }
+
+        @Override
+        public List<RetraitDeVersion> retraits(IdentifiantEtablissement etablissement, String code) {
+            return retraits(etablissement).stream().filter(retrait -> retrait.code().equals(code)).toList();
         }
     }
 }

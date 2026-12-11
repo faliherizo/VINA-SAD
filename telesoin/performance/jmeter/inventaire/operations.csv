@@ -350,8 +350,11 @@ POST,/api/interpretations/{identifiant}/recommandations/{rang}/retenir,ecriture,
 POST,/api/interpretations/{identifiant}/revue,ecriture,SLO-4,interpretation,cible-inexistante
 GET,/api/interventions/brouillons/miens,lecture,SLO-3,mes-brouillons,identifiants-recenses
 GET,/api/interventions/charge,lecture,SLO-3,intervention,identifiants-recenses
-GET,/api/interventions/gabarits,lecture,SLO-3,notes-progressives,identifiants-recenses
-PUT,/api/interventions/gabarits/{code},ecriture,SLO-4,notes-progressives,cible-inexistante
+GET,/api/interventions/gabarits,lecture,SLO-3,gabarits-de-notes,identifiants-recenses
+PUT,/api/interventions/gabarits/{code},ecriture,SLO-4,gabarits-de-notes,cible-inexistante
+POST,/api/interventions/gabarits/{code}/essai,ecriture,SLO-4,gabarits-de-notes,cible-inexistante
+GET,/api/interventions/gabarits/{code}/versions,lecture,SLO-3,gabarits-de-notes,identifiants-recenses
+POST,/api/interventions/gabarits/{code}/versions/{version}/retrait,ecriture,SLO-4,gabarits-de-notes,cible-inexistante
 GET,/api/interventions/types-permis,lecture,SLO-3,intervention,identifiants-recenses
 GET,/api/interventions/usagers/{identifiantUsager},lecture,SLO-3,intervention,identifiants-recenses
 POST,/api/interventions/usagers/{identifiantUsager},ecriture,SLO-4,intervention,cible-inexistante
@@ -558,6 +561,7 @@ POST,/api/rapports/analytique/enregistres,ecriture,SLO-4,constructeur-de-rapport
 PUT,/api/rapports/analytique/enregistres/{identifiant},ecriture,SLO-4,constructeur-de-rapports,donnee-creee-par-le-plan
 DELETE,/api/rapports/analytique/enregistres/{identifiant},ecriture,SLO-4,constructeur-de-rapports,donnee-creee-par-le-plan
 POST,/api/rapports/analytique/graphique,export,SLO-13,tableaux-de-bord,creation
+POST,/api/rapports/analytique/graphique/detail,export,SLO-13,tableaux-de-bord,creation
 GET,/api/rapports/analytique/tableaux-de-bord,export,SLO-13,tableaux-de-bord,identifiants-recenses
 POST,/api/rapports/analytique/tableaux-de-bord,ecriture,SLO-4,tableaux-de-bord,creation
 PUT,/api/rapports/analytique/tableaux-de-bord/{identifiant},ecriture,SLO-4,tableaux-de-bord,donnee-creee-par-le-plan

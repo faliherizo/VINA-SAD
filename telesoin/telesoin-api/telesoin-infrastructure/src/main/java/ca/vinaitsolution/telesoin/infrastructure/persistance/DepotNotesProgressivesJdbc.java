@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritUtilise;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -63,10 +64,11 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 + "and etablissement = :etablissement and statut = 'EN_COURS'", parametres);
         if (modifies == 0) {
             refuserSiDejaClos(parametres);
-            jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, ouvert_a, "
-                    + "modifie_a, type_valeur_id, service_valeur_id, texte, duree_minutes, realisee_a, statut, note_id, "
-                    + "clos_a) values (:identifiant, :etablissement, :usager, :auteur, :gabarit, :ouvert, :modifie, "
-                    + ":type, :service, :texte, :duree, :realisee, :statut, :note, :clos)", parametres);
+            jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, "
+                    + "gabarit_version, ouvert_a, modifie_a, type_valeur_id, service_valeur_id, texte, duree_minutes, "
+                    + "realisee_a, statut, note_id, clos_a) values (:identifiant, :etablissement, :usager, :auteur, "
+                    + ":gabarit, :gabaritVersion, :ouvert, :modifie, :type, :service, :texte, :duree, :realisee, "
+                    + ":statut, :note, :clos)", parametres);
         }
     }
 
@@ -151,13 +153,24 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 (ligne, rang) -> gabarit(ligne)).stream().findFirst();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<GabaritDeNote> versions(IdentifiantEtablissement etablissement, String code) {
+        return jdbc.query("select * from gabarit_de_note where etablissement = :etablissement and code = :code "
+                        + "order by version desc",
+                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("code", code),
+                (ligne, rang) -> gabarit(ligne));
+    }
+
     private static MapSqlParameterSource parametres(BrouillonDeNote brouillon) {
         BrouillonDeNote.Contenu contenu = brouillon.contenu();
         return new MapSqlParameterSource("identifiant", brouillon.identifiant())
                 .addValue("etablissement", brouillon.etablissement().code())
                 .addValue("usager", brouillon.usager().valeur())
                 .addValue("auteur", brouillon.auteur())
-                .addValue("gabarit", brouillon.gabarit().orElse(null), Types.VARCHAR)
+                .addValue("gabarit", brouillon.gabarit().map(GabaritUtilise::code).orElse(null), Types.VARCHAR)
+                .addValue("gabaritVersion", brouillon.gabarit().map(GabaritUtilise::version).orElse(null),
+                        Types.INTEGER)
                 .addValue("ouvert", InstantsEnBase.versBase(brouillon.ouvertA()))
                 .addValue("modifie", InstantsEnBase.versBase(brouillon.modifieA()))
                 .addValue("type", contenu.type() == null ? null : contenu.type().valeur(), Types.OTHER)
@@ -179,7 +192,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
                 new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
                 ligne.getString("auteur"),
-                ligne.getString("gabarit"),
+                gabaritUtilise(ligne),
                 InstantsEnBase.lire(ligne, "ouvert_a"),
                 InstantsEnBase.lire(ligne, "modifie_a"),
                 new BrouillonDeNote.Contenu(type == null ? null : new IdentifiantValeur(type), ligne.getString("texte"),
@@ -188,6 +201,12 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 StatutDeBrouillon.valueOf(ligne.getString("statut")),
                 ligne.getObject("note_id", UUID.class),
                 InstantsEnBase.lireFacultatif(ligne, "clos_a")));
+    }
+
+    /** La version du gabarit d'origine; la base garantit que code et version vont ensemble (Liquibase 258). */
+    private static GabaritUtilise gabaritUtilise(ResultSet ligne) throws SQLException {
+        String code = ligne.getString("gabarit");
+        return code == null ? null : new GabaritUtilise(code, ligne.getInt("gabarit_version"));
     }
 
     private static GabaritDeNote gabarit(ResultSet ligne) throws SQLException {

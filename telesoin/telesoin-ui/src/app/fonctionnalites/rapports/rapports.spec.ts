@@ -370,6 +370,22 @@ describe('Rapports', () => {
     expect(page(fixture).querySelector('section[aria-labelledby="titre-detail"]')).toBeNull();
   });
 
+  it('US-618 : un détail anonyme (parc, journal) n’a pas de lien; ses éléments passent par la pagination', async () => {
+    const fixture = await monterAvecRapport();
+    const elements = Array.from({ length: 30 }, (_, rang) => ({ lien: null, cellules: [`SN-${rang}`, 'Tensiomètre'] }));
+    service.detail.set({
+      code: 'parc', titre: 'Parc', ligne: { famille: 'TENSIOMETRE' },
+      colonnes: [{ nom: 'numero_de_serie', description: 'Numéro de série', type: 'texte' }, { nom: 'modele', description: 'Modèle', type: 'texte' }],
+      elements, tronque: false, debut: RAPPORT.debut, fin: RAPPORT.fin,
+    });
+    fixture.detectChanges();
+    const detail = page(fixture).querySelector('section[aria-labelledby="titre-detail"]')!;
+    expect(detail.querySelector('tbody a')).toBeNull();
+    expect(detail.querySelector('tbody td')?.textContent?.trim()).toBe('SN-0');
+    expect(detail.querySelectorAll('tbody tr').length).toBeLessThan(30);
+    expect(detail.querySelector('ts-pagination')).not.toBeNull();
+  });
+
   it('un détail sans élément consultable le dit; un refus d’ouverture laisse le rapport tel quel', async () => {
     const fixture = await monterAvecRapport();
     service.detail.set({

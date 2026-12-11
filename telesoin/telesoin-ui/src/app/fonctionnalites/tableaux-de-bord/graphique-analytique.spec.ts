@@ -31,6 +31,37 @@ describe('Graphique analytique', () => {
     expect(racine().querySelector('details')).toBeNull();
   });
 
+  it('US-618 : un graphique forable ouvre le détail de chaque groupe, jamais de la part « Autres » ni du groupe vide', () => {
+    dessiner({ type: 'BARRES', points: [point('RECUE', 4), point('', 2), point('Autres', 1, true)], tronque: false });
+    const emis: Point[] = [];
+    fixture.componentInstance.forer.subscribe((p) => emis.push(p));
+    expect(racine().querySelectorAll('tbody button').length).withContext('non forable par défaut').toBe(0);
+    fixture.componentRef.setInput('forable', true);
+    fixture.detectChanges();
+    const entetes = [...racine().querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(entetes).toEqual(['etat', 'Nombre de lignes', 'Détail']);
+    const boutons = racine().querySelectorAll<HTMLButtonElement>('tbody button');
+    expect(boutons.length).toBe(1);
+    expect(boutons[0].getAttribute('aria-label')).toBe('Voir les lignes du groupe « RECUE »');
+    expect(racine().querySelectorAll('.sans-detail').length).toBe(2);
+    boutons[0].click();
+    expect(emis).toEqual([point('RECUE', 4)]);
+  });
+
+  it('US-618 : un indicateur forable offre « Voir le détail »', () => {
+    dessiner({ type: 'INDICATEUR', points: [point('', 7)], tronque: false });
+    expect(racine().querySelector('.detail')).toBeNull();
+    fixture.componentRef.setInput('forable', true);
+    fixture.detectChanges();
+    const emis: Point[] = [];
+    fixture.componentInstance.forer.subscribe((p) => emis.push(p));
+    const bouton = racine().querySelector<HTMLButtonElement>('.detail')!;
+    expect(bouton.textContent!.trim()).toBe('Voir le détail');
+    expect(bouton.getAttribute('aria-label')).toBe('Voir les lignes qui composent « Demandes »');
+    bouton.click();
+    expect(emis).toEqual([point('', 7)]);
+  });
+
   it('un indicateur sans valeur montre un tiret', () => {
     dessiner({ type: 'INDICATEUR', points: [point('', null)], tronque: false });
     expect(racine().querySelector('.indicateur__valeur')!.textContent).toBe('—');

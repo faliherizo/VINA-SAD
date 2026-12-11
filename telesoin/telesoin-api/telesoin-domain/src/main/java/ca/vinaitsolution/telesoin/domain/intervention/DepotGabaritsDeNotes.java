@@ -18,4 +18,7 @@ public interface DepotGabaritsDeNotes {
 
     /** La version la plus récente de ce gabarit. */
     Optional<GabaritDeNote> enVigueur(IdentifiantEtablissement etablissement, String code);
+
+    /** Toutes les versions publiées de ce gabarit, la plus récente d'abord (US-615). */
+    List<GabaritDeNote> versions(IdentifiantEtablissement etablissement, String code);
 }

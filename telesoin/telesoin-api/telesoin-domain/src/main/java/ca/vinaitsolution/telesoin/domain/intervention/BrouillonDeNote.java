@@ -41,7 +41,7 @@ public final class BrouillonDeNote {
     private final IdentifiantEtablissement etablissement;
     private final IdentifiantUsager usager;
     private final String auteur;
-    private final String gabarit;
+    private final GabaritUtilise gabarit;
     private final Instant ouvertA;
     private Instant modifieA;
     private Contenu contenu;
@@ -100,13 +100,13 @@ public final class BrouillonDeNote {
 
     /** Tout l'état d'un brouillon, tel que la persistance le conserve. */
     public record Etat(UUID identifiant, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
-                       String auteur, String gabarit, Instant ouvertA, Instant modifieA, Contenu contenu,
+                       String auteur, GabaritUtilise gabarit, Instant ouvertA, Instant modifieA, Contenu contenu,
                        StatutDeBrouillon statut, UUID note, Instant closA) {
     }
 
-    /** Ce que l'ouverture d'un brouillon demande; le gabarit d'origine, s'il y en a un, est son code. */
+    /** Ce que l'ouverture d'un brouillon demande; le gabarit d'origine, s'il y en a un, est la version exacte. */
     public record Ouverture(UUID identifiant, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
-                            String auteur, String gabarit, Instant maintenant) {
+                            String auteur, GabaritUtilise gabarit, Instant maintenant) {
     }
 
     private BrouillonDeNote(Etat etat) {
@@ -232,7 +232,7 @@ public final class BrouillonDeNote {
         return auteur;
     }
 
-    public Optional<String> gabarit() {
+    public Optional<GabaritUtilise> gabarit() {
         return Optional.ofNullable(gabarit);
     }
 
