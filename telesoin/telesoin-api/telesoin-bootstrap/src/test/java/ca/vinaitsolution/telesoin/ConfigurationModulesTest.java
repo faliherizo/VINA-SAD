@@ -67,4 +67,24 @@ class ConfigurationModulesTest {
             assertThat(evenement.getFormattedMessage()).contains("« ancien »").contains("retiré");
         });
     }
+
+    @Test
+    @DisplayName("US-613 — les paramètres SAD lus par lieu sont déclarés localisables par leur module, pas les autres")
+    void localisables() {
+        ConfigurationModules configuration = new ConfigurationModules();
+
+        assertThat(configuration.modulePlanification().parametresLocalisables()).contains("conflitChevauchement",
+                "conflitCompetence", "conflitCompetenceEchue", "conflitDeuxIntervenants", "conflitIndisponibilite",
+                "conflitPermission", "conflitRegleDeTravail", "routeToleranceDEcartMinutes",
+                "regleReposMinimalHeures").doesNotContain("veilleHorizonJours");
+        assertThat(configuration.moduleTerrain().parametresLocalisables())
+                .containsExactly("tourneeConservationHeures");
+        assertThat(configuration.moduleDossierSante().parametresLocalisables())
+                .containsExactly("noteTardiveApresMinutes");
+        assertThat(configuration.moduleTelesurveillance().parametresLocalisables()).containsExactlyInAnyOrder(
+                "delaiPriseEnChargeCritiqueMinutes", "delaiPriseEnChargeUrgenteMinutes",
+                "delaiPriseEnChargeVigilanceMinutes", "delaiPriseEnChargeInformationMinutes");
+        assertThat(configuration.moduleUsager().parametresLocalisables())
+                .containsExactly("chargeDeCasCibleParIntervenant");
+    }
 }

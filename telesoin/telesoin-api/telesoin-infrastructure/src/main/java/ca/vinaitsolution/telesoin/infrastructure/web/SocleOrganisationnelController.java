@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.organisation.GererLesParametresLoc
 import ca.vinaitsolution.telesoin.application.organisation.RattacherLesIntervenants;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -60,11 +61,25 @@ public class SocleOrganisationnelController {
     }
 
     @GetMapping("/parametres-locaux")
+    @Operation(summary = "Paramètres réglables par territoire et par unité",
+            description = "Chaque module actif et ses paramètres localisables, nommés par leur libellé : valeur et "
+                    + "provenance en chaque territoire et unité (unité, puis territoire, puis établissement, puis "
+                    + "défaut du module), historique des surcharges. Depuis US-613 (ADR-0214), en plus de la charge de "
+                    + "cas cible et des trois règles de travail : la gravité de chaque conflit de planification et la "
+                    + "tolérance d'écart de route (lues à l'unité de l'équipe), le seuil de note tardive et les délais "
+                    + "cibles de prise en charge (lus au territoire de résidence de l'usager), la durée hors ligne du "
+                    + "paquet de tournée (lue au port d'attache de l'intervenante). Réservé à l'administration (403 "
+                    + "sinon).")
     public List<GererLesParametresLocaux.VueModuleLocal> parametresLocaux(HttpServletRequest requete) {
         return parametres.lister(contexte(requete));
     }
 
     @PutMapping("/parametres-locaux/{module}/{cle}")
+    @Operation(summary = "Fixer un paramètre pour un territoire ou une unité",
+            description = "Ajoute une surcharge datée (aujourd'hui au plus tôt) à l'historique; une valeur vide rend le "
+                    + "lieu à la valeur héritée. 422 si le paramètre vaut pour tout l'établissement (non localisable), "
+                    + "si la valeur sort de ses bornes ou de ses choix, si la date est passée ou si le lieu est "
+                    + "désactivé; 404 si le lieu ou le module est inconnu.")
     public GererLesParametresLocaux.VueSurcharge surcharger(HttpServletRequest requete, @PathVariable String module,
                                                            @PathVariable String cle,
                                                            @Valid @RequestBody DemandeSurcharge demande) {

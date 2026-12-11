@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneIntervention;
 import ca.vinaitsolution.telesoin.application.planification.ConsulterLAgenda;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
@@ -68,13 +69,14 @@ public class ConfigurationTournee {
                                                      OccurrencesDeTerrain occurrencesDeTerrain,
                                                      DocumenterUneIntervention documenter,
                                                      ParametresDEtablissement parametres, DepotRoutes routes,
-                                                     FormulairesDeTerrain formulairesDeTerrain) {
+                                                     FormulairesDeTerrain formulairesDeTerrain,
+                                                     ParametresAuLieu lieux) {
         return new TelechargerLaTournee(new TelechargerLaTournee.Lectures(AdaptateursDeLaTournee.visites(agenda),
                 AdaptateursDeLaTournee.dossiers(new AdaptateursDeLaTournee.Registres(usagers, fiches, consignes, plans),
                         referentiels, parametres), occurrencesDeTerrain,
                 AdaptateursDeLaTournee.listes(referentiels, documenter), AdaptateursDeLaTournee.itineraire(routes),
                 formulairesDeTerrain),
-                parametres, ReglesDeLaTourneeDeLEtablissement.selon(parametres),
+                parametres, ReglesDeLaTourneeDeLEtablissement.desLieux(lieux),
                 ReglesDeLaTourneeDeLEtablissement.traceSelon(parametres));
     }
 

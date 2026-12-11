@@ -81,14 +81,15 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
     @Override
     public List<ElementDeChronologie> elements(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return LectureDUneRubrique.siLisible(() -> exigerLaLecture(contexte, usager), () -> {
-            return elements(lire(contexte, usager), contexte);
+            return elements(lire(contexte, usager), contexte, usager);
         });
     }
 
-    private List<ElementDeChronologie> elements(Lecture lecture, ContexteAutorisation contexte) {
+    private List<ElementDeChronologie> elements(Lecture lecture, ContexteAutorisation contexte,
+                                                IdentifiantUsager usager) {
         Set<UUID> rectifiees = lecture.notes().stream().map(NoteIntervention::noteRectifiee)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-        Duration tardive = seuil.seuil(contexte.etablissement());
+        Duration tardive = seuil.seuil(contexte, usager);
         return lecture.notes().stream().map(note -> element(note, lecture, rectifiees, tardive)).toList();
     }
 
@@ -130,7 +131,7 @@ public class NotesAuDossier implements SourceDeLaChronologie, SourceDeLHistoriqu
             for (int page = 0; toutes.size() == page * NOTES_LUES; page++) {
                 toutes.addAll(depot.notesDe(contexte, usager, new Pagination(page, NOTES_LUES)).elements());
             }
-            return elements(lire(contexte, usager, toutes), contexte);
+            return elements(lire(contexte, usager, toutes), contexte, usager);
         });
     }
 

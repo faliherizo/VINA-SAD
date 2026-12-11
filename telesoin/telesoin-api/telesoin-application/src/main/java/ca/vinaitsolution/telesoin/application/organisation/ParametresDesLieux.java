@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Lecture typée des paramètres d'un module en un territoire ou une unité, par les cas d'utilisation
@@ -53,6 +54,18 @@ public class ParametresDesLieux {
     /** Les paramètres du module en ce lieu, aujourd'hui au calendrier de l'établissement. */
     public ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement, String module, Localisation lieu) {
         return charger(etablissement, module).enVigueurLe(aujourdHui(etablissement), lieu);
+    }
+
+    /**
+     * Les paramètres du module au lieu donné; sans lieu connu — équipe sans unité, usager sans territoire —, ceux de
+     * l'établissement (US-613, ADR-0214).
+     */
+    public ConfigurationDeModule enVigueur(IdentifiantEtablissement etablissement, String module,
+                                           Optional<Localisation> lieu) {
+        ParametresLocaux locaux = charger(etablissement, module);
+        LocalDate jour = aujourdHui(etablissement);
+        return lieu.map(trouve -> locaux.enVigueurLe(jour, trouve))
+                .orElseGet(() -> locaux.deLEtablissement().enVigueurLe(jour));
     }
 
     public LocalDate aujourdHui(IdentifiantEtablissement etablissement) {

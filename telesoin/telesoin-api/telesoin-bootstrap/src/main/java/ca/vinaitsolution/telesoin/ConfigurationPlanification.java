@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.notification.EmettreDesNotifications;
 import ca.vinaitsolution.telesoin.application.planification.FrequenceDeLaVeille;
@@ -95,11 +96,11 @@ public class ConfigurationPlanification {
                                       ConsignesExigeantDeuxIntervenants exigences, MilieuxDeVieEnVigueur milieux,
                                       DepotContinuite depotContinuite,
                                       List<ChargeDUnAutreModule> autresCharges, TransactionUnique transaction,
-                                      ParametresDesLieux lieux) {
+                                      ParametresDesLieux lieux, ParametresAuLieu parametresAuLieu) {
         this.sources = new SourcesDeLaPlanification(interventions, competences, organisation, referentiels, parametres,
                 UUID::randomUUID, new SourcesDeLaPlanification.Controles(disponibilites,
                 new PermissionsConnuesDesComptes(roles, attributions, comptes),
-                RegleDesConflitsDeLEtablissement.selon(parametres), exigences,
+                RegleDesConflitsDeLEtablissement.desLieux(parametresAuLieu), exigences,
                 new ReglesDeTravailDesLieux(lieux, organisation)),
                 new SourcesDeLaPlanification.Dossiers(usagers, portee, rattachements, consignes, milieux));
         this.continuite = new SourcesDeLaContinuite(depotContinuite, autresCharges, transaction);
@@ -179,10 +180,11 @@ public class ConfigurationPlanification {
     public SuivreLaRouteExecutee suivreLaRouteExecutee(DepotRoutes routes, DepotServicesRendus services,
                                                        DepotJustificationsDEcart justifications,
                                                        ParametresDEtablissement parametres,
-                                                       DepotTracesExecutees traces) {
+                                                       DepotTracesExecutees traces,
+                                                       ParametresAuLieu parametresAuLieu) {
         // Le tracé de la route exécutée (ADR-0207) : réglage du module « terrain », qui le recueille.
         return new SuivreLaRouteExecutee(sources, routes, new ExecutionDesVisitesParLesServicesRendus(services),
-                justifications, SuivreLaRouteExecutee.toleranceSelon(parametres),
+                justifications, SuivreLaRouteExecutee.toleranceDesLieux(parametresAuLieu),
                 new SuivreLaRouteExecutee.TracesDesRoutes(traces,
                         ca.vinaitsolution.telesoin.application.tournee.ReglesDeLaTourneeDeLEtablissement
                                 .traceSelon(parametres)));

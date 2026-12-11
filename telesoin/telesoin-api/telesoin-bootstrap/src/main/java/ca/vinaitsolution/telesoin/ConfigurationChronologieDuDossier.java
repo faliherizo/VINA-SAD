@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique;
 import ca.vinaitsolution.telesoin.application.chronologie.ExporterLeDossier;
 import ca.vinaitsolution.telesoin.application.consentement.ConsentementsAuDossier;
@@ -76,8 +77,8 @@ public class ConfigurationChronologieDuDossier {
 
     @Bean
     public NotesAuDossier notesAuDossier(DepotInterventions interventions, ConsulterLesReferentiels referentiels,
-                                         PorteeDuDossier portee, ParametresDEtablissement parametres) {
-        return new NotesAuDossier(interventions, referentiels, portee, SeuilDeNoteTardive.selon(parametres));
+                                         PorteeDuDossier portee, ParametresAuLieu lieux) {
+        return new NotesAuDossier(interventions, referentiels, portee, SeuilDeNoteTardive.desLieux(lieux));
     }
 
     @Bean

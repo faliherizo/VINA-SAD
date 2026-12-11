@@ -2,12 +2,14 @@ package ca.vinaitsolution.telesoin.application.planification;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.planification.InterventionPlanifiee;
 import ca.vinaitsolution.telesoin.domain.planification.OccurrenceDIntervention;
 import ca.vinaitsolution.telesoin.domain.planification.ReferentielsDeLaPlanification;
@@ -54,7 +56,7 @@ public class SuivreLaRouteExecutee {
     private final DepotRoutes routes;
     private final ExecutionDesVisites executions;
     private final DepotJustificationsDEcart justifications;
-    private final Function<IdentifiantEtablissement, Duration> tolerance;
+    private final ToleranceDEcartDeRoute tolerance;
     private final TracesDesRoutes traces;
 
     /**
@@ -84,6 +86,16 @@ public class SuivreLaRouteExecutee {
     public SuivreLaRouteExecutee(SourcesDeLaPlanification sources, DepotRoutes routes, ExecutionDesVisites executions,
                                  DepotJustificationsDEcart justifications,
                                  Function<IdentifiantEtablissement, Duration> tolerance, TracesDesRoutes traces) {
+        this(sources, routes, executions, justifications, ToleranceDEcartDeRoute.partout(tolerance), traces);
+    }
+
+    /**
+     * @param tolerance l'écart d'arrivée tenu pour « à l'heure », au lieu de l'équipe (US-613, ADR-0214)
+     * @param traces    le tracé des routes exécutées et son réglage (ADR-0207)
+     */
+    public SuivreLaRouteExecutee(SourcesDeLaPlanification sources, DepotRoutes routes, ExecutionDesVisites executions,
+                                 DepotJustificationsDEcart justifications, ToleranceDEcartDeRoute tolerance,
+                                 TracesDesRoutes traces) {
         this.acces = new AccesALaPlanification(sources);
         this.routes = routes;
         this.executions = executions;
@@ -94,8 +106,17 @@ public class SuivreLaRouteExecutee {
 
     /** La tolérance de chaque établissement, lue dans les paramètres en vigueur du module « planification ». */
     public static Function<IdentifiantEtablissement, Duration> toleranceSelon(ParametresDEtablissement parametres) {
-        return etablissement -> Duration.ofMinutes(parametres.enVigueur(etablissement,
-                RegleDesConflitsDeLEtablissement.MODULE).valeur(PARAMETRE_TOLERANCE).map(Long::parseLong)
+        return etablissement -> tolerance(parametres.enVigueur(etablissement, RegleDesConflitsDeLEtablissement.MODULE));
+    }
+
+    /** La tolérance au lieu de chaque équipe : son unité, puis son territoire, puis l'établissement (US-613). */
+    public static ToleranceDEcartDeRoute toleranceDesLieux(ParametresAuLieu lieux) {
+        return (contexte, equipe) -> tolerance(lieux.deLEquipe(contexte, RegleDesConflitsDeLEtablissement.MODULE,
+                equipe));
+    }
+
+    private static Duration tolerance(ConfigurationDeModule configuration) {
+        return Duration.ofMinutes(configuration.valeur(PARAMETRE_TOLERANCE).map(Long::parseLong)
                 .orElse(TOLERANCE_PAR_DEFAUT));
     }
 
@@ -177,7 +198,7 @@ public class SuivreLaRouteExecutee {
 
     private List<EtapeExecutee> comparer(ContexteAutorisation contexte, VersionDePlan version) {
         Map<UUID, Intervalle> reelles = executions.de(contexte, occurrences(version.plan()));
-        Duration permise = tolerance.apply(contexte.etablissement());
+        Duration permise = tolerance.pour(contexte, version.equipe());
         return version.plan().routes().stream()
                 .flatMap(route -> RouteExecutee.comparer(route, reelles, permise).stream()).toList();
     }
@@ -189,7 +210,7 @@ public class SuivreLaRouteExecutee {
         Map<UUID, String> lieux = lieux(contexte, occurrences);
         Referentiel motifs = acces.sources().referentiels().referentiel(contexte.etablissement(),
                 ReferentielsDeLaPlanification.MOTIF_D_ECART_DE_ROUTE);
-        Duration permise = tolerance.apply(contexte.etablissement());
+        Duration permise = tolerance.pour(contexte, version.equipe());
         ZoneId fuseau = acces.fuseau(contexte);
         ReglesDeLaTraceExecutee reglage = traces.regles().apply(contexte.etablissement());
         // Éteint, rien n'est lu; un jour au-delà de la conservation n'a plus de tracé à montrer.

@@ -174,6 +174,8 @@ class LecturesJournaliseesArchitectureTest {
 
     private static final String CONFIGURATION = "configuration ou catalogue, sans usager ni renseignement de santé";
     private static final String DENOMBREMENT = "dénombrement agrégé, non nominatif";
+    private static final String PARAMETRES_DU_LIEU = "paramètres de configuration résolus au lieu, sans renseignement "
+            + "de santé";
     private static final String GARDE = "garde d'accès : refuse ou laisse passer, ne rend aucune donnée";
     private static final String DEFINITION_D_INSTRUMENT = "définition d'un instrument, sans usager";
     private static final String ARCHIVAGE = "; lue aussi par l'archivage du dossier (ADR-0092), sans personne"
@@ -341,6 +343,12 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("BorneTerritorialeParReglage.exiger", GARDE),
             Map.entry("GererLesTaches.compteurs", DENOMBREMENT),
             Map.entry("ConsulterLaChargeDesTerritoires.consulter", DENOMBREMENT),
+            // US-613 (ADR-0214) : les paramètres d'un module au lieu d'une équipe, d'une intervenante ou d'un usager;
+            // l'usager n'y sert qu'à trouver son territoire, et le cas qui les lit journalise son propre acte.
+            Map.entry("ParametresAuLieu.deLEquipe", PARAMETRES_DU_LIEU),
+            Map.entry("ParametresAuLieu.deLIntervenant", PARAMETRES_DU_LIEU),
+            Map.entry("ParametresAuLieu.deLUsager", PARAMETRES_DU_LIEU),
+            Map.entry("ParametresAuLieu.desUsagers", PARAMETRES_DU_LIEU),
             Map.entry("GererLesUsagers.colonnesDImport", "description du format d'import"),
             // ADR-0047 : ports que le module des partenaires sert aux demandes et aux services rendus; l'appelant
             // exige la permission et journalise son propre acte.
