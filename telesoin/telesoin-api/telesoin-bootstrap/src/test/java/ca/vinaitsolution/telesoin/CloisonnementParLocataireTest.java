@@ -64,7 +64,7 @@ class CloisonnementParLocataireTest {
     }
 
     private HttpHeaders abitibi() {
-        return entetes("inf.cote", ABITIBI, "ROLE_TS_INTERVENANT,ROLE_TS_INSCRIPTION");
+        return entetes("inf.abitibi", ABITIBI, "ROLE_TS_INTERVENANT,ROLE_TS_INSCRIPTION");
     }
 
     private ResponseEntity<String> get(String chemin, HttpHeaders entetes) {
@@ -254,10 +254,18 @@ class CloisonnementParLocataireTest {
         @Test
         @DisplayName("une administration ne voit que les comptes de son établissement")
         void listeCloisonnee() {
+            assertThat(post("/api/administration/comptes", administration(ABITIBI), """
+                    {"identifiant":"agente.abitibi","nomAffichage":"Agente d'Abitibi",
+                     "roles":["ROLE_TS_INSCRIPTION"],"motDePasseInitial":"MotDePasseAssezLong1"}
+                    """).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
             String capitale = get("/api/administration/comptes", administration(CAPITALE)).getBody();
+            String abitibi = get("/api/administration/comptes", administration(ABITIBI)).getBody();
 
             assertThat(capitale).as("elle voit les siens").contains("inf.tremblay");
-            assertThat(capitale).as("elle ne voit pas ceux d'ailleurs").doesNotContain("inf.cote");
+            assertThat(capitale).as("elle ne voit pas ceux d'ailleurs").doesNotContain("agente.abitibi");
+            assertThat(abitibi).as("l'autre établissement voit le sien, et pas ceux de la capitale")
+                    .contains("agente.abitibi").doesNotContain("inf.tremblay");
         }
 
         @Test
