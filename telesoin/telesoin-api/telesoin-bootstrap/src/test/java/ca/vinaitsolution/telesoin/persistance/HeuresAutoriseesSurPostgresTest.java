@@ -209,10 +209,11 @@ class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
                 UUID.fromString(louise))).isInstanceOf(DataAccessException.class).hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from heures_autorisees where usager_id = ?",
                 UUID.fromString(louise))).isInstanceOf(DataAccessException.class);
-        assertThat(jdbc.queryForObject("select relrowsecurity from pg_class where relname = 'heures_autorisees'",
+        assertThat(jdbc.queryForObject("select relrowsecurity from pg_class where relname = 'heures_autorisees' "
+                + "and relnamespace = 'public'::regnamespace",
                 Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("select count(*) from pg_attribute a join pg_class c on c.oid = a.attrelid "
-                + "where c.relname = 'heures_autorisees' and a.attnum > 0 and not a.attisdropped "
+                + "where c.relname = 'heures_autorisees' and c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped "
                 + "and col_description(c.oid, a.attnum) is null", Long.class)).as("colonnes sans commentaire").isZero();
 
         IdentifiantEtablissement ailleurs = nouvelEtablissement();
