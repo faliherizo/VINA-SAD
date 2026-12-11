@@ -76,7 +76,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Composer vous-même un rapport sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, l'afficher, l'exporter en CSV ou l'enregistrer. Les usagers y sont pseudonymisés : aucun nom, aucun NAM, aucun texte clinique. Les vues et leurs colonnes sont celles du dictionnaire de données."
+          "texte": "Composer vous-même un rapport sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus, plans d'intervention, évaluations, notes, orientations, mandats des partenaires, heures autorisées —, l'afficher, l'exporter en CSV ou l'enregistrer. Les usagers y sont pseudonymisés : aucun nom, aucun NAM, aucun texte clinique. Les vues et leurs colonnes sont celles du dictionnaire de données."
         },
         {
           "titre": "Indicateurs et rapports",
@@ -108,7 +108,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Composer vous-même des tableaux de bord graphiques sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus —, les enregistrer, les partager et les rafraîchir. Les usagers y sont pseudonymisés; les vues et leurs colonnes sont celles du dictionnaire de données, comme au constructeur de rapports."
+          "texte": "Composer vous-même des tableaux de bord graphiques sur les vues analytiques de l'établissement — demandes, occurrences planifiées, services rendus, plans d'intervention, évaluations, notes, orientations, mandats des partenaires, heures autorisées —, les enregistrer, les partager et les rafraîchir. Les usagers y sont pseudonymisés; les vues et leurs colonnes sont celles du dictionnaire de données, comme au constructeur de rapports."
         },
         {
           "titre": "Indicateurs et rapports",

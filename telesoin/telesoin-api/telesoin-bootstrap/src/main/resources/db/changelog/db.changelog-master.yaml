@@ -400,3 +400,6 @@ databaseChangeLog:
   # Démonstration : une collègue de Julie Tremblay à qui confier une tâche (narration synchronisée de la vitrine).
   - include:
       file: db/changelog/252-collegue-de-demonstration.sql
+  # US-619 (ADR-0222) : extraction pseudonymisée SAD élargie — plans, évaluations, notes, orientations, mandats, heures autorisées.
+  - include:
+      file: db/changelog/266-extraction-pseudonymisee-sad-elargie.sql
