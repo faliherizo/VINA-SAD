@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -36,6 +37,49 @@ public final class DialectePostgres implements DialecteSql {
     public String paginer(String nombre, String decalage) {
         return "limit " + BorneDeRequete.exigerNommeeOuEntiere(nombre) + " offset "
                 + BorneDeRequete.exigerNommeeOuEntiere(decalage);
+    }
+
+    /** {@code limit ? offset ?} : le texte du constructeur de requêtes analytiques avant le portage, à l'octet près. */
+    @Override
+    public String paginerParPosition() {
+        return "limit ? offset ?";
+    }
+
+    @Override
+    public List<Object> bornesDePage(Object nombre, Object decalage) {
+        return List.of(nombre, decalage);
+    }
+
+    /** Le catalogue de PostgreSQL : {@code information_schema}, et les commentaires de {@code pg_class}. */
+    @Override
+    public String tablesDuSchemaCourant() {
+        return dictionnaire("BASE TABLE", "current_schema()");
+    }
+
+    @Override
+    public String vuesDuSchema() {
+        return dictionnaire("VIEW", "?");
+    }
+
+    private static String dictionnaire(String nature, String schema) {
+        return """
+                select c.table_name as objet, c.column_name as colonne, c.data_type as type, c.is_nullable as nullable,
+                       coalesce(obj_description(cls.oid, 'pg_class'), '') as description_objet,
+                       coalesce(col_description(cls.oid, c.ordinal_position::int), '') as description_colonne
+                from information_schema.columns c
+                join information_schema.tables t
+                  on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = '%s'
+                join pg_catalog.pg_namespace ns on ns.nspname = c.table_schema
+                join pg_catalog.pg_class cls on cls.relnamespace = ns.oid and cls.relname = c.table_name
+                where c.table_schema = %s
+                order by c.table_name, c.ordinal_position
+                """.formatted(nature, schema);
+    }
+
+    /** Classe d'état SQL {@code 28} : autorisation refusée ({@code 28000}, {@code 28P01} pour un mot de passe faux). */
+    @Override
+    public boolean refusDAuthentification(SQLException echec) {
+        return echec.getSQLState() != null && echec.getSQLState().startsWith("28");
     }
 
     /**

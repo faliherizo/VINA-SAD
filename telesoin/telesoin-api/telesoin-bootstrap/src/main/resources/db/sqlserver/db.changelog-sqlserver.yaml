@@ -23,6 +23,16 @@ databaseChangeLog:
       file: db/sqlserver/276-echecs-du-flux-analytique.sql
   - include:
       file: db/sqlserver/277-presence-temps-reel.sql
+  # Migrations procédurales (US-609-f, ADR-0227) : tables en ajout seul, registres des clés et des incidents,
+  # pseudonyme salé du schéma analytique, comptes de lecture.
+  - include:
+      file: db/sqlserver/290-inalterabilite-en-ajout-seul.sql
+  - include:
+      file: db/sqlserver/291-registres-des-cles-et-des-incidents.sql
+  - include:
+      file: db/sqlserver/292-pseudonymisation-analytique.sql
+  - include:
+      file: db/sqlserver/293-comptes-de-lecture-analytique.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

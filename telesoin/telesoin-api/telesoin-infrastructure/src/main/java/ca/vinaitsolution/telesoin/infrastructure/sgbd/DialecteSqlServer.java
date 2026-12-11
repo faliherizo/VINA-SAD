@@ -16,6 +16,8 @@ import java.util.stream.IntStream;
  */
 public final class DialecteSqlServer implements DialecteSql {
 
+    private static final int ECHEC_DE_CONNEXION = 18456;
+
     @Override
     public Sgbd sgbd() {
         return Sgbd.SQL_SERVER;
@@ -42,6 +44,58 @@ public final class DialecteSqlServer implements DialecteSql {
     public String paginer(String nombre, String decalage) {
         return "offset " + BorneDeRequete.exigerNommeeOuEntiere(decalage) + " rows fetch next "
                 + BorneDeRequete.exigerNommeeOuEntiere(nombre) + " rows only";
+    }
+
+    /** {@code offset ? rows fetch next ? rows only} : le décalage se lie avant le nombre. */
+    @Override
+    public String paginerParPosition() {
+        return "offset ? rows fetch next ? rows only";
+    }
+
+    @Override
+    public List<Object> bornesDePage(Object nombre, Object decalage) {
+        return List.of(decalage, nombre);
+    }
+
+    /**
+     * Le catalogue de SQL Server : {@code INFORMATION_SCHEMA}, et la propriété étendue {@code MS_Description} de
+     * l'objet et de chaque colonne, que posent les migrations SQL Server (et Liquibase pour les {@code remarks} des
+     * fichiers portables). Noms des vues du catalogue en majuscules : ils restent justes dans une base au classement
+     * sensible à la casse.
+     */
+    @Override
+    public String tablesDuSchemaCourant() {
+        return dictionnaire("BASE TABLE", "schema_name()");
+    }
+
+    @Override
+    public String vuesDuSchema() {
+        return dictionnaire("VIEW", "?");
+    }
+
+    private static String dictionnaire(String nature, String schema) {
+        return """
+                select c.TABLE_NAME as objet, c.COLUMN_NAME as colonne, c.DATA_TYPE as type, c.IS_NULLABLE as nullable,
+                       coalesce(cast(po.value as nvarchar(4000)), N'') as description_objet,
+                       coalesce(cast(pc.value as nvarchar(4000)), N'') as description_colonne
+                from INFORMATION_SCHEMA.COLUMNS c
+                join INFORMATION_SCHEMA.TABLES t
+                  on t.TABLE_SCHEMA = c.TABLE_SCHEMA and t.TABLE_NAME = c.TABLE_NAME and t.TABLE_TYPE = '%s'
+                join sys.objects o on o.name = c.TABLE_NAME and schema_name(o.schema_id) = c.TABLE_SCHEMA
+                left join sys.extended_properties po
+                  on po.class = 1 and po.major_id = o.object_id and po.minor_id = 0 and po.name = N'MS_Description'
+                left join sys.columns col on col.object_id = o.object_id and col.name = c.COLUMN_NAME
+                left join sys.extended_properties pc on pc.class = 1 and pc.major_id = o.object_id
+                  and pc.minor_id = col.column_id and pc.name = N'MS_Description'
+                where c.TABLE_SCHEMA = %s
+                order by c.TABLE_NAME, c.ORDINAL_POSITION
+                """.formatted(nature, schema);
+    }
+
+    /** Erreur 18456 : « Login failed » — compte inconnu, mot de passe faux, ou droit de connexion retiré. */
+    @Override
+    public boolean refusDAuthentification(SQLException echec) {
+        return echec.getErrorCode() == ECHEC_DE_CONNEXION;
     }
 
     /**

@@ -1,7 +1,10 @@
 package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -100,6 +103,48 @@ public interface ContratDuDialecteSql {
                 Integer.class);
 
         assertThat(plusGrandSousTrois).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("contrat : une page par position lie ses bornes dans l'ordre que donne le dialecte (US-609-f)")
+    default void paginerParPosition() {
+        String sql = CINQ_LIGNES + "order by n " + dialecte().paginerParPosition();
+
+        assertThat(jdbc().queryForList(sql, Integer.class, dialecte().bornesDePage(2, 1).toArray()))
+                .containsExactly(2, 3);
+        assertThat(jdbc().queryForList(sql, Integer.class, dialecte().bornesDePage(3, 4).toArray()))
+                .containsExactly(5);
+    }
+
+    @Test
+    @DisplayName("contrat : le dictionnaire des tables du schéma courant rend types, nullabilité et descriptions")
+    default void dictionnaireDesTables() {
+        List<Map<String, Object>> colonnes = jdbc().queryForList(dialecte().tablesDuSchemaCourant());
+
+        assertThat(colonnes).anySatisfy(colonne -> {
+            assertThat(colonne.get("objet")).isEqualTo("compteur_de_debit");
+            assertThat(colonne.get("colonne")).isEqualTo("cle");
+            assertThat(colonne.get("nullable")).isEqualTo("NO");
+            assertThat((String) colonne.get("description_objet")).contains("Quotas de requêtes");
+            assertThat((String) colonne.get("description_colonne")).isNotBlank();
+        });
+        assertThat(colonnes).anySatisfy(colonne ->
+                assertThat((String) colonne.get("objet")).isEqualToIgnoringCase("databasechangelog"));
+        assertThat(colonnes).allSatisfy(colonne -> assertThat(colonne.get("type")).isNotNull());
+    }
+
+    @Test
+    @DisplayName("contrat : un mot de passe faux est un refus des identifiants, pas une panne")
+    default void refusDesIdentifiants() {
+        String adresse = jdbc().execute((ConnectionCallback<String>) c -> c.getMetaData().getURL());
+
+        Throwable echec = catchThrowable(() -> DriverManager.getConnection(adresse, "compte_inconnu_du_contrat",
+                "Mot_de_passe_faux_2026"));
+
+        assertThat(echec).isInstanceOf(SQLException.class);
+        SQLException refus = (SQLException) echec;
+        assertThat(dialecte().refusDAuthentification(refus)).as(refus.getSQLState() + " " + refus.getErrorCode())
+                .isTrue();
     }
 
     @Test

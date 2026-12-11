@@ -135,4 +135,41 @@ class SgbdTest {
                     .hasMessageContaining("?");
         }
     }
+
+    @Test
+    @DisplayName("une page par position lie ses bornes dans l'ordre de ses « ? », propre à chaque SGBD (US-609-f)")
+    void pageParPosition() {
+        assertThat(new DialectePostgres().paginerParPosition()).isEqualTo("limit ? offset ?");
+        assertThat(new DialectePostgres().bornesDePage(11, 20L)).containsExactly(11, 20L);
+        assertThat(new DialecteSqlServer().paginerParPosition()).isEqualTo("offset ? rows fetch next ? rows only");
+        assertThat(new DialecteSqlServer().bornesDePage(11, 20L)).containsExactly(20L, 11);
+    }
+
+    @Test
+    @DisplayName("le dictionnaire se lit dans le catalogue de chaque SGBD : tables du schéma courant, vues d'un schéma lié")
+    void dictionnaire() {
+        DialecteSql postgres = new DialectePostgres();
+        DialecteSql sqlServer = new DialecteSqlServer();
+
+        assertThat(postgres.tablesDuSchemaCourant()).contains("pg_class", "'BASE TABLE'", "= current_schema()")
+                .doesNotContain("?");
+        assertThat(postgres.vuesDuSchema()).contains("'VIEW'", "c.table_schema = ?");
+        assertThat(sqlServer.tablesDuSchemaCourant()).contains("MS_Description", "'BASE TABLE'", "= schema_name()")
+                .doesNotContain("?", "pg_");
+        assertThat(sqlServer.vuesDuSchema()).contains("'VIEW'", "c.TABLE_SCHEMA = ?");
+    }
+
+    @Test
+    @DisplayName("un refus des identifiants se distingue d'une panne, dans la langue de chaque SGBD")
+    void refusDAuthentification() {
+        DialecteSql postgres = new DialectePostgres();
+        DialecteSql sqlServer = new DialecteSqlServer();
+
+        assertThat(postgres.refusDAuthentification(new java.sql.SQLException("refus", "28P01"))).isTrue();
+        assertThat(postgres.refusDAuthentification(new java.sql.SQLException("panne", "08001"))).isFalse();
+        assertThat(postgres.refusDAuthentification(new java.sql.SQLException("sans état"))).isFalse();
+        assertThat(sqlServer.refusDAuthentification(new java.sql.SQLException("Login failed", "S0001", 18456)))
+                .isTrue();
+        assertThat(sqlServer.refusDAuthentification(new java.sql.SQLException("panne", "08S01", 0))).isFalse();
+    }
 }
