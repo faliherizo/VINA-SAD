@@ -10,8 +10,19 @@ import ca.vinaitsolution.telesoin.application.questionnaire.RetirerUneVersion;
 import ca.vinaitsolution.telesoin.application.questionnaire.SaisirUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationDepuisLeDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
+import ca.vinaitsolution.telesoin.application.intervention.SourcesDeLaDerniereNote;
+import ca.vinaitsolution.telesoin.application.plan.SourcesDuPlanEnVigueur;
 import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDeLaFicheUsager;
+import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDuDossier;
 import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDuRsipa;
+import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDeLaFicheSad;
+import ca.vinaitsolution.telesoin.application.questionnaire.SourcesDuMilieuDeVie;
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeDAccesAuDossier;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
+import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
+import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur;
 import ca.vinaitsolution.telesoin.application.mesure.SourcesDesMesures;
 import ca.vinaitsolution.telesoin.application.sante.SourcesDuDossierDeSante;
 import ca.vinaitsolution.telesoin.application.questionnaire.StructurerUnFormulaire;
@@ -32,6 +43,7 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotEvaluationsRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -53,11 +65,41 @@ public class ConfigurationFormulairesEnrichis {
     public CatalogueDesSourcesDuDossier catalogueDesSourcesDuDossier(DepotUsagers usagers,
                                                                      LectureDuDossierDeSante dossierDeSante,
                                                                      DepotMesures mesures,
-                                                                     DepotEvaluationsRsipa evaluationsRsipa) {
+                                                                     DepotEvaluationsRsipa evaluationsRsipa,
+                                                                     List<SourcesDuDossier> sourcesDesModules) {
         // Addenda 1, Q13 (ADR-0177) : la dernière évaluation du RSIPA versée au dossier préremplit aussi.
-        return new CatalogueDesSourcesDuDossier(List.of(new SourcesDeLaFicheUsager(usagers),
+        List<SourcesDuDossier> familles = new ArrayList<>(List.of(new SourcesDeLaFicheUsager(usagers),
                 new SourcesDuDossierDeSante(dossierDeSante), new SourcesDesMesures(mesures),
                 new SourcesDuRsipa(evaluationsRsipa)));
+        familles.addAll(sourcesDesModules);
+        return new CatalogueDesSourcesDuDossier(familles);
+    }
+
+    /** US-614 (ADR-0217) : la fiche SAD — langue, lieu de prestation, adresses, personnes-ressources. */
+    @Bean
+    public SourcesDuDossier sourcesDeLaFicheSad(DepotFichesUsager fiches, DepotHistoriqueDeLaFiche historique,
+                                                ConsulterLesReferentiels referentiels) {
+        return new SourcesDeLaFicheSad(fiches, historique, referentiels);
+    }
+
+    /** US-614 (ADR-0217) : le milieu de vie en vigueur, par le port de lecture qu'emprunte la planification. */
+    @Bean
+    public SourcesDuDossier sourcesDuMilieuDeVie(MilieuxDeVieEnVigueur milieux, CalendrierDesEtablissements calendrier) {
+        return new SourcesDuMilieuDeVie(milieux, calendrier);
+    }
+
+    /** US-614 (ADR-0217) : le plan en vigueur, pour qui peut consulter les plans, dans sa portée. */
+    @Bean
+    public SourcesDuDossier sourcesDuPlanEnVigueur(DepotPlansDIntervention plans, PorteeDAccesAuDossier portee,
+                                                   CalendrierDesEtablissements calendrier) {
+        return new SourcesDuPlanEnVigueur(plans, portee, calendrier);
+    }
+
+    /** US-614 (ADR-0217) : la dernière note d'intervention, pour qui peut consulter le dossier, dans sa portée. */
+    @Bean
+    public SourcesDuDossier sourcesDeLaDerniereNote(DepotInterventions notes, PorteeDAccesAuDossier portee,
+                                                    CalendrierDesEtablissements calendrier) {
+        return new SourcesDeLaDerniereNote(notes, portee, calendrier);
     }
 
     @Bean
