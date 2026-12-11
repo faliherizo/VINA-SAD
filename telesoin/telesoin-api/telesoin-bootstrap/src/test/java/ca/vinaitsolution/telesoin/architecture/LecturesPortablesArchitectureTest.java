@@ -17,23 +17,31 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * US-609-d (ADR-0213) : les adaptateurs JDBC lisent de façon portable, par le dialecte du SGBD servi.
+ * US-609-d et e (ADR-0213, ADR-0225, ADR-0226) : les adaptateurs JDBC lisent et écrivent de façon portable, par le
+ * dialecte du SGBD servi.
  *
- * <p>Quatre écritures propres à PostgreSQL ne doivent plus apparaître dans un adaptateur porté :
+ * <p>Cinq écritures propres à PostgreSQL ne doivent plus apparaître dans un adaptateur porté :
  * <ul>
  *   <li>un UUID lu par le pilote ({@code getObject(…, UUID.class)}, {@code queryForList(…, UUID.class)},
  *       {@code query(UUID.class)}) au lieu de {@code DialecteSql.lireUuid};</li>
  *   <li>une borne écrite {@code limit …} ou {@code offset …} au lieu de {@code DialecteSql.limiter / paginer};</li>
  *   <li>une conversion {@code ::uuid};</li>
  *   <li>un booléen littéral comparé dans une requête ({@code = true}, {@code :tous = true}) au lieu d'un paramètre
- *       lié — SQL Server n'a pas de littéral booléen, l'erreur n'y apparaîtrait qu'à l'exécution.</li>
+ *       lié — SQL Server n'a pas de littéral booléen, l'erreur n'y apparaîtrait qu'à l'exécution;</li>
+ *   <li>un upsert écrit ({@code on conflict}, {@code merge … with}) au lieu d'un {@code Upsert} que rédige
+ *       {@code DialecteSql.upsert} (US-609-e).</li>
  * </ul>
+ *
+ * <p>Le JPQL n'est pas lu : Hibernate le traduit dans la langue du SGBD (un booléen JPQL devient {@code 1} ou
+ * {@code 0} sur SQL Server). Seule une requête native ({@code nativeQuery = true}) range un dépôt Spring Data parmi les
+ * classes à accès JDBC; {@code Repositories} n'en a plus depuis que l'amorce du journal est passée à
+ * {@code AmorceDeLaTeteDeChaineJdbc} (US-609-e).
  *
  * <p>Seules les classes à accès JDBC sont lues (comme l'inventaire 19). Les classes qui ne sont pas encore portées
  * sont énumérées une à une avec le lot qui les portera; la liste ne fait que raccourcir : une entrée qui ne
  * correspond plus à rien fait échouer l'essai, pour qu'une exception levée ne survive pas à sa raison.
  */
-@DisplayName("Lectures portables par le dialecte du SGBD (US-609-d, ADR-0213)")
+@DisplayName("Lectures et upserts portables par le dialecte du SGBD (US-609-d et e, ADR-0213)")
 class LecturesPortablesArchitectureTest {
 
     private static final List<Path> SOURCES = List.of(
@@ -53,26 +61,12 @@ class LecturesPortablesArchitectureTest {
             "conversion ::uuid", Pattern.compile("::\\s*uuid\\b", Pattern.CASE_INSENSITIVE),
             "booléen littéral", Pattern.compile("(?<![=!<>])(=|<>)\\s*(true|false)\\b(?!\\s*[;,)])"
                     + "|\\bis\\s+(not\\s+)?(true|false)\\b|(?<![=!<>])=\\s*(true|false)\\s*\\)\\s*(and|or)\\b",
+                    Pattern.CASE_INSENSITIVE),
+            "upsert écrit", Pattern.compile("\\bon\\s+conflict\\b|\\bmerge\\s+(into\\s+)?[\\w.%]+\\s+with\\b",
                     Pattern.CASE_INSENSITIVE));
 
-    /** Classe pas encore portée → lot qui la portera, et pourquoi elle n'est pas de US-609-d. */
+    /** Classe pas encore portée → lot qui la portera, et pourquoi elle n'est pas des lots d et e. */
     private static final Map<String, String> PAS_ENCORE_PORTEES = Map.ofEntries(
-            Map.entry("AppelsDesOccurrencesJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("BilletterieJdbc", "US-609-e : upsert (on conflict … returning)"),
-            Map.entry("BoiteDEnvoiJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("DepotAppelsDeFilJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("DepotCyclesDeVieJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("DepotEchangesJdbc", "US-609-e : upserts (on conflict, 5)"),
-            Map.entry("DepotEvaluationsRsipaJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("DepotFaitsICLSCJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("DepotFinsDeContratJdbc", "US-609-e : upserts (on conflict, 3)"),
-            Map.entry("DepotMessagesDInterfaceJdbc", "US-609-e : upsert (on conflict), agrégats propres"),
-            Map.entry("DepotPlansPartagesJdbc", "US-609-e : upserts (on conflict)"),
-            Map.entry("DepotTracesReconstitueesJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("LiensDeConsultationJdbc", "US-609-e : upsert (on conflict)"),
-            Map.entry("Repositories", "US-609-e : upsert natif du parc; ses booléens sont du JPQL, traduit par "
-                    + "Hibernate"),
-            Map.entry("ProducteurDePaquetZip", "US-609-e/f : module donnees (exports de tout le schéma, catalogue)"),
             Map.entry("EpurateurDuJournalJdbc", "US-609-f : variable de session posée par l'adaptateur"),
             Map.entry("SchemaDeLaBase", "US-609-f : catalogue de la base (databasechangelog, pg_*)"));
 
@@ -101,6 +95,9 @@ class LecturesPortablesArchitectureTest {
         assertThat(ecritures("\"and (:tous = true or e in (:equipes))\"")).containsExactly("booléen littéral");
         assertThat(ecritures("\"where c.actif = true and e.etat = ?\"")).containsExactly("booléen littéral");
         assertThat(ecritures("\"order by x \" + dialecte.limiter(\":limite\")")).isEmpty();
+        assertThat(ecritures("\"values (?, ?) on conflict (cle) do nothing\"")).containsExactly("upsert écrit");
+        assertThat(ecritures("    merge presence with (holdlock) as cible")).containsExactly("upsert écrit");
+        assertThat(ecritures("jdbc.update(dialecte.upsert(OUVRIR), cle);")).isEmpty();
         assertThat(ecritures("boolean tous = true;")).isEmpty();
         assertThat(ecritures("@Column(nullable = false, updatable = false)")).isEmpty();
         assertThat(ecritures(" * {@code reussi = false} dans un commentaire")).isEmpty();

@@ -3,6 +3,8 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.notification.DepotJetonsDAppareil;
 import ca.vinaitsolution.telesoin.domain.notification.JetonDAppareil;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -15,19 +17,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotJetonsDAppareilJdbc implements DepotJetonsDAppareil {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert ENREGISTRER = Upsert.dans("jeton_d_appareil").colonne("etablissement", ":etab")
+            .colonne("jeton", ":jeton").colonne("utilisateur", ":utilisateur").colonne("plateforme", ":plateforme")
+            .colonne("enregistre_le", ":le").surLaCle("etablissement", "jeton")
+            .remplacer("utilisateur", "plateforme", "enregistre_le");
 
-    public DepotJetonsDAppareilJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotJetonsDAppareilJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public void enregistrer(JetonDAppareil jeton) {
-        jdbc.update("insert into jeton_d_appareil (etablissement, jeton, utilisateur, plateforme, enregistre_le) values "
-                + "(:etab, :jeton, :utilisateur, :plateforme, :le) on conflict (etablissement, jeton) do update set "
-                + "utilisateur = excluded.utilisateur, plateforme = excluded.plateforme, "
-                + "enregistre_le = excluded.enregistre_le", new MapSqlParameterSource("etab",
+        jdbc.update(dialecte.upsert(ENREGISTRER), new MapSqlParameterSource("etab",
                 jeton.etablissement().code()).addValue("jeton", jeton.jeton())
                 .addValue("utilisateur", jeton.utilisateur()).addValue("plateforme", jeton.plateforme().name())
                 .addValue("le", LocalDateTime.ofInstant(jeton.enregistreLe(), ZoneOffset.UTC)));

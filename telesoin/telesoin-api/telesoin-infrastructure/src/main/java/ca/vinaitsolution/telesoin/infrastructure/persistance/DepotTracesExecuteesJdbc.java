@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.DepotTracesExecutees;
 import ca.vinaitsolution.telesoin.domain.route.PositionDeTrace;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -22,10 +24,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotTracesExecuteesJdbc implements DepotTracesExecutees {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert AJOUTER = Upsert.dans("position_de_route_executee").colonne("etablissement", ":etab")
+            .colonne("intervenant", ":intervenant").colonne("jour", ":jour").colonne("relevee_a", ":le")
+            .colonne("latitude", ":latitude").colonne("longitude", ":longitude")
+            .surLaCle("etablissement", "intervenant", "relevee_a").neRienFaire();
 
-    public DepotTracesExecuteesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotTracesExecuteesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -34,9 +43,7 @@ public class DepotTracesExecuteesJdbc implements DepotTracesExecutees {
                        List<PositionDeTrace> positions) {
         int ajoutees = 0;
         for (PositionDeTrace position : positions) {
-            ajoutees += jdbc.update("insert into position_de_route_executee (etablissement, intervenant, jour, "
-                    + "relevee_a, latitude, longitude) values (:etab, :intervenant, :jour, :le, :latitude, :longitude) "
-                    + "on conflict (etablissement, intervenant, relevee_a) do nothing",
+            ajoutees += jdbc.update(dialecte.upsert(AJOUTER),
                     new MapSqlParameterSource("etab", contexte.etablissement().code())
                             .addValue("intervenant", intervenant).addValue("jour", jour)
                             .addValue("le", LocalDateTime.ofInstant(position.releveeA(), ZoneOffset.UTC))

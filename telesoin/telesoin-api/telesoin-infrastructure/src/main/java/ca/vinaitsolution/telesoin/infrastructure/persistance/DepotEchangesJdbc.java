@@ -17,6 +17,8 @@ import ca.vinaitsolution.telesoin.domain.communication.echanges.VersionDuTexte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -53,17 +55,35 @@ public class DepotEchangesJdbc implements DepotEchanges {
             + "m.repond_a, m.envoye_le, s.supprime_par, s.supprime_le from message_d_echange m "
             + "left join suppression_de_message_d_echange s on s.message_id = m.identifiant where m.etablissement = :etab ";
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert CREER = Upsert.dans("fil_d_echange").colonne("identifiant", ":id")
+            .colonne("etablissement", ":etab").colonne("nature", ":nature").colonne("nom", ":nom")
+            .colonne("equipe_id", ":equipe").colonne("cree_par", ":par").colonne("cree_le", ":le")
+            .surChaqueCle(List.of("identifiant"), List.of("etablissement", "equipe_id")).neRienFaire();
+    private static final Upsert CLORE = Upsert.dans("fin_de_participation_a_un_fil").colonne("participation_id", ":id")
+            .colonne("etablissement", ":etab").colonne("fil_id", ":fil").colonne("jusqua", ":jusqua")
+            .surChaqueCle(List.of("participation_id")).neRienFaire();
+    private static final Upsert ARCHIVER = Upsert.dans("archivage_de_fil_d_echange").colonne("fil_id", ":id")
+            .colonne("etablissement", ":etab").colonne("archive_par", ":par").colonne("archive_le", ":le")
+            .surChaqueCle(List.of("fil_id")).neRienFaire();
+    private static final Upsert SUPPRIMER = Upsert.dans("suppression_de_message_d_echange")
+            .colonne("message_id", ":message").colonne("etablissement", ":etab").colonne("supprime_par", ":par")
+            .colonne("supprime_le", ":le").surChaqueCle(List.of("message_id")).neRienFaire();
+    private static final Upsert ACCUSER = Upsert.dans("accuse_de_message_d_echange").colonne("message_id", ":message")
+            .colonne("compte", ":compte").colonne("lu", ":lu").colonne("etablissement", ":etab").colonne("fil_id", ":fil")
+            .colonne("accuse_le", ":le").surChaqueCle(List.of("message_id", "compte", "lu")).neRienFaire();
 
-    public DepotEchangesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotEchangesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public void creer(Fil fil) {
-        int inscrit = jdbc.update("insert into fil_d_echange (identifiant, etablissement, nature, nom, equipe_id, "
-                        + "cree_par, cree_le) values (:id, :etab, :nature, :nom, :equipe, :par, :le) on conflict do nothing",
+        int inscrit = jdbc.update(dialecte.upsert(CREER),
                 new MapSqlParameterSource("id", fil.identifiant()).addValue("etab", fil.etablissement().code())
                         .addValue("nature", fil.nature().name()).addValue("nom", fil.nom().orElse(null))
                         .addValue("equipe", fil.equipe().map(IdentifiantEquipe::valeur).orElse(null))
@@ -89,8 +109,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
     @Override
     @Transactional
     public void clore(UUID fil, IdentifiantEtablissement etablissement, Participation close) {
-        jdbc.update("insert into fin_de_participation_a_un_fil (participation_id, etablissement, fil_id, jusqua) "
-                        + "values (:id, :etab, :fil, :jusqua) on conflict do nothing",
+        jdbc.update(dialecte.upsert(CLORE),
                 new MapSqlParameterSource("id", close.identifiant()).addValue("etab", etablissement.code())
                         .addValue("fil", fil).addValue("jusqua", utc(close.jusqua().orElseThrow())));
     }
@@ -98,8 +117,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
     @Override
     @Transactional
     public void archiver(Fil archive, String par) {
-        jdbc.update("insert into archivage_de_fil_d_echange (fil_id, etablissement, archive_par, archive_le) "
-                        + "values (:id, :etab, :par, :le) on conflict do nothing",
+        jdbc.update(dialecte.upsert(ARCHIVER),
                 new MapSqlParameterSource("id", archive.identifiant()).addValue("etab", archive.etablissement().code())
                         .addValue("par", par).addValue("le", utc(archive.archiveLe().orElseThrow())));
     }
@@ -141,7 +159,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
         Map<UUID, List<Participation>> participations = new HashMap<>();
         jdbc.query(PARTICIPATIONS, etab(contexte).addValue("fils", etats.stream().map(Fil.Etat::identifiant).toList()),
                 ligne -> {
-                    participations.computeIfAbsent(ligne.getObject("fil_id", UUID.class), cle -> new ArrayList<>())
+                    participations.computeIfAbsent(dialecte.lireUuid(ligne, "fil_id"), cle -> new ArrayList<>())
                             .add(participation(ligne));
                 });
         return etats.stream().map(etat -> Fil.reconstituer(etat,
@@ -149,19 +167,19 @@ public class DepotEchangesJdbc implements DepotEchanges {
                 .toList();
     }
 
-    private static Fil.Etat etat(ResultSet ligne) throws SQLException {
-        UUID equipe = ligne.getObject("equipe_id", UUID.class);
-        return new Fil.Etat(ligne.getObject("identifiant", UUID.class),
+    private Fil.Etat etat(ResultSet ligne) throws SQLException {
+        UUID equipe = dialecte.lireUuid(ligne, "equipe_id");
+        return new Fil.Etat(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
                 NatureDuFil.valueOf(ligne.getString("nature")), ligne.getString("nom"),
                 Optional.ofNullable(equipe).map(IdentifiantEquipe::new), ligne.getString("cree_par"),
                 instant(ligne, "cree_le"));
     }
 
-    private static Participation participation(ResultSet ligne) throws SQLException {
-        return new Participation(ligne.getObject("identifiant", UUID.class), ligne.getString("compte"),
+    private Participation participation(ResultSet ligne) throws SQLException {
+        return new Participation(dialecte.lireUuid(ligne, "identifiant"), ligne.getString("compte"),
                 RoleDansLeFil.valueOf(ligne.getString("role")),
-                Optional.ofNullable(ligne.getObject("partenaire_id", UUID.class)), instant(ligne, "depuis"),
+                Optional.ofNullable(dialecte.lireUuid(ligne, "partenaire_id")), instant(ligne, "depuis"),
                 Optional.ofNullable(ligne.getObject("jusqua", LocalDateTime.class)).map(le -> le.toInstant(ZoneOffset.UTC)));
     }
 
@@ -203,8 +221,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
     @Override
     @Transactional
     public void supprimer(MessageDEchange message, Suppression suppression) {
-        jdbc.update("insert into suppression_de_message_d_echange (message_id, etablissement, supprime_par, "
-                        + "supprime_le) values (:message, :etab, :par, :le) on conflict do nothing",
+        jdbc.update(dialecte.upsert(SUPPRIMER),
                 new MapSqlParameterSource("message", message.identifiant())
                         .addValue("etab", message.etablissement().code()).addValue("par", suppression.par())
                         .addValue("le", utc(suppression.le())));
@@ -235,15 +252,15 @@ public class DepotEchangesJdbc implements DepotEchanges {
         Map<UUID, List<VersionDuTexte>> versions = new HashMap<>();
         jdbc.query("select message_id, numero, texte, ecrite_le from version_de_message_d_echange where "
                 + "etablissement = :etab and message_id in (:messages) order by numero", cles, ligne -> {
-                    versions.computeIfAbsent(ligne.getObject("message_id", UUID.class), cle -> new ArrayList<>())
+                    versions.computeIfAbsent(dialecte.lireUuid(ligne, "message_id"), cle -> new ArrayList<>())
                             .add(new VersionDuTexte(ligne.getInt("numero"), ligne.getString("texte"),
                                     instant(ligne, "ecrite_le")));
                 });
         Map<UUID, List<PieceDEchange>> pieces = new HashMap<>();
         jdbc.query("select identifiant, message_id, nom, format, taille, empreinte, verdict_antivirus from piece_d_echange "
                 + "where etablissement = :etab and message_id in (:messages) order by nom, identifiant", cles, ligne -> {
-                    pieces.computeIfAbsent(ligne.getObject("message_id", UUID.class), cle -> new ArrayList<>())
-                            .add(new PieceDEchange(ligne.getObject("identifiant", UUID.class), ligne.getString("nom"),
+                    pieces.computeIfAbsent(dialecte.lireUuid(ligne, "message_id"), cle -> new ArrayList<>())
+                            .add(new PieceDEchange(dialecte.lireUuid(ligne, "identifiant"), ligne.getString("nom"),
                                     FormatDePiece.valueOf(ligne.getString("format")), ligne.getLong("taille"),
                                     ligne.getString("empreinte"), EtatDAnalyse.valueOf(ligne.getString("verdict_antivirus"))));
                 });
@@ -256,13 +273,13 @@ public class DepotEchangesJdbc implements DepotEchanges {
                                   Optional<Suppression> suppression) {
     }
 
-    private static LigneDeMessage ligneDeMessage(ResultSet ligne) throws SQLException {
+    private LigneDeMessage ligneDeMessage(ResultSet ligne) throws SQLException {
         String supprimePar = ligne.getString("supprime_par");
-        return new LigneDeMessage(new MessageDEchange.Identite(ligne.getObject("identifiant", UUID.class),
-                ligne.getObject("fil_id", UUID.class), new IdentifiantEtablissement(ligne.getString("etablissement")),
+        return new LigneDeMessage(new MessageDEchange.Identite(dialecte.lireUuid(ligne, "identifiant"),
+                dialecte.lireUuid(ligne, "fil_id"), new IdentifiantEtablissement(ligne.getString("etablissement")),
                 ligne.getString("auteur"), instant(ligne, "envoye_le")),
                 new Adresse(Optional.ofNullable(ligne.getString("prive_a")),
-                        Optional.ofNullable(ligne.getObject("repond_a", UUID.class))),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "repond_a"))),
                 supprimePar == null ? Optional.empty()
                         : Optional.of(new Suppression(supprimePar, instant(ligne, "supprime_le"))));
     }
@@ -270,8 +287,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
     @Override
     @Transactional
     public void accuser(Accuse accuse) {
-        jdbc.update("insert into accuse_de_message_d_echange (message_id, compte, lu, etablissement, fil_id, accuse_le) "
-                        + "values (:message, :compte, :lu, :etab, :fil, :le) on conflict do nothing",
+        jdbc.update(dialecte.upsert(ACCUSER),
                 new MapSqlParameterSource("message", accuse.message()).addValue("compte", accuse.compte())
                         .addValue("lu", accuse.lu()).addValue("etab", accuse.etablissement().code())
                         .addValue("fil", accuse.fil()).addValue("le", utc(accuse.le())));
@@ -287,7 +303,7 @@ public class DepotEchangesJdbc implements DepotEchanges {
                         + "accuse_de_message_d_echange where etablissement = :etab and fil_id in (:fils)",
                 etab(contexte).addValue("fils", List.copyOf(fils)), (ligne, rang) -> new Accuse(
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        ligne.getObject("fil_id", UUID.class), ligne.getObject("message_id", UUID.class),
+                        dialecte.lireUuid(ligne, "fil_id"), dialecte.lireUuid(ligne, "message_id"),
                         ligne.getString("compte"), ligne.getBoolean("lu"), instant(ligne, "accuse_le")));
     }
 
@@ -303,19 +319,22 @@ public class DepotEchangesJdbc implements DepotEchanges {
                         .addValue("le", utc(geste.le())));
     }
 
-    /** La réaction en vigueur est le dernier geste de chaque compte sur chaque message, pour chaque réaction. */
+    /**
+     * La réaction en vigueur est le dernier geste de chaque compte sur chaque message, pour chaque réaction : le premier
+     * de sa partition par geste décroissant ({@code row_number}, commun aux SGBD, au lieu de {@code distinct on}).
+     */
     @Override
     @Transactional(readOnly = true)
     public List<ReactionPosee> reactions(ContexteAutorisation contexte, Set<UUID> fils) {
         if (fils.isEmpty()) {
             return List.of();
         }
-        return jdbc.query("select message_id, compte, reaction from (select distinct on (message_id, compte, reaction) "
-                        + "message_id, compte, reaction, posee, geste_le from reaction_a_un_echange where etablissement "
-                        + "= :etab and fil_id in (:fils) order by message_id, compte, reaction, geste_le desc) dernier "
-                        + "where posee order by geste_le",
-                etab(contexte).addValue("fils", List.copyOf(fils)), (ligne, rang) -> new ReactionPosee(
-                        ligne.getObject("message_id", UUID.class), ligne.getString("compte"),
+        return jdbc.query("select message_id, compte, reaction from (select message_id, compte, reaction, posee, "
+                        + "geste_le, row_number() over (partition by message_id, compte, reaction order by geste_le desc) "
+                        + "as recence from reaction_a_un_echange where etablissement = :etab and fil_id in (:fils)) dernier "
+                        + "where recence = 1 and posee = :oui order by geste_le",
+                etab(contexte).addValue("fils", List.copyOf(fils)).addValue("oui", true), (ligne, rang) -> new ReactionPosee(
+                        dialecte.lireUuid(ligne, "message_id"), ligne.getString("compte"),
                         Reaction.valueOf(ligne.getString("reaction"))));
     }
 

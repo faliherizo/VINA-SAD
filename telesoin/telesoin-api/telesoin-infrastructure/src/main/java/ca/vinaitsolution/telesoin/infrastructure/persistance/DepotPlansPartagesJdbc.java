@@ -11,6 +11,8 @@ import ca.vinaitsolution.telesoin.domain.partenaire.PartenaireAuPlan;
 import ca.vinaitsolution.telesoin.domain.partenaire.PlanVise;
 import ca.vinaitsolution.telesoin.domain.partenaire.PorteeDeLaLecture;
 import ca.vinaitsolution.telesoin.domain.partenaire.RetraitAuPlan;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -43,17 +45,16 @@ public class DepotPlansPartagesJdbc implements DepotPlansPartages {
 
     private static final String CONSULTATIONS = "select identifiant, etablissement, acces_id, plan_id, usager_id, "
             + "compte, consulte_le, version from consultation_plan_partenaire where etablissement = :etab ";
-    private static final String RETRAIT_DE_NOMINATION = "insert into retrait_partenaire_au_plan (nomination_id, "
-            + "etablissement, usager_id, retire_par, retire_le, motif) values (:id, :etab, :usager, :par, :le, :motif) "
-            + "on conflict do nothing";
-    private static final String RETRAIT_D_ACCES = "insert into retrait_acces_partenaire_au_plan (acces_id, "
-            + "etablissement, usager_id, retire_par, retire_le, motif) values (:id, :etab, :usager, :par, :le, :motif) "
-            + "on conflict do nothing";
+    private static final Upsert RETRAIT_DE_NOMINATION = retrait("retrait_partenaire_au_plan", "nomination_id");
+    private static final Upsert RETRAIT_D_ACCES = retrait("retrait_acces_partenaire_au_plan", "acces_id");
+
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPlansPartagesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPlansPartagesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -112,35 +113,35 @@ public class DepotPlansPartagesJdbc implements DepotPlansPartages {
     @Transactional(readOnly = true)
     public Optional<PartenaireAuPlan> nomination(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(NOMINATIONS + "and n.identifiant = :id", etab(contexte).addValue("id", identifiant),
-                DepotPlansPartagesJdbc::nomination).stream().findFirst();
+                this::nomination).stream().findFirst();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<AccesAuPlan> acces(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(ACCES + "and a.identifiant = :id", etab(contexte).addValue("id", identifiant),
-                DepotPlansPartagesJdbc::acces).stream().findFirst();
+                this::acces).stream().findFirst();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PartenaireAuPlan> nominationsDuPlan(ContexteAutorisation contexte, UUID plan) {
         return jdbc.query(NOMINATIONS + "and n.plan_id = :plan order by n.nomme_le, n.identifiant",
-                etab(contexte).addValue("plan", plan), DepotPlansPartagesJdbc::nomination);
+                etab(contexte).addValue("plan", plan), this::nomination);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccesAuPlan> accesDuPlan(ContexteAutorisation contexte, UUID plan) {
         return jdbc.query(ACCES + "and a.plan_id = :plan order by a.accorde_le, a.identifiant",
-                etab(contexte).addValue("plan", plan), DepotPlansPartagesJdbc::acces);
+                etab(contexte).addValue("plan", plan), this::acces);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccesAuPlan> accesDuPartenaire(ContexteAutorisation contexte, UUID partenaire) {
         return jdbc.query(ACCES + "and a.partenaire_id = :partenaire order by a.accorde_le, a.identifiant",
-                etab(contexte).addValue("partenaire", partenaire), DepotPlansPartagesJdbc::acces);
+                etab(contexte).addValue("partenaire", partenaire), this::acces);
     }
 
     @Override
@@ -149,34 +150,41 @@ public class DepotPlansPartagesJdbc implements DepotPlansPartages {
         MapSqlParameterSource parametres = etab(contexte).addValue("usager", usager.valeur());
         return new DeLUsager(
                 jdbc.query(NOMINATIONS + "and n.usager_id = :usager order by n.nomme_le, n.identifiant", parametres,
-                        DepotPlansPartagesJdbc::nomination),
+                        this::nomination),
                 jdbc.query(ACCES + "and a.usager_id = :usager order by a.accorde_le, a.identifiant", parametres,
-                        DepotPlansPartagesJdbc::acces),
+                        this::acces),
                 jdbc.query(CONSULTATIONS + "and usager_id = :usager order by consulte_le desc, identifiant",
-                        parametres, DepotPlansPartagesJdbc::consultation));
+                        parametres, this::consultation));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ConsultationDuPlanPartage> consultationsDuPlan(ContexteAutorisation contexte, UUID plan) {
         return jdbc.query(CONSULTATIONS + "and plan_id = :plan order by consulte_le desc, identifiant",
-                etab(contexte).addValue("plan", plan), DepotPlansPartagesJdbc::consultation);
+                etab(contexte).addValue("plan", plan), this::consultation);
     }
 
-    private static ConsultationDuPlanPartage consultation(ResultSet ligne, int rang) throws SQLException {
-        return new ConsultationDuPlanPartage(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getObject("acces_id", UUID.class),
+    private ConsultationDuPlanPartage consultation(ResultSet ligne, int rang) throws SQLException {
+        return new ConsultationDuPlanPartage(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantEtablissement(ligne.getString("etablissement")), dialecte.lireUuid(ligne, "acces_id"),
                 vise(ligne), ligne.getString("compte"), instant(ligne, "consulte_le"), ligne.getInt("version"));
     }
 
+    /** Un retrait, inscrit une fois sous sa clé primaire : la seconde inscription n'écrit rien. */
+    private static Upsert retrait(String table, String cle) {
+        return Upsert.dans(table).colonne(cle, ":id").colonne("etablissement", ":etab").colonne("usager_id", ":usager")
+                .colonne("retire_par", ":par").colonne("retire_le", ":le").colonne("motif", ":motif")
+                .surChaqueCle(List.of(cle)).neRienFaire();
+    }
+
     /** Inscrit le retrait une fois : la clé primaire l'interdit une seconde. */
-    private boolean retirer(String insertion, UUID identifiant, IdentifiantEtablissement etablissement,
+    private boolean retirer(Upsert insertion, UUID identifiant, IdentifiantEtablissement etablissement,
                             PlanVise vise, RetraitAuPlan retrait) {
-        return jdbc.update(insertion, vise(identifiant, etablissement, vise).addValue("par", retrait.par())
+        return jdbc.update(dialecte.upsert(insertion), vise(identifiant, etablissement, vise).addValue("par", retrait.par())
                         .addValue("le", utc(retrait.le())).addValue("motif", retrait.motif())) == 1;
     }
 
-    private static MapSqlParameterSource vise(UUID identifiant, IdentifiantEtablissement etablissement,
+    private MapSqlParameterSource vise(UUID identifiant, IdentifiantEtablissement etablissement,
                                               PlanVise vise) {
         return new MapSqlParameterSource("id", identifiant).addValue("etab", etablissement.code())
                 .addValue("plan", vise.plan()).addValue("usager", vise.usager().valeur());
@@ -186,27 +194,27 @@ public class DepotPlansPartagesJdbc implements DepotPlansPartages {
         return new MapSqlParameterSource("etab", contexte.etablissement().code());
     }
 
-    private static PartenaireAuPlan nomination(ResultSet ligne, int rang) throws SQLException {
-        return new PartenaireAuPlan(ligne.getObject("identifiant", UUID.class),
+    private PartenaireAuPlan nomination(ResultSet ligne, int rang) throws SQLException {
+        return new PartenaireAuPlan(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), vise(ligne),
-                new PartenaireAuPlan.Engagement(ligne.getObject("partenaire_id", UUID.class), ligne.getString("role"),
+                new PartenaireAuPlan.Engagement(dialecte.lireUuid(ligne, "partenaire_id"), ligne.getString("role"),
                         Optional.ofNullable(ligne.getString("personne_ressource"))),
                 new InscriptionAuPlan(ligne.getString("nomme_par"), instant(ligne, "nomme_le")), retrait(ligne));
     }
 
-    private static AccesAuPlan acces(ResultSet ligne, int rang) throws SQLException {
-        return new AccesAuPlan(ligne.getObject("identifiant", UUID.class),
+    private AccesAuPlan acces(ResultSet ligne, int rang) throws SQLException {
+        return new AccesAuPlan(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("nomination_id", UUID.class), vise(ligne),
-                ligne.getObject("partenaire_id", UUID.class),
+                dialecte.lireUuid(ligne, "nomination_id"), vise(ligne),
+                dialecte.lireUuid(ligne, "partenaire_id"),
                 new AccesAuPlan.Lecture(PorteeDeLaLecture.valueOf(ligne.getString("portee")),
                         ligne.getObject("jusqu_au", LocalDate.class)),
                 new InscriptionAuPlan(ligne.getString("accorde_par"), instant(ligne, "accorde_le")), retrait(ligne));
     }
 
-    private static PlanVise vise(ResultSet ligne) throws SQLException {
-        return new PlanVise(ligne.getObject("plan_id", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)));
+    private PlanVise vise(ResultSet ligne) throws SQLException {
+        return new PlanVise(dialecte.lireUuid(ligne, "plan_id"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")));
     }
 
     private static Optional<RetraitAuPlan> retrait(ResultSet ligne) throws SQLException {

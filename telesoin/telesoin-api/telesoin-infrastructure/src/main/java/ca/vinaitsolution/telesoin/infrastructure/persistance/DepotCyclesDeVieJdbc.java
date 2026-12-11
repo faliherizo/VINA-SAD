@@ -5,6 +5,8 @@ import ca.vinaitsolution.telesoin.domain.cyclevie.DepotCyclesDeVie;
 import ca.vinaitsolution.telesoin.domain.cyclevie.EtatDuCycle;
 import ca.vinaitsolution.telesoin.domain.cyclevie.TransitionDuCycle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -26,10 +28,17 @@ public class DepotCyclesDeVieJdbc implements DepotCyclesDeVie {
     private static final String VERSIONS = "select id, objet, version, etat_initial, publie_par, publie_a "
             + "from cycle_de_vie_version where etablissement = ? and objet = ?";
 
-    private final JdbcClient jdbc;
+    private static final Upsert PUBLIER = Upsert.dans("cycle_de_vie_version").colonne("id", "?")
+            .colonne("etablissement", "?").colonne("objet", "?").colonne("version", "?").colonne("etat_initial", "?")
+            .colonne("publie_par", "?").colonne("publie_a", "?")
+            .surChaqueCle(List.of("id"), List.of("etablissement", "objet", "version")).neRienFaire();
 
-    public DepotCyclesDeVieJdbc(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotCyclesDeVieJdbc(JdbcClient jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -51,9 +60,7 @@ public class DepotCyclesDeVieJdbc implements DepotCyclesDeVie {
     @Transactional
     public boolean publier(IdentifiantEtablissement etablissement, DefinitionDeCycleDeVie definition) {
         UUID id = UUID.randomUUID();
-        int inseree = jdbc.sql("insert into cycle_de_vie_version (id, etablissement, objet, version, etat_initial, "
-                        + "publie_par, publie_a) values (?, ?, ?, ?, ?, ?, ?) "
-                        + "on conflict do nothing")
+        int inseree = jdbc.sql(dialecte.upsert(PUBLIER))
                 .params(id, etablissement.code(), definition.objet(), definition.version(),
                         definition.contenu().etatInitial(), definition.publiePar(),
                         LocalDateTime.ofInstant(definition.publieA(), ZoneOffset.UTC))
@@ -79,7 +86,7 @@ public class DepotCyclesDeVieJdbc implements DepotCyclesDeVie {
     }
 
     private DefinitionDeCycleDeVie versDomaine(ResultSet ligne, int rang) throws SQLException {
-        UUID id = ligne.getObject("id", UUID.class);
+        UUID id = dialecte.lireUuid(ligne, "id");
         List<EtatDuCycle> etats = jdbc.sql("select code, libelle, nature from cycle_de_vie_etat where version_id = ? "
                         + "order by rang").param(id)
                 .query((etat, n) -> new EtatDuCycle(etat.getString("code"), etat.getString("libelle"),

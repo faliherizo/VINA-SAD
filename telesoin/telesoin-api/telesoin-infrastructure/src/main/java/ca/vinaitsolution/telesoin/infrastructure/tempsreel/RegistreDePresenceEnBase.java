@@ -2,15 +2,14 @@ package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.Sgbd;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.SqlParSgbd;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.context.event.EventListener;
@@ -34,27 +33,14 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
  * <p>Le compte par connexion, et non un drapeau par personne, garde la règle du registre en mémoire : la même
  * personne ouvre deux onglets, sur deux instances peut-être; en fermer un ne la rend pas absente.
  *
- * <p>L'ouverture est un upsert, seule instruction qui diverge (ADR-0213) : {@code on conflict} sur PostgreSQL,
- * {@code merge … with (holdlock)} sur SQL Server — sans le verrou, deux ouvertures simultanées de la même connexion
- * passeraient toutes deux la branche « absente » et la seconde heurterait la clé primaire.
+ * <p>L'ouverture est un upsert, seule instruction qui diverge (ADR-0213), rédigée par le dialecte (ADR-0226) :
+ * {@code on conflict} sur PostgreSQL, {@code merge … with (holdlock)} sur SQL Server.
  */
 public class RegistreDePresenceEnBase implements RegistreDePresence {
 
-    private static final SqlParSgbd OUVRIR = SqlParSgbd.selon("ouvrir une connexion temps réel", Map.of(
-            Sgbd.POSTGRESQL, """
-                    insert into presence_temps_reel (instance, session_stomp, utilisateur, renouvelee_a)
-                    values (?, ?, ?, ?)
-                    on conflict (instance, session_stomp) do update set utilisateur = excluded.utilisateur,
-                       renouvelee_a = excluded.renouvelee_a
-                    """,
-            Sgbd.SQL_SERVER, """
-                    merge presence_temps_reel with (holdlock) as cible
-                    using (select ? as instance, ? as session_stomp, ? as utilisateur, ? as renouvelee_a) as source
-                       on cible.instance = source.instance and cible.session_stomp = source.session_stomp
-                    when matched then update set utilisateur = source.utilisateur, renouvelee_a = source.renouvelee_a
-                    when not matched then insert (instance, session_stomp, utilisateur, renouvelee_a)
-                         values (source.instance, source.session_stomp, source.utilisateur, source.renouvelee_a);
-                    """));
+    private static final Upsert OUVRIR = Upsert.dans("presence_temps_reel").colonne("instance", "?")
+            .colonne("session_stomp", "?").colonne("utilisateur", "?").colonne("renouvelee_a", "?")
+            .surLaCle("instance", "session_stomp").remplacer("utilisateur", "renouvelee_a");
     private static final SqlParSgbd FERMER = SqlParSgbd.commune("fermer une connexion temps réel",
             "delete from presence_temps_reel where instance = ? and session_stomp = ?");
     private static final SqlParSgbd EN_LIGNE = SqlParSgbd.commune("une personne est-elle en ligne",
@@ -102,7 +88,7 @@ public class RegistreDePresenceEnBase implements RegistreDePresence {
 
     @EventListener
     public void surConnexion(SessionConnectedEvent evenement) {
-        ConnexionTempsReel.de(evenement.getMessage()).ifPresent(connexion -> base.update(dialecte.instruction(OUVRIR),
+        ConnexionTempsReel.de(evenement.getMessage()).ifPresent(connexion -> base.update(dialecte.upsert(OUVRIR),
                 reglage.instance(), connexion.session(), connexion.utilisateur(), maintenant()));
     }
 

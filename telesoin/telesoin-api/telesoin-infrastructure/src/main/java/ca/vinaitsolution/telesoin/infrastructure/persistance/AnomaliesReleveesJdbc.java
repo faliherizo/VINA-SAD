@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.planification.AnomalieRelevee;
 import ca.vinaitsolution.telesoin.domain.planification.DepotAnomaliesRelevees;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -24,10 +26,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class AnomaliesReleveesJdbc implements DepotAnomaliesRelevees {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert RETENIR = Upsert.dans("anomalie_relevee").colonne("etablissement", ":etab")
+            .colonne("equipe_id", ":equipe").colonne("empreinte", ":empreinte").colonne("rang", ":rang")
+            .colonne("resolue_le", ":resolue").colonne("en_cours", ":enCours").colonne("intervention_le", ":le")
+            .surLaCle("etablissement", "equipe_id", "empreinte")
+            .remplacer("rang", "resolue_le", "en_cours", "intervention_le");
 
-    public AnomaliesReleveesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public AnomaliesReleveesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -42,11 +52,7 @@ public class AnomaliesReleveesJdbc implements DepotAnomaliesRelevees {
     @Transactional
     public void retenir(ContexteAutorisation contexte, IdentifiantEquipe equipe,
                         Collection<AnomalieRelevee> anomalies) {
-        jdbc.batchUpdate("insert into anomalie_relevee (etablissement, equipe_id, empreinte, rang, resolue_le, "
-                        + "en_cours, intervention_le) values (:etab, :equipe, :empreinte, :rang, :resolue, :enCours, "
-                        + ":le) on conflict (etablissement, equipe_id, empreinte) do update set rang = excluded.rang, "
-                        + "resolue_le = excluded.resolue_le, en_cours = excluded.en_cours, "
-                        + "intervention_le = excluded.intervention_le",
+        jdbc.batchUpdate(dialecte.upsert(RETENIR),
                 anomalies.stream().map(anomalie -> parametres(contexte, equipe)
                                 .addValue("empreinte", anomalie.empreinte()).addValue("rang", anomalie.rang())
                                 .addValue("resolue", anomalie.resolueLe().map(AnomaliesReleveesJdbc::utc).orElse(null))

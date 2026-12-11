@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotEvaluationsRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.EvaluationRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.ProfilIsoSmaf;
 import ca.vinaitsolution.telesoin.domain.usager.ScoreSmaf;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -22,7 +24,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -40,10 +41,21 @@ public class DepotEvaluationsRsipaJdbc implements DepotEvaluationsRsipa {
     /** Les empreintes cherchées par paquets : un fichier en porte jusqu'à cinq mille. */
     private static final int PAQUET = 1_000;
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert VERSER = Upsert.dans("evaluation_rsipa").colonne("identifiant", ":identifiant")
+            .colonne("etablissement", ":etablissement").colonne("usager_id", ":usager").colonne("evaluee_le", ":evalueeLe")
+            .colonne("profil_iso_smaf", ":profil").colonne("score_smaf", ":score").colonne("type_evaluation", ":type")
+            .colonne("numero_evaluation", ":numero").colonne("sommaire_oemc", ":sommaire")
+            .colonne("empreinte", ":empreinte").colonne("nom_du_fichier", ":fichier")
+            .colonne("empreinte_du_fichier", ":empreinteDuFichier").colonne("ligne", ":ligne")
+            .colonne("version_du_format", ":version").colonne("importee_par", ":par").colonne("importee_le", ":le")
+            .surLaCle("etablissement", "empreinte").neRienFaire();
 
-    public DepotEvaluationsRsipaJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotEvaluationsRsipaJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -51,12 +63,7 @@ public class DepotEvaluationsRsipaJdbc implements DepotEvaluationsRsipa {
     public Set<String> verser(List<EvaluationRsipa> evaluations) {
         Set<String> versees = new LinkedHashSet<>();
         for (EvaluationRsipa evaluation : evaluations) {
-            if (jdbc.update("insert into evaluation_rsipa (identifiant, etablissement, usager_id, evaluee_le, "
-                    + "profil_iso_smaf, score_smaf, type_evaluation, numero_evaluation, sommaire_oemc, empreinte, "
-                    + "nom_du_fichier, empreinte_du_fichier, ligne, version_du_format, importee_par, importee_le) "
-                    + "values (:identifiant, :etablissement, :usager, :evalueeLe, :profil, :score, :type, :numero, "
-                    + ":sommaire, :empreinte, :fichier, :empreinteDuFichier, :ligne, :version, :par, :le) "
-                    + "on conflict (etablissement, empreinte) do nothing", parametres(evaluation)) == 1) {
+            if (jdbc.update(dialecte.upsert(VERSER), parametres(evaluation)) == 1) {
                 versees.add(evaluation.provenance().empreinte());
             }
         }
@@ -111,9 +118,9 @@ public class DepotEvaluationsRsipaJdbc implements DepotEvaluationsRsipa {
         return trouvees;
     }
 
-    private static RowMapper<EvaluationRsipa> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new EvaluationRsipa(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), etablissement, contenu(ligne),
+    private RowMapper<EvaluationRsipa> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new EvaluationRsipa(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), etablissement, contenu(ligne),
                 new EvaluationRsipa.Provenance(new EvaluationRsipa.Origine(ligne.getString("nom_du_fichier"),
                         ligne.getString("empreinte_du_fichier"), ligne.getInt("ligne"),
                         ligne.getInt("version_du_format")), ligne.getString("empreinte"),

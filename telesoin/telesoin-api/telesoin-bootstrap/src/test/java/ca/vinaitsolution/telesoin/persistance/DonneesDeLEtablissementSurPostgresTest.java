@@ -612,7 +612,8 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement ici = nouvelEtablissement();
         peupler(ici, "sanssceau");
         ProducteurDePaquetZip.Contenus contenus = new ProducteurDePaquetZip.Contenus(entrepot, chiffrement);
-        ProducteurDePaquetZip sansSceau = new ProducteurDePaquetZip(schema, source, transactions, contenus);
+        ProducteurDePaquetZip sansSceau = new ProducteurDePaquetZip(schema, source, transactions, contenus,
+                new ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres());
         java.io.ByteArrayOutputStream archive = new java.io.ByteArrayOutputStream();
 
         sansSceau.produire(new EnTeteDuPaquet(UUID.randomUUID(), ici, Instant.now(), "admin"), archive);
