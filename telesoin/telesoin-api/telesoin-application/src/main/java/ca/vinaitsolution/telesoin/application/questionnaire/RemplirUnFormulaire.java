@@ -217,15 +217,8 @@ public class RemplirUnFormulaire {
     public UUID corriger(ContexteAutorisation contexte, Correction correction) {
         contexte.exigerPermission(REMPLIR, Role.ROLE_TS_INTERVENANT);
         exigerUsager(contexte, correction.usager());
-        ReponseQuestionnaire originale = depot.reponse(contexte, correction.fiche())
-                .filter(fiche -> fiche.usager().equals(correction.usager()))
-                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.fiche-introuvable-usager",
-                        "Fiche introuvable pour cet usager."));
-        VersionQuestionnaire version = depot.version(contexte.etablissement(), originale.codeQuestionnaire(),
-                        originale.numeroVersion())
-                .filter(trouvee -> trouvee.destination() == Destination.INTERVENANT)
-                .orElseThrow(() -> new RessourceIntrouvable("refus.application.questionnaire.fiche-introuvable-usager",
-                        "Fiche introuvable pour cet usager."));
+        ReponseQuestionnaire originale = ficheDe(contexte, correction.usager(), correction.fiche());
+        VersionQuestionnaire version = versionDe(contexte, originale);
         RegleDeConsignation regle = consignation.regles().exigerOuverte(contexte,
                 NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
 
@@ -236,6 +229,36 @@ public class RemplirUnFormulaire {
         depot.enregistrerReponse(corrective);
         consignation.corrections().consigner(lien);
         return corrective.identifiant();
+    }
+
+    /**
+     * La version qui a recueilli une fiche, même retirée depuis, pour que la correction se remplisse à l'écran sur
+     * les questions d'alors (Devis 4.6, US-620) : mêmes droits et même règle de consignation que la correction.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LES_FORMULAIRES_REMPLIS)
+    public VersionQuestionnaire versionDeLaFiche(ContexteAutorisation contexte, IdentifiantUsager usager, UUID fiche) {
+        contexte.exigerPermission(REMPLIR, Role.ROLE_TS_INTERVENANT);
+        exigerUsager(contexte, usager);
+        VersionQuestionnaire version = versionDe(contexte, ficheDe(contexte, usager, fiche));
+        consignation.regles().exigerOuverte(contexte, NatureDeConsignation.FICHE_DE_FORMULAIRE, version.code());
+        return version;
+    }
+
+    private ReponseQuestionnaire ficheDe(ContexteAutorisation contexte, IdentifiantUsager usager, UUID fiche) {
+        return depot.reponse(contexte, fiche)
+                .filter(trouvee -> trouvee.usager().equals(usager))
+                .orElseThrow(RemplirUnFormulaire::ficheIntrouvable);
+    }
+
+    private VersionQuestionnaire versionDe(ContexteAutorisation contexte, ReponseQuestionnaire fiche) {
+        return depot.version(contexte.etablissement(), fiche.codeQuestionnaire(), fiche.numeroVersion())
+                .filter(trouvee -> trouvee.destination() == Destination.INTERVENANT)
+                .orElseThrow(RemplirUnFormulaire::ficheIntrouvable);
+    }
+
+    private static RessourceIntrouvable ficheIntrouvable() {
+        return new RessourceIntrouvable("refus.application.questionnaire.fiche-introuvable-usager",
+                "Fiche introuvable pour cet usager.");
     }
 
     /**

@@ -306,6 +306,7 @@ GET,/api/formulaires,lecture,SLO-3,formulaires,identifiants-recenses
 GET,/api/formulaires/usagers/{usager}/applicables,lecture,SLO-3,saisies-de-formulaires,identifiants-recenses
 GET,/api/formulaires/usagers/{usager}/fiches,lecture,SLO-3,formulaires,identifiants-recenses
 POST,/api/formulaires/usagers/{usager}/fiches/{fiche}/correction,ecriture,SLO-4,formulaires,cible-inexistante
+GET,/api/formulaires/usagers/{usager}/fiches/{fiche}/version,lecture,SLO-3,formulaires,identifiants-recenses
 GET,/api/formulaires/usagers/{usager}/provenances,lecture,SLO-3,saisies-de-formulaires,identifiants-recenses
 GET,/api/formulaires/usagers/{usager}/saisies,lecture,SLO-3,saisies-de-formulaires,identifiants-recenses
 GET,/api/formulaires/usagers/{usager}/saisies/{saisie},lecture,SLO-3,saisies-de-formulaires,identifiants-recenses

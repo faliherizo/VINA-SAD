@@ -188,6 +188,52 @@ class RemplirUnFormulaireTest {
     }
 
     @Test
+    @DisplayName("US-620 (4.6) : la version d'une fiche se relit même remplacée, et la correction s'y remplit")
+    void versionDeLaFicheRemplacee() {
+        UUID originale = remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE",
+                Map.of("CHUTE", "NON")));
+        depot.versions.add(grille(2, "Grille de chute révisée", Destination.INTERVENANT, MAINTENANT.minusSeconds(60)));
+
+        VersionQuestionnaire version = remplir.versionDeLaFiche(INTERVENANTE, USAGER, originale);
+        UUID corrective = remplir.corriger(INTERVENANTE, new RemplirUnFormulaire.Correction(USAGER, originale,
+                Map.of("CHUTE", "OUI", "BLESSURE", "NON"), "Chute rapportée par la fille"));
+
+        assertThat(remplir.offerts(INTERVENANTE)).extracting(VersionQuestionnaire::numeroVersion).containsExactly(2);
+        assertThat(version.numeroVersion()).isEqualTo(1);
+        assertThat(version.titre()).isEqualTo("Grille de chute");
+        assertThat(depot.reponses).filteredOn(fiche -> fiche.identifiant().equals(corrective)).singleElement()
+                .satisfies(fiche -> assertThat(fiche.numeroVersion()).as("la correction garde la version d'origine")
+                        .isEqualTo(1));
+    }
+
+    @Test
+    @DisplayName("US-620 (4.6) : la version d'une fiche est refusée hors des droits, d'une autre fiche ou d'un autre usager")
+    void versionDeLaFicheRefusee() {
+        UUID fiche = remplir.remplir(INTERVENANTE, new RemplirUnFormulaire.Commande(USAGER, "GRILLE-CHUTE",
+                Map.of("CHUTE", "NON")));
+        ReponseQuestionnaire deLUsager = ReponseQuestionnaire.soumettre(depot.versions.get(1),
+                new ReponseQuestionnaire.Soumission(USAGER, CAPITALE, MAINTENANT, "inf.tremblay",
+                        ModeCollecte.SAISIE_INTERVENANT, Map.of("ESSOUFFLE", "NON")));
+        depot.enregistrerReponse(deLUsager);
+        IdentifiantUsager autre = new IdentifiantUsager(UUID.randomUUID());
+        usagers.enregistrer(Usager.reconstituer(autre, CAPITALE,
+                new Usager.Identite(new NumeroAssuranceMaladie("TREL48031212"), "Tremblay", "Louise",
+                        LocalDate.of(1950, 1, 1), null, null),
+                SourceUsager.SAISIE_MANUELLE, MAINTENANT, "adm.gagnon", MAINTENANT));
+
+        assertThatThrownBy(() -> remplir.versionDeLaFiche(INTERVENANTE, USAGER, UUID.randomUUID()))
+                .isInstanceOf(RessourceIntrouvable.class).hasMessage("Fiche introuvable pour cet usager.");
+        assertThatThrownBy(() -> remplir.versionDeLaFiche(INTERVENANTE, autre, fiche))
+                .as("la fiche d'un autre usager").isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> remplir.versionDeLaFiche(INTERVENANTE, USAGER, deLUsager.identifiant()))
+                .as("une réponse de l'usager n'est pas une fiche").isInstanceOf(RessourceIntrouvable.class);
+        assertThatThrownBy(() -> remplir.versionDeLaFiche(INTERVENANTE, new IdentifiantUsager(UUID.randomUUID()),
+                fiche)).isInstanceOf(RessourceIntrouvable.class).hasMessageContaining("Usager introuvable");
+        assertThatThrownBy(() -> remplir.versionDeLaFiche(en(Role.ROLE_TS_PILOTAGE), USAGER, fiche))
+                .isInstanceOf(AccesRefuse.class);
+    }
+
+    @Test
     @DisplayName("une réponse de l'usager saisie par l'intervenant n'est pas une fiche")
     void reponseDeLUsagerExclue() {
         depot.enregistrerReponse(ReponseQuestionnaire.soumettre(depot.versions.get(1), new ReponseQuestionnaire.Soumission(
