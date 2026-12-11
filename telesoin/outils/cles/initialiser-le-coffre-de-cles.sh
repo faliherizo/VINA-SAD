@@ -57,6 +57,19 @@ fi
 bao operator unseal "$part" >/dev/null
 export BAO_TOKEN="$racine"
 
+# Descellé n'est pas encore actif : le stockage intégré élit son nœud actif juste après. Une écriture avant cette
+# élection est refusée (« local node not active but active cluster node not found »). On attend donc que le nœud se
+# dise actif (sys/leader, sans jeton), ou que le serveur soit sans haute disponibilité.
+essais=0
+until bao read -format=json sys/leader 2>/dev/null | tr -d ' \n' | grep -qE '"ha_enabled":false|"is_self":true'; do
+    essais=$((essais + 1))
+    if [ "$essais" -ge "${TELESOIN_CLES_ATTENTE_SECONDES:-120}" ]; then
+        echo "Le coffre de clés descellé ne devient pas actif." >&2
+        exit 1
+    fi
+    sleep 1
+done
+
 bao secrets enable -path="$transit" transit >/dev/null
 bao auth enable -path="$approle" approle >/dev/null
 bao policy write telesoin-api /outils-cles/politique-telesoin-api.hcl >/dev/null
