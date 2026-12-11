@@ -44,6 +44,13 @@ export interface Graphique {
   readonly tronque: boolean;
 }
 
+/** US-618 (critère 11.2) : les lignes pseudonymisées de la vue qui composent un point; {@code suite} s'il en reste. */
+export interface DetailDUnPoint {
+  readonly entetes: readonly string[];
+  readonly lignes: readonly (readonly string[])[];
+  readonly suite: boolean;
+}
+
 export interface TableauEnregistre {
   readonly identifiant: string;
   readonly nom: string;
@@ -107,6 +114,13 @@ export class ServiceTableauxDeBord {
   /** Sans annonce : un refus s'affiche dans la tuile qui l'a reçu, non en message général (une tuile par refus). */
   graphique(saisie: SaisieDeGraphique): Promise<Graphique> {
     return firstValueFrom(this.http.post<Graphique>(urlApi('/api/rapports/analytique/graphique'), saisie,
+      { context: new HttpContext().set(SANS_ANNONCE, true) }));
+  }
+
+  /** Le détail d'un point : sans annonce, le refus s'affiche sous la tuile, comme celui de son graphique. */
+  detail(graphique: SaisieDeGraphique, point: Point): Promise<DetailDUnPoint> {
+    return firstValueFrom(this.http.post<DetailDUnPoint>(urlApi('/api/rapports/analytique/graphique/detail'),
+      { graphique, etiquette: point.etiquette, vide: point.vide, autres: point.autres },
       { context: new HttpContext().set(SANS_ANNONCE, true) }));
   }
 

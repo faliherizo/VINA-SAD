@@ -5173,6 +5173,29 @@
     },
     "type": "object"
    },
+   "DetailDUnPoint": {
+    "properties": {
+     "entetes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "lignes": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "array"
+     },
+     "suite": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "Dossier": {
     "properties": {
      "activeA": {
@@ -8113,6 +8136,26 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "SaisieDuDetail": {
+    "properties": {
+     "autres": {
+      "type": "boolean"
+     },
+     "etiquette": {
+      "type": "string"
+     },
+     "graphique": {
+      "$ref": "#/components/schemas/SaisieDeGraphique"
+     },
+     "vide": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "graphique"
+    ],
     "type": "object"
    },
    "SectionDeModele": {
@@ -38486,6 +38529,36 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/Graphique"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "tableaux-de-bord-controller"
+    ]
+   }
+  },
+  "/api/rapports/analytique/graphique/detail": {
+   "post": {
+    "operationId": "detail_1",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaisieDuDetail"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DetailDUnPoint"
         }
        }
       },

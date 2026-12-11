@@ -717,6 +717,7 @@ http POST /api/rapports/analytique/apercu
 http POST /api/rapports/analytique/csv
 http POST /api/rapports/analytique/enregistres
 http POST /api/rapports/analytique/graphique
+http POST /api/rapports/analytique/graphique/detail
 http POST /api/rapports/analytique/tableaux-de-bord
 http POST /api/rapports/cibles
 http POST /api/rapports/vues

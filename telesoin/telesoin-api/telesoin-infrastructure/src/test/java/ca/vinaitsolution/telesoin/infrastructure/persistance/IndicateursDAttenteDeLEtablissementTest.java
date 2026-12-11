@@ -11,12 +11,10 @@ import ca.vinaitsolution.telesoin.domain.rapport.CibleDIndicateur;
 import ca.vinaitsolution.telesoin.domain.rapport.DemandeEnAttente;
 import ca.vinaitsolution.telesoin.domain.rapport.DemandeEnAttente.Regroupement;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotCiblesDIndicateurs;
-import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
 import ca.vinaitsolution.telesoin.domain.rapport.IndicateurCible;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDeCible;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.StatistiqueCiblee;
-import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -89,9 +87,12 @@ class IndicateursDAttenteDeLEtablissementTest {
                 "EN_COURS", "1");
         assertThat(indicateurs.detail(CONTEXTE, PERIODE, Map.of("niveau", "SERVICE", "regroupement", "Soins"),
                 PorteeDeLecture.toutLEtablissement())).hasSize(1);
-        assertThat(new DetailDesRapportsJdbc(null, indicateurs).detail(CONTEXTE,
-                DetailOffert.exiger(TypeRapport.USAGERS_EN_ATTENTE_PREMIER_SERVICE), PERIODE,
+        assertThat(new DetailDesUsagersEnAttente(indicateurs).detail(CONTEXTE, PERIODE,
                 Map.of("niveau", "ETABLISSEMENT", "regroupement", ""), PorteeDeLecture.toutLEtablissement()))
+                .extracting(ligne -> ligne.reference()).containsExactly(new UUID(2, 1).toString());
+        assertThat(new DetailDeLaDureeDeLAttente(indicateurs).detail(CONTEXTE, PERIODE,
+                Map.of("niveau", "ETABLISSEMENT", "regroupement", "", "attente", "EN_COURS"),
+                PorteeDeLecture.toutLEtablissement()))
                 .extracting(ligne -> ligne.reference()).containsExactly(new UUID(2, 1).toString());
     }
 }

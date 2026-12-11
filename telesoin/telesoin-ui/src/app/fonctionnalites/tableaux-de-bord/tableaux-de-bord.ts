@@ -5,6 +5,8 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { DateRegionale } from '../../noyau/formats-regionaux';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { Notifications } from '../../noyau/notifications';
+import { Pagination } from '../../partage/pagination';
+import { PaginationLocale } from '../../partage/pagination-locale';
 import {
   CatalogueAnalytique,
   ColonneDuCatalogue,
@@ -21,12 +23,14 @@ import { LIBELLES_TABLEAUX_DE_BORD } from './libelles-tableaux-de-bord';
 import {
   AGREGATS,
   Agregat,
+  DetailDUnPoint,
   GRANULARITES,
   Granularite,
   Graphique,
   LIBELLES_DES_AGREGATS,
   LIBELLES_DES_GRANULARITES,
   LIBELLES_DES_TYPES,
+  Point,
   SaisieDeGraphique,
   ServiceTableauxDeBord,
   TYPES,
@@ -36,6 +40,14 @@ import {
   estDatee,
   graphiqueComplet,
 } from './service-tableaux-de-bord';
+
+/** US-618 : le détail ouvert d'un point de tuile — son titre, le groupe, et les lignes lues ou le refus reçu. */
+interface DetailOuvert {
+  readonly titre: string;
+  readonly groupe: string;
+  readonly lu: DetailDUnPoint | null;
+  readonly erreur: string | null;
+}
 
 /** Une tuile à l'écran : sa définition, et l'état de sa dernière lecture. */
 interface TuileAffichee {
@@ -52,7 +64,7 @@ interface TuileAffichee {
 @Component({
   selector: 'ts-tableaux-de-bord',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FiltresDeLaVue, GraphiqueAnalytique],
+  imports: [DateRegionale, FiltresDeLaVue, GraphiqueAnalytique, Pagination],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -213,7 +225,8 @@ interface TuileAffichee {
                   }
                   @if (affichee.donnees; as donnees) {
                     <ts-graphique-analytique [donnees]="donnees" [titre]="affichee.tuile.titre" [mesure]="libelleDeMesure(affichee.tuile)"
-                                             [regroupement]="affichee.tuile.graphique.regroupement?.colonne ?? ''" [identifiant]="'tdb-tuile-' + rang" />
+                                             [regroupement]="affichee.tuile.graphique.regroupement?.colonne ?? ''" [identifiant]="'tdb-tuile-' + rang"
+                                             [forable]="true" (forer)="forer(affichee.tuile, $event)" />
                   } @else if (affichee.erreur) {
                     <p class="erreur" role="alert"><strong>{{ t('ecran.tableaux-de-bord.graphique-indisponible') }}</strong> — {{ affichee.erreur }}</p>
                   } @else {
@@ -256,6 +269,54 @@ interface TuileAffichee {
           </div>
         </div>
       </section>
+
+      @if (detail(); as ouvert) {
+        <!-- US-618 (critère 11.2) : les lignes pseudonymisées de la vue qui composent le point choisi. -->
+        <section class="ts-carte" aria-labelledby="titre-detail-tuile">
+          <div class="ts-carte__entete entete-tableau">
+            <h2 id="titre-detail-tuile" tabindex="-1">{{ t('ecran.tableaux-de-bord.detail-du-point', { titre: ouvert.titre, groupe: ouvert.groupe }) }}</h2>
+            <button type="button" class="ts-bouton ts-bouton--discret" (click)="fermerLeDetail()">{{ t('ecran.tableaux-de-bord.fermer-le-detail') }}</button>
+          </div>
+          <div class="ts-carte__corps pile">
+            <p class="aide">{{ t('ecran.tableaux-de-bord.detail-pseudonymise') }}</p>
+            @if (ouvert.erreur) {
+              <p class="erreur" role="alert"><strong>{{ t('ecran.tableaux-de-bord.detail-indisponible') }}</strong> — {{ ouvert.erreur }}</p>
+            } @else if (ouvert.lu; as lu) {
+              @if (lu.suite) {
+                <p class="aide">{{ t('ecran.tableaux-de-bord.detail-tronque', { lignes: lu.lignes.length }) }}</p>
+              }
+              @if (lu.lignes.length === 0) {
+                <p class="aide">{{ t('ecran.tableaux-de-bord.detail-vide') }}</p>
+              } @else {
+                <div class="ts-tableau-cadre" tabindex="0" role="region" [attr.aria-label]="t('ecran.tableaux-de-bord.lignes-du-point')">
+                  <table class="ts-tableau">
+                    <caption class="ts-lecteur-ecran">{{ t('ecran.tableaux-de-bord.detail-du-point', { titre: ouvert.titre, groupe: ouvert.groupe }) }}</caption>
+                    <thead>
+                      <tr>
+                        @for (entete of lu.entetes; track entete) {
+                          <th scope="col">{{ entete }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (ligne of pagesDuDetail.elements(); track $index) {
+                        <tr>
+                          @for (cellule of ligne; track $index) {
+                            <td>{{ cellule }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <ts-pagination [pagination]="pagesDuDetail" [objet]="t('ecran.tableaux-de-bord.lignes-du-point')" />
+              }
+            } @else {
+              <p class="aide">{{ t('ecran.tableaux-de-bord.chargement') }}</p>
+            }
+          </div>
+        </section>
+      }
 
       <section class="ts-carte" aria-labelledby="titre-enregistres">
         <div class="ts-carte__entete"><h2 id="titre-enregistres">{{ t('ecran.tableaux-de-bord.tableaux-enregistres') }}</h2></div>
@@ -321,6 +382,7 @@ interface TuileAffichee {
     .enregistres li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ts-espace-2); align-items: center; }
     .nom { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
     .squelette { height: 12rem; }
+    .ts-tableau-cadre { overflow-x: auto; max-width: 100%; }
   `,
 })
 export class TableauxDeBord implements OnInit {
@@ -355,6 +417,9 @@ export class TableauxDeBord implements OnInit {
   protected readonly nom = signal('');
   protected readonly partage = signal<Partage>('PERSONNELLE');
   protected readonly annonce = signal('');
+  protected readonly detail = signal<DetailOuvert | null>(null);
+  /** US-618 : les lignes d'un point, jusqu'à 500, par pages comme tout tableau (ADR-0198). */
+  protected readonly pagesDuDetail = new PaginationLocale(() => this.detail()?.lu?.lignes);
 
   protected readonly vueChoisie = computed(() =>
     this.catalogue()?.vues.find((candidate) => candidate.nom === this.vue()) ?? null,
@@ -524,6 +589,27 @@ export class TableauxDeBord implements OnInit {
     } catch {
       // Le refus du serveur est affiché par l'intercepteur.
     }
+  }
+
+  /** US-618 (critère 11.2) : ouvre les lignes de la vue qui composent ce point, puis y porte le focus. */
+  protected async forer(tuile: Tuile, point: Point): Promise<void> {
+    const groupe = point.etiquette || tuile.titre;
+    this.detail.set({ titre: tuile.titre, groupe, lu: null, erreur: null });
+    try {
+      const lu = await this.service.detail(tuile.graphique, point);
+      this.detail.set({ titre: tuile.titre, groupe, lu, erreur: null });
+      this.annonce.set(this.t('ecran.tableaux-de-bord.detail-affiche', { lignes: lu.lignes.length }));
+    } catch (echec) {
+      const motif = echec instanceof HttpErrorResponse ? echec.error?.detail : undefined;
+      this.detail.set({ titre: tuile.titre, groupe, lu: null,
+        erreur: String(motif ?? this.t('ecran.tableaux-de-bord.la-vue-n-a-pas-pu-etre-lue')) });
+    }
+    setTimeout(() => document.getElementById('titre-detail-tuile')?.focus());
+  }
+
+  protected fermerLeDetail(): void {
+    this.detail.set(null);
+    this.annonce.set(this.t('ecran.tableaux-de-bord.detail-ferme'));
   }
 
   private colonnes(): readonly ColonneDuCatalogue[] {

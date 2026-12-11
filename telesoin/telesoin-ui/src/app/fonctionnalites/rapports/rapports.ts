@@ -293,11 +293,11 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                     </tr>
                   </thead>
                   <tbody>
-                    @for (element of detail.elements; track element.lien) {
+                    @for (element of pagesDesElements.elements(); track $index) {
                       <tr>
                         @for (cellule of element.cellules; track $index; let premiere = $first) {
                           <td>
-                            @if (premiere) {
+                            @if (premiere && element.lien) {
                               <a class="lien" [routerLink]="element.lien">{{ cellule }}</a>
                             } @else {
                               {{ cellule }}
@@ -309,6 +309,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                   </tbody>
                 </table>
               </div>
+              <ts-pagination [pagination]="pagesDesElements" [objet]="t('ecran.rapports.tableau-du-detail')" />
             }
           </div>
         </section>
@@ -610,6 +611,8 @@ import { PaginationLocale } from '../../partage/pagination-locale';
 export class Rapports implements OnInit {
   protected readonly t = libellesDeLEcran({ ...LIBELLES_RAPPORTS, ...LIBELLES_SERVICE_RAPPORTS });
   protected readonly pagesDuDetail = new PaginationLocale(() => this.service.rapport()?.lignes);
+  /** US-618 : les éléments derrière une ligne, jusqu'à 500, par pages comme tout tableau (ADR-0198). */
+  protected readonly pagesDesElements = new PaginationLocale(() => this.service.detail()?.elements);
   protected readonly service = inject(ServiceRapports);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);

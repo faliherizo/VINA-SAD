@@ -10,11 +10,12 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.domain.plateforme.OffreDesFonctionnalites;
-import ca.vinaitsolution.telesoin.domain.rapport.DepotDetailDesRapports;
+import ca.vinaitsolution.telesoin.domain.rapport.CatalogueDesDetails;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
+import ca.vinaitsolution.telesoin.domain.rapport.DroitDesDonnees;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
+import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -31,33 +33,33 @@ import java.util.stream.Collectors;
  *
  * <p>Trois portes, toutes exigées. Le droit au détail des rapports ({@code rapports.detail.consulter}),
  * que l'extraction n'a pas : elle travaille sur des données pseudonymisées. Le droit de lire les données
- * détaillées elles-mêmes — pour les délais des demandes, celui de consulter les demandes. Et la portée
- * d'équipe de ce dernier droit, donnée au dépôt : le détail ne montre jamais une demande que la file des
- * demandes aurait cachée à la même personne.
+ * détaillées elles-mêmes, que chaque détail déclare ({@link DroitDesDonnees}) — consulter les demandes, les
+ * alertes, le dossier, la cohorte, le parc ou le journal. Et, pour des éléments rattachés à une équipe, la portée
+ * d'équipe de ce dernier droit, donnée à la source : le détail ne montre jamais un élément que la liste d'origine
+ * aurait caché à la même personne.
  *
- * <p>Le détail nomme des personnes : sa lecture est journalisée, comme celle de la liste d'origine.
+ * <p>Chaque rapport inscrit sa source au {@link CatalogueDesDetails} (US-618, ADR-0220) : ce cas d'utilisation ne
+ * nomme aucun rapport. Le détail nomme des personnes : sa lecture est journalisée, comme celle de la liste d'origine.
  */
 public class ForerUnIndicateur {
 
-    private static final String CONSULTER_LES_DEMANDES = "demandes.demandes.consulter";
-
-    private final DepotDetailDesRapports detail;
+    private final CatalogueDesDetails details;
     private final DepotOrganisation organisation;
     private final DepotUsagers usagers;
-    private final OffreDesFonctionnalites fonctionnalites;
+    private final OffreDesRapports offre;
 
-    public ForerUnIndicateur(DepotDetailDesRapports detail, DepotOrganisation organisation, DepotUsagers usagers,
-                             OffreDesFonctionnalites fonctionnalites) {
-        this.detail = detail;
+    public ForerUnIndicateur(CatalogueDesDetails details, DepotOrganisation organisation, DepotUsagers usagers,
+                             OffreDesRapports offre) {
+        this.details = details;
         this.organisation = organisation;
         this.usagers = usagers;
-        this.fonctionnalites = fonctionnalites;
+        this.offre = offre;
     }
 
     public record VueColonne(String nom, String description, String type) {
     }
 
-    /** Un élément : son écran, puis ses cellules dans l'ordre des colonnes. */
+    /** Un élément : son écran ({@code null} s'il n'en a pas), puis ses cellules dans l'ordre des colonnes. */
     public record VueElement(String lien, List<String> cellules) {
     }
 
@@ -73,12 +75,13 @@ public class ForerUnIndicateur {
     public VueDuDetail detail(ContexteAutorisation contexte, TypeRapport type, PortefeuilleRapport portefeuille,
                               Map<String, String> valeursDeLaLigne) {
         contexte.exigerPermission("rapports.detail.consulter", Role.ROLE_TS_PILOTAGE);
-        // Un rapport retiré à l'établissement (US-567) ne s'ouvre pas davantage par son détail.
-        fonctionnalites.exigerOfferte(contexte, type.fonctionnalite());
-        DetailOffert offert = DetailOffert.exiger(type);
+        // Un rapport retiré à l'établissement (US-567) ou hors de ses modules ne s'ouvre pas davantage par son détail.
+        offre.exigerOffert(contexte, type);
+        SourceDuDetail source = details.exiger(type);
+        DetailOffert offert = source.offert();
         Map<String, String> ligne = offert.ligne(valeursDeLaLigne);
-        PorteeDeLecture portee = porteeDesDonnees(contexte);
-        List<LigneDeDetail> lues = detail.detail(contexte, offert, portefeuille, ligne, portee);
+        PorteeDeLecture portee = porteeDesDonnees(contexte, offert.droit());
+        List<LigneDeDetail> lues = source.detail(contexte, portefeuille, ligne, portee);
         boolean tronque = lues.size() > DetailOffert.LIGNES_AU_PLUS;
         List<LigneDeDetail> montrees = tronque ? lues.subList(0, DetailOffert.LIGNES_AU_PLUS) : lues;
         return new VueDuDetail(type.code(), type.titre(), ligne,
@@ -87,30 +90,42 @@ public class ForerUnIndicateur {
     }
 
     /**
-     * Le droit de lire les demandes et sa portée. Seules les demandes offrent un détail aujourd'hui
-     * ({@link DetailOffert#de}); un rapport détaillé de plus ajoutera ici le droit de ses propres données.
+     * Le droit de lire les données détaillées et sa portée : celle de l'équipe pour des éléments qui en relèvent,
+     * tout l'établissement pour des données qui n'en relèvent pas (appareils, journal).
      */
-    private PorteeDeLecture porteeDesDonnees(ContexteAutorisation contexte) {
-        contexte.exigerPermission("demandes.demandes.consulter", Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
-                Role.ROLE_TS_INSCRIPTION);
-        return new PorteeDesEquipes(organisation).de(contexte, CONSULTER_LES_DEMANDES);
+    private PorteeDeLecture porteeDesDonnees(ContexteAutorisation contexte, DroitDesDonnees droit) {
+        contexte.exigerPermission(droit.permission(), droit.roles());
+        if (!droit.porteeDEquipe()) {
+            return PorteeDeLecture.toutLEtablissement();
+        }
+        return new PorteeDesEquipes(organisation).de(contexte, droit.permission());
     }
 
     private List<VueElement> elements(ContexteAutorisation contexte, DetailOffert offert, List<LigneDeDetail> lignes) {
-        Map<IdentifiantUsager, String> noms = usagers.parIdentifiants(contexte,
-                        lignes.stream().map(LigneDeDetail::usager).collect(Collectors.toSet())).stream()
-                .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage, (premier, second) -> premier));
+        Map<IdentifiantUsager, String> noms = offert.elements().nominatifs() ? noms(contexte, lignes) : Map.of();
         Map<IdentifiantEquipe, String> equipes = new HashMap<>();
         List<VueElement> elements = new ArrayList<>();
         for (LigneDeDetail ligne : lignes) {
             List<String> cellules = new ArrayList<>();
-            // « Personne suivie » plutôt qu'un identifiant : un écran ne montre jamais un UUID.
-            cellules.add(noms.getOrDefault(ligne.usager(), "Personne suivie"));
-            cellules.add(equipes.computeIfAbsent(ligne.equipe(), equipe -> organisation.equipe(contexte, equipe)
-                    .map(Equipe::libelle).orElse("Équipe retirée")));
+            if (offert.elements().nominatifs()) {
+                // « Personne suivie » plutôt qu'un identifiant : un écran ne montre jamais un UUID.
+                cellules.add(ligne.usagerVise().map(noms::get).orElse("Personne suivie"));
+                cellules.add(ligne.equipePorteuse().map(equipe -> equipes.computeIfAbsent(equipe,
+                        connue -> libelle(contexte, connue))).orElse("Sans équipe"));
+            }
             cellules.addAll(ligne.valeurs());
-            elements.add(new VueElement(offert.chemin().replace("{reference}", ligne.reference()), cellules));
+            elements.add(new VueElement(offert.elements().lien(ligne).orElse(null), cellules));
         }
         return elements;
+    }
+
+    private Map<IdentifiantUsager, String> noms(ContexteAutorisation contexte, List<LigneDeDetail> lignes) {
+        return usagers.parIdentifiants(contexte, lignes.stream().map(LigneDeDetail::usagerVise)
+                        .flatMap(Optional::stream).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Usager::identifiant, Usager::nomAffichage, (premier, second) -> premier));
+    }
+
+    private String libelle(ContexteAutorisation contexte, IdentifiantEquipe equipe) {
+        return organisation.equipe(contexte, equipe).map(Equipe::libelle).orElse("Équipe retirée");
     }
 }

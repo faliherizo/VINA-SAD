@@ -103,10 +103,7 @@ public final class IndicateursDAttente {
      */
     public static List<LigneDeDetail> detail(List<DemandeEnAttente> faits, Instant date, Map<String, String> ligne,
                                              PorteeDeLecture portee) {
-        NiveauDeRegroupement niveau = Arrays.stream(NiveauDeRegroupement.values())
-                .filter(candidat -> candidat.name().equals(ligne.get("niveau"))).findFirst()
-                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.rapport.niveau-de-regroupement-inconnu",
-                        "Niveau de regroupement inconnu : attendu ETABLISSEMENT, PROGRAMME, SERVICE ou PRIORITE."));
+        NiveauDeRegroupement niveau = niveau(ligne);
         String regroupement = ligne.getOrDefault("regroupement", "");
         return faits.stream()
                 .filter(fait -> fait.enAttenteA(date) && fait.appartientA(niveau, regroupement)
@@ -118,6 +115,41 @@ public final class IndicateursDAttente {
                         StatistiquesDAttente.enJours(fait.attenteA(date)).toPlainString(),
                         String.valueOf(fait.inscriteEnListe()))))
                 .toList();
+    }
+
+    /**
+     * Les demandes qu'une ligne de la durée de l'attente mesure (US-618, critère 11.2), bornées à la portée d'équipe
+     * de qui les lit, la plus ancienne d'abord : en cours à la fin de la période, ou servies dans la période — les
+     * mêmes que {@link #dureesDeLAttente}, pour que la liste redonne le nombre de la ligne.
+     *
+     * @param ligne les valeurs des colonnes « niveau », « regroupement » et « attente » de la ligne forée
+     */
+    public static List<LigneDeDetail> detailDeLaDuree(List<DemandeEnAttente> faits, Instant debut, Instant fin,
+                                                      Map<String, String> ligne, PorteeDeLecture portee) {
+        NiveauDeRegroupement niveau = niveau(ligne);
+        String regroupement = ligne.getOrDefault("regroupement", "");
+        MesureDeLAttente mesure = Arrays.stream(MesureDeLAttente.values())
+                .filter(candidate -> candidate.name().equals(ligne.get("attente"))).findFirst()
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.rapport.mesure-de-l-attente-inconnue",
+                        "Mesure de l'attente inconnue : attendu EN_COURS ou ECOULEE."));
+        return faits.stream()
+                .filter(fait -> mesure == MesureDeLAttente.EN_COURS ? fait.enAttenteA(fin) : fait.servieEntre(debut, fin))
+                .filter(fait -> fait.appartientA(niveau, regroupement) && portee.couvre(Optional.of(fait.equipe())))
+                .sorted(Comparator.comparing(DemandeEnAttente::recueA).thenComparing(DemandeEnAttente::demande))
+                .limit(DetailOffert.LIGNES_AU_PLUS + 1L)
+                .map(fait -> new LigneDeDetail(fait.demande().toString(), fait.usager(), fait.equipe(), List.of(
+                        fait.recueA().toString(), fait.service().libelle(), fait.priorite().libelle(),
+                        mesure == MesureDeLAttente.EN_COURS ? "" : fait.premierServiceA().toString(),
+                        StatistiquesDAttente.enJours(mesure == MesureDeLAttente.EN_COURS ? fait.attenteA(fin)
+                                : fait.attenteJusquAuPremierService().orElseThrow()).toPlainString())))
+                .toList();
+    }
+
+    private static NiveauDeRegroupement niveau(Map<String, String> ligne) {
+        return Arrays.stream(NiveauDeRegroupement.values())
+                .filter(candidat -> candidat.name().equals(ligne.get("niveau"))).findFirst()
+                .orElseThrow(() -> new RegleMetierViolee("refus.domaine.rapport.niveau-de-regroupement-inconnu",
+                        "Niveau de regroupement inconnu : attendu ETABLISSEMENT, PROGRAMME, SERVICE ou PRIORITE."));
     }
 
     private void ajouter(List<List<String>> lignes, Appartenance appartenance, MesureDeLAttente mesure,

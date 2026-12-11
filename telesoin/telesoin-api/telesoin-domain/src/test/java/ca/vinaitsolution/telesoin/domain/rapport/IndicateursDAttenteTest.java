@@ -251,6 +251,43 @@ class IndicateursDAttenteTest {
         }
 
         @Test
+        @DisplayName("US-618 : la durée détaille les demandes en cours à la date, ou servies dans la période")
+        void detailDeLaDuree() {
+            List<DemandeEnAttente> faits = List.of(demande(1, 1, SOINS, jour("2026-11-01"), null, null),
+                    demande(2, 2, SOINS, jour("2026-10-01"), jour("2026-11-11"), null),
+                    demande(3, 3, SOINS, jour("2026-09-01"), jour("2026-10-01"), null),
+                    demande(4, 4, AIDE, jour("2026-11-02"), jour("2026-11-12"), null),
+                    new DemandeEnAttente(new UUID(5602, 5), usager(5), AUTRE_EQUIPE, SAPA, SOINS, USUELLE,
+                            jour("2026-11-05"), null, null, true));
+            PorteeDeLecture siennes = PorteeDeLecture.equipes(Set.of(EQUIPE));
+            Map<String, String> enCours = Map.of("niveau", "SERVICE", "regroupement", "Soins infirmiers",
+                    "attente", "EN_COURS");
+            Map<String, String> ecoulee = Map.of("niveau", "SERVICE", "regroupement", "Soins infirmiers",
+                    "attente", "ECOULEE");
+
+            assertThat(IndicateursDAttente.detailDeLaDuree(faits, DEBUT, DATE, enCours, siennes)).singleElement()
+                    .satisfies(ligne -> assertThat(ligne.valeurs()).containsExactly("2026-11-01T12:00:00Z",
+                            "Soins infirmiers", "Usuelle", "", "29.0"));
+            assertThat(IndicateursDAttente.detailDeLaDuree(faits, DEBUT, DATE, enCours,
+                    PorteeDeLecture.toutLEtablissement())).hasSize(2);
+            assertThat(IndicateursDAttente.detailDeLaDuree(faits, DEBUT, DATE, ecoulee, siennes)).singleElement()
+                    .satisfies(ligne -> {
+                        assertThat(ligne.reference()).isEqualTo(new UUID(5602, 2).toString());
+                        assertThat(ligne.valeurs()).containsExactly("2026-10-01T12:00:00Z", "Soins infirmiers",
+                                "Usuelle", "2026-11-11T12:00:00Z", "41.0");
+                    });
+        }
+
+        @Test
+        @DisplayName("US-618 : une mesure de l'attente inconnue est refusée")
+        void mesureInconnue() {
+            assertThatThrownBy(() -> IndicateursDAttente.detailDeLaDuree(List.of(), DEBUT, DATE,
+                    Map.of("niveau", "ETABLISSEMENT", "regroupement", "", "attente", "PREVUE"),
+                    PorteeDeLecture.toutLEtablissement())).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("Mesure de l'attente inconnue");
+        }
+
+        @Test
         @DisplayName("un niveau inconnu est refusé")
         void niveauInconnu() {
             assertThatThrownBy(() -> IndicateursDAttente.detail(List.of(), DATE,
@@ -261,10 +298,10 @@ class IndicateursDAttenteTest {
         @Test
         @DisplayName("le rapport des usagers en attente offre son détail par niveau et regroupement")
         void detailOffert() {
-            DetailOffert offert = DetailOffert.exiger(TypeRapport.USAGERS_EN_ATTENTE_PREMIER_SERVICE);
+            DetailOffert offert = DetailsDesRapports.USAGERS_EN_ATTENTE;
             assertThat(offert.dimensions()).containsExactly("niveau", "regroupement");
             assertThat(offert.colonnes()).extracting(TypeRapport.ColonneRapport::nom).startsWith("usager", "equipe");
-            assertThat(DetailOffert.de(TypeRapport.DUREE_ATTENTE_PREMIER_SERVICE)).isEmpty();
+            assertThat(DetailsDesRapports.DUREE_ATTENTE.dimensions()).containsExactly("niveau", "regroupement", "attente");
             assertThat(TypeRapport.USAGERS_EN_ATTENTE_PREMIER_SERVICE.fonctionnalite().nom())
                     .isEqualTo("usagersEnAttentePremierService");
         }
