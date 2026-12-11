@@ -56,15 +56,23 @@ public record AdresseDeLUsager(IdentifiantValeur type, String adresseCivique, Op
         return saisi.map(code -> code.substring(0, 3) + " " + code.substring(3));
     }
 
-    /** L'adresse en une ligne, telle que l'historique la conserve et qu'un écran la lit. */
-    public String enClair(Function<IdentifiantValeur, String> libelle) {
-        StringJoiner ligne = new StringJoiner(", ", libelle.apply(type) + " : ", "");
+    /**
+     * L'adresse seule, en une ligne — sans sa nature ni ses indications d'accès : ce qu'un formulaire reprend quand il
+     * demande où l'usager reçoit ses services (US-614).
+     */
+    public String postale() {
+        StringJoiner ligne = new StringJoiner(", ");
         ligne.add(adresseCivique);
         complement.ifPresent(ligne::add);
         ligne.add(municipalite + province.map(valeur -> " (" + valeur + ")").orElse(""));
         codePostal.ifPresent(ligne::add);
+        return ligne.toString();
+    }
+
+    /** L'adresse en une ligne, telle que l'historique la conserve et qu'un écran la lit. */
+    public String enClair(Function<IdentifiantValeur, String> libelle) {
         String suite = (lieuDePrestation ? " — lieu de prestation" : "")
                 + indications.map(texte -> " — accès : " + texte).orElse("");
-        return ligne + suite;
+        return libelle.apply(type) + " : " + postale() + suite;
     }
 }

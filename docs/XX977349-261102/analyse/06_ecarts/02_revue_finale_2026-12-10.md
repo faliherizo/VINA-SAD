@@ -22,7 +22,7 @@ Le résultat n'est donc **pas encore 100 %** : les huit partiels deviennent les 
 | Critère | Écart vérifié | Story |
 |---|---|---|
 | 1.3 | Seuls 4 paramètres se règlent par territoire ou unité (charge de cas cible, 3 règles de travail) | US-613 |
-| 4.4 | Le préremplissage ne fournit que 3 champs de la fiche (naissance, nom, téléphone) | US-614 |
+| 4.4 | Le préremplissage ne fournit que 3 champs de la fiche (naissance, nom, téléphone) — **comblé le 2026-12-11** : prénom, NAM, langue, lieu de prestation, adresses, personnes-ressources, milieu de vie, plan en vigueur, dernière note (ADR-0217) | US-614 ✅ |
 | 4.10 | Les gabarits de note n'ont ni essai ni retrait daté et motivé (simple drapeau `actif`) | US-615 |
 | 9.1 | La conciliation compte tout service rendu de l'usager le même jour, même fait par le CLSC (`FaitsDeFacturationJdbc`) | US-616 |
 | 8.6 | Le partenaire n'est avisé que d'un retrait, d'une fin de mandat ou d'un message | US-617 |
@@ -86,7 +86,7 @@ Abréviations : `D/` domaine, `A/` application, `W/` = `telesoin-infrastructure/
 | 4.1 | ✅ | `A/intervention/DocumenterUneIntervention.java`, `D/exercice/RegleDeConsignation.java`, écran `/regles-de-consignation` ; BDD US-421 ; EF-4.1-1..3,5,6 | ⛔ décision de l'établissement sur le partage des champs d'exercice (D-02), aucun code. |
 | 4.2 | ✅ | `D/plan/PlanDIntervention.java`, `A/plan/RedigerLesPlansDIntervention.java`, `A/plan/AdministrerLesGabaritsDePlan.java`, écran `/plans-d-intervention` ; `GabaritsDePlanSurPostgresTest` **exécuté : 6/6 verts** ; EF-4.2-1..8 | ⛔ conformité des gabarits PTI/PII/PSI aux formats normés à confirmer. La matrice est périmée (« écrits, non exécutés »). |
 | 4.3 | ✅ | `D/questionnaire/EvaluateurDeFormulaire.java`, `D/questionnaire/expression/` ; vecteurs partagés serveur/navigateur/mobile ; EF-4.3-1..3 | — |
-| 4.4 | ⚠️ | `A/questionnaire/CatalogueDesSourcesDuDossier.java` + 4 familles : `SourcesDeLaFicheUsager` (**3** champs : naissance, nom, téléphone), `SourcesDuDossierDeSante` (allergies, problèmes, médication, statut allergique), `SourcesDesMesures`, `SourcesDuRsipa` ; provenance conservée ; EF-4.4-1..4 | Story : « Étendre le catalogue des sources de préremplissage » — adresse/lieu de prestation, prénom, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur (problématiques/objectifs), dernière note. Aujourd'hui la plupart des données de la fiche se ressaisissent. |
+| 4.4 | ✅ (US-614, 2026-12-11) | `A/questionnaire/CatalogueDesSourcesDuDossier.java` + 8 familles : `SourcesDeLaFicheUsager` (naissance, nom, **prénom, NAM**, téléphone), **`SourcesDeLaFicheSad`** (langue, lieu de prestation, adresses, personnes-ressources), **`SourcesDuMilieuDeVie`** (milieu et adresse en vigueur, port `MilieuxDeVieEnVigueur`), **`A/plan/SourcesDuPlanEnVigueur`** (problématiques et objectifs actifs, `D/plan/PlanEnVigueur`), **`A/intervention/SourcesDeLaDerniereNote`** (résumé et jour, `D/intervention/DerniereNote`), `SourcesDuDossierDeSante`, `SourcesDesMesures`, `SourcesDuRsipa` ; provenance conservée ; plan et note muets sans permission de consulter ou hors portée d'équipe ; ADR-0217 ; BDD US-614 CE-01..08, `PreremplissageEnrichiSurPostgresTest` ; EF-4.4-1..4 | ~~Story : « Étendre le catalogue des sources de préremplissage »~~ — fait par US-614 (12 sources de plus). |
 | 4.5 | ✅ | `D/questionnaire/SaisieEnCours.java`, `A/questionnaire/SaisirUnFormulaire.java`, `D/intervention/BrouillonDeNote.java`, garde `noyau/saisies-protegees.ts` ; coffre mobile ; EF-4.5-1..3 | ⛔ démonstration sur appareil réel (E-21). |
 | 4.6 | ✅ | `D/intervention/NoteIntervention.java` (rectifier), `D/intervention/AddendaDeNote.java`, `RemplirUnFormulaire.corriger` ; UI `dossier-usager/formulaires-cliniques.ts:224-251` ; EF-4.6-1..3 | Mineur : la fiche d'une version retirée ne se corrige que par l'API (`formulaires-cliniques.ts:550`), pas à l'écran. |
 | 4.7 | ✅ | `RegleDeConsignation.motifDeCorrectionExige`, `fiche_correction` (auteur, date, motif) ; EF-4.7-1..3 | — |
@@ -133,6 +133,7 @@ Abréviations : `D/` domaine, `A/` application, `W/` = `telesoin-infrastructure/
    sévérité des conflits, seuil de note tardive, durée hors ligne).
 2. **4.4 — Sources de préremplissage** : la fiche n'offre que naissance, nom, téléphone ; ajouter adresse/lieu de
    prestation, prénom, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur, dernière note.
+   **Fait le 2026-12-11 (US-614, ADR-0217).**
 3. **4.10 — Gabarits de note** : ajouter essai (aperçu) et retrait daté et motivé, comme pour les formulaires
    (aujourd'hui un simple drapeau `actif`).
 

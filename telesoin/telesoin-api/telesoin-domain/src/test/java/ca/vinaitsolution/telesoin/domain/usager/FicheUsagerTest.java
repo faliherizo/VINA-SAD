@@ -74,6 +74,9 @@ class FicheUsagerTest {
             assertThat(adresse.enClair(LIBELLE)).isEqualTo("Domicile : 12, rue de la Mer, app. 3, Gaspé (QC), G4X 1A1"
                     + " — lieu de prestation — accès : Entrée par l'arrière");
             assertThat(postale().enClair(LIBELLE)).isEqualTo("Adresse postale : C.P. 45, Gaspé");
+            // US-614 : l'adresse seule, sans nature ni accès, telle qu'un formulaire la reprend.
+            assertThat(adresse.postale()).isEqualTo("12, rue de la Mer, app. 3, Gaspé (QC), G4X 1A1");
+            assertThat(postale().postale()).isEqualTo("C.P. 45, Gaspé");
             assertThat(new AdresseDeLUsager(DOMICILE, "1 rue A", null, "Gaspé", null, Optional.of("G4X1A1"), false,
                     null).codePostal()).contains("G4X 1A1");
         }
