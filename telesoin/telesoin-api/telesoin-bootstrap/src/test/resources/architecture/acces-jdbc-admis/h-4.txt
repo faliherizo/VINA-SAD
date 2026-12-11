@@ -1,0 +1,15 @@
+# Accès JDBC admis jusqu'au lot US-609-h-4 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+AnomaliesReleveesJdbc                # Planification et tournées : Upsert d'une ligne ordinaire sous ShedLock, liste, suppression.
+DepotAbsencesJdbc                    # Planification et tournées : Ajout + annulation par update.
+DepotAttributionsDeCasJdbc           # Planification et tournées : Ajout seul (attribution et fin) + liste avec jointure externe.
+DepotAutorisationsDHeuresJdbc        # Planification et tournées : Ajout seul + liste par usager.
+DepotAvisDAffectationJdbc            # Planification et tournées : Ajout seul + insert-si-absent de la prise de connaissance.
+DepotCompetencesDesIntervenantsJdbc  # Planification et tournées : CRUD (insert, update de validité, delete de ligne ordinaire).
+DepotContinuiteJdbc                  # Planification et tournées : Ajout seul (suspensions, reprises, transferts) + listes.
+DepotExceptionsDHoraireJdbc          # Planification et tournées : Ajout avec plages filles + annulation par update.
+DepotHorairesTypesJdbc               # Planification et tournées : Versions immuables avec filles imbriquées : agrégat d'entités immuables.
+DepotJustificationsDEcartJdbc        # Planification et tournées : Ajout seul + liste.
+DepotRattachementsDesUsagersJdbc     # Planification et tournées : Update-puis-insert, liste remplacée, décomptes group by : projections JPQL.

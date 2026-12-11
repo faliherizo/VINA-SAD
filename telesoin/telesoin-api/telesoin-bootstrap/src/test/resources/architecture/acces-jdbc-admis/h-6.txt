@@ -1,0 +1,18 @@
+# Accès JDBC admis jusqu'au lot US-609-h-6 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+DepotDisponibilitesDesPartenairesJdbc  # Partenaires : Ajout seul + liste.
+DepotFacturationJdbc                   # Facturation des partenaires : Ajout seul (tarifs, factures, lignes, décisions) + listes.
+DepotFormatsDeFactureJdbc              # Facturation des partenaires : Ajout seul (versions, essais, mises en vigueur), JSON en colonne.
+DepotGrillesTarifairesJdbc             # Facturation des partenaires : Versions en ajout seul + liste.
+DepotInvitationsAuPortailJdbc          # Partenaires : Ajout seul + lecture jointe.
+DepotMandatsJdbc                       # Partenaires : CRUD avec fin par update conditionnel + messages en ajout seul.
+DepotPartagesDePiecesJdbc              # Partenaires : Ajout seul + liste avec jointure externe.
+DepotPartenairesJdbc                   # Partenaires : Versions en ajout seul (insert-si-absent) + rattachements avec retrait.
+DepotPiecesDeposeesJdbc                # Partenaires : Ajout seul + liste avec jointure externe.
+DepotPlansPartagesJdbc                 # Partenaires : Ajout seul (nominations, accès, retraits, consultations) + listes.
+DepotReglesDesTypesJdbc                # Partenaires : Versions en ajout seul (JSON) + dernière par max(version).
+DepotServicesDeclaresJdbc              # Partenaires : Ajout seul + liste avec jointure externe.
+ServicesDeclaresReconnusJdbc           # Facturation des partenaires : Projection jointe avec not exists : JPQL.
+ServicesFacturesJdbc                   # Facturation des partenaires : Projection avec sous-requêtes limitées à 1 (dialecte.limiter) : JPQL/HQL 6.

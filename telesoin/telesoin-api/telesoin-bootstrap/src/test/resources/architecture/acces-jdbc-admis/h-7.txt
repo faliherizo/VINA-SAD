@@ -1,0 +1,17 @@
+# Accès JDBC admis jusqu'au lot US-609-h-7 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+ComptesEnVigueurJdbc                    # Identité / sécurité : Trois comptages (dont un joint) : requêtes count JPQL.
+DepotAccesLocauxJdbc                    # Identité / sécurité : Update-puis-insert et retrait daté : merge JPA.
+DepotChampsDExerciceJdbc                # Identité / sécurité : Ajout seul avec rang max+1 (unicité tenue par contrainte) + liste.
+DepotClientsExternesJdbc                # Identité / sécurité : Ajout seul + insert-si-absent; deux lectures sous cloisonnement.contourner (service séparé qui reste SQL) : la requête elle-même est ordinaire.
+DepotConfigurationsDeFederationJdbc     # Identité / sécurité : Update-puis-insert d'une ligne par établissement : merge JPA.
+DepotIncompatibilitesDePermissionsJdbc  # Identité / sécurité : CRUD avec levée par update.
+DepotLiaisonsInstitutionnellesJdbc      # Identité / sécurité : Ajout + lecture filtrée; lu sous le contournement « authentification » posé ailleurs (@HorsCloisonnement).
+DepotRolesDEtablissementJpa             # Identité / sécurité : Déjà en JPA; reste le JDBC de l'historique en ajout seul via HistoriqueDesRolesJdbc.
+DepotSelsEnveloppesJdbc                 # Identité / sécurité : Versions en ajout seul (upsert ne-rien-faire) + liste.
+HistoriqueDesRolesJdbc                  # Identité / sécurité : Historique en ajout seul (insert + listes), appelé par DepotRolesDEtablissementJpa.
+PreferencesDeLangueJdbc                 # Identité / sécurité : Lecture et update d'une colonne du compte.
+RegistreDesClesJdbc                     # Identité / sécurité : Registre en ajout seul + liste.
+RegistreDesTentativesInconnues          # Identité / sécurité : Ajout seul + liste paginée avec count(*) over (partition by) (fenêtre exprimable en HQL 6); le HMAC-SHA256 est calculé en Java, pas en base.

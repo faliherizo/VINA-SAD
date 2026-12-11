@@ -1,0 +1,17 @@
+# Accès JDBC admis jusqu'au lot US-609-h-9 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+AppelsDesOccurrencesJdbc         # Échanges et communication : Lecture filtrée + lien en ajout seul idempotent (upsert ne-rien-faire).
+BoiteDEnvoiJdbc                  # Échanges et communication : Boîte d'envoi relayée sous ShedLock (aucun skip locked ni for update) : dépôt idempotent par upsert ne-rien-faire, update d'état, journal en ajout seul.
+DepotAppelsDeFilJdbc             # Échanges et communication : Session d'appel rangée en entier (upsert d'une ligne ordinaire) : save/merge.
+DepotChangementsDeSituationJdbc  # Interfaces HL7 / ICLSC / DCI : Ajout seul + liste multi-jointures externes.
+DepotDoublonsDUsagersJdbc        # Interfaces HL7 / ICLSC / DCI : Ajout seul (doublon, décisions au rang) + liste.
+DepotEchangesJdbc                # Échanges et communication : Ajout seul (upserts ne-rien-faire de lignes ordinaires) + listes; réaction en vigueur par row_number (fenêtre HQL 6).
+DepotEvaluationsRsipaJdbc        # Interfaces HL7 / ICLSC / DCI : Ajout seul idempotent par empreinte (upsert ne-rien-faire d'une ligne ordinaire) + listes.
+DepotFaitsICLSCJdbc              # Interfaces HL7 / ICLSC / DCI : Ajout seul (fait idempotent, décision) + liste avec jointure externe.
+DepotFormatsRsipaJdbc            # Interfaces HL7 / ICLSC / DCI : Versions en ajout seul + liste.
+DepotJetonsDAppareilJdbc         # Échanges et communication : Upsert d'une ligne ordinaire, liste, suppression.
+RecusDeLivraisonJdbc             # Échanges et communication : Liste + update de marquage + ajout au journal (numéro max+1).
+RepertoireRsipaDesUsagersJdbc    # Interfaces HL7 / ICLSC / DCI : Deux projections filtrées (in) : JPQL.
+SourcesDCIJdbc                   # Interfaces HL7 / ICLSC / DCI : Projection jointe avec not exists + marquage en ajout seul.

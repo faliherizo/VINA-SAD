@@ -1,0 +1,18 @@
+# Accès JDBC admis jusqu'au lot US-609-h-11 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+ConfigurationDuCourtierTempsReel   # Haute disponibilité : Configuration de démarrage qui ne fait que câbler RegistreDePresenceEnBase (JdbcTemplate + DialecteSql); suivra cet adaptateur.
+DepotArchivesJdbc                  # Conservation et épuration : Ajout seul + listes et comptages.
+DepotCalendrierDeConservationJdbc  # Conservation et épuration : Versions en ajout seul + liste.
+DepotClesDuDestinataireJdbc        # Réversibilité, transmission et destruction : Registre en ajout seul + liste.
+DepotDemandesDeTransmissionJdbc    # Réversibilité, transmission et destruction : Insertion + remise par update conditionnel unique.
+DepotDestructionsJdbc              # Réversibilité, transmission et destruction : Registre en ajout seul (instructions et journaux d'effacement); l'effacement lui-même est dans EffaceurDeDonneesJdbc.
+DepotEpurationsJdbc                # Conservation et épuration : Registre en ajout seul (proposition, décision, rapport) : entités immuables.
+DepotFinsDeContratJdbc             # Réversibilité, transmission et destruction : Faits en ajout seul insérés s'ils manquent (upsert ne-rien-faire de lignes ordinaires) + lecture jointe.
+DepotGelsDeConservationJdbc        # Conservation et épuration : Ajout seul (gel + levée) avec jointure externe.
+DepotPaquetsDeDonneesJdbc          # Réversibilité, transmission et destruction : Preuves en ajout seul + listes.
+EchecsDuFluxJdbc                   # Haute disponibilité : Insertion, lecture par clé et purge de lignes ordinaires (aucune atomicité exigée).
+FaitsDeConservationJdbc            # Conservation et épuration : Projection de dates (greatest, max/count corrélés) exprimable en JPQL/HQL 6.
+RegistreDePresenceEnBase           # Haute disponibilité : Présence par battement : upsert, update de renouvellement et purges de lignes ordinaires.
+RetenueDuJournal                   # Conservation et épuration : Une seule lecture min(rang) filtrée : requête JPQL.
