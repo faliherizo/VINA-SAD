@@ -173,6 +173,21 @@ describe('Factures des prestataires', () => {
     expect(racine().querySelector('#tarif-entente')).toBeNull();
   });
 
+  it('dit chaque écart dans la langue de la page, dont « réalisé hors mandat du prestataire » (US-616)', async () => {
+    await choisirLePartenaire();
+    bouton('Détail').click();
+    http.expectOne(urlApi('/api/facturation/factures/f-1')).flush({ ...facture, detail: [
+      { ...facture.detail[1], rang: 1, ecarts: ['NON_AUTORISE', 'REALISE_HORS_MANDAT'],
+        libellesDEcarts: ['Aucun mandat', 'Réalisé par un autre'] },
+      { ...facture.detail[1], rang: 2, ecarts: ['ECART_A_VENIR', 'ECART_SANS_LIBELLE'],
+        libellesDEcarts: ['Libellé rendu par le serveur'] }] });
+    await stabiliser();
+    const lignes = racine().querySelectorAll('tbody tr');
+    expect(lignes[0].textContent).toContain(
+      'Aucun mandat du prestataire pour cet usager et ce service ce jour-là ; Réalisé hors mandat du prestataire');
+    expect(lignes[1].textContent).toContain('Libellé rendu par le serveur ; ECART_SANS_LIBELLE');
+  });
+
   it('les refus du serveur : choix, tarif, import, décision, liste', async () => {
     saisir('#facturation-partenaire', 'p-1', 'change');
     http.expectOne(urlApi('/api/partenaires/p-1')).flush({}, { status: 403, statusText: 'Interdit' });

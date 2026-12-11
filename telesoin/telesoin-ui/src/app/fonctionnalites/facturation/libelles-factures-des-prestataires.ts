@@ -59,4 +59,26 @@ export const LIBELLES_FACTURES_DES_PRESTATAIRES = {
   'ecran.factures-des-prestataires.par-visite-2': '{{dollars}} par visite.',
   'ecran.factures-des-prestataires.facture-rapprochee': 'Facture rapprochée',
   'ecran.factures-des-prestataires.ligne-s-en-ecart': '{{lignesEnEcart}} ligne(s) en écart sur {{lignes}}.',
+  'ecran.factures-des-prestataires.ecart-usager-inconnu':
+    "Aucun usager de l'établissement ne porte ce NAM",
+  'ecran.factures-des-prestataires.ecart-service-inconnu':
+    'Code de service inconnu',
+  'ecran.factures-des-prestataires.ecart-hors-entente':
+    'Service hors de toute entente en vigueur avec le prestataire',
+  'ecran.factures-des-prestataires.ecart-non-autorise':
+    'Aucun mandat du prestataire pour cet usager et ce service ce jour-là',
+  'ecran.factures-des-prestataires.ecart-non-realise':
+    'Aucun service réalisé pour cet usager, ce service et ce jour',
+  'ecran.factures-des-prestataires.ecart-realise-hors-mandat':
+    'Réalisé hors mandat du prestataire : rendu ce jour-là, mais pas par le prestataire sous son mandat',
+  'ecran.factures-des-prestataires.ecart-quantite-excedentaire':
+    'Quantité facturée au-delà de la quantité réalisée',
+  'ecran.factures-des-prestataires.ecart-tarif-absent':
+    'Aucun tarif en vigueur pour ce service',
+  'ecran.factures-des-prestataires.ecart-montant-hors-tarif':
+    "Montant différent de la quantité au tarif de l'entente",
+  'ecran.factures-des-prestataires.ecart-unite-differente':
+    'Unité facturée différente de celle du tarif',
+  'ecran.factures-des-prestataires.ecart-en-double':
+    'Service déjà facturé pour cet usager et ce jour',
 } as const;

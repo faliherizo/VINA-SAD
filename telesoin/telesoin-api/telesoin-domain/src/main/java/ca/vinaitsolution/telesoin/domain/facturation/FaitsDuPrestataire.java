@@ -29,10 +29,31 @@ public record FaitsDuPrestataire(Map<String, IdentifiantUsager> usagers, Map<Str
 
     /** Un mandat confié au prestataire : l'usager, le service, de sa confiance à sa fin. */
     public record Autorisation(IdentifiantUsager usager, IdentifiantValeur service, Instant du, Optional<Instant> au) {
+
+        /** Vrai si ce mandat porte sur cet usager et ce service, et court à un moment de [debut, fin[. */
+        boolean couvre(IdentifiantUsager lUsager, IdentifiantValeur leService, Instant debut, Instant fin) {
+            return usager.equals(lUsager) && service.equals(leService) && du.isBefore(fin)
+                    && au.filter(fini -> !fini.isAfter(debut)).isEmpty();
+        }
     }
 
-    /** Un service réalisé : l'usager, le service, le jour, la durée. */
-    public record Realise(IdentifiantUsager usager, IdentifiantValeur service, LocalDate jour, Duration duree) {
+    /**
+     * Qui a rendu un service réalisé, vu du prestataire qui facture (critère 9.1, US-616) : lui — un compte qui lui
+     * est rattaché l'a rendu, confirmé au portail ou déclaré —, ou un autre, le CLSC ou un autre prestataire. Seul le
+     * réalisé du prestataire peut faire concorder sa facture.
+     */
+    public enum RenduPar {
+        LE_PRESTATAIRE,
+        UN_AUTRE
+    }
+
+    /** Un service réalisé : l'usager, le service, le jour, la durée, et qui l'a rendu. */
+    public record Realise(IdentifiantUsager usager, IdentifiantValeur service, LocalDate jour, Duration duree,
+                          RenduPar par) {
+
+        boolean estRenduParLePrestataire() {
+            return par == RenduPar.LE_PRESTATAIRE;
+        }
     }
 
     public FaitsDuPrestataire {

@@ -154,6 +154,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 + "demande_id, usager_id, equipe_id, service_valeur_id, accepte_par, confie_le) values (?, ?, ?, ?, ?, ?, "
                 + "?, ?, ?, 'julie', ?)", UUID.randomUUID(), ici.code(), eesad, entente, UUID.randomUUID(),
                 UUID.randomUUID(), louise, UUID.randomUUID(), soins, confie);
+        compteDuPrestataire(ici, eesad, "julie", confie, null);
         UUID service = UUID.randomUUID();
         jdbc.update("insert into service_rendu (identifiant, etablissement, usager_id, equipe_id, occurrence_id, "
                 + "intervention_id) values (?, ?, ?, ?, ?, ?)", service, ici.code(), louise, UUID.randomUUID(),
@@ -209,5 +210,125 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 ici.code())).hasMessageContaining("ajout seul");
         assertThat(mvc.perform(comme(get("/api/facturation/factures"), ici, "inf.essai", "ROLE_TS_INTERVENANT"))
                 .andReturn().getResponse().getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("US-616 : une visite du CLSC ne fait plus concorder la ligne du prestataire; la sienne, oui")
+    void conciliationParPrestataire() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('GASPE', ?, 'RLS Gaspé', true)",
+                ici.code());
+        String nam = nam();
+        UUID louise = UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
+                "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam, "nom", "Tremblay",
+                "prenom", "Louise", "dateDeNaissance", "1948-03-12")))).get("identifiant").asText());
+        UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
+        UUID realise = valeur(ici, "statut-de-realisation", "REALISE");
+        Map<String, Object> fiche = new HashMap<>(Map.of("nom", "EÉSAD du Rocher", "type",
+                valeur(ici, "type-de-partenaire", "EESAD").toString(), "telephone", "418-555-0103", "courriel",
+                "accueil@eesad.ca", "territoires", List.of("GASPE"), "services", List.of(soins.toString()),
+                "capacite", 10, "responsables", List.of(Map.of("nom", "Julie Cyr", "fonction", "Directrice",
+                        "courriel", "julie@eesad.ca"))));
+        UUID eesad = UUID.fromString(lire(comme(post("/api/partenaires"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asText());
+        LocalDate jour = LocalDate.now(FUSEAU).minusDays(6);
+        lire(comme(post("/api/partenaires/" + eesad + "/ententes"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("reference", "E-2027", "services", List.of(soins.toString()),
+                        "debut", jour.minusDays(30).toString()))));
+        UUID entente = jdbc.queryForObject("select identifiant from entente_partenaire where partenaire_id = ?",
+                UUID.class, eesad);
+        lire(comme(post("/api/facturation/partenaires/" + eesad + "/tarifs"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("entente", entente.toString(), "service", soins.toString(),
+                        "unite", "HEURE", "prixEnCents", 4_000, "du", jour.minusDays(30).toString()))));
+        Timestamp confie = Timestamp.from(jour.minusDays(10).atStartOfDay(FUSEAU).toInstant());
+        jdbc.update("insert into mandat_partenaire (identifiant, etablissement, partenaire_id, entente_id, orientation_id, "
+                + "demande_id, usager_id, equipe_id, service_valeur_id, accepte_par, confie_le) values (?, ?, ?, ?, ?, ?, "
+                + "?, ?, ?, 'julie', ?)", UUID.randomUUID(), ici.code(), eesad, entente, UUID.randomUUID(),
+                UUID.randomUUID(), louise, UUID.randomUUID(), soins, confie);
+        compteDuPrestataire(ici, eesad, "julie", confie, null);
+        compteDuPrestataire(ici, eesad, "ancien.eesad", confie, Timestamp.from(confie.toInstant().plusSeconds(60)));
+
+        // Jour 1 : seule l'infirmière du CLSC est venue. Jour 2 : l'EÉSAD, confirmé à son portail, puis corrigé par
+        // le CLSC (la première version dit qui a rendu le service). Jour 3 : saisi par l'administration, l'EÉSAD
+        // assigné à l'occurrence. Jour 4 : un compte retiré de l'EÉSAD avant la visite.
+        serviceRendu(ici, louise, soins, realise, jour, "inf.clsc", "PAR_L_INTERVENANT", UUID.randomUUID());
+        UUID portail = serviceRendu(ici, louise, soins, realise, jour.plusDays(1), "julie", "PAR_LE_PARTENAIRE",
+                UUID.randomUUID());
+        UUID correction = UUID.randomUUID();
+        jdbc.update("insert into service_rendu_version (identifiant, service_rendu_id, etablissement, usager_id, numero, "
+                + "statut_valeur_id, nature, service_valeur_id, debut, fin, duree_minutes, lieu, auteur, signee_a, "
+                + "mecanisme, provenance, motif_correction) values (?, ?, ?, ?, 2, ?, 'REALISE', ?, ?, ?, 60, "
+                + "'Domicile', 'adm.clsc', ?, 'SAISIE_ADMINISTRATIVE', 'Feuille de route', 'Durée corrigée')",
+                correction, portail, ici.code(), louise, realise, soins,
+                Timestamp.valueOf(jour.plusDays(1).atTime(9, 0)), Timestamp.valueOf(jour.plusDays(1).atTime(10, 0)),
+                Timestamp.valueOf(jour.plusDays(1).atTime(12, 0)));
+        jdbc.update("insert into decision_correction_service (identifiant, version_id, etablissement, usager_id, "
+                + "approuvee, decidee_par, decidee_a) values (?, ?, ?, ?, true, 'chef.clsc', ?)", UUID.randomUUID(),
+                correction, ici.code(), louise, Timestamp.valueOf(jour.plusDays(1).atTime(13, 0)));
+        serviceRendu(ici, louise, soins, realise, jour.plusDays(2), "adm.clsc", "SAISIE_ADMINISTRATIVE",
+                occurrenceAssignee(ici, louise, soins, jour.plusDays(2), "julie"));
+        serviceRendu(ici, louise, soins, realise, jour.plusDays(3), "ancien.eesad", "PAR_LE_PARTENAIRE",
+                UUID.randomUUID());
+
+        String lignes = "nam;date;service;quantite;montant\n" + nam + ";" + jour + ";SOINS_INFIRMIERS;1;40\n"
+                + nam + ";" + jour.plusDays(1) + ";SOINS_INFIRMIERS;1;40\n"
+                + nam + ";" + jour.plusDays(2) + ";SOINS_INFIRMIERS;1;40\n"
+                + nam + ";" + jour.plusDays(3) + ";SOINS_INFIRMIERS;1;40\n";
+        JsonNode facture = lire(comme(post("/api/facturation/factures"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("partenaire", eesad.toString(), "numero", "F-616", "du",
+                        jour.toString(), "au", jour.plusDays(3).toString(), "fichier",
+                        lignes.getBytes(StandardCharsets.UTF_8)))));
+        JsonNode detail = facture.get("detail");
+        assertThat(detail.get(0).get("ecarts")).as("visite du CLSC").hasSize(1);
+        assertThat(detail.get(0).get("ecarts").get(0).asText()).isEqualTo("REALISE_HORS_MANDAT");
+        assertThat(detail.get(0).get("libellesDEcarts").get(0).asText()).contains("pas par le prestataire");
+        assertThat(detail.get(1).get("ecarts")).as("confirmée par l'EÉSAD, corrigée par le CLSC").isEmpty();
+        assertThat(detail.get(2).get("ecarts")).as("EÉSAD assigné à l'occurrence").isEmpty();
+        assertThat(detail.get(3).get("ecarts").get(0).asText()).as("compte retiré avant la visite")
+                .isEqualTo("REALISE_HORS_MANDAT");
+    }
+
+    private void compteDuPrestataire(IdentifiantEtablissement ici, UUID partenaire, String compte, Timestamp depuis,
+                                     Timestamp retireLe) {
+        jdbc.update("insert into partenaire_compte (identifiant, partenaire_id, etablissement, compte, rattache_par, "
+                + "rattache_le, retire_par, retire_le, motif_retrait) values (?, ?, ?, ?, 'pil.essai', ?, ?, ?, ?)",
+                UUID.randomUUID(), partenaire, ici.code(), compte, depuis, retireLe == null ? null : "pil.essai",
+                retireLe, retireLe == null ? null : "Départ");
+    }
+
+    private UUID serviceRendu(IdentifiantEtablissement ici, UUID usager, UUID service, UUID statut, LocalDate jour,
+                              String auteur, String mecanisme, UUID occurrence) {
+        UUID rendu = UUID.randomUUID();
+        jdbc.update("insert into service_rendu (identifiant, etablissement, usager_id, equipe_id, occurrence_id, "
+                + "intervention_id) values (?, ?, ?, ?, ?, ?)", rendu, ici.code(), usager, UUID.randomUUID(),
+                occurrence, UUID.randomUUID());
+        jdbc.update("insert into service_rendu_version (identifiant, service_rendu_id, etablissement, usager_id, numero, "
+                + "statut_valeur_id, nature, service_valeur_id, debut, fin, duree_minutes, lieu, auteur, signee_a, "
+                + "mecanisme, provenance) values (?, ?, ?, ?, 1, ?, 'REALISE', ?, ?, ?, 60, 'Domicile', ?, ?, ?, ?)",
+                UUID.randomUUID(), rendu, ici.code(), usager, statut, service, Timestamp.valueOf(jour.atTime(9, 0)),
+                Timestamp.valueOf(jour.atTime(10, 0)), auteur, Timestamp.valueOf(jour.atTime(11, 0)), mecanisme,
+                "SAISIE_ADMINISTRATIVE".equals(mecanisme) ? "Feuille de route" : null);
+        return rendu;
+    }
+
+    /** Une occurrence planifiée de ce jour, à laquelle l'intervenant est assigné. */
+    private UUID occurrenceAssignee(IdentifiantEtablissement ici, UUID usager, UUID service, LocalDate jour,
+                                    String intervenant) {
+        UUID intervention = UUID.randomUUID();
+        UUID occurrence = UUID.randomUUID();
+        UUID equipe = UUID.randomUUID();
+        jdbc.update("insert into intervention_planifiee (identifiant, etablissement, equipe_id, usager_id, "
+                + "service_valeur_id, mode_valeur_id, priorite_valeur_id, lieu, duree_minutes, fenetre_debut, "
+                + "fenetre_fin, premier_jour, creee_par, creee_a) values (?, ?, ?, ?, ?, ?, ?, 'Domicile', 60, "
+                + "'08:00', '17:00', ?, 'pla.clsc', ?)", intervention, ici.code(), equipe, usager, service, service,
+                service, jour, Timestamp.valueOf(jour.minusDays(5).atStartOfDay()));
+        jdbc.update("insert into occurrence_intervention (identifiant, intervention_id, etablissement, equipe_id, "
+                + "usager_id, jour, debut, fin, deplacee) values (?, ?, ?, ?, ?, ?, ?, ?, false)", occurrence,
+                intervention, ici.code(), equipe, usager, jour, Timestamp.valueOf(jour.atTime(9, 0)),
+                Timestamp.valueOf(jour.atTime(10, 0)));
+        jdbc.update("insert into participant_occurrence (identifiant, occurrence_id, etablissement, usager_id, "
+                + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, 'pla.clsc', ?)", UUID.randomUUID(),
+                occurrence, ici.code(), usager, intervenant, Timestamp.valueOf(jour.minusDays(1).atStartOfDay()));
+        return occurrence;
     }
 }

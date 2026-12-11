@@ -7,6 +7,7 @@ public enum EcartDeFacture {
     HORS_ENTENTE("Service hors de toute entente en vigueur avec le prestataire"),
     NON_AUTORISE("Aucun mandat du prestataire pour cet usager et ce service ce jour-là"),
     NON_REALISE("Aucun service réalisé pour cet usager, ce service et ce jour"),
+    REALISE_HORS_MANDAT("Service réalisé ce jour-là, mais pas par le prestataire sous son mandat"),
     QUANTITE_EXCEDENTAIRE("Quantité facturée au-delà de la quantité réalisée"),
     TARIF_ABSENT("Aucun tarif en vigueur pour ce service"),
     MONTANT_HORS_TARIF("Montant différent de la quantité au tarif de l'entente"),

@@ -24,7 +24,7 @@ Le résultat n'est donc **pas encore 100 %** : les huit partiels deviennent les 
 | 1.3 | Seuls 4 paramètres se règlent par territoire ou unité (charge de cas cible, 3 règles de travail) | US-613 |
 | 4.4 | Le préremplissage ne fournit que 3 champs de la fiche (naissance, nom, téléphone) | US-614 |
 | 4.10 | Les gabarits de note n'ont ni essai ni retrait daté et motivé (simple drapeau `actif`) | US-615 |
-| 9.1 | La conciliation compte tout service rendu de l'usager le même jour, même fait par le CLSC (`FaitsDeFacturationJdbc`) | US-616 |
+| 9.1 | La conciliation compte tout service rendu de l'usager le même jour, même fait par le CLSC (`FaitsDeFacturationJdbc`) | US-616 — ✅ corrigé le 2026-12-11 (ADR-0216 : seul le réalisé du prestataire, sous son mandat, concorde; écart `REALISE_HORS_MANDAT`) |
 | 8.6 | Le partenaire n'est avisé que d'un retrait, d'une fin de mandat ou d'un message | US-617 |
 | 11.2 | Le détail d'un indicateur n'existe que pour 2 rapports sur 8, et pas pour les tuiles | US-618 |
 | 11.1 | L'extraction pseudonymisée SAD ne couvre que demandes, occurrences et services rendus | US-619 |

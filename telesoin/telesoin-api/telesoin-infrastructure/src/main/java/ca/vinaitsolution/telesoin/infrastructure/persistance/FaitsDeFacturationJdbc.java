@@ -26,15 +26,34 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Ce qu'il faut pour rapprocher une facture de prestataire (critère 9.1, ADR-0067, Liquibase 111), lu en SQL : les
  * usagers par NAM, les services par code (ou code externe), les services couverts par les ententes et leurs tarifs,
- * les mandats du prestataire, les services réalisés — la version en vigueur, première ou correction approuvée —, et
- * les lignes déjà facturées par ce prestataire.
+ * les mandats du prestataire, les services réalisés — la version en vigueur, première ou correction approuvée, et qui
+ * les a rendus (US-616) —, et les lignes déjà facturées par ce prestataire.
  */
 @Repository
 public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnus {
 
+    /*
+     * Qui a rendu le service (US-616) : le prestataire qui facture si la déclaration qu'il a faite y est rattachée, ou
+     * si un compte qui lui était rattaché à la première confirmation l'a rendu — son auteur, quand le mécanisme est
+     * celui de la personne qui rend le service, ou un participant assigné à l'occurrence. La première version dit qui
+     * a rendu le service; une correction approuvée en change le contenu, pas l'auteur de la prestation.
+     */
     private static final String REALISES = """
             select distinct on (v.service_rendu_id) v.usager_id, v.service_valeur_id, v.nature, v.debut,
-                   v.duree_minutes
+                   v.duree_minutes,
+                   exists (select 1 from service_declare_rattache r
+                           join service_declare_partenaire d on d.identifiant = r.service_id
+                           where r.service_rendu_id = v.service_rendu_id and d.partenaire_id = :partenaire)
+                   or exists (select 1 from service_rendu_version p
+                           join service_rendu s on s.identifiant = p.service_rendu_id
+                           join partenaire_compte c on c.etablissement = p.etablissement
+                                and c.partenaire_id = :partenaire and c.rattache_le <= p.signee_a
+                                and (c.retire_le is null or c.retire_le > p.signee_a)
+                           where p.service_rendu_id = v.service_rendu_id and p.numero = 1
+                             and ((c.compte = p.auteur and p.mecanisme in ('PAR_L_INTERVENANT', 'PAR_LE_PARTENAIRE',
+                                     'SIGNATURE_DE_L_USAGER', 'GEOLOCALISATION'))
+                                  or c.compte in (select o.intervenant from participant_occurrence o
+                                                  where o.occurrence_id = s.occurrence_id))) as par_le_prestataire
             from service_rendu_version v
             left join decision_correction_service d on d.version_id = v.identifiant
             where v.etablissement = :etablissement and v.usager_id in (:usagers)
@@ -127,7 +146,9 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
                     return realise ? new FaitsDuPrestataire.Realise(
                             new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
                             new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
-                            debut.toLocalDate(), Duration.ofMinutes(ligne.getInt("duree_minutes"))) : null;
+                            debut.toLocalDate(), Duration.ofMinutes(ligne.getInt("duree_minutes")),
+                            ligne.getBoolean("par_le_prestataire") ? FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE
+                                    : FaitsDuPrestataire.RenduPar.UN_AUTRE) : null;
                 }).stream().filter(java.util.Objects::nonNull)
                 .filter(realise -> !realise.jour().isBefore(du) && !realise.jour().isAfter(au)).toList();
     }

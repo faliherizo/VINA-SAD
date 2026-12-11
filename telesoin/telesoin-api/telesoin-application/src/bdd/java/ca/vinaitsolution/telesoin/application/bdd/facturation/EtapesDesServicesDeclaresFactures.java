@@ -33,7 +33,8 @@ public class EtapesDesServicesDeclaresFactures {
 
     @Etantdonné("un service d'aide au bain déclaré par le prestataire et reconnu par l'équipe")
     public void declare() {
-        declare = new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR.plusDays(1), Duration.ofMinutes(45));
+        declare = new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR.plusDays(1), Duration.ofMinutes(45),
+                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE);
     }
 
     @Etantdonné("l'établissement facture les services déclarés reconnus")
@@ -44,7 +45,8 @@ public class EtapesDesServicesDeclaresFactures {
     @Quand("la facture du prestataire se rapproche")
     public void rapprocher() {
         FaitsDuPrestataire lus = new FaitsDuPrestataire(Map.of("NAM", LOUISE), Map.of("BAIN", BAIN), List.of(),
-                List.of(), List.of(), List.of(new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR, Duration.ofMinutes(30))),
+                List.of(), List.of(), List.of(new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR, Duration.ofMinutes(30),
+                        FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)),
                 Set.of());
         retenus = new FaitsAvecLesServicesDeclares((contexte, partenaire, du, au, nams) -> lus,
                 (contexte, partenaire, du, au) -> List.of(declare), etablissement -> facture)
