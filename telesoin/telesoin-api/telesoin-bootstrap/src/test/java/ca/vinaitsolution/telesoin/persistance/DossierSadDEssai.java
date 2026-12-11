@@ -199,7 +199,7 @@ public final class DossierSadDEssai {
         UUID valeur = UUID.randomUUID();
         jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
                 + "values (?, ?, ?, ?, null, 99, true)", valeur, ici, type, "ESSAI-" + valeur.toString().substring(0, 8));
-        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr', ?)", valeur, libelle);
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', ?)", valeur, libelle);
         return valeur;
     }
 

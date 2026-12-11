@@ -89,7 +89,7 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
                         + "and survenu_a < :avant and (rang is null or rang < :premierGele) "
                         + "and (usager_id is null or usager_id not in (:geles))")
                 .param("etablissement", etablissement.code()).param("avant", Horodatages.versBase(avant))
-                .param("premierGele", RetenueDuJournal.premierRang(jdbc, etablissement, geles))
-                .param("geles", RetenueDuJournal.liste(geles)).query(Long.class).single();
+                .param("premierGele", RetenueDuJournal.premierRang(jdbc, dialecte, etablissement, geles))
+                .param("geles", RetenueDuJournal.liste(geles, dialecte)).query(Long.class).single();
     }
 }

@@ -95,13 +95,13 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
             LocalDateTime seuil = Horodatages.versBase(avant);
             TeteDeChaine precedente = ancre(approbation.etablissement());
             long rang = Math.max(precedente.rang(), Math.min(dernierRangAnterieur(etablissement, seuil),
-                    RetenueDuJournal.premierRang(jdbc, approbation.etablissement(), geles) - 1));
+                    RetenueDuJournal.premierRang(jdbc, dialecte, approbation.etablissement(), geles) - 1));
             Empreinte empreinte = rang == precedente.rang() ? precedente.empreinte()
                     : new Empreinte(jdbc.sql("select empreinte from journal_utilisation where etablissement = ? and rang = ?")
                             .params(etablissement, rang).query(String.class).single());
             long visees = jdbc.sql("select count(*) from journal_utilisation " + VISEES)
                     .param("etablissement", etablissement).param("avant", seuil).param("rang", rang)
-                    .param("geles", RetenueDuJournal.liste(geles)).query(Long.class).single();
+                    .param("geles", RetenueDuJournal.liste(geles, dialecte)).query(Long.class).single();
             UUID ancre = identifiants.get();
             jdbc.sql("insert into ancre_du_journal (identifiant, etablissement, epuration, jusqu_au, rang, empreinte, "
                             + "entrees_epurees, posee_a) values (?, ?, ?, ?, ?, ?, ?, ?)")
@@ -112,7 +112,7 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
             jdbc.sql(dialecte.instruction(ANNONCER)).params(ancre.toString()).query(String.class).single();
             int retirees = jdbc.sql("delete from journal_utilisation " + VISEES)
                     .param("etablissement", etablissement).param("avant", seuil).param("rang", rang)
-                    .param("geles", RetenueDuJournal.liste(geles)).update();
+                    .param("geles", RetenueDuJournal.liste(geles, dialecte)).update();
             jdbc.sql(dialecte.instruction(RETIRER_L_ANNONCE)).query(String.class).single();
             return new EpurationDuJournal(retirees, new TeteDeChaine(rang, empreinte));
         });

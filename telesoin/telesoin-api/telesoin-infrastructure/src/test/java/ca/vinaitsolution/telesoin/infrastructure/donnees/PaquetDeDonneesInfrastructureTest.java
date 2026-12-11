@@ -83,7 +83,7 @@ class PaquetDeDonneesInfrastructureTest {
                     "\"questionnaire_version_id\" in (select \"id\" from \"questionnaire_version\" where "
                             + "(etablissement = :etablissement or etablissement is null))",
                     "(etablissement = :etablissement or etablissement is null)",
-                    "true");
+                    "1 = 1");
             assertThat(tables).extracting(PerimetreDeLExport.TableExportee::portee).containsExactly(
                     PerimetreDeLExport.DE_L_ETABLISSEMENT, PerimetreDeLExport.PUBLIEE_OU_COMMUNE,
                     PerimetreDeLExport.PUBLIEE_OU_COMMUNE, PerimetreDeLExport.COMMUNE);

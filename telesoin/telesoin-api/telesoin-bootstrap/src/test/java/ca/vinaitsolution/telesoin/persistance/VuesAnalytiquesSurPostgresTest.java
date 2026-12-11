@@ -79,7 +79,10 @@ class VuesAnalytiquesSurPostgresTest extends SurPostgresReel {
             assertThat(lus).singleElement().satisfies(ligne -> {
                 assertThat(ligne).startsWith(ici.code() + "|").doesNotContain(louise.toString()).endsWith("|1.5");
                 assertThat(ligne.split("\\|")[1]).hasSize(64);
-                assertThat(ligne.split("\\|")[2]).isNotBlank();
+                // 272 (US-609-g) : le libellé fr-CA de la valeur, celui que l'écran montre — et non un nul.
+                assertThat(ligne.split("\\|")[2]).isEqualTo(jdbc.queryForObject("select libelle from "
+                        + "libelle_referentiel where valeur_id = ? and langue = 'fr-CA'", String.class,
+                        valeur(ici, "service-offert")));
             });
             lecture.execute("set telesoin.etablissement = '" + ailleurs.code() + "'");
             try (ResultSet toujours = lecture.executeQuery("select count(*) from analytique.demandes "

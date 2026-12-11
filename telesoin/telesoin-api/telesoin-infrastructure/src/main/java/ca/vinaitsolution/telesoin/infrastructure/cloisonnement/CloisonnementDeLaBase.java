@@ -23,7 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  *
  * <p>Ordre de résolution, du plus précis au plus général :
  * <ol>
- *   <li>la restriction à un établissement posée sur ce fil par {@link AspectDuCloisonnement};</li>
+ *   <li>la restriction à un établissement posée sur ce fil par {@link AspectDuCloisonnement}, ou un contournement
+ *       qui l'emporte sur l'identité ({@link MotifDeContournement#prevautSurLIdentite()});</li>
  *   <li>l'utilisateur authentifié : son établissement, ou le contournement {@link MotifDeContournement#EXPLOITATION}
  *       pour la super-administration de la plateforme;</li>
  *   <li>le contournement nommé ouvert sur ce fil par {@link HorsCloisonnement};</li>
@@ -56,7 +57,8 @@ public class CloisonnementDeLaBase {
     /** Portée effective du fil courant. */
     public PorteeDeLaBase courante() {
         PorteeDeLaBase explicite = porteeDuFil.get();
-        if (explicite instanceof PorteeDeLaBase.UnEtablissement) {
+        if (explicite instanceof PorteeDeLaBase.UnEtablissement || explicite instanceof PorteeDeLaBase.HorsCloisonnement
+                contournement && contournement.motif().prevautSurLIdentite()) {
             return explicite;
         }
         return deLUtilisateurAuthentifie()

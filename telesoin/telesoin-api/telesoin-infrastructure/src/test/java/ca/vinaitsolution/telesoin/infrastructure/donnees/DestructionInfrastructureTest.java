@@ -107,6 +107,23 @@ class DestructionInfrastructureTest {
         }
 
         @Test
+        @DisplayName("les tables techniques en majuscules de SQL Server restent, reconnues sans égard à la casse")
+        void tablesTechniquesEnMajuscules() {
+            List<TableDuSchema> surSqlServer = new java.util.ArrayList<>(SCHEMA.stream()
+                    .filter(table -> !table.nom().equals("databasechangelog")).toList());
+            surSqlServer.add(table("DATABASECHANGELOG", "id"));
+            surSqlServer.add(table("SPRING_SESSION", "primary_id"));
+
+            Plan surSqlServerPlan = new PerimetreDeLaDestruction().planifier(PorteeDeLaDestruction.ETABLISSEMENT,
+                    surSqlServer, RELATIONS);
+
+            assertThat(motifs(surSqlServerPlan)).containsKeys("DATABASECHANGELOG", "SPRING_SESSION");
+            assertThat(filtres(surSqlServerPlan)).doesNotContainKeys("DATABASECHANGELOG", "SPRING_SESSION");
+            assertThat(PerimetreDeLExport.exclue("SPRING_SESSION_ATTRIBUTES")).isTrue();
+            assertThat(PerimetreDeLExport.exclue("usager")).isFalse();
+        }
+
+        @Test
         @DisplayName("une table que rien ne classe fait refuser la destruction, au lieu d'être laissée en silence")
         void nonClassee() {
             List<TableDuSchema> secretOrphelin = avec(table("code_de_secours", "compte", "empreinte"));
@@ -191,7 +208,7 @@ class DestructionInfrastructureTest {
             assertThat(filtres(plan)).containsOnlyKeys("piece_jointe", "piece_jointe_retrait", "partage_piece_partenaire",
                     "retrait_partage_piece");
             assertThat(filtres(plan).get("piece_jointe")).contains("\"piece_visee_par_destruction\"",
-                    "cast(:instruction as uuid)", ":etablissement", ":usager");
+                    ":instructionId", ":etablissement", ":usager");
             assertThat(filtres(plan).get("partage_piece_partenaire")).contains("\"piece_id\" in");
             assertThat(filtres(plan).get("piece_jointe_retrait")).contains("\"piece_jointe\"");
             assertThat(plan.conservees()).isEmpty();
