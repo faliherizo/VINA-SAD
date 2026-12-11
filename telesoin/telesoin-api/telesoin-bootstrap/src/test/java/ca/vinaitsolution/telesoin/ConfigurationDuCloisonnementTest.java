@@ -20,7 +20,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 @DisplayName("Configuration du cloisonnement de la base (critère 13.9, ADR-0090)")
 class ConfigurationDuCloisonnementTest {
 
-    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase("telesoin_application");
+    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres("telesoin_application"));
     private final ConfigurationDuCloisonnement.EnveloppeDeLaSourceDeDonnees enveloppe = enveloppe();
 
     private ConfigurationDuCloisonnement.EnveloppeDeLaSourceDeDonnees enveloppe() {

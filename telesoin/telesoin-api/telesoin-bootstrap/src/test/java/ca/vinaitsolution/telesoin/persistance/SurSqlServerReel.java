@@ -79,7 +79,21 @@ public abstract class SurSqlServerReel {
         }
     }
 
-    private static void migrer(HikariDataSource cible) {
+    /**
+     * Source de données sur la base {@code telesoin} sous un autre compte de connexion que celui de l'administrateur,
+     * créé par l'essai : la connexion de l'application, soumise aux droits de son rôle.
+     */
+    protected static HikariDataSource sourceSous(String utilisateur, String motDePasse) {
+        source();
+        HikariConfig reglages = new HikariConfig();
+        reglages.setJdbcUrl(sqlServer.getJdbcUrl() + ";databaseName=telesoin;encrypt=false");
+        reglages.setUsername(utilisateur);
+        reglages.setPassword(motDePasse);
+        reglages.setMaximumPoolSize(4);
+        return new HikariDataSource(reglages);
+    }
+
+    static void migrer(HikariDataSource cible) {
         liquibase.integration.spring.SpringLiquibase liquibase = new liquibase.integration.spring.SpringLiquibase();
         liquibase.setDataSource(cible);
         liquibase.setChangeLog(JOURNAL);

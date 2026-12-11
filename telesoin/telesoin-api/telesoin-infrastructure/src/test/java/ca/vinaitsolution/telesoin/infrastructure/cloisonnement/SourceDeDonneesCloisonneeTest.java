@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Source de données cloisonnée (critère 13.9, ADR-0090)")
 class SourceDeDonneesCloisonneeTest {
 
-    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase("telesoin_application");
+    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ContexteSessionPostgres("telesoin_application"));
 
     private static Connection connexion(String produit, PreparedStatement instruction) throws SQLException {
         Connection connexion = mock(Connection.class);

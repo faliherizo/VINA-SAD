@@ -10,13 +10,13 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
  * ADR-0090).
  *
  * <p>La portée est posée à chaque emprunt, et non seulement à l'ouverture de la connexion physique : une connexion
- * rendue au pool par un traitement ne transmet rien au suivant. Sur une autre base que PostgreSQL (base en mémoire
- * du développement), rien n'est posé : la sécurité au niveau des lignes n'y existe pas.
+ * rendue au pool par un traitement ne transmet rien au suivant. Sur une autre base que celle du SGBD configuré (base
+ * en mémoire du développement), rien n'est posé : la sécurité au niveau des lignes n'y existe pas.
  */
 public class SourceDeDonneesCloisonnee extends DelegatingDataSource {
 
     private final CloisonnementDeLaBase cloisonnement;
-    private volatile Boolean postgres;
+    private volatile Boolean cloisonnable;
 
     public SourceDeDonneesCloisonnee(DataSource cible, CloisonnementDeLaBase cloisonnement) {
         super(cible);
@@ -35,10 +35,10 @@ public class SourceDeDonneesCloisonnee extends DelegatingDataSource {
     }
 
     private Connection cloisonnee(Connection connexion) throws SQLException {
-        if (postgres == null) {
-            postgres = CloisonnementDeLaBase.estPostgres(connexion);
+        if (cloisonnable == null) {
+            cloisonnable = cloisonnement.sAppliqueA(connexion);
         }
-        if (Boolean.TRUE.equals(postgres)) {
+        if (Boolean.TRUE.equals(cloisonnable)) {
             try {
                 cloisonnement.appliquer(connexion);
             } catch (SQLException | RuntimeException echec) {

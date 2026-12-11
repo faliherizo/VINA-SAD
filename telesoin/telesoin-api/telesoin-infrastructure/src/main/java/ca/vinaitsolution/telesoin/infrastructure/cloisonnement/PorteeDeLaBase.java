@@ -6,8 +6,9 @@ import java.util.Objects;
 /**
  * Ce qu'une connexion à la base a le droit de voir : rien, un établissement, ou tout, pour un motif nommé.
  *
- * <p>Traduite en variables de session PostgreSQL ({@code telesoin.etablissement}, {@code telesoin.contournement})
- * que lisent les politiques de sécurité au niveau des lignes (Liquibase 130, ADR-0090).
+ * <p>Traduite par le {@link ContexteSession} du SGBD en deux valeurs de session ({@code telesoin.etablissement},
+ * {@code telesoin.contournement}) que lisent les politiques de sécurité au niveau des lignes (Liquibase 130 sur
+ * PostgreSQL, ADR-0090; 270 sur SQL Server, ADR-0223).
  */
 public sealed interface PorteeDeLaBase {
 

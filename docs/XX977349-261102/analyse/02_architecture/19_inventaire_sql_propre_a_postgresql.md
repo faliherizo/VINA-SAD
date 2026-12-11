@@ -48,7 +48,7 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | Lot | Périmètre (inventaire) | Classes | Essais ajoutés | État |
 |---|---|---:|---|---|
 | **US-609-a** | Socle `sgbd` + SQL Server en Testcontainers + journal SQL Server + format portable (251) + module **debit** (`CompteurParFenetreJdbc` : `on conflict`, `returning`) | 1 | `ContratDuDialecteSql` ×2 SGBD, `ContratDuCompteurParFenetre` ×3 implantations | ✅ 2026-12-10 |
-| US-609-b | **Cloisonnement** : `CloisonnementDeLaBase` (`set_config`, `set role`), 130 (fonctions et politiques), Security Policy SQL Server; `ContexteSession` par SGBD | 3 + 37 migrations | isolation lecture/écriture inter-établissements, portée effacée au retour au pool | à faire |
+| **US-609-b** | **Cloisonnement** : `CloisonnementDeLaBase` délègue à `ContexteSession` (PostgreSQL : `set_config`, `set role`, inchangés; SQL Server : `sp_set_session_context`), choisi par `CatalogueDesContextesDeSession`; Security Policy SQL Server (270) : prédicats `etablissement_lisible` / `_inscriptible`, procédure `cloisonner`, balayage `runAlways` en dernier du journal, qui couvrira les tables des 37 migrations à politique à mesure que leurs modules seront portés (ADR-0223) | 3 + 4 nouvelles | `ContratDuCloisonnementDeLaBase` (12) ×2 SGBD, `CloisonnementSurSqlServerTest` (+6), `CloisonnementSurPostgresTest` (+1) | ✅ 2026-12-11 |
 | US-609-c | **Haute disponibilité** : sessions (Spring Session JDBC), ShedLock, `EchecsDuFluxJdbc` (249), `RegistreDePresenceEnBase` (`now()`, `on conflict`) | 4 | contrats existants (`EchecsDuFlux`, présence) ×2 SGBD | à faire |
 | US-609-d | **Lectures portables** : UUID par le dialecte, `limit/offset`, booléens littéraux, dans les modules sans upsert ni déclencheur (partage, plan, horaire, rapport, intervention…) | ≈ 70 | essais `*SurPostgresTest` des modules rejoués sur SQL Server | à faire |
 | US-609-e | **Upserts** : les 22 classes à `on conflict` (communication 7, donnees 3, route 3, notification 3, partage, partenaire, interfacage…) | 22 | idem, plus concurrence là où l'upsert sert un compteur | à faire |
@@ -62,6 +62,9 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | Module | Adaptateur | Instructions divergentes | Fichier portable | Essais SQL Server |
 |---|---|---|---|---|
 | debit | `CompteurParFenetreJdbc` | incrément (`on conflict … returning` / `merge … output`) | 251 | `CompteurParFenetreSurSqlServerTest` (7), `DialecteSurSqlServerTest` (3) |
+| cloisonnement | `CloisonnementDeLaBase`, `SourceDeDonneesCloisonnee` (par `ContexteSessionSqlServer`) | pose de la portée (`set_config` / `sp_set_session_context`); politique (RLS / Security Policy) | 270 (procédural, `dbms:mssql`, journal SQL Server seul) | `CloisonnementSurSqlServerTest` (18) |
+
+Reste propre à PostgreSQL dans le cloisonnement : les adaptateurs qui posent eux-mêmes une variable de session (`EffaceurDeDonneesJdbc`, `EpurateurDuJournalJdbc`, lot f) et `GardeDuCloisonnement` (lot g). La liste des contournements vit dans `MotifDeContournement`, la 167 et les prédicats de la 270; le contrat d'isolation essaie chaque motif sur les deux SGBD.
 
 ## Annexes — sortie du script
 

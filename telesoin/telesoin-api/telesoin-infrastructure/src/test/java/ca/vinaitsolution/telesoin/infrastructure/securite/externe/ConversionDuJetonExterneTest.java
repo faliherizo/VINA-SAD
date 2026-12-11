@@ -43,7 +43,7 @@ class ConversionDuJetonExterneTest {
     private static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
 
     private final AuthentifierLesClientsExternes authentifier = mock(AuthentifierLesClientsExternes.class);
-    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase("");
+    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres(""));
     private final CertificatDuClient certificat = new CertificatDuClient(Optional.of("X-Certificat"));
 
     @AfterEach
