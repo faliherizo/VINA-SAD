@@ -288,6 +288,7 @@ http GET /api/interpretations/{identifiant}
 http GET /api/interventions/brouillons/miens
 http GET /api/interventions/charge
 http GET /api/interventions/gabarits
+http GET /api/interventions/gabarits/{code}/versions
 http GET /api/interventions/types-permis
 http GET /api/interventions/usagers/{identifiantUsager}
 http GET /api/interventions/usagers/{usager}/brouillons
@@ -631,6 +632,8 @@ http POST /api/interfaces/iclsc/faits/{fait}/ecart
 http POST /api/interfaces/messages/{message}/reprise
 http POST /api/interpretations/{identifiant}/recommandations/{rang}/retenir
 http POST /api/interpretations/{identifiant}/revue
+http POST /api/interventions/gabarits/{code}/essai
+http POST /api/interventions/gabarits/{code}/versions/{version}/retrait
 http POST /api/interventions/usagers/{identifiantUsager}
 http POST /api/interventions/usagers/{usager}/brouillons
 http POST /api/interventions/usagers/{usager}/brouillons/{brouillon}/inscription

@@ -15,7 +15,10 @@ import ca.vinaitsolution.telesoin.application.questionnaire.DimensionsDeCiblage;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritUtilise;
 import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
+import ca.vinaitsolution.telesoin.domain.intervention.VersionDeGabarit;
+import ca.vinaitsolution.telesoin.domain.questionnaire.RetraitDeVersion;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -45,9 +48,11 @@ class RedigerUneNoteTest {
     private final NotesProgressivesEnMemoire.Brouillons brouillons =
             new NotesProgressivesEnMemoire.Brouillons(essai.interventions);
     private final NotesProgressivesEnMemoire.Gabarits gabarits = new NotesProgressivesEnMemoire.Gabarits();
+    private final NotesProgressivesEnMemoire.RetraitsDeGabarits retraits =
+            new NotesProgressivesEnMemoire.RetraitsDeGabarits();
     private SituationDeSaisie situation = SituationDeSaisie.inconnue();
     private final RedigerUneNote rediger = new RedigerUneNote(new RedigerUneNote.Ports(brouillons, gabarits,
-            (contexte, usager, declare) -> situation,
+            retraits, (contexte, usager, declare) -> situation,
             PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), essai.usagers, HORLOGE)), essai.documenter,
             UUID::randomUUID,
             HORLOGE);
@@ -225,8 +230,7 @@ class RedigerUneNoteTest {
 
             assertThat(v1.version()).isOne();
             assertThat(v2.version()).isEqualTo(2);
-            assertThat(definir.lister(pilote)).singleElement().isEqualTo(v2);
-            assertThatThrownBy(() -> definir.lister(essai.infirmiere)).isInstanceOf(AccesRefuse.class);
+            assertThat(gabarits.enVigueur(ICI)).singleElement().isEqualTo(v2);
             assertThatThrownBy(() -> definir.definir(essai.infirmiere, "X", definition(null, null, true)))
                     .isInstanceOf(AccesRefuse.class);
         }
@@ -273,10 +277,120 @@ class RedigerUneNoteTest {
             situation = professionDeclaree("INFIRMIERE");
             BrouillonDeNote amorce = rediger.ouvrir(essai.infirmiere, rita(),
                     new RedigerUneNote.Ouverture(" INFIRMIERES ", "DOMICILE"));
-            assertThat(amorce.gabarit()).contains("INFIRMIERES");
+            assertThat(amorce.gabarit()).contains(new GabaritUtilise("INFIRMIERES", 1));
             assertThat(amorce.contenu().texte()).isEqualTo("Constat :\nSuite :");
             assertThat(rediger.ouvrir(essai.infirmiere, rita(), new RedigerUneNote.Ouverture("  ", null)).gabarit())
                     .isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Cycle des formulaires (US-615, critère 4.10)")
+    class Cycle {
+
+        private final VersionsDesGabaritsDeNotes versions = new VersionsDesGabaritsDeNotes(gabarits, retraits,
+                HORLOGE);
+
+        private VersionsDesGabaritsDeNotes.Commande retrait(int version, java.time.Instant effectifA, String motif) {
+            return new VersionsDesGabaritsDeNotes.Commande("VISITE", version, effectifA, motif);
+        }
+
+        @Test
+        @DisplayName("l'essai rend la version que la publication produirait et son verdict, sans rien écrire")
+        void essai() {
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+
+            DefinirLesGabaritsDeNotes.Essai propose = definir.essayer(pilote, "VISITE",
+                    definition(professions("INFIRMIERE"), essai.typeDeNote("APPEL_TELEPHONIQUE"), true),
+                    professionDeclaree("INFIRMIERE"));
+            DefinirLesGabaritsDeNotes.Essai ecarte = definir.essayer(pilote, "NOUVEAU",
+                    definition(professions("INFIRMIERE"), null, true), null);
+
+            assertThat(propose.version().version()).isEqualTo(2);
+            assertThat(propose.estPropose()).isTrue();
+            assertThat(propose.amorce().texte()).isEqualTo("Constat :\nSuite :");
+            assertThat(propose.amorce().type()).isNotNull();
+            assertThat(ecarte.version().version()).isOne();
+            assertThat(ecarte.estPropose()).isFalse();
+            assertThat(ecarte.motifs()).singleElement().asString().contains("profession");
+            assertThat(gabarits.versions).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("l'essai passe par les vérifications et la permission de la publication")
+        void essaiVerifie() {
+            assertThatThrownBy(() -> definir.essayer(pilote, "VISITE", definition(professions("INCONNUE"), null, true),
+                    null)).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("INCONNUE");
+            assertThatThrownBy(() -> definir.essayer(essai.infirmiere, "VISITE", definition(null, null, true), null))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("un retrait effectif soustrait le gabarit aux propositions et à l'ouverture; republier le rend")
+        void retraitEtRepublication() {
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+
+            RetraitDeVersion retire = versions.retirer(pilote, retrait(1, null, "Remplacé par le protocole 2026"));
+
+            assertThat(retire.auteur()).isEqualTo("pilote");
+            assertThat(retire.effectifA()).isEqualTo(MAINTENANT);
+            assertThat(rediger.gabaritsProposes(essai.infirmiere, rita(), null)).isEmpty();
+            assertThatThrownBy(() -> rediger.ouvrir(essai.infirmiere, rita(),
+                    new RedigerUneNote.Ouverture("VISITE", null))).isInstanceOf(RegleMetierViolee.class)
+                    .hasMessageContaining("gabarit retiré");
+            assertThat(versions.lister(pilote)).singleElement()
+                    .satisfies(version -> assertThat(version.etatA(MAINTENANT)).isEqualTo(VersionDeGabarit.Etat.RETIREE));
+
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+            assertThat(rediger.gabaritsProposes(essai.infirmiere, rita(), null)).extracting(GabaritDeNote::version)
+                    .containsExactly(2);
+            assertThat(versions.versions(pilote, "VISITE")).extracting(version -> version.etatA(MAINTENANT))
+                    .containsExactly(VersionDeGabarit.Etat.PROPOSEE, VersionDeGabarit.Etat.RETIREE);
+        }
+
+        @Test
+        @DisplayName("un retrait daté à l'avenir laisse le gabarit proposé jusqu'à sa date")
+        void retraitAVenir() {
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+
+            versions.retirer(pilote, retrait(1, MAINTENANT.plus(java.time.Duration.ofDays(1)), "Fin du programme"));
+
+            assertThat(rediger.gabaritsProposes(essai.infirmiere, rita(), null)).hasSize(1);
+            assertThat(versions.lister(pilote)).singleElement().satisfies(version -> {
+                assertThat(version.etatA(MAINTENANT)).isEqualTo(VersionDeGabarit.Etat.RETRAIT_PREVU);
+                assertThat(version.retrait()).isPresent();
+            });
+        }
+
+        @Test
+        @DisplayName("un brouillon ouvert avant le retrait garde la version et le texte dont il est parti")
+        void brouillonIntact() {
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+            BrouillonDeNote amorce = rediger.ouvrir(essai.infirmiere, rita(), new RedigerUneNote.Ouverture("VISITE",
+                    null));
+
+            versions.retirer(pilote, retrait(1, null, "Texte à revoir"));
+
+            BrouillonDeNote relu = rediger.reprendre(essai.infirmiere, rita(), amorce.identifiant());
+            assertThat(relu.gabarit()).contains(new GabaritUtilise("VISITE", 1));
+            assertThat(relu.contenu().texte()).isEqualTo("Constat :\nSuite :");
+        }
+
+        @Test
+        @DisplayName("refuse une version inconnue, un second retrait, et qui n'a pas la permission de retirer")
+        void refus() {
+            definir.definir(pilote, "VISITE", definition(null, null, true));
+
+            assertThatThrownBy(() -> versions.retirer(pilote, retrait(9, null, "Motif")))
+                    .isInstanceOf(RessourceIntrouvable.class).hasMessageContaining("9");
+            versions.retirer(pilote, retrait(1, null, "Motif"));
+            assertThatThrownBy(() -> versions.retirer(pilote, retrait(1, null, "Encore")))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà retirée");
+            assertThatThrownBy(() -> versions.retirer(essai.infirmiere, retrait(1, null, "Motif")))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> versions.lister(essai.infirmiere)).isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> versions.versions(essai.infirmiere, "VISITE")).isInstanceOf(AccesRefuse.class);
+            assertThat(retraits.consignes).hasSize(1);
         }
     }
 }

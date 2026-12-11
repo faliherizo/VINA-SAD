@@ -548,9 +548,9 @@
         { "id": "EF-4.10-2", "titre": "une version publiée se retire, datée et motivée", "compte": "pilote", "chemin": "/questionnaires",
           "valeurs": { "questionnaire": "Essoufflement quotidien", "version": "1", "motif": "Remplacée par l’échelle validée" },
           "attendus": { "retiree": "Version 1 retirée" } },
-        { "id": "EF-4.10-3", "titre": "un gabarit de note se définit puis se retire, versionné", "compte": "pilote", "chemin": "/questionnaires",
-          "valeurs": { "code": "EVAL-RISQUE", "libelle": "Évaluation du risque de chute", "texte": "Chutes récentes :\nAménagements :" },
-          "attendus": { "version": "version 1", "retire": "version 2) — retiré" } }
+        { "id": "EF-4.10-3", "titre": "un gabarit de note s'essaie, se publie puis se retire, daté et motivé", "compte": "pilote", "chemin": "/questionnaires",
+          "valeurs": { "code": "EVAL-RISQUE", "libelle": "Évaluation du risque de chute", "texte": "Chutes récentes :\nAménagements :", "motif": "Remplacé par la grille validée" },
+          "attendus": { "essai": "La version 1 serait publiée", "version": "version 1", "retire": "version 1) — retiré" } }
       ]
     },
     {

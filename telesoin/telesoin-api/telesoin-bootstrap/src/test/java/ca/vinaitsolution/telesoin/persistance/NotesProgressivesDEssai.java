@@ -18,8 +18,10 @@ final class NotesProgressivesDEssai {
 
     static void peupler(JdbcTemplate jdbc, IdentifiantEtablissement etablissement, UUID usager, String marque) {
         Timestamp maintenant = Timestamp.from(Instant.now());
-        jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, ouvert_a, "
-                        + "modifie_a, texte, statut, note_id, clos_a) values (?, ?, ?, ?, 'VISITE', ?, ?, '', 'INSCRIT', ?, ?)",
+        // Le code et la version du gabarit vont ensemble (Liquibase 258, ck_note_brouillon_gabarit_version).
+        jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, auteur, gabarit, "
+                        + "gabarit_version, ouvert_a, modifie_a, texte, statut, note_id, clos_a) "
+                        + "values (?, ?, ?, ?, 'VISITE', 1, ?, ?, '', 'INSCRIT', ?, ?)",
                 UUID.randomUUID(), etablissement.code(), usager, "brouillon-" + marque, maintenant, maintenant,
                 UUID.randomUUID(), maintenant);
         jdbc.update("insert into gabarit_de_note (identifiant, etablissement, code, version, libelle, texte, "

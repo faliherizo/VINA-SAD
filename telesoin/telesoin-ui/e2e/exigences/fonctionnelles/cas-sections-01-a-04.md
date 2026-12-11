@@ -323,7 +323,7 @@ Reste : validation par l'organisme de la profession déclarée au profil.
 |---|---|---|---|---|
 | EF-4.10-1 | pilote | `/questionnaires`, « Essoufflement quotidien » | Essayer en bac à sable avec une date de naissance | « Verdict du serveur » nommant le calcul « AGE ». |
 | EF-4.10-2 | pilote | Version 1 publiée | Retirer la version 1 avec le motif « Remplacée par l'échelle validée » | « Version 1 retirée », motif conservé. |
-| EF-4.10-3 | pilote | `/questionnaires`, gabarits de notes | Définir « Évaluation du risque de chute », puis le retirer | « version 1 », puis « version 2) — retiré ». |
+| EF-4.10-3 | pilote | `/questionnaires`, gabarits de notes | Définir « Évaluation du risque de chute », l'essayer sans publier, le publier, puis le retirer avec le motif « Remplacé par la grille validée » | « La version 1 serait publiée », puis « version 1 », puis « version 1) — retiré » et le motif conservé. |
 
 ### 4.11 — Évolution des plans dans le temps · ✅
 

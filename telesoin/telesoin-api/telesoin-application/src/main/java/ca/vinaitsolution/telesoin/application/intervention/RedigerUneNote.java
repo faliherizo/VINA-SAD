@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotRetraitsDeGabarits;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
@@ -16,9 +17,12 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.partage.UsagerInscrit;
+import ca.vinaitsolution.telesoin.domain.questionnaire.RetraitDeVersion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SituationDeSaisie;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -40,9 +44,13 @@ public class RedigerUneNote {
     private static final String CONSIGNER = "dossier-sante.dossier.consigner";
     private static final int BROUILLONS_LUS = 50;
 
-    /** Les ports lus et écrits, regroupés pour garder une signature courte. */
+    /**
+     * Les ports lus et écrits, regroupés pour garder une signature courte; les retraits datés des gabarits
+     * (US-615) disent lesquels ne se proposent plus.
+     */
     public record Ports(DepotBrouillonsDeNotes brouillons, DepotGabaritsDeNotes gabarits,
-                        SituationsDeSaisie situations, PorteeDuDossier portee) {
+                        DepotRetraitsDeGabarits retraitsDeGabarits, SituationsDeSaisie situations,
+                        PorteeDuDossier portee) {
     }
 
     /** Ce que l'ouverture demande : le gabarit choisi, s'il y en a un, et le contexte déclaré. */
@@ -71,8 +79,10 @@ public class RedigerUneNote {
                                                 String contexteDIntervention) {
         exigerRedacteur(contexte, usager);
         SituationDeSaisie situation = ports.situations().situation(contexte, usager, contexteDIntervention);
+        List<RetraitDeVersion> retraits = ports.retraitsDeGabarits().retraits(contexte.etablissement());
+        Instant maintenant = horloge.instant();
         return ports.gabarits().enVigueur(contexte.etablissement()).stream()
-                .filter(gabarit -> gabarit.estProposeA(situation))
+                .filter(gabarit -> gabarit.estProposeA(situation, retraits, maintenant))
                 .filter(gabarit -> gabarit.type() == null || documenter.typeOuvert(contexte, gabarit.type()))
                 .toList();
     }
@@ -82,11 +92,12 @@ public class RedigerUneNote {
     public BrouillonDeNote ouvrir(ContexteAutorisation contexte, IdentifiantUsager usager, Ouverture ouverture) {
         UsagerInscrit inscrit = exigerLaRedaction(contexte, usager);
         String code = ouverture.gabarit() == null || ouverture.gabarit().isBlank() ? null : ouverture.gabarit().trim();
-        BrouillonDeNote.Contenu amorce = code == null ? BrouillonDeNote.Contenu.VIDE
-                : amorceDu(contexte, usager, code, ouverture.contexteDIntervention());
+        Optional<GabaritDeNote> gabarit = code == null ? Optional.empty()
+                : Optional.of(gabaritApplicable(contexte, usager, code, ouverture.contexteDIntervention()));
         BrouillonDeNote brouillon = BrouillonDeNote.ouvrir(new BrouillonDeNote.Ouverture(identifiants.get(),
-                inscrit.etablissement(), inscrit.usager(), contexte.identifiantUtilisateur(), code, horloge.instant()),
-                amorce);
+                inscrit.etablissement(), inscrit.usager(), contexte.identifiantUtilisateur(),
+                gabarit.map(GabaritDeNote::utilise).orElse(null), horloge.instant()),
+                gabarit.map(GabaritDeNote::amorce).orElse(BrouillonDeNote.Contenu.VIDE));
         ports.brouillons().enregistrer(brouillon);
         return brouillon;
     }
@@ -141,21 +152,23 @@ public class RedigerUneNote {
         return note.identifiant().toString();
     }
 
-    private BrouillonDeNote.Contenu amorceDu(ContexteAutorisation contexte, IdentifiantUsager usager, String code,
-                                             String contexteDIntervention) {
+    /** Le gabarit en vigueur, s'il s'applique à la situation et n'est pas retiré à cet instant (US-615). */
+    private GabaritDeNote gabaritApplicable(ContexteAutorisation contexte, IdentifiantUsager usager, String code,
+                                            String contexteDIntervention) {
         GabaritDeNote gabarit = ports.gabarits().enVigueur(contexte.etablissement(), code)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.intervention.gabarit-note-introuvable",
                         "Gabarit de note introuvable : {{code}}",
                         ParametreDeRefus.texte("code", String.valueOf(code))));
         List<String> motifs = gabarit.motifsDeNonProposition(
-                ports.situations().situation(contexte, usager, contexteDIntervention));
+                ports.situations().situation(contexte, usager, contexteDIntervention),
+                ports.retraitsDeGabarits().retraits(contexte.etablissement(), code), horloge.instant());
         if (!motifs.isEmpty()) {
             throw new RegleMetierViolee("refus.application.intervention.applique-situation",
                     "« {{gabarit}} » ne s'applique pas à cette situation — {{motifs}}.",
                     ParametreDeRefus.texte("gabarit", String.valueOf(gabarit.libelle())),
                     ParametreDeRefus.texte("motifs", String.valueOf(String.join("; ", motifs))));
         }
-        return gabarit.amorce();
+        return gabarit;
     }
 
     private void exigerRedacteur(ContexteAutorisation contexte, IdentifiantUsager usager) {

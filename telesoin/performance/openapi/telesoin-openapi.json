@@ -178,23 +178,6 @@
     },
     "type": "object"
    },
-   "Anomalie": {
-    "properties": {
-     "cle": {
-      "type": "string"
-     },
-     "code": {
-      "type": "string"
-     },
-     "message": {
-      "type": "string"
-     },
-     "nature": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   },
    "Apercu": {
     "properties": {
      "entetes": {
@@ -3702,6 +3685,20 @@
     },
     "type": "object"
    },
+   "DemandeEssaiDeGabarit": {
+    "properties": {
+     "gabarit": {
+      "$ref": "#/components/schemas/DemandeGabarit"
+     },
+     "situation": {
+      "$ref": "#/components/schemas/SituationDExemple"
+     }
+    },
+    "required": [
+     "gabarit"
+    ],
+    "type": "object"
+   },
    "DemandeFederation": {
     "properties": {
      "active": {
@@ -4760,6 +4757,23 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "DemandeRetraitDeGabarit": {
+    "properties": {
+     "effectifA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "motif": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "motif"
+    ],
     "type": "object"
    },
    "DemandeRetraitDuPartage": {
@@ -8197,6 +8211,53 @@
     },
     "type": "object"
    },
+   "SituationDExemple": {
+    "properties": {
+     "contexte": {
+      "maxLength": 64,
+      "minLength": 0,
+      "type": "string"
+     },
+     "profession": {
+      "maxLength": 64,
+      "minLength": 0,
+      "type": "string"
+     },
+     "programmes": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 0,
+       "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+     },
+     "roles": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 0,
+       "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+     },
+     "services": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 0,
+       "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+     },
+     "territoire": {
+      "maxLength": 64,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "Solution": {
     "properties": {
      "texte": {
@@ -9371,31 +9432,16 @@
    },
    "VueAnomalie": {
     "properties": {
-     "autre": {
+     "cle": {
       "type": "string"
      },
-     "debut": {
+     "code": {
       "type": "string"
      },
-     "enClair": {
-      "type": "string"
-     },
-     "intervenant": {
-      "type": "string"
-     },
-     "jour": {
-      "type": "string"
-     },
-     "lieu": {
+     "message": {
       "type": "string"
      },
      "nature": {
-      "type": "string"
-     },
-     "occurrence": {
-      "type": "string"
-     },
-     "raison": {
       "type": "string"
      }
     },
@@ -9995,6 +10041,10 @@
      },
      "gabarit": {
       "type": "string"
+     },
+     "gabaritVersion": {
+      "format": "int32",
+      "type": "integer"
      },
      "identifiant": {
       "type": "string"
@@ -11160,6 +11210,9 @@
       "type": "integer"
      },
      "nomAffichage": {
+      "type": "string"
+     },
+     "nomDernierAuteur": {
       "type": "string"
      },
      "usager": {
@@ -12948,7 +13001,7 @@
     "properties": {
      "anomalies": {
       "items": {
-       "$ref": "#/components/schemas/Anomalie"
+       "$ref": "#/components/schemas/VueAnomalie"
       },
       "type": "array"
      },
@@ -12977,6 +13030,30 @@
        "type": "string"
       },
       "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "VueEssaiDeGabarit": {
+    "properties": {
+     "motifs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "propose": {
+      "type": "boolean"
+     },
+     "texte": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "version": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -14038,6 +14115,46 @@
      },
      "libelle": {
       "type": "string"
+     },
+     "texte": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "version": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueGabaritAdministre": {
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "applicabilite": {
+      "$ref": "#/components/schemas/ApplicabiliteSaisie"
+     },
+     "code": {
+      "type": "string"
+     },
+     "definiA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "definiPar": {
+      "type": "string"
+     },
+     "etat": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "retrait": {
+      "$ref": "#/components/schemas/VueRetraitDeGabarit"
      },
      "texte": {
       "type": "string"
@@ -17659,6 +17776,32 @@
     },
     "type": "object"
    },
+   "VueRetraitDeGabarit": {
+    "properties": {
+     "auteur": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "consigneA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "effectifA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "version": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "VueRevue": {
     "properties": {
      "auteur": {
@@ -19194,7 +19337,7 @@
   },
   "/api/administration/comptes/{identifiant}/desactivation": {
    "post": {
-    "operationId": "desactiver_4",
+    "operationId": "desactiver_5",
     "parameters": [
      {
       "in": "path",
@@ -19736,7 +19879,7 @@
   },
   "/api/administration/libelles": {
    "get": {
-    "operationId": "lister_21",
+    "operationId": "lister_22",
     "parameters": [
      {
       "in": "query",
@@ -19886,7 +20029,7 @@
   },
   "/api/administration/parametres": {
    "get": {
-    "operationId": "lister_20",
+    "operationId": "lister_21",
     "responses": {
      "200": {
       "content": {
@@ -20184,7 +20327,7 @@
   },
   "/api/administration/referentiels/{type}/valeurs/{id}/desactivation": {
    "post": {
-    "operationId": "desactiver_3",
+    "operationId": "desactiver_4",
     "parameters": [
      {
       "in": "path",
@@ -20684,7 +20827,7 @@
   },
   "/api/administration/roles/{id}/desactivation": {
    "post": {
-    "operationId": "desactiver_2",
+    "operationId": "desactiver_3",
     "parameters": [
      {
       "in": "path",
@@ -21281,7 +21424,7 @@
   },
   "/api/appels": {
    "post": {
-    "operationId": "ouvrir_11",
+    "operationId": "ouvrir_12",
     "requestBody": {
      "content": {
       "application/json": {
@@ -21459,7 +21602,7 @@
   },
   "/api/appels/{identifiant}/annulation": {
    "post": {
-    "operationId": "annuler_4",
+    "operationId": "annuler_5",
     "parameters": [
      {
       "in": "path",
@@ -22436,7 +22579,7 @@
   },
   "/api/consignation/comptes/{compte}/champs/{champ}/retrait": {
    "post": {
-    "operationId": "retirer_9",
+    "operationId": "retirer_10",
     "parameters": [
      {
       "in": "path",
@@ -23741,7 +23884,7 @@
   },
   "/api/dossier-sante/usagers/{usager}/pieces-jointes/{piece}/retrait": {
    "post": {
-    "operationId": "retirer_8",
+    "operationId": "retirer_9",
     "parameters": [
      {
       "in": "path",
@@ -25108,7 +25251,7 @@
   },
   "/api/etablissement/modules": {
    "get": {
-    "operationId": "listerLesMiens",
+    "operationId": "lister_20",
     "responses": {
      "200": {
       "content": {
@@ -25154,7 +25297,7 @@
   },
   "/api/etablissement/modules/{cle}/activation": {
    "post": {
-    "operationId": "activerLeMien",
+    "operationId": "activer_4",
     "parameters": [
      {
       "in": "path",
@@ -25186,7 +25329,7 @@
   },
   "/api/etablissement/modules/{cle}/desactivation": {
    "post": {
-    "operationId": "desactiverLeMien",
+    "operationId": "desactiver_2",
     "parameters": [
      {
       "in": "path",
@@ -25755,7 +25898,7 @@
   },
   "/api/exploitation/etablissements/{code}/acces-locaux/{compte}": {
    "delete": {
-    "operationId": "retirer_12",
+    "operationId": "retirer_13",
     "parameters": [
      {
       "in": "path",
@@ -25817,7 +25960,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_10",
+    "operationId": "ouvrir_11",
     "parameters": [
      {
       "in": "path",
@@ -26479,7 +26622,7 @@
   },
   "/api/exploitation/etablissements/{code}/evenements-de-securite": {
    "post": {
-    "operationId": "ouvrir_9",
+    "operationId": "ouvrir_10",
     "parameters": [
      {
       "in": "path",
@@ -26974,7 +27117,7 @@
   },
   "/api/exploitation/etablissements/{code}/lecture-analytique": {
    "post": {
-    "operationId": "ouvrir_8",
+    "operationId": "ouvrir_9",
     "parameters": [
      {
       "in": "path",
@@ -27791,7 +27934,7 @@
   },
   "/api/exploitation/jours-feries/{jour}": {
    "delete": {
-    "operationId": "retirer_11",
+    "operationId": "retirer_12",
     "parameters": [
      {
       "in": "path",
@@ -28248,7 +28391,7 @@
   },
   "/api/exploitation/travaux-planifies/{fenetre}/annulation": {
    "post": {
-    "operationId": "annuler_3",
+    "operationId": "annuler_4",
     "parameters": [
      {
       "in": "path",
@@ -29198,7 +29341,7 @@
   },
   "/api/facturation/formats/{format}/essais": {
    "post": {
-    "operationId": "essayer_3",
+    "operationId": "essayer_4",
     "parameters": [
      {
       "in": "path",
@@ -29343,7 +29486,7 @@
   },
   "/api/facturation/partenaires/{partenaire}/grilles/essai": {
    "post": {
-    "operationId": "essayer_2",
+    "operationId": "essayer_3",
     "parameters": [
      {
       "in": "path",
@@ -29709,7 +29852,7 @@
   },
   "/api/formulaires/usagers/{usager}/saisies/{saisie}": {
    "delete": {
-    "operationId": "abandonner",
+    "operationId": "abandonner_1",
     "parameters": [
      {
       "in": "path",
@@ -29927,7 +30070,7 @@
   },
   "/api/formulaires/{code}/usagers/{usager}/saisies": {
    "post": {
-    "operationId": "ouvrir_7",
+    "operationId": "ouvrir_8",
     "parameters": [
      {
       "in": "path",
@@ -31253,7 +31396,7 @@
        "*/*": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/VueGabarit"
+          "$ref": "#/components/schemas/VueGabaritAdministre"
          },
          "type": "array"
         }
@@ -31263,7 +31406,7 @@
      }
     },
     "tags": [
-     "notes-progressives-controller"
+     "gabarits-de-notes-controller"
     ]
    }
   },
@@ -31303,7 +31446,129 @@
      }
     },
     "tags": [
-     "notes-progressives-controller"
+     "gabarits-de-notes-controller"
+    ]
+   }
+  },
+  "/api/interventions/gabarits/{code}/essai": {
+   "post": {
+    "operationId": "essayer_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeEssaiDeGabarit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueEssaiDeGabarit"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "gabarits-de-notes-controller"
+    ]
+   }
+  },
+  "/api/interventions/gabarits/{code}/versions": {
+   "get": {
+    "operationId": "versions_4",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueGabaritAdministre"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "gabarits-de-notes-controller"
+    ]
+   }
+  },
+  "/api/interventions/gabarits/{code}/versions/{version}/retrait": {
+   "post": {
+    "operationId": "retirer_8",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeRetraitDeGabarit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueRetraitDeGabarit"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "gabarits-de-notes-controller"
     ]
    }
   },
@@ -31452,7 +31717,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_6",
+    "operationId": "ouvrir_7",
     "parameters": [
      {
       "in": "path",
@@ -34792,7 +35057,7 @@
   },
   "/api/planification/intervenants/{intervenant}/competences/{competence}": {
    "delete": {
-    "operationId": "retirer_10",
+    "operationId": "retirer_11",
     "parameters": [
      {
       "in": "path",
@@ -35028,7 +35293,7 @@
   },
   "/api/planification/occurrences/{occurrence}/annulation": {
    "post": {
-    "operationId": "annuler_2",
+    "operationId": "annuler_3",
     "parameters": [
      {
       "in": "path",
@@ -35853,7 +36118,7 @@
     ]
    },
    "post": {
-    "operationId": "ouvrir_5",
+    "operationId": "ouvrir_6",
     "parameters": [
      {
       "in": "path",
@@ -37329,7 +37594,7 @@
   },
   "/api/questionnaires/{code}": {
    "delete": {
-    "operationId": "abandonner_1",
+    "operationId": "abandonner",
     "parameters": [
      {
       "in": "path",
@@ -38989,7 +39254,7 @@
   },
   "/api/registre-usagers/contexte": {
    "get": {
-    "operationId": "ouvrir_12",
+    "operationId": "ouvrir_13",
     "parameters": [
      {
       "in": "query",
@@ -39146,7 +39411,7 @@
   },
   "/api/registre-usagers/doublons/{doublon}/annulation": {
    "post": {
-    "operationId": "annuler_1",
+    "operationId": "annuler_2",
     "parameters": [
      {
       "in": "path",
@@ -41007,7 +41272,7 @@
   },
   "/api/services-rendus/occurrences/{occurrence}/signature-sur-place": {
    "post": {
-    "operationId": "ouvrir_13",
+    "operationId": "ouvrir_5",
     "parameters": [
      {
       "in": "path",
@@ -41047,7 +41312,7 @@
   },
   "/api/services-rendus/occurrences/{occurrence}/signature-sur-place/{enveloppe}/annulation": {
    "post": {
-    "operationId": "annuler_5",
+    "operationId": "annuler_1",
     "parameters": [
      {
       "in": "path",

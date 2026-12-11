@@ -57,7 +57,7 @@ public class EtapesDesNotesProgressivesEtGabarits {
         brouillons = new NotesProgressivesEnMemoire.Brouillons(banc.interventions);
         gabarits = new NotesProgressivesEnMemoire.Gabarits();
         rediger = new RedigerUneNote(new RedigerUneNote.Ports(brouillons, gabarits,
-                (contexte, usager, declare) -> situation,
+                new NotesProgressivesEnMemoire.RetraitsDeGabarits(), (contexte, usager, declare) -> situation,
                 PorteesDEssai.duDossier(new DepotsEnMemoire.Consentements(), ConsignationDEssai.HORLOGE)),
                 banc.documenter, UUID::randomUUID, ConsignationDEssai.HORLOGE);
         definir = new DefinirLesGabaritsDeNotes(gabarits, new CiblerUnFormulaire(
@@ -174,7 +174,7 @@ public class EtapesDesNotesProgressivesEtGabarits {
     public void amorce() {
         assertThat(refus).isNull();
         assertThat(brouillon.contenu().texte()).isEqualTo("Constat :\nSuite :");
-        assertThat(brouillon.gabarit()).contains("INFIRMIERES");
+        assertThat(brouillon.gabarit()).hasValueSatisfying(utilise -> assertThat(utilise.code()).isEqualTo("INFIRMIERES"));
     }
 
     @Alors("la définition est refusée : {string}")

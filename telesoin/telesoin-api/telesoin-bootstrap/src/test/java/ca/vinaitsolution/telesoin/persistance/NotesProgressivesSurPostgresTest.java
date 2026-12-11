@@ -8,7 +8,9 @@ import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotRetraitsDeGabarits;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritUtilise;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.intervention.StatutDeBrouillon;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -17,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
+import ca.vinaitsolution.telesoin.domain.questionnaire.RetraitDeVersion;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -41,6 +45,7 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private DepotBrouillonsDeNotes brouillons;
     @Autowired private DepotGabaritsDeNotes gabarits;
+    @Autowired private DepotRetraitsDeGabarits retraits;
     @Autowired private DepotInterventions interventions;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ConsulterLesReferentiels referentiels;
@@ -59,7 +64,7 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
 
     private BrouillonDeNote ouvert(String auteur, Instant le) {
         BrouillonDeNote brouillon = BrouillonDeNote.ouvrir(new BrouillonDeNote.Ouverture(UUID.randomUUID(), ici, usager,
-                auteur, "VISITE", le), new BrouillonDeNote.Contenu(null, "Constat :", null, null));
+                auteur, new GabaritUtilise("VISITE", 2), le), new BrouillonDeNote.Contenu(null, "Constat :", null, null));
         brouillons.enregistrer(brouillon);
         return brouillon;
     }
@@ -77,7 +82,7 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
 
         assertThat(brouillons.parIdentifiant(contexte, premier.identifiant())).hasValueSatisfying(relu -> {
             assertThat(relu.contenu()).isEqualTo(premier.contenu());
-            assertThat(relu.gabarit()).contains("VISITE");
+            assertThat(relu.gabarit()).contains(new GabaritUtilise("VISITE", 2));
             assertThat(relu.modifieA()).isEqualTo(t0.plusSeconds(10));
             assertThat(relu.statut()).isEqualTo(StatutDeBrouillon.EN_COURS);
         });
@@ -155,6 +160,13 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
 
         assertThatThrownBy(() -> jdbc.update("update note_brouillon set auteur = 'autre' where identifiant = ?",
                 brouillon.identifiant())).hasMessageContaining("ne se supprime pas");
+        assertThatThrownBy(() -> jdbc.update("update note_brouillon set gabarit_version = 1 where identifiant = ?",
+                brouillon.identifiant())).as("US-615 : la version citée ne change pas")
+                .hasMessageContaining("ne se supprime pas");
+        assertThatThrownBy(() -> jdbc.update("insert into note_brouillon (identifiant, etablissement, usager_id, "
+                + "auteur, gabarit, ouvert_a, modifie_a, texte, statut) values (?, ?, ?, 'a', 'VISITE', now(), now(), "
+                + "'', 'EN_COURS')", UUID.randomUUID(), ici.code(), usager.valeur()))
+                .as("US-615 : un gabarit cité l'est avec sa version").hasMessageContaining("ck_note_brouillon_gabarit_version");
         assertThatThrownBy(() -> jdbc.update("delete from note_brouillon where identifiant = ?",
                 brouillon.identifiant())).hasMessageContaining("ne se supprime pas");
         assertThatThrownBy(() -> jdbc.update("update note_brouillon set statut = 'INSCRIT', clos_a = ? "
@@ -188,5 +200,32 @@ class NotesProgressivesSurPostgresTest extends SurPostgresReel {
                 v1.identifiant())).hasMessageContaining("immuable");
         assertThatThrownBy(() -> jdbc.update("delete from gabarit_de_note where identifiant = ?", v1.identifiant()))
                 .hasMessageContaining("immuable");
+        assertThat(gabarits.versions(ici, "VISITE")).containsExactly(v2, v1);
+        assertThat(gabarits.versions(ici, "INCONNU")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("US-615 — un retrait de version se relit, une fois par version, en ajout seul et borné à l'établissement")
+    void retraitsDeVersions() {
+        GabaritDeNote v1 = GabaritDeNote.definir(UUID.randomUUID(), ici, "VISITE", new GabaritDeNote.Definition(
+                "Visite", null, "Constat :", null, true), Optional.empty(), "pilote", t0);
+        gabarits.definir(v1);
+        RetraitDeVersion retrait = v1.retirer(t0.plus(Duration.ofDays(1)), "pilote", "Fin du programme", t0);
+        RetraitDeVersion autre = GabaritDeNote.definir(UUID.randomUUID(), ici, "APPEL", new GabaritDeNote.Definition(
+                "Appel", null, "Motif :", null, true), Optional.empty(), "pilote", t0).retirer(null, "pilote", "Doublon",
+                t0);
+
+        retraits.consigner(retrait);
+        retraits.consigner(autre);
+
+        assertThat(retraits.retraits(ici, "VISITE")).containsExactly(retrait);
+        assertThat(retraits.retraits(ici)).containsExactly(autre, retrait);
+        assertThat(retraits.retraits(nouvelEtablissement())).isEmpty();
+        assertThatThrownBy(() -> retraits.consigner(retrait))
+                .as("une version ne se retire qu'une fois").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("update gabarit_de_note_retrait set motif = 'x' where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
+        assertThatThrownBy(() -> jdbc.update("delete from gabarit_de_note_retrait where etablissement = ?",
+                ici.code())).hasMessageContaining("ajout seul");
     }
 }
