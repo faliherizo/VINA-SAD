@@ -35,14 +35,14 @@
 
 | Grille | Critères | ✅ | 🟡 | ❌ | 📄 | 🏗️ |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonctionnelle (1 à 12) | 70 | 61 | 9 | 0 | 0 | 0 |
+| Fonctionnelle (1 à 12) | 70 | 64 | 6 | 0 | 0 | 0 |
 | Technologique (13 à 23) | 111 | 24 | 79 | 0 | 2 | 6 |
-| **Total** | **181** | **85** | **88** | **0** | **2** | **6** |
+| **Total** | **181** | **88** | **85** | **0** | **2** | **6** |
 
 > **2026-12-11 — Réalignement sur le code (US-620).** La grille fonctionnelle reprend les verdicts de la
 > [revue finale du 2026-12-10](../06_ecarts/02_revue_finale_2026-12-10.md) (§ Matrice à réaligner sur le code) :
 > 3.7, 3.8, 4.1, 4.2, 4.5, 4.8, 4.9, 6.1 à 6.9 et 8.2 à 8.5 passent ✅ (logiciel complet, reste externe ⛔ nommé);
-> 11.1 et 11.2 repassent 🟡 jusqu'à US-619 et US-618; 8.1, 7.1 et 4.6 sont complétés par US-620; les preuves
+> 11.1, 11.2 et 11.3 sont ✅ depuis US-619 et US-618 (2026-12-11), 4.10 depuis US-615, 4.4 depuis US-614; 8.1, 7.1 et 4.6 sont complétés par US-620; les preuves
 > périmées de 1.3, 3.8, 4.2 et 12.2 sont corrigées.
 
 **Lecture.** La solution actuelle est née comme plateforme de télésoins et de télésurveillance; elle
