@@ -456,6 +456,63 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                 + "s.occurrence_id = ?", String.class, situee)).containsExactly("GEOLOCALISATION");
     }
 
+    /** Une tâche réalisée de l'établissement : le référentiel n'en sème aucune. */
+    private UUID tache(IdentifiantEtablissement ici, String code, String libelle) {
+        UUID tache = UUID.randomUUID();
+        jdbc.update("insert into valeur_referentiel (id, etablissement, type_cle, code, parent_id, ordre, actif) "
+                + "values (?, ?, 'tache-realisee', ?, null, 1, true)", tache, ici.code(), code);
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', ?)", tache,
+                libelle);
+        return tache;
+    }
+
+    @Test
+    @DisplayName("7.1 (US-620) — le paquet emporte services et tâches; la confirmation hors ligne verse le service, le "
+            + "lieu et les tâches saisis, ou ceux du planifié")
+    void serviceLieuEtTachesHorsLigne() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = louise(ici);
+        UUID equipe = equipe(ici);
+        LocalDate hier = LocalDate.now(FUSEAU).minusDays(1);
+        UUID precisee = visite(ici, equipe, louise, hier);
+        UUID planifiee = visite(ici, equipe, louise, hier);
+        UUID bain = tache(ici, "BAIN", "Bain assisté");
+        UUID repas = tache(ici, "REPAS", "Préparation du repas");
+        String aide = valeur(ici, "service-offert", "AIDE_A_DOMICILE");
+        String realise = valeur(ici, "statut-de-realisation", "REALISE");
+
+        JsonNode listes = lire(intervenante(get("/api/terrain/tournee"), ici)).get("listes");
+        assertThat(listes.get("services")).extracting(choix -> choix.get("id").asText()).contains(aide);
+        assertThat(listes.get("taches")).extracting(choix -> choix.get("libelle").asText())
+                .containsExactlyInAnyOrder("Bain assisté", "Préparation du repas");
+
+        JsonNode resultats = synchroniser(ici, List.of(
+                Map.of("identifiantClient", UUID.randomUUID().toString(), "nature", "CONFIRMATION_DE_SERVICE",
+                        "occurrence", precisee.toString(), "versionAttendue", 0,
+                        "saisieA", Instant.now().minusSeconds(600).toString(),
+                        "confirmation", Map.of("statut", realise, "debut", hier + "T09:00", "fin", hier + "T09:50",
+                                "service", aide, "lieu", "Chez sa fille, 4 rue du Quai",
+                                "taches", List.of(bain.toString(), repas.toString()))),
+                confirmation(UUID.randomUUID(), planifiee, 0, realise, hier)));
+
+        assertThat(resultats).extracting(resultat -> resultat.get("issue").asText())
+                .containsExactly("APPLIQUEE", "APPLIQUEE");
+        String version = "select v.identifiant from service_rendu_version v join service_rendu s on s.identifiant = "
+                + "v.service_rendu_id where s.occurrence_id = ?";
+        assertThat(jdbc.queryForMap("select service_valeur_id, lieu from service_rendu_version where identifiant = ("
+                + version + ")", precisee)).containsEntry("service_valeur_id", UUID.fromString(aide))
+                .containsEntry("lieu", "Chez sa fille, 4 rue du Quai");
+        assertThat(jdbc.queryForList("select tache_valeur_id from service_rendu_tache where version_id = (" + version
+                + ")", UUID.class, precisee)).containsExactlyInAnyOrder(bain, repas);
+        assertThat(jdbc.queryForMap("select service_valeur_id, lieu from service_rendu_version where identifiant = ("
+                + version + ")", planifiee))
+                .as("sans service ni lieu, ceux du planifié")
+                .containsEntry("service_valeur_id", UUID.fromString(valeur(ici, "service-offert", "SOINS_INFIRMIERS")))
+                .containsEntry("lieu", "Domicile");
+        assertThat(jdbc.queryForObject("select count(*) from service_rendu_tache where version_id = (" + version + ")",
+                Integer.class, planifiee)).isZero();
+    }
+
     @Test
     @DisplayName("6.8 (ADR-0118) — un formulaire rempli hors ligne se verse au dossier sur la version emportée, avec "
             + "le moteur des formulaires")

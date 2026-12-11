@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { ListesDeSaisie } from '../contrats';
 import {
+  basculerLaTache,
   construireConfirmation,
   construireNote,
   EntreeDeConfirmation,
@@ -11,6 +12,7 @@ import {
   periodeExigee,
   refus,
 } from '../saisie';
+import { libelles } from '../libelles';
 import { PAQUET } from './doublures';
 
 const LISTES: ListesDeSaisie = {
@@ -60,7 +62,7 @@ describe('Confirmation hors ligne', () => {
   it('confirme un service réalisé avec sa période et sa durée, sans motif', () => {
     assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, motif: 'absent', precision: 'x' }), {
       contenu: { statut: 'realise', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
-        motif: null, precision: null },
+        motif: null, precision: null, service: null, lieu: null, taches: [] },
     });
   });
 
@@ -78,7 +80,8 @@ describe('Confirmation hors ligne', () => {
   it('envoie le motif d’un service non réalisé, sans période', () => {
     assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, statut: 'non', debut: '', fin: '', motif: 'absent',
       precision: '  ' }), {
-      contenu: { statut: 'non', debut: null, fin: null, dureeMinutes: null, motif: 'absent', precision: null },
+      contenu: { statut: 'non', debut: null, fin: null, dureeMinutes: null, motif: 'absent', precision: null,
+        service: null, lieu: null, taches: [] },
     });
   });
 
@@ -93,8 +96,75 @@ describe('Confirmation hors ligne', () => {
     assert.deepEqual(construireConfirmation(LISTES, partiel), { erreur: refus.precision });
     assert.deepEqual(construireConfirmation(LISTES, { ...partiel, precision: ' Douleur, visite écourtée ' }), {
       contenu: { statut: 'partiel', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
-        motif: 'autre', precision: 'Douleur, visite écourtée' },
+        motif: 'autre', precision: 'Douleur, visite écourtée', service: null, lieu: null, taches: [] },
     });
+  });
+});
+
+describe('Service, lieu et tâches de la confirmation (critère 7.1, US-620)', () => {
+  const COMPLETES: ListesDeSaisie = {
+    ...LISTES,
+    services: [{ id: 'aide', libelle: 'Aide à domicile', nature: null, precisionExigee: false }],
+    taches: [
+      { id: 'bain', libelle: 'Bain assisté', nature: null, precisionExigee: false },
+      { id: 'repas', libelle: 'Préparation du repas', nature: null, precisionExigee: false },
+    ],
+  };
+
+  it('envoie le service choisi, le lieu nettoyé et les tâches connues, dans l’ordre de la liste', () => {
+    const construite = construireConfirmation(COMPLETES, { ...ENTREE, service: 'aide', lieu: '  Chez sa fille ',
+      taches: ['repas', 'retiree', 'bain', 'repas'] });
+    assert.deepEqual(construite, {
+      contenu: { statut: 'realise', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
+        motif: null, precision: null, service: 'aide', lieu: 'Chez sa fille', taches: ['bain', 'repas'] },
+    });
+  });
+
+  it('garde le service et le lieu du planifié quand rien n’est saisi', () => {
+    const construite = construireConfirmation(COMPLETES, { ...ENTREE, service: null, lieu: '   ' });
+    assert.ok('contenu' in construite);
+    assert.equal(construite.contenu.service, null);
+    assert.equal(construite.contenu.lieu, null);
+    assert.deepEqual(construite.contenu.taches, []);
+  });
+
+  it('refuse un service hors de la liste emportée, ou tout service sans liste (serveur antérieur)', () => {
+    assert.deepEqual(construireConfirmation(COMPLETES, { ...ENTREE, service: 'inconnu' }), { erreur: refus.service });
+    assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, service: 'aide' }), { erreur: refus.service });
+  });
+
+  it('refuse un lieu de plus de 300 caractères; l’accepte à 300', () => {
+    assert.deepEqual(construireConfirmation(COMPLETES, { ...ENTREE, lieu: 'x'.repeat(301) }), { erreur: refus.lieu });
+    const juste = construireConfirmation(COMPLETES, { ...ENTREE, lieu: 'x'.repeat(300) });
+    assert.ok('contenu' in juste);
+    assert.equal(juste.contenu.lieu?.length, 300);
+  });
+
+  it('ne garde ni lieu ni tâches d’un service non rendu, mais garde son service', () => {
+    const construite = construireConfirmation(COMPLETES, { ...ENTREE, statut: 'non', motif: 'absent', service: 'aide',
+      lieu: 'Ailleurs', taches: ['bain'] });
+    assert.ok('contenu' in construite);
+    assert.equal(construite.contenu.service, 'aide');
+    assert.equal(construite.contenu.lieu, null);
+    assert.deepEqual(construite.contenu.taches, []);
+  });
+
+  it('sans tâches proposées, aucune tâche ne part', () => {
+    const construite = construireConfirmation(LISTES, { ...ENTREE, taches: ['bain'] });
+    assert.ok('contenu' in construite);
+    assert.deepEqual(construite.contenu.taches, []);
+  });
+
+  it('l’option du service planifié le nomme quand le paquet le connaît', () => {
+    assert.equal(libelles.servicePlanifie('Soins infirmiers'), 'Service planifié : Soins infirmiers');
+    assert.equal(libelles.servicePlanifie(null), 'Service planifié');
+  });
+
+  it('coche puis décoche une tâche sans modifier la liste d’origine', () => {
+    const origine: readonly string[] = ['bain'];
+    assert.deepEqual(basculerLaTache(origine, 'repas'), ['bain', 'repas']);
+    assert.deepEqual(basculerLaTache(origine, 'bain'), []);
+    assert.deepEqual(origine, ['bain']);
   });
 });
 

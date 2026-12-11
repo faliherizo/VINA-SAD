@@ -45,6 +45,11 @@ export const libelles = {
   precision: 'Précision du motif',
   precisionExigee: 'Précision du motif (exigée)',
   choisi: 'choisi',
+  /** Critère 7.1 (US-620) : le service, le lieu et les tâches, comme à l'écran web. */
+  serviceRendu: 'Service rendu',
+  servicePlanifie: (service: string | null) => (service ? `Service planifié : ${service}` : 'Service planifié'),
+  lieu: 'Lieu de la prestation (vide : celui du planifié)',
+  tachesRealisees: 'Tâches réalisées',
   debut: 'Début (AAAA-MM-JJTHH:MM)',
   fin: 'Fin (AAAA-MM-JJTHH:MM)',
   confirmer: 'Mettre la confirmation en file',

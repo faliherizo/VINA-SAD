@@ -23,6 +23,8 @@ export const refus = {
   periode: 'Indiquez le début et la fin du service (AAAA-MM-JJTHH:MM), la fin après le début.',
   motif: "Choisissez le motif : le service n'a pas été entièrement réalisé.",
   precision: 'Ce motif exige une précision écrite.',
+  service: 'Choisissez le service rendu dans la liste, ou gardez celui du planifié.',
+  lieu: 'Le lieu tient en 300 caractères au plus.',
   type: 'Choisissez le type de note.',
   note: 'Écrivez le texte de la note et sa durée en minutes.',
 } as const;
@@ -43,15 +45,24 @@ export function motifExige(statut: Choix | undefined): boolean {
   return statut !== undefined && statut.nature !== ENTIEREMENT_REALISE;
 }
 
+/**
+ * Ce que la personne a saisi. Critère 7.1 (US-620) : comme à l'écran web, le service rendu (absent : celui du
+ * planifié), et pour un service rendu le lieu (vide : celui du planifié) et les tâches réalisées cochées.
+ */
 export interface EntreeDeConfirmation {
   readonly statut: string | null;
   readonly debut: string;
   readonly fin: string;
   readonly motif: string | null;
   readonly precision: string;
+  readonly service?: string | null;
+  readonly lieu?: string;
+  readonly taches?: readonly string[];
 }
 
 const HEURE_LOCALE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/** La colonne du lieu au serveur (`service_rendu_version.lieu`). */
+const LIEU_MAXIMAL = 300;
 
 export function construireConfirmation(
   listes: ListesDeSaisie,
@@ -73,6 +84,14 @@ export function construireConfirmation(
   if (motif?.precisionExigee && precision.length === 0) {
     return { erreur: refus.precision };
   }
+  const service = entree.service ?? null;
+  if (service !== null && !(listes.services ?? []).some((choix) => choix.id === service)) {
+    return { erreur: refus.service };
+  }
+  const lieu = avecPeriode ? (entree.lieu ?? '').trim() : '';
+  if (lieu.length > LIEU_MAXIMAL) {
+    return { erreur: refus.lieu };
+  }
   return {
     contenu: {
       statut: statut.id,
@@ -81,8 +100,21 @@ export function construireConfirmation(
       dureeMinutes: avecPeriode ? minutesEntre(entree.debut, entree.fin) : null,
       motif: motif?.id ?? null,
       precision: motif && precision.length > 0 ? precision : null,
+      service,
+      lieu: lieu.length > 0 ? lieu : null,
+      taches: avecPeriode ? tachesConnues(listes, entree.taches ?? []) : [],
     },
   };
+}
+
+/** Les tâches cochées que la liste emportée propose encore, chacune une fois, dans l'ordre de la liste. */
+function tachesConnues(listes: ListesDeSaisie, cochees: readonly string[]): string[] {
+  return (listes.taches ?? []).filter((tache) => cochees.includes(tache.id)).map((tache) => tache.id);
+}
+
+/** Coche ou décoche une tâche : la liste rendue est neuve, l'état de l'écran ne se modifie pas en place. */
+export function basculerLaTache(cochees: readonly string[], tache: string): string[] {
+  return cochees.includes(tache) ? cochees.filter((id) => id !== tache) : [...cochees, tache];
 }
 
 export interface EntreeDeNote {

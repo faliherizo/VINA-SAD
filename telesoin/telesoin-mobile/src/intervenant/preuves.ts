@@ -1,4 +1,4 @@
-import { ContenuDeConfirmation } from './contrats';
+import { Choix, ContenuDeConfirmation, ListesDeSaisie } from './contrats';
 import { statutDe } from './synchroniseur';
 
 /**
@@ -74,11 +74,11 @@ export interface CommandeConstatEnLigne {
   readonly mode: MecanismeMobile;
   readonly provenance: null;
   readonly statut: string;
-  readonly service: null;
+  readonly service: string | null;
   readonly debut: string | null;
   readonly fin: string | null;
   readonly dureeMinutes: number | null;
-  readonly lieu: null;
+  readonly lieu: string | null;
   readonly taches: readonly string[];
   readonly motif: string | null;
   readonly precision: string | null;
@@ -229,22 +229,39 @@ export function preuveDepuis(mode: MecanismeMobile, saisie: SaisieDeLaPreuve): {
   return { preuve: null };
 }
 
-/** Le récapitulatif lu par l'usager avant de signer. */
-export function recapitulatif(usager: string | null, statut: string, constat: ContenuDeConfirmation): string {
+/**
+ * Le récapitulatif lu par l'usager avant de signer. Critère 7.1 (US-620) : le service, le lieu et les tâches saisis y
+ * figurent en clair, d'après les listes emportées; un service ou un lieu non saisi est celui du planifié.
+ */
+export function recapitulatif(usager: string | null, statut: string, constat: ContenuDeConfirmation,
+  listes?: Pick<ListesDeSaisie, 'services' | 'taches'> | null): string {
   const lignes = [`Usager : ${usager ?? '—'}`, `Statut : ${statut}`];
+  if (constat.service) {
+    lignes.push(`Service : ${libelleDe(listes?.services, constat.service)}`);
+  }
   if (constat.debut && constat.fin) {
     lignes.push(`Période : de ${constat.debut.replace('T', ' ')} à ${constat.fin.replace('T', ' ')}`
       + ` (${constat.dureeMinutes} min)`);
   }
+  if (constat.lieu) {
+    lignes.push(`Lieu : ${constat.lieu}`);
+  }
+  if (constat.taches && constat.taches.length > 0) {
+    lignes.push(`Tâches réalisées : ${constat.taches.map((tache) => libelleDe(listes?.taches, tache)).join(', ')}`);
+  }
   return lignes.join('\n');
+}
+
+function libelleDe(choix: readonly Choix[] | undefined, id: string): string {
+  return choix?.find((option) => option.id === id)?.libelle ?? id;
 }
 
 /** La commande du serveur : le constat construit par les règles de la saisie, le mécanisme et sa preuve. */
 export function commandeEnLigne(mode: MecanismeMobile, constat: ContenuDeConfirmation, preuve: PreuveEnvoyee | null)
   : CommandeConstatEnLigne {
-  return { mode, provenance: null, statut: constat.statut, service: null, debut: constat.debut, fin: constat.fin,
-    dureeMinutes: constat.dureeMinutes, lieu: null, taches: [], motif: constat.motif, precision: constat.precision,
-    preuve };
+  return { mode, provenance: null, statut: constat.statut, service: constat.service ?? null, debut: constat.debut,
+    fin: constat.fin, dureeMinutes: constat.dureeMinutes, lieu: constat.lieu ?? null, taches: [...(constat.taches ?? [])],
+    motif: constat.motif, precision: constat.precision, preuve };
 }
 
 /**
