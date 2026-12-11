@@ -111,7 +111,7 @@ test.describe('Rédaction progressive d’une note (critères 4.5 et 4.9)', () =
   });
 });
 
-test.describe('Gabarits de notes (critère 4.9)', () => {
+test.describe('Gabarits de notes (critères 4.9 et 4.10)', () => {
   test('liste, définit un gabarit ciblé et le retire', async ({ page }) => {
     test.slow();
     await ouvrir(page, 'pilote', '/questionnaires');
@@ -125,12 +125,14 @@ test.describe('Gabarits de notes (critère 4.9)', () => {
     await section.getByRole('textbox', { name: 'Texte de départ' }).fill('Chutes récentes :\nAménagements :');
     await section.getByRole('checkbox').first().check();
     await verifierLEtat(page, 'Questionnaires — gabarit de note en définition');
-    await section.getByRole('button', { name: 'Enregistrer le gabarit' }).click();
+    await section.getByRole('button', { name: 'Publier le gabarit' }).click();
     await expect(section.getByRole('listitem').filter({ hasText: 'Évaluation du risque de chute' }))
       .toContainText('version 1');
 
     await section.getByRole('button', { name: 'Retirer le gabarit Évaluation du risque de chute' }).click();
+    await section.getByRole('textbox', { name: 'Motif (obligatoire)' }).fill('Remplacé par la grille validée');
+    await section.getByRole('button', { name: 'Confirmer le retrait' }).click();
     await expect(section.getByRole('listitem').filter({ hasText: 'Évaluation du risque de chute' }))
-      .toContainText('version 2) — retiré');
+      .toContainText('version 1) — retiré');
   });
 });

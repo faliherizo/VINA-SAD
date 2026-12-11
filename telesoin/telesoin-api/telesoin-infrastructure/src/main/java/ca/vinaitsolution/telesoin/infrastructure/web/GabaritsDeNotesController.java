@@ -67,24 +67,24 @@ public class GabaritsDeNotesController {
                                     @Size(max = 64) String territoire, @Size(max = 64) String contexte) {
     }
 
-    public record DemandeEssai(@NotNull @Valid DemandeGabarit gabarit, @Valid SituationDExemple situation) {
+    public record DemandeEssaiDeGabarit(@NotNull @Valid DemandeGabarit gabarit, @Valid SituationDExemple situation) {
     }
 
-    public record DemandeRetrait(Instant effectifA, @NotBlank @Size(max = 500) String motif) {
+    public record DemandeRetraitDeGabarit(Instant effectifA, @NotBlank @Size(max = 500) String motif) {
     }
 
-    public record VueRetrait(String code, int version, Instant effectifA, Instant consigneA, String auteur,
-                             String motif) {
+    public record VueRetraitDeGabarit(String code, int version, Instant effectifA, Instant consigneA, String auteur,
+                                      String motif) {
     }
 
     /** Une version publiée, avec son état à l'instant de la lecture et son retrait s'il en a un. */
     public record VueGabaritAdministre(String code, int version, String libelle, String type, String texte,
                                        QuestionnaireController.ApplicabiliteSaisie applicabilite, boolean actif,
-                                       String definiPar, Instant definiA, String etat, VueRetrait retrait) {
+                                       String definiPar, Instant definiA, String etat, VueRetraitDeGabarit retrait) {
     }
 
     /** L'essai : la version que la publication produirait, et son verdict dans la situation d'exemple. */
-    public record VueEssai(int version, boolean propose, List<String> motifs, String type, String texte) {
+    public record VueEssaiDeGabarit(int version, boolean propose, List<String> motifs, String type, String texte) {
     }
 
     @GetMapping
@@ -106,19 +106,19 @@ public class GabaritsDeNotesController {
     }
 
     @PostMapping("/{code}/essai")
-    public VueEssai essayer(HttpServletRequest requete, @PathVariable String code,
-                            @Valid @RequestBody DemandeEssai demande) {
+    public VueEssaiDeGabarit essayer(HttpServletRequest requete, @PathVariable String code,
+                                     @Valid @RequestBody DemandeEssaiDeGabarit demande) {
         DefinirLesGabaritsDeNotes.Essai essai = definir.essayer(contexte(requete), code,
                 definition(demande.gabarit()), situation(demande.situation()));
-        return new VueEssai(essai.version().version(), essai.estPropose(), essai.motifs(),
+        return new VueEssaiDeGabarit(essai.version().version(), essai.estPropose(), essai.motifs(),
                 essai.amorce().type() == null ? null : essai.amorce().type().valeur().toString(),
                 essai.amorce().texte());
     }
 
     @PostMapping("/{code}/versions/{version}/retrait")
     @ResponseStatus(HttpStatus.CREATED)
-    public VueRetrait retirer(HttpServletRequest requete, @PathVariable String code, @PathVariable int version,
-                              @Valid @RequestBody DemandeRetrait demande) {
+    public VueRetraitDeGabarit retirer(HttpServletRequest requete, @PathVariable String code,
+                                       @PathVariable int version, @Valid @RequestBody DemandeRetraitDeGabarit demande) {
         return vue(versions.retirer(contexte(requete),
                 new VersionsDesGabaritsDeNotes.Commande(code, version, demande.effectifA(), demande.motif())));
     }
@@ -154,9 +154,9 @@ public class GabaritsDeNotesController {
                 version.retrait().map(GabaritsDeNotesController::vue).orElse(null));
     }
 
-    private static VueRetrait vue(RetraitDeVersion retrait) {
-        return new VueRetrait(retrait.code(), retrait.numeroVersion(), retrait.effectifA(), retrait.consigneA(),
-                retrait.auteur(), retrait.motif());
+    private static VueRetraitDeGabarit vue(RetraitDeVersion retrait) {
+        return new VueRetraitDeGabarit(retrait.code(), retrait.numeroVersion(), retrait.effectifA(),
+                retrait.consigneA(), retrait.auteur(), retrait.motif());
     }
 
     private ContexteAutorisation contexte(HttpServletRequest requete) {
