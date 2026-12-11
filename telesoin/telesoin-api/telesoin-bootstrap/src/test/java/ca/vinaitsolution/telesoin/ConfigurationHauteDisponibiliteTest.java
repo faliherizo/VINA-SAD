@@ -60,7 +60,7 @@ class ConfigurationHauteDisponibiliteTest {
         assertThat(configuration.tentativesPartagees(quotas)).isInstanceOf(CompteurDeTentativesParQuota.class);
         assertThat(configuration.tentativesDeLInstance(Clock.systemUTC()))
                 .isInstanceOf(CompteurDeTentativesEnMemoire.class);
-        assertThat(configuration.sessionsSurPostgres()).isNotNull();
+        assertThat(configuration.ecritureDesAttributsDeSession(new DialectePostgres())).isNotNull();
         assertThat(configuration.verrouDesTachesPlanifiees(new JdbcTemplate(mock(DataSource.class)))).isNotNull();
     }
 
