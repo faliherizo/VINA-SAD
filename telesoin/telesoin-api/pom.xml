@@ -354,12 +354,18 @@
       Essais d'intégration, répartis en tranches par la chaîne : -Dtelesoin.essais.tranche=<rang>
       -Dtelesoin.essais.tranches=<nombre> (TrancheDEssais, filtre JUnit inscrit par l'archive d'essai de
       l'application). Sans tranche, toutes les classes d'intégration.
+      Tranche SQL Server (US-609-g, ADR-0228) : les essais marqués « sqlserver » (SurSqlServerReel.MARQUE) tournent dans
+      leur propre étape, -Dtelesoin.essais.groupes=sqlserver -Dtelesoin.essais.couverture=sqlserver; les tranches
+      PostgreSQL les écartent par -Dtelesoin.essais.exclus=sqlserver. Sans ces propriétés, tout s'exécute, comme avant.
     -->
     <profile>
       <id>essais-integration</id>
       <properties>
         <telesoin.essais.tranche>toutes</telesoin.essais.tranche>
-        <jacoco.destFile>${project.build.directory}/jacoco-integration-${telesoin.essais.tranche}.exec</jacoco.destFile>
+        <telesoin.essais.groupes>integration</telesoin.essais.groupes>
+        <telesoin.essais.exclus />
+        <telesoin.essais.couverture>${telesoin.essais.tranche}</telesoin.essais.couverture>
+        <jacoco.destFile>${project.build.directory}/jacoco-integration-${telesoin.essais.couverture}.exec</jacoco.destFile>
       </properties>
       <build>
         <plugins>
@@ -367,7 +373,8 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-surefire-plugin</artifactId>
             <configuration>
-              <groups>integration</groups>
+              <groups>${telesoin.essais.groupes}</groups>
+              <excludedGroups>${telesoin.essais.exclus}</excludedGroups>
               <!-- Remplace les exclusions par défaut de Surefire : celle des classes imbriquées est reprise. -->
               <excludes>
                 <exclude>**/*BddTest.java</exclude>

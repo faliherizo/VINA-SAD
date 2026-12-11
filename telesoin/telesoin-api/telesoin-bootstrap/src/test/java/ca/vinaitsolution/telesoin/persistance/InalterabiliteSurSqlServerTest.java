@@ -74,15 +74,22 @@ class InalterabiliteSurSqlServerTest extends SurSqlServerReel implements Contrat
                   join sys.triggers d on d.object_id = a.declencheur and d.is_disabled = 0
                   join sys.foreign_keys g on g.referenced_object_id = d.parent_id
                    and schema_name(g.schema_id) = 'telesoin_inalterabilite'
+                 where a.nom_schema = 'dbo'
                  order by a.nom_table
                 """, String.class);
 
-        assertThat(tables).containsExactly("registre_des_cles", "signal_d_alerte");
+        List<String> inscrites = jdbc().queryForList("""
+                select nom_table from telesoin_inalterabilite.table_en_ajout_seul where nom_schema = 'dbo'
+                 order by nom_table
+                """, String.class);
+
+        assertThat(tables).contains("registre_des_cles", "signal_d_alerte", "service_rendu", "evenement_securite")
+                .hasSizeGreaterThan(180).containsExactlyElementsOf(inscrites);
     }
 
     @Test
-    @DisplayName("la procédure refuse un mode inconnu, la suppression de fin de contrat pas encore portée, une table "
-            + "inconnue ou sans clé primaire, un registre sans nom")
+    @DisplayName("la procédure refuse un mode inconnu, la fin de contrat sans établissement, une table inconnue ou sans "
+            + "clé primaire, un registre sans nom")
     void refusDeLaProcedure() {
         jdbc().execute("""
                 if object_id('dbo.essai_sans_cle') is null create table dbo.essai_sans_cle (x int not null);
@@ -90,8 +97,8 @@ class InalterabiliteSurSqlServerTest extends SurSqlServerReel implements Contrat
 
         assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "Le registre", "parfois"))
                 .hasStackTraceContaining("Mode de suppression inconnu");
-        assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "Le registre", "fin-de-contrat"))
-                .hasStackTraceContaining("US-609-g");
+        assertThatThrownBy(() -> mettreEnAjoutSeul("compteur_de_debit", "Le compteur", "fin-de-contrat"))
+                .hasStackTraceContaining("Colonne inconnue");
         assertThatThrownBy(() -> mettreEnAjoutSeul("table_absente", "Le registre", "jamais"))
                 .hasStackTraceContaining("Table inconnue");
         assertThatThrownBy(() -> mettreEnAjoutSeul("essai_sans_cle", "Le registre", "jamais"))

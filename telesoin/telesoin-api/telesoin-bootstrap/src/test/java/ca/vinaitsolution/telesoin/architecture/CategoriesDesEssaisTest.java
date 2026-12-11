@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.architecture;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
+import ca.vinaitsolution.telesoin.persistance.SurSqlServerReel;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -15,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +26,7 @@ import org.junit.platform.commons.support.AnnotationSupport;
 import org.junit.platform.suite.api.Suite;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.testcontainers.containers.MSSQLServerContainer;
 
 /**
  * Les trois catégories d'essais de la chaîne de livraison (ADR-0183), et la preuve qu'aucun essai n'en sort :
@@ -84,9 +87,13 @@ class CategoriesDesEssaisTest {
 
     /** L'étiquette telle que JUnit la voit : héritée, méta-annotée, ou portée par la classe englobante (@Nested). */
     private static boolean estMarque(Class<?> classe) {
+        return porte(classe, EssaiDIntegration.ETIQUETTE);
+    }
+
+    private static boolean porte(Class<?> classe, String etiquette) {
         for (Class<?> c = classe; c != null; c = c.getEnclosingClass()) {
             if (AnnotationSupport.findRepeatableAnnotations(c, Tag.class).stream()
-                    .anyMatch(tag -> tag.value().equals(EssaiDIntegration.ETIQUETTE))) {
+                    .anyMatch(tag -> tag.value().equals(etiquette))) {
                 return true;
             }
         }
@@ -109,10 +116,17 @@ class CategoriesDesEssaisTest {
 
     /** Les classes d'essai qui emploient Testcontainers, directement ou par un utilitaire d'essai qui l'emploie. */
     private static Set<String> employantTestcontainers() {
+        return employant(cible -> cible.getPackageName().startsWith("org.testcontainers"));
+    }
+
+    /** Les classes d'essai qui emploient une classe visée, directement ou par un utilitaire d'essai qui l'emploie. */
+    private static Set<String> employant(Predicate<JavaClass> visee) {
         Set<String> employant = new HashSet<>();
         Deque<JavaClass> aVoir = new ArrayDeque<>();
-        essais.stream().filter(classe -> classe.getDirectDependenciesFromSelf().stream()
-                .map(Dependency::getTargetClass).anyMatch(cible -> cible.getPackageName().startsWith("org.testcontainers")))
+        // Cette garde nomme les conteneurs qu'elle cherche : elle ne les emploie pas.
+        essais.stream().filter(classe -> !classe.isEquivalentTo(CategoriesDesEssaisTest.class))
+                .filter(classe -> classe.getDirectDependenciesFromSelf().stream()
+                .map(Dependency::getTargetClass).anyMatch(visee))
                 .forEach(aVoir::add);
         while (!aVoir.isEmpty()) {
             JavaClass classe = aVoir.pop();
@@ -142,6 +156,19 @@ class CategoriesDesEssaisTest {
 
         assertThat(nonMarques).as("essais d'intégration sans @EssaiDIntegration : ils tomberaient dans l'étape "
                 + "unitaire").isEmpty();
+    }
+
+    @Test
+    @DisplayName("un essai sur SQL Server porte la marque « sqlserver » : il tourne dans sa tranche, pas dans celles de "
+            + "PostgreSQL (ADR-0228)")
+    void sqlServerMarque() {
+        Set<String> surSqlServer = employant(cible -> cible.getName().equals(MSSQLServerContainer.class.getName()));
+        Set<String> nonMarques = surSqlServer.stream().map(essais::get).filter(CategoriesDesEssaisTest::estUnEssai)
+                .filter(classe -> !porte(charger(classe), SurSqlServerReel.MARQUE))
+                .map(JavaClass::getName).collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(surSqlServer).as("la règle ne passe pas sur un ensemble vide").hasSizeGreaterThan(10);
+        assertThat(nonMarques).as("essais sur SQL Server sans la marque sqlserver").isEmpty();
     }
 
     @Test

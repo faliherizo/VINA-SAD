@@ -33,6 +33,29 @@ databaseChangeLog:
       file: db/sqlserver/292-pseudonymisation-analytique.sql
   - include:
       file: db/sqlserver/293-comptes-de-lecture-analytique.sql
+  # Schéma métier (US-609-g, ADR-0228) : tables rédigées depuis l'état final de l'historique PostgreSQL, données de
+  # référence, cohorte de démonstration (contexte demo), puis clés étrangères et index.
+  - include:
+      file: db/sqlserver/300-schema-metier.sql
+  - include:
+      file: db/sqlserver/301-donnees-de-reference.sql
+  - include:
+      file: db/sqlserver/302-donnees-de-demonstration.sql
+  - include:
+      file: db/sqlserver/303-cles-etrangeres-et-index.sql
+  # Inaltérabilité du schéma métier (fin de contrat, destruction d'usager et de pièces), gardes à condition et
+  # historisation, vues analytiques et leurs descriptions (US-609-g, ADR-0227, ADR-0228).
+  - include:
+      file: db/sqlserver/304-inalterabilite-du-schema-metier.sql
+  - include:
+      file: db/sqlserver/305-gardes-conditionnelles-et-historisation.sql
+  - include:
+      file: db/sqlserver/306-vues-analytiques.sql
+  - include:
+      file: db/sqlserver/307-descriptions-des-vues-analytiques.sql
+  # La garde du démarrage lit l'état de la Security Policy sous le compte de l'application (US-609-g, ADR-0228).
+  - include:
+      file: db/sqlserver/308-politique-visible-de-l-application.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

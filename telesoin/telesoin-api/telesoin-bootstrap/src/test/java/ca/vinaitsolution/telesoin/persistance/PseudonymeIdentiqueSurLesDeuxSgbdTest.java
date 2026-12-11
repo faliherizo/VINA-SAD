@@ -8,6 +8,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  * <p>Le sel de SQL Server est remplacé le temps de l'essai par celui de PostgreSQL, lu sous le propriétaire, puis
  * remis.
  */
+@Tag(SurSqlServerReel.MARQUE)
 @DisplayName("Pseudonyme analytique identique sur PostgreSQL et SQL Server, sel commun")
 class PseudonymeIdentiqueSurLesDeuxSgbdTest extends SurPostgresReel {
 

@@ -59,8 +59,8 @@ public class DepotAdministrationsDeMedicamentJdbc implements DepotAdministration
                 .addValue("dose", geste.dose().orElse(null), Types.VARCHAR)
                 .addValue("voie", geste.voie().valeur())
                 .addValue("motif", geste.motif().orElse(null), Types.VARCHAR)
-                .addValue("realise", administration.realise().orElse(null), Types.OTHER)
-                .addValue("corrige", addendum.map(AddendumDeCorrection::corrige).orElse(null), Types.OTHER)
+                .addValue("realise", dialecte.versBase(administration.realise().orElse(null)), dialecte.typeUuid())
+                .addValue("corrige", dialecte.versBase(addendum.map(AddendumDeCorrection::corrige).orElse(null)), dialecte.typeUuid())
                 .addValue("motifCorrection", addendum.map(AddendumDeCorrection::motif).orElse(null), Types.VARCHAR)
                 .addValue("par", administration.consignation().par())
                 .addValue("le", LocalDateTime.ofInstant(administration.consignation().le(), ZoneOffset.UTC));

@@ -11,6 +11,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,15 +24,20 @@ import org.testcontainers.containers.MSSQLServerContainer;
  * <p>SQL Server 2022, le moteur d'Azure SQL Managed Instance, dans l'image que {@code vhp-socle} épingle
  * ({@code ConteneursVhp.IMAGE_SQL_SERVER}). Un seul conteneur pour toute l'exécution, comme
  * {@link SurPostgresReel}. La base {@code telesoin} est créée vide, puis le journal Liquibase de SQL Server
- * ({@code db/sqlserver/db.changelog-sqlserver.yaml}) y crée les tables des modules portés, et elles seules.
+ * ({@code db/sqlserver/db.changelog-sqlserver.yaml}) y crée le schéma entier, cohorte de démonstration comprise.
  *
- * <p>Pas de contexte Spring : l'application entière ne démarre pas encore sur SQL Server (les modules non portés
- * gardent leur SQL PostgreSQL). Chaque essai construit l'adaptateur porté sur la source de données d'ici, avec le
- * dialecte SQL Server. Sans démon Docker, les classes sont ignorées.
+ * <p>Les essais d'adaptateur construisent l'adaptateur porté sur la source de données d'ici, avec le dialecte SQL
+ * Server, sans contexte Spring; l'application entière démarre sur ce même conteneur dans
+ * {@code DemarrageSurSqlServerTest} (US-609-g). Marqués {@value #MARQUE} : la chaîne les exécute dans leur propre
+ * tranche. Sans démon Docker, les classes sont ignorées.
  */
 @EssaiDIntegration
+@Tag(SurSqlServerReel.MARQUE)
 @EnabledIf("dockerDisponible")
 public abstract class SurSqlServerReel {
+
+    /** Marque JUnit des essais sur SQL Server : la tranche « sqlserver » de la chaîne d'intégration (ADR-0228). */
+    public static final String MARQUE = "sqlserver";
 
     static final String IMAGE = "mcr.microsoft.com/mssql/server:2022-latest";
     static final String JOURNAL = "classpath:db/sqlserver/db.changelog-sqlserver.yaml";
@@ -130,6 +136,17 @@ public abstract class SurSqlServerReel {
                     CLOISONNEMENT);
         }
         return application;
+    }
+
+    /** Compte de l'administrateur du conteneur : celui des migrations quand l'application démarre ici. */
+    protected static String compteAdministrateur() {
+        source();
+        return sqlServer.getUsername();
+    }
+
+    protected static String motDePasseAdministrateur() {
+        source();
+        return sqlServer.getPassword();
     }
 
     /** Le cloisonnement de l'application sur SQL Server ({@code SESSION_CONTEXT}, ADR-0223). */

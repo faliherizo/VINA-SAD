@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -21,6 +22,11 @@ public final class DialectePostgres implements DialecteSql {
     @Override
     public Object versBase(UUID valeur) {
         return valeur;
+    }
+
+    @Override
+    public int typeUuid() {
+        return Types.OTHER;
     }
 
     @Override

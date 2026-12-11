@@ -55,7 +55,7 @@ public class DepotAutorisationsDHeuresJdbc implements DepotAutorisationsDHeures 
                 .addValue("au", termes.validite().au().orElse(null), Types.DATE)
                 .addValue("decideeLe", decision.renduLe())
                 .addValue("reference", decision.reference().orElse(null), Types.VARCHAR)
-                .addValue("remplace", autorisation.remplace().orElse(null), Types.OTHER)
+                .addValue("remplace", dialecte.versBase(autorisation.remplace().orElse(null)), dialecte.typeUuid())
                 .addValue("par", decision.par())
                 .addValue("le", LocalDateTime.ofInstant(decision.le(), ZoneOffset.UTC));
         try {

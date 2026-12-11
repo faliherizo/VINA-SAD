@@ -206,7 +206,7 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
                 .addValue("etablissement", fiche.etablissement().code())
                 .addValue("version", fiche.version()).addValue("precedente", fiche.version() - 1)
                 .addValue("numero", contenu.numeroDeDossier().orElse(null), Types.VARCHAR)
-                .addValue("langue", contenu.langue().map(IdentifiantValeur::valeur).orElse(null), Types.OTHER)
+                .addValue("langue", dialecte.versBase(contenu.langue().map(IdentifiantValeur::valeur).orElse(null)), dialecte.typeUuid())
                 .addValue("preferences", contenu.preferences().orElse(null), Types.VARCHAR);
     }
 
