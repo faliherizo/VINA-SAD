@@ -92,16 +92,16 @@ l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
 | OVH-2.1-1 | 2.1 | intervenante | Recevoir une demande pour un usager du registre (urgente, incomplète) | ✅ |
-| OVH-2.1-2 | 2.1 | intervenante | File : compteurs par catégorie; filtrer Nouvelles, Urgentes, Incomplètes; la demande créée y paraît | ✅ |
+| OVH-2.1-2 | 2.1 | intervenante | La file compte et filtre chaque catégorie; la demande reçue s'y ajoute | ✅ |
 | OVH-2.1-3 | 2.1 | usagère | Ouvrir la file sans droit : refus | ✅ |
-| OVH-2.2-1 | 2.2 | intervenante | Changer la priorité sans motif (refus), puis avec motif | ✅ |
+| OVH-2.2-1 | 2.2 | intervenante | Prioriser exige un motif; assigner, puis réassigner à une collègue avec motif | ✅ |
 | OVH-2.2-2 | 2.2 | intervenante | Prendre en charge; suspendre avec motif; reprendre | ✅ |
 | OVH-2.2-3 | 2.2 | intervenante | Fermer sans motif (refus), avec motif; rouvrir; historique déployé | ✅ |
 | OVH-2.2-4 | 2.2 | intervenante | Refuser une demande avec motif, puis la rouvrir | ✅ |
-| OVH-2.3-1 | 2.3 | intervenante | Déclarer la première intervention; lire les jalons et délais de la demande | ✅ |
+| OVH-2.3-1 | 2.3 | intervenante | Assignation, prise en charge et première intervention : chaque délai se calcule depuis la réception | ✅ |
 | OVH-2.3-2 | 2.3 | pilote | Rapport des délais : produire, filtrer | ✅ |
-| OVH-2.4-1 | 2.4 | intervenante | Orienter la demande vers une équipe, commenter | ✅ |
-| OVH-2.4-2 | 2.4 | intervenante | Retirer l'orientation sans motif (refus), puis avec motif | ✅ |
+| OVH-2.4-1 | 2.4 | intervenante | La demande s'oriente vers une autre équipe, se commente, et l'équipe destinataire l'accepte | ✅ |
+| OVH-2.4-2 | 2.4 | intervenante | Retirer une orientation exige un motif; une nouvelle orientation est refusée, motif à l'appui | ✅ |
 | OVH-2.5-1 | 2.5 | intervenante | Inscrire la demande en liste d'attente; seconde inscription refusée | ✅ |
 | OVH-2.5-2 | 2.5 | pilote | Liste d'attente : changer la priorité (motif), lire l'historique, sortir de la liste | ✅ |
 | OVH-2.6-1 | 2.6 | pilote | Interfaces : suivi des flux montré tel quel (⛔ E-02 : aucun destinataire I-CLSC réel) | ⛔ |
@@ -118,10 +118,10 @@ l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`
 | OVH-3.2-2 | 3.2 | intervenante | Ajouter une personne-ressource puis la retirer (fiche de démonstration rétablie) | ✅ |
 | OVH-3.2-3 | 3.2 | intervenante | Modifier l'adresse; l'historique la garde | ✅ |
 | OVH-3.2-4 | 3.2 | intervenante | Dossier de santé : problèmes, allergies, médication | ✅ |
-| OVH-3.3-1 | 3.3 | intervenante | Rechercher par nom, par NAM, par date de naissance; nom introuvable dit tel | ✅ |
+| OVH-3.3-1 | 3.3 | intervenante | La recherche détaillée trouve par nom, prénom, NAM, date de naissance, et dit quand rien ne répond | ✅ |
 | OVH-3.4-1 | 3.4 | intervenante | Historique de la fiche : auteur, date, heure de la modification du cas | ✅ |
 | OVH-3.5-1 | 3.5 | intervenante | Consignes de sécurité : bandeau à la fiche, au dossier et à l'agenda | ✅ |
-| OVH-3.6-1 | 3.6 | intervenante | Chronologie : déplier, filtrer par rubrique, par texte, par période | ✅ |
+| OVH-3.6-1 | 3.6 | intervenante | La chronologie du dossier se filtre par texte, période, service et auteur, et se déplie | ✅ |
 | OVH-3.7-1 | 3.7 | intervenante | Joindre un PDF, le télécharger; format refusé | ✅ |
 | OVH-3.8-1 | 3.8 | pilote | Exporter le dossier (archive, FHIR R4) et lire son empreinte | ✅ |
 
@@ -130,7 +130,7 @@ l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`
 | Cas | Critère | Compte | Parcours sur OVH | État |
 |---|---|---|---|---|
 | OVH-4.1-1 | 4.1 | intervenante | Note d'évolution : types limités au champ d'exercice; nature, service, durée; inscrite, elle ne se modifie plus | ✅ |
-| OVH-4.2-1 | 4.2 | intervenante | Ouvrir le PTI suffixé de l'exécution; réviser l'objectif (motif); relire la version 1 à la chronologie | ✅ |
+| OVH-4.2-1 | 4.2 | intervenante | Un plan s'ouvre et se révise : objectif, échéance et résultat attendu; chaque version garde sa date, son auteure et son motif | ✅ |
 | OVH-4.3-1 | 4.3 | pilote | Questionnaire suffixé : code normalisé, doublon refusé à la saisie; 3 questions; validation croisée | ✅ |
 | OVH-4.3-2 | 4.3 | intervenante | Remplir le formulaire : réponse obligatoire puis validation croisée refusées; fiche enregistrée | ✅ |
 | OVH-4.4-1 | 4.4 | intervenante | Nom prérempli depuis la fiche, provenance indiquée; saisie abandonnée | ✅ |
@@ -140,7 +140,7 @@ l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`
 | OVH-4.8-1 | 4.8 | intervenante | Signer la version du plan (identité confirmée au besoin); empreinte, sceau et contenu intact vérifiés | ✅ |
 | OVH-4.8-2 | 4.8 | administration, intervenante, pilote | Circuit : cosignature des PTI exigée; plan révisé et signé; le pilote cosigne depuis sa file; règle rétablie | ✅ |
 | OVH-4.9-1 | 4.9 | pilote, intervenante | Plan de soins ciblé sur la visite à domicile : absent en téléconsultation, présent à domicile, raison affichée; ciblage rétabli | ✅ |
-| OVH-4.10-1 | 4.10 | pilote | Essai en bac à sable (incohérence signalée par le serveur); versions 1 et 2 publiées | ✅ |
+| OVH-4.10-1 | 4.10 | pilote | Un questionnaire s'essaie en bac à sable, se publie, reçoit une nouvelle version, puis la première est retirée | ✅ |
 | OVH-4.11-1 | 4.11 | intervenante | Révision : élément ajouté, objectif cessé (motif); comparaison de la version 1 à la dernière | ✅ |
 
 Ce qui reste sur la démonstration : les notes, les plans et les fiches remplies entrent au dossier de Boucher et n'en
@@ -389,6 +389,19 @@ Exécution US-611 (2026-12-10, révision `ad069a51` déployée) : F611A (toutes 
 corrigés rejoués en F611B et F611E; **98 cas filmés réussis**, plus les 10 cas d'accès (section A, hors film);
 OVH-6.1-2 non joué (palier de cartographie allumé : il se joue avec `OVH_CARTOGRAPHIE=0`). `npm run videos:ovh`
 en a monté le film complet (34 min 13 s, 98 cas, 70 critères, narration en français).
+
+Exécution du film synchronisé (2026-12-11, révision `c48108a1` déployée) : chaque phrase se dit avant le geste
+qu'elle annonce, à vitesse réelle, et chaque fonctionnalité se joue en entier (création, modification,
+assignation par recherche d'un collègue, retrait, listes). N613E (toutes sections, 2 h environ), puis OVH-1.1-1
+(premier cas, connexion lente) rejoué en N613F et OVH-3.6-1 corrigé en N613I; **98 cas filmés réussis**, plus
+les 10 cas d'accès; OVH-6.1-2 non joué (cartographie allumée). `npm run videos:ovh` en a monté le film complet :
+**1 h 29 min 24 s**, au-delà du minimum de 50 minutes.
+
+- **Tâche terminée hors de la première page** (5.7-1) : la file se trie par échéance croissante, dix lignes par
+  page; la tâche du jour se cherche sous « Faites », en feuilletant.
+- **Chronologie vide sur la période** (3.6-1) : le texte et la journée réunis ne retenaient rien; l'élément se
+  déplie après le filtre de texte, et la période vide est une réponse lisible. Le filtre de service se cherche
+  par son rôle (`combobox`), son libellé n'étant pas relié par `for`.
 
 Un cas ne se rejoue jamais sous le suffixe d'une exécution déjà faite : ce qu'elle a créé (plan, signatures) le
 ferait échouer.
