@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.domain.interfacage.FaitICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesICLSC;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -83,25 +84,27 @@ public class SourcesICLSCJdbc implements SourcesICLSC {
               and not exists (select 1 from fait_de_lot_iclsc r
                               where r.etablissement = :etablissement and r.cle = f.cle)
             order by f.survenu, f.cle
-            limit :limite
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public SourcesICLSCJdbc(NamedParameterJdbcTemplate jdbc) {
+    public SourcesICLSCJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FaitICLSC> enAttente(IdentifiantEtablissement etablissement, int limite) {
-        return jdbc.query(EN_ATTENTE, new MapSqlParameterSource("etablissement", etablissement.code())
-                .addValue("limite", limite), (ligne, rang) -> fait(ligne));
+        return jdbc.query(EN_ATTENTE + dialecte.limiter(":limite"),
+                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("limite", limite),
+                (ligne, rang) -> fait(ligne));
     }
 
-    private static FaitICLSC fait(ResultSet ligne) throws SQLException {
+    private FaitICLSC fait(ResultSet ligne) throws SQLException {
         return new FaitICLSC(ligne.getString("cle"), FaitICLSC.Nature.valueOf(ligne.getString("nature")),
-                ligne.getString("identifiant"), ligne.getObject("objet", UUID.class),
+                ligne.getString("identifiant"), dialecte.lireUuid(ligne, "objet"),
                 ligne.getObject("survenu", LocalDateTime.class).toInstant(ZoneOffset.UTC), ligne.getString("service"),
                 new FaitICLSC.Prestation(FaitICLSC.TypeDIntervention.valueOf(ligne.getString("type")),
                         ligne.getString("intervenant"), ligne.getString("issue"), ligne.getInt("duree")));

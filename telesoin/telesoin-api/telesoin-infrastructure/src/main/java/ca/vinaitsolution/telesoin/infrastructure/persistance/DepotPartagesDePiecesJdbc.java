@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces;
 import ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -28,8 +29,10 @@ public class DepotPartagesDePiecesJdbc implements DepotPartagesDePieces {
             + "where p.etablissement = :etab ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPartagesDePiecesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPartagesDePiecesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -61,7 +64,7 @@ public class DepotPartagesDePiecesJdbc implements DepotPartagesDePieces {
     @Transactional(readOnly = true)
     public Optional<PartageDePiece> partage(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(SELECTION + "and p.identifiant = :id", new MapSqlParameterSource("etab",
-                contexte.etablissement().code()).addValue("id", identifiant), DepotPartagesDePiecesJdbc::lire)
+                contexte.etablissement().code()).addValue("id", identifiant), this::lire)
                 .stream().findFirst();
     }
 
@@ -73,19 +76,19 @@ public class DepotPartagesDePiecesJdbc implements DepotPartagesDePieces {
         }
         return jdbc.query(SELECTION + "and p.mandat_id in (:mandats) order by p.partage_le desc, p.identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("mandats", mandats),
-                DepotPartagesDePiecesJdbc::lire);
+                this::lire);
     }
 
-    private static PartageDePiece lire(ResultSet ligne, int rang) throws SQLException {
+    private PartageDePiece lire(ResultSet ligne, int rang) throws SQLException {
         String retirePar = ligne.getString("retire_par");
         Optional<PartageDePiece.Retrait> retrait = retirePar == null ? Optional.empty()
                 : Optional.of(new PartageDePiece.Retrait(retirePar, instant(ligne, "retire_le"),
                 ligne.getString("motif")));
-        return new PartageDePiece(ligne.getObject("identifiant", UUID.class),
+        return new PartageDePiece(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("mandat_id", UUID.class), ligne.getObject("partenaire_id", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                ligne.getObject("piece_id", UUID.class), ligne.getString("partage_par"),
+                dialecte.lireUuid(ligne, "mandat_id"), dialecte.lireUuid(ligne, "partenaire_id"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                dialecte.lireUuid(ligne, "piece_id"), ligne.getString("partage_par"),
                 instant(ligne, "partage_le"), retrait);
     }
 

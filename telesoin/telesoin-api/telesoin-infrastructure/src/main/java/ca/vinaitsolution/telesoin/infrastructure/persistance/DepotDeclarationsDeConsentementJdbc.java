@@ -6,12 +6,12 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -26,8 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotDeclarationsDeConsentementJdbc implements DepotDeclarationsDeConsentement {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDeclarationsDeConsentementJdbc(JdbcClient jdbc) {
+    public DepotDeclarationsDeConsentementJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -58,20 +60,20 @@ public class DepotDeclarationsDeConsentementJdbc implements DepotDeclarationsDeC
                         + "recueilli_par, moyen_valeur_id, version_du_texte, motif from consentement_finalite "
                         + "where etablissement = ? and usager_id = ? order by finalite_valeur_id, rang")
                 .params(etablissement.code(), usager.valeur())
-                .query(DepotDeclarationsDeConsentementJdbc::versDomaine).list();
+                .query(this::versDomaine).list();
     }
 
-    private static DeclarationDeConsentement versDomaine(ResultSet ligne, int rang) throws SQLException {
-        return new DeclarationDeConsentement(ligne.getObject("identifiant", UUID.class),
+    private DeclarationDeConsentement versDomaine(ResultSet ligne, int rang) throws SQLException {
+        return new DeclarationDeConsentement(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new IdentifiantValeur(ligne.getObject("finalite_valeur_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "finalite_valeur_id")),
                 ligne.getInt("rang"),
                 DeclarationDeConsentement.Nature.valueOf(ligne.getString("nature")),
                 new DeclarationDeConsentement.Preuve(
                         ligne.getObject("survenue_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         ligne.getString("recueilli_par"),
-                        new IdentifiantValeur(ligne.getObject("moyen_valeur_id", UUID.class)),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "moyen_valeur_id")),
                         ligne.getString("version_du_texte"),
                         ligne.getString("motif")));
     }

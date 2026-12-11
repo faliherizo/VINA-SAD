@@ -9,11 +9,11 @@ import ca.vinaitsolution.telesoin.domain.rapport.NiveauDeRegroupement;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDeCible;
 import ca.vinaitsolution.telesoin.domain.rapport.StatistiqueCiblee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotCiblesDIndicateursJdbc implements DepotCiblesDIndicateurs {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotCiblesDIndicateursJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotCiblesDIndicateursJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -65,12 +67,12 @@ public class DepotCiblesDIndicateursJdbc implements DepotCiblesDIndicateurs {
                 lecture(contexte.etablissement()));
     }
 
-    private static RowMapper<CibleDIndicateur> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new CibleDIndicateur(ligne.getObject("identifiant", UUID.class), etablissement,
+    private RowMapper<CibleDIndicateur> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new CibleDIndicateur(dialecte.lireUuid(ligne, "identifiant"), etablissement,
                 IndicateurCible.valueOf(ligne.getString("indicateur")),
                 StatistiqueCiblee.valueOf(ligne.getString("statistique")),
                 new PorteeDeCible(NiveauDeRegroupement.valueOf(ligne.getString("niveau")),
-                        Optional.ofNullable(ligne.getObject("valeur_referentiel_id", UUID.class))
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "valeur_referentiel_id"))
                                 .map(IdentifiantValeur::new).orElse(null)),
                 ligne.getBigDecimal("valeur"),
                 new CibleDIndicateur.Validite(ligne.getObject("valide_du", LocalDate.class),

@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.NoteDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.NoteDeVersionInvalide;
 import ca.vinaitsolution.telesoin.domain.plateforme.PublicDeLaNote;
 import ca.vinaitsolution.telesoin.domain.plateforme.RubriqueDeNote;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -39,8 +40,10 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
             + "date_d_effet, redigee_par, redigee_a, publiee_par, publiee_a from note_de_version ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotNotesDeVersionJdbc(JdbcClient jdbc) {
+    public DepotNotesDeVersionJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -119,7 +122,7 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
             requete = requete.param("note", note);
         }
         requete.query((ResultSet ligne) -> {
-            parNote.computeIfAbsent(ligne.getObject("note", UUID.class), cle -> new ArrayList<>())
+            parNote.computeIfAbsent(dialecte.lireUuid(ligne, "note"), cle -> new ArrayList<>())
                     .add(new ElementDeNote(RubriqueDeNote.valueOf(ligne.getString("rubrique")),
                             PublicDeLaNote.valueOf(ligne.getString("public_vise")), ligne.getString("texte"),
                             ligne.getString("texte_en")));
@@ -127,9 +130,9 @@ public class DepotNotesDeVersionJdbc implements DepotNotesDeVersion {
         return parNote;
     }
 
-    private static NoteDeVersion versDomaine(ResultSet ligne, Map<UUID, List<ElementDeNote>> elements)
+    private NoteDeVersion versDomaine(ResultSet ligne, Map<UUID, List<ElementDeNote>> elements)
             throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         String publieePar = ligne.getString("publiee_par");
         return new NoteDeVersion(identifiant,
                 new ContenuDeLaNote(ligne.getString("numero_de_version"), ligne.getString("titre"),

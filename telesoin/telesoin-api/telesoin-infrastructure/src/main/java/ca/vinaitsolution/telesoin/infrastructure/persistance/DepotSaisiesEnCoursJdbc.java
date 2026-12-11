@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.OrigineDuPreremplissage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ReponseQuestionnaire;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SaisieEnCours;
 import ca.vinaitsolution.telesoin.domain.questionnaire.StatutDeSaisie;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -37,8 +38,11 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final Repositories.ReponseQuestionnaireRepository fiches;
+    private final DialecteSql dialecte;
 
-    public DepotSaisiesEnCoursJdbc(NamedParameterJdbcTemplate jdbc, Repositories.ReponseQuestionnaireRepository fiches) {
+    public DepotSaisiesEnCoursJdbc(NamedParameterJdbcTemplate jdbc, Repositories.ReponseQuestionnaireRepository fiches,
+            DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.fiches = fiches;
     }
@@ -83,7 +87,7 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
     @Transactional(readOnly = true)
     public List<SaisieEnCours> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager, int limite) {
         return jdbc.query("select * from formulaire_saisie where etablissement = :etablissement "
-                        + "and usager_id = :usager order by modifiee_a desc limit :limite",
+                        + "and usager_id = :usager order by modifiee_a desc " + dialecte.limiter(":limite"),
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("usager", usager.valeur()).addValue("limite", limite),
                 (ligne, rang) -> lire(ligne));
@@ -110,15 +114,15 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
                         java.sql.Types.TIMESTAMP);
     }
 
-    private static SaisieEnCours lire(ResultSet ligne) throws SQLException {
+    private SaisieEnCours lire(ResultSet ligne) throws SQLException {
         Map<String, OrigineDuPreremplissage> origines = new LinkedHashMap<>();
         DocumentsJson.lire(ligne.getString("origines"), ORIGINES).forEach((code, origine) -> origines.put(code,
                 new OrigineDuPreremplissage(origine.source(), origine.libelle(), origine.valeurLue(),
                         Instant.parse(origine.dateDeLaDonnee()))));
         return SaisieEnCours.reconstituer(new SaisieEnCours.Etat(
-                ligne.getObject("identifiant", UUID.class),
+                dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 ligne.getString("code_formulaire"),
                 ligne.getInt("numero_version"),
                 ligne.getString("auteur"),
@@ -128,7 +132,7 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
                 DocumentsJson.lire(ligne.getString("reponses"), REPONSES),
                 origines,
                 StatutDeSaisie.valueOf(ligne.getString("statut")),
-                ligne.getObject("fiche_id", UUID.class),
+                dialecte.lireUuid(ligne, "fiche_id"),
                 InstantsEnBase.lireFacultatif(ligne, "close_a")));
     }
 

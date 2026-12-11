@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.antivirus.Analyse;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Fichier;
 import ca.vinaitsolution.telesoin.domain.partenaire.PieceDeposeeParLePartenaire.Trace;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -36,8 +37,10 @@ public class DepotPiecesDeposeesJdbc implements DepotPiecesDeposees {
             + "where p.etablissement = :etab ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPiecesDeposeesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPiecesDeposeesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -77,7 +80,7 @@ public class DepotPiecesDeposeesJdbc implements DepotPiecesDeposees {
     @Transactional(readOnly = true)
     public Optional<PieceDeposeeParLePartenaire> depot(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(SELECTION + "and p.identifiant = :id", new MapSqlParameterSource("etab",
-                contexte.etablissement().code()).addValue("id", identifiant), DepotPiecesDeposeesJdbc::lire)
+                contexte.etablissement().code()).addValue("id", identifiant), this::lire)
                 .stream().findFirst();
     }
 
@@ -89,19 +92,19 @@ public class DepotPiecesDeposeesJdbc implements DepotPiecesDeposees {
         }
         return jdbc.query(SELECTION + "and p.mandat_id in (:mandats) order by p.depose_le desc, p.identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("mandats", mandats),
-                DepotPiecesDeposeesJdbc::lire);
+                this::lire);
     }
 
-    private static PieceDeposeeParLePartenaire lire(ResultSet ligne, int rang) throws SQLException {
+    private PieceDeposeeParLePartenaire lire(ResultSet ligne, int rang) throws SQLException {
         String decidePar = ligne.getString("decide_par");
         Optional<Decision> decision = decidePar == null ? Optional.empty()
                 : Optional.of(new Decision(ligne.getBoolean("acceptee"), ligne.getString("motif"),
-                ligne.getObject("categorie_id", UUID.class), ligne.getObject("piece_id", UUID.class), decidePar,
+                dialecte.lireUuid(ligne, "categorie_id"), dialecte.lireUuid(ligne, "piece_id"), decidePar,
                 instant(ligne, "decide_le")));
-        return new PieceDeposeeParLePartenaire(ligne.getObject("identifiant", UUID.class),
+        return new PieceDeposeeParLePartenaire(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("mandat_id", UUID.class), ligne.getObject("partenaire_id", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                dialecte.lireUuid(ligne, "mandat_id"), dialecte.lireUuid(ligne, "partenaire_id"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 new Fichier(ligne.getString("titre"), ligne.getString("nom_du_fichier"),
                         FormatDePieceDeposee.valueOf(ligne.getString("format")), ligne.getLong("taille"),
                         ligne.getString("empreinte")),

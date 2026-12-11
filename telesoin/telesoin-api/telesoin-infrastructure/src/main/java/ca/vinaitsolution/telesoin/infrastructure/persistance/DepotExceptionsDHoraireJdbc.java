@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.DepotExceptionsDHoraire;
 import ca.vinaitsolution.telesoin.domain.horaire.ExceptionDHoraire;
 import ca.vinaitsolution.telesoin.domain.horaire.PlageDuJour;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -34,8 +35,10 @@ public class DepotExceptionsDHoraireJdbc implements DepotExceptionsDHoraire {
             + "annulee_par, annulee_a, motif_annulation from horaire_exception ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotExceptionsDHoraireJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotExceptionsDHoraireJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -104,12 +107,12 @@ public class DepotExceptionsDHoraireJdbc implements DepotExceptionsDHoraire {
         Map<UUID, List<PlageDuJour>> plages = new HashMap<>();
         jdbc.query("select exception_id, debut, fin from horaire_exception_plage where exception_id in (select "
                 + "identifiant from horaire_exception " + filtre + ") order by exception_id, rang", parametres, ligne -> {
-                    plages.computeIfAbsent(ligne.getObject("exception_id", UUID.class), cle -> new ArrayList<>())
+                    plages.computeIfAbsent(dialecte.lireUuid(ligne, "exception_id"), cle -> new ArrayList<>())
                             .add(new PlageDuJour(ligne.getObject("debut", LocalTime.class),
                                     ligne.getObject("fin", LocalTime.class)));
                 });
         return jdbc.query(COLONNES + filtre + " order by date_visee, consigne_a", parametres, (ligne, rang) -> {
-            UUID identifiant = ligne.getObject("identifiant", UUID.class);
+            UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
             return new ExceptionDHoraire(identifiant, contexte.etablissement(), ligne.getString("intervenant"),
                     ligne.getObject("date_visee", LocalDate.class), plages.getOrDefault(identifiant, List.of()),
                     ligne.getString("motif"), ligne.getString("auteur"), InstantsEnBase.lire(ligne, "consigne_a"),

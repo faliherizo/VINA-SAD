@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -40,8 +41,10 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
             + "i.motif_sortie from liste_attente_inscription i ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotListesDAttenteJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotListesDAttenteJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -74,8 +77,9 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
 
     private void ajouterLesChangementsNouveaux(InscriptionEnListeDAttente inscription) {
         MapSqlParameterSource cle = new MapSqlParameterSource("inscription", inscription.identifiant());
-        Set<UUID> deja = new HashSet<>(jdbc.queryForList(
-                "select identifiant from liste_attente_priorite where inscription_id = :inscription", cle, UUID.class));
+        Set<UUID> deja = new HashSet<>(jdbc.query(
+                "select identifiant from liste_attente_priorite where inscription_id = :inscription", cle,
+                        (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant")));
         Integer dernier = jdbc.queryForObject("select coalesce(max(rang), 0) from liste_attente_priorite "
                 + "where inscription_id = :inscription", cle, Integer.class);
         int rang = dernier == null ? 0 : dernier;
@@ -120,9 +124,9 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
     public Page<InscriptionEnListeDAttente> liste(ContexteAutorisation contexte, IdentifiantValeur service,
                                                   PorteeDeLecture portee, Pagination pagination) {
         String filtre = "where i.etablissement = :etablissement and i.service_valeur_id = :service "
-                + "and i.sortie_a is null and (:tous = true or i.equipe_id in (:equipes)) ";
+                + "and i.sortie_a is null and (:tous = :oui or i.equipe_id in (:equipes)) ";
         MapSqlParameterSource parametres = parametres(contexte).addValue("service", service.valeur())
-                .addValue("tous", !portee.limiteeAuxEquipes())
+                .addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
                 .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
                         .map(IdentifiantEquipe::valeur).toList()))
                 .addValue("taille", pagination.taillePage()).addValue("decalage", pagination.decalage());
@@ -131,7 +135,8 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
         List<InscriptionEnListeDAttente> inscriptions = jdbc.query(COLONNES + filtre
                 + "order by coalesce((select cast(a.valeur as integer) from attribut_referentiel a where a.valeur_id = "
                 + "i.priorite_valeur_id and a.cle = '" + ReferentielsDesDemandes.RANG + "'), 99), i.inscrite_a, "
-                + "i.identifiant limit :taille offset :decalage", parametres, lecture(contexte.etablissement()));
+                + "i.identifiant "
+                + dialecte.paginer(":taille", ":decalage"), parametres, lecture(contexte.etablissement()));
         return Page.de(inscriptions, pagination, total == null ? 0 : total);
     }
 
@@ -141,10 +146,10 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
         return jdbc.query("select identifiant, avant_valeur_id, apres_valeur_id, auteur, survenu_a, motif from "
                 + "liste_attente_priorite where etablissement = :etablissement and inscription_id = :inscription "
                 + "order by rang", parametres(contexte).addValue("inscription", inscription),
-                (ligne, rang) -> new ChangementDePriorite(ligne.getObject("identifiant", UUID.class),
-                        Optional.ofNullable(ligne.getObject("avant_valeur_id", UUID.class)).map(IdentifiantValeur::new)
+                (ligne, rang) -> new ChangementDePriorite(dialecte.lireUuid(ligne, "identifiant"),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "avant_valeur_id")).map(IdentifiantValeur::new)
                                 .orElse(null),
-                        new IdentifiantValeur(ligne.getObject("apres_valeur_id", UUID.class)), ligne.getString("auteur"),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "apres_valeur_id")), ligne.getString("auteur"),
                         InstantsEnBase.lire(ligne, "survenu_a"), ligne.getString("motif")));
     }
 
@@ -152,13 +157,13 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
         return new MapSqlParameterSource("etablissement", contexte.etablissement().code());
     }
 
-    private static RowMapper<InscriptionEnListeDAttente> lecture(IdentifiantEtablissement etablissement) {
+    private RowMapper<InscriptionEnListeDAttente> lecture(IdentifiantEtablissement etablissement) {
         return (ligne, rang) -> InscriptionEnListeDAttente.reconstituer(new InscriptionEnListeDAttente.Fiche(
-                ligne.getObject("identifiant", UUID.class), ligne.getObject("demande_id", UUID.class), etablissement,
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
-                new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)), InstantsEnBase.lire(ligne, "inscrite_a"),
-                ligne.getString("inscrite_par")), new IdentifiantValeur(ligne.getObject("priorite_valeur_id", UUID.class)),
+                dialecte.lireUuid(ligne, "identifiant"), dialecte.lireUuid(ligne, "demande_id"), etablissement,
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
+                new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")), InstantsEnBase.lire(ligne, "inscrite_a"),
+                ligne.getString("inscrite_par")), new IdentifiantValeur(dialecte.lireUuid(ligne, "priorite_valeur_id")),
                 sortie(ligne));
     }
 

@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ServiceRendu;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Signature;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Statut;
 import ca.vinaitsolution.telesoin.domain.servicerendu.VersionDuServiceRendu;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
@@ -51,10 +52,12 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final PreuvesDeConfirmationJdbc preuves;
+    private final DialecteSql dialecte;
 
-    public DepotServicesRendusJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotServicesRendusJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
-        this.preuves = new PreuvesDeConfirmationJdbc(jdbc);
+        this.preuves = new PreuvesDeConfirmationJdbc(jdbc, dialecte);
     }
 
     @Override
@@ -166,11 +169,11 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         Map<UUID, ServiceRendu.Entete> entetes = new LinkedHashMap<>();
         jdbc.query(ENTETES + "where etablissement = :etablissement " + filtre + " order by identifiant", parametres,
                 ligne -> {
-                    UUID identifiant = ligne.getObject("identifiant", UUID.class);
+                    UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
                     entetes.put(identifiant, new ServiceRendu.Entete(identifiant, contexte.etablissement(),
-                            ligne.getObject("occurrence_id", UUID.class), ligne.getObject("intervention_id", UUID.class),
-                            new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)),
-                            Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new)));
+                            dialecte.lireUuid(ligne, "occurrence_id"), dialecte.lireUuid(ligne, "intervention_id"),
+                            new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")),
+                            Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id")).map(IdentifiantUsager::new)));
                 });
         if (entetes.isEmpty()) {
             return List.of();
@@ -180,7 +183,7 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         Map<UUID, PreuveDeConfirmation> prouvees = preuves.desServices(parametres);
         Map<UUID, List<VersionDuServiceRendu>> versions = new HashMap<>();
         jdbc.query(VERSIONS, parametres, ligne -> {
-            versions.computeIfAbsent(ligne.getObject("service_rendu_id", UUID.class), id -> new ArrayList<>())
+            versions.computeIfAbsent(dialecte.lireUuid(ligne, "service_rendu_id"), id -> new ArrayList<>())
                     .add(version(ligne, taches, prouvees));
         });
         Map<UUID, List<DecisionSurCorrection>> decisions = decisions(parametres, versions);
@@ -193,8 +196,8 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         jdbc.query("select t.version_id, t.tache_valeur_id from service_rendu_tache t join service_rendu_version v "
                 + "on v.identifiant = t.version_id where v.etablissement = :etablissement "
                 + "and v.service_rendu_id in (:services)", parametres, ligne -> {
-                    taches.computeIfAbsent(ligne.getObject("version_id", UUID.class), id -> new HashSet<>())
-                            .add(new IdentifiantValeur(ligne.getObject("tache_valeur_id", UUID.class)));
+                    taches.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), id -> new HashSet<>())
+                            .add(new IdentifiantValeur(dialecte.lireUuid(ligne, "tache_valeur_id")));
                 });
         return taches;
     }
@@ -208,9 +211,9 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         jdbc.query("select d.identifiant, d.version_id, d.approuvee, d.decidee_par, d.decidee_a, d.motif "
                 + "from decision_correction_service d join service_rendu_version v on v.identifiant = d.version_id "
                 + "where v.etablissement = :etablissement and v.service_rendu_id in (:services)", parametres, ligne -> {
-                    UUID version = ligne.getObject("version_id", UUID.class);
+                    UUID version = dialecte.lireUuid(ligne, "version_id");
                     decisions.computeIfAbsent(serviceDeLaVersion.get(version), id -> new ArrayList<>())
-                            .add(new DecisionSurCorrection(ligne.getObject("identifiant", UUID.class), version,
+                            .add(new DecisionSurCorrection(dialecte.lireUuid(ligne, "identifiant"), version,
                                     ligne.getBoolean("approuvee"), ligne.getString("decidee_par"),
                                     InstantsEnBase.lire(ligne, "decidee_a"),
                                     Optional.ofNullable(ligne.getString("motif"))));
@@ -218,19 +221,18 @@ public class DepotServicesRendusJdbc implements DepotServicesRendus {
         return decisions;
     }
 
-    private static VersionDuServiceRendu version(ResultSet ligne, Map<UUID, Set<IdentifiantValeur>> taches,
+    private VersionDuServiceRendu version(ResultSet ligne, Map<UUID, Set<IdentifiantValeur>> taches,
                                                  Map<UUID, PreuveDeConfirmation> prouvees) throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         Optional<Realisation> rendu = Optional.ofNullable(ligne.getObject("debut")).isEmpty() ? Optional.empty()
                 : Optional.of(new Realisation(new Intervalle(InstantsEnBase.lire(ligne, "debut"),
                 InstantsEnBase.lire(ligne, "fin")), Duration.ofMinutes(ligne.getInt("duree_minutes")),
                 ligne.getString("lieu"), taches.getOrDefault(identifiant, Set.of())));
         Optional<String> precision = Optional.ofNullable(ligne.getString("precision_motif"));
-        Optional<Justification> justification = Optional.ofNullable(ligne.getObject("motif_valeur_id", UUID.class))
+        Optional<Justification> justification = Optional.ofNullable(dialecte.lireUuid(ligne, "motif_valeur_id"))
                 .map(motif -> new Justification(new IdentifiantValeur(motif), precision));
-        ConstatDuService constat = new ConstatDuService(new Statut(new IdentifiantValeur(ligne.getObject(
-                "statut_valeur_id", UUID.class)), NatureDeRealisation.valueOf(ligne.getString("nature"))),
-                new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)), rendu, justification);
+        ConstatDuService constat = new ConstatDuService(new Statut(new IdentifiantValeur(dialecte.lireUuid(ligne, "statut_valeur_id")), NatureDeRealisation.valueOf(ligne.getString("nature"))),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")), rendu, justification);
         return new VersionDuServiceRendu(identifiant, ligne.getInt("numero"), constat,
                 new Signature(ligne.getString("auteur"), InstantsEnBase.lire(ligne, "signee_a"),
                         ModeDeConfirmation.valueOf(ligne.getString("mecanisme")),

@@ -5,8 +5,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.questionnaire.CorrectionDeFiche;
 import ca.vinaitsolution.telesoin.domain.questionnaire.DepotCorrectionsDeFiches;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -20,8 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotCorrectionsDeFichesJdbc implements DepotCorrectionsDeFiches {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotCorrectionsDeFichesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotCorrectionsDeFichesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -48,10 +50,10 @@ public class DepotCorrectionsDeFichesJdbc implements DepotCorrectionsDeFiches {
                         + "order by consignee_a, identifiant",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("usager", usager.valeur()),
-                (ligne, rang) -> new CorrectionDeFiche(ligne.getObject("identifiant", UUID.class),
+                (ligne, rang) -> new CorrectionDeFiche(dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                        ligne.getObject("fiche_corrigee", UUID.class), ligne.getObject("fiche_corrective", UUID.class),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                        dialecte.lireUuid(ligne, "fiche_corrigee"), dialecte.lireUuid(ligne, "fiche_corrective"),
                         ligne.getString("motif"), ligne.getString("auteur"), InstantsEnBase.lire(ligne, "consignee_a")));
     }
 }

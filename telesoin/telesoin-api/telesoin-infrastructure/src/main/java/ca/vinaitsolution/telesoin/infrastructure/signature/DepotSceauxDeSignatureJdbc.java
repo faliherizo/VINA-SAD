@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -23,8 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotSceauxDeSignatureJdbc implements DepotSceauxDeSignature {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotSceauxDeSignatureJdbc(JdbcClient jdbc) {
+    public DepotSceauxDeSignatureJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -47,7 +50,7 @@ public class DepotSceauxDeSignatureJdbc implements DepotSceauxDeSignature {
                         + "from sceau_de_signature s join acte_de_signature a on a.identifiant = s.acte_de_signature "
                         + "where s.etablissement = ? and a.document_signe = ?")
                 .params(etablissement.code(), dossier)
-                .query((ligne, rang) -> Map.entry(ligne.getObject("acte_de_signature", UUID.class),
+                .query((ligne, rang) -> Map.entry(dialecte.lireUuid(ligne, "acte_de_signature"),
                         new SceauElectronique(ligne.getString("fournisseur"),
                                 new EmpreinteDuContenu(ligne.getString("empreinte")),
                                 Optional.ofNullable(ligne.getString("signature")), ligne.getBoolean("horodate"),

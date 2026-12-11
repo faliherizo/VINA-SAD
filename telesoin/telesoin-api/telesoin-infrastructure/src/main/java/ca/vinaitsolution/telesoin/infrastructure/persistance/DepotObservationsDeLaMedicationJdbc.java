@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.sante.AddendumDeCorrection;
 import ca.vinaitsolution.telesoin.domain.sante.DepotObservationsDeLaMedication;
 import ca.vinaitsolution.telesoin.domain.sante.ObservationDeLaMedication;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -29,8 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotObservationsDeLaMedicationJdbc implements DepotObservationsDeLaMedication {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotObservationsDeLaMedicationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotObservationsDeLaMedicationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -77,21 +80,21 @@ public class DepotObservationsDeLaMedicationJdbc implements DepotObservationsDeL
                         .addValue("usager", usager.valeur()), lecture(contexte.etablissement()));
     }
 
-    private static RowMapper<ObservationDeLaMedication> lecture(IdentifiantEtablissement etablissement) {
+    private RowMapper<ObservationDeLaMedication> lecture(IdentifiantEtablissement etablissement) {
         return (ligne, rang) -> {
-            Optional<UUID> corrige = Optional.ofNullable(ligne.getObject("corrige_id", UUID.class));
+            Optional<UUID> corrige = Optional.ofNullable(dialecte.lireUuid(ligne, "corrige_id"));
             String motif = ligne.getString("motif_correction");
-            return new ObservationDeLaMedication(ligne.getObject("identifiant", UUID.class),
-                    new ObservationDeLaMedication.Sujet(new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                            etablissement, Optional.ofNullable(ligne.getObject("medicament_id", UUID.class))),
+            return new ObservationDeLaMedication(dialecte.lireUuid(ligne, "identifiant"),
+                    new ObservationDeLaMedication.Sujet(new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                            etablissement, Optional.ofNullable(dialecte.lireUuid(ligne, "medicament_id"))),
                     new ObservationDeLaMedication.Constat(
                             ligne.getObject("observee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                            new IdentifiantValeur(ligne.getObject("adhesion_valeur_id", UUID.class)),
+                            new IdentifiantValeur(dialecte.lireUuid(ligne, "adhesion_valeur_id")),
                             Optional.ofNullable(ligne.getString("effets_secondaires")),
                             Optional.ofNullable(ligne.getString("reaction")),
                             Optional.ofNullable(ligne.getString("intervention"))),
-                    new ObservationDeLaMedication.Suites(Optional.ofNullable(ligne.getObject("allergie_id", UUID.class)),
-                            Optional.ofNullable(ligne.getObject("tache_id", UUID.class))),
+                    new ObservationDeLaMedication.Suites(Optional.ofNullable(dialecte.lireUuid(ligne, "allergie_id")),
+                            Optional.ofNullable(dialecte.lireUuid(ligne, "tache_id"))),
                     new ObservationDeLaMedication.Consignation(ligne.getString("consignee_par"),
                             ligne.getObject("consignee_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)),
                     corrige.map(identifiant -> new AddendumDeCorrection(identifiant, motif)));

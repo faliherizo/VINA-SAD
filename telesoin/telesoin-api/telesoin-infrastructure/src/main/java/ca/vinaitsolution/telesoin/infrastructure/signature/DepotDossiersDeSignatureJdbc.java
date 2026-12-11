@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.signature.Intervenant;
 import ca.vinaitsolution.telesoin.domain.signature.Issue;
 import ca.vinaitsolution.telesoin.domain.signature.Signataire;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -39,8 +40,10 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
             + "auteur, titre, empreinte, regle_version, signature_requise from document_signe ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDossiersDeSignatureJdbc(JdbcClient jdbc) {
+    public DepotDossiersDeSignatureJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -120,12 +123,12 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
     }
 
     private DossierDeSignature lire(ResultSet ligne, int rang) throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         DossierDeSignature.Signe document = new DossierDeSignature.Signe(identifiant,
                 new DocumentSignable.Reference(new TypeDeDocument(ligne.getString("type_document")),
                         ligne.getString("document")),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), ligne.getString("auteur"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), ligne.getString("auteur"),
                 ligne.getString("titre"), new EmpreinteDuContenu(ligne.getString("empreinte")));
         DossierDeSignature.RegleAppliquee regle = new DossierDeSignature.RegleAppliquee(ligne.getInt("regle_version"),
                 new ExigencesDeSignature(ligne.getBoolean("signature_requise"), etapes(identifiant)));
@@ -145,7 +148,7 @@ public class DepotDossiersDeSignatureJdbc implements DepotDossiersDeSignature {
                         + "coalesce(ordre, case etape when 'SIGNATURE' then 0 when 'COSIGNATURE' then 1 else 2 end), "
                         + "survenu_le")
                 .params(document)
-                .query((ligne, rang) -> new ActeDeSignature(ligne.getObject("identifiant", UUID.class),
+                .query((ligne, rang) -> new ActeDeSignature(dialecte.lireUuid(ligne, "identifiant"),
                         Etape.valueOf(ligne.getString("etape")), Issue.valueOf(ligne.getString("issue")),
                         new Signataire(ligne.getString("signataire"), ligne.getString("nom"),
                                 new Intervenant.Role(ligne.getString("qualite"), ligne.getString("libelle_qualite")),

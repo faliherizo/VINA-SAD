@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 
 import ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.Collection;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,8 +29,11 @@ public class DepotInterventionsJpa implements DepotInterventions {
 
     private final Repositories.NoteInterventionRepository notes;
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes, NamedParameterJdbcTemplate jdbc) {
+    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes, NamedParameterJdbcTemplate jdbc,
+            DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.notes = notes;
         this.jdbc = jdbc;
     }
@@ -59,9 +63,9 @@ public class DepotInterventionsJpa implements DepotInterventions {
                         + "and note_id in (:notes) order by consigne_a, identifiant",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("notes", notesVisees),
-                (ligne, rang) -> new AddendaDeNote(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("note_id", UUID.class),
-                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                (ligne, rang) -> new AddendaDeNote(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "note_id"),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                         new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("texte"),
                         ligne.getString("auteur"), InstantsEnBase.lire(ligne, "consigne_a")));
     }

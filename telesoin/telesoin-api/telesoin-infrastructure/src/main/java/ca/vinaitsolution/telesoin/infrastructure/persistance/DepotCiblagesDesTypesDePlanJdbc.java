@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.plan.CiblageDuTypeDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.DepotCiblagesDesTypesDePlan;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,8 +36,10 @@ public class DepotCiblagesDesTypesDePlanJdbc implements DepotCiblagesDesTypesDeP
             + "and plus_recent.defini_a > c.defini_a) order by c.defini_a";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotCiblagesDesTypesDePlanJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotCiblagesDesTypesDePlanJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -67,8 +70,8 @@ public class DepotCiblagesDesTypesDePlanJdbc implements DepotCiblagesDesTypesDeP
     public List<CiblageDuTypeDePlan> enVigueur(IdentifiantEtablissement etablissement) {
         Map<UUID, LigneDeCiblage> lignes = new LinkedHashMap<>();
         jdbc.query(EN_VIGUEUR, new MapSqlParameterSource("etablissement", etablissement.code()), ligne -> {
-            lignes.put(ligne.getObject("identifiant", UUID.class), new LigneDeCiblage(
-                    new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)),
+            lignes.put(dialecte.lireUuid(ligne, "identifiant"), new LigneDeCiblage(
+                    new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")),
                     new SignatureDeVersion(ligne.getString("defini_par"), InstantsEnBase.lire(ligne, "defini_a"))));
         });
         Map<UUID, Map<String, Set<String>>> codes = new HashMap<>();
@@ -76,7 +79,7 @@ public class DepotCiblagesDesTypesDePlanJdbc implements DepotCiblagesDesTypesDeP
             jdbc.query("select ciblage_id, dimension, code from type_de_plan_ciblage_code "
                             + "where ciblage_id in (:ciblages)",
                     new MapSqlParameterSource("ciblages", lignes.keySet()), ligne -> {
-                        codes.computeIfAbsent(ligne.getObject("ciblage_id", UUID.class), cle -> new HashMap<>())
+                        codes.computeIfAbsent(dialecte.lireUuid(ligne, "ciblage_id"), cle -> new HashMap<>())
                                 .computeIfAbsent(ligne.getString("dimension"), cle -> new HashSet<>())
                                 .add(ligne.getString("code"));
                     });

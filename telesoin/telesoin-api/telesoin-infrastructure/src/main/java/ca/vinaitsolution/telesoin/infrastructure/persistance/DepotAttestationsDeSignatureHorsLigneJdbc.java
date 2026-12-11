@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.tournee.AttestationDeSignatureHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotAttestationsDeSignatureHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.SignatureHorsLigne;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -27,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotAttestationsDeSignatureHorsLigneJdbc implements DepotAttestationsDeSignatureHorsLigne {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAttestationsDeSignatureHorsLigneJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAttestationsDeSignatureHorsLigneJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -65,11 +68,11 @@ public class DepotAttestationsDeSignatureHorsLigneJdbc implements DepotAttestati
                 (ligne, rang) -> lire(etablissement, ligne)).stream().findFirst();
     }
 
-    private static AttestationDeSignatureHorsLigne lire(IdentifiantEtablissement etablissement, ResultSet ligne)
+    private AttestationDeSignatureHorsLigne lire(IdentifiantEtablissement etablissement, ResultSet ligne)
             throws SQLException {
-        return new AttestationDeSignatureHorsLigne(ligne.getObject("identifiant", UUID.class), etablissement,
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), ligne.getObject("note_id", UUID.class),
-                ligne.getObject("identifiant_client", UUID.class), SignatureHorsLigne.de(ligne.getString("signataire"),
+        return new AttestationDeSignatureHorsLigne(dialecte.lireUuid(ligne, "identifiant"), etablissement,
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), dialecte.lireUuid(ligne, "note_id"),
+                dialecte.lireUuid(ligne, "identifiant_client"), SignatureHorsLigne.de(ligne.getString("signataire"),
                         instant(ligne, "signee_a"), ligne.getString("empreinte")), instant(ligne, "recue_a"));
     }
 

@@ -7,11 +7,11 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DetailDesAlertesJdbc implements SourceDuDetail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDesAlertesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDesAlertesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -47,12 +49,13 @@ public class DetailDesAlertesJdbc implements SourceDuDetail {
         return jdbc.query("select a.id, a.usager_id, a.equipe_id, a.generee_a, a.etat, a.prise_en_charge_a, "
                 + "a.faux_positif from alerte a "
                 + "where a.etablissement = :etablissement and a.generee_a >= :debut and a.generee_a < :fin "
-                + "and a.niveau = :niveau and (:limitee = false or a.equipe_id in (:equipes)) "
-                + "order by a.generee_a, a.id limit :plafond", parametres, (lue, rang) -> {
+                + "and a.niveau = :niveau and (:limitee = :non or a.equipe_id in (:equipes)) "
+                + "order by a.generee_a, a.id " + dialecte.limiter(":plafond"), parametres, (lue, rang) -> {
                     Instant generee = InstantsEnBase.lire(lue, "generee_a");
                     Instant prise = InstantsEnBase.lireFacultatif(lue, "prise_en_charge_a");
-                    return new LigneDeDetail(lue.getObject("id", UUID.class).toString(), LectureDuDetail.usager(lue),
-                            LectureDuDetail.equipe(lue), List.of(generee.toString(), lue.getString("etat"),
+                    return new LigneDeDetail(dialecte.lireUuid(lue, "id").toString(),
+                            LectureDuDetail.usager(dialecte, lue),
+                            LectureDuDetail.equipe(dialecte, lue), List.of(generee.toString(), lue.getString("etat"),
                             prise == null ? "" : prise.toString(),
                             prise == null ? "" : String.valueOf(Duration.between(generee, prise).toMinutes()),
                             String.valueOf(lue.getBoolean("faux_positif"))));

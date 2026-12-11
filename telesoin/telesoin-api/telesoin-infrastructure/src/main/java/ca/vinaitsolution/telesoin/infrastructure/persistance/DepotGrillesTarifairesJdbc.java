@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.GrilleTarifaire;
 import ca.vinaitsolution.telesoin.domain.facturation.Tarif;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -21,8 +22,10 @@ public class DepotGrillesTarifairesJdbc implements DepotGrillesTarifaires {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final DepotTarifs tarifs;
+    private final DialecteSql dialecte;
 
-    public DepotGrillesTarifairesJdbc(NamedParameterJdbcTemplate jdbc, DepotTarifs tarifs) {
+    public DepotGrillesTarifairesJdbc(NamedParameterJdbcTemplate jdbc, DepotTarifs tarifs, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.tarifs = tarifs;
     }
@@ -53,9 +56,9 @@ public class DepotGrillesTarifairesJdbc implements DepotGrillesTarifaires {
         return jdbc.query("select * from grille_tarifaire where etablissement = :etablissement and partenaire_id = "
                         + ":partenaire order by numero desc", new MapSqlParameterSource("etablissement",
                         contexte.etablissement().code()).addValue("partenaire", partenaire),
-                (ligne, rang) -> new GrilleTarifaire(ligne.getObject("identifiant", UUID.class),
+                (ligne, rang) -> new GrilleTarifaire(dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        ligne.getObject("partenaire_id", UUID.class), ligne.getInt("numero"),
+                        dialecte.lireUuid(ligne, "partenaire_id"), ligne.getInt("numero"),
                         ligne.getString("empreinte"), ligne.getInt("tarifs"), ligne.getString("motif"),
                         ligne.getString("par"), ligne.getObject("le", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
     }

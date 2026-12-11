@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,9 +41,11 @@ public class DepotTableauxDeBordJdbc implements DepotTableauxDeBord {
     };
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
     private final ObjectMapper json = new ObjectMapper();
 
-    public DepotTableauxDeBordJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotTableauxDeBordJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -131,7 +134,7 @@ public class DepotTableauxDeBordJdbc implements DepotTableauxDeBord {
     }
 
     private TableauDeBord tableau(ResultSet ligne) throws SQLException {
-        return new TableauDeBord(ligne.getObject("identifiant", UUID.class),
+        return new TableauDeBord(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("proprietaire"),
                 ligne.getString("nom"), lire(ligne.getString("tuiles")).stream().map(TuileEnregistree::versLeDomaine)
                         .toList(), PorteeDuPartage.valueOf(ligne.getString("partage")),

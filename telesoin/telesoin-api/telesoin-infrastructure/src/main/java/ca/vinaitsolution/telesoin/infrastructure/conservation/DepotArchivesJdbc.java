@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -35,8 +36,10 @@ public class DepotArchivesJdbc implements DepotArchives {
             + "permanente, conserver_jusqu_au, lieu, destination from element_archive ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotArchivesJdbc(JdbcClient jdbc) {
+    public DepotArchivesJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -71,14 +74,14 @@ public class DepotArchivesJdbc implements DepotArchives {
     @Transactional(readOnly = true)
     public Optional<DossierArchive> de(IdentifiantEtablissement etablissement, UUID usager) {
         return jdbc.sql(COLONNES + "where etablissement = ? and usager_id = ?")
-                .params(etablissement.code(), usager).query(DepotArchivesJdbc::versDomaine).optional();
+                .params(etablissement.code(), usager).query(this::versDomaine).optional();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<DossierArchive> de(IdentifiantEtablissement etablissement) {
         return jdbc.sql(COLONNES + "where etablissement = ? order by archive_le desc, identifiant")
-                .params(etablissement.code()).query(DepotArchivesJdbc::versDomaine).list();
+                .params(etablissement.code()).query(this::versDomaine).list();
     }
 
     @Override
@@ -92,16 +95,17 @@ public class DepotArchivesJdbc implements DepotArchives {
     @Transactional(readOnly = true)
     public Set<IdentifiantUsager> archives(IdentifiantEtablissement etablissement) {
         return jdbc.sql("select usager_id from element_archive where etablissement = ?")
-                .params(etablissement.code()).query(UUID.class).list().stream()
+                .params(etablissement.code()).query((ligne, rang) -> dialecte.lireUuid(ligne, "usager_id")).list()
+                .stream()
                 .map(IdentifiantUsager::new).collect(Collectors.toUnmodifiableSet());
     }
 
-    private static DossierArchive versDomaine(ResultSet ligne, int rang) throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+    private DossierArchive versDomaine(ResultSet ligne, int rang) throws SQLException {
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         return new DossierArchive(new Consignation(identifiant,
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("archive_par"),
-                Horodatages.depuisBase(ligne, "archive_le")), ligne.getObject("usager_id", UUID.class),
-                ligne.getObject("proposition", UUID.class), ligne.getInt("rang"),
+                Horodatages.depuisBase(ligne, "archive_le")), dialecte.lireUuid(ligne, "usager_id"),
+                dialecte.lireUuid(ligne, "proposition"), ligne.getInt("rang"),
                 new PaquetScelle(identifiant, ligne.getString("nom_du_fichier"), ligne.getString("format"),
                         ligne.getLong("taille"), ligne.getString("empreinte"),
                         Optional.ofNullable(ligne.getString("chiffre_pour"))), conditions(ligne));

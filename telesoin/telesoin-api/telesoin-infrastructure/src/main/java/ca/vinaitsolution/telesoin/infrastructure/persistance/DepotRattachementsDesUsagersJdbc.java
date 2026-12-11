@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.RattachementDeLUsager;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,8 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotRattachementsDesUsagersJdbc implements DepotRattachementsDesUsagers {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotRattachementsDesUsagersJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotRattachementsDesUsagersJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -65,12 +68,12 @@ public class DepotRattachementsDesUsagersJdbc implements DepotRattachementsDesUs
         Map<UUID, Set<IdentifiantValeur>> programmes = new HashMap<>();
         jdbc.query("select usager_id, programme_valeur_id from usager_programme "
                 + "where etablissement = :etablissement and usager_id in (:usagers)", parametres, ligne -> {
-                    programmes.computeIfAbsent(ligne.getObject("usager_id", UUID.class), cle -> new HashSet<>())
-                            .add(new IdentifiantValeur(ligne.getObject("programme_valeur_id", UUID.class)));
+                    programmes.computeIfAbsent(dialecte.lireUuid(ligne, "usager_id"), cle -> new HashSet<>())
+                            .add(new IdentifiantValeur(dialecte.lireUuid(ligne, "programme_valeur_id")));
                 });
         return jdbc.query("select usager_id, code_territoire from rattachement_usager "
                 + "where etablissement = :etablissement and usager_id in (:usagers)", parametres, (ligne, rang) -> {
-                    UUID usager = ligne.getObject("usager_id", UUID.class);
+                    UUID usager = dialecte.lireUuid(ligne, "usager_id");
                     return new RattachementDeLUsager(new IdentifiantUsager(usager), contexte.etablissement(),
                             Optional.ofNullable(ligne.getString("code_territoire")),
                             programmes.getOrDefault(usager, Set.of()));
@@ -101,7 +104,7 @@ public class DepotRattachementsDesUsagersJdbc implements DepotRattachementsDesUs
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code()),
                 ligne -> {
                     repartition.computeIfAbsent(ligne.getString("code_territoire"), cle -> new HashMap<>())
-                            .put(new IdentifiantValeur(ligne.getObject("programme_valeur_id", UUID.class)),
+                            .put(new IdentifiantValeur(dialecte.lireUuid(ligne, "programme_valeur_id")),
                                     ligne.getLong("nombre"));
                 });
         return repartition;

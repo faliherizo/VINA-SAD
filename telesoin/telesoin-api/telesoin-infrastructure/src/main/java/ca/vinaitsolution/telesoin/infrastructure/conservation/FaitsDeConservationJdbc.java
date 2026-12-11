@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.FaitsDeLUsager;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -30,8 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class FaitsDeConservationJdbc implements FaitsDeConservation {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public FaitsDeConservationJdbc(JdbcClient jdbc) {
+    public FaitsDeConservationJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -49,7 +52,7 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
                         ActeJournalise.TELECHARGER_UNE_ARCHIVE.name(), etablissement.code())
                 .query((ligne, rang) -> {
                     Instant fin = Horodatages.depuisBase(ligne, "fin_des_episodes");
-                    return new FaitsDeLUsager(ligne.getObject("identifiant", UUID.class),
+                    return new FaitsDeLUsager(dialecte.lireUuid(ligne, "identifiant"),
                             Horodatages.depuisBase(ligne, "creee_a"), Horodatages.depuisBase(ligne, "derniere_activite"),
                             ligne.getLong("episodes_ouverts") > 0 ? Optional.empty() : Optional.ofNullable(fin));
                 }).list();
@@ -73,9 +76,9 @@ public class FaitsDeConservationJdbc implements FaitsDeConservation {
                         + "from piece_jointe p join valeur_referentiel v on v.id = p.categorie_valeur_id "
                         + "where p.etablissement = ? order by p.usager_id, p.deposee_le, p.identifiant")
                 .params(etablissement.code())
-                .query((ligne, rang) -> new FaitsDUnePiece(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("usager_id", UUID.class),
-                        new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)), ligne.getString("code"),
+                .query((ligne, rang) -> new FaitsDUnePiece(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "usager_id"),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "categorie_valeur_id")), ligne.getString("code"),
                         Horodatages.depuisBase(ligne, "deposee_le"))).list();
     }
 

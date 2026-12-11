@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.SortDesSessions;
 import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLInstruction;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -42,8 +43,10 @@ public class DepotDestructionsJdbc implements DepotDestructions {
     private static final String EFFACEE = "EFFACEE";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDestructionsJdbc(JdbcClient jdbc) {
+    public DepotDestructionsJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -141,14 +144,15 @@ public class DepotDestructionsJdbc implements DepotDestructions {
 
     private InstructionDeDestruction versInstruction(ResultSet ligne, int rang) throws SQLException {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(ligne.getString("etablissement"));
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
-        UUID usager = ligne.getObject("usager", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
+        UUID usager = dialecte.lireUuid(ligne, "usager");
         CibleDeLaDestruction cible = switch (PorteeDeLaDestruction.valueOf(ligne.getString("portee"))) {
             case USAGER -> CibleDeLaDestruction.usager(usager);
             case ETABLISSEMENT -> CibleDeLaDestruction.etablissement();
             case PIECES_JOINTES -> CibleDeLaDestruction.piecesJointes(usager, new HashSet<>(jdbc.sql(
                     "select piece_id from piece_visee_par_destruction where instruction = ?")
-                    .param(identifiant).query(UUID.class).list()));
+                    .param(identifiant).query((piece, n) -> dialecte.lireUuid(piece, "piece_id"))
+                    .list()));
         };
         return new InstructionDeDestruction(
                 new Consignation(identifiant, etablissement,

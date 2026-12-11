@@ -4,10 +4,10 @@ import ca.vinaitsolution.telesoin.domain.cles.EvenementDeCle;
 import ca.vinaitsolution.telesoin.domain.cles.NatureDEvenementDeCle;
 import ca.vinaitsolution.telesoin.domain.cles.RegistreDesCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -18,8 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class RegistreDesClesJdbc implements RegistreDesCles {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public RegistreDesClesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public RegistreDesClesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -43,7 +45,7 @@ public class RegistreDesClesJdbc implements RegistreDesCles {
         return jdbc.query("select identifiant, nature, version_de_cle, par, le, motif from registre_des_cles "
                         + "where etablissement = :etablissement order by le, identifiant",
                 new MapSqlParameterSource("etablissement", etablissement.code()),
-                (ligne, rang) -> new EvenementDeCle(ligne.getObject("identifiant", UUID.class), etablissement,
+                (ligne, rang) -> new EvenementDeCle(dialecte.lireUuid(ligne, "identifiant"), etablissement,
                         NatureDEvenementDeCle.valueOf(ligne.getString("nature")), ligne.getString("version_de_cle"),
                         ligne.getString("par"), ligne.getObject("le", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         ligne.getString("motif")));

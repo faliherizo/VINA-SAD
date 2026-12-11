@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.demarrage.IssueDuSuivi;
 import ca.vinaitsolution.telesoin.domain.demarrage.RapportDeDemarrage;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -29,8 +30,10 @@ public class DepotRapportsDeDemarrageJdbc implements DepotRapportsDeDemarrage {
             + "where etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotRapportsDeDemarrageJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotRapportsDeDemarrageJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -64,7 +67,7 @@ public class DepotRapportsDeDemarrageJdbc implements DepotRapportsDeDemarrage {
     @Override
     @Transactional(readOnly = true)
     public List<Resume> recents(ContexteAutorisation contexte, int limite) {
-        return jdbc.query(RAPPORTS + "order by execute_le desc, identifiant limit :limite",
+        return jdbc.query(RAPPORTS + "order by execute_le desc, identifiant " + dialecte.limiter(":limite"),
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code()).addValue("limite", limite),
                 (ligne, rang) -> resume(ligne));
     }
@@ -85,14 +88,14 @@ public class DepotRapportsDeDemarrageJdbc implements DepotRapportsDeDemarrage {
                 + "where etablissement = :etablissement and import_id = :identifiant order by numero", parametres,
                 (ligne, rang) -> new RapportDeDemarrage.Ligne(ligne.getInt("numero"),
                         IssueDeLigne.valueOf(ligne.getString("issue")), IssueDuSuivi.valueOf(ligne.getString("suivi")),
-                        Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new)
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id")).map(IdentifiantUsager::new)
                                 .orElse(null), ligne.getString("raison"),
                         Optional.ofNullable(ligne.getString("ecarts")).map(ecarts -> Arrays.asList(ecarts.split(",")))
                                 .orElse(List.of())));
     }
 
-    private static Resume resume(ResultSet ligne) throws SQLException {
-        return new Resume(ligne.getObject("identifiant", UUID.class), ligne.getString("auteur"),
+    private Resume resume(ResultSet ligne) throws SQLException {
+        return new Resume(dialecte.lireUuid(ligne, "identifiant"), ligne.getString("auteur"),
                 instant(ligne, "execute_le"), ligne.getString("nom_fichier"), ligne.getString("empreinte"),
                 new RapportDeDemarrage.Comptes(ligne.getInt("lues"), ligne.getInt("nouveaux"),
                         ligne.getInt("existants"), ligne.getInt("a_trancher"), ligne.getInt("refusees"),

@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.ReglesDePosition;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SignatureDeLUsager;
 import ca.vinaitsolution.telesoin.domain.servicerendu.TraceManuscrite;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -31,8 +32,10 @@ final class PreuvesDeConfirmationJdbc {
             + "tolerance_metres, arrondi_metres, appele_le, joint, interlocuteur, issue, enveloppe";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    PreuvesDeConfirmationJdbc(NamedParameterJdbcTemplate jdbc) {
+    PreuvesDeConfirmationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -79,7 +82,7 @@ final class PreuvesDeConfirmationJdbc {
                 + "join service_rendu_version v on v.identifiant = p.version_id where p.etablissement = :etablissement "
                 + "and v.service_rendu_id in (:services)", parametres,
                 ligne -> {
-                    preuves.put(ligne.getObject("version_id", UUID.class), lire(ligne));
+                    preuves.put(dialecte.lireUuid(ligne, "version_id"), lire(ligne));
                 });
         return preuves;
     }

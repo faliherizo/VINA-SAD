@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.journal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
 import java.nio.charset.StandardCharsets;
 import java.security.Provider;
@@ -31,6 +32,8 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
  */
 @DisplayName("Registre des tentatives sur compte inconnu, tirage de la clé et HMAC (Devis 18.13, US-474)")
 class RegistreDesTentativesInconnuesSurPostgresTest extends SurPostgresReel {
+
+    private static final DialectePostgres POSTGRES = new DialectePostgres();
 
     private static final String CLE_DEVANCIERE = "ab".repeat(32);
 
@@ -67,7 +70,7 @@ class RegistreDesTentativesInconnuesSurPostgresTest extends SurPostgresReel {
             }
         };
 
-        String empreinte = new RegistreDesTentativesInconnues(jdbc, devancee)
+        String empreinte = new RegistreDesTentativesInconnues(jdbc, devancee, POSTGRES)
                 .consigner(" Personne.X ", "mot-de-passe", Instant.now());
 
         assertThat(jdbc.sql("select cle from cle_des_tentatives").query(String.class).list())
@@ -80,7 +83,7 @@ class RegistreDesTentativesInconnuesSurPostgresTest extends SurPostgresReel {
     @Test
     @DisplayName("sans HMAC-SHA256 dans la JVM, la tentative échoue à grand bruit plutôt que d'être consignée en clair")
     void hmacAbsent() {
-        RegistreDesTentativesInconnues registre = new RegistreDesTentativesInconnues(jdbc, new SecureRandom());
+        RegistreDesTentativesInconnues registre = new RegistreDesTentativesInconnues(jdbc, new SecureRandom(), POSTGRES);
         Provider[] tous = Security.getProviders();
         List<Provider> fournisseursHmac = Arrays.asList(Security.getProviders("Mac.HmacSHA256"));
         fournisseursHmac.forEach(fournisseur -> Security.removeProvider(fournisseur.getName()));
@@ -103,7 +106,7 @@ class RegistreDesTentativesInconnuesSurPostgresTest extends SurPostgresReel {
     @Test
     @DisplayName("US-508 : lu par période et par page, les plus récentes d'abord, répétitions comptées dans la période")
     void lectureParPeriode() {
-        RegistreDesTentativesInconnues registre = new RegistreDesTentativesInconnues(jdbc, new SecureRandom());
+        RegistreDesTentativesInconnues registre = new RegistreDesTentativesInconnues(jdbc, new SecureRandom(), POSTGRES);
         Instant jour = Instant.parse("2026-11-19T12:00:00Z");
         for (int rang = 0; rang < 230; rang++) {
             registre.consigner("robot." + (rang % 3), "mot-de-passe", jour.minusSeconds(rang * 60L));

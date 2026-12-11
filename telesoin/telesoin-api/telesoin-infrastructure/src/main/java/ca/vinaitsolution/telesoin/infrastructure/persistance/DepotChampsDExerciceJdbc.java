@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.exercice.MouvementDExercice;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -21,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotChampsDExerciceJdbc implements DepotChampsDExercice {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotChampsDExerciceJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotChampsDExerciceJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -49,7 +52,7 @@ public class DepotChampsDExerciceJdbc implements DepotChampsDExercice {
                         + "and compte = :compte order by rang",
                 new MapSqlParameterSource("etablissement", etablissement.code()).addValue("compte", compte),
                 (ligne, rang) -> new MouvementDExercice(new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        ligne.getString("compte"), new IdentifiantValeur(ligne.getObject("champ_valeur_id", UUID.class)),
+                        ligne.getString("compte"), new IdentifiantValeur(dialecte.lireUuid(ligne, "champ_valeur_id")),
                         ligne.getBoolean("attribution"),
                         new SignatureDeVersion(ligne.getString("inscrit_par"), InstantsEnBase.lire(ligne, "inscrit_a"))));
     }

@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.plan.RegistresDeLaVersion;
 import ca.vinaitsolution.telesoin.domain.plan.Responsable;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -48,8 +49,10 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
     };
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPlansDInterventionJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPlansDInterventionJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -187,14 +190,14 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                 + "where v.etablissement = :etablissement and v.numero = (select max(d.numero) "
                 + "from plan_intervention_version d where d.plan_id = v.plan_id) order by v.usager_id",
                 new MapSqlParameterSource("compte", compte).addValue("etablissement", etablissement.code()),
-                (ligne, rang) -> new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)));
+                (ligne, rang) -> new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")));
     }
 
     /** Les plans retenus par une clause constante, avec toutes leurs versions. */
     private List<PlanDIntervention> charger(String clause, MapSqlParameterSource parametres) {
         List<PlanDIntervention.EnteteDuPlan> entetes = jdbc.query("select identifiant, etablissement, usager_id, "
                 + "type_valeur_id, titre, demande_service_id from plan_intervention where etablissement = "
-                + ":etablissement and " + clause, parametres, DepotPlansDInterventionJdbc::entete);
+                + ":etablissement and " + clause, parametres, this::entete);
         if (entetes.isEmpty()) {
             return List.of();
         }
@@ -214,12 +217,12 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
         jdbc.query("select identifiant, plan_id, numero, en_vigueur_le, auteur, enregistree_a, motif, gabarit_code, "
                 + "gabarit_version from plan_intervention_version where etablissement = :etablissement and plan_id in "
                 + "(:plans) order by numero", parPlans, ligne -> {
-                    UUID version = ligne.getObject("identifiant", UUID.class);
+                    UUID version = dialecte.lireUuid(ligne, "identifiant");
                     String gabarit = ligne.getString("gabarit_code");
                     RegistresDeLaVersion registres = new RegistresDeLaVersion(gabarit == null ? Optional.empty()
                             : Optional.of(new ReferenceDeGabarit(gabarit, ligne.getInt("gabarit_version"))),
                             inscriptions.getOrDefault(version, List.of()));
-                    parPlan.computeIfAbsent(ligne.getObject("plan_id", UUID.class), cle -> new ArrayList<>())
+                    parPlan.computeIfAbsent(dialecte.lireUuid(ligne, "plan_id"), cle -> new ArrayList<>())
                             .add(new VersionDuPlan(ligne.getInt("numero"), new VersionDuPlan.Enregistrement(
                                     ligne.getObject("en_vigueur_le", LocalDate.class), ligne.getString("auteur"),
                                     ligne.getObject("enregistree_a", LocalDateTime.class).toInstant(ZoneOffset.UTC)),
@@ -238,8 +241,8 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                     LocalDate closeLe = ligne.getObject("close_le", LocalDate.class);
                     Optional<EntreeDeRegistre.Visa> cloture = closeLe == null ? Optional.empty()
                             : Optional.of(new EntreeDeRegistre.Visa(closeLe, ligne.getString("close_par")));
-                    parVersion.computeIfAbsent(ligne.getObject("version_id", UUID.class), cle -> new ArrayList<>())
-                            .add(new EntreeDeRegistre(ligne.getObject("inscription_cle", UUID.class),
+                    parVersion.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new ArrayList<>())
+                            .add(new EntreeDeRegistre(dialecte.lireUuid(ligne, "inscription_cle"),
                                     ligne.getString("section"), ligne.getInt("numero"),
                                     new EntreeDeRegistre.Visa(ligne.getObject("inscrite_le", LocalDate.class),
                                             ligne.getString("initiales")),
@@ -256,8 +259,8 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                 + "from plan_intervention_element e join plan_intervention_version v on v.identifiant = e.version_id "
                 + "where e.etablissement = :etablissement and v.plan_id in (:plans) order by e.rang", parPlans,
                 ligne -> {
-                    UUID version = ligne.getObject("version_id", UUID.class);
-                    UUID cle = ligne.getObject("element_cle", UUID.class);
+                    UUID version = dialecte.lireUuid(ligne, "version_id");
+                    UUID cle = dialecte.lireUuid(ligne, "element_cle");
                     parVersion.computeIfAbsent(version, inconnue -> new ArrayList<>()).add(element(ligne, cle,
                             responsables.getOrDefault(version + "/" + cle, List.of())));
                 });
@@ -270,19 +273,19 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                 + "from plan_intervention_responsable r join plan_intervention_version v on v.identifiant = r.version_id "
                 + "where r.etablissement = :etablissement and v.plan_id in (:plans) order by r.rang", parPlans,
                 ligne -> {
-                    parElement.computeIfAbsent(ligne.getObject("version_id", UUID.class) + "/"
-                            + ligne.getObject("element_cle", UUID.class), cle -> new ArrayList<>())
+                    parElement.computeIfAbsent(dialecte.lireUuid(ligne, "version_id") + "/"
+                            + dialecte.lireUuid(ligne, "element_cle"), cle -> new ArrayList<>())
                             .add(new Responsable(Responsable.Nature.valueOf(ligne.getString("nature")),
                                     ligne.getString("reference"), ligne.getString("libelle")));
                 });
         return parElement;
     }
 
-    private static ElementDuPlan element(ResultSet ligne, UUID cle, List<Responsable> responsables)
+    private ElementDuPlan element(ResultSet ligne, UUID cle, List<Responsable> responsables)
             throws SQLException {
         return new ElementDuPlan(cle,
                 new ElementDuPlan.Intention(ligne.getString("problematique"),
-                        Optional.ofNullable(ligne.getObject("probleme_sante_id", UUID.class)),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "probleme_sante_id")),
                         ligne.getString("objectif"), ligne.getString("moyens")),
                 responsables,
                 new ElementDuPlan.Suivi(Optional.ofNullable(ligne.getObject("echeance", LocalDate.class)),
@@ -292,12 +295,12 @@ public class DepotPlansDInterventionJdbc implements DepotPlansDIntervention {
                         Optional.ofNullable(ligne.getString("motif_cessation"))));
     }
 
-    private static PlanDIntervention.EnteteDuPlan entete(ResultSet ligne, int rang) throws SQLException {
-        return new PlanDIntervention.EnteteDuPlan(ligne.getObject("identifiant", UUID.class),
+    private PlanDIntervention.EnteteDuPlan entete(ResultSet ligne, int rang) throws SQLException {
+        return new PlanDIntervention.EnteteDuPlan(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new PlanDIntervention.Designation(new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new PlanDIntervention.Designation(new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")),
                         ligne.getString("titre"),
-                        Optional.ofNullable(ligne.getObject("demande_service_id", UUID.class))));
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "demande_service_id"))));
     }
 }

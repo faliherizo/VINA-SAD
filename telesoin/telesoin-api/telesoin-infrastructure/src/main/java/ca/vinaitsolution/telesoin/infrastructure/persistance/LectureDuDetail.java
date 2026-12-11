@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.rapport.DetailOffert;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -19,7 +20,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
  * Ce que partagent les sources JDBC du détail des indicateurs (critère 11.2, US-618, ADR-0220) : les paramètres liés
  * communs — établissement, période, portée d'équipe, plafond — et la lecture des colonnes que chaque requête rend.
  *
- * <p>La portée d'équipe se traduit toujours par la même clause, {@code (:limitee = false or <équipe> in (:equipes))} :
+ * <p>La portée d'équipe se traduit toujours par la même clause, {@code (:limitee = :non or <équipe> in (:equipes))} :
  * une équipe absente n'est jamais dans la liste, si bien qu'un élément sans équipe responsable n'est montré qu'à qui
  * lit tout l'établissement.
  */
@@ -35,6 +36,7 @@ final class LectureDuDetail {
                 .addValue("debut", InstantsEnBase.versBase(portefeuille.debut()))
                 .addValue("fin", InstantsEnBase.versBase(portefeuille.fin()))
                 .addValue("limitee", portee.limiteeAuxEquipes())
+                .addValue("non", false)
                 .addValue("equipes", equipes(portee))
                 .addValue("plafond", DetailOffert.LIGNES_AU_PLUS + 1);
     }
@@ -54,12 +56,12 @@ final class LectureDuDetail {
         return equipes;
     }
 
-    static IdentifiantUsager usager(ResultSet lue) throws SQLException {
-        return new IdentifiantUsager(lue.getObject("usager_id", UUID.class));
+    static IdentifiantUsager usager(DialecteSql dialecte, ResultSet lue) throws SQLException {
+        return new IdentifiantUsager(dialecte.lireUuid(lue, "usager_id"));
     }
 
-    static IdentifiantEquipe equipe(ResultSet lue) throws SQLException {
-        return Optional.ofNullable(lue.getObject("equipe_id", UUID.class)).map(IdentifiantEquipe::new).orElse(null);
+    static IdentifiantEquipe equipe(DialecteSql dialecte, ResultSet lue) throws SQLException {
+        return Optional.ofNullable(dialecte.lireUuid(lue, "equipe_id")).map(IdentifiantEquipe::new).orElse(null);
     }
 
     /** Un instant en ISO 8601 (UTC), ou vide s'il manque. */

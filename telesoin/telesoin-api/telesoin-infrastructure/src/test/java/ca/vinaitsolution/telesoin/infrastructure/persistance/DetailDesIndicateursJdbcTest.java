@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Détail des indicateurs : gardes avant la requête")
 class DetailDesIndicateursJdbcTest {
 
+    private static final DialectePostgres POSTGRES = new DialectePostgres();
+
     private static final ContexteAutorisation CONTEXTE = ContexteAutorisation.systeme(new IdentifiantEtablissement("X"));
     private static final PortefeuilleRapport PERIODE = PortefeuilleRapport.derniersJours(7,
             Instant.parse("2026-11-19T00:00:00Z"));
@@ -33,9 +36,9 @@ class DetailDesIndicateursJdbcTest {
             "intervalle", "RECEPTION_ASSIGNATION");
 
     /* Sans gabarit JDBC : toute requête échouerait, ce qui prouve qu'aucune n'est partie. */
-    private final DetailDesDelaisDesDemandesJdbc delais = new DetailDesDelaisDesDemandesJdbc(null);
-    private final List<SourceDuDetail> bornees = List.of(delais, new DetailDeLActiviteCliniqueJdbc(null),
-            new DetailDeLAdhesionJdbc(null), new DetailDesAlertesJdbc(null));
+    private final DetailDesDelaisDesDemandesJdbc delais = new DetailDesDelaisDesDemandesJdbc(null, POSTGRES);
+    private final List<SourceDuDetail> bornees = List.of(delais, new DetailDeLActiviteCliniqueJdbc(null, POSTGRES),
+            new DetailDeLAdhesionJdbc(null, POSTGRES), new DetailDesAlertesJdbc(null, POSTGRES));
 
     @Test
     @DisplayName("refuse un intervalle inconnu")
@@ -55,8 +58,8 @@ class DetailDesIndicateursJdbcTest {
     @Test
     @DisplayName("chaque source sert la déclaration de son rapport")
     void declarations() {
-        assertThat(List.of(delais, new DetailDeLActiviteCliniqueJdbc(null), new DetailDeLAdhesionJdbc(null),
-                new DetailDesAlertesJdbc(null), new DetailDuParcJdbc(null), new DetailDeLUtilisationJdbc(null),
+        assertThat(List.of(delais, new DetailDeLActiviteCliniqueJdbc(null, POSTGRES), new DetailDeLAdhesionJdbc(null, POSTGRES),
+                new DetailDesAlertesJdbc(null, POSTGRES), new DetailDuParcJdbc(null, POSTGRES), new DetailDeLUtilisationJdbc(null, POSTGRES),
                 new DetailDesUsagersEnAttente(null), new DetailDeLaDureeDeLAttente(null)))
                 .extracting(source -> source.offert().type()).containsExactlyInAnyOrder(TypeRapport.values());
     }

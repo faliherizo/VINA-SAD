@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
 import ca.vinaitsolution.telesoin.domain.usager.IdentifiantSource;
 import ca.vinaitsolution.telesoin.domain.usager.PersonneRessource;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -50,8 +51,11 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final DepotHistoriqueDeLaFicheJdbc historique;
+    private final DialecteSql dialecte;
 
-    public DepotFichesUsagerJdbc(NamedParameterJdbcTemplate jdbc, DepotHistoriqueDeLaFicheJdbc historique) {
+    public DepotFichesUsagerJdbc(NamedParameterJdbcTemplate jdbc, DepotHistoriqueDeLaFicheJdbc historique,
+            DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.historique = historique;
     }
@@ -72,16 +76,16 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
                 .addValue("usagers", usagers.stream().map(IdentifiantUsager::valeur).toList());
         Map<UUID, List<AdresseDeLUsager>> adresses = parUsager(parametres, "select * from fiche_usager_adresse "
                 + "where etablissement = :etablissement and usager_id in (:usagers) order by rang",
-                DepotFichesUsagerJdbc::adresse);
+                this::adresse);
         Map<UUID, List<PersonneRessource>> personnes = parUsager(parametres, "select * from "
                 + "fiche_usager_personne_ressource where etablissement = :etablissement and usager_id in (:usagers) "
-                + "order by rang", DepotFichesUsagerJdbc::personne);
+                + "order by rang", this::personne);
         Map<UUID, List<IdentifiantSource>> identifiants = parUsager(parametres, "select * from "
                 + "fiche_usager_identifiant_source where etablissement = :etablissement and usager_id in (:usagers) "
-                + "order by rang", DepotFichesUsagerJdbc::identifiant);
+                + "order by rang", this::identifiant);
         return jdbc.query("select * from fiche_usager where etablissement = :etablissement and usager_id in (:usagers)",
                 parametres, (ligne, rang) -> {
-                    UUID usager = ligne.getObject("usager_id", UUID.class);
+                    UUID usager = dialecte.lireUuid(ligne, "usager_id");
                     return new FicheUsager(new IdentifiantUsager(usager), contexte.etablissement(),
                             ligne.getInt("version"), new ContenuDeLaFiche(
                                     Optional.ofNullable(ligne.getString("numero_dossier")),
@@ -112,20 +116,21 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
     @Override
     @Transactional(readOnly = true)
     public Optional<IdentifiantUsager> porteurDuNumeroDeDossier(ContexteAutorisation contexte, String numeroDeDossier) {
-        return premier(jdbc.queryForList("select usager_id from fiche_usager where etablissement = :etablissement "
+        return premier(jdbc.query("select usager_id from fiche_usager where etablissement = :etablissement "
                 + "and numero_dossier = :numero", new MapSqlParameterSource("etablissement",
-                contexte.etablissement().code()).addValue("numero", numeroDeDossier), UUID.class));
+                contexte.etablissement().code()).addValue("numero", numeroDeDossier),
+                        (ligne, rang) -> dialecte.lireUuid(ligne, "usager_id")));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<IdentifiantUsager> porteurDeLIdentifiant(ContexteAutorisation contexte,
                                                              IdentifiantSource identifiant) {
-        return premier(jdbc.queryForList("select usager_id from fiche_usager_identifiant_source where etablissement = "
+        return premier(jdbc.query("select usager_id from fiche_usager_identifiant_source where etablissement = "
                 + ":etablissement and systeme_valeur_id = :systeme and valeur = :valeur",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("systeme", identifiant.systeme().valeur()).addValue("valeur", identifiant.valeur()),
-                UUID.class));
+                (ligne, rang) -> dialecte.lireUuid(ligne, "usager_id")));
     }
 
     @Override
@@ -134,10 +139,11 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
                                               Pagination pagination) {
         RechercheDUsagers recherche = RechercheDUsagers.selon(contexte.etablissement(), criteres);
         Long total = jdbc.queryForObject("select count(*) " + recherche.clauses(), recherche.parametres(), Long.class);
-        List<IdentifiantUsager> page = jdbc.queryForList("select u.identifiant " + recherche.clauses()
-                        + " order by u.nom, u.prenom, u.identifiant limit :taille offset :decalage",
+        List<IdentifiantUsager> page = jdbc.query("select u.identifiant " + recherche.clauses()
+                        + " order by u.nom, u.prenom, u.identifiant " + dialecte.paginer(":taille", ":decalage"),
                 new MapSqlParameterSource(recherche.parametres().getValues()).addValue("taille", pagination.taillePage())
-                        .addValue("decalage", pagination.decalage()), UUID.class)
+                        .addValue("decalage", pagination.decalage()),
+                                (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant"))
                 .stream().map(IdentifiantUsager::new).toList();
         return new Page<>(page, pagination.numeroPage(), pagination.taillePage(), total == null ? 0 : total);
     }
@@ -194,7 +200,7 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
         }
     }
 
-    private static MapSqlParameterSource parametresDeLaFiche(FicheUsager fiche) {
+    private MapSqlParameterSource parametresDeLaFiche(FicheUsager fiche) {
         ContenuDeLaFiche contenu = fiche.contenu();
         return new MapSqlParameterSource("usager", fiche.usager().valeur())
                 .addValue("etablissement", fiche.etablissement().code())
@@ -218,34 +224,34 @@ public class DepotFichesUsagerJdbc implements DepotFichesUsager {
     private <T> Map<UUID, List<T>> parUsager(MapSqlParameterSource parametres, String requete, Lecture<T> lecture) {
         Map<UUID, List<T>> parUsager = new HashMap<>();
         jdbc.query(requete, parametres, ligne -> {
-            parUsager.computeIfAbsent(ligne.getObject("usager_id", UUID.class), cle -> new ArrayList<>())
+            parUsager.computeIfAbsent(dialecte.lireUuid(ligne, "usager_id"), cle -> new ArrayList<>())
                     .add(lecture.lire(ligne));
         });
         return parUsager;
     }
 
-    private static AdresseDeLUsager adresse(ResultSet ligne) throws SQLException {
-        return new AdresseDeLUsager(new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)),
+    private AdresseDeLUsager adresse(ResultSet ligne) throws SQLException {
+        return new AdresseDeLUsager(new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")),
                 ligne.getString("adresse_civique"), Optional.ofNullable(ligne.getString("complement")),
                 ligne.getString("municipalite"), Optional.ofNullable(ligne.getString("province")),
                 Optional.ofNullable(ligne.getString("code_postal")), ligne.getBoolean("lieu_de_prestation"),
                 Optional.ofNullable(ligne.getString("indications")));
     }
 
-    private static PersonneRessource personne(ResultSet ligne) throws SQLException {
+    private PersonneRessource personne(ResultSet ligne) throws SQLException {
         return new PersonneRessource(ligne.getString("nom"),
-                new IdentifiantValeur(ligne.getObject("lien_valeur_id", UUID.class)),
-                new IdentifiantValeur(ligne.getObject("role_valeur_id", UUID.class)),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "lien_valeur_id")),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "role_valeur_id")),
                 Optional.ofNullable(ligne.getString("telephone")), Optional.ofNullable(ligne.getString("courriel")));
     }
 
-    private static IdentifiantSource identifiant(ResultSet ligne) throws SQLException {
-        return new IdentifiantSource(new IdentifiantValeur(ligne.getObject("systeme_valeur_id", UUID.class)),
+    private IdentifiantSource identifiant(ResultSet ligne) throws SQLException {
+        return new IdentifiantSource(new IdentifiantValeur(dialecte.lireUuid(ligne, "systeme_valeur_id")),
                 ligne.getString("valeur"));
     }
 
-    private static Optional<IdentifiantValeur> valeur(ResultSet ligne, String colonne) throws SQLException {
-        return Optional.ofNullable(ligne.getObject(colonne, UUID.class)).map(IdentifiantValeur::new);
+    private Optional<IdentifiantValeur> valeur(ResultSet ligne, String colonne) throws SQLException {
+        return Optional.ofNullable(dialecte.lireUuid(ligne, colonne)).map(IdentifiantValeur::new);
     }
 
     private static Optional<IdentifiantUsager> premier(List<UUID> trouves) {
