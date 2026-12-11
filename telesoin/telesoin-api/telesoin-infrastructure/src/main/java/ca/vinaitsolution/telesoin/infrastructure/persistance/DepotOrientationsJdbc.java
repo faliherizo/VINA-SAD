@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -37,8 +38,10 @@ public class DepotOrientationsJdbc implements DepotOrientations {
             + "from demande_orientation ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotOrientationsJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotOrientationsJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -112,9 +115,9 @@ public class DepotOrientationsJdbc implements DepotOrientations {
     @Transactional(readOnly = true)
     public List<OrientationDeDemande> enAttente(ContexteAutorisation contexte, PorteeDeLecture portee) {
         return jdbc.query(COLONNES + "where etablissement = :etablissement and statut = 'PROPOSEE' "
-                + "and destinataire_type = 'EQUIPE' and (:tous = true or destinataire_equipe in (:equipes)) "
+                + "and destinataire_type = 'EQUIPE' and (:tous = :oui or destinataire_equipe in (:equipes)) "
                 + "order by proposee_a, identifiant",
-                parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes())
+                parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
                         .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
                                 .map(IdentifiantEquipe::valeur).toList())),
                 lecture(contexte.etablissement()));
@@ -135,8 +138,8 @@ public class DepotOrientationsJdbc implements DepotOrientations {
                 + "demande_orientation_commentaire where etablissement = :etablissement and orientation_id in "
                 + "(:orientations) order by ecrit_a, identifiant", parametres(contexte)
                 .addValue("orientations", DepotDemandesJdbc.ouAucune(orientations)),
-                (ligne, rang) -> new CommentaireDOrientation(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("orientation_id", UUID.class), ligne.getString("auteur"),
+                (ligne, rang) -> new CommentaireDOrientation(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "orientation_id"), ligne.getString("auteur"),
                         InstantsEnBase.lire(ligne, "ecrit_a"), ligne.getString("texte")));
     }
 
@@ -144,20 +147,20 @@ public class DepotOrientationsJdbc implements DepotOrientations {
         return new MapSqlParameterSource("etablissement", contexte.etablissement().code());
     }
 
-    private static RowMapper<OrientationDeDemande> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new OrientationDeDemande(ligne.getObject("identifiant", UUID.class),
-                ligne.getObject("demande_id", UUID.class), etablissement,
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new IdentifiantEquipe(ligne.getObject("equipe_emettrice", UUID.class)),
+    private RowMapper<OrientationDeDemande> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new OrientationDeDemande(dialecte.lireUuid(ligne, "identifiant"),
+                dialecte.lireUuid(ligne, "demande_id"), etablissement,
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_emettrice")),
                 destinataire(ligne),
                 ligne.getString("motif"), new OrientationDeDemande.Proposition(ligne.getString("proposee_par"),
                 InstantsEnBase.lire(ligne, "proposee_a")), reponse(ligne));
     }
 
-    private static Destinataire destinataire(ResultSet ligne) throws SQLException {
+    private Destinataire destinataire(ResultSet ligne) throws SQLException {
         return Destinataire.Partenaire.TYPE.equals(ligne.getString("destinataire_type"))
-                ? new Destinataire.Partenaire(ligne.getObject("destinataire_partenaire", UUID.class))
-                : new Destinataire.Equipe(new IdentifiantEquipe(ligne.getObject("destinataire_equipe", UUID.class)));
+                ? new Destinataire.Partenaire(dialecte.lireUuid(ligne, "destinataire_partenaire"))
+                : new Destinataire.Equipe(new IdentifiantEquipe(dialecte.lireUuid(ligne, "destinataire_equipe")));
     }
 
     private static OrientationDeDemande.Reponse reponse(ResultSet ligne) throws SQLException {

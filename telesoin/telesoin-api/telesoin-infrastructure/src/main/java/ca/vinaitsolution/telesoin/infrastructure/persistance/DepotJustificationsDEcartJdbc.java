@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.route.DepotJustificationsDEcart;
 import ca.vinaitsolution.telesoin.domain.route.JustificationDEcart;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -23,8 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotJustificationsDEcartJdbc implements DepotJustificationsDEcart {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotJustificationsDEcartJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotJustificationsDEcartJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -53,15 +56,15 @@ public class DepotJustificationsDEcartJdbc implements DepotJustificationsDEcart 
                         + "justifie_a from justification_d_ecart_de_route where etablissement = :etab "
                         + "and occurrence_id in (:occurrences) order by justifie_a, identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("occurrences", occurrences),
-                DepotJustificationsDEcartJdbc::lire).forEach(une -> lues.put(une.occurrence(), une));
+                this::lire).forEach(une -> lues.put(une.occurrence(), une));
         return lues;
     }
 
-    private static JustificationDEcart lire(ResultSet ligne, int rang) throws SQLException {
-        return new JustificationDEcart(ligne.getObject("identifiant", UUID.class),
+    private JustificationDEcart lire(ResultSet ligne, int rang) throws SQLException {
+        return new JustificationDEcart(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("occurrence_id", UUID.class),
-                new IdentifiantValeur(ligne.getObject("motif_valeur_id", UUID.class)),
+                dialecte.lireUuid(ligne, "occurrence_id"),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "motif_valeur_id")),
                 ligne.getString("precision_motif"), ligne.getString("justifie_par"),
                 ligne.getObject("justifie_a", LocalDateTime.class).toInstant(ZoneOffset.UTC));
     }

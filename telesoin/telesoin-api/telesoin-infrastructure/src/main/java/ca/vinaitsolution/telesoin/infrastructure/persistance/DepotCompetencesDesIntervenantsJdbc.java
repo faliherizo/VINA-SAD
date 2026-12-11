@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.planification.CompetenceDIntervenant;
 import ca.vinaitsolution.telesoin.domain.planification.DepotCompetencesDesIntervenants;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -28,8 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotCompetencesDesIntervenantsJdbc implements DepotCompetencesDesIntervenants {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotCompetencesDesIntervenantsJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotCompetencesDesIntervenantsJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -73,9 +76,9 @@ public class DepotCompetencesDesIntervenantsJdbc implements DepotCompetencesDesI
                 .addValue("limite", limite), (ligne, rang) -> lue(contexte, ligne));
     }
 
-    private static CompetenceDIntervenant lue(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
+    private CompetenceDIntervenant lue(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
         return new CompetenceDIntervenant(contexte.etablissement(), ligne.getString("intervenant"),
-                new IdentifiantValeur(ligne.getObject("competence_valeur_id", UUID.class)),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "competence_valeur_id")),
                 ligne.getString("attribuee_par"), InstantsEnBase.lire(ligne, "attribuee_a"),
                 Optional.ofNullable(ligne.getObject("valide_jusqu_au", LocalDate.class)));
     }

@@ -90,4 +90,49 @@ class SgbdTest {
         assertThatThrownBy(() -> SqlParSgbd.selon(null, Map.of(Sgbd.POSTGRESQL, "select 1")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("PostgreSQL garde le texte « limit … offset … » écrit avant le portage, à l'octet près")
+    void bornesPostgres() {
+        DialectePostgres postgres = new DialectePostgres();
+
+        assertThat(postgres.limiter(":limite")).isEqualTo("limit :limite");
+        assertThat(postgres.limiter("?")).isEqualTo("limit ?");
+        assertThat(postgres.limiter("1")).isEqualTo("limit 1");
+        assertThat(postgres.paginer(":taille", ":decalage")).isEqualTo("limit :taille offset :decalage");
+    }
+
+    @Test
+    @DisplayName("SQL Server borne par « offset … rows fetch next … rows only », décalage d'abord")
+    void bornesSqlServer() {
+        DialecteSqlServer sqlServer = new DialecteSqlServer();
+
+        assertThat(sqlServer.limiter(":limite")).isEqualTo("offset 0 rows fetch next :limite rows only");
+        assertThat(sqlServer.limiter("?")).isEqualTo("offset 0 rows fetch next ? rows only");
+        assertThat(sqlServer.paginer(":taille", ":decalage"))
+                .isEqualTo("offset :decalage rows fetch next :taille rows only");
+        assertThat(sqlServer.paginer("20", "0")).isEqualTo("offset 0 rows fetch next 20 rows only");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " ", "1; drop table usager", "1 or 1=1", ":", ":1abc", "-1", "1234567890", "? "})
+    @DisplayName("une borne qui n'est ni un paramètre lié ni un entier écrit est refusée, sur chaque dialecte")
+    void borneRefusee(String borne) {
+        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer())) {
+            assertThatThrownBy(() -> dialecte.limiter(borne)).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Borne de requête refusée");
+            assertThatThrownBy(() -> dialecte.paginer(borne, "0")).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> dialecte.paginer("10", borne)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("une page ne se lie pas par « ? » : l'ordre des deux bornes diffère d'un SGBD à l'autre")
+    void pageSansPositionnel() {
+        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer())) {
+            assertThatThrownBy(() -> dialecte.paginer("?", "?")).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("?");
+        }
+    }
 }

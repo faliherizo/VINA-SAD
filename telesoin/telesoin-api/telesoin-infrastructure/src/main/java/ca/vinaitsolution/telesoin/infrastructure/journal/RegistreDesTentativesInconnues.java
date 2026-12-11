@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.identite.TentativeSurCompteInconnu;
 import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -38,14 +39,16 @@ public class RegistreDesTentativesInconnues implements RegistreDesTentativesSurC
 
     private final JdbcClient jdbc;
     private final SecureRandom alea;
+    private final DialecteSql dialecte;
 
     @Autowired
-    public RegistreDesTentativesInconnues(JdbcClient jdbc) {
-        this(jdbc, new SecureRandom());
+    public RegistreDesTentativesInconnues(JdbcClient jdbc, DialecteSql dialecte) {
+        this(jdbc, new SecureRandom(), dialecte);
     }
 
-    RegistreDesTentativesInconnues(JdbcClient jdbc, SecureRandom alea) {
+    RegistreDesTentativesInconnues(JdbcClient jdbc, SecureRandom alea, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
         this.alea = alea;
     }
 
@@ -66,9 +69,11 @@ public class RegistreDesTentativesInconnues implements RegistreDesTentativesSurC
                 .params(debut, fin).query(Long.class).single();
         List<TentativeSurCompteInconnu> tentatives = jdbc.sql("select identifiant, survenue_a, empreinte, voie, "
                         + "count(*) over (partition by empreinte) as repetitions from tentative_sur_compte_inconnu "
-                        + "where survenue_a between ? and ? order by survenue_a desc, identifiant limit ? offset ?")
-                .params(debut, fin, pagination.taillePage(), pagination.decalage())
-                .query((ligne, rang) -> new TentativeSurCompteInconnu(ligne.getObject("identifiant", UUID.class),
+                        + "where survenue_a between :debut and :fin order by survenue_a desc, identifiant "
+                        + dialecte.paginer(":taille", ":decalage"))
+                .param("debut", debut).param("fin", fin).param("taille", pagination.taillePage())
+                .param("decalage", pagination.decalage())
+                .query((ligne, rang) -> new TentativeSurCompteInconnu(dialecte.lireUuid(ligne, "identifiant"),
                         ligne.getTimestamp("survenue_a").toInstant(), ligne.getString("empreinte"),
                         ligne.getString("voie"), ligne.getLong("repetitions")))
                 .list();

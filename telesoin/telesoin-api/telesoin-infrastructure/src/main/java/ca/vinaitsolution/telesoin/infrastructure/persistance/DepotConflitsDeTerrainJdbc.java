@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.ConflitDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.DecisionDeReconciliation;
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue.Emetteur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -29,8 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotConflitsDeTerrainJdbc implements DepotConflitsDeTerrain {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotConflitsDeTerrainJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotConflitsDeTerrainJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -70,14 +73,14 @@ public class DepotConflitsDeTerrainJdbc implements DepotConflitsDeTerrain {
         }
     }
 
-    private static ConflitDeTerrain conflit(IdentifiantEtablissement etablissement, ResultSet ligne)
+    private ConflitDeTerrain conflit(IdentifiantEtablissement etablissement, ResultSet ligne)
             throws SQLException {
-        var recue = DepotOperationsDeTerrainJdbc.lire(new Emetteur(etablissement, ligne.getString("intervenant")),
-                ligne);
+        var recue = DepotOperationsDeTerrainJdbc.lire(dialecte,
+                new Emetteur(etablissement, ligne.getString("intervenant")), ligne);
         Optional<DecisionDeReconciliation> decision = Optional.empty();
         if (ligne.getString("sens") != null) {
             decision = Optional.of(new DecisionDeReconciliation(recue.identifiant(), etablissement,
-                    new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                    new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                     DecisionDeReconciliation.Sens.valueOf(ligne.getString("sens")),
                     Optional.ofNullable(ligne.getObject("version_du_service", Integer.class)),
                     Optional.ofNullable(ligne.getString("motif_decision")), ligne.getString("decide_par"),

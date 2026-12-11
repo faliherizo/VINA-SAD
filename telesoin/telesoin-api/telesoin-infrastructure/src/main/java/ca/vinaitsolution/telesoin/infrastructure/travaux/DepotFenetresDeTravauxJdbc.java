@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.travaux.EnvironnementDesTravaux;
 import ca.vinaitsolution.telesoin.domain.travaux.FenetreDeTravaux;
 import ca.vinaitsolution.telesoin.domain.travaux.PlageDeTravaux;
 import ca.vinaitsolution.telesoin.domain.travaux.PorteeDesTravaux;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -39,8 +40,10 @@ public class DepotFenetresDeTravauxJdbc implements DepotFenetresDeTravaux {
             + "from fenetre_de_travaux ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotFenetresDeTravauxJdbc(JdbcClient jdbc) {
+    public DepotFenetresDeTravauxJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -103,7 +106,7 @@ public class DepotFenetresDeTravauxJdbc implements DepotFenetresDeTravaux {
     private Map<UUID, Set<IdentifiantEtablissement>> portees() {
         Map<UUID, Set<IdentifiantEtablissement>> parFenetre = new HashMap<>();
         jdbc.sql("select fenetre, etablissement from fenetre_de_travaux_portee").query((ResultSet ligne) -> {
-            parFenetre.computeIfAbsent(ligne.getObject("fenetre", UUID.class), cle -> new HashSet<>())
+            parFenetre.computeIfAbsent(dialecte.lireUuid(ligne, "fenetre"), cle -> new HashSet<>())
                     .add(new IdentifiantEtablissement(ligne.getString("etablissement")));
         });
         return parFenetre;
@@ -113,10 +116,10 @@ public class DepotFenetresDeTravauxJdbc implements DepotFenetresDeTravaux {
      * Vide si la fenêtre ne nomme, sous le cloisonnement de la session, aucun établissement visible : elle touche
      * d'autres établissements que celui de la personne, et ne la regarde pas.
      */
-    private static Optional<FenetreDeTravaux> versDomaine(ResultSet ligne,
+    private Optional<FenetreDeTravaux> versDomaine(ResultSet ligne,
                                                           Map<UUID, Set<IdentifiantEtablissement>> portees)
             throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         boolean touteLaPlateforme = ligne.getBoolean("toute_la_plateforme");
         if (!touteLaPlateforme && !portees.containsKey(identifiant)) {
             return Optional.empty();

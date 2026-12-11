@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.interfacage.NatureDeSituation;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -38,8 +39,10 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
             + "else p.changement_id is null end)";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotChangementsDeSituationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotChangementsDeSituationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -98,7 +101,7 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
                         + "and a.changement_id is null order by c.signale_le desc, c.identifiant",
                 new MapSqlParameterSource("usager", usager.valeur()).addValue("source", source)
                         .addValue("evenement", "ADT^" + evenement).addValue("etablissement", contexte.etablissement().code()),
-                DepotChangementsDeSituationJdbc::lire);
+                this::lire);
     }
 
     @Override
@@ -107,7 +110,7 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
         return jdbc.query(LECTURE + "and c.identifiant = :changement",
                 new MapSqlParameterSource("changement", identifiant)
                         .addValue("etablissement", contexte.etablissement().code()),
-                DepotChangementsDeSituationJdbc::lire).stream().findFirst();
+                this::lire).stream().findFirst();
     }
 
     @Override
@@ -115,8 +118,8 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
     public List<ChangementDeSituation> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
         String filtre = aDeciderSeulement ? "and " + A_DECIDER + " order by c.signale_le, c.identifiant "
                 : "order by " + A_DECIDER + " desc, c.signale_le desc, c.identifiant ";
-        return jdbc.query(LECTURE + filtre + "limit :limite", new MapSqlParameterSource("limite", limite)
-                .addValue("etablissement", contexte.etablissement().code()), DepotChangementsDeSituationJdbc::lire);
+        return jdbc.query(LECTURE + filtre + dialecte.limiter(":limite"), new MapSqlParameterSource("limite", limite)
+                .addValue("etablissement", contexte.etablissement().code()), this::lire);
     }
 
     private static MapSqlParameterSource communs(ChangementDeSituation changement) {
@@ -125,17 +128,17 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
                 .addValue("usager", changement.usager().valeur());
     }
 
-    private static ChangementDeSituation lire(ResultSet ligne, int rang) throws SQLException {
+    private ChangementDeSituation lire(ResultSet ligne, int rang) throws SQLException {
         String issue = ligne.getString("issue");
         Optional<ChangementDeSituation.Decision> decision = issue == null ? Optional.empty()
                 : Optional.of(new ChangementDeSituation.Decision(ChangementDeSituation.Issue.valueOf(issue),
-                        Optional.ofNullable(ligne.getObject("suspension_id", UUID.class)), ligne.getString("motif"),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "suspension_id")), ligne.getString("motif"),
                         ligne.getString("par"), instant(ligne, "le")));
-        return new ChangementDeSituation(ligne.getObject("identifiant", UUID.class),
+        return new ChangementDeSituation(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 NatureDeSituation.valueOf(ligne.getString("nature")), instant(ligne, "survenue"),
-                new ChangementDeSituation.Signalement(ligne.getObject("message_id", UUID.class),
+                new ChangementDeSituation.Signalement(dialecte.lireUuid(ligne, "message_id"),
                         ligne.getString("source"), instant(ligne, "signale_le"), evenement(ligne),
                         ligne.getString("sejour")), decision, annulation(ligne));
     }
@@ -146,8 +149,8 @@ public class DepotChangementsDeSituationJdbc implements DepotChangementsDeSituat
         return type == null ? "" : type.substring(type.indexOf('^') + 1);
     }
 
-    private static Optional<ChangementDeSituation.Annulation> annulation(ResultSet ligne) throws SQLException {
-        UUID message = ligne.getObject("annule_par", UUID.class);
+    private Optional<ChangementDeSituation.Annulation> annulation(ResultSet ligne) throws SQLException {
+        UUID message = dialecte.lireUuid(ligne, "annule_par");
         if (message == null) {
             return Optional.empty();
         }

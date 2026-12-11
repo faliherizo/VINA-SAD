@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.MiseEnVigueurDeFormat;
 import ca.vinaitsolution.telesoin.domain.facturation.RegistreDesFormats;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,8 +35,10 @@ public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
     };
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotFormatsDeFactureJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotFormatsDeFactureJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -45,11 +48,11 @@ public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
         MapSqlParameterSource ici = new MapSqlParameterSource("etablissement", contexte.etablissement().code());
         return new RegistreDesFormats(
                 jdbc.query("select * from format_de_facture where etablissement = :etablissement "
-                        + "order by cree_le, numero", ici, DepotFormatsDeFactureJdbc::version),
+                        + "order by cree_le, numero", ici, this::version),
                 jdbc.query("select * from essai_de_format_de_facture where etablissement = :etablissement order by le",
-                        ici, DepotFormatsDeFactureJdbc::essai),
+                        ici, this::essai),
                 jdbc.query("select * from mise_en_vigueur_de_format where etablissement = :etablissement "
-                        + "order by le, rang", ici, DepotFormatsDeFactureJdbc::miseEnVigueur));
+                        + "order by le, rang", ici, this::miseEnVigueur));
     }
 
     @Override
@@ -92,28 +95,28 @@ public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
                 .addValue("par", par).addValue("le", LocalDateTime.ofInstant(le, ZoneOffset.UTC));
     }
 
-    private static FormatDeFacture version(ResultSet ligne, int rang) throws SQLException {
-        return new FormatDeFacture(ligne.getObject("identifiant", UUID.class),
+    private FormatDeFacture version(ResultSet ligne, int rang) throws SQLException {
+        return new FormatDeFacture(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), facultatif(ligne, "partenaire_id"),
                 ligne.getInt("numero"), ligne.getString("nom"),
                 DocumentsJson.lire(ligne.getString("description"), DESCRIPTION), ligne.getString("cree_par"),
                 instant(ligne, "cree_le"));
     }
 
-    private static EssaiDeFormat essai(ResultSet ligne, int rang) throws SQLException {
-        return new EssaiDeFormat(ligne.getObject("identifiant", UUID.class), ligne.getObject("format_id", UUID.class),
+    private EssaiDeFormat essai(ResultSet ligne, int rang) throws SQLException {
+        return new EssaiDeFormat(dialecte.lireUuid(ligne, "identifiant"), dialecte.lireUuid(ligne, "format_id"),
                 ligne.getString("empreinte"), ligne.getInt("lignes_lues"), ligne.getInt("erreurs"),
                 ligne.getString("par"), instant(ligne, "le"));
     }
 
-    private static MiseEnVigueurDeFormat miseEnVigueur(ResultSet ligne, int rang) throws SQLException {
-        return new MiseEnVigueurDeFormat(ligne.getObject("identifiant", UUID.class), facultatif(ligne, "partenaire_id"),
+    private MiseEnVigueurDeFormat miseEnVigueur(ResultSet ligne, int rang) throws SQLException {
+        return new MiseEnVigueurDeFormat(dialecte.lireUuid(ligne, "identifiant"), facultatif(ligne, "partenaire_id"),
                 facultatif(ligne, "format_id"), ligne.getString("motif"), ligne.getString("par"),
                 instant(ligne, "le"));
     }
 
-    private static Optional<UUID> facultatif(ResultSet ligne, String colonne) throws SQLException {
-        return Optional.ofNullable(ligne.getObject(colonne, UUID.class));
+    private Optional<UUID> facultatif(ResultSet ligne, String colonne) throws SQLException {
+        return Optional.ofNullable(dialecte.lireUuid(ligne, colonne));
     }
 
     private static Instant instant(ResultSet ligne, String colonne) throws SQLException {

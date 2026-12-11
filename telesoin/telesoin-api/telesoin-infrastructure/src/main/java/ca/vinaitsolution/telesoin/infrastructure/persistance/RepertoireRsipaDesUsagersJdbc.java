@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.usager.RepertoireRsipaDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.UsagerApparie;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -14,7 +15,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -32,8 +32,10 @@ public class RepertoireRsipaDesUsagersJdbc implements RepertoireRsipaDesUsagers 
     private static final int PAQUET = 1_000;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public RepertoireRsipaDesUsagersJdbc(NamedParameterJdbcTemplate jdbc) {
+    public RepertoireRsipaDesUsagersJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -85,8 +87,8 @@ public class RepertoireRsipaDesUsagersJdbc implements RepertoireRsipaDesUsagers 
         return paquets;
     }
 
-    private static UsagerApparie usager(ResultSet ligne) throws SQLException {
-        return new UsagerApparie(new IdentifiantUsager(ligne.getObject("identifiant", UUID.class)),
+    private UsagerApparie usager(ResultSet ligne) throws SQLException {
+        return new UsagerApparie(new IdentifiantUsager(dialecte.lireUuid(ligne, "identifiant")),
                 ligne.getString("nom"), ligne.getString("prenom"), ligne.getObject("date_naissance", LocalDate.class));
     }
 }

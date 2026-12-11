@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.servicerendu.Autorisation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.AutorisationsDesServices;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,8 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class AutorisationsDesServicesJdbc implements AutorisationsDesServices {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public AutorisationsDesServicesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public AutorisationsDesServicesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -40,7 +43,7 @@ public class AutorisationsDesServicesJdbc implements AutorisationsDesServices {
                     }
                     String nature = ligne.getString("nature");
                     return Optional.of(new Autorisation(!"REFUSEE".equals(nature) && !"ANNULEE".equals(nature),
-                            Optional.of(new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)))));
+                            Optional.of(new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")))));
                 });
     }
 
@@ -57,7 +60,7 @@ public class AutorisationsDesServicesJdbc implements AutorisationsDesServices {
                         return Optional.<Autorisation>empty();
                     }
                     return Optional.of(new Autorisation(ligne.getLong("en_vigueur") > 0,
-                            Optional.ofNullable(ligne.getObject("service_valeur_id", UUID.class))
+                            Optional.ofNullable(dialecte.lireUuid(ligne, "service_valeur_id"))
                                     .map(IdentifiantValeur::new)));
                 });
     }

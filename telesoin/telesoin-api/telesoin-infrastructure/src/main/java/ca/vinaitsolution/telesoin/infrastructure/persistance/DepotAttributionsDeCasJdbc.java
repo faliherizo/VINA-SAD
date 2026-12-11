@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.charge.Trace;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -34,8 +35,10 @@ public class DepotAttributionsDeCasJdbc implements DepotAttributionsDeCas {
             + "where a.etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAttributionsDeCasJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAttributionsDeCasJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -85,13 +88,13 @@ public class DepotAttributionsDeCasJdbc implements DepotAttributionsDeCas {
                 (ligne, rang) -> attribution(contexte, ligne));
     }
 
-    private static AttributionDeCas attribution(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
+    private AttributionDeCas attribution(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
         Optional<AttributionDeCas.Fin> fin = ligne.getObject("fin") == null ? Optional.empty()
                 : Optional.of(new AttributionDeCas.Fin(ligne.getObject("fin", LocalDate.class), ligne.getString("motif"),
                 new Trace(ligne.getString("terminee_par"), InstantsEnBase.lire(ligne, "terminee_a"))));
-        return new AttributionDeCas(ligne.getObject("identifiant", UUID.class), contexte.etablissement(),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), ligne.getString("intervenant"),
-                new RoleAupresDeLUsager(new IdentifiantValeur(ligne.getObject("role_valeur_id", UUID.class)),
+        return new AttributionDeCas(dialecte.lireUuid(ligne, "identifiant"), contexte.etablissement(),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), ligne.getString("intervenant"),
+                new RoleAupresDeLUsager(new IdentifiantValeur(dialecte.lireUuid(ligne, "role_valeur_id")),
                         Boolean.parseBoolean(ligne.getString("exclusif"))), ligne.getObject("debut", LocalDate.class),
                 new Trace(ligne.getString("attribuee_par"), InstantsEnBase.lire(ligne, "attribuee_a")), fin);
     }

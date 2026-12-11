@@ -49,8 +49,8 @@ public class ComptesEnVigueurJdbc implements ComptesEnVigueur, ComptesSubsistant
         return jdbc.sql("""
                         select count(*) from compte_utilisateur c
                         join etablissement e on e.code = c.etablissement
-                        where c.etablissement = ? and c.identifiant_metier = ? and c.actif = true and e.etat = ?""")
-                .params(etablissement.code(), identite, ETABLISSEMENT_OUVERT)
+                        where c.etablissement = ? and c.identifiant_metier = ? and c.actif = ? and e.etat = ?""")
+                .params(etablissement.code(), identite, true, ETABLISSEMENT_OUVERT)
                 .query(Long.class).single() > 0;
     }
 

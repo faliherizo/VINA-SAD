@@ -6,13 +6,13 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotMilieuxDeVie;
 import ca.vinaitsolution.telesoin.domain.usager.MilieuDeVie;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotMilieuxDeVieJdbc implements DepotMilieuxDeVie {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotMilieuxDeVieJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotMilieuxDeVieJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -60,11 +62,11 @@ public class DepotMilieuxDeVieJdbc implements DepotMilieuxDeVie {
                         .addValue("usager", usager.valeur()), lecture(contexte.etablissement()));
     }
 
-    private static RowMapper<MilieuDeVie> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new MilieuDeVie(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), etablissement,
-                new MilieuDeVie.Lieu(new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)),
-                        Optional.ofNullable(ligne.getObject("ressource_id", UUID.class)),
+    private RowMapper<MilieuDeVie> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new MilieuDeVie(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), etablissement,
+                new MilieuDeVie.Lieu(new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "ressource_id")),
                         Optional.ofNullable(ligne.getString("precision_milieu")), ligne.getString("adresse")),
                 ligne.getObject("depuis", LocalDate.class),
                 new MilieuDeVie.Declaration(ligne.getString("declare_par"),

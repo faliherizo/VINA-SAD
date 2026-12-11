@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.interfacage.NoteATransmettre;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesDCI;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -32,22 +33,24 @@ public class SourcesDCIJdbc implements SourcesDCI {
               and not exists (select 1 from note_versee_au_dci v
                               where v.etablissement = n.etablissement and v.note_id = n.identifiant)
             order by n.consignee_a, n.identifiant
-            limit :limite
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public SourcesDCIJdbc(NamedParameterJdbcTemplate jdbc) {
+    public SourcesDCIJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<NoteATransmettre> enAttente(IdentifiantEtablissement etablissement, int limite) {
-        return jdbc.query(EN_ATTENTE, new MapSqlParameterSource("etablissement", etablissement.code())
-                .addValue("limite", limite), (ligne, rang) -> new NoteATransmettre(
-                ligne.getObject("identifiant", UUID.class),
-                Optional.ofNullable(ligne.getObject("note_rectifiee", UUID.class)), ligne.getString("type"),
+        return jdbc.query(EN_ATTENTE + dialecte.limiter(":limite"),
+                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("limite", limite),
+                (ligne, rang) -> new NoteATransmettre(
+                dialecte.lireUuid(ligne, "identifiant"),
+                Optional.ofNullable(dialecte.lireUuid(ligne, "note_rectifiee")), ligne.getString("type"),
                 ligne.getString("resume"), ligne.getInt("duree_minutes"), ligne.getString("auteur"),
                 ligne.getObject("realisee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                 new NumeroAssuranceMaladie(ligne.getString("nam")), ligne.getString("nom"), ligne.getString("prenom"),

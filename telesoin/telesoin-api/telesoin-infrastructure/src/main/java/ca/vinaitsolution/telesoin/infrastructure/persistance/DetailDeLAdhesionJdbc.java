@@ -7,9 +7,9 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DetailDeLAdhesionJdbc implements SourceDuDetail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDeLAdhesionJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDeLAdhesionJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -46,10 +48,10 @@ public class DetailDeLAdhesionJdbc implements SourceDuDetail {
                 + "and e.etablissement = o.etablissement "
                 + "where o.etablissement = :etablissement and o.echeance >= :debut and o.echeance < :fin "
                 + "and coalesce(e.code_protocole, '') = :protocole "
-                + "and (:limitee = false or e.equipe_id in (:equipes)) "
-                + "order by o.echeance, o.id limit :plafond", parametres, (lue, rang) ->
-                new LigneDeDetail(lue.getObject("id", UUID.class).toString(), LectureDuDetail.usager(lue),
-                        LectureDuDetail.equipe(lue), List.of(lue.getString("parametre"),
+                + "and (:limitee = :non or e.equipe_id in (:equipes)) "
+                + "order by o.echeance, o.id " + dialecte.limiter(":plafond"), parametres, (lue, rang) ->
+                new LigneDeDetail(dialecte.lireUuid(lue, "id").toString(), LectureDuDetail.usager(dialecte, lue),
+                        LectureDuDetail.equipe(dialecte, lue), List.of(lue.getString("parametre"),
                         LectureDuDetail.instant(lue, "echeance"), lue.getString("statut"))));
     }
 }

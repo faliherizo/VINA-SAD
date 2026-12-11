@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.planification.MotifDeChangement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -46,8 +47,10 @@ public class DepotContinuiteJdbc implements DepotContinuite {
             + "from transfert_de_charge ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotContinuiteJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotContinuiteJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -121,9 +124,9 @@ public class DepotContinuiteJdbc implements DepotContinuite {
                 + ":etablissement and suspension_id in (:suspensions) order by identifiant",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code()).addValue("suspensions",
                         lues.stream().map(SuspensionDesServices::identifiant).toList()), ligne -> {
-                    touchees.computeIfAbsent(ligne.getObject("suspension_id", UUID.class), cle -> new HashMap<>())
+                    touchees.computeIfAbsent(dialecte.lireUuid(ligne, "suspension_id"), cle -> new HashMap<>())
                             .computeIfAbsent(ligne.getString("geste"), cle -> new ArrayList<>())
-                            .add(ligne.getObject("occurrence_id", UUID.class));
+                            .add(dialecte.lireUuid(ligne, "occurrence_id"));
                 });
         return lues.stream().map(lue -> {
             Map<String, List<UUID>> siennes = touchees.getOrDefault(lue.identifiant(), Map.of());
@@ -133,7 +136,7 @@ public class DepotContinuiteJdbc implements DepotContinuite {
         }).toList();
     }
 
-    private static SuspensionDesServices suspension(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
+    private SuspensionDesServices suspension(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
         LocalDate repriseLe = ligne.getObject("le", LocalDate.class);
         Optional<Reprise> reprise = repriseLe == null ? Optional.empty() : Optional.of(new Reprise(repriseLe,
                 Optional.ofNullable(ligne.getString("note")), new Geste(ligne.getString("reprise_par"),
@@ -141,16 +144,16 @@ public class DepotContinuiteJdbc implements DepotContinuite {
         String services = ligne.getString("services");
         Set<IdentifiantValeur> vises = services == null ? Set.of() : Arrays.stream(services.split(SEPARATEUR))
                 .map(UUID::fromString).map(IdentifiantValeur::new).collect(Collectors.toSet());
-        return new SuspensionDesServices(ligne.getObject("identifiant", UUID.class), contexte.etablissement(),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), motif(ligne),
+        return new SuspensionDesServices(dialecte.lireUuid(ligne, "identifiant"), contexte.etablissement(),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), motif(ligne),
                 new SuspensionDesServices.Periode(ligne.getObject("du", LocalDate.class),
                         Optional.ofNullable(ligne.getObject("au", LocalDate.class))), vises,
                 new Geste(ligne.getString("suspendue_par"), InstantsEnBase.lire(ligne, "suspendue_a")), reprise,
                 List.of(), List.of());
     }
 
-    private static MotifDeChangement motif(ResultSet ligne) throws SQLException {
-        return MotifDeChangement.de(new IdentifiantValeur(ligne.getObject("motif_valeur_id", UUID.class)),
+    private MotifDeChangement motif(ResultSet ligne) throws SQLException {
+        return MotifDeChangement.de(new IdentifiantValeur(dialecte.lireUuid(ligne, "motif_valeur_id")),
                 ligne.getString("precision_motif"));
     }
 
@@ -208,21 +211,21 @@ public class DepotContinuiteJdbc implements DepotContinuite {
     @Override
     @Transactional(readOnly = true)
     public Set<UUID> rendus(ContexteAutorisation contexte) {
-        return Set.copyOf(jdbc.queryForList("select retour_de from transfert_de_charge where etablissement = "
+        return Set.copyOf(jdbc.query("select retour_de from transfert_de_charge where etablissement = "
                 + ":etablissement and retour_de is not null", new MapSqlParameterSource("etablissement",
-                contexte.etablissement().code()), UUID.class));
+                contexte.etablissement().code()), (ligne, rang) -> dialecte.lireUuid(ligne, "retour_de")));
     }
 
     private List<TransfertDeCharge> lire(ContexteAutorisation contexte, String requete, MapSqlParameterSource parametres) {
         List<TransfertLu> lus = jdbc.query(requete, parametres,
-                (ligne, rang) -> new TransfertLu(ligne.getObject("identifiant", UUID.class),
+                (ligne, rang) -> new TransfertLu(dialecte.lireUuid(ligne, "identifiant"),
                         new PerimetreDuTransfert(ligne.getString("sortant"), ligne.getString("entrant"),
-                                Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new),
+                                Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id")).map(IdentifiantUsager::new),
                                 ligne.getObject("date_effet", LocalDate.class),
                                 Optional.ofNullable(ligne.getObject("jusqu_au", LocalDate.class))), motif(ligne),
                         Optional.ofNullable(ligne.getString("motif_acceptation")),
                         new Geste(ligne.getString("transfere_par"), InstantsEnBase.lire(ligne, "transfere_a")),
-                        Optional.ofNullable(ligne.getObject("retour_de", UUID.class))));
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "retour_de"))));
         if (lus.isEmpty()) {
             return List.of();
         }
@@ -231,10 +234,10 @@ public class DepotContinuiteJdbc implements DepotContinuite {
                 + "where etablissement = :etablissement and transfert_id in (:transferts) order by transfert_id, rang",
                 new MapSqlParameterSource(parametres.getValues()).addValue("transferts",
                         lus.stream().map(TransfertLu::identifiant).toList()), ligne -> {
-                    elements.computeIfAbsent(ligne.getObject("transfert_id", UUID.class), cle -> new ArrayList<>())
+                    elements.computeIfAbsent(dialecte.lireUuid(ligne, "transfert_id"), cle -> new ArrayList<>())
                             .add(new ElementDeCharge(NatureDeCharge.valueOf(ligne.getString("nature")),
-                                    ligne.getObject("element_id", UUID.class),
-                                    Optional.ofNullable(ligne.getObject("usager_id", UUID.class))
+                                    dialecte.lireUuid(ligne, "element_id"),
+                                    Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id"))
                                             .map(IdentifiantUsager::new), ligne.getString("libelle"),
                                     Optional.ofNullable(ligne.getString("empechement"))));
                 });

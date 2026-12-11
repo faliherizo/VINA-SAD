@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.exercice.RegleDeConsignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,8 +35,10 @@ public class DepotReglesDeConsignationJdbc implements DepotReglesDeConsignation 
             + "and plus_recente.reference = r.reference and plus_recente.definie_a > r.definie_a)";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotReglesDeConsignationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotReglesDeConsignationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -82,7 +85,7 @@ public class DepotReglesDeConsignationJdbc implements DepotReglesDeConsignation 
     private List<RegleDeConsignation> lire(String requete, MapSqlParameterSource parametres) {
         Map<UUID, LigneDeRegle> lignes = new LinkedHashMap<>();
         jdbc.query(requete + " order by r.nature, r.reference", parametres, ligne -> {
-            lignes.put(ligne.getObject("identifiant", UUID.class), new LigneDeRegle(
+            lignes.put(dialecte.lireUuid(ligne, "identifiant"), new LigneDeRegle(
                     new IdentifiantEtablissement(ligne.getString("etablissement")),
                     NatureDeConsignation.valueOf(ligne.getString("nature")), ligne.getString("reference"),
                     ligne.getBoolean("motif_correction_exige"),
@@ -92,8 +95,8 @@ public class DepotReglesDeConsignationJdbc implements DepotReglesDeConsignation 
         if (!lignes.isEmpty()) {
             jdbc.query("select regle_id, champ_valeur_id from regle_de_consignation_champ where regle_id in (:regles)",
                     new MapSqlParameterSource("regles", lignes.keySet()), ligne -> {
-                        champs.computeIfAbsent(ligne.getObject("regle_id", UUID.class), cle -> new HashSet<>())
-                                .add(new IdentifiantValeur(ligne.getObject("champ_valeur_id", UUID.class)));
+                        champs.computeIfAbsent(dialecte.lireUuid(ligne, "regle_id"), cle -> new HashSet<>())
+                                .add(new IdentifiantValeur(dialecte.lireUuid(ligne, "champ_valeur_id")));
                     });
         }
         List<RegleDeConsignation> regles = new ArrayList<>();

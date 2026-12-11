@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.ServicesDeclaresReconnus;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,8 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ServicesDeclaresReconnusJdbc implements ServicesDeclaresReconnus {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public ServicesDeclaresReconnusJdbc(NamedParameterJdbcTemplate jdbc) {
+    public ServicesDeclaresReconnusJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -41,8 +44,8 @@ public class ServicesDeclaresReconnusJdbc implements ServicesDeclaresReconnus {
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("partenaire", partenaire)
                         .addValue("du", du).addValue("au", au),
                 (ligne, rang) -> new FaitsDuPrestataire.Realise(
-                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                        new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
                         ligne.getObject("rendu", LocalDate.class), Duration.ofMinutes(ligne.getInt("duree_minutes")),
                                 FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE));
     }

@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.soutien.ActeDuSoutien;
 import ca.vinaitsolution.telesoin.domain.soutien.PorteeDuSoutien;
 import ca.vinaitsolution.telesoin.domain.soutien.RegistreDesActesDeSoutien;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class RegistreDesActesDeSoutienJdbc implements RegistreDesActesDeSoutien {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public RegistreDesActesDeSoutienJdbc(JdbcClient jdbc) {
+    public RegistreDesActesDeSoutienJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -37,8 +40,8 @@ public class RegistreDesActesDeSoutienJdbc implements RegistreDesActesDeSoutien 
                         + "acte_sous_acces_de_soutien where etablissement = ? and acces = ? "
                         + "order by survenu_le desc, identifiant")
                 .params(etablissement.code(), acces)
-                .query((ligne, rang) -> new ActeDuSoutien(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("acces", UUID.class),
+                .query((ligne, rang) -> new ActeDuSoutien(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "acces"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
                         PorteeDuSoutien.valueOf(ligne.getString("portee")), ligne.getString("auteur"),
                         DepotAccesDeSoutienJdbc.depuisBase(ligne, "survenu_le")))

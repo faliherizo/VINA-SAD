@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.route.AvisDAffectation;
 import ca.vinaitsolution.telesoin.domain.route.DepotAvisDAffectation;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -26,8 +27,10 @@ public class DepotAvisDAffectationJdbc implements DepotAvisDAffectation {
             + "left join prise_de_connaissance_d_avis p on p.avis_id = a.identifiant where a.etablissement = :etab ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAvisDAffectationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAvisDAffectationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -54,14 +57,14 @@ public class DepotAvisDAffectationJdbc implements DepotAvisDAffectation {
     public List<AvisDAffectation> deLIntervenant(ContexteAutorisation contexte, String intervenant, Instant depuis) {
         return jdbc.query(LECTURE + "and a.intervenant = :intervenant and a.le >= :depuis order by a.le desc, "
                 + "a.identifiant", new MapSqlParameterSource("etab", contexte.etablissement().code())
-                .addValue("intervenant", intervenant).addValue("depuis", utc(depuis)), DepotAvisDAffectationJdbc::lire);
+                .addValue("intervenant", intervenant).addValue("depuis", utc(depuis)), this::lire);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<AvisDAffectation> avis(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(LECTURE + "and a.identifiant = :id", new MapSqlParameterSource("etab",
-                contexte.etablissement().code()).addValue("id", identifiant), DepotAvisDAffectationJdbc::lire)
+                contexte.etablissement().code()).addValue("id", identifiant), this::lire)
                 .stream().findFirst();
     }
 
@@ -76,11 +79,11 @@ public class DepotAvisDAffectationJdbc implements DepotAvisDAffectation {
                         .addValue("le", utc(le)));
     }
 
-    private static AvisDAffectation lire(ResultSet ligne, int rang) throws SQLException {
+    private AvisDAffectation lire(ResultSet ligne, int rang) throws SQLException {
         LocalDateTime pris = ligne.getObject("pris_le", LocalDateTime.class);
-        return new AvisDAffectation(ligne.getObject("identifiant", UUID.class),
+        return new AvisDAffectation(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("intervenant"),
-                ligne.getObject("occurrence_id", UUID.class),
+                dialecte.lireUuid(ligne, "occurrence_id"),
                 ligne.getObject("debut", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                 AvisDAffectation.Nature.valueOf(ligne.getString("nature")), ligne.getString("motif"),
                 ligne.getString("par"), ligne.getObject("le", LocalDateTime.class).toInstant(ZoneOffset.UTC),

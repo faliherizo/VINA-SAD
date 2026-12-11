@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.tournee.OperationDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue.Emetteur;
 import ca.vinaitsolution.telesoin.domain.tournee.OperationRecue.Issue;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -29,8 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotOperationsDeTerrainJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotOperationsDeTerrainJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -43,7 +46,7 @@ public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
                         + "and identifiant_client = :client",
                 new MapSqlParameterSource("etablissement", emetteur.etablissement().code())
                         .addValue("intervenant", emetteur.intervenant()).addValue("client", identifiantClient),
-                (ligne, rang) -> lire(emetteur, ligne)).stream().findFirst();
+                (ligne, rang) -> lire(dialecte, emetteur, ligne)).stream().findFirst();
     }
 
     @Override
@@ -73,17 +76,17 @@ public class DepotOperationsDeTerrainJdbc implements DepotOperationsDeTerrain {
     }
 
     /** Une ligne du journal, relue telle qu'elle a été inscrite; la réconciliation la relit aussi (ADR-0084). */
-    static OperationRecue lire(Emetteur emetteur, ResultSet ligne) throws SQLException {
-        OperationDeTerrain operation = new OperationDeTerrain(ligne.getObject("identifiant_client", UUID.class),
-                NatureDOperation.valueOf(ligne.getString("nature")), ligne.getObject("occurrence_id", UUID.class),
+    static OperationRecue lire(DialecteSql dialecte, Emetteur emetteur, ResultSet ligne) throws SQLException {
+        OperationDeTerrain operation = new OperationDeTerrain(dialecte.lireUuid(ligne, "identifiant_client"),
+                NatureDOperation.valueOf(ligne.getString("nature")), dialecte.lireUuid(ligne, "occurrence_id"),
                 ligne.getInt("version_attendue"), instant(ligne, "saisie_a"));
         Issue issue = new Issue(IssueDeLOperation.valueOf(ligne.getString("issue")),
                 Optional.ofNullable(ligne.getString("motif")),
-                Optional.ofNullable(ligne.getObject("tache_id", UUID.class)),
+                Optional.ofNullable(dialecte.lireUuid(ligne, "tache_id")),
                 Optional.ofNullable(ligne.getString("contenu")),
                 Optional.ofNullable(ligne.getString("saisie_rejouable")));
-        return new OperationRecue(ligne.getObject("identifiant", UUID.class), emetteur, operation,
-                Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new), issue,
+        return new OperationRecue(dialecte.lireUuid(ligne, "identifiant"), emetteur, operation,
+                Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id")).map(IdentifiantUsager::new), issue,
                 instant(ligne, "recue_a"));
     }
 

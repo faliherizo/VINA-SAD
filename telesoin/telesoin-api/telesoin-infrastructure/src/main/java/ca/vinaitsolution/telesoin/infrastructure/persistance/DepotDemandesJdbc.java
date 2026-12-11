@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -49,7 +50,7 @@ public class DepotDemandesJdbc implements DepotDemandes {
             + "d.elements_manquants, d.recue_a, d.echeance, d.equipe_id, d.intervenant, d.etat, d.nature, "
             + "d.version_du_cycle, d.premiere_intervention_a from demande_service d ";
     private static final String OUVERTES = "where d.etablissement = :etablissement "
-            + "and d.nature not in ('FERMEE', 'REFUSEE', 'ANNULEE') and (:tous = true or d.equipe_id in (:equipes)) ";
+            + "and d.nature not in ('FERMEE', 'REFUSEE', 'ANNULEE') and (:tous = :oui or d.equipe_id in (:equipes)) ";
     private static final Map<CategorieDeFile, String> CATEGORIES = new EnumMap<>(Map.of(
             CategorieDeFile.OUVERTES, "",
             CategorieDeFile.NOUVELLES, "and d.nature = 'NOUVELLE' ",
@@ -58,14 +59,20 @@ public class DepotDemandesJdbc implements DepotDemandes {
             CategorieDeFile.ASSIGNEES, "and d.intervenant is not null ",
             CategorieDeFile.EN_ATTENTE, "and d.nature = 'EN_ATTENTE' ",
             CategorieDeFile.ECHUES, "and d.echeance < :maintenant "));
-    /** Rang de la priorité, lu de son attribut; une priorité qui n'en déclare pas passe après les autres. */
+    /**
+     * Rang de la priorité, lu de son attribut; une priorité qui n'en déclare pas passe après les autres. Une demande
+     * sans échéance passe après celles qui en ont une, par un {@code case} : SQL Server ignore {@code nulls last}.
+     */
     private static final String ORDRE = "order by coalesce((select cast(a.valeur as integer) from "
             + "attribut_referentiel a where a.valeur_id = d.priorite_valeur_id and a.cle = '"
-            + ReferentielsDesDemandes.RANG + "'), 99), d.echeance nulls last, d.recue_a, d.identifiant ";
+            + ReferentielsDesDemandes.RANG + "'), 99), case when d.echeance is null then 1 else 0 end, d.echeance, "
+            + "d.recue_a, d.identifiant ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDemandesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotDemandesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -90,8 +97,9 @@ public class DepotDemandesJdbc implements DepotDemandes {
 
     private void ajouterLesLignesNouvelles(DemandeDeService demande) {
         MapSqlParameterSource cle = new MapSqlParameterSource("demande", demande.identifiant());
-        Set<UUID> deja = new HashSet<>(jdbc.queryForList(
-                "select identifiant from demande_evenement where demande_id = :demande", cle, UUID.class));
+        Set<UUID> deja = new HashSet<>(jdbc.query(
+                "select identifiant from demande_evenement where demande_id = :demande", cle,
+                        (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant")));
         Integer dernier = jdbc.queryForObject(
                 "select coalesce(max(rang), 0) from demande_evenement where demande_id = :demande", cle, Integer.class);
         int rang = dernier == null ? 0 : dernier;
@@ -132,7 +140,7 @@ public class DepotDemandesJdbc implements DepotDemandes {
                 + "motif, auteur, survenue_a, consigne_a from demande_evenement where etablissement = :etablissement "
                 + "and demande_id = :demande order by rang", new MapSqlParameterSource("etablissement",
                 contexte.etablissement().code()).addValue("demande", demande), (ligne, rang) -> new EvenementDeDemande(
-                ligne.getObject("identifiant", UUID.class), EvenementDeDemande.Nature.valueOf(ligne.getString("nature")),
+                dialecte.lireUuid(ligne, "identifiant"), EvenementDeDemande.Nature.valueOf(ligne.getString("nature")),
                 ligne.getString("etat"), NatureDeDemande.valueOf(ligne.getString("nature_etat")),
                 ligne.getString("transition"), ligne.getInt("version_du_cycle"),
                 new EvenementDeDemande.Changement(ligne.getString("avant"), ligne.getString("apres")),
@@ -162,7 +170,8 @@ public class DepotDemandesJdbc implements DepotDemandes {
                 + (critere.service().isPresent() ? "and d.service_valeur_id = :service " : "")
                 + (critere.territoire().isPresent() ? "and d.code_territoire = :territoire " : "");
         Long total = jdbc.queryForObject("select count(*) from demande_service d " + filtre, parametres, Long.class);
-        List<DemandeDeService> demandes = jdbc.query(COLONNES + filtre + ORDRE + "limit :taille offset :decalage",
+        List<DemandeDeService> demandes = jdbc.query(COLONNES + filtre + ORDRE
+                + dialecte.paginer(":taille", ":decalage"),
                 parametres, (ligne, rang) -> lire(ligne, contexte.etablissement()));
         return Page.de(demandes, pagination, total == null ? 0 : total);
     }
@@ -183,7 +192,7 @@ public class DepotDemandesJdbc implements DepotDemandes {
     private static MapSqlParameterSource parametres(ContexteAutorisation contexte, Lecture lecture,
                                                     PorteeDeLecture portee) {
         return new MapSqlParameterSource("etablissement", contexte.etablissement().code())
-                .addValue("tous", !portee.limiteeAuxEquipes())
+                .addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
                 .addValue("equipes", ouAucune(portee.equipes().stream().map(IdentifiantEquipe::valeur).toList()))
                 .addValue("urgentes", ouAucune(lecture.prioritesUrgentes().stream().map(IdentifiantValeur::valeur)
                         .toList()))
@@ -217,17 +226,17 @@ public class DepotDemandesJdbc implements DepotDemandes {
                         .orElse(null), java.sql.Types.TIMESTAMP);
     }
 
-    private static DemandeDeService lire(ResultSet ligne, IdentifiantEtablissement etablissement) throws SQLException {
+    private DemandeDeService lire(ResultSet ligne, IdentifiantEtablissement etablissement) throws SQLException {
         DemandeDeService.Priorisation priorisation = new DemandeDeService.Priorisation(
-                new IdentifiantValeur(ligne.getObject("priorite_valeur_id", UUID.class)),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "priorite_valeur_id")),
                 InstantsEnBase.lireFacultatif(ligne, "echeance"));
-        IdentifiantEquipe equipe = new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class));
-        DemandeDeService.Reception reception = new DemandeDeService.Reception(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), etablissement,
-                new DemandeDeService.Rattachements(new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
-                        Optional.ofNullable(ligne.getObject("programme_valeur_id", UUID.class)).map(IdentifiantValeur::new),
+        IdentifiantEquipe equipe = new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id"));
+        DemandeDeService.Reception reception = new DemandeDeService.Reception(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), etablissement,
+                new DemandeDeService.Rattachements(new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "programme_valeur_id")).map(IdentifiantValeur::new),
                         Optional.ofNullable(ligne.getString("code_territoire")),
-                        new IdentifiantValeur(ligne.getObject("provenance_valeur_id", UUID.class))),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "provenance_valeur_id"))),
                 priorisation, ligne.getString("objet"), ligne.getString("elements_manquants"), equipe,
                 InstantsEnBase.lire(ligne, "recue_a"));
         return DemandeDeService.reconstituer(reception, new DemandeDeService.EtatPersiste(priorisation, equipe,

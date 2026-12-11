@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.Partenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.Responsable;
 import ca.vinaitsolution.telesoin.domain.partenaire.StatutDuPartenaire;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -42,8 +43,10 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
             + "retire_par, retire_le, motif_retrait from partenaire_compte where etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPartenairesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPartenairesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -134,9 +137,9 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
                      java.time.Instant le) {
         }
         List<Ligne> lignes = jdbc.query(VERSIONS + filtre + "order by v.partenaire_id, v.numero", parametres,
-                (ligne, rang) -> new Ligne(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("partenaire_id", UUID.class), ligne.getInt("numero"), ligne.getString("nom"),
-                        ligne.getObject("type_valeur_id", UUID.class), ligne.getString("adresse"),
+                (ligne, rang) -> new Ligne(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "partenaire_id"), ligne.getInt("numero"), ligne.getString("nom"),
+                        dialecte.lireUuid(ligne, "type_valeur_id"), ligne.getString("adresse"),
                         ligne.getString("telephone"), ligne.getString("courriel"),
                         (Integer) ligne.getObject("capacite"), ligne.getString("statut"), ligne.getString("motif_statut"),
                         ligne.getString("auteur"), InstantsEnBase.lire(ligne, "inscrite_le")));
@@ -145,7 +148,7 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
                 + "partenaire_version_territoire", contexte, versions, (ligne) -> ligne.getString("valeur"));
         Map<UUID, Set<IdentifiantValeur>> services = parVersion("select version_id, service_valeur_id as valeur from "
                 + "partenaire_version_service", contexte, versions,
-                (ligne) -> new IdentifiantValeur(ligne.getObject("valeur", UUID.class)));
+                (ligne) -> new IdentifiantValeur(dialecte.lireUuid(ligne, "valeur")));
         Map<UUID, List<Responsable>> responsables = responsables(contexte, versions);
         Map<UUID, List<Partenaire.Version>> parPartenaire = new LinkedHashMap<>();
         for (Ligne ligne : lignes) {
@@ -171,7 +174,7 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
         Map<UUID, Set<T>> resultat = new HashMap<>();
         jdbc.query(requete + " where etablissement = :etablissement and version_id in (:versions)",
                 parametres(contexte).addValue("versions", DepotDemandesJdbc.ouAucune(versions)), ligne -> {
-                    resultat.computeIfAbsent(ligne.getObject("version_id", UUID.class), cle -> new java.util.HashSet<>())
+                    resultat.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new java.util.HashSet<>())
                             .add(lecture.lire(ligne));
                 });
         return resultat;
@@ -182,7 +185,7 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
         jdbc.query("select version_id, nom, fonction, telephone, courriel from partenaire_version_responsable "
                 + "where etablissement = :etablissement and version_id in (:versions) order by version_id, rang",
                 parametres(contexte).addValue("versions", DepotDemandesJdbc.ouAucune(versions)), ligne -> {
-                    resultat.computeIfAbsent(ligne.getObject("version_id", UUID.class), cle -> new ArrayList<>())
+                    resultat.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new ArrayList<>())
                             .add(new Responsable(ligne.getString("nom"), ligne.getString("fonction"),
                                     new Coordonnees(null, ligne.getString("telephone"), ligne.getString("courriel"))));
                 });
@@ -215,13 +218,13 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
         jdbc.query("select s.entente_id, s.service_valeur_id from entente_partenaire_service s join entente_partenaire e "
                 + "on e.identifiant = s.entente_id where s.etablissement = :etablissement and e.partenaire_id = "
                 + ":partenaire", parametres(contexte).addValue("partenaire", partenaire), ligne -> {
-                    services.computeIfAbsent(ligne.getObject("entente_id", UUID.class), cle -> new java.util.HashSet<>())
-                            .add(new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)));
+                    services.computeIfAbsent(dialecte.lireUuid(ligne, "entente_id"), cle -> new java.util.HashSet<>())
+                            .add(new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")));
                 });
         return jdbc.query("select identifiant, reference, debut, fin, inscrite_par, inscrite_le from entente_partenaire "
                 + "where etablissement = :etablissement and partenaire_id = :partenaire order by debut desc, "
                 + "inscrite_le desc", parametres(contexte).addValue("partenaire", partenaire), (ligne, rang) -> {
-                    UUID identifiant = ligne.getObject("identifiant", UUID.class);
+                    UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
                     return new EntenteDePartenariat(identifiant, partenaire, contexte.etablissement(),
                             ligne.getString("reference"), services.getOrDefault(identifiant, Set.of()),
                             ligne.getObject("debut", java.time.LocalDate.class),
@@ -267,10 +270,10 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
                 .stream().findFirst();
     }
 
-    private static CompteDePartenaire compte(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
+    private CompteDePartenaire compte(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
         String retirePar = ligne.getString("retire_par");
-        return new CompteDePartenaire(ligne.getObject("identifiant", UUID.class),
-                ligne.getObject("partenaire_id", UUID.class), contexte.etablissement(), ligne.getString("compte"),
+        return new CompteDePartenaire(dialecte.lireUuid(ligne, "identifiant"),
+                dialecte.lireUuid(ligne, "partenaire_id"), contexte.etablissement(), ligne.getString("compte"),
                 ligne.getString("rattache_par"), InstantsEnBase.lire(ligne, "rattache_le"),
                 retirePar == null ? Optional.empty() : Optional.of(new CompteDePartenaire.Retrait(retirePar,
                         InstantsEnBase.lire(ligne, "retire_le"), ligne.getString("motif_retrait"))));

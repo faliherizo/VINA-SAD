@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -24,13 +25,16 @@ public class DepotDoublonsDUsagersJdbc implements DepotDoublonsDUsagers {
 
     private static final String DOUBLONS = "select identifiant, etablissement, conserve_id, verse_id, origine, "
             + "message_id, signale_le from doublon_d_usagers d where etablissement = :etablissement ";
-    private static final String ETAT = "coalesce((select x.etat from decision_sur_doublon x where x.doublon_id = "
-            + "d.identifiant order by x.rang desc limit 1), 'PROPOSE')";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+    private final String etat;
 
-    public DepotDoublonsDUsagersJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotDoublonsDUsagersJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
+        this.etat = "coalesce((select x.etat from decision_sur_doublon x where x.doublon_id = "
+                + "d.identifiant order by x.rang desc " + dialecte.limiter("1") + "), 'PROPOSE')";
     }
 
     @Override
@@ -71,20 +75,20 @@ public class DepotDoublonsDUsagersJdbc implements DepotDoublonsDUsagers {
     @Override
     @Transactional(readOnly = true)
     public List<DoublonDUsagers> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
-        String filtre = aDeciderSeulement ? "and " + ETAT + " = 'PROPOSE' order by signale_le, identifiant "
+        String filtre = aDeciderSeulement ? "and " + etat + " = 'PROPOSE' order by signale_le, identifiant "
                 : "order by signale_le desc, identifiant ";
-        return lire(contexte, filtre + "limit :limite", new MapSqlParameterSource("limite", limite));
+        return lire(contexte, filtre + dialecte.limiter(":limite"), new MapSqlParameterSource("limite", limite));
     }
 
     private List<DoublonDUsagers> lire(ContexteAutorisation contexte, String filtre, MapSqlParameterSource parametres) {
         parametres.addValue("etablissement", contexte.etablissement().code());
         List<DoublonDUsagers> lus = jdbc.query(DOUBLONS + filtre, parametres, (ligne, rang) -> new DoublonDUsagers(
-                ligne.getObject("identifiant", UUID.class),
+                dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("conserve_id", UUID.class)),
-                new IdentifiantUsager(ligne.getObject("verse_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "conserve_id")),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "verse_id")),
                 DoublonDUsagers.Origine.valueOf(ligne.getString("origine")),
-                Optional.ofNullable(ligne.getObject("message_id", UUID.class)),
+                Optional.ofNullable(dialecte.lireUuid(ligne, "message_id")),
                 ligne.getObject("signale_le", LocalDateTime.class).toInstant(ZoneOffset.UTC), List.of()));
         if (lus.isEmpty()) {
             return lus;
@@ -92,7 +96,7 @@ public class DepotDoublonsDUsagersJdbc implements DepotDoublonsDUsagers {
         Map<UUID, List<DoublonDUsagers.Decision>> decisions = jdbc.query("select doublon_id, etat, motif, par, le "
                         + "from decision_sur_doublon where doublon_id in (:doublons) order by doublon_id, rang",
                 new MapSqlParameterSource("doublons", lus.stream().map(DoublonDUsagers::identifiant).toList()),
-                (ligne, rang) -> Map.entry(ligne.getObject("doublon_id", UUID.class), new DoublonDUsagers.Decision(
+                (ligne, rang) -> Map.entry(dialecte.lireUuid(ligne, "doublon_id"), new DoublonDUsagers.Decision(
                         DoublonDUsagers.Etat.valueOf(ligne.getString("etat")), ligne.getString("motif"),
                         ligne.getString("par"), ligne.getObject("le", LocalDateTime.class).toInstant(ZoneOffset.UTC))))
                 .stream().collect(Collectors.groupingBy(Map.Entry::getKey,

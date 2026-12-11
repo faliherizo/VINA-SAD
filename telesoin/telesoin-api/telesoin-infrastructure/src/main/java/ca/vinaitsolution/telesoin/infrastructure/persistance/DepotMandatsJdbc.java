@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.MessageDeMandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.Signalement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -38,8 +39,10 @@ public class DepotMandatsJdbc implements DepotMandats {
     private static final String RECENTS = "order by confie_le desc, identifiant";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotMandatsJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotMandatsJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -85,8 +88,8 @@ public class DepotMandatsJdbc implements DepotMandats {
     @Override
     @Transactional(readOnly = true)
     public List<Mandat> desEquipes(ContexteAutorisation contexte, PorteeDeLecture portee) {
-        return jdbc.query(MANDATS + "and (:tous = true or equipe_id in (:equipes)) " + RECENTS,
-                parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes())
+        return jdbc.query(MANDATS + "and (:tous = :oui or equipe_id in (:equipes)) " + RECENTS,
+                parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
                         .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
                                 .map(IdentifiantEquipe::valeur).toList())),
                 (ligne, rang) -> mandat(contexte, ligne));
@@ -109,8 +112,8 @@ public class DepotMandatsJdbc implements DepotMandats {
         return jdbc.query("select identifiant, mandat_id, auteur, cote, ecrit_le, texte from mandat_message where "
                 + "etablissement = :etablissement and mandat_id in (:mandats) order by ecrit_le, identifiant",
                 parametres(contexte).addValue("mandats", DepotDemandesJdbc.ouAucune(mandats)),
-                (ligne, rang) -> new MessageDeMandat(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("mandat_id", UUID.class), ligne.getString("auteur"),
+                (ligne, rang) -> new MessageDeMandat(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "mandat_id"), ligne.getString("auteur"),
                         CoteDeLEchange.valueOf(ligne.getString("cote")), InstantsEnBase.lire(ligne, "ecrit_le"),
                         ligne.getString("texte")));
     }
@@ -152,23 +155,23 @@ public class DepotMandatsJdbc implements DepotMandats {
                 (ligne, rang) -> signalement(ligne));
     }
 
-    private static Mandat mandat(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
+    private Mandat mandat(ContexteAutorisation contexte, ResultSet ligne) throws SQLException {
         String terminePar = ligne.getString("termine_par");
-        return new Mandat(ligne.getObject("identifiant", UUID.class), contexte.etablissement(),
-                ligne.getObject("partenaire_id", UUID.class), ligne.getObject("entente_id", UUID.class),
-                ligne.getObject("orientation_id", UUID.class), ligne.getObject("demande_id", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)),
-                new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)), ligne.getString("accepte_par"),
+        return new Mandat(dialecte.lireUuid(ligne, "identifiant"), contexte.etablissement(),
+                dialecte.lireUuid(ligne, "partenaire_id"), dialecte.lireUuid(ligne, "entente_id"),
+                dialecte.lireUuid(ligne, "orientation_id"), dialecte.lireUuid(ligne, "demande_id"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")), ligne.getString("accepte_par"),
                 InstantsEnBase.lire(ligne, "confie_le"), terminePar == null ? Optional.empty()
                 : Optional.of(new Mandat.Fin(terminePar, InstantsEnBase.lire(ligne, "termine_le"),
                         ligne.getString("motif_fin"))));
     }
 
-    private static Signalement signalement(ResultSet ligne) throws SQLException {
+    private Signalement signalement(ResultSet ligne) throws SQLException {
         String prisPar = ligne.getString("pris_en_charge_par");
-        return new Signalement(ligne.getObject("identifiant", UUID.class), ligne.getObject("mandat_id", UUID.class),
-                new IdentifiantValeur(ligne.getObject("nature_valeur_id", UUID.class)), ligne.getString("description"),
+        return new Signalement(dialecte.lireUuid(ligne, "identifiant"), dialecte.lireUuid(ligne, "mandat_id"),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "nature_valeur_id")), ligne.getString("description"),
                 ligne.getString("signale_par"), InstantsEnBase.lire(ligne, "signale_le"), prisPar == null
                 ? Optional.empty() : Optional.of(new Signalement.PriseEnCharge(prisPar,
                         InstantsEnBase.lire(ligne, "pris_en_charge_le"), ligne.getString("suite"))));

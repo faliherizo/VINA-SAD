@@ -7,10 +7,10 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DetailDeLUtilisationJdbc implements SourceDuDetail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDeLUtilisationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDeLUtilisationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -46,8 +48,9 @@ public class DetailDeLUtilisationJdbc implements SourceDuDetail {
         return jdbc.query("select j.id, j.survenu_a, j.auteur, j.reussi, j.duree_ms, j.provenance "
                 + "from journal_utilisation j "
                 + "where j.etablissement = :etablissement and j.survenu_a >= :debut and j.survenu_a < :fin "
-                + "and j.acte = :acte order by j.survenu_a, j.id limit :plafond", parametres, (lue, rang) ->
-                LigneDeDetail.anonyme(lue.getObject("id", UUID.class).toString(), List.of(
+                + "and j.acte = :acte order by j.survenu_a, j.id "
+                + dialecte.limiter(":plafond"), parametres, (lue, rang) ->
+                LigneDeDetail.anonyme(dialecte.lireUuid(lue, "id").toString(), List.of(
                         LectureDuDetail.instant(lue, "survenu_a"), lue.getString("auteur"),
                         String.valueOf(lue.getBoolean("reussi")), String.valueOf(lue.getLong("duree_ms")),
                         Optional.ofNullable(lue.getString("provenance")).orElse(""))));

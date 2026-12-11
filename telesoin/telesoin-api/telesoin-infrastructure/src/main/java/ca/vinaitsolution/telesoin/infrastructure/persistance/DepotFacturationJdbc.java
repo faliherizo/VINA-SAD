@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.UniteDeTarif;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -39,8 +40,10 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
             + "left join decision_sur_facture d on d.facture_id = f.identifiant where f.etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotFacturationJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotFacturationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -65,10 +68,10 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                         + "where t.etablissement = :etablissement and e.partenaire_id = :partenaire order by t.du",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("partenaire", partenaire), (ligne, rang) -> new Tarif(
-                        ligne.getObject("identifiant", UUID.class),
+                        dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        ligne.getObject("entente_id", UUID.class),
-                        new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
+                        dialecte.lireUuid(ligne, "entente_id"),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
                         UniteDeTarif.valueOf(ligne.getString("unite")), ligne.getLong("prix_en_cents"),
                         ligne.getObject("du", LocalDate.class), Optional.ofNullable(ligne.getObject("au",
                         LocalDate.class)), ligne.getString("inscrit_par"), instant(ligne, "inscrit_le")));
@@ -129,20 +132,21 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
             parametres.addValue("partenaire", qui);
             return "and f.partenaire_id = :partenaire ";
         }).orElse("");
-        return lire(contexte, filtre + "order by f.recue_le desc, f.identifiant limit :limite", parametres);
+        return lire(contexte, filtre + "order by f.recue_le desc, f.identifiant "
+                + dialecte.limiter(":limite"), parametres);
     }
 
     private List<FactureDePrestataire> lire(ContexteAutorisation contexte, String filtre,
                                             MapSqlParameterSource parametres) {
         parametres.addValue("etablissement", contexte.etablissement().code());
-        List<Entete> entetes = jdbc.query(FACTURES + filtre, parametres, DepotFacturationJdbc::entete);
+        List<Entete> entetes = jdbc.query(FACTURES + filtre, parametres, this::entete);
         if (entetes.isEmpty()) {
             return List.of();
         }
         Map<UUID, List<RapprochementDeFacture.LigneRapprochee>> lignes = jdbc.query("select * from ligne_de_facture "
                         + "where facture_id in (:factures) order by facture_id, rang",
                 new MapSqlParameterSource("factures", entetes.stream().map(Entete::identifiant).toList()),
-                (ligne, rang) -> Map.entry(ligne.getObject("facture_id", UUID.class), ligne(ligne)))
+                (ligne, rang) -> Map.entry(dialecte.lireUuid(ligne, "facture_id"), ligne(ligne)))
                 .stream().collect(Collectors.groupingBy(Map.Entry::getKey,
                         Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return entetes.stream().map(entete -> new FactureDePrestataire(entete.identifiant(), entete.etablissement(),
@@ -156,17 +160,17 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                           Optional<FactureDePrestataire.Decision> decision, Optional<UUID> format) {
     }
 
-    private static Entete entete(ResultSet ligne, int rang) throws SQLException {
+    private Entete entete(ResultSet ligne, int rang) throws SQLException {
         String issue = ligne.getString("issue");
         Optional<FactureDePrestataire.Decision> decision = issue == null ? Optional.empty()
                 : Optional.of(new FactureDePrestataire.Decision(FactureDePrestataire.Issue.valueOf(issue),
                         ligne.getString("motif"), ligne.getString("par"), instant(ligne, "le")));
-        return new Entete(ligne.getObject("identifiant", UUID.class),
+        return new Entete(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("partenaire_id", UUID.class), ligne.getString("numero"),
+                dialecte.lireUuid(ligne, "partenaire_id"), ligne.getString("numero"),
                 ligne.getObject("du", LocalDate.class), ligne.getObject("au", LocalDate.class),
                 ligne.getString("recue_par"), instant(ligne, "recue_le"), decision,
-                Optional.ofNullable(ligne.getObject("format_id", UUID.class)));
+                Optional.ofNullable(dialecte.lireUuid(ligne, "format_id")));
     }
 
     private static RapprochementDeFacture.LigneRapprochee ligne(ResultSet ligne) throws SQLException {

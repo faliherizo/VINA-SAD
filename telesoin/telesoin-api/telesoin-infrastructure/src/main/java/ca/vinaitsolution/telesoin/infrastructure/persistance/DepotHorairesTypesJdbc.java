@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.Pause;
 import ca.vinaitsolution.telesoin.domain.horaire.PlageDuJour;
 import ca.vinaitsolution.telesoin.domain.horaire.Quart;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -34,8 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotHorairesTypesJdbc implements DepotHorairesTypes {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotHorairesTypesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotHorairesTypesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -96,22 +99,22 @@ public class DepotHorairesTypesJdbc implements DepotHorairesTypes {
         Map<UUID, List<String>> secteurs = new HashMap<>();
         jdbc.query("select s.horaire_id, s.code_territoire from horaire_type_secteur s join horaire_type h on "
                 + "h.identifiant = s.horaire_id" + filtre + " order by s.code_territoire", parametres, ligne -> {
-                    secteurs.computeIfAbsent(ligne.getObject("horaire_id", UUID.class), cle -> new ArrayList<>())
+                    secteurs.computeIfAbsent(dialecte.lireUuid(ligne, "horaire_id"), cle -> new ArrayList<>())
                             .add(ligne.getString("code_territoire"));
                 });
         Map<UUID, List<Pause>> pauses = new HashMap<>();
         jdbc.query("select p.quart_id, p.debut, p.fin from horaire_type_pause p join horaire_type_quart q on "
                 + "q.identifiant = p.quart_id join horaire_type h on h.identifiant = q.horaire_id" + filtre
                 + " order by p.quart_id, p.rang", parametres, ligne -> {
-                    pauses.computeIfAbsent(ligne.getObject("quart_id", UUID.class), cle -> new ArrayList<>())
+                    pauses.computeIfAbsent(dialecte.lireUuid(ligne, "quart_id"), cle -> new ArrayList<>())
                             .add(new Pause(ligne.getObject("debut", LocalTime.class), ligne.getObject("fin", LocalTime.class)));
                 });
         Map<UUID, List<Quart>> quarts = new HashMap<>();
         jdbc.query("select q.identifiant, q.horaire_id, q.jour, q.debut, q.fin from horaire_type_quart q join "
                 + "horaire_type h on h.identifiant = q.horaire_id" + filtre + " order by q.horaire_id, q.rang",
                 parametres, ligne -> {
-                    UUID quart = ligne.getObject("identifiant", UUID.class);
-                    quarts.computeIfAbsent(ligne.getObject("horaire_id", UUID.class), cle -> new ArrayList<>())
+                    UUID quart = dialecte.lireUuid(ligne, "identifiant");
+                    quarts.computeIfAbsent(dialecte.lireUuid(ligne, "horaire_id"), cle -> new ArrayList<>())
                             .add(new Quart(DayOfWeek.of(ligne.getInt("jour")), new PlageDuJour(
                                     ligne.getObject("debut", LocalTime.class), ligne.getObject("fin", LocalTime.class),
                                     pauses.getOrDefault(quart, List.of()))));
@@ -119,7 +122,7 @@ public class DepotHorairesTypesJdbc implements DepotHorairesTypes {
         Map<String, List<HoraireType>> versions = new LinkedHashMap<>();
         jdbc.query("select h.identifiant, h.intervenant, h.version, h.date_effet, h.auteur, h.consigne_a from "
                 + "horaire_type h" + filtre + " order by h.intervenant, h.version", parametres, ligne -> {
-                    UUID identifiant = ligne.getObject("identifiant", UUID.class);
+                    UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
                     HoraireType version = new HoraireType(identifiant, contexte.etablissement(),
                             ligne.getString("intervenant"), ligne.getInt("version"),
                             ligne.getObject("date_effet", LocalDate.class), quarts.getOrDefault(identifiant, List.of()),

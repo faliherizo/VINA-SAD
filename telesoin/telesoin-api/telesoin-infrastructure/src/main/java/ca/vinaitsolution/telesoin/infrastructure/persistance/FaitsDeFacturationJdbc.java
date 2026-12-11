@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.facturation.FaitsDuPrestataire;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -63,8 +64,10 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
 
     private final NamedParameterJdbcTemplate jdbc;
     private final DepotTarifs tarifs;
+    private final DialecteSql dialecte;
 
-    public FaitsDeFacturationJdbc(NamedParameterJdbcTemplate jdbc, DepotTarifs tarifs) {
+    public FaitsDeFacturationJdbc(NamedParameterJdbcTemplate jdbc, DepotTarifs tarifs, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.tarifs = tarifs;
     }
@@ -92,8 +95,7 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
         if (!nams.isEmpty()) {
             jdbc.query("select nam, identifiant from usager where etablissement = :etablissement and nam in (:nams)",
                     new MapSqlParameterSource(parametres.getValues()).addValue("nams", nams), ligne -> {
-                        usagers.put(ligne.getString("nam"), new IdentifiantUsager(ligne.getObject("identifiant",
-                                UUID.class)));
+                        usagers.put(ligne.getString("nam"), new IdentifiantUsager(dialecte.lireUuid(ligne, "identifiant")));
                     });
         }
         return usagers;
@@ -103,7 +105,7 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
         Map<String, IdentifiantValeur> services = new HashMap<>();
         jdbc.query("select id, code, code_externe from valeur_referentiel where etablissement = :etablissement "
                 + "and type_cle = 'service-offert'", parametres, ligne -> {
-                    IdentifiantValeur id = new IdentifiantValeur(ligne.getObject("id", UUID.class));
+                    IdentifiantValeur id = new IdentifiantValeur(dialecte.lireUuid(ligne, "id"));
                     services.put(ligne.getString("code"), id);
                     Optional.ofNullable(ligne.getString("code_externe")).ifPresent(externe -> services.put(externe, id));
                 });
@@ -115,7 +117,7 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
                         + "join entente_partenaire_service s on s.entente_id = e.identifiant "
                         + "where e.etablissement = :etablissement and e.partenaire_id = :partenaire",
                 parametres, (ligne, rang) -> new FaitsDuPrestataire.Couverture(
-                        new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
                         ligne.getObject("debut", LocalDate.class),
                         Optional.ofNullable(ligne.getObject("fin", LocalDate.class))));
     }
@@ -124,8 +126,8 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
         return jdbc.query("select usager_id, service_valeur_id, confie_le, termine_le from mandat_partenaire "
                         + "where etablissement = :etablissement and partenaire_id = :partenaire",
                 parametres, (ligne, rang) -> new FaitsDuPrestataire.Autorisation(
-                        new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                        new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                        new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
                         ligne.getObject("confie_le", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         Optional.ofNullable(ligne.getObject("termine_le", LocalDateTime.class))
                                 .map(fin -> fin.toInstant(ZoneOffset.UTC))));
@@ -144,8 +146,8 @@ public class FaitsDeFacturationJdbc implements FaitsDeFacturation, ServicesConnu
                     boolean realise = debut != null && ("REALISE".equals(nature)
                             || "PARTIELLEMENT_REALISE".equals(nature));
                     return realise ? new FaitsDuPrestataire.Realise(
-                            new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                            new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
+                            new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                            new IdentifiantValeur(dialecte.lireUuid(ligne, "service_valeur_id")),
                             debut.toLocalDate(), Duration.ofMinutes(ligne.getInt("duree_minutes")),
                             ligne.getBoolean("par_le_prestataire") ? FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE
                                     : FaitsDuPrestataire.RenduPar.UN_AUTRE) : null;

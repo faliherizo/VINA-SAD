@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.DisponibiliteDuPartenaire;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -19,8 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotDisponibilitesDesPartenairesJdbc implements DepotDisponibilitesDesPartenaires {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDisponibilitesDesPartenairesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotDisponibilitesDesPartenairesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -44,9 +47,9 @@ public class DepotDisponibilitesDesPartenairesJdbc implements DepotDisponibilite
                         + "and partenaire_id = :partenaire and au >= :jour order by declaree_le desc, identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("partenaire", partenaire)
                         .addValue("jour", jour),
-                (ligne, rang) -> new DisponibiliteDuPartenaire(ligne.getObject("identifiant", UUID.class),
+                (ligne, rang) -> new DisponibiliteDuPartenaire(dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
-                        ligne.getObject("partenaire_id", UUID.class), ligne.getObject("du", LocalDate.class),
+                        dialecte.lireUuid(ligne, "partenaire_id"), ligne.getObject("du", LocalDate.class),
                         ligne.getObject("au", LocalDate.class), ligne.getInt("places"),
                         ligne.getString("precision_texte"), ligne.getString("declaree_par"),
                         ligne.getObject("declaree_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)));

@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotIncompatibilitesDePermiss
 import ca.vinaitsolution.telesoin.domain.identite.IncompatibiliteDePermissions;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -24,8 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotIncompatibilitesDePermissionsJdbc implements DepotIncompatibilitesDePermissions {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotIncompatibilitesDePermissionsJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotIncompatibilitesDePermissionsJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -35,7 +38,7 @@ public class DepotIncompatibilitesDePermissionsJdbc implements DepotIncompatibil
         return jdbc.query("select identifiant, etablissement, premiere, seconde, motif, declaree_par, declaree_le "
                         + "from incompatibilite_permissions where etablissement = :etab and levee_le is null "
                         + "order by premiere, seconde",
-                new MapSqlParameterSource("etab", etablissement.code()), DepotIncompatibilitesDePermissionsJdbc::lire);
+                new MapSqlParameterSource("etab", etablissement.code()), this::lire);
     }
 
     @Override
@@ -58,8 +61,8 @@ public class DepotIncompatibilitesDePermissionsJdbc implements DepotIncompatibil
                         .addValue("par", levee.par()).addValue("le", utc(levee.le())));
     }
 
-    private static IncompatibiliteDePermissions lire(ResultSet ligne, int rang) throws SQLException {
-        return new IncompatibiliteDePermissions(ligne.getObject("identifiant", UUID.class),
+    private IncompatibiliteDePermissions lire(ResultSet ligne, int rang) throws SQLException {
+        return new IncompatibiliteDePermissions(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("premiere"),
                 ligne.getString("seconde"), ligne.getString("motif"),
                 new SignatureDeVersion(ligne.getString("declaree_par"),
