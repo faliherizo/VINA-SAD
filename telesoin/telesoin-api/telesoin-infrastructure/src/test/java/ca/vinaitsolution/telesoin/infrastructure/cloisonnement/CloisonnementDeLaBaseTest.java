@@ -31,7 +31,7 @@ class CloisonnementDeLaBaseTest {
     private static final IdentifiantEtablissement A = new IdentifiantEtablissement("ESSAI-A");
     private static final IdentifiantEtablissement B = new IdentifiantEtablissement("ESSAI-B");
 
-    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase("telesoin_application");
+    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ContexteSessionPostgres("telesoin_application"));
 
     @AfterEach
     void nettoyer() {
@@ -150,8 +150,8 @@ class CloisonnementDeLaBaseTest {
     void sansRoleApplicatif() throws SQLException {
         PreparedStatement instruction = mock(PreparedStatement.class);
 
-        new CloisonnementDeLaBase(" ").appliquer(connexion("PostgreSQL", instruction));
-        new CloisonnementDeLaBase(null).appliquer(connexion("PostgreSQL", instruction));
+        new CloisonnementDeLaBase(new ContexteSessionPostgres(" ")).appliquer(connexion("PostgreSQL", instruction));
+        new CloisonnementDeLaBase(new ContexteSessionPostgres(null)).appliquer(connexion("PostgreSQL", instruction));
 
         verify(instruction, org.mockito.Mockito.times(2)).setString(1, "none");
     }

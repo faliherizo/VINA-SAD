@@ -404,3 +404,6 @@ databaseChangeLog:
   # version du gabarit qui l'a amorcé.
   - include:
       file: db/changelog/258-cycle-des-gabarits-de-note.sql
+  # US-609-b (critère 13.9, ADR-0090) : politique de cloisonnement oubliée par la 258 sur gabarit_de_note_retrait.
+  - include:
+      file: db/changelog/271-cloisonnement-du-retrait-des-gabarits.sql
