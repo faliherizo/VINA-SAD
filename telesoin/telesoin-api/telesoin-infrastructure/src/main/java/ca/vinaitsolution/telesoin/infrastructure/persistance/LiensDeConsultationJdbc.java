@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.servicerendu.DepotLiensDeConsultation;
 import ca.vinaitsolution.telesoin.domain.servicerendu.LienDeConsultation;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -17,17 +19,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class LiensDeConsultationJdbc implements DepotLiensDeConsultation {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert LIER = Upsert.dans("lien_consultation_occurrence").colonne("occurrence_id", ":occurrence")
+            .colonne("consultation_id", ":consultation").colonne("etablissement", ":etab").colonne("relie_par", ":par")
+            .colonne("relie_le", ":le").surChaqueCle(List.of("occurrence_id", "consultation_id")).neRienFaire();
 
-    public LiensDeConsultationJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public LiensDeConsultationJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public void lier(LienDeConsultation lien) {
-        jdbc.update("insert into lien_consultation_occurrence (occurrence_id, consultation_id, etablissement, relie_par, "
-                        + "relie_le) values (:occurrence, :consultation, :etab, :par, :le) on conflict do nothing",
+        jdbc.update(dialecte.upsert(LIER),
                 new MapSqlParameterSource("occurrence", lien.occurrence()).addValue("consultation", lien.consultation())
                         .addValue("etab", lien.etablissement().code()).addValue("par", lien.par())
                         .addValue("le", LocalDateTime.ofInstant(lien.le(), ZoneOffset.UTC)));
@@ -40,8 +47,8 @@ public class LiensDeConsultationJdbc implements DepotLiensDeConsultation {
                         + "from lien_consultation_occurrence where etablissement = :etab and occurrence_id = :occurrence "
                         + "order by relie_le, consultation_id",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("occurrence", occurrence),
-                (ligne, rang) -> new LienDeConsultation(ligne.getObject("occurrence_id", UUID.class),
-                        ligne.getObject("consultation_id", UUID.class),
+                (ligne, rang) -> new LienDeConsultation(dialecte.lireUuid(ligne, "occurrence_id"),
+                        dialecte.lireUuid(ligne, "consultation_id"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("relie_par"),
                         ligne.getObject("relie_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
     }

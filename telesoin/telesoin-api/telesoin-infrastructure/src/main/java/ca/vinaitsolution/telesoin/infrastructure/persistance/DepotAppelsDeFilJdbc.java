@@ -6,6 +6,8 @@ import ca.vinaitsolution.telesoin.domain.communication.echanges.EtatDeLAppelDeFi
 import ca.vinaitsolution.telesoin.domain.communication.echanges.EtatDeLInvite;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -32,20 +34,29 @@ public class DepotAppelsDeFilJdbc implements DepotAppelsDeFil {
     private static final String APPELS = "select identifiant, etablissement, fil_id, lance_par, lance_le, avec_video, "
             + "etat, debute_le, termine_le from appel_de_fil where etablissement = :etab ";
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert APPEL = Upsert.dans("appel_de_fil").colonne("identifiant", ":id")
+            .colonne("etablissement", ":etab").colonne("fil_id", ":fil").colonne("lance_par", ":par")
+            .colonne("lance_le", ":le").colonne("avec_video", ":video").colonne("etat", ":etat")
+            .colonne("debute_le", ":debut").colonne("termine_le", ":fin").surLaCle("identifiant")
+            .remplacer("etat", "debute_le", "termine_le");
+    private static final Upsert INVITE = Upsert.dans("invite_a_un_appel_de_fil").colonne("appel_id", ":appel")
+            .colonne("compte", ":compte").colonne("etablissement", ":etab").colonne("etat", ":etat")
+            .colonne("rejoint_le", ":rejoint").colonne("parti_le", ":parti").surLaCle("appel_id", "compte")
+            .remplacer("etat", "rejoint_le", "parti_le");
 
-    public DepotAppelsDeFilJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotAppelsDeFilJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public void enregistrer(AppelDeFil appel) {
         AppelDeFil.Lancement lancement = appel.lancement();
-        jdbc.update("insert into appel_de_fil (identifiant, etablissement, fil_id, lance_par, lance_le, avec_video, "
-                        + "etat, debute_le, termine_le) values (:id, :etab, :fil, :par, :le, :video, :etat, :debut, :fin) "
-                        + "on conflict (identifiant) do update set etat = excluded.etat, debute_le = excluded.debute_le, "
-                        + "termine_le = excluded.termine_le",
+        jdbc.update(dialecte.upsert(APPEL),
                 new MapSqlParameterSource("id", lancement.identifiant())
                         .addValue("etab", lancement.etablissement().code()).addValue("fil", lancement.fil())
                         .addValue("par", lancement.lancePar()).addValue("le", utc(lancement.lanceLe()))
@@ -53,10 +64,7 @@ public class DepotAppelsDeFilJdbc implements DepotAppelsDeFil {
                         .addValue("debut", appel.debuteLe().map(DepotAppelsDeFilJdbc::utc).orElse(null))
                         .addValue("fin", appel.termineLe().map(DepotAppelsDeFilJdbc::utc).orElse(null)));
         for (AppelDeFil.Invite invite : appel.invites()) {
-            jdbc.update("insert into invite_a_un_appel_de_fil (appel_id, compte, etablissement, etat, rejoint_le, "
-                            + "parti_le) values (:appel, :compte, :etab, :etat, :rejoint, :parti) on conflict (appel_id, "
-                            + "compte) do update set etat = excluded.etat, rejoint_le = excluded.rejoint_le, "
-                            + "parti_le = excluded.parti_le",
+            jdbc.update(dialecte.upsert(INVITE),
                     new MapSqlParameterSource("appel", lancement.identifiant()).addValue("compte", invite.compte())
                             .addValue("etab", lancement.etablissement().code()).addValue("etat", invite.etat().name())
                             .addValue("rejoint", invite.rejointLe().map(DepotAppelsDeFilJdbc::utc).orElse(null))
@@ -87,7 +95,7 @@ public class DepotAppelsDeFilJdbc implements DepotAppelsDeFil {
 
     private List<AppelDeFil> appels(ContexteAutorisation contexte, String requete, MapSqlParameterSource parametres) {
         List<Ligne> lignes = jdbc.query(requete, parametres, (ligne, rang) -> new Ligne(new AppelDeFil.Lancement(
-                ligne.getObject("identifiant", UUID.class), ligne.getObject("fil_id", UUID.class),
+                dialecte.lireUuid(ligne, "identifiant"), dialecte.lireUuid(ligne, "fil_id"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("lance_par"),
                 instant(ligne, "lance_le").orElseThrow(), ligne.getBoolean("avec_video")),
                 EtatDeLAppelDeFil.valueOf(ligne.getString("etat")), instant(ligne, "debute_le"),
@@ -100,7 +108,7 @@ public class DepotAppelsDeFilJdbc implements DepotAppelsDeFil {
                         + "etablissement = :etab and appel_id in (:appels) order by compte",
                 etab(contexte).addValue("appels", lignes.stream().map(ligne -> ligne.lancement().identifiant()).toList()),
                 ligne -> {
-                    invites.computeIfAbsent(ligne.getObject("appel_id", UUID.class), cle -> new ArrayList<>())
+                    invites.computeIfAbsent(dialecte.lireUuid(ligne, "appel_id"), cle -> new ArrayList<>())
                             .add(new AppelDeFil.Invite(ligne.getString("compte"),
                                     EtatDeLInvite.valueOf(ligne.getString("etat")), instant(ligne, "rejoint_le"),
                                     instant(ligne, "parti_le")));

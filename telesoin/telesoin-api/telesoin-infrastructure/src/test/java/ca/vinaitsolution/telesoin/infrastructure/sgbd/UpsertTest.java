@@ -1,0 +1,163 @@
+package ca.vinaitsolution.telesoin.infrastructure.sgbd;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+@DisplayName("Upsert : description unique, rédigée par chaque dialecte (US-609-e, ADR-0226)")
+class UpsertTest {
+
+    private static final DialectePostgres POSTGRES = new DialectePostgres();
+    private static final DialecteSqlServer SQL_SERVER = new DialecteSqlServer();
+
+    private static final Upsert IGNORER = Upsert.dans("lieu_localise").colonne("etablissement", ":etab")
+            .colonne("adresse", ":adresse").colonne("latitude", ":lat").surLaCle("etablissement", "adresse")
+            .neRienFaire();
+
+    @Test
+    @DisplayName("ignorer sur une clé : on conflict (clé) do nothing / merge sans branche « présente »")
+    void ignorerSurUneCle() {
+        assertThat(POSTGRES.upsert(IGNORER)).isEqualTo("insert into lieu_localise as cible (etablissement, adresse, "
+                + "latitude) values (:etab, :adresse, :lat) on conflict (etablissement, adresse) do nothing");
+        assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (holdlock) as cible using (select "
+                + ":etab as etablissement, :adresse as adresse, :lat as latitude) as source on "
+                + "(cible.etablissement = source.etablissement and cible.adresse = source.adresse) "
+                + "when not matched then insert (etablissement, adresse, latitude) "
+                + "values (source.etablissement, source.adresse, source.latitude);");
+    }
+
+    @Test
+    @DisplayName("remplacer : excluded sur PostgreSQL, source sur SQL Server; la clé n'est jamais réécrite")
+    void remplacer() {
+        Upsert jeton = Upsert.dans("jeton_d_appareil").colonne("etablissement", "?").colonne("jeton", "?")
+                .colonne("utilisateur", "?").colonne("plateforme", "?").surLaCle("etablissement", "jeton")
+                .remplacer("utilisateur", "plateforme");
+
+        assertThat(POSTGRES.upsert(jeton)).isEqualTo("insert into jeton_d_appareil as cible (etablissement, jeton, "
+                + "utilisateur, plateforme) values (?, ?, ?, ?) on conflict (etablissement, jeton) do update set "
+                + "utilisateur = excluded.utilisateur, plateforme = excluded.plateforme");
+        assertThat(SQL_SERVER.upsert(jeton)).isEqualTo("merge jeton_d_appareil with (holdlock) as cible using (select "
+                + "? as etablissement, ? as jeton, ? as utilisateur, ? as plateforme) as source on "
+                + "(cible.etablissement = source.etablissement and cible.jeton = source.jeton) when matched then "
+                + "update set utilisateur = source.utilisateur, plateforme = source.plateforme when not matched then "
+                + "insert (etablissement, jeton, utilisateur, plateforme) values (source.etablissement, source.jeton, "
+                + "source.utilisateur, source.plateforme);");
+    }
+
+    @Test
+    @DisplayName("incrémenter et renvoyer : returning / output inserted, entier écrit dans le code admis")
+    void incrementerEtRenvoyer() {
+        Upsert compteur = Upsert.dans("compteur_de_billets").colonne("annee", "?").colonne("dernier", "1")
+                .surLaCle("annee").incrementer("dernier").renvoyer("dernier");
+
+        assertThat(POSTGRES.upsert(compteur)).isEqualTo("insert into compteur_de_billets as cible (annee, dernier) "
+                + "values (?, 1) on conflict (annee) do update set dernier = cible.dernier + 1 returning dernier");
+        assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (holdlock) as cible using "
+                + "(select ? as annee, 1 as dernier) as source on (cible.annee = source.annee) when matched then "
+                + "update set dernier = cible.dernier + 1 when not matched then insert (annee, dernier) values "
+                + "(source.annee, source.dernier) output inserted.dernier;");
+    }
+
+    @Test
+    @DisplayName("sur une contrainte nommée : PostgreSQL la nomme, SQL Server compare ses colonnes")
+    void surUneContrainte() {
+        Upsert message = Upsert.dans("message_d_interface").colonne("identifiant", ":id").colonne("flux", ":flux")
+                .surLaContrainte("uq_provenance", "flux").neRienFaire();
+
+        assertThat(POSTGRES.upsert(message)).isEqualTo("insert into message_d_interface as cible (identifiant, flux) "
+                + "values (:id, :flux) on conflict on constraint uq_provenance do nothing");
+        assertThat(SQL_SERVER.upsert(message)).contains("on (cible.flux = source.flux) when not matched");
+    }
+
+    @Test
+    @DisplayName("sur chaque clé : on conflict sans cible / chaque clé comparée, en « or »; schéma admis")
+    void surChaqueCle() {
+        Upsert fil = Upsert.dans("essai.fil").colonne("identifiant", ":id").colonne("etablissement", ":etab")
+                .colonne("equipe_id", ":equipe")
+                .surChaqueCle(List.of("identifiant"), List.of("etablissement", "equipe_id")).neRienFaire();
+
+        assertThat(POSTGRES.upsert(fil)).isEqualTo("insert into essai.fil as cible (identifiant, etablissement, "
+                + "equipe_id) values (:id, :etab, :equipe) on conflict do nothing");
+        assertThat(SQL_SERVER.upsert(fil)).contains("as source on (cible.identifiant = source.identifiant) or "
+                + "(cible.etablissement = source.etablissement and cible.equipe_id = source.equipe_id) when not");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "x; drop table t", "'texte'", "now()", ":", ":1a", "1234567890", "? or 1=1"})
+    @DisplayName("une valeur qui n'est ni paramètre lié ni entier est refusée : rien ne se concatène")
+    void valeurRefusee(String valeur) {
+        assertThatThrownBy(() -> Upsert.dans("t").colonne("c", valeur)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("valeur");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "t;", "a.b.c", "t t", "1t", "\"t\""})
+    @DisplayName("un nom de table mal formé est refusé")
+    void tableRefusee(String table) {
+        assertThatThrownBy(() -> Upsert.dans(table)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("table");
+    }
+
+    @Test
+    @DisplayName("colonne, contrainte et colonne renvoyée mal formées sont refusées")
+    void nomsRefuses() {
+        Upsert.Insertion insertion = Upsert.dans("t").colonne("a", "?");
+
+        assertThatThrownBy(() -> insertion.colonne("b c", "?")).hasMessageContaining("colonne");
+        assertThatThrownBy(() -> insertion.surLaContrainte("x;y", "a")).hasMessageContaining("contrainte");
+        assertThatThrownBy(() -> insertion.surLaCle("a").incrementer("a-b")).hasMessageContaining("colonne");
+        assertThatThrownBy(() -> insertion.surLaCle("a").neRienFaire().renvoyer("")).hasMessageContaining("colonne");
+    }
+
+    @Test
+    @DisplayName("une colonne insérée deux fois, ou une insertion sans colonne, est refusée")
+    void colonnesMalFormees() {
+        assertThatThrownBy(() -> Upsert.dans("t").colonne("a", "?").colonne("a", "?"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("deux fois");
+        assertThatThrownBy(() -> Upsert.dans("t").surLaCle("a")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> Upsert.dans("t").surLaContrainte("u", "a")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> Upsert.dans("t").surChaqueCle(List.of("a")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("une clé vide, ou qui nomme une colonne non insérée, est refusée : SQL Server n'aurait rien à comparer")
+    void cleMalFormee() {
+        Upsert.Insertion insertion = Upsert.dans("t").colonne("a", "?").colonne("b", "?");
+
+        assertThatThrownBy(insertion::surLaCle).hasMessageContaining("Clé vide");
+        assertThatThrownBy(() -> insertion.surLaCle("a", "z")).hasMessageContaining("n'est pas insérée");
+        assertThatThrownBy(insertion::surChaqueCle).hasMessageContaining("Aucune clé");
+        assertThatThrownBy(() -> insertion.surChaqueCle(List.of("a"), List.of())).hasMessageContaining("Clé vide");
+        assertThat(POSTGRES.upsert(insertion.surLaCle("a", "a").neRienFaire())).contains("on conflict (a) do nothing");
+    }
+
+    @Test
+    @DisplayName("remplacer exige des colonnes insérées hors de la clé")
+    void remplacementMalForme() {
+        Upsert.Conflit conflit = Upsert.dans("t").colonne("a", "?").colonne("b", "?").surLaCle("a");
+
+        assertThatThrownBy(conflit::remplacer).hasMessageContaining("Aucune colonne à remplacer");
+        assertThatThrownBy(() -> conflit.remplacer("a")).hasMessageContaining("hors de la clé");
+        assertThatThrownBy(() -> conflit.remplacer("z")).hasMessageContaining("hors de la clé");
+    }
+
+    @Test
+    @DisplayName("une seule colonne renvoyée")
+    void uneSeuleColonneRenvoyee() {
+        Upsert renvoie = Upsert.dans("t").colonne("a", "?").surLaCle("a").neRienFaire().renvoyer("a");
+
+        assertThatThrownBy(() -> renvoie.renvoyer("a")).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("renvoie déjà");
+        assertThat(POSTGRES.upsert(renvoie)).endsWith("do nothing returning a");
+        assertThat(SQL_SERVER.upsert(renvoie)).endsWith("values (source.a) output inserted.a;");
+    }
+}

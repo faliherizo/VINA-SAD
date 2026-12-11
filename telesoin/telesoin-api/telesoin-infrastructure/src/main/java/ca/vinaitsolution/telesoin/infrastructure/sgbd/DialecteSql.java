@@ -45,6 +45,16 @@ public interface DialecteSql {
      */
     String paginer(String nombre, String decalage);
 
+    /**
+     * L'instruction de cet upsert dans la langue du SGBD (US-609-e, ADR-0226) : une seule instruction atomique, sûre
+     * sous concurrence — deux écritures simultanées de la même clé ne heurtent jamais la clé unique.
+     *
+     * <p>Le compte de lignes rendu par le pilote est le même sur chaque SGBD : 1 pour une ligne insérée ou mise à
+     * jour, 0 pour une ligne présente ignorée; avec {@link Upsert#renvoyer}, la colonne renvoyée de la ligne écrite,
+     * et aucune ligne si elle a été ignorée.
+     */
+    String upsert(Upsert upsert);
+
     /** La version de cette instruction pour le SGBD de ce dialecte. */
     default String instruction(SqlParSgbd sql) {
         return sql.pour(sgbd());

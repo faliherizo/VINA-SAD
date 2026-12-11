@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -87,10 +88,12 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
             new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final Contenus contenus;
+    private final DialecteSql dialecte;
 
     public ProducteurDePaquetZip(SchemaDeLaBase schema, DataSource source, PlatformTransactionManager transactions,
-                                 Contenus contenus) {
+                                 Contenus contenus, DialecteSql dialecte) {
         this.contenus = contenus;
+        this.dialecte = dialecte;
         this.schema = schema;
         JdbcTemplate jdbc = new JdbcTemplate(source);
         jdbc.setFetchSize(LIGNES_PAR_LOT);
@@ -140,19 +143,23 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         return new ContenuDuPaquet(version, fichiers, archive.empreinte(), archive.octets());
     }
 
+    /** Une pièce jointe à verser au paquet, telle que sa table la décrit. */
+    private record PieceJointeExportee(UUID identifiant, IdentifiantUsager usager, String nom) {
+    }
+
     /** Chaque pièce jointe de l'établissement, en clair, sous « pieces-jointes/{usager}/{pièce}-{nom} ». */
     private List<FichierDuPaquet> ecrireLesPiecesJointes(Archive cible, EnTeteDuPaquet entete) throws IOException {
         List<FichierDuPaquet> fichiers = new ArrayList<>();
-        List<Map<String, Object>> pieces = lecture.queryForList("select identifiant, usager_id, nom_du_fichier "
+        List<PieceJointeExportee> pieces = lecture.query("select identifiant, usager_id, nom_du_fichier "
                 + "from piece_jointe where etablissement = :etablissement order by usager_id, identifiant",
-                Map.of("etablissement", entete.etablissement().code()));
-        for (Map<String, Object> piece : pieces) {
-            UUID identifiant = (UUID) piece.get("identifiant");
-            IdentifiantUsager usager = new IdentifiantUsager((UUID) piece.get("usager_id"));
+                Map.of("etablissement", entete.etablissement().code()), (ligne, rang) -> new PieceJointeExportee(
+                        dialecte.lireUuid(ligne, "identifiant"),
+                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), ligne.getString("nom_du_fichier")));
+        for (PieceJointeExportee piece : pieces) {
             byte[] clair = contenus.chiffrement().dechiffrer(entete.etablissement(),
-                    contenus.entrepot().lire(entete.etablissement(), usager, identifiant));
-            fichiers.add(cible.ajouter("pieces-jointes/" + usager.valeur() + "/" + identifiant + "-"
-                    + piece.get("nom_du_fichier"), clair, 0));
+                    contenus.entrepot().lire(entete.etablissement(), piece.usager(), piece.identifiant()));
+            fichiers.add(cible.ajouter("pieces-jointes/" + piece.usager().valeur() + "/" + piece.identifiant() + "-"
+                    + piece.nom(), clair, 0));
         }
         return fichiers;
     }
@@ -162,8 +169,9 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
      * producteur que l'export d'un dossier (ADR-0088, ADR-0113). Aucun fichier si aucun dossier n'est produit.
      */
     private List<FichierDuPaquet> ecrireLesDossiersFhir(Archive cible, EnTeteDuPaquet entete) throws IOException {
-        List<UUID> usagers = lecture.queryForList("select identifiant from usager where etablissement = :etablissement "
-                + "order by identifiant", Map.of("etablissement", entete.etablissement().code()), UUID.class);
+        List<UUID> usagers = lecture.query("select identifiant from usager where etablissement = :etablissement "
+                + "order by identifiant", Map.of("etablissement", entete.etablissement().code()),
+                (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant"));
         java.io.ByteArrayOutputStream lignes = new java.io.ByteArrayOutputStream();
         java.io.ByteArrayOutputStream manques = new java.io.ByteArrayOutputStream();
         long nombre = 0;

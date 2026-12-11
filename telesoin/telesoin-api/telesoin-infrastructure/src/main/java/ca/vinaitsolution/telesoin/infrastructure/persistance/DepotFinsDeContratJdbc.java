@@ -7,12 +7,15 @@ import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.RemiseDeFinDeContrat;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,10 +29,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotFinsDeContratJdbc implements DepotFinsDeContrat {
 
-    private final JdbcClient jdbc;
+    private static final Upsert ENGAGER = Upsert.dans("fin_de_contrat").colonne("etablissement", "?")
+            .colonne("engagee_a", "?").colonne("engagee_par", "?").colonne("expiration", "?").colonne("echeance", "?")
+            .surChaqueCle(List.of("etablissement")).neRienFaire();
+    private static final Upsert REMETTRE = Upsert.dans("remise_de_fin_de_contrat").colonne("etablissement", "?")
+            .colonne("paquet", "?").colonne("empreinte", "?").colonne("remise_a", "?").colonne("remise_par", "?")
+            .colonne("moyen", "?").surChaqueCle(List.of("etablissement")).neRienFaire();
+    private static final Upsert ACCUSER = Upsert.dans("accuse_de_fin_de_contrat").colonne("etablissement", "?")
+            .colonne("accuse_a", "?").colonne("signataire", "?").colonne("fonction", "?")
+            .surChaqueCle(List.of("etablissement")).neRienFaire();
 
-    public DepotFinsDeContratJdbc(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotFinsDeContratJdbc(JdbcClient jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
@@ -37,24 +52,15 @@ public class DepotFinsDeContratJdbc implements DepotFinsDeContrat {
     public void enregistrer(FinDeContrat fin) {
         String code = fin.etablissement().code();
         EngagementDeFinDeContrat engagement = fin.engagement();
-        jdbc.sql("""
-                        insert into fin_de_contrat (etablissement, engagee_a, engagee_par, expiration, echeance)
-                        values (?, ?, ?, ?, ?) on conflict do nothing
-                        """)
+        jdbc.sql(dialecte.upsert(ENGAGER))
                 .params(code, utc(engagement.engageeA()), engagement.engageePar(), engagement.expiration(),
                         engagement.echeance())
                 .update();
-        fin.remise().ifPresent(remise -> jdbc.sql("""
-                        insert into remise_de_fin_de_contrat (etablissement, paquet, empreinte, remise_a, remise_par, moyen)
-                        values (?, ?, ?, ?, ?, ?) on conflict do nothing
-                        """)
+        fin.remise().ifPresent(remise -> jdbc.sql(dialecte.upsert(REMETTRE))
                 .params(code, remise.paquet(), remise.empreinte().valeur(), utc(remise.remiseA()),
                         remise.remisePar(), remise.moyen())
                 .update());
-        fin.accuse().ifPresent(accuse -> jdbc.sql("""
-                        insert into accuse_de_fin_de_contrat (etablissement, accuse_a, signataire, fonction)
-                        values (?, ?, ?, ?) on conflict do nothing
-                        """)
+        fin.accuse().ifPresent(accuse -> jdbc.sql(dialecte.upsert(ACCUSER))
                 .params(code, utc(accuse.accuseA()), accuse.signataire(), accuse.fonction())
                 .update());
     }
@@ -80,8 +86,8 @@ public class DepotFinsDeContratJdbc implements DepotFinsDeContrat {
                 .optional();
     }
 
-    private static Optional<RemiseDeFinDeContrat> remise(ResultSet ligne) throws SQLException {
-        UUID paquet = ligne.getObject("paquet", UUID.class);
+    private Optional<RemiseDeFinDeContrat> remise(ResultSet ligne) throws SQLException {
+        UUID paquet = dialecte.lireUuid(ligne, "paquet");
         if (paquet == null) {
             return Optional.empty();
         }

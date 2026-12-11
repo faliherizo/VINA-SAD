@@ -17,6 +17,8 @@ import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -36,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Billetterie du soutien sur PostgreSQL (Liquibase 145, ADR-0105) : une ligne par demande, son historique en ajout
  * seul, et un compteur par année pour les numéros de référence.
  *
- * <p>Le numéro se réserve sous le verrou de la ligne de l'année ({@code on conflict … do update … returning}) : deux
+ * <p>Le numéro se réserve sous le verrou de la ligne de l'année (un {@link Upsert} qui incrémente et renvoie) : deux
  * ouvertures simultanées n'obtiennent jamais le même rang. Un fait porte son rang dans l'historique : deux gestes
  * simultanés sur une même demande se heurtent à l'unicité (demande, rang), et le second est refusé plutôt que de
  * s'écrire sur un état qu'il n'a pas lu.
@@ -54,22 +56,27 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
             from billet_de_soutien
             """;
 
+    private static final Upsert RESERVER = Upsert.dans("compteur_de_billets").colonne("annee", "?")
+            .colonne("dernier", "1").surLaCle("annee").incrementer("dernier").renvoyer("dernier");
+    private static final Upsert FAIT = Upsert.dans("evenement_de_billet").colonne("identifiant", "?")
+            .colonne("billet", "?").colonne("etablissement", "?").colonne("rang", "?").colonne("nature", "?")
+            .colonne("auteur", "?").colonne("survenu_a", "?").colonne("texte", "?").colonne("interne", "?")
+            .colonne("priorite", "?").surLaCle("identifiant").neRienFaire();
+
     private final JdbcClient jdbc;
     private final CloisonnementDeLaBase cloisonnement;
+    private final DialecteSql dialecte;
 
-    public BilletterieJdbc(JdbcClient jdbc, CloisonnementDeLaBase cloisonnement) {
+    public BilletterieJdbc(JdbcClient jdbc, CloisonnementDeLaBase cloisonnement, DialecteSql dialecte) {
         this.jdbc = jdbc;
         this.cloisonnement = cloisonnement;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public NumeroDeReference reserverUnNumero(int annee) {
-        Integer rang = jdbc.sql("""
-                        insert into compteur_de_billets (annee, dernier) values (?, 1)
-                        on conflict (annee) do update set dernier = compteur_de_billets.dernier + 1
-                        returning dernier
-                        """)
+        Integer rang = jdbc.sql(dialecte.upsert(RESERVER))
                 .param(annee).query(Integer.class).single();
         return NumeroDeReference.de(annee, rang);
     }
@@ -108,12 +115,7 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
     }
 
     private void inserer(BilletDeSoutien billet, EvenementDuBillet fait, int rang) {
-        jdbc.sql("""
-                        insert into evenement_de_billet (identifiant, billet, etablissement, rang, nature, auteur,
-                            survenu_a, texte, interne, priorite)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        on conflict (identifiant) do nothing
-                        """)
+        jdbc.sql(dialecte.upsert(FAIT))
                 .params(fait.identifiant(), billet.identifiant(), etablissement(billet), rang, fait.nature().name(),
                         fait.auteur(), utc(fait.survenuA()), fait.texte(), fait.interne(),
                         fait.priorite().map(Enum::name).orElse(null))
@@ -174,7 +176,7 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
 
     private List<BilletDeSoutien> charger(String filtre, Map<String, Object> parametres) {
         return completer(jdbc.sql(COLONNES + filtre + " order by ouvert_a desc, numero desc").params(parametres)
-                .query(BilletterieJdbc::entete).list());
+                .query(this::entete).list());
     }
 
     private List<BilletDeSoutien> completer(List<Entete> entetes) {
@@ -189,7 +191,7 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
                         """)
                 .param("billets", List.copyOf(faits.keySet()))
                 .query((ligne, rang) -> {
-                    faits.get(ligne.getObject("billet", UUID.class)).add(fait(ligne));
+                    faits.get(dialecte.lireUuid(ligne, "billet")).add(fait(ligne));
                     return null;
                 }).list();
         return entetes.stream().map(entete -> entete.billet(faits.get(entete.identifiant()))).toList();
@@ -206,13 +208,13 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
         }
     }
 
-    private static Entete entete(ResultSet ligne, int rang) throws SQLException {
+    private Entete entete(ResultSet ligne, int rang) throws SQLException {
         String empreinte = ligne.getString("incident_empreinte");
         Optional<OccurrenceDIncident> incident = empreinte == null ? Optional.empty()
                 : Optional.of(new OccurrenceDIncident(new EmpreinteDAlerte(empreinte),
                         instant(ligne, "incident_debut_a"), ligne.getString("incident_alerte"),
                         ligne.getString("incident_resume")));
-        return new Entete(ligne.getObject("identifiant", UUID.class), new NumeroDeReference(ligne.getString("numero")),
+        return new Entete(dialecte.lireUuid(ligne, "identifiant"), new NumeroDeReference(ligne.getString("numero")),
                 Optional.ofNullable(ligne.getString("etablissement")).map(IdentifiantEtablissement::new),
                 new SaisieDeLaDemande(CategorieDeDemande.valueOf(ligne.getString("categorie")),
                         ligne.getString("objet"), ligne.getString("description"),
@@ -220,8 +222,8 @@ public class BilletterieJdbc implements Billetterie, SuiviDesBillets {
                 incident);
     }
 
-    private static EvenementDuBillet fait(ResultSet ligne) throws SQLException {
-        return new EvenementDuBillet(ligne.getObject("identifiant", UUID.class),
+    private EvenementDuBillet fait(ResultSet ligne) throws SQLException {
+        return new EvenementDuBillet(dialecte.lireUuid(ligne, "identifiant"),
                 NatureDeLEvenement.valueOf(ligne.getString("nature")), ligne.getString("auteur"),
                 instant(ligne, "survenu_a"), ligne.getString("texte"), ligne.getBoolean("interne"),
                 Optional.ofNullable(ligne.getString("priorite")).map(PrioriteDeSoutien::valueOf));

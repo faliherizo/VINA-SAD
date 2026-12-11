@@ -19,7 +19,6 @@ import org.springframework.data.domain.Page;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.query.Param;
@@ -610,16 +609,7 @@ public final class Repositories {
     /** ADR-0013 — tête de la chaîne d'empreintes, une ligne par établissement. */
     public interface TeteDeChaineRepository extends JpaRepository<TeteDeChaineJpa, String> {
 
-        /*
-         * Amorce la tête si elle manque, sans jamais l'écraser : deux premiers actes simultanés
-         * d'un établissement ne doivent ni échouer sur la clé ni repartir de l'origine.
-         */
-        @Modifying
-        @Query(value = """
-                insert into journal_tete_de_chaine (etablissement, rang, empreinte)
-                values (:etablissement, 0, :origine) on conflict do nothing
-                """, nativeQuery = true)
-        void amorcer(@Param("etablissement") String etablissement, @Param("origine") String origine);
+        // L'amorce, un upsert natif, est rédigée par le dialecte du SGBD : AmorceDeLaTeteDeChaineJdbc (ADR-0226).
 
         // Verrou exclusif : les actes d'un même établissement se scellent l'un après l'autre.
         @Lock(LockModeType.PESSIMISTIC_WRITE)

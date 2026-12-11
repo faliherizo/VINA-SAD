@@ -4,6 +4,8 @@ import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.DepotSelsEnveloppes;
 import ca.vinaitsolution.telesoin.domain.cles.SelEnveloppe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -19,18 +21,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotSelsEnveloppesJdbc implements DepotSelsEnveloppes {
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert AJOUTER = Upsert.dans("sel_de_pseudonymisation")
+            .colonne("etablissement", ":etablissement").colonne("version", ":version")
+            .colonne("version_de_cle", ":versionDeCle").colonne("sel_enveloppe", ":octets").colonne("cree_par", ":par")
+            .colonne("cree_a", ":le").surLaCle("etablissement", "version").neRienFaire();
 
-    public DepotSelsEnveloppesJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public DepotSelsEnveloppesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional
     public boolean ajouterSiAbsente(SelEnveloppe sel) {
-        return jdbc.update("insert into sel_de_pseudonymisation (etablissement, version, version_de_cle, "
-                        + "sel_enveloppe, cree_par, cree_a) values (:etablissement, :version, :versionDeCle, :octets, "
-                        + ":par, :le) on conflict (etablissement, version) do nothing",
+        return jdbc.update(dialecte.upsert(AJOUTER),
                 new MapSqlParameterSource("etablissement", sel.etablissement().code())
                         .addValue("version", sel.version())
                         .addValue("versionDeCle", sel.sel().versionDeCle())

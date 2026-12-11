@@ -9,13 +9,14 @@ import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.domain.notification.TentativeDeLivraison;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -33,10 +34,21 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
     private static final String COLONNES = "select identifiant, etablissement, destinataire, sujet, canal, "
             + "cle_d_idempotence, cree_le, etat, tentatives, prochaine_tentative from envoi_de_notification ";
 
-    private final NamedParameterJdbcTemplate jdbc;
+    private static final Upsert DEPOSER = Upsert.dans("envoi_de_notification").colonne("identifiant", ":id")
+            .colonne("etablissement", ":etab").colonne("destinataire", ":destinataire").colonne("sujet", ":sujet")
+            .colonne("canal", ":canal").colonne("cle_d_idempotence", ":cle").colonne("cree_le", ":cree")
+            .colonne("etat", ":etat").colonne("tentatives", ":tentatives").colonne("prochaine_tentative", ":prochaine")
+            .surLaCle("etablissement", "cle_d_idempotence", "canal").neRienFaire();
+    private static final Upsert RECU_A_RELIRE = Upsert.dans("recu_a_relire").colonne("etablissement", ":etab")
+            .colonne("ticket", ":ticket").colonne("envoi_id", ":id").colonne("jeton", ":jeton")
+            .colonne("accepte_le", ":accepte").surChaqueCle(List.of("etablissement", "ticket")).neRienFaire();
 
-    public BoiteDEnvoiJdbc(NamedParameterJdbcTemplate jdbc) {
+    private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
+
+    public BoiteDEnvoiJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     private static LocalDateTime utc(Instant instant) {
@@ -53,10 +65,7 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
         int ajoutes = 0;
         for (EnvoiDeNotification envoi : envois) {
             NotificationPoussee notification = envoi.notification();
-            ajoutes += jdbc.update("insert into envoi_de_notification (identifiant, etablissement, destinataire, "
-                    + "sujet, canal, cle_d_idempotence, cree_le, etat, tentatives, prochaine_tentative) values (:id, "
-                    + ":etab, :destinataire, :sujet, :canal, :cle, :cree, :etat, :tentatives, :prochaine) "
-                    + "on conflict (etablissement, cle_d_idempotence, canal) do nothing",
+            ajoutes += jdbc.update(dialecte.upsert(DEPOSER),
                     new MapSqlParameterSource("id", notification.identifiant())
                             .addValue("etab", notification.etablissement().code())
                             .addValue("destinataire", notification.destinataire())
@@ -72,9 +81,9 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
     @Transactional(readOnly = true)
     public List<EnvoiDeNotification> dus(Instant maintenant, int limite) {
         return jdbc.query(COLONNES + "where etat = 'EN_ATTENTE' and prochaine_tentative <= :maintenant "
-                        + "order by prochaine_tentative, cree_le, identifiant limit :limite",
+                        + "order by prochaine_tentative, cree_le, identifiant " + dialecte.limiter(":limite"),
                 new MapSqlParameterSource("maintenant", utc(maintenant)).addValue("limite", limite),
-                BoiteDEnvoiJdbc::envoi);
+                this::envoi);
     }
 
     @Override
@@ -93,8 +102,7 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
                 .addValue("etab", etablissement).addValue("numero", tentative.numero())
                 .addValue("le", utc(tentative.le())).addValue("issue", tentative.issue().name())
                 .addValue("detail", tronquer(tentative.detail())));
-        consignation.recus().forEach(recu -> jdbc.update("insert into recu_a_relire (etablissement, ticket, envoi_id, "
-                + "jeton, accepte_le) values (:etab, :ticket, :id, :jeton, :accepte) on conflict do nothing",
+        consignation.recus().forEach(recu -> jdbc.update(dialecte.upsert(RECU_A_RELIRE),
                 new MapSqlParameterSource("etab", etablissement).addValue("ticket", recu.ticket())
                         .addValue("id", recu.envoi()).addValue("jeton", recu.jeton())
                         .addValue("accepte", utc(recu.accepteLe()))));
@@ -108,7 +116,7 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
                         + "and etat = 'LIVREE' and cree_le >= :depuis order by cree_le desc, identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code())
                         .addValue("destinataire", destinataire).addValue("canal", canal.name())
-                        .addValue("depuis", utc(depuis)), BoiteDEnvoiJdbc::envoi)
+                        .addValue("depuis", utc(depuis)), this::envoi)
                 .stream().map(EnvoiDeNotification::notification).toList();
     }
 
@@ -117,8 +125,8 @@ public class BoiteDEnvoiJdbc implements BoiteDEnvoi, NotificationsRecues {
         return detail.length() <= 500 ? detail : detail.substring(0, 500);
     }
 
-    private static EnvoiDeNotification envoi(ResultSet ligne, int rang) throws SQLException {
-        NotificationPoussee notification = new NotificationPoussee(ligne.getObject("identifiant", UUID.class),
+    private EnvoiDeNotification envoi(ResultSet ligne, int rang) throws SQLException {
+        NotificationPoussee notification = new NotificationPoussee(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("destinataire"),
                 SujetDeNotification.valueOf(ligne.getString("sujet")), Canal.valueOf(ligne.getString("canal")),
                 ligne.getString("cle_d_idempotence"), instant(ligne, "cree_le"));
