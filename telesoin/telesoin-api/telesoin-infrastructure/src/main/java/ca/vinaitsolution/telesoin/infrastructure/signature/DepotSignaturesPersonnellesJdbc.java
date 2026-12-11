@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.signature.PreuveDAuthentification;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignaturePersonnelleEnCours;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -38,8 +39,10 @@ public class DepotSignaturesPersonnellesJdbc implements DepotSignaturesPersonnel
             + "etape, empreinte, intervenant, niveau, methodes, authentifiee_a, etat, ouverte_le, close_le";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotSignaturesPersonnellesJdbc(JdbcClient jdbc) {
+    public DepotSignaturesPersonnellesJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -85,7 +88,8 @@ public class DepotSignaturesPersonnellesJdbc implements DepotSignaturesPersonnel
     public Optional<SignaturePersonnelleEnCours> derniere(IdentifiantEtablissement etablissement,
                                                           DocumentSignable.Reference reference, String intervenant) {
         return jdbc.sql("select " + COLONNES + " from signature_personnelle where etablissement = ? and type_document = ? "
-                        + "and document = ? and intervenant = ? order by ouverte_le desc, enveloppe limit 1")
+                        + "and document = ? and intervenant = ? order by ouverte_le desc, enveloppe "
+                        + dialecte.limiter("1"))
                 .params(etablissement.code(), reference.type().code(), reference.identifiant(), intervenant)
                 .query(this::signature).optional();
     }
@@ -112,7 +116,7 @@ public class DepotSignaturesPersonnellesJdbc implements DepotSignaturesPersonnel
                         + "join acte_de_signature a on a.identifiant = p.acte_de_signature "
                         + "where p.etablissement = ? and a.document_signe = ?")
                 .params(etablissement.code(), dossier)
-                .query((ligne, rang) -> Map.entry(ligne.getObject("acte_de_signature", UUID.class),
+                .query((ligne, rang) -> Map.entry(dialecte.lireUuid(ligne, "acte_de_signature"),
                         new PreuveDeSignaturePersonnelle(ligne.getString("fournisseur"),
                                 new EnveloppeDeSignature(ligne.getString("enveloppe")),
                                 ligne.getString("signataire_fournisseur"), new NiveauDeSignature(ligne.getString("niveau")),
@@ -124,7 +128,7 @@ public class DepotSignaturesPersonnellesJdbc implements DepotSignaturesPersonnel
     private SignaturePersonnelleEnCours signature(ResultSet ligne, int rang) throws SQLException {
         return new SignaturePersonnelleEnCours(new EnveloppeDeSignature(ligne.getString("enveloppe")),
                 ligne.getString("fournisseur"), new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 new SignaturePersonnelleEnCours.Demande(new DocumentSignable.Reference(
                         new TypeDeDocument(ligne.getString("type_document")), ligne.getString("document")),
                         Etape.valueOf(ligne.getString("etape")), new EmpreinteDuContenu(ligne.getString("empreinte")),

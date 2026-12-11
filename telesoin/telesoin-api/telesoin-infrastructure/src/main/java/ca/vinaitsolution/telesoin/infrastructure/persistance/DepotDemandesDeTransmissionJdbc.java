@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.Remise;
 import ca.vinaitsolution.telesoin.domain.donnees.TermesDeLaDemande;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -32,8 +33,10 @@ public class DepotDemandesDeTransmissionJdbc implements DepotDemandesDeTransmiss
             + "consignee_a, paquet_remis, remise_a, empreinte_remise";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDemandesDeTransmissionJdbc(JdbcClient jdbc) {
+    public DepotDemandesDeTransmissionJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -66,7 +69,7 @@ public class DepotDemandesDeTransmissionJdbc implements DepotDemandesDeTransmiss
     public Optional<DemandeDeTransmission> trouver(IdentifiantEtablissement etablissement, UUID identifiant) {
         return jdbc.sql("select " + COLONNES + " from demande_de_transmission where etablissement = ? and id = ?")
                 .params(etablissement.code(), identifiant)
-                .query(DepotDemandesDeTransmissionJdbc::versDomaine)
+                .query(this::versDomaine)
                 .optional();
     }
 
@@ -76,16 +79,16 @@ public class DepotDemandesDeTransmissionJdbc implements DepotDemandesDeTransmiss
         return jdbc.sql("select " + COLONNES + " from demande_de_transmission where etablissement = ? "
                         + "order by recue_le desc, consignee_a desc")
                 .param(etablissement.code())
-                .query(DepotDemandesDeTransmissionJdbc::versDomaine)
+                .query(this::versDomaine)
                 .list();
     }
 
-    private static DemandeDeTransmission versDomaine(ResultSet ligne, int rang) throws SQLException {
-        UUID paquet = ligne.getObject("paquet_remis", UUID.class);
+    private DemandeDeTransmission versDomaine(ResultSet ligne, int rang) throws SQLException {
+        UUID paquet = dialecte.lireUuid(ligne, "paquet_remis");
         Optional<Remise> remise = paquet == null ? Optional.empty() : Optional.of(new Remise(paquet,
                 instant(ligne, "remise_a"), new Empreinte(ligne.getString("empreinte_remise"))));
         return new DemandeDeTransmission(
-                new Consignation(ligne.getObject("id", UUID.class),
+                new Consignation(dialecte.lireUuid(ligne, "id"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")),
                         ligne.getString("consignee_par"), instant(ligne, "consignee_a")),
                 new TermesDeLaDemande(ligne.getString("objet"), ligne.getObject("recue_le", LocalDate.class),

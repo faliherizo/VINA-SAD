@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.BaseHorsProductionEnProducti
 import ca.vinaitsolution.telesoin.domain.plateforme.EmpreinteDisparue;
 import ca.vinaitsolution.telesoin.domain.plateforme.NatureDEnvironnement;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.DepotEmpreinteDEnvironnementJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 @DisplayName("Empreinte d'environnement de la base sur PostgreSQL (Devis 16.12)")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class EmpreinteDEnvironnementSurPostgresTest extends SurPostgresReel {
+
+    private static final DialectePostgres POSTGRES = new DialectePostgres();
 
     /** Le ré-estampillage tel que la procédure l'écrit (05_gouvernance/19, étape 5). */
     private static final String RE_ESTAMPILLAGE = "update empreinte_d_environnement set nature = 'TEST', "
@@ -83,7 +86,7 @@ class EmpreinteDEnvironnementSurPostgresTest extends SurPostgresReel {
     }
 
     private VerifierLEnvironnementDeLaBase verifier() {
-        return new VerifierLEnvironnementDeLaBase(new DepotEmpreinteDEnvironnementJdbc(laBase()), Clock.systemUTC(),
+        return new VerifierLEnvironnementDeLaBase(new DepotEmpreinteDEnvironnementJdbc(laBase(), POSTGRES), Clock.systemUTC(),
                 UUID::randomUUID);
     }
 

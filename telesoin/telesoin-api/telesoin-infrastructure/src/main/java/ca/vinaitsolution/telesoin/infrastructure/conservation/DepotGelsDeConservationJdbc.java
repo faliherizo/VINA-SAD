@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.conservation.GelDeConservation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -28,8 +29,10 @@ public class DepotGelsDeConservationJdbc implements DepotGelsDeConservation {
             + "l.levee_par, l.levee_a from gel_de_conservation g left join levee_de_gel l on l.gel = g.identifiant ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotGelsDeConservationJdbc(JdbcClient jdbc) {
+    public DepotGelsDeConservationJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -66,24 +69,24 @@ public class DepotGelsDeConservationJdbc implements DepotGelsDeConservation {
     @Transactional(readOnly = true)
     public List<GelDeConservation> de(IdentifiantEtablissement etablissement) {
         return jdbc.sql(LECTURE + "where g.etablissement = ? order by g.pose_a desc, g.identifiant")
-                .params(etablissement.code()).query(DepotGelsDeConservationJdbc::versDomaine).list();
+                .params(etablissement.code()).query(this::versDomaine).list();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<GelDeConservation> gel(IdentifiantEtablissement etablissement, UUID identifiant) {
         return jdbc.sql(LECTURE + "where g.etablissement = ? and g.identifiant = ?")
-                .params(etablissement.code(), identifiant).query(DepotGelsDeConservationJdbc::versDomaine).optional();
+                .params(etablissement.code(), identifiant).query(this::versDomaine).optional();
     }
 
-    private static GelDeConservation versDomaine(ResultSet ligne, int rang) throws SQLException {
-        UUID categorie = ligne.getObject("categorie_valeur_id", UUID.class);
+    private GelDeConservation versDomaine(ResultSet ligne, int rang) throws SQLException {
+        UUID categorie = dialecte.lireUuid(ligne, "categorie_valeur_id");
         Optional<ActeDeGel> levee = ligne.getString("levee_par") == null ? Optional.empty()
                 : Optional.of(new ActeDeGel(ligne.getString("levee_motif"), ligne.getString("levee_autorite"),
                         ligne.getString("levee_par"), Horodatages.depuisBase(ligne, "levee_a")));
-        return new GelDeConservation(ligne.getObject("identifiant", UUID.class),
+        return new GelDeConservation(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                Optional.ofNullable(ligne.getObject("usager", UUID.class)),
+                Optional.ofNullable(dialecte.lireUuid(ligne, "usager")),
                 Optional.ofNullable(categorie).map(IdentifiantValeur::new),
                 new ActeDeGel(ligne.getString("motif"), ligne.getString("autorite"), ligne.getString("pose_par"),
                         Horodatages.depuisBase(ligne, "pose_a")), levee);

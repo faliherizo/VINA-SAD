@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.horaire.DepotAbsences;
 import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +27,10 @@ public class DepotAbsencesJdbc implements DepotAbsences {
             + "declaree_par, declaree_a, annulee_par, annulee_a, motif_annulation from absence_intervenant ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAbsencesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAbsencesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -80,9 +83,9 @@ public class DepotAbsencesJdbc implements DepotAbsences {
                         .addValue("fin", InstantsEnBase.versBase(periode.fin())), lecture(contexte));
     }
 
-    private static RowMapper<Absence> lecture(ContexteAutorisation contexte) {
-        return (ligne, rang) -> new Absence(ligne.getObject("identifiant", UUID.class), contexte.etablissement(),
-                ligne.getString("intervenant"), new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)),
+    private RowMapper<Absence> lecture(ContexteAutorisation contexte) {
+        return (ligne, rang) -> new Absence(dialecte.lireUuid(ligne, "identifiant"), contexte.etablissement(),
+                ligne.getString("intervenant"), new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")),
                 new Intervalle(InstantsEnBase.lire(ligne, "debut"), InstantsEnBase.lire(ligne, "fin")),
                 ligne.getString("motif"), ligne.getString("declaree_par"), InstantsEnBase.lire(ligne, "declaree_a"),
                 DepotExceptionsDHoraireJdbc.annulation(ligne));

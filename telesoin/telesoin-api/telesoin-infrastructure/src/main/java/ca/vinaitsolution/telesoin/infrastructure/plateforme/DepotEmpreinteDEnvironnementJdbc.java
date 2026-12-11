@@ -4,13 +4,13 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotEmpreinteDEnvironnement
 import ca.vinaitsolution.telesoin.domain.plateforme.EmpreinteDEnvironnement;
 import ca.vinaitsolution.telesoin.domain.plateforme.EmpreinteDisparue;
 import ca.vinaitsolution.telesoin.domain.plateforme.NatureDEnvironnement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -25,8 +25,10 @@ import org.springframework.stereotype.Repository;
 public class DepotEmpreinteDEnvironnementJdbc implements DepotEmpreinteDEnvironnement {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotEmpreinteDEnvironnementJdbc(JdbcClient jdbc) {
+    public DepotEmpreinteDEnvironnementJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -53,13 +55,13 @@ public class DepotEmpreinteDEnvironnementJdbc implements DepotEmpreinteDEnvironn
         return lire().orElseThrow();
     }
 
-    private static Optional<EmpreinteDEnvironnement> versDomaine(ResultSet ligne) throws SQLException {
+    private Optional<EmpreinteDEnvironnement> versDomaine(ResultSet ligne) throws SQLException {
         String nature = ligne.getString("nature");
         if (nature == null) {
             return Optional.empty();
         }
         return Optional.of(new EmpreinteDEnvironnement(NatureDEnvironnement.valueOf(nature),
-                ligne.getObject("identifiant", UUID.class),
+                dialecte.lireUuid(ligne, "identifiant"),
                 ligne.getObject("estampillee_le", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                 ligne.getString("origine")));
     }

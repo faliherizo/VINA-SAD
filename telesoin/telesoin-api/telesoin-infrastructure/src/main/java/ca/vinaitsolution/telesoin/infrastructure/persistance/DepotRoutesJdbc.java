@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.RaisonDeNonAffectation;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,8 +36,10 @@ public class DepotRoutesJdbc implements DepotRoutes {
             + ":intervenant)";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotRoutesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotRoutesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -95,7 +98,7 @@ public class DepotRoutesJdbc implements DepotRoutes {
                 .addValue("equipe", equipe.valeur()).addValue("jour", jour);
         List<Map<String, Object>> versions = jdbc.queryForList("select identifiant, numero, origine, par, le, motif "
                 + "from version_de_plan_de_routes where etablissement = :etablissement and equipe_id = :equipe "
-                + "and jour = :jour order by numero desc limit 1", parametres);
+                + "and jour = :jour order by numero desc " + dialecte.limiter("1"), parametres);
         if (versions.isEmpty()) {
             return Optional.empty();
         }
@@ -105,7 +108,7 @@ public class DepotRoutesJdbc implements DepotRoutes {
         List<PlanDeRoutes.NonAffectee> nonAffectees = jdbc.query("select occurrence_id, raison from "
                 + "intervention_non_affectee where version_id = :version order by occurrence_id",
                 new MapSqlParameterSource("version", identifiant),
-                (ligne, rang) -> new PlanDeRoutes.NonAffectee(ligne.getObject("occurrence_id", UUID.class),
+                (ligne, rang) -> new PlanDeRoutes.NonAffectee(dialecte.lireUuid(ligne, "occurrence_id"),
                         RaisonDeNonAffectation.valueOf(ligne.getString("raison"))));
         return Optional.of(new VersionDePlan(identifiant, contexte.etablissement(), equipe, jour,
                 ((Number) lue.get("numero")).intValue(), VersionDePlan.Origine.valueOf((String) lue.get("origine")),
@@ -116,13 +119,15 @@ public class DepotRoutesJdbc implements DepotRoutes {
     @Override
     @Transactional(readOnly = true)
     public Optional<PlanDeRoutes.Route> routeDe(ContexteAutorisation contexte, String intervenant, LocalDate jour) {
-        List<UUID> versions = jdbc.queryForList("select v.identifiant from version_de_plan_de_routes v "
+        List<UUID> versions = jdbc.query("select v.identifiant from version_de_plan_de_routes v "
                 + "join retour_de_route r on r.version_id = v.identifiant and r.intervenant = :intervenant "
                 + "where v.etablissement = :etablissement and v.jour = :jour and v.numero = (select max(w.numero) "
                 + "from version_de_plan_de_routes w where w.etablissement = v.etablissement "
-                + "and w.equipe_id = v.equipe_id and w.jour = v.jour) order by v.le desc, v.identifiant limit 1",
+                + "and w.equipe_id = v.equipe_id and w.jour = v.jour) order by v.le desc, v.identifiant "
+                + dialecte.limiter("1"),
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
-                        .addValue("intervenant", intervenant).addValue("jour", jour), UUID.class);
+                        .addValue("intervenant", intervenant).addValue("jour", jour),
+                                (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant"));
         return versions.stream().findFirst().flatMap(version -> routes(version, intervenant).stream().findFirst());
     }
 
@@ -136,7 +141,7 @@ public class DepotRoutesJdbc implements DepotRoutes {
                 parVersion,
                 ligne -> {
                     etapes.computeIfAbsent(ligne.getString("intervenant"), cle -> new ArrayList<>()).add(
-                            new PlanDeRoutes.Etape(ligne.getObject("occurrence_id", UUID.class),
+                            new PlanDeRoutes.Etape(dialecte.lireUuid(ligne, "occurrence_id"),
                                     instant(ligne.getObject("arrivee", LocalDateTime.class)),
                                     instant(ligne.getObject("depart", LocalDateTime.class)),
                                     ligne.getLong("trajet_secondes"), ligne.getLong("distance_metres")));
@@ -193,7 +198,7 @@ public class DepotRoutesJdbc implements DepotRoutes {
                 contexte.etablissement().code()).addValue("occurrences", occurrences), ligne -> {
                     String intervenant = ligne.getString("intervenant");
                     if (intervenant != null) {
-                        verrous.put(ligne.getObject("occurrence_id", UUID.class), intervenant);
+                        verrous.put(dialecte.lireUuid(ligne, "occurrence_id"), intervenant);
                     }
                 });
         return verrous;

@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.plan.ReferenceDeGabarit;
 import ca.vinaitsolution.telesoin.domain.plan.SectionDuGabarit;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -21,7 +22,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -57,8 +57,10 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
     }
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotGabaritsDePlanJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotGabaritsDePlanJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -92,14 +94,14 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
     @Transactional(readOnly = true)
     public List<GabaritDePlan> versions(IdentifiantEtablissement etablissement) {
         return jdbc.query(COLONNES + " order by code, version", parametres(etablissement),
-                DepotGabaritsDePlanJdbc::gabarit);
+                this::gabarit);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<GabaritDePlan> enVigueur(IdentifiantEtablissement etablissement, String code) {
-        return jdbc.query(COLONNES + " and code = :code order by version desc limit 1",
-                parametres(etablissement).addValue("code", code), DepotGabaritsDePlanJdbc::gabarit).stream().findFirst();
+        return jdbc.query(COLONNES + " and code = :code order by version desc " + dialecte.limiter("1"),
+                parametres(etablissement).addValue("code", code), this::gabarit).stream().findFirst();
     }
 
     @Override
@@ -107,7 +109,7 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
     public Optional<GabaritDePlan> version(IdentifiantEtablissement etablissement, ReferenceDeGabarit reference) {
         return jdbc.query(COLONNES + " and code = :code and version = :version", parametres(etablissement)
                         .addValue("code", reference.code()).addValue("version", reference.version()),
-                DepotGabaritsDePlanJdbc::gabarit).stream().findFirst();
+                this::gabarit).stream().findFirst();
     }
 
     @Override
@@ -128,14 +130,14 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
     @Transactional(readOnly = true)
     public List<ActivationDeGabarit> activations(IdentifiantEtablissement etablissement) {
         return jdbc.query(DERNIERES_ACTIVATIONS + " order by a.numero", parametres(etablissement),
-                DepotGabaritsDePlanJdbc::activation);
+                this::activation);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<GabaritDePlan> applicable(IdentifiantEtablissement etablissement, IdentifiantValeur type) {
         return jdbc.query(DERNIERES_ACTIVATIONS + " and a.type_valeur_id = :type", parametres(etablissement)
-                        .addValue("type", type.valeur()), DepotGabaritsDePlanJdbc::activation).stream().findFirst()
+                        .addValue("type", type.valeur()), this::activation).stream().findFirst()
                 .flatMap(ActivationDeGabarit::gabarit).flatMap(reference -> version(etablissement, reference));
     }
 
@@ -161,9 +163,9 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
                 .toList(), cloture);
     }
 
-    private static GabaritDePlan gabarit(ResultSet ligne, int rang) throws SQLException {
+    private GabaritDePlan gabarit(ResultSet ligne, int rang) throws SQLException {
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(ligne.getString("etablissement"));
-        return new GabaritDePlan(ligne.getObject("identifiant", UUID.class), etablissement,
+        return new GabaritDePlan(dialecte.lireUuid(ligne, "identifiant"), etablissement,
                 new ReferenceDeGabarit(ligne.getString("code"), ligne.getInt("version")),
                 new GabaritDePlan.Presentation(new Libelles(ligne.getString("libelle_fr"),
                         ligne.getString("libelle_en")), Optional.ofNullable(ligne.getString("source")),
@@ -174,12 +176,12 @@ public class DepotGabaritsDePlanJdbc implements DepotGabaritsDePlan {
                         ligne.getObject("defini_a", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
     }
 
-    private static ActivationDeGabarit activation(ResultSet ligne, int rang) throws SQLException {
+    private ActivationDeGabarit activation(ResultSet ligne, int rang) throws SQLException {
         String code = ligne.getString("gabarit_code");
         Optional<ReferenceDeGabarit> gabarit = code == null ? Optional.empty()
                 : Optional.of(new ReferenceDeGabarit(code, ligne.getInt("gabarit_version")));
         return new ActivationDeGabarit(new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)), gabarit,
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")), gabarit,
                 new SignatureDeVersion(ligne.getString("active_par"),
                         ligne.getObject("active_a", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
     }

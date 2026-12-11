@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,10 +35,11 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
     private final HistoriqueDesRolesJdbc historique;
 
     public DepotRolesDEtablissementJpa(Repositories.RoleEtablissementRepository roles,
-                                       Repositories.AttributionRoleRepository attributions, JdbcClient jdbc) {
+                                       Repositories.AttributionRoleRepository attributions, JdbcClient jdbc,
+                                       DialecteSql dialecte) {
         this.roles = roles;
         this.attributions = attributions;
-        this.historique = new HistoriqueDesRolesJdbc(jdbc, new JsonFige(), UUID::randomUUID);
+        this.historique = new HistoriqueDesRolesJdbc(jdbc, new JsonFige(), UUID::randomUUID, dialecte);
     }
 
     @Override

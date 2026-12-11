@@ -7,9 +7,9 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DetailDeLActiviteCliniqueJdbc implements SourceDuDetail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDeLActiviteCliniqueJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDeLActiviteCliniqueJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -50,10 +52,11 @@ public class DetailDeLActiviteCliniqueJdbc implements SourceDuDetail {
                 + "and e.etablissement = n.etablissement join valeur_referentiel v on v.id = n.type_valeur_id "
                 + "where n.etablissement = :etablissement and n.realisee_a >= :debut and n.realisee_a < :fin "
                 + "and coalesce(cast(e.equipe_id as varchar), 'SANS_EQUIPE') = :equipe and v.code = :type "
-                + "and (:limitee = false or e.equipe_id in (:equipes)) "
-                + "order by n.realisee_a, n.identifiant limit :plafond", parametres, (lue, rang) ->
-                new LigneDeDetail(lue.getObject("identifiant", UUID.class).toString(), LectureDuDetail.usager(lue),
-                        LectureDuDetail.equipe(lue), List.of(LectureDuDetail.instant(lue, "realisee_a"),
+                + "and (:limitee = :non or e.equipe_id in (:equipes)) "
+                + "order by n.realisee_a, n.identifiant " + dialecte.limiter(":plafond"), parametres, (lue, rang) ->
+                new LigneDeDetail(dialecte.lireUuid(lue, "identifiant").toString(),
+                        LectureDuDetail.usager(dialecte, lue),
+                        LectureDuDetail.equipe(dialecte, lue), List.of(LectureDuDetail.instant(lue, "realisee_a"),
                         String.valueOf(lue.getInt("duree_minutes")))));
     }
 }

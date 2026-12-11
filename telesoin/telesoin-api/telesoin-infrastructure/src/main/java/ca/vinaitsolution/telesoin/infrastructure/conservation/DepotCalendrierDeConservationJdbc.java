@@ -10,11 +10,11 @@ import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -29,8 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConservation {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotCalendrierDeConservationJdbc(JdbcClient jdbc) {
+    public DepotCalendrierDeConservationJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -62,16 +64,16 @@ public class DepotCalendrierDeConservationJdbc implements DepotCalendrierDeConse
                         + "point_de_depart, en_vigueur_le, reference_d_approbation, consignee_par, consignee_a, "
                         + "a_l_echeance from regle_de_conservation where etablissement = ? order by categorie_valeur_id, version")
                 .params(etablissement.code())
-                .query(DepotCalendrierDeConservationJdbc::versDomaine).list();
+                .query(this::versDomaine).list();
     }
 
-    private static RegleDeConservation versDomaine(ResultSet ligne, int rang) throws SQLException {
+    private RegleDeConservation versDomaine(ResultSet ligne, int rang) throws SQLException {
         Integer mois = ligne.getObject("duree_mois", Integer.class);
         return new RegleDeConservation(
-                new Consignation(ligne.getObject("identifiant", UUID.class),
+                new Consignation(dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("consignee_par"),
                         Horodatages.depuisBase(ligne, "consignee_a")),
-                new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)), ligne.getInt("version"),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "categorie_valeur_id")), ligne.getInt("version"),
                 new TermesDeLaRegle(new DureeDeConservation(mois, ligne.getBoolean("permanente")),
                         PointDeDepart.valueOf(ligne.getString("point_de_depart")),
                         ligne.getObject("en_vigueur_le", LocalDate.class), ligne.getString("reference_d_approbation"),

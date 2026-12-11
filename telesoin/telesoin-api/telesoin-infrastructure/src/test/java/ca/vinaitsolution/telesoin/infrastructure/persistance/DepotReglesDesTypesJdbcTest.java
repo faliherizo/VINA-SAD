@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +17,9 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Règles d'un type de prestataire figées en JSON (ADR-0141)")
 class DepotReglesDesTypesJdbcTest {
 
-    private final DepotReglesDesTypesJdbc depot = new DepotReglesDesTypesJdbc(null, new ObjectMapper());
+    private static final DialectePostgres POSTGRES = new DialectePostgres();
+
+    private final DepotReglesDesTypesJdbc depot = new DepotReglesDesTypesJdbc(null, new ObjectMapper(), POSTGRES);
 
     @Test
     @DisplayName("des règles figées puis dégelées sont les mêmes")
@@ -43,7 +46,7 @@ class DepotReglesDesTypesJdbcTest {
             }
         };
 
-        assertThatThrownBy(() -> new DepotReglesDesTypesJdbc(null, enPanne).figer(ReglesDuTypeDePartenaire.fermees()))
+        assertThatThrownBy(() -> new DepotReglesDesTypesJdbc(null, enPanne, POSTGRES).figer(ReglesDuTypeDePartenaire.fermees()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("non sérialisables");
     }
 }

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.RapportAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,9 +35,11 @@ public class DepotRapportsAnalytiquesJdbc implements DepotRapportsAnalytiques {
     };
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
     private final ObjectMapper json = new ObjectMapper();
 
-    public DepotRapportsAnalytiquesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotRapportsAnalytiquesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -106,7 +109,7 @@ public class DepotRapportsAnalytiquesJdbc implements DepotRapportsAnalytiques {
         List<DefinitionDeRapport.Filtre> filtres = lire(ligne.getString("filtres"), FILTRES).stream()
                 .map(filtre -> new DefinitionDeRapport.Filtre(filtre.colonne(),
                         OperateurDeFiltre.valueOf(filtre.operateur()), filtre.valeur())).toList();
-        return new RapportAnalytique(ligne.getObject("identifiant", UUID.class),
+        return new RapportAnalytique(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("proprietaire"),
                 ligne.getString("nom"), new DefinitionDeRapport(ligne.getString("vue"),
                         lire(ligne.getString("colonnes"), NOMS), filtres, ligne.getBoolean("compter")),

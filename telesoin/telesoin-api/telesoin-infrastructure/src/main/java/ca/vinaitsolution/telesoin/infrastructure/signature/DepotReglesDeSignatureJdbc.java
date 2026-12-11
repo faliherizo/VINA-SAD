@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.signature.RegleDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ReglesDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.TypeDeDocument;
 import ca.vinaitsolution.telesoin.domain.signature.DepotReglesDeSignature;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,8 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotReglesDeSignatureJdbc implements DepotReglesDeSignature {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotReglesDeSignatureJdbc(JdbcClient jdbc) {
+    public DepotReglesDeSignatureJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -73,7 +76,7 @@ public class DepotReglesDeSignatureJdbc implements DepotReglesDeSignature {
                         + "where etablissement = ? and type_document = ? and declinaison = ? order by version")
                 .params(etablissement.code(), type.code(), declinaison.code())
                 .query((ligne, rang) -> {
-                    UUID identifiant = ligne.getObject("identifiant", UUID.class);
+                    UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
                     return new RegleDeSignature(identifiant, etablissement, type, declinaison, ligne.getInt("version"),
                             ligne.getObject("en_vigueur_le", LocalDate.class),
                             new ExigencesDeSignature(ligne.getBoolean("signature_requise"),
@@ -94,7 +97,7 @@ public class DepotReglesDeSignatureJdbc implements DepotReglesDeSignature {
                         + "order by e.regle, e.rang")
                 .params(etablissement.code(), type.code(), declinaison.code())
                 .query((ResultSet ligne) -> {
-                    parRegle.computeIfAbsent(ligne.getObject("regle", UUID.class), regle -> new ArrayList<>())
+                    parRegle.computeIfAbsent(dialecte.lireUuid(ligne, "regle"), regle -> new ArrayList<>())
                             .add(EtapesDuCircuitJdbc.lire(ligne, 0));
                 });
         return parRegle;

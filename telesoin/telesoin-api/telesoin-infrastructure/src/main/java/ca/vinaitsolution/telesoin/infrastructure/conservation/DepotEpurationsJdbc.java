@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.Consignation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -38,8 +39,10 @@ public class DepotEpurationsJdbc implements DepotEpurations {
             + "left join decision_d_epuration d on d.proposition = p.identifiant ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotEpurationsJdbc(JdbcClient jdbc) {
+    public DepotEpurationsJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -132,7 +135,7 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                         + "where etablissement = ? and proposition = ? order by rang")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new Resultat(ligne.getInt("rang"), IssueDeLEpuration.valueOf(ligne.getString("issue")),
-                        ligne.getString("detail"), Optional.ofNullable(ligne.getObject("instruction", UUID.class)),
+                        ligne.getString("detail"), Optional.ofNullable(dialecte.lireUuid(ligne, "instruction")),
                         Optional.ofNullable(ligne.getObject("volume", Long.class)),
                         effaces(etablissement, proposition, ligne.getInt("rang")),
                         paquet(etablissement, proposition, ligne.getInt("rang"), ligne.getString("issue")))).list();
@@ -153,7 +156,7 @@ public class DepotEpurationsJdbc implements DepotEpurations {
         return jdbc.sql("select identifiant, nom_du_fichier, format, taille, empreinte, chiffre_pour from element_archive "
                         + "where etablissement = ? and proposition = ? and rang = ?")
                 .params(etablissement.code(), proposition, rang)
-                .query((ligne, numero) -> new PaquetScelle(ligne.getObject("identifiant", UUID.class),
+                .query((ligne, numero) -> new PaquetScelle(dialecte.lireUuid(ligne, "identifiant"),
                         ligne.getString("nom_du_fichier"), ligne.getString("format"), ligne.getLong("taille"),
                         ligne.getString("empreinte"), Optional.ofNullable(ligne.getString("chiffre_pour"))))
                 .optional();
@@ -162,11 +165,12 @@ public class DepotEpurationsJdbc implements DepotEpurations {
     private List<UUID> effaces(IdentifiantEtablissement etablissement, UUID proposition, int rang) {
         return jdbc.sql("select element from element_efface_d_epuration where etablissement = ? and proposition = ? "
                         + "and rang = ? order by ordre")
-                .params(etablissement.code(), proposition, rang).query(UUID.class).list();
+                .params(etablissement.code(), proposition, rang)
+                .query((ligne, n) -> dialecte.lireUuid(ligne, "element")).list();
     }
 
     private PropositionDEpuration versDomaine(ResultSet ligne, int rang) throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         IdentifiantEtablissement etablissement = new IdentifiantEtablissement(ligne.getString("etablissement"));
         Optional<DecisionDEpuration> decision = ligne.getString("decidee_par") == null ? Optional.empty()
                 : Optional.of(new DecisionDEpuration(ligne.getBoolean("approuvee"), ligne.getString("decidee_par"),
@@ -180,9 +184,10 @@ public class DepotEpurationsJdbc implements DepotEpurations {
                         + "from element_d_epuration where etablissement = ? and proposition = ? order by rang")
                 .params(etablissement.code(), proposition)
                 .query((ligne, rang) -> new ElementDEpuration(ObjetConserve.valueOf(ligne.getString("objet")),
-                        Optional.ofNullable(ligne.getObject("usager", UUID.class)),
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "usager")),
                         ligne.getObject("echeance", LocalDate.class), ligne.getLong("volume"),
-                        ligne.getString("fondement"), Optional.ofNullable(ligne.getObject("categorie_de_piece", UUID.class))
+                        ligne.getString("fondement"),
+                                Optional.ofNullable(dialecte.lireUuid(ligne, "categorie_de_piece"))
                         .map(IdentifiantValeur::new), ActionALEcheance.valueOf(ligne.getString("a_l_echeance"))))
                 .list();
     }

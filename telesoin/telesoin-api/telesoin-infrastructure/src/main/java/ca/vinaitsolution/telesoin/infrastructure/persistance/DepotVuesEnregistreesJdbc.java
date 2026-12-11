@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.rapport.SensDuTri;
 import ca.vinaitsolution.telesoin.domain.rapport.TriDeColonne;
 import ca.vinaitsolution.telesoin.domain.rapport.TypeRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.VueEnregistree;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -37,8 +38,10 @@ public class DepotVuesEnregistreesJdbc implements DepotVuesEnregistrees {
             + "v.creee_a, v.modifiee_a from vue_de_rapport v ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotVuesEnregistreesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotVuesEnregistreesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -151,13 +154,13 @@ public class DepotVuesEnregistreesJdbc implements DepotVuesEnregistrees {
         }
     }
 
-    private static Ligne ligne(ResultSet ligne) throws SQLException {
+    private Ligne ligne(ResultSet ligne) throws SQLException {
         String triColonne = ligne.getString("tri_colonne");
-        UUID equipe = ligne.getObject("equipe_id", UUID.class);
+        UUID equipe = dialecte.lireUuid(ligne, "equipe_id");
         String code = ligne.getString("code_rapport");
         TypeRapport type = Arrays.stream(TypeRapport.values()).filter(t -> t.code().equals(code)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Rapport inconnu en base : " + code));
-        return new Ligne(ligne.getObject("identifiant", UUID.class),
+        return new Ligne(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("proprietaire"),
                 ligne.getString("nom"), type, ligne.getInt("periode_jours"), ligne.getString("code_territoire"),
                 triColonne == null ? Optional.empty()

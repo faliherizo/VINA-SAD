@@ -8,13 +8,13 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.AutorisationDHeures;
 import ca.vinaitsolution.telesoin.domain.usager.DepotAutorisationsDHeures;
 import ca.vinaitsolution.telesoin.domain.usager.Periodicite;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -32,8 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotAutorisationsDHeuresJdbc implements DepotAutorisationsDHeures {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAutorisationsDHeuresJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAutorisationsDHeuresJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -78,20 +80,20 @@ public class DepotAutorisationsDHeuresJdbc implements DepotAutorisationsDHeures 
                         .addValue("usager", usager.valeur()), lecture(contexte.etablissement()));
     }
 
-    private static RowMapper<AutorisationDHeures> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new AutorisationDHeures(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), etablissement,
+    private RowMapper<AutorisationDHeures> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new AutorisationDHeures(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), etablissement,
                 new AutorisationDHeures.Termes(
                         new AutorisationDHeures.HeuresParPeriode(ligne.getBigDecimal("heures"),
                                 Periodicite.valueOf(ligne.getString("periodicite"))),
                         new AutorisationDHeures.Validite(ligne.getObject("valide_du", LocalDate.class),
                                 Optional.ofNullable(ligne.getObject("valide_au", LocalDate.class))),
                         new AutorisationDHeures.Visee(new IdentifiantValeur(
-                                ligne.getObject("service_valeur_id", UUID.class)),
+                                dialecte.lireUuid(ligne, "service_valeur_id")),
                                 Optional.ofNullable(ligne.getString("besoins")))),
                 new AutorisationDHeures.Decision(ligne.getObject("decidee_le", LocalDate.class),
                         Optional.ofNullable(ligne.getString("reference_decision")), ligne.getString("inscrite_par"),
                         ligne.getObject("inscrite_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)),
-                Optional.ofNullable(ligne.getObject("remplace_id", UUID.class)));
+                Optional.ofNullable(dialecte.lireUuid(ligne, "remplace_id")));
     }
 }

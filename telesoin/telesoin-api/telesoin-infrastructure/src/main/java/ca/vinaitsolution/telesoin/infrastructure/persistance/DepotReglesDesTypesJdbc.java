@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
@@ -41,8 +42,10 @@ public class DepotReglesDesTypesJdbc implements DepotReglesDesTypes {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final DialecteSql dialecte;
 
-    public DepotReglesDesTypesJdbc(NamedParameterJdbcTemplate jdbc, ObjectMapper json) {
+    public DepotReglesDesTypesJdbc(NamedParameterJdbcTemplate jdbc, ObjectMapper json, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -130,7 +133,7 @@ public class DepotReglesDesTypesJdbc implements DepotReglesDesTypes {
 
     private VersionDesReglesDuType lire(ResultSet ligne) throws SQLException {
         return new VersionDesReglesDuType(new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantValeur(ligne.getObject("type_valeur_id", UUID.class)), ligne.getInt("version"),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "type_valeur_id")), ligne.getInt("version"),
                 degeler(ligne.getString("regles")), new VersionDesReglesDuType.Signature(ligne.getString("signe_par"),
                 ligne.getObject("signe_le", LocalDateTime.class).toInstant(ZoneOffset.UTC), ligne.getString("motif")));
     }

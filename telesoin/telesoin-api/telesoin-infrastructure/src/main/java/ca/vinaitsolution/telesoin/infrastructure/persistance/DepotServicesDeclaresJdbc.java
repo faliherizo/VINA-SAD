@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenair
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Decision;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServiceDeclareParLePartenaire.Prestation;
 import ca.vinaitsolution.telesoin.domain.partenaire.ServicesRendusDesServicesDeclares.Rattachement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -33,8 +34,10 @@ public class DepotServicesDeclaresJdbc implements DepotServicesDeclares {
             + "on d.service_id = s.identifiant where s.etablissement = :etab ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotServicesDeclaresJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotServicesDeclaresJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -82,7 +85,7 @@ public class DepotServicesDeclaresJdbc implements DepotServicesDeclares {
     @Transactional(readOnly = true)
     public Optional<ServiceDeclareParLePartenaire> service(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(SELECTION + "and s.identifiant = :id", new MapSqlParameterSource("etab",
-                contexte.etablissement().code()).addValue("id", identifiant), DepotServicesDeclaresJdbc::lire)
+                contexte.etablissement().code()).addValue("id", identifiant), this::lire)
                 .stream().findFirst();
     }
 
@@ -94,18 +97,18 @@ public class DepotServicesDeclaresJdbc implements DepotServicesDeclares {
         }
         return jdbc.query(SELECTION + "and s.mandat_id in (:mandats) order by s.declare_le desc, s.identifiant",
                 new MapSqlParameterSource("etab", contexte.etablissement().code()).addValue("mandats", mandats),
-                DepotServicesDeclaresJdbc::lire);
+                this::lire);
     }
 
-    private static ServiceDeclareParLePartenaire lire(ResultSet ligne, int rang) throws SQLException {
+    private ServiceDeclareParLePartenaire lire(ResultSet ligne, int rang) throws SQLException {
         String decidePar = ligne.getString("decide_par");
         Optional<Decision> decision = decidePar == null ? Optional.empty()
                 : Optional.of(new Decision(ligne.getBoolean("reconnu"), ligne.getString("motif"), decidePar,
                 instant(ligne, "decide_le")));
-        return new ServiceDeclareParLePartenaire(ligne.getObject("identifiant", UUID.class),
+        return new ServiceDeclareParLePartenaire(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                ligne.getObject("mandat_id", UUID.class), ligne.getObject("partenaire_id", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                dialecte.lireUuid(ligne, "mandat_id"), dialecte.lireUuid(ligne, "partenaire_id"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 new Prestation(ligne.getObject("rendu", LocalDate.class), ligne.getInt("duree_minutes"),
                         ligne.getString("description")),
                 ligne.getString("declare_par"), instant(ligne, "declare_le"), decision);

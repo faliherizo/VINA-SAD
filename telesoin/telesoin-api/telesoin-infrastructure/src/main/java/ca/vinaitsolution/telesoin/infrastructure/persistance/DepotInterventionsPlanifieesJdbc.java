@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.planification.Participant;
 import ca.vinaitsolution.telesoin.domain.planification.RegleDeRecurrence;
 import ca.vinaitsolution.telesoin.domain.planification.Retrait;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
@@ -65,8 +66,10 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
     private static final String LIGNE = "\n";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotInterventionsPlanifieesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotInterventionsPlanifieesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -287,8 +290,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         Map<UUID, Set<IdentifiantValeur>> requises = new HashMap<>();
         jdbc.query("select intervention_id, competence_valeur_id from intervention_competence_requise "
                 + "where etablissement = :etablissement and intervention_id in (:identifiants)", parametres, ligne -> {
-                    requises.computeIfAbsent(ligne.getObject("intervention_id", UUID.class), cle -> new java.util.HashSet<>())
-                            .add(new IdentifiantValeur(ligne.getObject("competence_valeur_id", UUID.class)));
+                    requises.computeIfAbsent(dialecte.lireUuid(ligne, "intervention_id"), cle -> new java.util.HashSet<>())
+                            .add(new IdentifiantValeur(dialecte.lireUuid(ligne, "competence_valeur_id")));
                 });
         Map<UUID, InterventionPlanifiee> resultat = new LinkedHashMap<>();
         jdbc.query(INTERVENTIONS + "where etablissement = :etablissement and identifiant in (:identifiants)",
@@ -299,9 +302,9 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         return resultat;
     }
 
-    private static InterventionPlanifiee intervention(ContexteAutorisation contexte, ResultSet ligne,
+    private InterventionPlanifiee intervention(ContexteAutorisation contexte, ResultSet ligne,
                                                       Map<UUID, Set<IdentifiantValeur>> requises) throws SQLException {
-        UUID identifiant = ligne.getObject("identifiant", UUID.class);
+        UUID identifiant = dialecte.lireUuid(ligne, "identifiant");
         Caracteristiques caracteristiques = new Caracteristiques(valeur(ligne, "service_valeur_id"),
                 valeur(ligne, "mode_valeur_id"), valeur(ligne, "priorite_valeur_id"), ligne.getString("lieu"),
                 Duration.ofMinutes(ligne.getInt("duree_minutes")),
@@ -309,10 +312,10 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                         ligne.getObject("fenetre_fin", LocalTime.class)),
                 requises.getOrDefault(identifiant, Set.of()));
         return new InterventionPlanifiee(identifiant, contexte.etablissement(),
-                new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)), usager(ligne), caracteristiques,
+                new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")), usager(ligne), caracteristiques,
                 ligne.getObject("premier_jour", LocalDate.class), regle(ligne),
-                new InterventionPlanifiee.Rattachement(Optional.ofNullable(ligne.getObject("demande_service_id",
-                        UUID.class)), Optional.ofNullable(ligne.getObject("plan_intervention_id", UUID.class))),
+                new InterventionPlanifiee.Rattachement(
+                        Optional.ofNullable(dialecte.lireUuid(ligne, "demande_service_id")), Optional.ofNullable(dialecte.lireUuid(ligne, "plan_intervention_id"))),
                 ligne.getString("creee_par"), InstantsEnBase.lire(ligne, "creee_a"));
     }
 
@@ -346,7 +349,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                 + "on d.identifiant = c.deplacement_id and d.etablissement = c.etablissement "
                 + "where c.etablissement = :etablissement and d.occurrence_id = :occurrence order by c.rang",
                 parametres, ligne -> {
-                    conflits.computeIfAbsent(ligne.getObject("deplacement_id", UUID.class), cle -> new ArrayList<>())
+                    conflits.computeIfAbsent(dialecte.lireUuid(ligne, "deplacement_id"), cle -> new ArrayList<>())
                             .add(new Conflit(ligne.getString("intervenant"),
                                     NatureDeConflit.valueOf(ligne.getString("nature")),
                                     GraviteDeConflit.valueOf(ligne.getString("gravite")),
@@ -363,7 +366,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                                 InstantsEnBase.lire(ligne, "nouvelle_fin")),
                         ligne.getString("deplace_par"), InstantsEnBase.lire(ligne, "deplace_a"),
                         ligne.getString("motif_acceptation"),
-                        conflits.getOrDefault(ligne.getObject("identifiant", UUID.class), List.of())));
+                        conflits.getOrDefault(dialecte.lireUuid(ligne, "identifiant"), List.of())));
     }
 
     @Override
@@ -414,12 +417,12 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                                                       MapSqlParameterSource parametres) {
         parametres.addValue("etablissement", contexte.etablissement().code());
         List<OccurrenceLue> lues = jdbc.query(OCCURRENCES + clause + " order by o.debut, o.identifiant", parametres,
-                (ligne, rang) -> new OccurrenceLue(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("intervention_id", UUID.class),
-                        new IdentifiantEquipe(ligne.getObject("equipe_id", UUID.class)), usager(ligne),
+                (ligne, rang) -> new OccurrenceLue(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "intervention_id"),
+                        new IdentifiantEquipe(dialecte.lireUuid(ligne, "equipe_id")), usager(ligne),
                         ligne.getObject("jour", LocalDate.class),
                         new Intervalle(InstantsEnBase.lire(ligne, "debut"), InstantsEnBase.lire(ligne, "fin")),
-                        ligne.getBoolean("deplacee"), annulation(ligne), ligne.getObject("suspension_id", UUID.class)));
+                        ligne.getBoolean("deplacee"), annulation(ligne), dialecte.lireUuid(ligne, "suspension_id")));
         if (lues.isEmpty()) {
             return List.of();
         }
@@ -450,12 +453,12 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                 + "and occurrence_id in (:occurrences) order by retire_a, intervenant",
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("occurrences", occurrences), ligne -> {
-                    resultat.computeIfAbsent(ligne.getObject("occurrence_id", UUID.class), cle -> new ArrayList<>())
+                    resultat.computeIfAbsent(dialecte.lireUuid(ligne, "occurrence_id"), cle -> new ArrayList<>())
                             .add(new Retrait(ligne.getString("intervenant"), ligne.getString("remplacant"),
                                     MotifDeChangement.de(valeur(ligne, "motif_valeur_id"),
                                             ligne.getString("precision_motif")),
                                     ligne.getString("retire_par"), InstantsEnBase.lire(ligne, "retire_a"),
-                                    Optional.ofNullable(ligne.getObject("transfert_id", UUID.class))));
+                                    Optional.ofNullable(dialecte.lireUuid(ligne, "transfert_id"))));
                 });
         return resultat;
     }
@@ -470,8 +473,8 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
         List<ParticipantLu> lus = jdbc.query("select identifiant, occurrence_id, intervenant, assigne_par, assigne_a, "
                 + "motif_acceptation from participant_occurrence where etablissement = :etablissement "
                 + "and occurrence_id in (:occurrences) order by assigne_a, intervenant", parametres,
-                (ligne, rang) -> new ParticipantLu(ligne.getObject("identifiant", UUID.class),
-                        ligne.getObject("occurrence_id", UUID.class), ligne.getString("intervenant"),
+                (ligne, rang) -> new ParticipantLu(dialecte.lireUuid(ligne, "identifiant"),
+                        dialecte.lireUuid(ligne, "occurrence_id"), ligne.getString("intervenant"),
                         ligne.getString("assigne_par"), InstantsEnBase.lire(ligne, "assigne_a"),
                         ligne.getString("motif_acceptation")));
         Map<UUID, List<Conflit>> avertissements = new HashMap<>();
@@ -481,7 +484,7 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                     + "where etablissement = :etablissement and participant_id in (:participants) order by rang",
                     new MapSqlParameterSource(parametres.getValues()).addValue("participants",
                             lus.stream().map(ParticipantLu::ligne).toList()), ligne -> {
-                        UUID participant = ligne.getObject("participant_id", UUID.class);
+                        UUID participant = dialecte.lireUuid(ligne, "participant_id");
                         String intervenant = lus.stream().filter(lu -> lu.ligne().equals(participant)).findFirst()
                                 .orElseThrow().intervenant();
                         avertissements.computeIfAbsent(participant, cle -> new ArrayList<>()).add(new Conflit(
@@ -521,12 +524,12 @@ public class DepotInterventionsPlanifieesJdbc implements DepotInterventionsPlani
                 .collect(Collectors.toSet());
     }
 
-    private static IdentifiantValeur valeur(ResultSet ligne, String colonne) throws SQLException {
-        return new IdentifiantValeur(ligne.getObject(colonne, UUID.class));
+    private IdentifiantValeur valeur(ResultSet ligne, String colonne) throws SQLException {
+        return new IdentifiantValeur(dialecte.lireUuid(ligne, colonne));
     }
 
-    private static Optional<IdentifiantUsager> usager(ResultSet ligne) throws SQLException {
-        return Optional.ofNullable(ligne.getObject("usager_id", UUID.class)).map(IdentifiantUsager::new);
+    private Optional<IdentifiantUsager> usager(ResultSet ligne) throws SQLException {
+        return Optional.ofNullable(dialecte.lireUuid(ligne, "usager_id")).map(IdentifiantUsager::new);
     }
 
     private static Annulation annulation(ResultSet ligne) throws SQLException {

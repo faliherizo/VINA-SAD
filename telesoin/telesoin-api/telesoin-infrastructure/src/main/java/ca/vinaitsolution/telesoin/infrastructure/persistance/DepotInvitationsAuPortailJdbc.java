@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.DepotInvitationsAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.InvitationAuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.NatureDAvis;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashSet;
@@ -19,8 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotInvitationsAuPortailJdbc implements DepotInvitationsAuPortail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotInvitationsAuPortailJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotInvitationsAuPortailJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -55,7 +58,7 @@ public class DepotInvitationsAuPortailJdbc implements DepotInvitationsAuPortail 
                         + "where i.etablissement = :etablissement and i.partenaire_id = :partenaire and i.remise",
                 new MapSqlParameterSource("etablissement", etablissement.code()).addValue("partenaire", partenaire),
                 (ligne, rang) -> new InvitationAuPortail.CleDAvis(NatureDAvis.valueOf(ligne.getString("nature")),
-                        ligne.getObject("reference", UUID.class),
+                        dialecte.lireUuid(ligne, "reference"),
                         ligne.getObject("le", LocalDateTime.class).toInstant(ZoneOffset.UTC))));
     }
 }

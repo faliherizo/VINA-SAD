@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.CleEnregistree;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotClesDuDestinataire;
 import ca.vinaitsolution.telesoin.domain.donnees.EmpreinteDeCle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -22,8 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotClesDuDestinataireJdbc implements DepotClesDuDestinataire {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotClesDuDestinataireJdbc(JdbcClient jdbc) {
+    public DepotClesDuDestinataireJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -48,8 +51,8 @@ public class DepotClesDuDestinataireJdbc implements DepotClesDuDestinataire {
         return jdbc.sql("""
                         select empreinte, algorithme, bits, armure, enregistree_par, enregistree_a
                         from cle_du_destinataire where etablissement = ?
-                        order by enregistree_a desc, id limit 1
-                        """)
+                        order by enregistree_a desc, id
+                        """ + dialecte.limiter("1"))
                 .param(etablissement.code())
                 .query((ligne, rang) -> new CleEnregistree(etablissement,
                         new CleDuDestinataire(new EmpreinteDeCle(ligne.getString("empreinte")),

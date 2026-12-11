@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.sante.AddendumDeCorrection;
 import ca.vinaitsolution.telesoin.domain.sante.AdministrationDeMedicament;
 import ca.vinaitsolution.telesoin.domain.sante.DepotAdministrationsDeMedicament;
 import ca.vinaitsolution.telesoin.domain.sante.IssueDAdministration;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -36,8 +37,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotAdministrationsDeMedicamentJdbc implements DepotAdministrationsDeMedicament {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAdministrationsDeMedicamentJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotAdministrationsDeMedicamentJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -84,21 +87,21 @@ public class DepotAdministrationsDeMedicamentJdbc implements DepotAdministration
                         .addValue("usager", usager.valeur()), lecture(contexte.etablissement()));
     }
 
-    private static RowMapper<AdministrationDeMedicament> lecture(IdentifiantEtablissement etablissement) {
+    private RowMapper<AdministrationDeMedicament> lecture(IdentifiantEtablissement etablissement) {
         return (ligne, rang) -> {
-            Optional<UUID> corrige = Optional.ofNullable(ligne.getObject("corrige_id", UUID.class));
+            Optional<UUID> corrige = Optional.ofNullable(dialecte.lireUuid(ligne, "corrige_id"));
             String motifDeCorrection = ligne.getString("motif_correction");
-            return new AdministrationDeMedicament(ligne.getObject("identifiant", UUID.class),
-                    new AdministrationDeMedicament.Visee(new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                            etablissement, ligne.getObject("medicament_id", UUID.class)),
+            return new AdministrationDeMedicament(dialecte.lireUuid(ligne, "identifiant"),
+                    new AdministrationDeMedicament.Visee(new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                            etablissement, dialecte.lireUuid(ligne, "medicament_id")),
                     new AdministrationDeMedicament.Geste(IssueDAdministration.valueOf(ligne.getString("issue")),
                             instant(ligne, "prevue_a"), instant(ligne, "administree_a"),
                             Optional.ofNullable(ligne.getString("dose")),
-                            new IdentifiantValeur(ligne.getObject("voie_valeur_id", UUID.class)),
+                            new IdentifiantValeur(dialecte.lireUuid(ligne, "voie_valeur_id")),
                             Optional.ofNullable(ligne.getString("motif"))),
                     new AdministrationDeMedicament.Consignation(ligne.getString("consignee_par"),
                             ligne.getObject("consignee_le", LocalDateTime.class).toInstant(ZoneOffset.UTC)),
-                    Optional.ofNullable(ligne.getObject("realise_id", UUID.class)),
+                    Optional.ofNullable(dialecte.lireUuid(ligne, "realise_id")),
                     corrige.map(identifiant -> new AddendumDeCorrection(identifiant, motifDeCorrection)));
         };
     }

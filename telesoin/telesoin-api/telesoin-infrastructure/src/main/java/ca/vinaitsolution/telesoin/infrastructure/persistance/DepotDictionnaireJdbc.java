@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.dictionnaire.EntreeDuDictionnaire;
 import ca.vinaitsolution.telesoin.domain.dictionnaire.PeriodeDeValidite;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -35,8 +36,10 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
             + "from dictionnaire_entree where etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotDictionnaireJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotDictionnaireJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -112,7 +115,7 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
                         + "ajoutee_par, ajoutee_a, retiree_par, retiree_a from dictionnaire_correspondance where etablissement = :etablissement "
                         + "order by valide_du, code, identifiant", parametres,
                 (ResultSet ligne) -> {
-                    correspondances.computeIfAbsent(ligne.getObject("entree_id", UUID.class), cle -> new ArrayList<>())
+                    correspondances.computeIfAbsent(dialecte.lireUuid(ligne, "entree_id"), cle -> new ArrayList<>())
                             .add(correspondance(ligne));
                 });
         return lignes.stream().map(ligne -> ligne.entree(correspondances.getOrDefault(ligne.identifiant, List.of())))
@@ -127,20 +130,20 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
         }
     }
 
-    private static Ligne ligne(ResultSet ligne) throws SQLException {
-        UUID unite = ligne.getObject("unite_valeur_id", UUID.class);
+    private Ligne ligne(ResultSet ligne) throws SQLException {
+        UUID unite = dialecte.lireUuid(ligne, "unite_valeur_id");
         Integer duree = (Integer) ligne.getObject("duree_normee_minutes");
-        return new Ligne(ligne.getObject("identifiant", UUID.class),
+        return new Ligne(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("type_referentiel"),
-                new IdentifiantValeur(ligne.getObject("valeur_id", UUID.class)),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "valeur_id")),
                 new EntreeDuDictionnaire.Definition(ligne.getString("definition"),
                         unite == null ? null : new IdentifiantValeur(unite), duree, validite(ligne)),
                 ligne.getString("modifiee_par"), InstantsEnBase.lire(ligne, "modifiee_a"));
     }
 
-    private static Correspondance correspondance(ResultSet ligne) throws SQLException {
-        return new Correspondance(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantValeur(ligne.getObject("nomenclature_valeur_id", UUID.class)), ligne.getString("code"),
+    private Correspondance correspondance(ResultSet ligne) throws SQLException {
+        return new Correspondance(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "nomenclature_valeur_id")), ligne.getString("code"),
                 ligne.getString("libelle"), validite(ligne), ligne.getString("ajoutee_par"),
                 InstantsEnBase.lire(ligne, "ajoutee_a"), retrait(ligne));
     }

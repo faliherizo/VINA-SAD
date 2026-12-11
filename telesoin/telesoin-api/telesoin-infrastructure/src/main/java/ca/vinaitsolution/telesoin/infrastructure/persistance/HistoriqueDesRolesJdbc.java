@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.identite.RoleDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -36,8 +37,10 @@ class HistoriqueDesRolesJdbc {
     private final JdbcClient jdbc;
     private final JsonFige json;
     private final Supplier<UUID> identifiants;
+    private final DialecteSql dialecte;
 
-    HistoriqueDesRolesJdbc(JdbcClient jdbc, JsonFige json, Supplier<UUID> identifiants) {
+    HistoriqueDesRolesJdbc(JdbcClient jdbc, JsonFige json, Supplier<UUID> identifiants, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.json = json;
         this.identifiants = identifiants;
@@ -76,7 +79,7 @@ class HistoriqueDesRolesJdbc {
         return jdbc.sql("select role_id, compte, attribution, signe_par, signe_a from attribution_role_mouvement "
                         + "where etablissement = ? and role_id = ? order by signe_a, id")
                 .params(etablissement.code(), role.valeur())
-                .query((ligne, rang) -> new MouvementDAttribution(new IdentifiantRole(ligne.getObject("role_id", UUID.class)),
+                .query((ligne, rang) -> new MouvementDAttribution(new IdentifiantRole(dialecte.lireUuid(ligne, "role_id")),
                         ligne.getString("compte"), ligne.getBoolean("attribution"), signature(ligne)))
                 .list();
     }
@@ -91,7 +94,7 @@ class HistoriqueDesRolesJdbc {
     }
 
     private VersionDeRole version(ResultSet ligne, int rang) throws SQLException {
-        return new VersionDeRole(new IdentifiantRole(ligne.getObject("role_id", UUID.class)), ligne.getInt("version"),
+        return new VersionDeRole(new IdentifiantRole(dialecte.lireUuid(ligne, "role_id")), ligne.getInt("version"),
                 ligne.getString("code"), ligne.getString("libelle"),
                 new TreeSet<>(json.lireListe(ligne.getString("permissions"))), ligne.getBoolean("actif"),
                 PorteeDuRole.valueOf(ligne.getString("portee")), signature(ligne));

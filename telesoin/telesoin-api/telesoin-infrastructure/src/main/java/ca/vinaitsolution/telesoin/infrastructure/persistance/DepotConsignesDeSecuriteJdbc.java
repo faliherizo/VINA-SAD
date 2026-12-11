@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsigneDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -35,8 +36,10 @@ public class DepotConsignesDeSecuriteJdbc implements DepotConsignesDeSecurite {
             + "auteur, consignee_a, retiree_par, retiree_a, motif_retrait from consigne_securite ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotConsignesDeSecuriteJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotConsignesDeSecuriteJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -107,10 +110,10 @@ public class DepotConsignesDeSecuriteJdbc implements DepotConsignesDeSecurite {
                 .addValue("usager", usager.valeur());
     }
 
-    private static RowMapper<ConsigneDeSecurite> lecture(IdentifiantEtablissement etablissement) {
-        return (ligne, rang) -> new ConsigneDeSecurite(ligne.getObject("identifiant", UUID.class),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)), etablissement,
-                new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)), ligne.getString("texte"),
+    private RowMapper<ConsigneDeSecurite> lecture(IdentifiantEtablissement etablissement) {
+        return (ligne, rang) -> new ConsigneDeSecurite(dialecte.lireUuid(ligne, "identifiant"),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")), etablissement,
+                new IdentifiantValeur(dialecte.lireUuid(ligne, "categorie_valeur_id")), ligne.getString("texte"),
                 ligne.getObject("debut", LocalDate.class), Optional.ofNullable(ligne.getObject("fin", LocalDate.class)),
                 ligne.getString("auteur"), ligne.getObject("consignee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                 retrait(ligne));

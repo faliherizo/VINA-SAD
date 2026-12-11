@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Applicabilite;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -40,8 +41,11 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
 
     private final NamedParameterJdbcTemplate jdbc;
     private final DepotInterventions interventions;
+    private final DialecteSql dialecte;
 
-    public DepotNotesProgressivesJdbc(NamedParameterJdbcTemplate jdbc, DepotInterventions interventions) {
+    public DepotNotesProgressivesJdbc(NamedParameterJdbcTemplate jdbc, DepotInterventions interventions,
+            DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.interventions = interventions;
     }
@@ -107,7 +111,8 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
     public List<BrouillonDeNote> enCoursDe(ContexteAutorisation contexte, IdentifiantUsager usager, String auteur,
                                            int limite) {
         return jdbc.query("select * from note_brouillon where etablissement = :etablissement and usager_id = :usager "
-                        + "and auteur = :auteur and statut = 'EN_COURS' order by modifie_a desc limit :limite",
+                        + "and auteur = :auteur and statut = 'EN_COURS' order by modifie_a desc "
+                        + dialecte.limiter(":limite"),
                 new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                         .addValue("usager", usager.valeur()).addValue("auteur", auteur).addValue("limite", limite),
                 (ligne, rang) -> brouillon(ligne));
@@ -148,7 +153,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
     @Transactional(readOnly = true)
     public Optional<GabaritDeNote> enVigueur(IdentifiantEtablissement etablissement, String code) {
         return jdbc.query("select * from gabarit_de_note where etablissement = :etablissement and code = :code "
-                        + "order by version desc limit 1",
+                        + "order by version desc " + dialecte.limiter("1"),
                 new MapSqlParameterSource("etablissement", etablissement.code()).addValue("code", code),
                 (ligne, rang) -> gabarit(ligne)).stream().findFirst();
     }
@@ -184,13 +189,13 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 .addValue("clos", brouillon.closA().map(InstantsEnBase::versBase).orElse(null), Types.TIMESTAMP);
     }
 
-    private static BrouillonDeNote brouillon(ResultSet ligne) throws SQLException {
-        UUID type = ligne.getObject("type_valeur_id", UUID.class);
-        UUID service = ligne.getObject("service_valeur_id", UUID.class);
+    private BrouillonDeNote brouillon(ResultSet ligne) throws SQLException {
+        UUID type = dialecte.lireUuid(ligne, "type_valeur_id");
+        UUID service = dialecte.lireUuid(ligne, "service_valeur_id");
         return BrouillonDeNote.reconstituer(new BrouillonDeNote.Etat(
-                ligne.getObject("identifiant", UUID.class),
+                dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
                 ligne.getString("auteur"),
                 gabaritUtilise(ligne),
                 InstantsEnBase.lire(ligne, "ouvert_a"),
@@ -199,7 +204,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                         ligne.getObject("duree_minutes", Integer.class), InstantsEnBase.lireFacultatif(ligne, "realisee_a"),
                         service == null ? null : new IdentifiantValeur(service)),
                 StatutDeBrouillon.valueOf(ligne.getString("statut")),
-                ligne.getObject("note_id", UUID.class),
+                dialecte.lireUuid(ligne, "note_id"),
                 InstantsEnBase.lireFacultatif(ligne, "clos_a")));
     }
 
@@ -209,10 +214,10 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
         return code == null ? null : new GabaritUtilise(code, ligne.getInt("gabarit_version"));
     }
 
-    private static GabaritDeNote gabarit(ResultSet ligne) throws SQLException {
-        UUID type = ligne.getObject("type_valeur_id", UUID.class);
+    private GabaritDeNote gabarit(ResultSet ligne) throws SQLException {
+        UUID type = dialecte.lireUuid(ligne, "type_valeur_id");
         ApplicabiliteLue regle = DocumentsJson.lire(ligne.getString("applicabilite"), APPLICABILITE);
-        return new GabaritDeNote(ligne.getObject("identifiant", UUID.class),
+        return new GabaritDeNote(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("code"),
                 ligne.getInt("version"), ligne.getString("libelle"), type == null ? null : new IdentifiantValeur(type),
                 ligne.getString("texte"), new Applicabilite(regle.professions(), regle.roles(), regle.services(),

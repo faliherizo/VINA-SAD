@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -16,7 +17,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,8 +41,10 @@ public class DetailDesDelaisDesDemandesJdbc implements SourceDuDetail {
             "RECEPTION_PRISE_EN_CHARGE", JALON + "e.nature = 'TRANSITION' and e.nature_etat = 'EN_COURS')");
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDesDelaisDesDemandesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDesDelaisDesDemandesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -73,13 +75,13 @@ public class DetailDesDelaisDesDemandesJdbc implements SourceDuDetail {
                 + "where d.etablissement = :etablissement and d.recue_a >= :debut and d.recue_a < :fin "
                 + "and (:territoirePortefeuille = '' or d.code_territoire = :territoirePortefeuille) "
                 + "and coalesce(l.libelle, v.code) = :service and coalesce(d.code_territoire, '') = :territoire "
-                + "and (:limitee = false or d.equipe_id in (:equipes))) detail "
-                + "where jalon_a is not null order by recue_a, identifiant limit :plafond",
+                + "and (:limitee = :non or d.equipe_id in (:equipes))) detail "
+                + "where jalon_a is not null order by recue_a, identifiant " + dialecte.limiter(":plafond"),
                 parametres, (lue, rang) -> {
                     Instant recue = InstantsEnBase.lire(lue, "recue_a");
                     Instant atteint = InstantsEnBase.lire(lue, "jalon_a");
-                    return new LigneDeDetail(lue.getObject("identifiant", UUID.class).toString(),
-                            LectureDuDetail.usager(lue), LectureDuDetail.equipe(lue),
+                    return new LigneDeDetail(dialecte.lireUuid(lue, "identifiant").toString(),
+                            LectureDuDetail.usager(dialecte, lue), LectureDuDetail.equipe(dialecte, lue),
                             List.of(recue.toString(), atteint.toString(), heures(Duration.between(recue, atteint))));
                 });
     }

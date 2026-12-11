@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.soutien.DemandeDeSoutien;
 import ca.vinaitsolution.telesoin.domain.soutien.DepotAccesDeSoutien;
 import ca.vinaitsolution.telesoin.domain.soutien.NatureDeLaDecision;
 import ca.vinaitsolution.telesoin.domain.soutien.PorteeDuSoutien;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -35,8 +36,10 @@ public class DepotAccesDeSoutienJdbc implements DepotAccesDeSoutien {
             + "heures_demandees, demande_le from acces_de_soutien ";
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotAccesDeSoutienJdbc(JdbcClient jdbc) {
+    public DepotAccesDeSoutienJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -98,7 +101,7 @@ public class DepotAccesDeSoutienJdbc implements DepotAccesDeSoutien {
 
     private List<AccesDeSoutien> lire(String filtre, Object... parametres) {
         List<Ligne> lignes = jdbc.sql(DEMANDES + filtre).params(parametres)
-                .query((ligne, rang) -> new Ligne(ligne.getObject("identifiant", UUID.class),
+                .query((ligne, rang) -> new Ligne(dialecte.lireUuid(ligne, "identifiant"),
                         new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("demandeur"),
                         ligne.getString("motif"), ligne.getString("reference_du_billet"),
                         ligne.getInt("heures_demandees"), depuisBase(ligne, "demande_le")))

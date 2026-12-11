@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.piecejointe.DepotPiecesJointes;
 import ca.vinaitsolution.telesoin.domain.piecejointe.FormatDeFichier;
 import ca.vinaitsolution.telesoin.domain.piecejointe.PieceJointe;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -35,8 +36,10 @@ public class DepotPiecesJointesJdbc implements DepotPiecesJointes {
             + "left join piece_jointe_retrait r on r.piece_id = p.identifiant where p.etablissement = :etablissement ";
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPiecesJointesJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotPiecesJointesJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -71,7 +74,7 @@ public class DepotPiecesJointesJdbc implements DepotPiecesJointes {
     @Transactional(readOnly = true)
     public Optional<PieceJointe> piece(ContexteAutorisation contexte, UUID identifiant) {
         return jdbc.query(LECTURE + "and p.identifiant = :piece", new MapSqlParameterSource("piece", identifiant)
-                .addValue("etablissement", contexte.etablissement().code()), DepotPiecesJointesJdbc::lire)
+                .addValue("etablissement", contexte.etablissement().code()), this::lire)
                 .stream().findFirst();
     }
 
@@ -80,7 +83,7 @@ public class DepotPiecesJointesJdbc implements DepotPiecesJointes {
     public List<PieceJointe> deLUsager(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return jdbc.query(LECTURE + "and p.usager_id = :usager order by p.deposee_le desc, p.identifiant",
                 new MapSqlParameterSource("usager", usager.valeur())
-                        .addValue("etablissement", contexte.etablissement().code()), DepotPiecesJointesJdbc::lire);
+                        .addValue("etablissement", contexte.etablissement().code()), this::lire);
     }
 
     private static MapSqlParameterSource communs(PieceJointe piece) {
@@ -92,16 +95,16 @@ public class DepotPiecesJointesJdbc implements DepotPiecesJointes {
         return LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(millisecondes), ZoneOffset.UTC);
     }
 
-    private static PieceJointe lire(ResultSet ligne, int rang) throws SQLException {
+    private PieceJointe lire(ResultSet ligne, int rang) throws SQLException {
         String retireePar = ligne.getString("retiree_par");
         Optional<PieceJointe.Retrait> retrait = retireePar == null ? Optional.empty()
                 : Optional.of(new PieceJointe.Retrait(retireePar,
                         ligne.getObject("retiree_le", LocalDateTime.class).toInstant(ZoneOffset.UTC),
                         ligne.getString("motif")));
-        return new PieceJointe(ligne.getObject("identifiant", UUID.class),
+        return new PieceJointe(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
-                new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
-                new PieceJointe.Description(new IdentifiantValeur(ligne.getObject("categorie_valeur_id", UUID.class)),
+                new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
+                new PieceJointe.Description(new IdentifiantValeur(dialecte.lireUuid(ligne, "categorie_valeur_id")),
                         ligne.getString("titre")),
                 new PieceJointe.Fichier(ligne.getString("nom_du_fichier"),
                         FormatDeFichier.valueOf(ligne.getString("format")), ligne.getLong("taille"),

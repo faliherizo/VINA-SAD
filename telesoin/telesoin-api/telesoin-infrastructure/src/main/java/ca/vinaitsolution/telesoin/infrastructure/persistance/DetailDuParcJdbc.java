@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.rapport.DetailsDesRapports;
 import ca.vinaitsolution.telesoin.domain.rapport.LigneDeDetail;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.domain.rapport.SourceDuDetail;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,8 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DetailDuParcJdbc implements SourceDuDetail {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DetailDuParcJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DetailDuParcJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -45,7 +48,7 @@ public class DetailDuParcJdbc implements SourceDuDetail {
         return jdbc.query("select p.numero_de_serie, p.modele, p.entre_en_parc_a, p.usager_courant is not null as "
                 + "attribue, p.reattributions from appareil p "
                 + "where p.etablissement = :etablissement and p.famille = :famille and p.etat = :etat "
-                + "order by p.numero_de_serie limit :plafond", parametres, (lue, rang) -> {
+                + "order by p.numero_de_serie " + dialecte.limiter(":plafond"), parametres, (lue, rang) -> {
                     String numero = lue.getString("numero_de_serie");
                     return LigneDeDetail.anonyme(numero, List.of(numero,
                             Optional.ofNullable(lue.getString("modele")).orElse(""),

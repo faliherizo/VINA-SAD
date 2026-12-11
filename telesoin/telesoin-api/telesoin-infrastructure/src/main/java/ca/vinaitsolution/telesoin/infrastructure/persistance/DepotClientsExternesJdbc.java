@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -44,8 +45,11 @@ public class DepotClientsExternesJdbc implements DepotClientsExternes {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CloisonnementDeLaBase cloisonnement;
+    private final DialecteSql dialecte;
 
-    public DepotClientsExternesJdbc(NamedParameterJdbcTemplate jdbc, CloisonnementDeLaBase cloisonnement) {
+    public DepotClientsExternesJdbc(NamedParameterJdbcTemplate jdbc, CloisonnementDeLaBase cloisonnement,
+            DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
         this.cloisonnement = cloisonnement;
     }
@@ -116,7 +120,7 @@ public class DepotClientsExternesJdbc implements DepotClientsExternes {
         Optional<Revocation> revocation = ligne.getString("revoque_par") == null ? Optional.empty()
                 : Optional.of(new Revocation(new Trace(ligne.getString("revoque_par"), instant(ligne, "revoque_le")),
                         ligne.getString("motif")));
-        return new ClientExterne(ligne.getObject("identifiant", UUID.class),
+        return new ClientExterne(dialecte.lireUuid(ligne, "identifiant"),
                 new IdentifiantEtablissement(ligne.getString("etablissement")),
                 new IdentifiantDeClient(ligne.getString("identifiant_de_client")), ligne.getString("compte"),
                 Arrays.stream(ligne.getString("scopes").split(" ")).map(ScopeDEchange::deCode)

@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.usager.ChangementDeChamp;
 import ca.vinaitsolution.telesoin.domain.usager.DepotHistoriqueDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.VersionDeLaFiche;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -28,8 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotHistoriqueDeLaFicheJdbc implements DepotHistoriqueDeLaFiche {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotHistoriqueDeLaFicheJdbc(NamedParameterJdbcTemplate jdbc) {
+    public DepotHistoriqueDeLaFicheJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -62,7 +65,7 @@ public class DepotHistoriqueDeLaFicheJdbc implements DepotHistoriqueDeLaFiche {
         Map<UUID, List<ChangementDeChamp>> changements = new HashMap<>();
         jdbc.query("select version_id, champ, avant, apres from fiche_usager_changement "
                 + "where usager_id = :usager and etablissement = :etablissement", parametres, ligne -> {
-                    changements.computeIfAbsent(ligne.getObject("version_id", UUID.class), cle -> new ArrayList<>())
+                    changements.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new ArrayList<>())
                             .add(new ChangementDeChamp(ligne.getString("champ"), ligne.getString("avant"),
                                     ligne.getString("apres")));
                 });
@@ -71,7 +74,7 @@ public class DepotHistoriqueDeLaFicheJdbc implements DepotHistoriqueDeLaFiche {
                 (ligne, rang) -> new VersionDeLaFiche(ligne.getInt("numero"), new ModificationDeLaFiche(usager,
                         contexte.etablissement(), ligne.getString("auteur"),
                         ligne.getObject("survenue_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                        ordonnes(changements.get(ligne.getObject("identifiant", UUID.class))))));
+                        ordonnes(changements.get(dialecte.lireUuid(ligne, "identifiant"))))));
     }
 
     /* Dans l'ordre où la fiche présente ses champs, non dans celui de la base. */

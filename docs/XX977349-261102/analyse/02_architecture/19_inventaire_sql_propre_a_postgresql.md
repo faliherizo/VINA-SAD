@@ -13,10 +13,10 @@
 |---|---:|---|
 | Classes Java à SQL natif (JDBC) | **148**, dont 120 avec au moins un trait propre à PostgreSQL | une version `SqlParSgbd` des instructions qui divergent |
 | Instructions SQL natives relevées | **≈ 710** | la plupart déjà portables (`select … where … order by`) |
-| UUID lus en objet (`getObject(…, UUID.class)`) | **388** dans 103 classes | `DialecteSql.lireUuid` : le pilote Microsoft rend du texte |
-| `limit` / `offset` | **42** dans 28 classes | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
+| UUID lus en objet (`getObject(…, UUID.class)`) | **388** dans 103 classes (US-609-d : reste 49 dans 13 classes, celles du lot e) | `DialecteSql.lireUuid` : le pilote Microsoft rend du texte |
+| `limit` / `offset` | **42** dans 28 classes (US-609-d : reste 7 dans 6 classes, lots e et f) | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
 | `on conflict` (upserts) | **32** dans 22 classes | `merge … with (holdlock)`, comme le compteur de débit |
-| Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes | paramètre lié ou `= 1` (`bit`) |
+| Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes (US-609-d : reste 26 dans `Repositories`, du JPQL qu'Hibernate traduit) | paramètre lié ou `= 1` (`bit`) |
 | Catalogue `pg_*`, variables de session, `set role` | **15** dans 7 classes | `sys.*`, `SESSION_CONTEXT`, Security Policy |
 | Agrégats et fonctions propres (`string_agg … filter`, `date_trunc`) | **11** dans 6 classes (les 5 `now()` de `RegistreDePresenceEnBase` remplacés par l'horloge injectée, US-609-c) | `string_agg … within group`, `datetrunc` (2022) |
 | `returning`, conversions `::` | **5** dans 4 classes | `output inserted.…`, `cast(… as …)` |
@@ -52,7 +52,7 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | **US-609-a** | Socle `sgbd` + SQL Server en Testcontainers + journal SQL Server + format portable (251) + module **debit** (`CompteurParFenetreJdbc` : `on conflict`, `returning`) | 1 | `ContratDuDialecteSql` ×2 SGBD, `ContratDuCompteurParFenetre` ×3 implantations | ✅ 2026-12-10 |
 | **US-609-b** | **Cloisonnement** : `CloisonnementDeLaBase` délègue à `ContexteSession` (PostgreSQL : `set_config`, `set role`, inchangés; SQL Server : `sp_set_session_context`), choisi par `CatalogueDesContextesDeSession`; Security Policy SQL Server (270) : prédicats `etablissement_lisible` / `_inscriptible`, procédure `cloisonner`, balayage `runAlways` en dernier du journal, qui couvrira les tables des 37 migrations à politique à mesure que leurs modules seront portés (ADR-0223) | 3 + 4 nouvelles | `ContratDuCloisonnementDeLaBase` (12) ×2 SGBD, `CloisonnementSurSqlServerTest` (+6), `CloisonnementSurPostgresTest` (+1) | ✅ 2026-12-11 |
 | **US-609-c** | **Haute disponibilité** : sessions (Spring Session JDBC : `EcritureDesAttributsDeSession`, upsert par dialecte, table `SPRING_SESSION`), ShedLock (fournisseur inchangé, il reconnaît SQL Server), `EchecsDuFluxJdbc` (249, SQL déjà commun), `RegistreDePresenceEnBase` (`now()` → horloge injectée, `on conflict` / `merge … with (holdlock)`); tables SQL Server 275 à 277 (ADR-0224) | 4 (1 nouvelle) | `ContratDuVerrouDesTaches` (5), `ContratDesSessionsPartagees` (5), `ContratDesEchecsDuFluxPartages` (5), `ContratDuRegistreDePresencePartage` (11) ×2 SGBD, concurrence comprise | ✅ 2026-12-11 |
-| US-609-d | **Lectures portables** : UUID par le dialecte, `limit/offset`, booléens littéraux, dans les modules sans upsert ni déclencheur (partage, plan, horaire, rapport, intervention…) | ≈ 70 | essais `*SurPostgresTest` des modules rejoués sur SQL Server | à faire |
+| **US-609-d** | **Lectures portables** : UUID lus par `DialecteSql.lireUuid` (95 classes), bornes par `DialecteSql.limiter` / `paginer` (27 classes; PostgreSQL garde `limit … offset …` à l'octet près, SQL Server `offset … rows fetch next … rows only`), booléens littéraux → paramètres liés (11 classes), dans toutes les classes JDBC sans upsert ni SQL de session ou de catalogue; garde `LecturesPortablesArchitectureTest` (ADR-0225) | 98 | `ContratDuDialecteSql` (+4 : bornes, sous-requête, booléen lié) ×2 SGBD, `SgbdTest` (+13), `LecturesPortablesArchitectureTest` (2); suite complète verte (7 365 unitaires, 1 242 intégration, 1 751 BDD). Aucune table de ces modules sur SQL Server avant le lot g : contrat du dialecte seulement | ✅ 2026-12-11 |
 | US-609-e | **Upserts** : les 22 classes à `on conflict` (communication 7, donnees 3, route 3, notification 3, partage, partenaire, interfacage…) | 22 | idem, plus concurrence là où l'upsert sert un compteur | à faire |
 | US-609-f | **Migrations procédurales** : déclencheurs « en ajout » (journal, interfaces, signatures, registre de sécurité, pièces), vues analytiques (120, 139, 266 — six vues SAD de US-619, ADR-0222), comptes de lecture, catalogue `pg_*` (`donnees`, `analytique`) | 11 + 77 migrations | inaltérabilité et comptes de lecture sur SQL Server | à faire |
 | US-609-g | **Démarrage complet** sur SQL Server : profil, journal complet, fumée e2e; la suite d'intégration jouée aussi sur SQL Server dans la chaîne (ADR-0183) | — | une tranche « sqlserver » de la chaîne | à faire |
@@ -74,6 +74,15 @@ Les cinq tables de la haute disponibilité n'ont pas de colonne `etablissement` 
 de la Security Policy, ce que vérifie `SessionsPartageesSurSqlServerTest.horsCloisonnement`; le rôle
 `telesoin_application` les sert par son droit sur le schéma `dbo`.
 
+Lectures portables (US-609-d, ADR-0225) : les 98 classes portées n'ont pas encore leurs tables sur SQL Server (le schéma
+métier arrive au lot g); ce qui se vérifie sur SQL Server réel est la couture (`ContratDuDialecteSql`, 7 essais) et, sur
+le code, `LecturesPortablesArchitectureTest`, qui nomme les 19 classes restantes avec leur lot (15 upserts et
+`Repositories` au lot e, `EpurateurDuJournalJdbc` et `SchemaDeLaBase` au lot f, `ProducteurDePaquetZip` aux lots e/f).
+Écritures propres relevées en route et laissées au lot g, qui les éprouvera module par module sur SQL Server :
+`cast(… as uuid)` (`FaitsDesDemandesEnAttenteJdbc`), concaténation `||` et colonne booléenne en prédicat nu
+(`SourcesICLSCJdbc`), `exists(…)` rendu en colonne, `cast(… as varchar)` sans longueur (`DepotRoutesJdbc`), et les
+constructeurs de requêtes analytiques (`RequeteSqlAnalytique`, `RequeteSqlDeGraphique`, lot f avec les vues).
+
 Reste propre à PostgreSQL dans le cloisonnement : les adaptateurs qui posent eux-mêmes une variable de session (`EffaceurDeDonneesJdbc`, `EpurateurDuJournalJdbc`, lot f) et `GardeDuCloisonnement` (lot g). La liste des contournements vit dans `MotifDeContournement`, la 167 et les prédicats de la 270; le contrat d'isolation essaie chaque motif sur les deux SGBD.
 
 ## Annexes — sortie du script
@@ -84,7 +93,7 @@ PostgreSQL. Migrations : les seuls traits « lourds », ceux qui ne se traduisen
 
 ### Totaux Java
 
-Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au moins un trait : 125
+Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au moins un trait : 30
 
 | Trait | Occurrences | Fichiers |
 |---|---|---|
@@ -95,66 +104,66 @@ Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au mo
 | tableaux | 0 | 0 |
 | ilike | 0 | 0 |
 | skip locked | 0 | 0 |
-| limit / offset | 47 | 33 |
+| limit / offset | 7 | 6 |
 | interval | 0 | 0 |
 | now() / horloge | 0 | 0 |
 | fonctions de date | 2 | 1 |
 | agrégats propres | 9 | 5 |
 | séquences / uuid | 0 | 0 |
 | session / RLS | 5 | 3 |
-| uuid lu en objet | 390 | 107 |
+| uuid lu en objet | 49 | 13 |
 | verrous propres | 0 | 0 |
 | catalogue pg_ | 10 | 4 |
-| booléen littéral | 36 | 11 |
+| booléen littéral | 26 | 1 |
 
 ### Java par module
 
 | Module | Classes | Instr. | Traits | on conflict | returning | jsonb / json | conversion :: | tableaux | ilike | skip locked | limit / offset | interval | now() / horloge | fonctions de date | agrégats propres | séquences / uuid | session / RLS | uuid lu en objet | verrous propres | catalogue pg_ | booléen littéral |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| partage | 27 | 93 | 110 | 2 |  |  |  |  |  |  | 14 |  |  |  |  |  |  | 91 |  |  | 3 |
-| partenaire | 7 | 47 | 48 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 45 |  |  | 1 |
-| interfacage | 5 | 34 | 28 | 2 |  |  |  |  |  |  | 6 |  |  | 2 | 5 |  |  | 13 |  |  |  |
 | parc | 1 | 60 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 26 |
 | communication | 2 | 23 | 25 | 7 |  |  |  |  |  |  |  |  |  |  | 1 |  |  | 17 |  |  |  |
-| facturation | 5 | 27 | 25 |  |  |  |  |  |  |  | 1 |  |  |  | 1 |  |  | 23 |  |  |  |
-| rapport | 10 | 28 | 25 |  |  |  |  |  |  |  | 8 |  |  |  |  |  |  | 13 |  |  | 4 |
-| donnees | 9 | 32 | 23 | 3 |  |  | 2 |  |  |  | 2 |  |  |  | 1 |  | 1 | 7 |  | 6 | 1 |
-| servicerendu | 4 | 18 | 22 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 21 |  |  |  |
-| planification | 2 | 25 | 20 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 20 |  |  |  |
-| conservation | 7 | 37 | 19 |  |  |  |  |  |  |  | 1 |  |  |  |  |  | 1 | 17 |  |  |  |
-| plan | 2 | 17 | 17 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 16 |  |  |  |
-| route | 4 | 22 | 14 | 3 |  |  |  |  |  |  | 3 |  |  |  | 1 |  |  | 7 |  |  |  |
-| usager | 4 | 26 | 14 | 1 |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 11 |  |  |  |
-| continuite | 1 | 11 | 11 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 11 |  |  |  |
-| demande | 1 | 5 | 9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 8 |  |  | 1 |
-| horaire | 3 | 18 | 9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 9 |  |  |  |
-| intervention | 2 | 13 | 9 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 7 |  |  |  |
-| signature | 5 | 20 | 9 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 8 |  |  |  |
-| analytique | 8 | 22 | 7 |  |  |  | 1 |  |  |  |  |  |  |  |  |  |  | 2 |  | 4 |  |
-| notification | 3 | 11 | 7 | 3 |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 2 |  |  |  |
+| interfacage | 5 | 34 | 17 | 2 |  |  |  |  |  |  | 3 |  |  | 2 | 5 |  |  | 5 |  |  |  |
+| donnees | 9 | 32 | 15 | 3 |  |  | 2 |  |  |  | 1 |  |  |  | 1 |  | 1 | 1 |  | 6 |  |
+| partenaire | 7 | 47 | 11 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 9 |  |  |  |
+| route | 4 | 22 | 9 | 3 |  |  |  |  |  |  | 1 |  |  |  | 1 |  |  | 4 |  |  |  |
 | billetterie | 1 | 7 | 6 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
-| dictionnaire | 1 | 6 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 6 |  |  |  |
-| tournee | 2 | 4 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 6 |  |  |  |
-| exercice | 2 | 7 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |  |  |
-| questionnaire | 1 | 4 | 4 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 3 |  |  |  |
-| charge | 1 | 4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
+| analytique | 8 | 22 | 5 |  |  |  | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |
+| notification | 3 | 11 | 5 | 3 |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 1 |  |  |  |
+| servicerendu | 4 | 18 | 5 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |  |  |
+| partage | 27 | 93 | 4 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
 | cloisonnement | 2 | 1 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |  |
-| demarrage | 1 | 4 | 3 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 2 |  |  |  |
-| identite | 6 | 16 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
-| journal | 1 | 6 | 3 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 1 |  |  |  |
-| plateforme | 6 | 16 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
-| soutien | 2 | 8 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
-| cles | 2 | 4 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |
+| usager | 4 | 26 | 3 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
+| conservation | 7 | 37 | 2 |  |  |  |  |  |  |  | 1 |  |  |  |  |  | 1 |  |  |  |  |
 | cyclevie | 1 | 6 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |
 | debit | 1 | 2 | 2 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| travaux | 2 | 8 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
-| clientexterne | 1 | 6 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |
+| cles | 2 | 4 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| facturation | 5 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  |
 | incident | 1 | 2 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tempsreel | 1 | 8 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | bootstrap | 3 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| charge | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| clientexterne | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| continuite | 1 | 11 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| demande | 1 | 5 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| demarrage | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| dictionnaire | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| exercice | 2 | 7 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| horaire | 3 | 18 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| identite | 6 | 16 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| intervention | 2 | 13 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| journal | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | libelle | 2 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | organisation | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| plan | 2 | 17 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| planification | 2 | 25 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| plateforme | 6 | 16 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| questionnaire | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| rapport | 10 | 28 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| signature | 5 | 20 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| soutien | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tenant | 1 | 3 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tournee | 2 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| travaux | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ### Java par fichier (au moins un trait)
 
@@ -163,128 +172,33 @@ Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au mo
 | `LecteurAnalytiqueJdbc.java` | analytique | 1 | 4 | conversion :: 1, catalogue pg_ 3 |
 | `RegistreDesComptesDeLectureJdbc.java` | analytique | 6 | 1 | catalogue pg_ 1 |
 | `ContexteSessionPostgres.java` | cloisonnement | 1 | 3 | session / RLS 3 |
-| `DepotArchivesJdbc.java` | conservation | 4 | 3 | uuid lu en objet 3 |
-| `DepotCalendrierDeConservationJdbc.java` | conservation | 2 | 2 | uuid lu en objet 2 |
-| `DepotEpurationsJdbc.java` | conservation | 12 | 5 | uuid lu en objet 5 |
-| `DepotGelsDeConservationJdbc.java` | conservation | 3 | 3 | uuid lu en objet 3 |
 | `EpurateurDuJournalJdbc.java` | conservation | 8 | 2 | limit / offset 1, session / RLS 1 |
-| `FaitsDeConservationJdbc.java` | conservation | 7 | 4 | uuid lu en objet 4 |
 | `EffaceurDeDonneesJdbc.java` | donnees | 5 | 7 | conversion :: 2, agrégats propres 1, session / RLS 1, catalogue pg_ 3 |
 | `SchemaDeLaBase.java` | donnees | 2 | 4 | limit / offset 1, catalogue pg_ 3 |
-| `RegistreDesTentativesInconnues.java` | journal | 6 | 3 | limit / offset 2, uuid lu en objet 1 |
 | `AnomaliesReleveesJdbc.java` | partage | 3 | 1 | on conflict 1 |
 | `AppelsDesOccurrencesJdbc.java` | servicerendu | 3 | 5 | on conflict 1, uuid lu en objet 4 |
-| `AutorisationsDesServicesJdbc.java` | servicerendu | 3 | 2 | uuid lu en objet 2 |
 | `BilletterieJdbc.java` | billetterie | 7 | 6 | on conflict 2, returning 1, uuid lu en objet 3 |
 | `BoiteDEnvoiJdbc.java` | notification | 5 | 4 | on conflict 2, limit / offset 1, uuid lu en objet 1 |
-| `BrouillonsATerminerJdbc.java` | partage | 5 | 7 | limit / offset 4, uuid lu en objet 2, booléen littéral 1 |
-| `ComptesEnVigueurJdbc.java` | donnees | 3 | 1 | booléen littéral 1 |
 | `CompteurParFenetreJdbc.java` | debit | 2 | 2 | on conflict 1, returning 1 |
-| `DepotAbsencesJdbc.java` | horaire | 4 | 2 | uuid lu en objet 2 |
-| `DepotAdministrationsDeMedicamentJdbc.java` | partage | 2 | 6 | uuid lu en objet 6 |
 | `DepotAppelsDeFilJdbc.java` | communication | 4 | 5 | on conflict 2, uuid lu en objet 3 |
-| `DepotAttestationsDeSignatureHorsLigneJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
-| `DepotAttributionsDeCasJdbc.java` | charge | 4 | 3 | uuid lu en objet 3 |
-| `DepotAutorisationsDHeuresJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
-| `DepotAvisDAffectationJdbc.java` | partage | 5 | 2 | uuid lu en objet 2 |
-| `DepotChampsDExerciceJdbc.java` | exercice | 2 | 1 | uuid lu en objet 1 |
-| `DepotChangementsDeSituationJdbc.java` | interfacage | 5 | 6 | limit / offset 1, uuid lu en objet 5 |
-| `DepotCiblagesDesTypesDePlanJdbc.java` | partage | 5 | 3 | uuid lu en objet 3 |
-| `DepotCiblesDIndicateursJdbc.java` | rapport | 2 | 2 | uuid lu en objet 2 |
-| `DepotClesDuDestinataireJdbc.java` | donnees | 2 | 1 | limit / offset 1 |
-| `DepotClientsExternesJdbc.java` | clientexterne | 6 | 1 | uuid lu en objet 1 |
-| `DepotCompetencesDesIntervenantsJdbc.java` | planification | 4 | 1 | uuid lu en objet 1 |
-| `DepotConflitsDeTerrainJdbc.java` | tournee | 2 | 1 | uuid lu en objet 1 |
-| `DepotConsignesDeSecuriteJdbc.java` | partage | 3 | 3 | uuid lu en objet 3 |
-| `DepotContinuiteJdbc.java` | continuite | 11 | 11 | uuid lu en objet 11 |
-| `DepotCorrectionsDeFichesJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
 | `DepotCyclesDeVieJdbc.java` | cyclevie | 6 | 2 | on conflict 1, uuid lu en objet 1 |
-| `DepotDeclarationsDeConsentementJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
-| `DepotDemandesDeTransmissionJdbc.java` | donnees | 2 | 2 | uuid lu en objet 2 |
-| `DepotDemandesJdbc.java` | partage | 10 | 11 | limit / offset 2, uuid lu en objet 8, booléen littéral 1 |
-| `DepotDestructionsJdbc.java` | donnees | 8 | 2 | uuid lu en objet 2 |
-| `DepotDictionnaireJdbc.java` | dictionnaire | 6 | 6 | uuid lu en objet 6 |
-| `DepotDisponibilitesDesPartenairesJdbc.java` | partage | 2 | 2 | uuid lu en objet 2 |
-| `DepotDoublonsDUsagersJdbc.java` | partage | 5 | 7 | limit / offset 2, uuid lu en objet 5 |
 | `DepotEchangesJdbc.java` | communication | 19 | 20 | on conflict 5, agrégats propres 1, uuid lu en objet 14 |
 | `DepotEvaluationsRsipaJdbc.java` | usager | 3 | 3 | on conflict 1, uuid lu en objet 2 |
-| `DepotExceptionsDHoraireJdbc.java` | horaire | 6 | 2 | uuid lu en objet 2 |
-| `DepotFacturationJdbc.java` | facturation | 7 | 8 | limit / offset 1, uuid lu en objet 7 |
 | `DepotFaitsICLSCJdbc.java` | interfacage | 3 | 5 | on conflict 1, limit / offset 1, uuid lu en objet 3 |
-| `DepotFichesUsagerJdbc.java` | usager | 16 | 9 | limit / offset 2, uuid lu en objet 7 |
 | `DepotFinsDeContratJdbc.java` | donnees | 4 | 4 | on conflict 3, uuid lu en objet 1 |
-| `DepotFormatsDeFactureJdbc.java` | facturation | 6 | 5 | uuid lu en objet 5 |
-| `DepotGabaritsDePlanJdbc.java` | plan | 5 | 3 | limit / offset 1, uuid lu en objet 2 |
-| `DepotGrillesTarifairesJdbc.java` | facturation | 3 | 2 | uuid lu en objet 2 |
-| `DepotHistoriqueDeLaFicheJdbc.java` | usager | 5 | 2 | uuid lu en objet 2 |
-| `DepotHorairesTypesJdbc.java` | horaire | 8 | 5 | uuid lu en objet 5 |
-| `DepotIncompatibilitesDePermissionsJdbc.java` | identite | 3 | 1 | uuid lu en objet 1 |
-| `DepotInterventionsJpa.java` | partage | 2 | 3 | uuid lu en objet 3 |
-| `DepotInterventionsPlanifieesJdbc.java` | planification | 21 | 19 | uuid lu en objet 19 |
-| `DepotInvitationsAuPortailJdbc.java` | partenaire | 3 | 1 | uuid lu en objet 1 |
 | `DepotJetonsDAppareilJdbc.java` | notification | 3 | 1 | on conflict 1 |
-| `DepotJustificationsDEcartJdbc.java` | partage | 2 | 3 | uuid lu en objet 3 |
 | `DepotLieuxJdbc.java` | route | 2 | 1 | on conflict 1 |
-| `DepotListesDAttenteJdbc.java` | partage | 9 | 12 | limit / offset 2, uuid lu en objet 9, booléen littéral 1 |
-| `DepotMandatsJdbc.java` | partenaire | 8 | 14 | uuid lu en objet 13, booléen littéral 1 |
 | `DepotMessagesDInterfaceJdbc.java` | interfacage | 10 | 12 | on conflict 1, limit / offset 2, fonctions de date 2, agrégats propres 5, uuid lu en objet 2 |
-| `DepotMilieuxDeVieJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
-| `DepotNotesProgressivesJdbc.java` | intervention | 10 | 9 | limit / offset 2, uuid lu en objet 7 |
-| `DepotObservationsDeLaMedicationJdbc.java` | partage | 2 | 7 | uuid lu en objet 7 |
-| `DepotOperationsDeTerrainJdbc.java` | tournee | 2 | 5 | uuid lu en objet 5 |
-| `DepotOrientationsJdbc.java` | demande | 5 | 9 | uuid lu en objet 8, booléen littéral 1 |
-| `DepotPaquetsDeDonneesJdbc.java` | donnees | 4 | 2 | uuid lu en objet 2 |
-| `DepotPartagesDePiecesJdbc.java` | partage | 3 | 5 | uuid lu en objet 5 |
-| `DepotPartenairesJdbc.java` | partenaire | 18 | 11 | uuid lu en objet 11 |
-| `DepotPiecesDeposeesJdbc.java` | partenaire | 3 | 6 | uuid lu en objet 6 |
-| `DepotPiecesJointesJdbc.java` | partage | 3 | 3 | uuid lu en objet 3 |
-| `DepotPlansDInterventionJdbc.java` | plan | 12 | 14 | uuid lu en objet 14 |
 | `DepotPlansPartagesJdbc.java` | partenaire | 8 | 11 | on conflict 2, uuid lu en objet 9 |
-| `DepotRapportsAnalytiquesJdbc.java` | analytique | 5 | 1 | uuid lu en objet 1 |
-| `DepotRapportsDeDemarrageJdbc.java` | demarrage | 4 | 3 | limit / offset 1, uuid lu en objet 2 |
-| `DepotRattachementsDesUsagersJdbc.java` | partage | 8 | 4 | uuid lu en objet 4 |
-| `DepotReglesDeConsignationJdbc.java` | exercice | 5 | 3 | uuid lu en objet 3 |
-| `DepotReglesDesTypesJdbc.java` | partenaire | 3 | 1 | uuid lu en objet 1 |
-| `DepotRoutesJdbc.java` | route | 12 | 6 | limit / offset 2, agrégats propres 1, uuid lu en objet 3 |
-| `DepotSaisiesEnCoursJdbc.java` | questionnaire | 4 | 4 | limit / offset 1, uuid lu en objet 3 |
+| `DepotRoutesJdbc.java` | route | 12 | 1 | agrégats propres 1 |
 | `DepotSelsEnveloppesJdbc.java` | cles | 2 | 1 | on conflict 1 |
-| `DepotServicesDeclaresJdbc.java` | partenaire | 4 | 4 | uuid lu en objet 4 |
-| `DepotServicesRendusJdbc.java` | servicerendu | 10 | 14 | uuid lu en objet 14 |
-| `DepotTableauxDeBordJdbc.java` | analytique | 5 | 1 | uuid lu en objet 1 |
 | `DepotTracesExecuteesJdbc.java` | route | 3 | 1 | on conflict 1 |
 | `DepotTracesReconstitueesJdbc.java` | route | 5 | 6 | on conflict 1, limit / offset 1, uuid lu en objet 4 |
-| `DepotVuesEnregistreesJdbc.java` | rapport | 9 | 2 | uuid lu en objet 2 |
-| `DetailDeLActiviteCliniqueJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
-| `DetailDeLAdhesionJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
-| `DetailDeLUtilisationJdbc.java` | rapport | 1 | 2 | limit / offset 1, uuid lu en objet 1 |
-| `DetailDesAlertesJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
-| `DetailDesDelaisDesDemandesJdbc.java` | rapport | 3 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
-| `DetailDuParcJdbc.java` | rapport | 1 | 1 | limit / offset 1 |
-| `FaitsDeFacturationJdbc.java` | facturation | 9 | 8 | agrégats propres 1, uuid lu en objet 7 |
-| `FaitsDesDemandesEnAttenteJdbc.java` | rapport | 7 | 6 | limit / offset 2, uuid lu en objet 4 |
-| `HistoriqueDesRolesJdbc.java` | identite | 4 | 2 | uuid lu en objet 2 |
-| `JournalDeLExploitationJdbc.java` | partage | 2 | 3 | limit / offset 2, uuid lu en objet 1 |
+| `FaitsDeFacturationJdbc.java` | facturation | 9 | 1 | agrégats propres 1 |
 | `LiensDeConsultationJdbc.java` | partage | 2 | 3 | on conflict 1, uuid lu en objet 2 |
-| `PreuvesDeConfirmationJdbc.java` | servicerendu | 2 | 1 | uuid lu en objet 1 |
-| `RecusDeLivraisonJdbc.java` | notification | 3 | 2 | limit / offset 1, uuid lu en objet 1 |
-| `RegistreDesClesJdbc.java` | cles | 2 | 1 | uuid lu en objet 1 |
 | `RegistreDesIncidentsJdbc.java` | incident | 2 | 1 | on conflict 1 |
-| `RepertoireRsipaDesUsagersJdbc.java` | partage | 2 | 1 | uuid lu en objet 1 |
 | `Repositories.java` | parc | 60 | 27 | on conflict 1, booléen littéral 26 |
-| `ServicesDeclaresReconnusJdbc.java` | facturation | 2 | 2 | uuid lu en objet 2 |
-| `ServicesFacturesJdbc.java` | partage | 3 | 4 | limit / offset 2, uuid lu en objet 2 |
-| `SourcesDCIJdbc.java` | interfacage | 3 | 3 | limit / offset 1, uuid lu en objet 2 |
-| `SourcesICLSCJdbc.java` | interfacage | 13 | 2 | limit / offset 1, uuid lu en objet 1 |
-| `DepotEmpreinteDEnvironnementJdbc.java` | plateforme | 2 | 1 | uuid lu en objet 1 |
-| `DepotNotesDeVersionJdbc.java` | plateforme | 6 | 2 | uuid lu en objet 2 |
-| `DepotDossiersDeSignatureJdbc.java` | signature | 8 | 3 | uuid lu en objet 3 |
-| `DepotReglesDeSignatureJdbc.java` | signature | 4 | 2 | uuid lu en objet 2 |
-| `DepotSceauxDeSignatureJdbc.java` | signature | 2 | 1 | uuid lu en objet 1 |
-| `DepotSignaturesPersonnellesJdbc.java` | signature | 4 | 3 | limit / offset 1, uuid lu en objet 2 |
-| `DepotAccesDeSoutienJdbc.java` | soutien | 6 | 1 | uuid lu en objet 1 |
-| `RegistreDesActesDeSoutienJdbc.java` | soutien | 2 | 2 | uuid lu en objet 2 |
 | `RegistreDePresenceEnBase.java` | tempsreel | 8 | 1 | on conflict 1 |
-| `DepotFenetresDeTravauxJdbc.java` | travaux | 5 | 2 | uuid lu en objet 2 |
 
 ### Totaux Liquibase
 

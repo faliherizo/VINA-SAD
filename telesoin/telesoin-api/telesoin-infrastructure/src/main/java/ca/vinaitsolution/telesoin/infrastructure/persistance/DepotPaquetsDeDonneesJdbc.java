@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.PaquetDeDonnees;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -27,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepotPaquetsDeDonneesJdbc implements DepotPaquetsDeDonnees {
 
     private final JdbcClient jdbc;
+    private final DialecteSql dialecte;
 
-    public DepotPaquetsDeDonneesJdbc(JdbcClient jdbc) {
+    public DepotPaquetsDeDonneesJdbc(JdbcClient jdbc, DialecteSql dialecte) {
+        this.dialecte = dialecte;
         this.jdbc = jdbc;
     }
 
@@ -71,7 +74,7 @@ public class DepotPaquetsDeDonneesJdbc implements DepotPaquetsDeDonnees {
                         """)
                 .param(etablissement.code())
                 .query((ligne, rang) -> {
-                    UUID identifiant = ligne.getObject("id", UUID.class);
+                    UUID identifiant = dialecte.lireUuid(ligne, "id");
                     String cle = ligne.getString("cle_du_destinataire");
                     Optional<ChiffrementDuPaquet> chiffrement = cle == null ? Optional.empty()
                             : Optional.of(new ChiffrementDuPaquet(new EmpreinteDeCle(cle),
@@ -83,7 +86,7 @@ public class DepotPaquetsDeDonneesJdbc implements DepotPaquetsDeDonnees {
                                     ligne.getString("produit_par")),
                             new ContenuDuPaquet(ligne.getString("version_du_schema"), fichiers(identifiant),
                                     new Empreinte(ligne.getString("empreinte")), ligne.getLong("octets")),
-                            Optional.ofNullable(ligne.getObject("demande", UUID.class)), chiffrement);
+                            Optional.ofNullable(dialecte.lireUuid(ligne, "demande")), chiffrement);
                 })
                 .list();
     }
