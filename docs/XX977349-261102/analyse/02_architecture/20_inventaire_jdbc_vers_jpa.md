@@ -68,7 +68,7 @@ ses adaptateurs JDBC et son fichier de liste blanche, et s'arrête vert.
 | Lot | Contexte | Classes | Lignes | Dépendance ou précaution |
 |---|---|---:|---:|---|
 | h-0 | Pilote (fait) | 3 | 344 | — |
-| h-1 | Demandes, services rendus et médication, travaux planifiés | 10 | 1315 | garde `DepotDemandesJdbc.ouAucune` (employée par h-6) en la déplaçant dans une aide neutre avant de supprimer la classe |
+| h-1 | Demandes, services rendus et médication, travaux planifiés (fait) | 10 | 1315 | fait : `DepotDemandesJdbc.ouAucune` déplacée dans l'aide neutre `ClauseInJamaisVide` (h-6 débloqué) |
 | h-2 | Documentation clinique (notes, plans, gabarits, saisies) | 11 | 1503 | — |
 | h-3 | Dossier usager, fiche et signature électronique | 13 | 1508 | `DepotFichesUsagerJdbc` tient `DepotHistoriqueDeLaFicheJdbc` : les deux ensemble |
 | h-4 | Horaires, compétences, affectations et continuité | 11 | 1300 | `DepotAbsencesJdbc` → `DepotExceptionsDHoraireJdbc` → `DepotHorairesTypesJdbc` (aides statiques) : dans le lot |
@@ -88,7 +88,8 @@ Data (un fichier chacun), et ses propres classes de configuration de `telesoin-b
 construit à la main. Deux lots peuvent donc courir en même temps (deux agents au plus, un worktree chacun), sous
 trois contraintes d'ordre :
 
-- **h-6 après h-1** (ou h-1 déplace d'abord `DepotDemandesJdbc.ouAucune` dans une aide neutre);
+- ~~**h-6 après h-1**~~ levée : h-1 a déplacé `DepotDemandesJdbc.ouAucune` dans l'aide neutre `ClauseInJamaisVide`
+  (paquet `infrastructure.persistance`), que `DepotMandatsJdbc` et `DepotPartenairesJdbc` emploient déjà;
 - **h-8 après h-7** (ou h-7 déplace d'abord l'aide statique de `HistoriqueDesRolesJdbc`);
 - **h-11** n'emporte `RetenueDuJournal` qu'une fois le lot g-bis fusionné.
 
@@ -104,7 +105,7 @@ Paires indépendantes, par exemple : h-1 ∥ h-2, h-3 ∥ h-4, h-5 ∥ h-7, h-6 
 | `AucuneSuppressionPhysiqueArchitectureTest` | un `delete from` écrit devient un `deleteById` : l'entrée passe d'une liste à l'autre | une ligne `Map.entry` par adaptateur, ajoutée en fin de `SUPPRESSIONS_ADMISES` (passée en `Map.ofEntries` au lot h-0, sans plafond de dix); un conflit d'ajout en fin de liste se résout en gardant les deux lignes |
 | `application.yml`, `ConfigurationDuSgbd`, `ConfigurationDuCloisonnement` | réglages JPA communs | **aucune modification attendue**; un réglage Hibernate nouveau passe par un ADR |
 | Classes de configuration de `telesoin-bootstrap` qui construisent un adaptateur JDBC à la main (`ConfigurationJoursFeries`, `ConfigurationDuCourtierTempsReel`…) | deux lots dans la même configuration | chaque configuration concernée est rattachée au lot de son adaptateur (§ 4) |
-| Journaux Liquibase `db.changelog-master.yaml` et `db/sqlserver/db.changelog-sqlserver.yaml` | ajout d'un changeset | aucune migration attendue (les tables existent); si un lot en a besoin : changement générique, numéro réservé dans `05_stories_restantes.md` avant de commencer |
+| Journaux Liquibase `db.changelog-master.yaml` et `db/sqlserver/db.changelog-sqlserver.yaml` | ajout d'un changeset | aucune migration attendue (les tables existent); si un lot en a besoin : changement générique, numéro réservé dans `05_stories_restantes.md` avant de commencer — h-1 : 311 (SQL Server seul, index uniques filtrés du suivi de la médication) |
 
 ### 3.3 Le patron du pilote (h-0)
 
@@ -132,10 +133,10 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | `EpurateurDuJournalJdbc` | conservation | 136 | SÉC. | Conservation et épuration | reste SQL | `journal_utilisation` `ancre_du_journal` | Purge du journal d'utilisation : set_config / sp_set_session_context pour franchir l'ajout seul, delete et pose de l'ancre (empreinte de chaîne) dans la même transaction. |
 | `FaitsDeConservationJdbc` | conservation | 95 | JPA | Conservation et épuration | h-11 | `usager` `journal_utilisation` `episode_suivi` `piece_jointe` | Projection de dates (greatest, max/count corrélés) exprimable en JPQL/HQL 6. |
 | `RetenueDuJournal` | conservation | 29 | JPA | Conservation et épuration | h-11 | `journal_utilisation` | Une seule lecture min(rang) filtrée : requête JPQL. |
-| `AutorisationsDesServicesJdbc` | persistance | 71 | JPA | Demandes et listes d'attente | h-1 | `demande_service` `plan_intervention` `plan_intervention_version` | Lecture étroite (projection, count corrélé). |
-| `DepotDemandesJdbc` | persistance | 247 | JPA | Demandes et listes d'attente | h-1 | `demande_service` `demande_evenement` `attribut_referentiel` | CRUD + historique en ajout seul (rang max+1) + file paginée triée par attribut de référentiel. |
+| `AutorisationsDesServicesJdbc` | persistance | 71 | JPA | Demandes et listes d'attente | h-1 ✅ | `demande_service` `plan_intervention` `plan_intervention_version` | Lecture étroite (projection, count corrélé). |
+| `DepotDemandesJdbc` | persistance | 247 | JPA | Demandes et listes d'attente | h-1 ✅ | `demande_service` `demande_evenement` `attribut_referentiel` | CRUD + historique en ajout seul (rang max+1) + file paginée triée par attribut de référentiel. |
 | `DepotListesDAttenteJdbc` | persistance | 175 | JPA | Demandes et listes d'attente | h-0 | `liste_attente_inscription` `liste_attente_priorite` `attribut_referentiel` | CRUD + historique des priorités en ajout seul + liste paginée triée. |
-| `DepotOrientationsJdbc` | persistance | 172 | JPA | Demandes et listes d'attente | h-1 | `demande_orientation` `demande_orientation_commentaire` | CRUD avec réponse par update conditionnel + commentaires en ajout seul. |
+| `DepotOrientationsJdbc` | persistance | 172 | JPA | Demandes et listes d'attente | h-1 ✅ | `demande_orientation` `demande_orientation_commentaire` | CRUD avec réponse par update conditionnel + commentaires en ajout seul. |
 | `BrouillonsATerminerJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 | `note_brouillon` `formulaire_saisie` `usager` `gabarit_de_note` | Liste projetée « mes brouillons » (deux requêtes, sous-requêtes corrélées) : projections JPQL. |
 | `DepotCiblagesDesTypesDePlanJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 | `type_de_plan_ciblage` `type_de_plan_ciblage_code` | Ajout seul; le plus récent par not exists. |
 | `DepotCorrectionsDeFichesJdbc` | persistance | 59 | JPA | Documentation clinique | h-2 | `fiche_correction` | Ajout seul + liste. |
@@ -224,7 +225,7 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | `DepotTracesExecuteesJdbc` | persistance | 77 | JPA | Planification et tournées | h-5 | `position_de_route_executee` | Insertion idempotente (upsert ne-rien-faire), liste, purge des jours échus. |
 | `DepotTracesReconstitueesJdbc` | persistance | 120 | JPA | Planification et tournées | h-5 | `retour_de_route` `etape_de_route` `version_de_plan_de_routes` `trace_reconstituee` | Ajout seul + lectures filtrées (not exists). |
 | `LiensDeConsultationJdbc` | persistance | 55 | JPA | Planification et tournées | h-5 | `lien_consultation_occurrence` | Ajout seul idempotent (upsert ne-rien-faire) + liste. |
-| `RattachementsDeLUsagerJdbc` | persistance | 45 | JPA | Planification et tournées | h-1 | `demande_service` `plan_intervention` | Deux comptages d'existence : existsBy. |
+| `RattachementsDeLUsagerJdbc` | persistance | 45 | JPA | Planification et tournées | h-1 ✅ | `demande_service` `plan_intervention` | Deux comptages d'existence : existsBy. |
 | `ConfigurationJoursFeries` | telesoin | 33 | JPA | Plateforme / exploitation | h-8 | `-` | Configuration de démarrage qui ne fait que câbler JoursFeriesJdbc; suivra la migration JPA de cet adaptateur. |
 | `DepotEmpreinteDEnvironnementJdbc` | plateforme | 68 | JPA | Plateforme / exploitation | h-8 | `empreinte_d_environnement` | Ligne unique lue puis estampillée par update conditionnel (where nature is null) : update JPQL conditionnel. |
 | `DepotNotesDeVersionJdbc` | plateforme | 154 | JPA | Plateforme / exploitation | h-8 | `note_de_version` `note_de_version_element` | CRUD agrégat (brouillon mis à jour, éléments réécrits en bloc); le gel après publication est un déclencheur de la base, pas du code. |
@@ -255,10 +256,10 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | `EffaceurDeDonneesJdbc` | donnees | 164 | SÉC. | Réversibilité, transmission et destruction | reste SQL | `pg_constraint` `pg_class` `pg_attribute` `toutes` | Destruction sur instruction : set_config('telesoin.destruction_en_cours') pour franchir les déclencheurs d'ajout seul, parcours des clés étrangères dans pg_*, delete … returning avec empreinte sha256 des lignes effacées. |
 | `ProducteurDePaquetZip` | donnees | 308 | ARB. | Réversibilité, transmission et destruction | h-12 (après arbitrage) | `toutes` `les` `tables` `du` | Export de réversibilité de tout un établissement, table par table, piloté par le catalogue, en flux et en lecture répétable : décider s'il reste en JDBC générique (hors couche sécurité) ou s'il passe par le métamodèle Hibernate. |
 | `SchemaDeLaBase` | donnees | 56 | ARB. | Réversibilité, transmission et destruction | h-12 (après arbitrage) | `information_schema` `pg_class` `DATABASECHANGELOG` | Introspection générique du catalogue par SGBD (dialecte.tablesDuSchemaCourant) : décider si elle rejoint la couche SQL par SGBD ou le métamodèle JPA (qui ne voit pas les tables non mappées). |
-| `DepotAdministrationsDeMedicamentJdbc` | persistance | 117 | JPA | Services rendus et médication | h-1 | `administration_de_medicament` | Ajout seul + liste. |
-| `DepotObservationsDeLaMedicationJdbc` | persistance | 103 | JPA | Services rendus et médication | h-1 | `observation_de_la_medication` | Ajout seul + liste. |
-| `DepotServicesRendusJdbc` | persistance | 243 | JPA | Services rendus et médication | h-1 | `service_rendu` `service_rendu_version` `service_rendu_tache` `decision_correction_service` | Ajout seul (versions, tâches, décisions) + listes filtrées. |
-| `PreuvesDeConfirmationJdbc` | persistance | 113 | JPA | Services rendus et médication | h-1 | `preuve_de_confirmation` `service_rendu_version` | Ajout seul + lecture jointe, dans la transaction de DepotServicesRendusJdbc. |
+| `DepotAdministrationsDeMedicamentJdbc` | persistance | 117 | JPA | Services rendus et médication | h-1 ✅ | `administration_de_medicament` | Ajout seul + liste. |
+| `DepotObservationsDeLaMedicationJdbc` | persistance | 103 | JPA | Services rendus et médication | h-1 ✅ | `observation_de_la_medication` | Ajout seul + liste. |
+| `DepotServicesRendusJdbc` | persistance | 243 | JPA | Services rendus et médication | h-1 ✅ | `service_rendu` `service_rendu_version` `service_rendu_tache` `decision_correction_service` | Ajout seul (versions, tâches, décisions) + listes filtrées. |
+| `PreuvesDeConfirmationJdbc` | persistance | 113 | JPA | Services rendus et médication | h-1 ✅ | `preuve_de_confirmation` `service_rendu_version` | Ajout seul + lecture jointe, dans la transaction de DepotServicesRendusJdbc. |
 | `DepotAttestationsDeSignatureHorsLigneJdbc` | persistance | 86 | JPA | Signature électronique | h-3 | `signature_de_note_hors_ligne` | Ajout seul (unicité par note) + liste. |
 | `DepotDossiersDeSignatureJdbc` | signature | 160 | JPA | Signature électronique | h-3 | `document_signe` `etape_de_document_signe` `acte_de_signature` | Ajout seul + requête de documents en attente (sous-requêtes count/sum corrélées) exprimable en JPQL. |
 | `DepotEvenementsDeSignatureJdbc` | signature | 42 | JPA | Signature électronique | h-3 | `evenement_de_signature_recu` | Journal en ajout seul idempotent (existence puis insertion). |
@@ -268,8 +269,8 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | `BilletterieJdbc` | persistance | 243 | ARB. | Soutien | h-12 (après arbitrage) | `compteur_de_billets` `billet_de_soutien` `evenement_de_billet` | Mêle des écritures ordinaires (billets, historique) et un compteur atomique de numéros (compteur_de_billets, increment-and-return) : décider de sortir le compteur dans une classe SÉCURITÉ-SGBD, sur le patron de CompteurParFenetreJdbc, et de passer le reste en JPA. |
 | `DepotAccesDeSoutienJdbc` | soutien | 141 | JPA | Soutien | h-10 | `acces_de_soutien` `acces_de_soutien_portee` `decision_sur_acces_de_soutien` | Ajout seul (accès, portées, décisions au rang). |
 | `RegistreDesActesDeSoutienJdbc` | soutien | 50 | JPA | Soutien | h-10 | `acte_sous_acces_de_soutien` | Ajout seul + liste filtrée. |
-| `DepotFenetresDeTravauxJdbc` | travaux | 147 | JPA | Travaux planifiés | h-1 | `fenetre_de_travaux` `fenetre_de_travaux_portee` | CRUD avec annulation par update conditionnel; portée en table fille. |
-| `RegistreDesAvisDeTravauxJdbc` | travaux | 57 | JPA | Travaux planifiés | h-1 | `avis_de_travaux` | Ajout seul avec rang max+1 et liste. |
+| `DepotFenetresDeTravauxJdbc` | travaux | 147 | JPA | Travaux planifiés | h-1 ✅ | `fenetre_de_travaux` `fenetre_de_travaux_portee` | CRUD avec annulation par update conditionnel; portée en table fille. |
+| `RegistreDesAvisDeTravauxJdbc` | travaux | 57 | JPA | Travaux planifiés | h-1 ✅ | `avis_de_travaux` | Ajout seul avec rang max+1 et liste. |
 | `AppelsDesOccurrencesJdbc` | persistance | 86 | JPA | Échanges et communication | h-9 | `session_appel` `lien_appel_occurrence` | Lecture filtrée + lien en ajout seul idempotent (upsert ne-rien-faire). |
 | `BoiteDEnvoiJdbc` | persistance | 136 | JPA | Échanges et communication | h-9 | `envoi_de_notification` `livraison_de_notification` `recu_a_relire` | Boîte d'envoi relayée sous ShedLock (aucun skip locked ni for update) : dépôt idempotent par upsert ne-rien-faire, update d'état, journal en ajout seul. |
 | `DepotAppelsDeFilJdbc` | persistance | 133 | JPA | Échanges et communication | h-9 | `appel_de_fil` `invite_a_un_appel_de_fil` | Session d'appel rangée en entier (upsert d'une ligne ordinaire) : save/merge. |
@@ -282,7 +283,7 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | Lot | État |
 |---|---|
 | h-0 | ✅ 2026-12-11, branche `us-609-h0-cadre-jpa` : ADR-0229, cet inventaire, cadre de contrat, 3 dépôts pilotes, garde d'architecture |
-| h-1 | à faire |
+| h-1 | ✅ 2026-12-11, branche `us-609-h1-jpa-demandes` : les 10 classes portées (demandes et événements, orientations et commentaires, lectures étroites des demandes et des plans, administrations et observations de la médication, services rendus avec versions, tâches, preuves et décisions, fenêtres et avis de travaux), adaptateurs JDBC et `h-1.txt` supprimés; six suites de contrat sur PostgreSQL et SQL Server; aide neutre `ClauseInJamaisVide`; `ViolationDUnicite` traduit un refus d'index unique sur les deux SGBD; changeset SQL Server `311` : index uniques filtrés du suivi de la médication (la 303 refusait la deuxième valeur nulle). Les adaptateurs de travaux passent du paquet `infrastructure.travaux` à `infrastructure.persistance` (balayage JPA inchangé). Les plans ne sont lus que par deux vues étroites (`PlanDInterventionCiteJpa`, `EntreeEnVigueurDePlanJpa`), sans empiéter sur h-2 |
 | h-2 | à faire |
 | h-3 | à faire |
 | h-4 | à faire |
