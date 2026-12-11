@@ -407,3 +407,6 @@ databaseChangeLog:
   # US-619 (ADR-0222) : extraction pseudonymisée SAD élargie — plans, évaluations, notes, orientations, mandats, heures autorisées.
   - include:
       file: db/changelog/266-extraction-pseudonymisee-sad-elargie.sql
+  # US-609-b (critère 13.9, ADR-0090) : politique de cloisonnement oubliée par la 258 sur gabarit_de_note_retrait.
+  - include:
+      file: db/changelog/271-cloisonnement-du-retrait-des-gabarits.sql

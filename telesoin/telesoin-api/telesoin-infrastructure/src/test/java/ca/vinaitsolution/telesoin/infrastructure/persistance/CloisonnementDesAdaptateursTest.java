@@ -27,7 +27,7 @@ class CloisonnementDesAdaptateursTest {
 
     private static final IdentifiantEtablissement A = new IdentifiantEtablissement("ESSAI-A");
 
-    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase("telesoin_application");
+    private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres("telesoin_application"));
     private final AspectDuCloisonnement aspect = new AspectDuCloisonnement(cloisonnement);
 
     /** Adaptateur d'essai : rend la portée sous laquelle il s'exécute. */

@@ -150,7 +150,7 @@ concurrence (8 fils, 200 incréments, chaque rang rendu une fois) et l'oubli des
   cloisonnement compris (US-609-b).
 - Une base SQL Server partira du schéma actuel. Elle ne reprendra pas de données d'une base PostgreSQL. Un éventuel
   transfert de données entre SGBD serait un outil d'exploitation à part, hors de cette décision.
-- Le **cloisonnement** (ADR-0090) est le plus gros lot. Sur SQL Server, ce sera une Security Policy à prédicat sur
+- Le **cloisonnement** (ADR-0090) est le plus gros lot (fait au lot b, décision détaillée dans [ADR-0223](ADR-0223-cloisonnement-sur-sql-server-par-security-policy.md)). Sur SQL Server, ce sera une Security Policy à prédicat sur
   `SESSION_CONTEXT`, comme `ContexteSessionSqlServer` du socle, et non `set role`. Le rôle applicatif sans
   `BYPASSRLS` devient un utilisateur sans `ALTER ANY SECURITY POLICY`.
 - Les UUID se trient autrement sur SQL Server (`uniqueidentifier` compare d'abord les six derniers octets). Un
@@ -161,7 +161,7 @@ concurrence (8 fils, 200 incréments, chaque rang rendu une fois) et l'oubli des
 | Lot | Contenu | État |
 |---|---|---|
 | US-609-a | Socle (`sgbd` : dialectes, `SqlParSgbd`, catalogue, propriété), SQL Server 2022 en Testcontainers, journal SQL Server, format portable (251), compteur de débit porté et vérifié sur les deux SGBD | ✅ 2026-12-10 |
-| US-609-b | Cloisonnement sur SQL Server : Security Policy sur `SESSION_CONTEXT`, `ContexteSession` par SGBD, `CloisonnementDeLaBase` délégant au dialecte, essais d'isolation sur les deux SGBD | à faire |
+| US-609-b | Cloisonnement sur SQL Server : Security Policy sur `SESSION_CONTEXT`, `ContexteSession` par SGBD, `CloisonnementDeLaBase` délégant au dialecte, essais d'isolation sur les deux SGBD ([ADR-0223](ADR-0223-cloisonnement-sur-sql-server-par-security-policy.md), Liquibase 270) | ✅ 2026-12-11 |
 | US-609-c | Haute disponibilité : sessions Spring Session JDBC (schéma SQL Server fourni par Spring), verrou ShedLock, échecs du flux (249), présence temps réel (`now()` → horloge injectée) | à faire |
 | US-609-d | Pagination et booléens : `limit/offset` → `offset … fetch next` par `SqlParSgbd`, booléens littéraux → paramètres liés, sur les modules sans `on conflict` | à faire |
 | US-609-e | Upserts : 32 `on conflict` (22 classes) en `merge … with (holdlock)` | à faire |

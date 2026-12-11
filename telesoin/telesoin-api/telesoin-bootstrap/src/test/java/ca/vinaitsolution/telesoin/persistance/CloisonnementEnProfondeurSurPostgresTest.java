@@ -245,7 +245,7 @@ class CloisonnementEnProfondeurSurPostgresTest extends SurPostgresReel {
     @DisplayName("l'application refuse de démarrer si sa connexion échappe à la sécurité au niveau des lignes")
     void gardeAuDemarrage() throws Exception {
         DataSource proprietaireSansRole = new SourceDeDonneesCloisonnee(
-                new DriverManagerDataSource(adresse, proprietaire, motDePasse), new CloisonnementDeLaBase(""));
+                new DriverManagerDataSource(adresse, proprietaire, motDePasse), new CloisonnementDeLaBase(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres("")));
 
         surUnFilNeuf(() -> {
             new GardeDuCloisonnement(source).run(null);

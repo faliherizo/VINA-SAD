@@ -4,8 +4,8 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
@@ -17,8 +17,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Portée de la base pour le fil d'exécution courant, et sa traduction en variables de session PostgreSQL
- * (critère 13.9, ADR-0090).
+ * Portée de la base pour le fil d'exécution courant, posée dans la session de chaque connexion par le
+ * {@link ContexteSession} du SGBD servi (critère 13.9, ADR-0090, ADR-0223) : variables de session et rôle sur
+ * PostgreSQL, {@code SESSION_CONTEXT} sur SQL Server.
  *
  * <p>Ordre de résolution, du plus précis au plus général :
  * <ol>
@@ -37,25 +38,14 @@ public class CloisonnementDeLaBase {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(CloisonnementDeLaBase.class);
 
-    private static final String APPLIQUER = "select set_config('role', ?, false), "
-            + "set_config('telesoin.etablissement', ?, false), set_config('telesoin.contournement', ?, false)";
-
-    /* Rôle PostgreSQL de session sans changement : celui de la connexion. */
-    private static final String ROLE_DE_CONNEXION = "none";
-
     private final ThreadLocal<PorteeDeLaBase> porteeDuFil = new ThreadLocal<>();
     private final ThreadLocal<Boolean> identiteEnCoursDeLecture = new ThreadLocal<>();
-    private final String roleApplicatif;
+    private final ContexteSession contexte;
     private DataSource source;
 
-    /**
-     * @param roleApplicatif rôle endossé par chaque connexion de l'application ({@code set role}) : non
-     *                       propriétaire des tables et sans {@code BYPASSRLS}; vide, la connexion garde le rôle
-     *                       de connexion, qui doit alors être ce rôle non propriétaire
-     */
-    public CloisonnementDeLaBase(String roleApplicatif) {
-        this.roleApplicatif = roleApplicatif == null || roleApplicatif.isBlank() ? ROLE_DE_CONNEXION
-                : roleApplicatif.trim();
+    /** @param contexte façon de poser la portée dans la session du SGBD servi, choisie par la configuration */
+    public CloisonnementDeLaBase(ContexteSession contexte) {
+        this.contexte = Objects.requireNonNull(contexte, "contexte de session");
     }
 
     /** Source de données dont la transaction en cours reçoit les changements de portée. */
@@ -171,15 +161,9 @@ public class CloisonnementDeLaBase {
         }
     }
 
-    /** Pose la portée courante sur cette connexion PostgreSQL. */
+    /** Pose la portée courante sur cette connexion. */
     public void appliquer(Connection connexion) throws SQLException {
-        PorteeDeLaBase portee = courante();
-        try (PreparedStatement instruction = connexion.prepareStatement(APPLIQUER)) {
-            instruction.setString(1, portee.droitsDuProprietaire() ? ROLE_DE_CONNEXION : roleApplicatif);
-            instruction.setString(2, portee.etablissement());
-            instruction.setString(3, portee.contournement());
-            instruction.execute();
-        }
+        contexte.ouvrir(connexion, courante());
     }
 
     /*
@@ -194,7 +178,7 @@ public class CloisonnementDeLaBase {
             return;
         }
         try {
-            if (estPostgres(detenteur.getConnection())) {
+            if (sAppliqueA(detenteur.getConnection())) {
                 appliquer(detenteur.getConnection());
             }
         } catch (SQLException echec) {
@@ -202,7 +186,11 @@ public class CloisonnementDeLaBase {
         }
     }
 
-    static boolean estPostgres(Connection connexion) throws SQLException {
-        return "PostgreSQL".equals(connexion.getMetaData().getDatabaseProductName());
+    /*
+     * Vrai si la connexion parle au SGBD de ce contexte de session. Une autre base — la base en mémoire du poste de
+     * développement — n'a pas de politique à lire : rien n'y est posé.
+     */
+    boolean sAppliqueA(Connection connexion) throws SQLException {
+        return contexte.sgbd().nomDuProduit().equals(connexion.getMetaData().getDatabaseProductName());
     }
 }

@@ -13,3 +13,13 @@
 databaseChangeLog:
   - include:
       file: db/changelog/251-compteur-de-debit-portable.yaml
+  # Cloisonnement par établissement (US-609-b, ADR-0223) : prédicats, procédures et rôle de la Security Policy.
+  - include:
+      file: db/sqlserver/270-cloisonnement-par-security-policy.sql
+
+  # -----------------------------------------------------------------------------------------------------------------
+  # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).
+  # Les fichiers des modules portés s'insèrent AU-DESSUS de ce bloc.
+  # -----------------------------------------------------------------------------------------------------------------
+  - include:
+      file: db/sqlserver/270-cloisonnement-en-dernier.sql
