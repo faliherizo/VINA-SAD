@@ -61,6 +61,7 @@ public class EtapesDeLaSynchronisation {
     private final Map<String, OperationRecue> journal = new HashMap<>();
     private final List<String> taches = new ArrayList<>();
     private int confirmationsRejouees;
+    private SaisieDeConfirmation derniereRejouee;
     private TelechargerLaTournee telecharger;
     private SynchroniserLesSaisies synchroniser;
     private VuePaquet paquet;
@@ -111,6 +112,7 @@ public class EtapesDeLaSynchronisation {
         synchroniser = new SynchroniserLesSaisies(new SynchroniserLesSaisies.Rejeu(occurrences,
                 (contexte, occurrence, saisie) -> {
                     confirmationsRejouees++;
+                    derniereRejouee = saisie;
                     versions.merge(occurrence, 1, Integer::sum);
                 },
                 (contexte, usager, saisie) -> UUID.randomUUID().toString(),
@@ -192,6 +194,21 @@ public class EtapesDeLaSynchronisation {
         synchroniser(List.of(confirmation(UUID.randomUUID(), CHEZ_JEANNE)));
     }
 
+    @Quand("l'intervenante synchronise la confirmation de la visite chez Jeanne avec le service {string}, le lieu "
+            + "{string} et {int} tâches réalisées")
+    public void confirmeAvecPrecisions(String service, String lieu, int taches) {
+        CommandeDeSaisie simple = confirmation(UUID.randomUUID(), CHEZ_JEANNE);
+        SaisieDeConfirmation base = simple.confirmation();
+        List<UUID> cochees = java.util.stream.IntStream.range(0, taches).mapToObj(rang -> new UUID(9, rang)).toList();
+        synchroniser(List.of(new CommandeDeSaisie(simple.operation(), new SaisieDeConfirmation(base.statut(),
+                base.debut(), base.fin(), base.dureeMinutes(), null, null, null, service(service), lieu, cochees),
+                null)));
+    }
+
+    private static UUID service(String libelle) {
+        return UUID.nameUUIDFromBytes(libelle.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     @Quand("l'intervenante synchronise une confirmation d'une visite qui n'est pas la sienne")
     public void pasLaSienne() {
         synchroniser(List.of(confirmation(UUID.randomUUID(), UUID.randomUUID())));
@@ -240,6 +257,22 @@ public class EtapesDeLaSynchronisation {
         assertThat(resultat.issue().name()).isEqualTo(issue);
         assertThat(journal.get(resultat.identifiantClient()).issue().contenu()).isEmpty();
         assertThat(taches).isEmpty();
+    }
+
+    @Alors("les services rendus reçoivent le service {string}, le lieu {string} et {int} tâches réalisées")
+    public void precisionsRecues(String service, String lieu, int taches) {
+        assertThat(resultats.getFirst().issue().name()).isEqualTo("APPLIQUEE");
+        assertThat(derniereRejouee.service()).isEqualTo(service(service));
+        assertThat(derniereRejouee.lieu()).isEqualTo(lieu);
+        assertThat(derniereRejouee.taches()).hasSize(taches).doesNotHaveDuplicates();
+    }
+
+    @Alors("les services rendus ne reçoivent ni service, ni lieu, ni tâche")
+    public void sansPrecisions() {
+        assertThat(resultats.getFirst().issue().name()).isEqualTo("APPLIQUEE");
+        assertThat(derniereRejouee.service()).isNull();
+        assertThat(derniereRejouee.lieu()).isNull();
+        assertThat(derniereRejouee.taches()).isEmpty();
     }
 
     @Alors("le lot est refusé et rien n'est rejoué de plus")

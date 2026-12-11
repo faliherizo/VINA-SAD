@@ -68,6 +68,17 @@ public class FormulairesController {
     }
 
     /**
+     * La version qui a recueilli la fiche, même retirée ou remplacée depuis : l'écran y remplit la correction
+     * (Devis 4.6, US-620).
+     */
+    @GetMapping("/usagers/{usager}/fiches/{fiche}/version")
+    public VueFormulaire versionDeLaFiche(HttpServletRequest requete, @PathVariable UUID usager,
+                                          @PathVariable UUID fiche) {
+        return versVue(remplirUnFormulaire.versionDeLaFiche(fournisseurContexte.depuis(requete),
+                new IdentifiantUsager(usager), fiche));
+    }
+
+    /**
      * Les réponses qui corrigent une fiche, et pourquoi (Devis 4.6, 4.7) : la règle du formulaire dit si
      * le motif est exigé.
      */

@@ -286,3 +286,15 @@ Fonctionnalité: Points d'entrée des partenaires, du portail et des mandats (De
     Alors les partenaires répondent 404
     Quand Julie appelle les partenaires en GET "/api/portail-partenaire/orientations/{inconnu}/historique"
     Alors les partenaires répondent 404
+
+  Scénario: CE-24 — plusieurs responsables d'un partenaire (US-620, critère 8.1)
+    Quand le pilotage appelle les partenaires en POST "/api/partenaires/{partenaire}/versions" avec "{\"nom\":\"EÉSAD de la Côte\",\"type\":\"{type}\",\"telephone\":\"418-555-0101\",\"territoires\":[\"GASPE\"],\"services\":[\"{service}\"],\"responsables\":[{\"nom\":\"Julie Cyr\",\"fonction\":\"Directrice\",\"telephone\":\"418-555-0102\"},{\"nom\":\"Marc Roy\",\"fonction\":\"Coordonnateur\",\"courriel\":\"marc@cote.ca\"},{\"nom\":\"Lise Poirier\",\"telephone\":\"418-555-0103\"}]}"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "Coordonnateur"
+    Quand l'intervenante appelle les partenaires en GET "/api/partenaires/{partenaire}"
+    Alors les partenaires répondent 200
+    Et la réponse des partenaires contient "Julie Cyr"
+    Et la réponse des partenaires contient "marc@cote.ca"
+    Et la réponse des partenaires contient "Lise Poirier"
+    Quand le pilotage appelle les partenaires en POST "/api/partenaires/{partenaire}/versions" avec "{\"nom\":\"EÉSAD de la Côte\",\"type\":\"{type}\",\"telephone\":\"418-555-0101\",\"territoires\":[\"GASPE\"],\"services\":[\"{service}\"],\"responsables\":[{\"nom\":\"R1\",\"telephone\":\"418-555-0101\"},{\"nom\":\"R2\",\"telephone\":\"418-555-0102\"},{\"nom\":\"R3\",\"telephone\":\"418-555-0103\"},{\"nom\":\"R4\",\"telephone\":\"418-555-0104\"},{\"nom\":\"R5\",\"telephone\":\"418-555-0105\"},{\"nom\":\"R6\",\"telephone\":\"418-555-0106\"},{\"nom\":\"R7\",\"telephone\":\"418-555-0107\"},{\"nom\":\"R8\",\"telephone\":\"418-555-0108\"},{\"nom\":\"R9\",\"telephone\":\"418-555-0109\"},{\"nom\":\"R10\",\"telephone\":\"418-555-0110\"},{\"nom\":\"R11\",\"telephone\":\"418-555-0111\"}]}"
+    Alors les partenaires répondent 422

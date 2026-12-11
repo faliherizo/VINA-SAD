@@ -29822,6 +29822,46 @@
     ]
    }
   },
+  "/api/formulaires/usagers/{usager}/fiches/{fiche}/version": {
+   "get": {
+    "operationId": "versionDeLaFiche",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "usager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fiche",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFormulaire"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "formulaires-controller"
+    ]
+   }
+  },
   "/api/formulaires/usagers/{usager}/provenances": {
    "get": {
     "operationId": "provenances_1",

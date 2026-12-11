@@ -7,8 +7,15 @@ import java.util.List;
  * les statuts de réalisation et les motifs de non-réalisation actifs (ADR-0043), et les types de note que la
  * personne peut consigner selon ses champs d'exercice (ADR-0039). Sans elles, l'appareil ne pourrait proposer
  * que des identifiants.
+ *
+ * <p>Critère 7.1 (US-620) : les services offerts et les tâches réalisées actifs voyagent aussi, pour que la
+ * confirmation sur l'appareil dise, comme à l'écran web, le service rendu et les tâches faites.
+ *
+ * @param services les services que la confirmation peut nommer à la place du service planifié
+ * @param taches   les tâches réalisées que la confirmation peut cocher
  */
-public record ListesDeSaisie(List<Choix> statuts, List<Choix> motifs, List<Choix> typesDeNote) {
+public record ListesDeSaisie(List<Choix> statuts, List<Choix> motifs, List<Choix> typesDeNote, List<Choix> services,
+                             List<Choix> taches) {
 
     /**
      * Une valeur proposée.
@@ -23,5 +30,12 @@ public record ListesDeSaisie(List<Choix> statuts, List<Choix> motifs, List<Choix
         statuts = statuts == null ? List.of() : List.copyOf(statuts);
         motifs = motifs == null ? List.of() : List.copyOf(motifs);
         typesDeNote = typesDeNote == null ? List.of() : List.copyOf(typesDeNote);
+        services = services == null ? List.of() : List.copyOf(services);
+        taches = taches == null ? List.of() : List.copyOf(taches);
+    }
+
+    /** Les listes sans services ni tâches : la confirmation garde alors ceux du planifié. */
+    public ListesDeSaisie(List<Choix> statuts, List<Choix> motifs, List<Choix> typesDeNote) {
+        this(statuts, motifs, typesDeNote, List.of(), List.of());
     }
 }

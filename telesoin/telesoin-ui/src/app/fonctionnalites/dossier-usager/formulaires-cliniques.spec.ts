@@ -381,9 +381,54 @@ describe('Formulaires cliniques du dossier', () => {
       expect(racine().querySelector('.correction')).toBeNull();
     });
 
-    it('une fiche d’une version qui n’est plus offerte, ou déjà corrigée, ne se corrige pas à l’écran', async () => {
-      await demarrer({ fiches: [fiche(3), { ...fiche(1), corrigeePar: 'f-9', motifCorrection: null }] });
+    it('une fiche déjà corrigée ne se corrige plus à l’écran', async () => {
+      await demarrer({ fiches: [{ ...fiche(1), corrigeePar: 'f-9', motifCorrection: null }] });
       expect(boutonCorriger()).toBeNull();
+    });
+
+    it('US-620 : la fiche d’une version retirée se corrige à l’écran, sur sa version lue au serveur', async () => {
+      const retiree: FormulairePublie = { ...grille, numeroVersion: 3, titre: 'Grille de chute (v3)',
+        questions: [{ ...grille.questions[0], libelle: 'Chute depuis la visite?' }] };
+      await demarrer({ fiches: [{ ...fiche(3), reponses: { CHUTE: 'NON' } }] });
+      expect(racine().textContent).not.toContain('Chute depuis la visite?');
+
+      boutonCorriger()!.click();
+      const lecture = http.expectOne(urlApi(`${BASE}/fiches/f-3/version`));
+      expect(lecture.request.method).toBe('GET');
+      lecture.flush(retiree);
+      await stabiliser();
+      expect(racine().querySelector('.correction')!.textContent)
+        .toContain('remplie sur la version 3, qui n’est plus offerte');
+      expect(racine().textContent).toContain('Chute depuis la visite?');
+
+      const zone = racine().querySelector<HTMLTextAreaElement>('#motif-correction-f-3')!;
+      zone.value = 'Chute rapportée par la fille';
+      zone.dispatchEvent(new Event('input'));
+      const oui = racine().querySelector<HTMLInputElement>('.correction input[value="OUI"]')!;
+      oui.checked = true;
+      oui.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      racine().querySelector('.correction form')!.dispatchEvent(new Event('submit'));
+      const envoi = http.expectOne(urlApi(`${BASE}/fiches/f-3/correction`));
+      expect(envoi.request.body).toEqual({ reponses: { CHUTE: 'OUI' }, motif: 'Chute rapportée par la fille' });
+      envoi.flush({ identifiant: 'f-10', message: 'Fiche corrigée.' });
+      await stabiliser();
+      http.expectOne(urlApi(`${BASE}/fiches`)).flush([{ ...fiche(3), corrigeePar: 'f-10' }, { ...fiche(3), identifiant: 'f-4' }]);
+      await stabiliser();
+
+      // La version déjà lue sert à la fiche suivante de la même version : aucune nouvelle lecture.
+      boutonCorriger()!.click();
+      await stabiliser();
+      expect(racine().querySelector('#motif-correction-f-4')).not.toBeNull();
+    });
+
+    it('US-620 : un refus de lire la version laisse la correction fermée', async () => {
+      await demarrer({ fiches: [fiche(3)] });
+      boutonCorriger()!.click();
+      http.expectOne(urlApi(`${BASE}/fiches/f-3/version`)).flush('refus', { status: 403, statusText: 'Forbidden' });
+      await stabiliser();
+      expect(racine().querySelector('.correction')).toBeNull();
+      expect(boutonCorriger()).not.toBeNull();
     });
   });
 

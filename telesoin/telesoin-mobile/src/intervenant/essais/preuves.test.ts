@@ -118,6 +118,28 @@ describe('Preuves de confirmation sur l’appareil (ADR-0103)', () => {
       'Usager : —\nStatut : Non réalisé');
   });
 
+  it('US-620 (7.1) : le récapitulatif dit aussi le service, le lieu et les tâches, par leurs libellés', () => {
+    const listes = {
+      services: [{ id: 'aide', libelle: 'Aide à domicile', nature: null, precisionExigee: false }],
+      taches: [{ id: 'bain', libelle: 'Bain assisté', nature: null, precisionExigee: false }],
+    };
+    const precise = { ...CONSTAT, service: 'aide', lieu: 'Chez sa fille', taches: ['bain', 'ancienne'] };
+    assert.equal(recapitulatif('Tremblay, Louise', 'Réalisé', precise, listes),
+      'Usager : Tremblay, Louise\nStatut : Réalisé\nService : Aide à domicile\n'
+      + 'Période : de 2026-11-20 09:00 à 2026-11-20 09:45 (45 min)\nLieu : Chez sa fille\n'
+      + 'Tâches réalisées : Bain assisté, ancienne');
+    assert.equal(recapitulatif(null, 'Réalisé', { ...precise, debut: null, fin: null, taches: [] }),
+      'Usager : —\nStatut : Réalisé\nService : aide\nLieu : Chez sa fille');
+  });
+
+  it('US-620 (7.1) : la commande en ligne porte le service, le lieu et les tâches du constat', () => {
+    const commande = commandeEnLigne('PAR_L_INTERVENANT', { ...CONSTAT, service: 'aide', lieu: 'Chez sa fille',
+      taches: ['bain'] }, null);
+    assert.equal(commande.service, 'aide');
+    assert.equal(commande.lieu, 'Chez sa fille');
+    assert.deepEqual(commande.taches, ['bain']);
+  });
+
   it('confirme en ligne : la commande porte le constat, le mécanisme et sa preuve', async () => {
     const serveur = new ServeurEnMemoire();
     const resultat = await confirmerEnLigne(serveur, 'o1', 'SIGNATURE_DE_L_USAGER',

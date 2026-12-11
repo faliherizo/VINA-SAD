@@ -254,3 +254,25 @@ Fonctionnalité: Points d'entrée de la consignation par champ d'exercice (Devis
     Alors la consignation répond 403
     Quand l'infirmière lit les ciblages des types de plan
     Alors la consignation répond 403
+
+  Scénario: CE-45 — la fiche d'une version retirée se relit sur sa version et se corrige encore (US-620, critère 4.6)
+    Étant donné une fiche du formulaire "EVAL-D2" remplie par l'infirmière
+    Et la version 1 du formulaire "EVAL-D2" retirée par le pilotage
+    Quand l'infirmière demande la version de la fiche
+    Alors la consignation répond 200
+    Et la version lue est la version 1 du formulaire "EVAL-D2", avec la question "MODALITE"
+    Quand l'infirmière corrige la fiche avec le motif "Modalité mal saisie"
+    Alors la consignation répond 201
+    Et la fiche d'origine est corrigée par la nouvelle, qui porte le motif "Modalité mal saisie"
+
+  Scénario: CE-46 — la version d'une fiche : refus par défaut, fiche inconnue, champ réservé
+    Étant donné une fiche du formulaire "EVAL-D2" remplie par l'infirmière
+    Quand un usager demande la version de la fiche
+    Alors la consignation répond 403
+    Quand l'infirmière demande la version d'une fiche inconnue
+    Alors la consignation répond 404
+    Quand l'infirmière demande la version d'une fiche illisible
+    Alors la consignation répond 400
+    Étant donné le formulaire "EVAL-D2" réservé au champ "INFIRMIERE"
+    Quand la travailleuse sociale demande la version de la fiche
+    Alors la consignation répond 403

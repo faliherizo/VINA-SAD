@@ -406,6 +406,52 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         return "/api/formulaires/usagers/" + usager + "/fiches/" + visee + "/correction";
     }
 
+    @Etantdonné("la version {int} du formulaire {string} retirée par le pilotage")
+    public void versionRetiree(int numero, String code) throws Exception {
+        executer(comme(post("/api/questionnaires/" + code + "/versions/" + numero + "/retrait"), "pilote.bdd",
+                "ROLE_TS_PILOTAGE").content("{\"motif\":\"Grille remplacée\"}"));
+        statut(201);
+    }
+
+    @Quand("l'infirmière demande la version de la fiche")
+    public void versionDeLaFiche() throws Exception {
+        executer(comme(get(version(fiche)), infirmiere, INTERVENANT));
+    }
+
+    @Quand("la travailleuse sociale demande la version de la fiche")
+    public void versionParLaTravailleuseSociale() throws Exception {
+        executer(comme(get(version(fiche)), travailleuseSociale, INTERVENANT));
+    }
+
+    @Quand("un usager demande la version de la fiche")
+    public void versionParUnUsager() throws Exception {
+        executer(comme(get(version(fiche)), UUID.randomUUID().toString(), "ROLE_TS_USAGER"));
+    }
+
+    @Quand("l'infirmière demande la version d'une fiche inconnue")
+    public void versionInconnue() throws Exception {
+        executer(comme(get(version(UUID.randomUUID().toString())), infirmiere, INTERVENANT));
+    }
+
+    @Quand("l'infirmière demande la version d'une fiche illisible")
+    public void versionIllisible() throws Exception {
+        executer(comme(get(version("pas-un-identifiant")), infirmiere, INTERVENANT));
+    }
+
+    private String version(String visee) {
+        return "/api/formulaires/usagers/" + usager + "/fiches/" + visee + "/version";
+    }
+
+    @Alors("la version lue est la version {int} du formulaire {string}, avec la question {string}")
+    public void versionLue(int numero, String code, String question) throws Exception {
+        JsonNode lue = corps();
+        assertThat(lue.get("code").asText()).isEqualTo(code);
+        assertThat(lue.get("numeroVersion").asInt()).isEqualTo(numero);
+        assertThat(lue.get("questions").findValuesAsText("code")).contains(question);
+        executer(comme(get("/api/formulaires"), infirmiere, INTERVENANT));
+        assertThat(corps().findValuesAsText("code")).as("la version retirée n'est plus offerte").doesNotContain(code);
+    }
+
     @Alors("la fiche d'origine est corrigée par la nouvelle, qui porte le motif {string}")
     public void ficheCorrigee(String motif) throws Exception {
         executer(comme(get("/api/formulaires/usagers/" + usager + "/fiches"), infirmiere, INTERVENANT));

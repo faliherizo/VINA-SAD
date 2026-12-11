@@ -7,7 +7,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -31,6 +33,9 @@ public final class SaisieRejouable {
     private static final String REPONSE = "reponse.";
     private static final String DOSSIER = "dossier.";
     private static final String DOSSIER_LU_A = "dossierLuA.";
+    private static final String SERVICE = "service";
+    private static final String LIEU = "lieu";
+    private static final String TACHES = "taches";
 
     private SaisieRejouable() {
     }
@@ -56,6 +61,10 @@ public final class SaisieRejouable {
         champs.put("dureeMinutes", confirmation.dureeMinutes());
         champs.put("motif", confirmation.motif());
         champs.put("precision", confirmation.precision());
+        champs.put(SERVICE, confirmation.service());
+        champs.put(LIEU, confirmation.lieu());
+        champs.put(TACHES, confirmation.taches().isEmpty() ? null
+                : confirmation.taches().stream().map(UUID::toString).collect(Collectors.joining(",")));
         PreuveDeTerrain preuve = confirmation.preuve();
         if (preuve != null && preuve.signature() != null) {
             champs.put(SIGNATAIRE, preuve.signature().signataire());
@@ -125,7 +134,12 @@ public final class SaisieRejouable {
     private static SaisieDeConfirmation confirmation(Map<String, String> champs) {
         return new SaisieDeConfirmation(lu(champs, "statut", UUID::fromString), lu(champs, "debut", LocalDateTime::parse),
                 lu(champs, "fin", LocalDateTime::parse), lu(champs, "dureeMinutes", Integer::valueOf),
-                lu(champs, "motif", UUID::fromString), champs.get("precision"), preuve(champs));
+                lu(champs, "motif", UUID::fromString), champs.get("precision"), preuve(champs),
+                lu(champs, SERVICE, UUID::fromString), champs.get(LIEU), taches(champs.get(TACHES)));
+    }
+
+    private static List<UUID> taches(String taches) {
+        return taches == null ? List.of() : Arrays.stream(taches.split(",")).map(UUID::fromString).toList();
     }
 
     private static PreuveDeTerrain preuve(Map<String, String> champs) {

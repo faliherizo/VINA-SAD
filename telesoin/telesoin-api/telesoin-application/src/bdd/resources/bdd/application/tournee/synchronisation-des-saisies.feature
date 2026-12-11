@@ -33,3 +33,12 @@ Fonctionnalité: Paquet de tournée et synchronisation des saisies de terrain (D
     Étant donné la confirmation de la visite chez Jeanne déjà reçue
     Quand l'intervenante réemploie son identifiant pour une autre visite
     Alors le lot est refusé et rien n'est rejoué de plus
+
+  Scénario: CE-07 — la confirmation hors ligne dit le service, le lieu et les tâches réalisées (US-620, critère 7.1)
+    Quand l'intervenante synchronise la confirmation de la visite chez Jeanne avec le service "Aide à domicile", le lieu "Chez sa fille" et 2 tâches réalisées
+    Alors la confirmation a été rejouée 1 fois
+    Et les services rendus reçoivent le service "Aide à domicile", le lieu "Chez sa fille" et 2 tâches réalisées
+
+  Scénario: CE-08 — sans service, lieu ni tâches, la confirmation garde ceux du planifié
+    Quand l'intervenante synchronise la confirmation de la visite chez Jeanne
+    Alors les services rendus ne reçoivent ni service, ni lieu, ni tâche

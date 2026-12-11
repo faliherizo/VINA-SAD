@@ -67,6 +67,11 @@ export interface VueResumeSaisie {
   readonly nombreDeReponses: number;
 }
 
+/** Une version de formulaire, par son code et son numéro. */
+function cleDeVersion(fiche: VueFiche): string {
+  return `${fiche.codeFormulaire}@${fiche.numeroVersion}`;
+}
+
 /** Délai d'inactivité avant la sauvegarde automatique : assez court pour ne rien perdre. */
 export const DELAI_DE_SAUVEGARDE_MS = 1500;
 
@@ -219,10 +224,16 @@ export const DELAI_DE_SAUVEGARDE_MS = 1500;
                 @if (fiche.corrigeePar) {
                   <p class="mention">{{ t('ecran.formulaires-cliniques.corrigee-par-une-fiche-plus-recente-elle') }}</p>
                 }
-                @if (!fiche.corrigeePar && formulaireDe(fiche); as formulaire) {
-                  @if (ficheACorriger() === fiche.identifiant) {
+                @if (!fiche.corrigeePar) {
+                  @if (ficheACorriger() === fiche.identifiant && formulaireDe(fiche); as formulaire) {
                     <div class="correction">
                       <h4>{{ t('ecran.formulaires-cliniques.corriger', { fiche: fiche.titre }) }}</h4>
+                      @if (!estOfferte(fiche)) {
+                        <!-- US-620 (Devis 4.6) : on corrige ce qui a été consigné, sur la version d'alors. -->
+                        <p class="mention">
+                          {{ t('ecran.formulaires-cliniques.version-retiree-la-correction-garde-la-version', { numeroVersion: fiche.numeroVersion }) }}
+                        </p>
+                      }
                       <div class="ts-champ">
                         <label class="ts-champ__intitule" [for]="'motif-correction-' + fiche.identifiant">
                           {{ t(motifExige(fiche) ? 'ecran.formulaires-cliniques.motif-de-la-correction-obligatoire' : 'ecran.formulaires-cliniques.motif-de-la-correction-facultatif') }}
@@ -526,7 +537,7 @@ export class FormulairesCliniques implements OnInit {
     await this.chargerLesSaisiesEnCours();
   }
 
-  /** Libellé tel que la version remplie le présentait, s'il s'agit de la version encore offerte. */
+  /** Libellé tel que la version remplie le présentait, si elle est offerte ou déjà lue (US-620). */
   protected libelle(fiche: VueFiche, code: string): string {
     return this.questionDe(fiche, code)?.libelle ?? code;
   }
@@ -547,11 +558,27 @@ export class FormulairesCliniques implements OnInit {
   protected readonly ficheACorriger = signal<string | null>(null);
   protected readonly motifDeCorrection = signal('');
 
-  /** La version qui a recueilli la fiche, si elle est encore offerte : la correction s'y remplit. */
+  /**
+   * Versions qui ont recueilli des fiches et ne sont plus offertes, lues à la demande (US-620, Devis 4.6), par
+   * code et numéro de version.
+   */
+  private readonly versionsRetirees = signal<Readonly<Record<string, FormulairePublie>>>({});
+
+  /**
+   * La version qui a recueilli la fiche : offerte, ou retirée depuis et déjà lue. La correction s'y remplit, et les
+   * libellés de la fiche s'y lisent.
+   */
   protected formulaireDe(fiche: VueFiche): FormulairePublie | null {
     return this.offerts().find(
       (offert) => offert.code === fiche.codeFormulaire && offert.numeroVersion === fiche.numeroVersion,
-    ) ?? null;
+    ) ?? this.versionsRetirees()[cleDeVersion(fiche)] ?? null;
+  }
+
+  /** La version de la fiche est-elle encore offerte? */
+  protected estOfferte(fiche: VueFiche): boolean {
+    return this.offerts().some(
+      (offert) => offert.code === fiche.codeFormulaire && offert.numeroVersion === fiche.numeroVersion,
+    );
   }
 
   /** Le motif est exigé sauf si la règle du formulaire le rend facultatif (Devis 4.7). */
@@ -559,7 +586,19 @@ export class FormulairesCliniques implements OnInit {
     return fiche.motifDeCorrectionExige !== false;
   }
 
-  protected ouvrirLaCorrection(fiche: VueFiche): void {
+  /** Ouvre la correction; la version d'une fiche qui n'est plus offerte est d'abord lue au serveur (US-620). */
+  protected async ouvrirLaCorrection(fiche: VueFiche): Promise<void> {
+    if (!this.formulaireDe(fiche)) {
+      try {
+        const version = await firstValueFrom(this.http.get<FormulairePublie>(
+          urlApi(`/api/formulaires/usagers/${this.usager()}/fiches/${encodeURIComponent(fiche.identifiant)}/version`),
+        ));
+        this.versionsRetirees.update((lues) => ({ ...lues, [cleDeVersion(fiche)]: version }));
+      } catch {
+        // L'intercepteur explique le refus (formulaire réservé à un autre champ d'exercice, fiche introuvable).
+        return;
+      }
+    }
     this.ficheACorriger.set(fiche.identifiant);
     this.motifDeCorrection.set('');
   }
@@ -645,10 +684,7 @@ export class FormulairesCliniques implements OnInit {
   }
 
   private questionDe(fiche: VueFiche, code: string) {
-    const formulaire = this.offerts().find(
-      (offert) => offert.code === fiche.codeFormulaire && offert.numeroVersion === fiche.numeroVersion,
-    );
-    return formulaire?.questions.find((question) => question.code === code) ?? null;
+    return this.formulaireDe(fiche)?.questions.find((question) => question.code === code) ?? null;
   }
 
   private async chargerLesOfferts(): Promise<void> {
