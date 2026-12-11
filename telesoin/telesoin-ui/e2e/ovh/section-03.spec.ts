@@ -317,11 +317,6 @@ test.describe('Section 3 — dossier de l’usager (OVH)', () => {
     await filtres.getByLabel('Texte cherché').fill(texte(donnees['texte']));
     await filtres.getByRole('button', { name: 'Appliquer les filtres' }).click();
     await expect(etat).toBeVisible();
-    const aujourdHui = new Date().toISOString().slice(0, 10);
-    await dire('periode');
-    await filtres.getByLabel('Du (jour compris)').fill(aujourdHui);
-    await filtres.getByLabel('Au (jour compris)').fill(aujourdHui);
-    await filtres.getByRole('button', { name: 'Appliquer les filtres' }).click();
     const elements = page.getByRole('list', { name: 'Éléments de la chronologie' });
     const premier = elements.getByRole('article').first();
     await expect(premier).toBeVisible();
@@ -330,12 +325,18 @@ test.describe('Section 3 — dossier de l’usager (OVH)', () => {
     await expect(premier.getByRole('button', { name: /^Détails/ })).toHaveAttribute('aria-expanded', 'true');
     // Un filtre étroit peut ne rien retenir : l'écran le dit alors, et c'est aussi une réponse lisible.
     const reponse = etat.or(page.getByText('Aucun élément ne répond aux filtres.'));
+    const aujourdHui = new Date().toISOString().slice(0, 10);
+    await dire('periode');
+    await filtres.getByLabel('Du (jour compris)').fill(aujourdHui);
+    await filtres.getByLabel('Au (jour compris)').fill(aujourdHui);
+    await filtres.getByRole('button', { name: 'Appliquer les filtres' }).click();
+    await expect(reponse.first()).toBeVisible();
     await dire('effacer');
     await filtres.getByRole('button', { name: 'Effacer les filtres' }).click();
     await expect(filtres.getByLabel('Texte cherché')).toHaveValue('');
     await expect(etat).toBeVisible();
     await dire('service');
-    await filtres.getByLabel('Service', { exact: true }).selectOption({ label: texte(donnees['service']) });
+    await filtres.getByRole('combobox', { name: 'Service', exact: true }).selectOption({ label: texte(donnees['service']) });
     await filtres.getByRole('button', { name: 'Appliquer les filtres' }).click();
     await expect(reponse.first()).toBeVisible();
     await dire('auteur');

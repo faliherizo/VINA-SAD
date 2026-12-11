@@ -131,8 +131,8 @@
     "etapes": {
       "ouvrir": "La chronologie. Julie Tremblay ouvre tout ce qui est arrivé au dossier, le plus récent d'abord.",
       "texte": "Elle la filtre par un mot : Demande.",
-      "periode": "Puis par une période : aujourd'hui seulement.",
-      "details": "Elle déplie le premier élément pour en lire le détail.",
+      "details": "Elle déplie le premier élément trouvé pour en lire le détail.",
+      "periode": "Puis elle restreint à une période : aujourd'hui seulement. S'il n'y a rien ce jour-là, l'écran le dit clairement.",
       "effacer": "Elle efface les filtres : toute la chronologie revient.",
       "service": "Elle la filtre cette fois par service : les soins infirmiers.",
       "auteur": "Elle ouvre plus de filtres, et ne garde que ce qu'elle a elle-même consigné, par son identifiant."

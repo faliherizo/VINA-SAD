@@ -243,7 +243,15 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
     await realisation.getByRole('textbox', { name: 'Constat (obligatoire)' }).fill(texte(donnees['constat']));
     await realisation.getByRole('button', { name: 'Terminer et consigner' }).click();
 
-    await page.getByRole('button', { name: 'Toutes', exact: true }).click();
+    // La file se trie par échéance croissante, dix lignes par page : la tâche du jour, due demain,
+    // ferme la liste des tâches faites — on feuillette jusqu'à elle.
+    await page.getByRole('button', { name: 'Faites', exact: true }).click();
+    await page.waitForLoadState('networkidle');
+    const suivante = page.getByRole('button', { name: 'Suivante' });
+    while (await ligne.count() === 0 && await suivante.isEnabled().catch(() => false)) {
+      await suivante.click();
+      await page.waitForLoadState('networkidle');
+    }
     await expect(ligne).toContainText('Faite');
     await dire('historique');
     await ligne.getByRole('button', { name: `Historique — ${libelle}` }).click();
