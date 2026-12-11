@@ -33,7 +33,12 @@ public final class PlansPourLesPartenairesDEssai implements PlansPourLesPartenai
 
     /** Met ces éléments en vigueur dans cette version du plan. */
     public void enVigueur(PlanDecrit plan, int version, List<ElementDuContenu> elements) {
-        enVigueur.put(plan.plan(), new ContenuDuPlan(plan, version, LocalDate.of(2027, 3, 1), elements));
+        enVigueur(plan, version, elements, LocalDate.of(2027, 3, 1));
+    }
+
+    /** Met ces éléments en vigueur dans cette version du plan, à compter de ce jour. */
+    public void enVigueur(PlanDecrit plan, int version, List<ElementDuContenu> elements, LocalDate le) {
+        enVigueur.put(plan.plan(), new ContenuDuPlan(plan, version, le, elements));
     }
 
     @Override

@@ -3,7 +3,10 @@ package ca.vinaitsolution.telesoin.application.partenaire;
 import ca.vinaitsolution.telesoin.application.doubles.ConsentementsParFinaliteDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.DemandesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.EchangesDesPartenairesEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.PartenairesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PlansPartagesEnMemoire;
+import ca.vinaitsolution.telesoin.application.doubles.PlansPourLesPartenairesDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReferentielsDEssai;
 import ca.vinaitsolution.telesoin.application.doubles.ReglesDesTypesEnMemoire;
 import ca.vinaitsolution.telesoin.application.partenaire.CommandesDuRepertoire.CommandeEntente;
@@ -88,6 +91,14 @@ public final class MondeDesPartenaires {
     public final DepotsEnMemoire.Usagers usagers = new DepotsEnMemoire.Usagers();
     public final DepotsEnMemoire.Organisation organisation = new DepotsEnMemoire.Organisation();
     public final DepotsEnMemoire.Comptes comptes = new DepotsEnMemoire.Comptes();
+    /** Ce que les sources des avis relisent (US-617) : pièces partagées et déposées, services déclarés, plans. */
+    public final EchangesDesPartenairesEnMemoire.Partages partagesDePieces = new EchangesDesPartenairesEnMemoire.Partages();
+    public final EchangesDesPartenairesEnMemoire.Depots piecesDeposees = new EchangesDesPartenairesEnMemoire.Depots();
+    public final EchangesDesPartenairesEnMemoire.Services servicesDeclares = new EchangesDesPartenairesEnMemoire.Services();
+    public final PlansPartagesEnMemoire plansPartages = new PlansPartagesEnMemoire();
+    public final PlansPourLesPartenairesDEssai plans = new PlansPourLesPartenairesDEssai();
+    /** Les sources des modifications dont le portail avise, comme la composition les inscrit (ADR-0218). */
+    public final SourcesDesAvis sourcesDesAvis;
     public final IdentifiantUsager louise;
     public final IdentifiantUsager marc;
     public final GererLeRepertoireDesPartenaires repertoire;
@@ -121,7 +132,10 @@ public final class MondeDesPartenaires {
         regler("RPA", reglesOuvertes(EnumSet.complementOf(EnumSet.of(FonctionDuPortail.CONFIRMATION_DES_SERVICES))));
         repertoire = new GererLeRepertoireDesPartenaires(sources);
         suivi = new SuivreLesMandatsDesPartenaires(sources);
-        portail = new PortailDuPartenaire(sources);
+        sourcesDesAvis = new SourcesDesAvis(List.of(new AvisDesDemandesConfiees(demandes),
+                new AvisDesPiecesPartagees(partagesDePieces), new AvisDesPiecesDeposees(piecesDeposees),
+                new AvisDesServicesDeclares(servicesDeclares), new AvisDesPlansPartages(plansPartages, plans)));
+        portail = new PortailDuPartenaire(sources, sourcesDesAvis);
         ports = new PartenairesPourLesAutresModules(sources);
     }
 

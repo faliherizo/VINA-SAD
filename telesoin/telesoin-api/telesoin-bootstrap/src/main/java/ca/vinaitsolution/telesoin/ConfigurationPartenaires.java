@@ -3,6 +3,11 @@ package ca.vinaitsolution.telesoin;
 import ca.vinaitsolution.telesoin.application.antivirus.ControleAntivirus;
 import ca.vinaitsolution.telesoin.application.facturation.FaitsAvecLesServicesDeclares;
 import ca.vinaitsolution.telesoin.application.partenaire.AdministrerLesReglesDesTypes;
+import ca.vinaitsolution.telesoin.application.partenaire.AvisDesDemandesConfiees;
+import ca.vinaitsolution.telesoin.application.partenaire.AvisDesPiecesDeposees;
+import ca.vinaitsolution.telesoin.application.partenaire.AvisDesPiecesPartagees;
+import ca.vinaitsolution.telesoin.application.partenaire.AvisDesPlansPartages;
+import ca.vinaitsolution.telesoin.application.partenaire.AvisDesServicesDeclares;
 import ca.vinaitsolution.telesoin.application.partenaire.ConsulterLHistoriqueDesEchanges;
 import ca.vinaitsolution.telesoin.application.partenaire.DisponibilitesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.GererLeRepertoireDesPartenaires;
@@ -15,6 +20,8 @@ import ca.vinaitsolution.telesoin.application.partenaire.PartenairesPourLesAutre
 import ca.vinaitsolution.telesoin.application.partenaire.PiecesDeposeesParLesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.PortailDuPartenaire;
 import ca.vinaitsolution.telesoin.application.partenaire.ServicesDeclaresParLesPartenaires;
+import ca.vinaitsolution.telesoin.application.partenaire.SourceDesAvis;
+import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesAvis;
 import ca.vinaitsolution.telesoin.application.partenaire.SourcesDesPartenaires;
 import ca.vinaitsolution.telesoin.application.partenaire.SuivreLesMandatsDesPartenaires;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
@@ -115,9 +122,43 @@ public class ConfigurationPartenaires {
         return new SuivreLesMandatsDesPartenaires(sources);
     }
 
+    /**
+     * Le portail, avisant des modifications de l'établissement (critère 8.6, US-617, ADR-0218) : chaque source inscrite
+     * comme composant {@link SourceDesAvis} s'y ajoute, sans qu'aucune autre change.
+     */
     @Bean
-    public PortailDuPartenaire portailDuPartenaire() {
-        return new PortailDuPartenaire(sources);
+    public PortailDuPartenaire portailDuPartenaire(List<SourceDesAvis> sourcesDesAvis) {
+        return new PortailDuPartenaire(sources, new SourcesDesAvis(sourcesDesAvis));
+    }
+
+    /** La priorité ou l'échéance d'une demande confiée, changée après le mandat (US-617). */
+    @Bean
+    public SourceDesAvis avisDesDemandesConfiees() {
+        return new AvisDesDemandesConfiees(sources.ailleurs().demandes());
+    }
+
+    /** Une pièce partagée avec le partenaire, ou retirée du partage (US-617). */
+    @Bean
+    public SourceDesAvis avisDesPiecesPartagees(DepotPartagesDePieces partages) {
+        return new AvisDesPiecesPartagees(partages);
+    }
+
+    /** La décision sur une pièce déposée par le partenaire (US-617). */
+    @Bean
+    public SourceDesAvis avisDesPiecesDeposees(DepotPiecesDeposees depots) {
+        return new AvisDesPiecesDeposees(depots);
+    }
+
+    /** La décision sur un service déclaré par le partenaire (US-617). */
+    @Bean
+    public SourceDesAvis avisDesServicesDeclares(DepotServicesDeclares services) {
+        return new AvisDesServicesDeclares(services);
+    }
+
+    /** Une nouvelle version d'un plan partagé avec le partenaire (US-617). */
+    @Bean
+    public SourceDesAvis avisDesPlansPartages(DepotPlansPartages depot, PlansPourLesPartenaires plans) {
+        return new AvisDesPlansPartages(depot, plans);
     }
 
     /** L'historique des échanges avec les partenaires, par demande (addenda 2, Q21, US-599). */
@@ -233,9 +274,10 @@ public class ConfigurationPartenaires {
     @Bean
     public InviterLesPartenaires inviterLesPartenaires(DepotEtablissements etablissements, GardeDesModules garde,
                                                        CourrierDesPartenaires courrier,
-                                                       DepotInvitationsAuPortail invitations) {
+                                                       DepotInvitationsAuPortail invitations,
+                                                       List<SourceDesAvis> sourcesDesAvis) {
         return new InviterLesPartenaires(sources, new InviterLesPartenaires.Envoi(etablissements, portailOffert(garde),
-                courrier, invitations));
+                courrier, invitations), new SourcesDesAvis(sourcesDesAvis));
     }
 
     /** Le portail est offert là où le module « partenaires » est actif. */

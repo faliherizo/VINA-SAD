@@ -292,6 +292,90 @@ class PartenairesSurPostgresTest extends SurPostgresReel {
                 .hasMessageContaining("une seule réponse");
     }
 
+    /** Inscrit un partenaire EÉSAD et son entente, y rattache ce compte; rend son identifiant. */
+    private String partenaireRattache(IdentifiantEtablissement ici, Contexte contexte, String nom, String compte)
+            throws Exception {
+        String partenaire = lire(comme(post("/api/partenaires"), ici, PILOTE, "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(fiche(ici, nom)))).get("partenaire").get("identifiant").asText();
+        mvc.perform(comme(post("/api/partenaires/" + partenaire + "/ententes"), ici, PILOTE, "ROLE_TS_PILOTAGE")
+                .content(JSON.writeValueAsString(Map.of("reference", "C-" + compte, "services",
+                        List.of(contexte.soins().toString()), "debut", LocalDate.now(FUSEAU).minusDays(30).toString()))))
+                .andExpect(status().isCreated());
+        mvc.perform(comme(post("/api/partenaires/" + partenaire + "/comptes"), ici, ADMINISTRATION,
+                "ROLE_TS_ADMINISTRATION").content(JSON.writeValueAsString(Map.of("compte", compte))))
+                .andExpect(status().isCreated());
+        return partenaire;
+    }
+
+    /** L'équipe oriente la demande vers le partenaire, dont le compte accepte; rend le mandat confié. */
+    private String confier(IdentifiantEtablissement ici, UUID demande, String partenaire, String compte)
+            throws Exception {
+        String orientation = lire(comme(post("/api/demandes/" + demande + "/orientations"), ici, INTERVENANTE,
+                "ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(Map.of("partenaire", partenaire,
+                "motif", "Aide au bain")))).get("identifiant").asText();
+        return lire(comme(post("/api/portail-partenaire/orientations/" + orientation + "/reponse"), ici, compte,
+                "ROLE_TS_PARTENAIRE").content("{\"statut\":\"ACCEPTEE\"}")).get("mandats").get(0).get("identifiant")
+                .asText();
+    }
+
+    private void prioriser(IdentifiantEtablissement ici, UUID demande, UUID priorite) throws Exception {
+        lire(comme(post("/api/demandes/" + demande + "/priorite"), ici, INTERVENANTE, "ROLE_TS_INTERVENANT")
+                .content(JSON.writeValueAsString(Map.of("priorite", priorite.toString(), "motif", "Chute"))));
+    }
+
+    /** Les avis du portail de ce compte, hors fins d'entente et échéances à venir : les modifications seules. */
+    private List<JsonNode> modifications(IdentifiantEtablissement ici, String compte) throws Exception {
+        List<JsonNode> avis = new java.util.ArrayList<>();
+        lire(comme(get("/api/portail-partenaire"), ici, compte, "ROLE_TS_PARTENAIRE")).get("avis").forEach(avis::add);
+        return avis.stream().filter(un -> !List.of("FIN_D_ENTENTE", "ECHEANCE_DE_LA_DEMANDE")
+                .contains(un.get("nature").asText())).toList();
+    }
+
+    @Test
+    @DisplayName("US-617, 8.6 et 8.3 — chaque partenaire est avisé des modifications de ses mandats, et d'elles seules")
+    void avisDesModifications() throws Exception {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID louise = usager(ici);
+        Contexte contexte = preparer(ici, louise);
+        comptePartenaire(ici, "essai.avis.julie");
+        comptePartenaire(ici, "essai.avis.autre");
+        lire(comme(post(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.ADRESSE.formatted(valeur(ici,
+                "type-de-partenaire", "EESAD"))), ici, ADMINISTRATION, "ROLE_TS_ADMINISTRATION")
+                .content(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.corps(jdbc, ici.code())));
+        String eesad = partenaireRattache(ici, contexte, "EÉSAD de la Côte", "essai.avis.julie");
+        String autre = partenaireRattache(ici, contexte, "Autre EÉSAD", "essai.avis.autre");
+        UUID autreDemande = UUID.randomUUID();
+        jdbc.update("insert into demande_service (identifiant, etablissement, usager_id, service_valeur_id, "
+                + "provenance_valeur_id, priorite_valeur_id, objet, recue_a, equipe_id, etat, nature, version_du_cycle) "
+                + "select ?, etablissement, usager_id, service_valeur_id, provenance_valeur_id, priorite_valeur_id, "
+                + "'Repas', recue_a, equipe_id, etat, nature, version_du_cycle from demande_service where identifiant = ?",
+                autreDemande, contexte.demande());
+        String mandat = confier(ici, contexte.demande(), eesad, "essai.avis.julie");
+        String mandatDeLAutre = confier(ici, autreDemande, autre, "essai.avis.autre");
+        JsonNode priorites = lire(comme(get("/api/referentiels/priorite-de-demande"), ici, PILOTE, "ROLE_TS_PILOTAGE"));
+        UUID autrePriorite = UUID.fromString(priorites.get(1).get("id").asText());
+
+        prioriser(ici, contexte.demande(), autrePriorite);
+        prioriser(ici, autreDemande, autrePriorite);
+        String service = lire(comme(post("/api/portail-partenaire/mandats/" + mandat + "/services-declares"), ici,
+                "essai.avis.julie", "ROLE_TS_PARTENAIRE").content(JSON.writeValueAsString(Map.of("rendu",
+                LocalDate.now(FUSEAU).toString(), "dureeEnMinutes", 30, "description", "Aide au bain"))))
+                .get(0).get("identifiant").asText();
+        lire(comme(post("/api/mandats-partenaires/" + mandat + "/services-declares/" + service + "/decision"), ici,
+                INTERVENANTE, "ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(Map.of("reconnu", false,
+                "motif", "Aucune visite ce jour-là"))));
+
+        List<JsonNode> deJulie = modifications(ici, "essai.avis.julie");
+        assertThat(deJulie).extracting(un -> un.get("nature").asText()).containsExactly("SERVICE_DECLARE_CONTESTE",
+                "PRIORITE_DE_LA_DEMANDE_MODIFIEE");
+        assertThat(deJulie).extracting(un -> un.get("reference").asText()).containsOnly(mandat);
+        assertThat(deJulie.getFirst().get("libelle").asText()).isEqualTo("Service déclaré contesté par l'établissement");
+        List<JsonNode> deLAutre = modifications(ici, "essai.avis.autre");
+        assertThat(deLAutre).extracting(un -> un.get("nature").asText())
+                .containsExactly("PRIORITE_DE_LA_DEMANDE_MODIFIEE");
+        assertThat(deLAutre).extracting(un -> un.get("reference").asText()).containsOnly(mandatDeLAutre);
+    }
+
     @Test
     @DisplayName("hors de l'établissement, sans permission ou sans rattachement, rien ne se lit ni ne s'écrit")
     void cloisonne() throws Exception {

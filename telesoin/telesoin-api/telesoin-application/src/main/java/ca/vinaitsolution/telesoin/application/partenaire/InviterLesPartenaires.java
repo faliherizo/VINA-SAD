@@ -28,6 +28,7 @@ public class InviterLesPartenaires {
 
     private final AccesAuxPartenaires acces;
     private final Envoi envoi;
+    private final SourcesDesAvis sourcesDesAvis;
 
     /** Vrai si le module « partenaires », donc le portail, est offert à l'établissement du contexte. */
     @FunctionalInterface
@@ -40,9 +41,11 @@ public class InviterLesPartenaires {
                         DepotInvitationsAuPortail invitations) {
     }
 
-    public InviterLesPartenaires(SourcesDesPartenaires sources, Envoi envoi) {
+    /** @param sourcesDesAvis les modifications de l'établissement dont le portail avise (US-617, ADR-0218) */
+    public InviterLesPartenaires(SourcesDesPartenaires sources, Envoi envoi, SourcesDesAvis sourcesDesAvis) {
         this.acces = new AccesAuxPartenaires(sources);
         this.envoi = envoi;
+        this.sourcesDesAvis = sourcesDesAvis;
     }
 
     /** @return le nombre d'invitations remises, pour le journal d'exploitation */
@@ -91,7 +94,7 @@ public class InviterLesPartenaires {
     }
 
     private List<FilDesAvis.Avis> fil(ContexteAutorisation systeme, Partenaire partenaire, Instant maintenant) {
-        return new AvisDuPortail(acces, systeme, maintenant).composer(
+        return new AvisDuPortail(acces, systeme, maintenant, sourcesDesAvis).composer(partenaire.identifiant(),
                 acces.sources().ailleurs().orientations().duPartenaire(systeme, partenaire.identifiant()),
                 acces.sources().mandats().duPartenaire(systeme, partenaire.identifiant()),
                 acces.sources().partenaires().ententes(systeme, partenaire.identifiant()));

@@ -80,6 +80,9 @@ class LectureSeuleDesArchivesArchitectureTest {
             // ADR-0178 : la garde des partenaires des plans au dossier, et celle qu'elle emprunte au module des plans.
             Map.entry("PartenairesDesPlansAuDossier.estLisible", LISIBILITE),
             Map.entry("PlansOuvertsAuxPartenaires.plansLisibles", LISIBILITE),
+            // US-617 (ADR-0218) : l'avis d'un plan partagé modifié lit la version en vigueur et n'en garde que la date.
+            Map.entry("PlansOuvertsAuxPartenaires.pourLePortail", LECTURE + " : la date d'entrée en vigueur d'un plan "
+                    + "ouvert au partenaire"),
             Map.entry("ConsulterLesCorrespondants.executer", LECTURE + " : les membres de l'équipe que l'usager "
                     + "peut joindre"),
             Map.entry("GererLeContenuEducatif.mesFiches", LECTURE + " : les fiches génériques remises"),
