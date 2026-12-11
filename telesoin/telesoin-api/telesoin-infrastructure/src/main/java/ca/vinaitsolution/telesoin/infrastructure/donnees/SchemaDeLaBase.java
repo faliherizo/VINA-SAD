@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,44 +9,40 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Lit le schéma dans le catalogue de PostgreSQL : tables, colonnes, types et commentaires.
+ * Lit le schéma dans le catalogue de la base : tables, colonnes, types et commentaires.
  *
  * <p>Le périmètre de l'export et son dictionnaire partent de ce que la base contient réellement, non
  * d'une liste tenue à la main : une table ajoutée par une migration apparaît d'elle-même — et, si
  * personne ne l'a classée ni décrite, l'export le refuse et le test sur PostgreSQL échoue.
+ *
+ * <p>Le catalogue se lit par le dialecte du SGBD servi (US-609-f, ADR-0227) : {@code information_schema} et
+ * {@code pg_class} sur PostgreSQL, {@code INFORMATION_SCHEMA} et {@code MS_Description} sur SQL Server. Les types
+ * sont rendus dans la langue du SGBD.
  */
 @Component
 public class SchemaDeLaBase {
 
-    private static final String COLONNES = """
-            select c.table_name, c.column_name, c.data_type, c.is_nullable,
-                   coalesce(obj_description(cls.oid, 'pg_class'), '') as description_table,
-                   coalesce(col_description(cls.oid, c.ordinal_position), '') as description_colonne
-            from information_schema.columns c
-            join information_schema.tables t
-              on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-            join pg_catalog.pg_namespace ns on ns.nspname = c.table_schema
-            join pg_catalog.pg_class cls on cls.relnamespace = ns.oid and cls.relname = c.table_name
-            where c.table_schema = current_schema()
-            order by c.table_name, c.ordinal_position
-            """;
+    /* Noms en majuscules : le journal de Liquibase les crée ainsi sur SQL Server, et PostgreSQL les replie. */
+    private static final String DERNIERE_MIGRATION = "select ID from DATABASECHANGELOG order by ORDEREXECUTED desc ";
 
     private final JdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public SchemaDeLaBase(JdbcTemplate jdbc) {
+    public SchemaDeLaBase(JdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     /** Tables du schéma courant, par ordre alphabétique. */
     public List<TableDuSchema> tables() {
         Map<String, String> descriptions = new LinkedHashMap<>();
         Map<String, List<TableDuSchema.ColonneDuSchema>> colonnes = new LinkedHashMap<>();
-        jdbc.query(COLONNES, ligne -> {
-            String table = ligne.getString("table_name");
-            descriptions.putIfAbsent(table, ligne.getString("description_table"));
+        jdbc.query(dialecte.tablesDuSchemaCourant(), ligne -> {
+            String table = ligne.getString("objet");
+            descriptions.putIfAbsent(table, ligne.getString("description_objet"));
             colonnes.computeIfAbsent(table, cle -> new ArrayList<>()).add(new TableDuSchema.ColonneDuSchema(
-                    ligne.getString("column_name"), ligne.getString("data_type"),
-                    "NO".equals(ligne.getString("is_nullable")), ligne.getString("description_colonne")));
+                    ligne.getString("colonne"), ligne.getString("type"),
+                    "NO".equals(ligne.getString("nullable")), ligne.getString("description_colonne")));
         });
         return colonnes.entrySet().stream()
                 .map(table -> new TableDuSchema(table.getKey(), descriptions.get(table.getKey()), table.getValue()))
@@ -54,7 +51,6 @@ public class SchemaDeLaBase {
 
     /** Dernière migration appliquée : la version du schéma dont le paquet est extrait. */
     public String versionDuSchema() {
-        return jdbc.queryForObject(
-                "select id from databasechangelog order by orderexecuted desc limit 1", String.class);
+        return jdbc.queryForObject(DERNIERE_MIGRATION + dialecte.limiter("1"), String.class);
     }
 }

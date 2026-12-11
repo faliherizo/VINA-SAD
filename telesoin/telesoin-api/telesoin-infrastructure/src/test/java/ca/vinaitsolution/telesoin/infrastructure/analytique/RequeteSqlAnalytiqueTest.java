@@ -10,6 +10,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.NatureDeColonne;
 import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.VueAnalytique;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSqlServer;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Sgbd;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.SgbdNonPrisEnCharge;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Base64;
@@ -45,7 +49,8 @@ class RequeteSqlAnalytiqueTest {
                         filtre("recue_a", OperateurDeFiltre.EGAL, "2026-11-20"),
                         filtre("recue_a", OperateurDeFiltre.AU_MOINS, "2026-11-01"),
                         filtre("recue_a", OperateurDeFiltre.AU_PLUS, "2026-11-30"),
-                        filtre("annulee", OperateurDeFiltre.EGAL, "non")), true)), new PageDeLecture(20, 10));
+                        filtre("annulee", OperateurDeFiltre.EGAL, "non")), true)), new PageDeLecture(20, 10),
+                new DialectePostgres());
         assertThat(requete.sql()).isEqualTo("select \"etat\", \"jour\", count(*) as \"nombre\" from analytique.\"demandes\" "
                 + "where strpos(lower(\"etat\"::text), lower(?)) > 0 and \"etat\"::text = ? and \"heures\" >= ? "
                 + "and \"heures\" <= ? and \"jour\" = ? and (\"recue_a\" >= ? and \"recue_a\" < ?) and \"recue_a\" >= ? "
@@ -61,10 +66,35 @@ class RequeteSqlAnalytiqueTest {
     @Test
     @DisplayName("sans filtre ni compte : sélection, tri et page seulement")
     void simple() {
-        RequeteSqlAnalytique requete = RequeteSqlAnalytique.pour(CATALOGUE.toutes("demandes"), PageDeLecture.premieres(5));
+        RequeteSqlAnalytique requete = RequeteSqlAnalytique.pour(CATALOGUE.toutes("demandes"),
+                PageDeLecture.premieres(5), new DialectePostgres());
         assertThat(requete.sql()).isEqualTo("select \"etat\", \"heures\", \"recue_a\", \"jour\", \"annulee\" from "
                 + "analytique.\"demandes\" order by 1, 2, 3, 4, 5 limit ? offset ?");
         assertThat(requete.parametres()).containsExactly(6, 0L);
+    }
+
+    @Test
+    @DisplayName("SQL Server : regroupement par les colonnes citées, page « offset … fetch next », décalage lié d'abord")
+    void surSqlServer() {
+        RequeteSqlAnalytique requete = RequeteSqlAnalytique.pour(CATALOGUE.valider(new DefinitionDeRapport("demandes",
+                List.of("etat", "jour"), List.of(
+                        filtre("etat", OperateurDeFiltre.CONTIENT, "x'; drop table demande_service; --"),
+                        filtre("etat", OperateurDeFiltre.EGAL, "RECUE")), true)), new PageDeLecture(20, 10),
+                new DialecteSqlServer());
+        assertThat(requete.sql()).isEqualTo("select \"etat\", \"jour\", count(*) as \"nombre\" from "
+                + "analytique.\"demandes\" where charindex(lower(?), lower(cast(\"etat\" as nvarchar(4000)))) > 0 "
+                + "and cast(\"etat\" as nvarchar(4000)) = ? group by \"etat\", \"jour\" order by 1, 2 "
+                + "offset ? rows fetch next ? rows only");
+        assertThat(requete.parametres()).containsExactly("x'; drop table demande_service; --", "RECUE", 20L, 11);
+    }
+
+    @Test
+    @DisplayName("un SGBD sans fragments analytiques est refusé par son nom, jamais servi en SQL d'un autre")
+    void sgbdSansFragments() {
+        assertThat(ExpressionsAnalytiques.pour(Sgbd.POSTGRESQL)).isInstanceOf(ExpressionsAnalytiquesPostgres.class);
+        assertThat(ExpressionsAnalytiques.pour(Sgbd.SQL_SERVER)).isInstanceOf(ExpressionsAnalytiquesSqlServer.class);
+        assertThat(ExpressionsAnalytiques.IMPLANTATIONS).containsOnlyKeys(Sgbd.values());
+        assertThatThrownBy(() -> ExpressionsAnalytiques.pour(null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -83,6 +113,7 @@ class RequeteSqlAnalytiqueTest {
         assertThat(LecteurAnalytiqueJdbc.nature("date")).isEqualTo(NatureDeColonne.DATE);
         assertThat(LecteurAnalytiqueJdbc.nature("boolean")).isEqualTo(NatureDeColonne.BOOLEEN);
         assertThat(LecteurAnalytiqueJdbc.nature("uuid")).isEqualTo(NatureDeColonne.TEXTE);
+        assertThat(LecteurAnalytiqueJdbc.nature("bit")).isEqualTo(NatureDeColonne.BOOLEEN);
     }
 
     @Test
@@ -101,11 +132,15 @@ class RequeteSqlAnalytiqueTest {
     }
 
     @Test
-    @DisplayName("un mot de passe compte 32 caractères de l'alphabet sans ambiguïté")
+    @DisplayName("un mot de passe compte 32 caractères de l'alphabet sans ambiguïté, dont une majuscule, une "
+            + "minuscule et un chiffre (règle de complexité de SQL Server)")
     void motsDePasse() {
-        String motDePasse = new GenerateurDeMotsDePasseAleatoires().generer().valeur();
-        assertThat(motDePasse).hasSize(32).matches("[" + GenerateurDeMotsDePasseAleatoires.ALPHABET + "]+");
+        for (int essai = 0; essai < 200; essai++) {
+            String motDePasse = new GenerateurDeMotsDePasseAleatoires().generer().valeur();
+            assertThat(motDePasse).hasSize(32).matches("[" + GenerateurDeMotsDePasseAleatoires.ALPHABET + "]+")
+                    .containsPattern("[A-Z]").containsPattern("[a-z]").containsPattern("[2-9]");
+        }
         RandomGenerator zero = () -> 0L;
-        assertThat(new GenerateurDeMotsDePasseAleatoires(zero).generer().valeur()).isEqualTo("A".repeat(32));
+        assertThat(new GenerateurDeMotsDePasseAleatoires(zero).generer().valeur()).isEqualTo("A".repeat(30) + "a2");
     }
 }

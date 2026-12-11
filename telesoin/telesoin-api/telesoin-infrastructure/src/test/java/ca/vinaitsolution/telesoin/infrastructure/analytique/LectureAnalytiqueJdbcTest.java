@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -25,6 +26,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,7 +40,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 class LectureAnalytiqueJdbcTest {
 
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    private final LecteurAnalytiqueJdbc lecteur = new LecteurAnalytiqueJdbc(jdbc);
+    private final LecteurAnalytiqueJdbc lecteur = new LecteurAnalytiqueJdbc(jdbc, new DialectePostgres());
 
     private void base(String produit) throws SQLException {
         Connection connexion = mock(Connection.class);
@@ -52,10 +54,10 @@ class LectureAnalytiqueJdbcTest {
     private static ResultSet colonne(String vue, String colonne, String descriptionVue, String description)
             throws SQLException {
         ResultSet ligne = mock(ResultSet.class);
-        when(ligne.getString("vue")).thenReturn(vue);
+        when(ligne.getString("objet")).thenReturn(vue);
         when(ligne.getString("colonne")).thenReturn(colonne);
         when(ligne.getString("type")).thenReturn("date");
-        when(ligne.getString("description_vue")).thenReturn(descriptionVue);
+        when(ligne.getString("description_objet")).thenReturn(descriptionVue);
         when(ligne.getString("description_colonne")).thenReturn(description);
         return ligne;
     }
@@ -78,7 +80,7 @@ class LectureAnalytiqueJdbcTest {
                 appel.<RowCallbackHandler>getArgument(1).processRow(ligne);
             }
             return null;
-        }).when(jdbc).query(anyString(), any(RowCallbackHandler.class));
+        }).when(jdbc).query(anyString(), any(RowCallbackHandler.class), eq("analytique"));
 
         assertThat(lecteur.catalogue().vues()).singleElement().satisfies(vue -> {
             assertThat(vue.nom()).isEqualTo("demandes");
@@ -89,7 +91,8 @@ class LectureAnalytiqueJdbcTest {
 
     @ParameterizedTest
     @CsvSource({"bigint,NOMBRE", "timestamp with time zone,INSTANT", "date,DATE", "boolean,BOOLEEN",
-        "character varying,TEXTE"})
+        "character varying,TEXTE", "int,NOMBRE", "decimal,NOMBRE", "datetime2,INSTANT", "datetimeoffset,INSTANT",
+        "bit,BOOLEEN", "nvarchar,TEXTE", "uniqueidentifier,TEXTE"})
     @DisplayName("chaque type de la base a sa nature")
     void natures(String type, NatureDeColonne nature) {
         assertThat(LecteurAnalytiqueJdbc.nature(type)).isEqualTo(nature);
@@ -102,6 +105,9 @@ class LectureAnalytiqueJdbcTest {
         ResultSetMetaData types = mock(ResultSetMetaData.class);
         when(resultat.getMetaData()).thenReturn(types);
         when(types.getColumnTypeName(3)).thenReturn("timestamptz");
+        when(types.getColumnTypeName(5)).thenReturn("datetimeoffset");
+        when(resultat.getObject(5)).thenReturn("present");
+        when(resultat.getObject(5, OffsetDateTime.class)).thenReturn(OffsetDateTime.parse("2026-11-20T09:00:00-05:00"));
         when(resultat.getObject(1)).thenReturn("present");
         when(resultat.getObject(2)).thenReturn("present");
         when(resultat.getObject(3)).thenReturn("present");
@@ -115,12 +121,15 @@ class LectureAnalytiqueJdbcTest {
         assertThat(LignesAnalytiques.cellule(resultat, 3, NatureDeColonne.INSTANT))
                 .isEqualTo(new Cellule.Moment(Instant.parse("2026-11-20T14:00:00Z")));
         assertThat(LignesAnalytiques.cellule(resultat, 4, NatureDeColonne.TEXTE)).isEqualTo(new Cellule.Vide());
+        assertThat(LignesAnalytiques.cellule(resultat, 5, NatureDeColonne.INSTANT))
+                .isEqualTo(new Cellule.Moment(Instant.parse("2026-11-20T14:00:00Z")));
     }
 
     @Test
     @DisplayName("une base injoignable est une panne, jamais un mot de passe refusé")
     void baseInjoignable() {
-        AccesParCompteDeLectureJdbc acces = new AccesParCompteDeLectureJdbc("jdbc:aucun-pilote://ailleurs/telesoin");
+        AccesParCompteDeLectureJdbc acces = new AccesParCompteDeLectureJdbc("jdbc:aucun-pilote://ailleurs/telesoin",
+                new DialectePostgres());
         NomDeCompteDeLecture nom = new NomDeCompteDeLecture("bi_sq_cn_bi");
         MotDePasseDeLecture motDePasse = new MotDePasseDeLecture("x".repeat(32));
         var requete = new ca.vinaitsolution.telesoin.domain.analytique.CatalogueAnalytique(List.of(new VueAnalytique(

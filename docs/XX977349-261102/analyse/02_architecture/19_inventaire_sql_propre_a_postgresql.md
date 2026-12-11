@@ -2,7 +2,7 @@
 
 > US-609 (base de données multi-SGBD), décision [ADR-0213](../05_gouvernance/adr/ADR-0213-base-de-donnees-multi-sgbd-sql-server-d-abord.md).
 > Relevé du 2026-12-10 sur `develop`, par `telesoin/outils/sgbd/inventorier-sql-postgresql.py`, à relancer après chaque
-> lot. Annexes régénérées le 2026-12-11 après US-609-e (elles comptent aussi le SQL des stories US-613 à 620 fusionnées
+> lot. Annexes régénérées le 2026-12-11 après US-609-f (elles comptent aussi le SQL des stories US-613 à 620 fusionnées
 > depuis; le tableau « En bref » garde le relevé du 2026-12-10, sauf la ligne de l'horloge). Les annexes sont la sortie
 > brute du script. Les chiffres sont des **occurrences de motifs** : ils mesurent
 > l'ampleur et désignent les fichiers, mais ne remplacent pas la lecture de chaque instruction au moment de la porter.
@@ -14,19 +14,19 @@
 | Classes Java à SQL natif (JDBC) | **148**, dont 120 avec au moins un trait propre à PostgreSQL | une version `SqlParSgbd` des instructions qui divergent |
 | Instructions SQL natives relevées | **≈ 710** | la plupart déjà portables (`select … where … order by`) |
 | UUID lus en objet (`getObject(…, UUID.class)`) | **388** dans 103 classes (US-609-d : reste 49 dans 13 classes; US-609-e : 0) | `DialecteSql.lireUuid` : le pilote Microsoft rend du texte |
-| `limit` / `offset` | **42** dans 28 classes (US-609-d : reste 7 dans 6 classes; US-609-e : reste 2, `EpurateurDuJournalJdbc` et `SchemaDeLaBase`, lot f) | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
+| `limit` / `offset` | **42** dans 28 classes (US-609-d : reste 7 dans 6 classes; US-609-e : reste 2, `EpurateurDuJournalJdbc` et `SchemaDeLaBase`; US-609-f : 0) | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
 | `on conflict` (upserts) | **32** dans 22 classes (US-609-e : 0 hors du dialecte, ADR-0226) | `merge … with (holdlock)`, rédigé par `DialecteSql.upsert` à partir d'une description `Upsert` |
 | Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes (US-609-d : reste 26 dans `Repositories`, du JPQL qu'Hibernate traduit; US-609-e : `Repositories` sans requête native, hors relevé) | paramètre lié ou `= 1` (`bit`) |
-| Catalogue `pg_*`, variables de session, `set role` | **15** dans 7 classes | `sys.*`, `SESSION_CONTEXT`, Security Policy |
+| Catalogue `pg_*`, variables de session, `set role` | **15** dans 7 classes (US-609-f : catalogue 10 → 4, dans `EffaceurDeDonneesJdbc` (lot g) et la branche PostgreSQL de `RegistreDesComptesDeLectureJdbc`; dictionnaire au dialecte, ADR-0227) | `sys.*`, `SESSION_CONTEXT`, Security Policy |
 | Agrégats et fonctions propres (`string_agg … filter`, `date_trunc`) | **11** dans 6 classes (les 5 `now()` de `RegistreDePresenceEnBase` remplacés par l'horloge injectée, US-609-c) | `string_agg … within group`, `datetrunc` (2022) |
 | `returning`, conversions `::` | **5** dans 4 classes (US-609-e : les 2 `returning` passent par l'upsert du dialecte) | `output inserted.…`, `cast(… as …)` |
 | `jsonb`, tableaux, `ilike`, `skip locked`, séquences, `interval` | **0** | rien, ce qui allège beaucoup le portage |
 | Entités JPA | **56**; 67 requêtes JPQL (`@Query`); 4 `columnDefinition = "text"` | Hibernate traduit; `text` devient `nvarchar(max)` |
 | Migrations Liquibase | **192** fichiers, **333** `create table`, 268 colonnes `etablissement` | historique gelé; une base SQL Server part du schéma actuel, en fichiers portables (ADR-0213) |
 | Politiques RLS | **75** occurrences dans 37 fichiers (fonction `telesoin_cloisonner`, 130) | Security Policy à prédicat sur `SESSION_CONTEXT` |
-| Fonctions et `plpgsql` | **157** dans 55 fichiers (85 fonctions, surtout les gardes « en ajout » des journaux) | déclencheurs `instead of` ou `after` en T-SQL |
-| Déclencheurs | **342** occurrences dans 77 fichiers | réécrits par SGBD (`sqlFile` + `dbms:`) |
-| Vues, rôles et droits | 6 vues analytiques; 29 `grant`/`create role` dans 4 fichiers | vues T-SQL; utilisateurs contenus d'Azure SQL |
+| Fonctions et `plpgsql` | **157** dans 55 fichiers (85 fonctions, surtout les gardes « en ajout » des journaux) | déclencheurs `after` en T-SQL; US-609-f : procédure `mettre_en_ajout_seul` (290), pseudonyme, comptes de lecture (292, 293), ADR-0227 |
+| Déclencheurs | **342** occurrences dans 77 fichiers (56 fonctions « en ajout seul » : 3 pures, 23 pures avec fin de contrat, 29 conditionnelles, 1 du journal) | US-609-f : `mettre_en_ajout_seul` posé sur les 2 tables présentes (registres des clés et des incidents); les 54 autres avec leurs tables au lot g, exigé par `MigrationsProceduralesParSgbdArchitectureTest` |
+| Vues, rôles et droits | 9 vues analytiques (120, 139, 266); 29 `grant`/`create role` dans 4 fichiers | utilisateurs contenus d'Azure SQL (US-609-f, 293); vues T-SQL au lot g avec leurs sources, plan dans `MigrationsProceduralesParSgbdArchitectureTest` |
 | `uuid`, `text`, `bytea`, `timestamptz` | 665 / 55 / 4 / 4 | `uniqueidentifier`, `nvarchar(max)`, `varbinary(max)`, `datetimeoffset` |
 | `comment on` | 3 121 dans 135 fichiers | `remarks` des types de changement portables |
 
@@ -54,7 +54,7 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | **US-609-c** | **Haute disponibilité** : sessions (Spring Session JDBC : `EcritureDesAttributsDeSession`, upsert par dialecte, table `SPRING_SESSION`), ShedLock (fournisseur inchangé, il reconnaît SQL Server), `EchecsDuFluxJdbc` (249, SQL déjà commun), `RegistreDePresenceEnBase` (`now()` → horloge injectée, `on conflict` / `merge … with (holdlock)`); tables SQL Server 275 à 277 (ADR-0224) | 4 (1 nouvelle) | `ContratDuVerrouDesTaches` (5), `ContratDesSessionsPartagees` (5), `ContratDesEchecsDuFluxPartages` (5), `ContratDuRegistreDePresencePartage` (11) ×2 SGBD, concurrence comprise | ✅ 2026-12-11 |
 | **US-609-d** | **Lectures portables** : UUID lus par `DialecteSql.lireUuid` (95 classes), bornes par `DialecteSql.limiter` / `paginer` (27 classes; PostgreSQL garde `limit … offset …` à l'octet près, SQL Server `offset … rows fetch next … rows only`), booléens littéraux → paramètres liés (11 classes), dans toutes les classes JDBC sans upsert ni SQL de session ou de catalogue; garde `LecturesPortablesArchitectureTest` (ADR-0225) | 98 | `ContratDuDialecteSql` (+4 : bornes, sous-requête, booléen lié) ×2 SGBD, `SgbdTest` (+13), `LecturesPortablesArchitectureTest` (2); suite complète verte (7 365 unitaires, 1 242 intégration, 1 751 BDD). Aucune table de ces modules sur SQL Server avant le lot g : contrat du dialecte seulement | ✅ 2026-12-11 |
 | **US-609-e** | **Upserts** : description `Upsert` rédigée par `DialecteSql.upsert` (`insert … on conflict` sur PostgreSQL, même cible et même geste qu'avant; `merge … with (holdlock)` sur SQL Server, chaque clé unique comparée en `or` pour un `on conflict` sans cible); 30 `on conflict` dans 20 classes, plus les deux upserts des lots a et c; amorce du journal sortie de `Repositories` (`AmorceDeLaTeteDeChaineJdbc`); lectures de ces classes portées (UUID, bornes, `distinct on` → `row_number()`); `ProducteurDePaquetZip` lit ses UUID par le dialecte (ADR-0226) | 23 (2 nouvelles) | `ContratDeLUpsert` (9, concurrence comprise) ×2 SGBD, `UpsertTest` (26), `LecturesPortablesArchitectureTest` étendue aux upserts (exceptions 19 → 2); essais PostgreSQL des 20 modules verts; bout en bout sur SQL Server : compteur de débit et présence seulement (tables des autres modules au lot g) | ✅ 2026-12-11 |
-| US-609-f | **Migrations procédurales** : déclencheurs « en ajout » (journal, interfaces, signatures, registre de sécurité, pièces), vues analytiques (120, 139, 266 — six vues SAD de US-619, ADR-0222), comptes de lecture, catalogue `pg_*` (`donnees`, `analytique`) | 11 + 77 migrations | inaltérabilité et comptes de lecture sur SQL Server | à faire |
+| **US-609-f** | **Migrations procédurales** : `mettre_en_ajout_seul` (290) sur les registres des clés et des incidents (291); pseudonyme identique (292); comptes de lecture en utilisateurs contenus, `ligne_lisible` (293); dictionnaire, bornes et refus d'identifiants au dialecte; `EpurateurDuJournalJdbc`, `SchemaDeLaBase`, lecteur et registre analytiques, `RequeteSqlAnalytique` / `RequeteSqlDeGraphique` portés (ADR-0227). Vues analytiques (120, 139, 266), 54 fonctions d'inaltérabilité, clé des comptes vers `etablissement` : lot g, plan exécutable | 12 (3 nouvelles) + 4 migrations | `ContratDeLInalterabilite` et `ContratDesComptesDeLecture` ×2 SGBD, `PseudonymeIdentiqueSurLesDeuxSgbdTest`, `ContratDuDialecteSql` (+3), `MigrationsProceduralesParSgbdArchitectureTest` (3); garde des lectures portables sans exception | 🟡 2026-12-11 |
 | US-609-g | **Démarrage complet** sur SQL Server : profil, journal complet, fumée e2e; la suite d'intégration jouée aussi sur SQL Server dans la chaîne (ADR-0183) | — | une tranche « sqlserver » de la chaîne | à faire |
 | US-609-h | **Montée Java 25 / Spring Boot 4.1**, puis `vhp-persistance` à la place du paquet `sgbd` | — | contrat du socle | à faire |
 | US-609-i | **Oracle 23ai** : `DialecteOracle`, propriétés de type, VPD | — | mêmes contrats ×3 SGBD | à faire |
@@ -69,6 +69,8 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | haute disponibilité : verrou | `JdbcTemplateLockProvider` (ShedLock, `ConfigurationHauteDisponibilite`) | aucune : ShedLock prend l'heure de la base dans la langue du SGBD (`SYSUTCDATETIME()`) | 275 (`verrou_ordonnanceur`, `datetime2` UTC) | `VerrouDesTachesSurSqlServerTest` (5) |
 | analytique (frein du flux) | `EchecsDuFluxJdbc` | aucune | 276 (`echec_du_flux_analytique`, `datetimeoffset(6)`) | `EchecsDuFluxSurSqlServerTest` (6) |
 | tempsreel | `RegistreDePresenceEnBase` | ouverture (`on conflict` / `merge … with (holdlock)`, par `Upsert` depuis US-609-e); `now()` remplacé partout par l'horloge injectée | 277 (`presence_temps_reel`, sans valeur par défaut) | `RegistreDePresenceEnBaseSurSqlServerTest` (12) |
+| inaltérabilité | `RegistreDesClesJdbc`, `RegistreDesIncidentsJdbc` (UUID liés par le dialecte) | refus d'altération (déclencheur `before` / `after` + garde de troncature par clé étrangère) | 290, 291 | `InalterabiliteSurSqlServerTest` (10) |
+| analytique (comptes de lecture) | `RegistreDesComptesDeLectureJdbc`, `AccesParCompteDeLectureJdbc`, `LecteurAnalytiqueJdbc`, `SchemaDeLaBase` | ouverture et révocation (fonction / procédure), dictionnaire, refus d'identifiants | 292, 293 | `ComptesDeLectureSurSqlServerTest` (9), `PseudonymeIdentiqueSurLesDeuxSgbdTest` (2) |
 | tous (upserts) | `DialecteSql.upsert` et les 20 adaptateurs du lot e | upsert (`insert … on conflict` / `merge … with (holdlock)`) | aucun | `UpsertSurSqlServerTest` (9, concurrence comprise); bout en bout : compteur de débit et présence seulement |
 
 Les cinq tables de la haute disponibilité n'ont pas de colonne `etablissement` : `cloisonner_tout` (270) les laisse hors
@@ -85,9 +87,19 @@ dans ces classes : le bilan des flux d'interface (`DepotMessagesDInterfaceJdbc`,
 Écritures propres relevées en route et laissées au lot g, qui les éprouvera module par module sur SQL Server :
 `cast(… as uuid)` (`FaitsDesDemandesEnAttenteJdbc`), concaténation `||` et colonne booléenne en prédicat nu
 (`SourcesICLSCJdbc`), `exists(…)` rendu en colonne, `cast(… as varchar)` sans longueur (`DepotRoutesJdbc`), et les
-constructeurs de requêtes analytiques (`RequeteSqlAnalytique`, `RequeteSqlDeGraphique`, lot f avec les vues).
+constructeurs de requêtes analytiques (`RequeteSqlAnalytique`, `RequeteSqlDeGraphique`, portés au lot f par une stratégie d'expressions par SGBD, ADR-0227).
 
-Reste propre à PostgreSQL dans le cloisonnement : les adaptateurs qui posent eux-mêmes une variable de session (`EffaceurDeDonneesJdbc`, `EpurateurDuJournalJdbc`, lot f) et `GardeDuCloisonnement` (lot g). La liste des contournements vit dans `MotifDeContournement`, la 167 et les prédicats de la 270; le contrat d'isolation essaie chaque motif sur les deux SGBD.
+Migrations procédurales (US-609-f, ADR-0227) : la garde `LecturesPortablesArchitectureTest` n'a plus d'exception
+(`EpurateurDuJournalJdbc` et `SchemaDeLaBase` portés, dictionnaire au dialecte). Sur SQL Server : procédure
+`mettre_en_ajout_seul` (290) posée sur le registre des clés et le registre des incidents (291); pseudonyme identique à
+celui de PostgreSQL (292); comptes de lecture en utilisateurs contenus, prédicat `ligne_lisible` à la place
+d'`etablissement_lisible` (293). Les neuf vues analytiques, les 54 autres fonctions d'inaltérabilité (fin de contrat,
+gardes conditionnelles, épuration du journal), la clé étrangère des comptes vers `etablissement`, `EffaceurDeDonneesJdbc`
+et la liste d'UUID liée de `RetenueDuJournal` attendent leurs tables au lot g : `MigrationsProceduralesParSgbdArchitectureTest`
+nomme chaque vue avec ses sources et échoue dès qu'une source, une table en ajout seul ou `etablissement` arrive sans
+son pendant.
+
+Reste propre à PostgreSQL dans le cloisonnement : les adaptateurs qui posent eux-mêmes une variable de session (`EffaceurDeDonneesJdbc`, lot g; `EpurateurDuJournalJdbc`, porté au lot f par `SqlParSgbd`) et `GardeDuCloisonnement` (lot g). La liste des contournements vit dans `MotifDeContournement`, la 167 et les prédicats de la 270; le contrat d'isolation essaie chaque motif sur les deux SGBD.
 
 ## Annexes — sortie du script
 
@@ -97,38 +109,38 @@ PostgreSQL. Migrations : les seuls traits « lourds », ceux qui ne se traduisen
 
 ### Totaux Java
 
-Classes à SQL natif : 155; instructions SQL relevées : 632; classes avec au moins un trait : 9
+Classes à SQL natif : 156; instructions SQL relevées : 636; classes avec au moins un trait : 7
 
 | Trait | Occurrences | Fichiers |
 |---|---|---|
 | on conflict | 0 | 0 |
 | returning | 0 | 0 |
 | jsonb / json | 0 | 0 |
-| conversion :: | 3 | 2 |
+| conversion :: | 2 | 1 |
 | tableaux | 0 | 0 |
 | ilike | 0 | 0 |
 | skip locked | 0 | 0 |
-| limit / offset | 2 | 2 |
+| limit / offset | 0 | 0 |
 | interval | 0 | 0 |
 | now() / horloge | 0 | 0 |
 | fonctions de date | 2 | 1 |
 | agrégats propres | 8 | 4 |
 | séquences / uuid | 0 | 0 |
-| session / RLS | 5 | 3 |
+| session / RLS | 6 | 3 |
 | uuid lu en objet | 0 | 0 |
 | verrous propres | 0 | 0 |
-| catalogue pg_ | 10 | 4 |
+| catalogue pg_ | 4 | 2 |
 | booléen littéral | 0 | 0 |
 
 ### Java par module
 
 | Module | Classes | Instr. | Traits | on conflict | returning | jsonb / json | conversion :: | tableaux | ilike | skip locked | limit / offset | interval | now() / horloge | fonctions de date | agrégats propres | séquences / uuid | session / RLS | uuid lu en objet | verrous propres | catalogue pg_ | booléen littéral |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| donnees | 9 | 29 | 11 |  |  |  | 2 |  |  |  | 1 |  |  |  | 1 |  | 1 |  |  | 6 |  |
+| donnees | 9 | 28 | 7 |  |  |  | 2 |  |  |  |  |  |  |  | 1 |  | 1 |  |  | 3 |  |
 | interfacage | 5 | 32 | 7 |  |  |  |  |  |  |  |  |  |  | 2 | 5 |  |  |  |  |  |  |
-| analytique | 8 | 22 | 5 |  |  |  | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |
 | cloisonnement | 2 | 1 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |  |
-| conservation | 7 | 37 | 2 |  |  |  |  |  |  |  | 1 |  |  |  |  |  | 1 |  |  |  |  |
+| conservation | 7 | 40 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |  |
+| analytique | 8 | 24 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | facturation | 5 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  |
 | route | 4 | 19 | 1 |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  |
 | billetterie | 1 | 5 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -161,6 +173,7 @@ Classes à SQL natif : 155; instructions SQL relevées : 632; classes avec au mo
 | questionnaire | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | rapport | 10 | 28 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | servicerendu | 4 | 17 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| sgbd | 1 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | signature | 5 | 20 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | soutien | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tempsreel | 1 | 7 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -173,12 +186,10 @@ Classes à SQL natif : 155; instructions SQL relevées : 632; classes avec au mo
 
 | Fichier | Module | Instr. | Traits | Détail |
 |---|---|---|---|---|
-| `LecteurAnalytiqueJdbc.java` | analytique | 1 | 4 | conversion :: 1, catalogue pg_ 3 |
-| `RegistreDesComptesDeLectureJdbc.java` | analytique | 6 | 1 | catalogue pg_ 1 |
+| `RegistreDesComptesDeLectureJdbc.java` | analytique | 9 | 1 | catalogue pg_ 1 |
 | `ContexteSessionPostgres.java` | cloisonnement | 1 | 3 | session / RLS 3 |
-| `EpurateurDuJournalJdbc.java` | conservation | 8 | 2 | limit / offset 1, session / RLS 1 |
+| `EpurateurDuJournalJdbc.java` | conservation | 11 | 2 | session / RLS 2 |
 | `EffaceurDeDonneesJdbc.java` | donnees | 5 | 7 | conversion :: 2, agrégats propres 1, session / RLS 1, catalogue pg_ 3 |
-| `SchemaDeLaBase.java` | donnees | 2 | 4 | limit / offset 1, catalogue pg_ 3 |
 | `DepotMessagesDInterfaceJdbc.java` | interfacage | 9 | 7 | fonctions de date 2, agrégats propres 5 |
 | `DepotRoutesJdbc.java` | route | 12 | 1 | agrégats propres 1 |
 | `FaitsDeFacturationJdbc.java` | facturation | 9 | 1 | agrégats propres 1 |

@@ -5,6 +5,9 @@ import ca.vinaitsolution.telesoin.domain.analytique.MotDePasseDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.NomDeCompteDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RegistreDesComptesDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.Sgbd;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.SqlParSgbd;
 import java.security.SecureRandom;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,7 +16,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -22,10 +27,13 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Le registre des comptes de lecture analytique, tenu par la base (critère 11.3, ADR-0098; Liquibase 120 et 139).
  *
- * <p>Ouvrir et révoquer passent par deux fonctions du propriétaire du schéma ({@code analytique.ouvrir_compte},
- * {@code analytique.revoquer_compte}) : l'application, sous {@code telesoin_application}, ne crée aucun rôle
- * elle-même, et ces fonctions n'acceptent qu'un nom {@code bi_…} et un vérificateur SCRAM — jamais un mot de passe
- * en clair.
+ * Ouvrir et révoquer passent par deux routines du propriétaire du schéma ({@code analytique.ouvrir_compte},
+ * {@code analytique.revoquer_compte}) : l'application, sous {@code telesoin_application}, ne crée aucun compte
+ * elle-même, et ces routines n'acceptent qu'un nom {@code bi_…}.
+ *
+ * <p>Ce que reçoit la base pour le mot de passe dépend du SGBD (US-609-f, ADR-0227) : sur PostgreSQL, un vérificateur
+ * SCRAM, jamais le mot de passe en clair; sur SQL Server, qui ne crée pas d'utilisateur contenu à partir d'une
+ * empreinte, le mot de passe, que la procédure n'accepte que fait de l'alphabet du générateur.
  */
 @Component
 public class RegistreDesComptesDeLectureJdbc implements RegistreDesComptesDeLecture {
@@ -33,21 +41,37 @@ public class RegistreDesComptesDeLectureJdbc implements RegistreDesComptesDeLect
     private static final String COMPTES = "select role_bd, etablissement, accorde_par, accorde_le, revoque_par, "
             + "revoque_le from acces_analytique ";
 
+    private static final SqlParSgbd NOM_PRIS = SqlParSgbd.selon("nom de compte de lecture pris", Map.of(
+            Sgbd.POSTGRESQL, "select exists (select 1 from pg_roles where rolname = ?) "
+                    + "or exists (select 1 from acces_analytique where role_bd = ?)",
+            Sgbd.SQL_SERVER, "select cast(case when exists (select 1 from sys.database_principals where name = ?) "
+                    + "or exists (select 1 from acces_analytique where role_bd = ?) then 1 else 0 end as bit)"));
+
+    private static final SqlParSgbd OUVRIR = SqlParSgbd.selon("ouvrir un compte de lecture", Map.of(
+            Sgbd.POSTGRESQL, "select analytique.ouvrir_compte(?, ?, ?, ?, ?)",
+            Sgbd.SQL_SERVER, "exec analytique.ouvrir_compte ?, ?, ?, ?, ?"));
+
+    private static final SqlParSgbd REVOQUER = SqlParSgbd.selon("révoquer un compte de lecture", Map.of(
+            Sgbd.POSTGRESQL, "select analytique.revoquer_compte(?, ?, ?)",
+            Sgbd.SQL_SERVER, "exec analytique.revoquer_compte ?, ?, ?"));
+
     private final JdbcTemplate jdbc;
-    private final VerificateurScram scram;
+    private final DialecteSql dialecte;
+    private final Map<Sgbd, UnaryOperator<String>> preuves;
 
     @Autowired
-    public RegistreDesComptesDeLectureJdbc(JdbcTemplate jdbc) {
+    public RegistreDesComptesDeLectureJdbc(JdbcTemplate jdbc, DialecteSql dialecte) {
         this(jdbc, new VerificateurScram(() -> {
             byte[] sel = new byte[16];
             new SecureRandom().nextBytes(sel);
             return sel;
-        }));
+        }), dialecte);
     }
 
-    RegistreDesComptesDeLectureJdbc(JdbcTemplate jdbc, VerificateurScram scram) {
+    RegistreDesComptesDeLectureJdbc(JdbcTemplate jdbc, VerificateurScram scram, DialecteSql dialecte) {
         this.jdbc = jdbc;
-        this.scram = scram;
+        this.dialecte = dialecte;
+        this.preuves = Map.of(Sgbd.POSTGRESQL, scram::pour, Sgbd.SQL_SERVER, UnaryOperator.identity());
     }
 
     @Override
@@ -66,23 +90,23 @@ public class RegistreDesComptesDeLectureJdbc implements RegistreDesComptesDeLect
     @Override
     @Transactional(readOnly = true)
     public boolean nomPris(NomDeCompteDeLecture nom) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from pg_roles where rolname = ?) "
-                + "or exists (select 1 from acces_analytique where role_bd = ?)", Boolean.class, nom.valeur(),
+        return Boolean.TRUE.equals(jdbc.queryForObject(dialecte.instruction(NOM_PRIS), Boolean.class, nom.valeur(),
                 nom.valeur()));
     }
 
     @Override
     @Transactional
     public void ouvrir(CompteDeLecture compte, MotDePasseDeLecture motDePasse) {
-        jdbc.query("select analytique.ouvrir_compte(?, ?, ?, ?, ?)", ligne -> { },
-                compte.nom().valeur(), compte.etablissement().code(), scram.pour(motDePasse.valeur()),
+        jdbc.query(dialecte.instruction(OUVRIR), ligne -> { },
+                compte.nom().valeur(), compte.etablissement().code(),
+                preuves.get(dialecte.sgbd()).apply(motDePasse.valeur()),
                 compte.accordePar(), Timestamp.valueOf(LocalDateTime.ofInstant(compte.accordeLe(), ZoneOffset.UTC)));
     }
 
     @Override
     @Transactional
     public boolean revoquer(NomDeCompteDeLecture nom, String par, Instant le) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select analytique.revoquer_compte(?, ?, ?)", Boolean.class,
+        return Boolean.TRUE.equals(jdbc.queryForObject(dialecte.instruction(REVOQUER), Boolean.class,
                 nom.valeur(), par, Timestamp.valueOf(LocalDateTime.ofInstant(le, ZoneOffset.UTC))));
     }
 

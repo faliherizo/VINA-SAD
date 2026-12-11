@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -21,20 +22,20 @@ import org.springframework.stereotype.Component;
  * Lecture des vues analytiques <strong>sous le compte de lecture lui-même</strong> (critère 11.3, ADR-0098).
  *
  * <p>Chaque appel ouvre une connexion à la base avec les identifiants reçus, sans passer par le réservoir de
- * l'application : c'est PostgreSQL qui vérifie le mot de passe (SCRAM), qui refuse un compte révoqué et qui cloisonne
- * par les vues. Le flux ne peut donc rien lire qu'un outil de BI branché directement sur la base avec le même compte
- * ne lirait pas.
+ * l'application : c'est la base qui vérifie le mot de passe (SCRAM sur PostgreSQL, utilisateur contenu sur SQL Server),
+ * qui refuse un compte révoqué et qui cloisonne par les vues. Le flux ne peut donc rien lire qu'un outil de BI branché
+ * directement sur la base avec le même compte ne lirait pas. Ce qui est un refus des identifiants, et non une panne,
+ * c'est le dialecte du SGBD servi qui le reconnaît (US-609-f).
  */
 @Component
 public class AccesParCompteDeLectureJdbc implements AccesParCompteDeLecture {
 
-    /** Classe des états SQL d'un refus d'authentification ({@code 28000}, {@code 28P01}). */
-    private static final String REFUS_D_AUTHENTIFICATION = "28";
-
     private final String adresse;
+    private final DialecteSql dialecte;
 
-    public AccesParCompteDeLectureJdbc(@Value("${spring.datasource.url}") String adresse) {
+    public AccesParCompteDeLectureJdbc(@Value("${spring.datasource.url}") String adresse, DialecteSql dialecte) {
         this.adresse = adresse;
+        this.dialecte = dialecte;
     }
 
     /** La base est injoignable ou a refusé autre chose que les identifiants. */
@@ -52,7 +53,7 @@ public class AccesParCompteDeLectureJdbc implements AccesParCompteDeLecture {
             resultat.next();
             return Optional.ofNullable(resultat.getString(1)).map(IdentifiantEtablissement::new);
         } catch (SQLException echec) {
-            if (echec.getSQLState() != null && echec.getSQLState().startsWith(REFUS_D_AUTHENTIFICATION)) {
+            if (dialecte.refusDAuthentification(echec)) {
                 return Optional.empty();
             }
             throw new LectureAnalytiqueIndisponible("Lecture analytique impossible (état SQL %s)."
@@ -64,7 +65,7 @@ public class AccesParCompteDeLectureJdbc implements AccesParCompteDeLecture {
     public ResultatAnalytique lire(NomDeCompteDeLecture nom, MotDePasseDeLecture motDePasse,
                                    RequeteAnalytique requete, PageDeLecture page) {
         try (Connection connexion = connecter(nom, motDePasse)) {
-            return LignesAnalytiques.lire(connexion, requete, page);
+            return LignesAnalytiques.lire(connexion, requete, page, dialecte);
         } catch (SQLException echec) {
             throw new LectureAnalytiqueIndisponible("Lecture analytique impossible (état SQL %s)."
                     .formatted(echec.getSQLState()), echec);

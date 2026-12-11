@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -54,6 +55,33 @@ public interface DialecteSql {
      * et aucune ligne si elle a été ignorée.
      */
     String upsert(Upsert upsert);
+
+    /**
+     * Clause finale de pagination à deux paramètres positionnels ({@code ?}), pour les requêtes construites sur une
+     * {@code PreparedStatement} (US-609-f) : les bornes se lient dans l'ordre que rend {@link #bornesDePage}, propre
+     * au SGBD — c'est ce qui rend sûr ici le {@code ?} que {@link #paginer} refuse.
+     */
+    String paginerParPosition();
+
+    /** Les deux bornes de {@link #paginerParPosition}, dans l'ordre de leurs {@code ?}. */
+    List<Object> bornesDePage(Object nombre, Object decalage);
+
+    /**
+     * Le dictionnaire des tables du schéma courant, lu dans le catalogue du SGBD (US-609-f, ADR-0227) : une ligne par
+     * colonne, triée par table puis par position, aux colonnes {@code objet}, {@code colonne}, {@code type} (nom du
+     * type dans la langue du SGBD), {@code nullable} ({@code YES} ou {@code NO}), {@code description_objet} et
+     * {@code description_colonne} (commentaire, ou {@code MS_Description}; vide s'il manque). Aucun paramètre.
+     */
+    String tablesDuSchemaCourant();
+
+    /** Le dictionnaire des vues d'un schéma, aux mêmes colonnes que {@link #tablesDuSchemaCourant}; un paramètre : le schéma. */
+    String vuesDuSchema();
+
+    /**
+     * Vrai si cet échec d'ouverture de connexion est un refus des identifiants (compte inconnu, mot de passe faux,
+     * connexion retirée), et non une panne : l'appelant répond alors « non authentifié » au lieu d'une erreur.
+     */
+    boolean refusDAuthentification(SQLException echec);
 
     /** La version de cette instruction pour le SGBD de ce dialecte. */
     default String instruction(SqlParSgbd sql) {

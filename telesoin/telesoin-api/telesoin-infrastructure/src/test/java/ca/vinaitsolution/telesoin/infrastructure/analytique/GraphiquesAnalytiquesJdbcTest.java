@@ -23,6 +23,9 @@ import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.VueAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSqlServer;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -39,6 +42,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @DisplayName("Graphiques analytiques : SQL paramétré et lecture des groupes (critère 11.3, ADR-0139)")
 class GraphiquesAnalytiquesJdbcTest {
+
+    private static final DialecteSql POSTGRES = new DialectePostgres();
+    private static final DialecteSql SQL_SERVER = new DialecteSqlServer();
 
     private static final CatalogueAnalytique CATALOGUE = new CatalogueAnalytique(List.of(new VueAnalytique("demandes",
             "Demandes", List.of(new ColonneAnalytique("etat", NatureDeColonne.TEXTE, "État"),
@@ -57,7 +63,7 @@ class GraphiquesAnalytiquesJdbcTest {
     @DisplayName("un indicateur agrège sans regrouper, et lit une ligne")
     void indicateur() {
         RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.INDICATEUR,
-                MesureDeGraphique.compte(), null));
+                MesureDeGraphique.compte(), null), POSTGRES);
         assertThat(sql.sql()).isEqualTo("select count(*) as \"valeur\" from analytique.\"demandes\" limit ?");
         assertThat(sql.parametres()).containsExactly(1);
     }
@@ -67,7 +73,7 @@ class GraphiquesAnalytiquesJdbcTest {
     void barres() {
         RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.BARRES,
                 new MesureDeGraphique(AgregatDeMesure.SOMME, "heures"), RegroupementDeGraphique.parValeur("etat"),
-                new DefinitionDeRapport.Filtre("etat", OperateurDeFiltre.CONTIENT, "re';drop")));
+                new DefinitionDeRapport.Filtre("etat", OperateurDeFiltre.CONTIENT, "re';drop")), POSTGRES);
         assertThat(sql.sql()).isEqualTo("select \"etat\" as \"groupe\", sum(\"heures\") as \"valeur\" from "
                 + "analytique.\"demandes\" where strpos(lower(\"etat\"::text), lower(?)) > 0 group by 1 order by 1 "
                 + "nulls last limit ?");
@@ -83,7 +89,7 @@ class GraphiquesAnalytiquesJdbcTest {
     @DisplayName("un découpage du calendrier est une expression codée sur la colonne citée")
     void calendrier(String colonne, GranulariteDeRegroupement granularite, String expression) {
         RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.LIGNES,
-                MesureDeGraphique.compte(), new RegroupementDeGraphique(colonne, granularite)));
+                MesureDeGraphique.compte(), new RegroupementDeGraphique(colonne, granularite)), POSTGRES);
         assertThat(sql.sql()).startsWith("select " + expression + " as \"groupe\", count(*)");
         assertThat(sql.parametres()).containsExactly(401);
     }
@@ -95,7 +101,43 @@ class GraphiquesAnalytiquesJdbcTest {
     @DisplayName("chaque agrégat est une fonction codée de la colonne citée")
     void agregats(AgregatDeMesure agregat, String fonction) {
         assertThat(RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.INDICATEUR,
-                new MesureDeGraphique(agregat, "heures"), null)).sql()).startsWith("select " + fonction + " as ");
+                new MesureDeGraphique(agregat, "heures"), null), POSTGRES).sql()).startsWith("select " + fonction + " as ");
+    }
+
+    @Test
+    @DisplayName("SQL Server : un indicateur borne sa ligne derrière un ordre neutre; aucun « limit »")
+    void indicateurSurSqlServer() {
+        RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.INDICATEUR,
+                new MesureDeGraphique(AgregatDeMesure.MOYENNE, "heures"), null), SQL_SERVER);
+        assertThat(sql.sql()).isEqualTo("select round(avg(cast(\"heures\" as decimal(38, 6))), 2) as \"valeur\" from "
+                + "analytique.\"demandes\" order by (select null) offset 0 rows fetch next ? rows only");
+        assertThat(sql.parametres()).containsExactly(1);
+    }
+
+    @Test
+    @DisplayName("SQL Server : regroupement par l'expression répétée, vides en dernier par un premier critère")
+    void barresSurSqlServer() {
+        RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.BARRES,
+                MesureDeGraphique.compte(), new RegroupementDeGraphique("recue_a", GranulariteDeRegroupement.MOIS),
+                new DefinitionDeRapport.Filtre("etat", OperateurDeFiltre.CONTIENT, "re';drop")), SQL_SERVER);
+        String mois = "datefromparts(year(\"recue_a\"), month(\"recue_a\"), 1)";
+        assertThat(sql.sql()).isEqualTo("select " + mois + " as \"groupe\", count(*) as \"valeur\" from "
+                + "analytique.\"demandes\" where charindex(lower(?), lower(cast(\"etat\" as nvarchar(4000)))) > 0 "
+                + "group by " + mois + " order by case when " + mois + " is null then 1 else 0 end, " + mois
+                + " offset 0 rows fetch next ? rows only");
+        assertThat(sql.parametres()).containsExactly("re';drop", 51);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "recue_a|JOUR|cast(\"recue_a\" as date)",
+        "jour|JOUR|\"jour\"",
+        "jour|ANNEE|datefromparts(year(\"jour\"), 1, 1)"})
+    @DisplayName("SQL Server : chaque découpage du calendrier rend une date")
+    void calendrierSurSqlServer(String colonne, GranulariteDeRegroupement granularite, String expression) {
+        assertThat(RequeteSqlDeGraphique.pour(requete(TypeDeGraphique.LIGNES, MesureDeGraphique.compte(),
+                new RegroupementDeGraphique(colonne, granularite)), SQL_SERVER).sql())
+                .startsWith("select " + expression + " as \"groupe\", count(*)");
     }
 
     @Test
@@ -114,7 +156,7 @@ class GraphiquesAnalytiquesJdbcTest {
         when(jdbc.execute(any(ConnectionCallback.class))).thenAnswer(appel ->
                 appel.<ConnectionCallback<?>>getArgument(0).doInConnection(connexion));
 
-        List<PointDeGraphique> points = new AgregateurAnalytiqueJdbc(jdbc).agreger(new IdentifiantEtablissement("SQ-CN"),
+        List<PointDeGraphique> points = new AgregateurAnalytiqueJdbc(jdbc, POSTGRES).agreger(new IdentifiantEtablissement("SQ-CN"),
                 requete(TypeDeGraphique.LIGNES, MesureDeGraphique.compte(),
                         new RegroupementDeGraphique("recue_a", GranulariteDeRegroupement.MOIS)));
 
@@ -139,10 +181,10 @@ class GraphiquesAnalytiquesJdbcTest {
         when(lignes.getBigDecimal(2)).thenReturn(BigDecimal.TWO);
 
         assertThat(AgregateurAnalytiqueJdbc.lire(connexion, requete(TypeDeGraphique.INDICATEUR,
-                MesureDeGraphique.compte(), null))).containsExactly(PointDeGraphique.de(new Cellule.Vide(),
+                MesureDeGraphique.compte(), null), POSTGRES)).containsExactly(PointDeGraphique.de(new Cellule.Vide(),
                 BigDecimal.ONE));
         assertThat(AgregateurAnalytiqueJdbc.lire(connexion, requete(TypeDeGraphique.BARRES,
-                MesureDeGraphique.compte(), RegroupementDeGraphique.parValeur("etat"))))
+                MesureDeGraphique.compte(), RegroupementDeGraphique.parValeur("etat")), SQL_SERVER))
                 .containsExactly(PointDeGraphique.de(new Cellule.Texte("RECUE"), BigDecimal.TWO));
     }
 }

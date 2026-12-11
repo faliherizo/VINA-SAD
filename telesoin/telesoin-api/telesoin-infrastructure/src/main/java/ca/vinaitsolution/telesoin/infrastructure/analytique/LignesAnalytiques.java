@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.NatureDeColonne;
 import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,6 +17,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -29,12 +31,15 @@ final class LignesAnalytiques {
     /** Au-delà, la base interrompt la lecture : une vue analytique ne doit pas tenir la base de production. */
     static final int DELAI_EN_SECONDES = 30;
 
+    /** Types d'horodatage à décalage, tels que les nomment les pilotes de PostgreSQL et de SQL Server. */
+    private static final Set<String> INSTANTS_A_DECALAGE = Set.of("timestamptz", "datetimeoffset");
+
     private LignesAnalytiques() {
     }
 
-    static ResultatAnalytique lire(Connection connexion, RequeteAnalytique requete, PageDeLecture page)
-            throws SQLException {
-        RequeteSqlAnalytique sql = RequeteSqlAnalytique.pour(requete, page);
+    static ResultatAnalytique lire(Connection connexion, RequeteAnalytique requete, PageDeLecture page,
+                                   DialecteSql dialecte) throws SQLException {
+        RequeteSqlAnalytique sql = RequeteSqlAnalytique.pour(requete, page, dialecte);
         List<NatureDeColonne> natures = Stream.concat(requete.colonnes().stream().map(ColonneAnalytique::nature),
                 requete.compter() ? Stream.of(NatureDeColonne.NOMBRE) : Stream.empty()).toList();
         List<List<Cellule>> lignes = new ArrayList<>();
@@ -76,7 +81,7 @@ final class LignesAnalytiques {
 
     /* Les instants sont rangés en UTC, sans fuseau; un horodatage avec fuseau se lit tel quel. */
     private static java.time.Instant instant(ResultSet resultat, int rang) throws SQLException {
-        if ("timestamptz".equals(resultat.getMetaData().getColumnTypeName(rang))) {
+        if (INSTANTS_A_DECALAGE.contains(resultat.getMetaData().getColumnTypeName(rang))) {
             return resultat.getObject(rang, OffsetDateTime.class).toInstant();
         }
         return resultat.getObject(rang, LocalDateTime.class).toInstant(ZoneOffset.UTC);

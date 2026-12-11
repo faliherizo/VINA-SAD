@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.NatureDeColonne;
 import ca.vinaitsolution.telesoin.domain.analytique.PointDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteDeGraphique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -28,19 +29,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class AgregateurAnalytiqueJdbc implements AgregateurAnalytique {
 
     private final JdbcTemplate jdbc;
+    private final DialecteSql dialecte;
 
-    public AgregateurAnalytiqueJdbc(JdbcTemplate jdbc) {
+    public AgregateurAnalytiqueJdbc(JdbcTemplate jdbc, DialecteSql dialecte) {
         this.jdbc = jdbc;
+        this.dialecte = dialecte;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PointDeGraphique> agreger(IdentifiantEtablissement etablissement, RequeteDeGraphique requete) {
-        return jdbc.execute((ConnectionCallback<List<PointDeGraphique>>) connexion -> lire(connexion, requete));
+        return jdbc.execute((ConnectionCallback<List<PointDeGraphique>>) connexion -> lire(connexion, requete, dialecte));
     }
 
-    static List<PointDeGraphique> lire(Connection connexion, RequeteDeGraphique requete) throws SQLException {
-        RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete);
+    static List<PointDeGraphique> lire(Connection connexion, RequeteDeGraphique requete, DialecteSql dialecte)
+            throws SQLException {
+        RequeteSqlDeGraphique sql = RequeteSqlDeGraphique.pour(requete, dialecte);
         List<PointDeGraphique> points = new ArrayList<>();
         try (PreparedStatement instruction = connexion.prepareStatement(sql.sql())) {
             instruction.setQueryTimeout(LignesAnalytiques.DELAI_EN_SECONDES);

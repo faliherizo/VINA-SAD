@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.ValeurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,9 @@ import java.util.stream.IntStream;
  * codés ici. Toute valeur saisie est liée comme paramètre. La page demande une ligne de plus que sa taille, pour
  * savoir s'il en reste.
  *
+ * <p>Le texte suit le SGBD servi (US-609-f, ADR-0227) : la page par le dialecte, les fragments qui divergent par
+ * {@link ExpressionsAnalytiques}. Sur PostgreSQL, il est celui d'avant le portage, à l'octet près.
+ *
  * @param parametres valeurs à lier, dans l'ordre des {@code ?}
  */
 record RequeteSqlAnalytique(String sql, List<Object> parametres) {
@@ -28,27 +32,27 @@ record RequeteSqlAnalytique(String sql, List<Object> parametres) {
         parametres = List.copyOf(parametres);
     }
 
-    static RequeteSqlAnalytique pour(RequeteAnalytique requete, PageDeLecture page) {
+    static RequeteSqlAnalytique pour(RequeteAnalytique requete, PageDeLecture page, DialecteSql dialecte) {
+        ExpressionsAnalytiques expressions = ExpressionsAnalytiques.pour(dialecte.sgbd());
         List<Object> parametres = new ArrayList<>();
-        String colonnes = requete.colonnes().stream().map(colonne -> cite(colonne.nom()))
-                .collect(Collectors.joining(", "));
-        StringBuilder sql = new StringBuilder("select ").append(colonnes);
+        List<String> citees = requete.colonnes().stream().map(colonne -> cite(colonne.nom())).toList();
+        StringBuilder sql = new StringBuilder("select ").append(String.join(", ", citees));
         if (requete.compter()) {
             sql.append(", count(*) as ").append(cite(RequeteAnalytique.COMPTE));
         }
         sql.append(" from analytique.").append(cite(requete.vue().nom()));
-        List<String> conditions = requete.filtres().stream().map(filtre -> condition(filtre, parametres)).toList();
+        List<String> conditions = requete.filtres().stream()
+                .map(filtre -> condition(filtre, parametres, expressions)).toList();
         if (!conditions.isEmpty()) {
             sql.append(" where ").append(String.join(" and ", conditions));
         }
         String rangs = IntStream.rangeClosed(1, requete.colonnes().size()).mapToObj(Integer::toString)
                 .collect(Collectors.joining(", "));
         if (requete.compter()) {
-            sql.append(" group by ").append(rangs);
+            sql.append(' ').append(expressions.regrouperSur(citees));
         }
-        sql.append(" order by ").append(rangs).append(" limit ? offset ?");
-        parametres.add(page.taille() + 1);
-        parametres.add(page.decalage());
+        sql.append(" order by ").append(rangs).append(' ').append(dialecte.paginerParPosition());
+        parametres.addAll(dialecte.bornesDePage(page.taille() + 1, page.decalage()));
         return new RequeteSqlAnalytique(sql.toString(), parametres);
     }
 
@@ -60,7 +64,8 @@ record RequeteSqlAnalytique(String sql, List<Object> parametres) {
     }
 
     /** Le prédicat paramétré d'un filtre vérifié; partagé avec les graphiques (ADR-0139). */
-    static String condition(RequeteAnalytique.Filtre filtre, List<Object> parametres) {
+    static String condition(RequeteAnalytique.Filtre filtre, List<Object> parametres,
+                            ExpressionsAnalytiques expressions) {
         ColonneAnalytique colonne = filtre.colonne();
         String cite = cite(colonne.nom());
         ValeurDeFiltre valeur = filtre.valeur();
@@ -69,8 +74,8 @@ record RequeteSqlAnalytique(String sql, List<Object> parametres) {
         }
         parametres.add(lie(valeur));
         return switch (filtre.operateur()) {
-            case CONTIENT -> "strpos(lower(" + cite + "::text), lower(?)) > 0";
-            case EGAL -> (colonne.nature() == NatureDeColonne.TEXTE ? cite + "::text" : cite) + " = ?";
+            case CONTIENT -> expressions.contient(cite);
+            case EGAL -> (colonne.nature() == NatureDeColonne.TEXTE ? expressions.texte(cite) : cite) + " = ?";
             case AU_MOINS -> cite + " >= ?";
             case AU_PLUS -> cite + " <= ?";
         };

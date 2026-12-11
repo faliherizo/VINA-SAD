@@ -50,8 +50,8 @@ public class RegistreDesIncidentsJdbc implements JournalDesSignauxDAlerte, Sourc
     @Transactional
     public boolean consigner(SignalDAlerte signal) {
         return jdbc.sql(dialecte.upsert(CONSIGNER))
-                .params(UUID.randomUUID(), signal.empreinte().valeur(), signal.alerte(), signal.gravite().name(),
-                        signal.etat().name(), signal.resume(), utc(signal.debutA()),
+                .params(dialecte.versBase(UUID.randomUUID()), signal.empreinte().valeur(), signal.alerte(),
+                        signal.gravite().name(), signal.etat().name(),signal.resume(), utc(signal.debutA()),
                         signal.retabliA().map(RegistreDesIncidentsJdbc::utc).orElse(null), utc(signal.recuA()))
                 .update() == 1;
     }
