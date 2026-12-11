@@ -69,7 +69,15 @@ export const LIBELLES_REPERTOIRE_DES_PARTENAIRES = {
   'ecran.repertoire-des-partenaires.codes-des-territoires-separes-par-des-virgules':
     'Codes des territoires, séparés par des virgules',
   'ecran.repertoire-des-partenaires.services-offerts': 'Services offerts',
-  'ecran.repertoire-des-partenaires.responsable-principal': 'Responsable principal',
+  'ecran.repertoire-des-partenaires.responsables-du-partenaire': 'Responsables du partenaire',
+  'ecran.repertoire-des-partenaires.consigne-des-responsables':
+    'Au moins un responsable, au plus {{maximum}} : nom, fonction, et un téléphone ou un courriel. Une rangée sans nom est ignorée.',
+  'ecran.repertoire-des-partenaires.responsable-numero': 'Responsable {{numero}}',
+  'ecran.repertoire-des-partenaires.retirer-ce-responsable': 'Retirer ce responsable',
+  'ecran.repertoire-des-partenaires.retirer-le-responsable-numero': 'Retirer ce responsable (responsable {{numero}})',
+  'ecran.repertoire-des-partenaires.ajouter-un-responsable': 'Ajouter un responsable',
+  'ecran.repertoire-des-partenaires.responsable-retire-du-formulaire':
+    'Responsable {{nom}} retiré du formulaire; enregistrez pour créer la nouvelle version.',
   'ecran.repertoire-des-partenaires.nom-du-responsable': 'Nom du responsable',
   'ecran.repertoire-des-partenaires.fonction': 'Fonction',
   'ecran.repertoire-des-partenaires.telephone-du-responsable': 'Téléphone du responsable',

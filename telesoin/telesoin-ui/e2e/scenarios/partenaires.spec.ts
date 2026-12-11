@@ -100,6 +100,17 @@ test.describe('Répertoire des partenaires (critères 8.1, 8.3)', () => {
     await page.getByRole('checkbox', { name: 'Soins infirmiers' }).check();
     await page.getByLabel('Nom du responsable').fill('Anne Roy');
     await page.getByLabel('Téléphone du responsable').fill('418-555-0121');
+    // US-620 (critère 8.1) : plusieurs responsables s'ajoutent et se retirent à l'écran.
+    await page.getByRole('button', { name: 'Ajouter un responsable' }).click();
+    const second = page.getByRole('group', { name: 'Responsable 2' });
+    await expect(second.getByLabel('Nom du responsable')).toBeFocused();
+    await second.getByLabel('Nom du responsable').fill('Marc Gagnon');
+    await second.getByLabel('Fonction').fill('Coordonnateur');
+    await second.getByLabel('Courriel du responsable').fill('marc@iles.example');
+    await page.getByRole('button', { name: 'Ajouter un responsable' }).click();
+    await verifierLEtat(page, 'Répertoire — trois responsables');
+    await page.getByRole('button', { name: 'Retirer ce responsable (responsable 3)' }).click();
+    await expect(page.getByRole('group', { name: 'Responsable 3' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('list', { name: 'Partenaires du répertoire' })).toContainText('Résidence des Îles');
   });

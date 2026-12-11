@@ -234,7 +234,7 @@ describe('Répertoire des partenaires', () => {
     expect(page(fixture).querySelector('[role="alert"]')?.textContent).toContain('introuvable');
   });
 
-  it('inscrit un partenaire : choix chargés une fois, territoires actifs, responsable principal, capacité', async () => {
+  it('inscrit un partenaire : choix chargés une fois, territoires actifs, un premier responsable, capacité', async () => {
     connecter(['ROLE_TS_PILOTAGE']);
     const fixture = await monter();
     const inscrire = bouton(fixture, 'Inscrire un partenaire');
@@ -253,9 +253,9 @@ describe('Répertoire des partenaires', () => {
     saisir(fixture, '#fiche-telephone', ' 418-555-0199 ');
     saisir(fixture, '#fiche-courriel', '   ');
     saisir(fixture, '#fiche-capacite', '4');
-    saisir(fixture, '#responsable-nom', ' Personne Responsable ');
-    saisir(fixture, '#responsable-fonction', '');
-    saisir(fixture, '#responsable-courriel', 'resp@exemple.test');
+    saisir(fixture, '#responsable-nom-0', ' Personne Responsable ');
+    saisir(fixture, '#responsable-fonction-0', '');
+    saisir(fixture, '#responsable-courriel-0', 'resp@exemple.test');
     saisir(fixture, '#fiche-motif', '');
     const cases = formulaire.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
     cases[0].dispatchEvent(new Event('change'));
@@ -308,7 +308,7 @@ describe('Répertoire des partenaires', () => {
     expect(page(fixture).querySelector('section[aria-labelledby="titre-inscription"]')).toBeNull();
   });
 
-  it('modifie la fiche ouverte : le formulaire repart de la fiche, les autres responsables sont gardés', async () => {
+  it('modifie la fiche ouverte : le formulaire repart de la fiche et de tous ses responsables', async () => {
     connecter(['ROLE_TS_PILOTAGE'], ['partenaires.repertoire.gerer']);
     const fixture = await monter();
     await ouvrirLaFiche(fixture, detail(partenaire('p1')));
@@ -316,7 +316,8 @@ describe('Répertoire des partenaires', () => {
     bouton(fixture, 'Modifier ou suspendre').click();
     await stabiliser(fixture);
     expect(page(fixture).querySelector<HTMLInputElement>('#fiche-nom')?.value).toBe('Aide à domicile Nord');
-    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-nom')?.value).toBe('Responsable Un');
+    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-nom-0')?.value).toBe('Responsable Un');
+    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-courriel-1')?.value).toBe('deux@exemple.test');
     saisir(fixture, '#fiche-statut', 'SUSPENDU');
     saisir(fixture, '#fiche-motif', 'Fermeture estivale');
     service.modifier.and.resolveTo(detail(partenaire('p1')));
@@ -341,8 +342,74 @@ describe('Répertoire des partenaires', () => {
     })));
     bouton(fixture, 'Modifier ou suspendre').click();
     await stabiliser(fixture);
-    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-nom')?.value).toBe('');
+    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-nom-0')?.value).toBe('');
+    expect(page(fixture).querySelector('#responsable-nom-1')).toBeNull();
     expect(page(fixture).querySelector<HTMLInputElement>('#fiche-telephone')?.value).toBe('');
+    expect(page(fixture).textContent).not.toContain('Retirer ce responsable');
+  });
+
+  it('US-620 (8.1) : ajoute, modifie et retire plusieurs responsables à l’écran, le focus suit la rangée', async () => {
+    connecter(['ROLE_TS_PILOTAGE']);
+    const fixture = await monter();
+    await ouvrirLaFiche(fixture, detail(partenaire('p1')));
+    bouton(fixture, 'Modifier ou suspendre').click();
+    await stabiliser(fixture);
+    const formulaire = page(fixture).querySelector('form[aria-label="Fiche du partenaire"]')!;
+    expect([...formulaire.querySelectorAll('fieldset.responsable > legend')].map((l) => l.textContent?.trim()))
+      .toEqual(['Responsable 1', 'Responsable 2']);
+
+    bouton(fixture, 'Ajouter un responsable').click();
+    await stabiliser(fixture);
+    expect(document.activeElement).toBe(page(fixture).querySelector('#responsable-nom-2'));
+    saisir(fixture, '#responsable-nom-2', 'Responsable Trois');
+    saisir(fixture, '#responsable-fonction-2', 'Coordonnatrice');
+    saisir(fixture, '#responsable-telephone-2', '418-555-0103');
+    saisir(fixture, '#responsable-fonction-1', 'Adjointe');
+
+    page(fixture).querySelector<HTMLButtonElement>('button[aria-label="Retirer ce responsable (responsable 1)"]')!.click();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('[role="status"]')?.textContent)
+      .toBe('Responsable Responsable Un retiré du formulaire; enregistrez pour créer la nouvelle version.');
+    expect(document.activeElement).toBe(page(fixture).querySelector('#responsable-nom-0'));
+    expect(page(fixture).querySelector<HTMLInputElement>('#responsable-nom-0')?.value).toBe('Responsable Deux');
+
+    service.modifier.and.resolveTo(detail(partenaire('p1')));
+    await soumettre(fixture, 'form[aria-label="Fiche du partenaire"]');
+    expect(service.modifier.calls.mostRecent().args[1].responsables).toEqual([
+      { nom: 'Responsable Deux', fonction: 'Adjointe', telephone: null, courriel: 'deux@exemple.test' },
+      { nom: 'Responsable Trois', fonction: 'Coordonnatrice', telephone: '418-555-0103', courriel: null },
+    ]);
+  });
+
+  it('US-620 (8.1) : une rangée sans nom est ignorée, l’ajout s’arrête au plafond de dix et un retrait sans nom donne le rang', async () => {
+    connecter(['ROLE_TS_PILOTAGE']);
+    const fixture = await monter();
+    bouton(fixture, 'Inscrire un partenaire').click();
+    await stabiliser(fixture);
+    for (let rang = 1; rang < 10; rang++) {
+      bouton(fixture, 'Ajouter un responsable').click();
+      await stabiliser(fixture);
+    }
+    expect(page(fixture).querySelectorAll('fieldset.responsable').length).toBe(10);
+    expect([...page(fixture).querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Ajouter un responsable')).toBeFalse();
+    expect(page(fixture).textContent).toContain('au plus 10');
+    // Le geste reste sans effet même appelé au-delà du plafond (raccourci clavier, double clic).
+    (fixture.componentInstance as unknown as { ajouterUnResponsable(): void }).ajouterUnResponsable();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelectorAll('fieldset.responsable').length).toBe(10);
+
+    page(fixture).querySelector<HTMLButtonElement>('button[aria-label="Retirer ce responsable (responsable 4)"]')!.click();
+    await stabiliser(fixture);
+    expect(page(fixture).querySelector('[role="status"]')?.textContent)
+      .toBe('Responsable 4 retiré du formulaire; enregistrez pour créer la nouvelle version.');
+    expect(document.activeElement).toBe(page(fixture).querySelector('#responsable-nom-2'));
+    saisir(fixture, '#responsable-nom-5', 'Seule nommée');
+    saisir(fixture, '#responsable-courriel-5', 'seule@exemple.test');
+    service.inscrire.and.resolveTo(detail(partenaire('p3')));
+    await soumettre(fixture, 'section[aria-labelledby="titre-inscription"] form');
+    expect(service.inscrire.calls.mostRecent().args[0].responsables).toEqual([
+      { nom: 'Seule nommée', fonction: null, telephone: null, courriel: 'seule@exemple.test' },
+    ]);
   });
 
   it('ajoute une entente : services cochés, dernier jour facultatif', async () => {

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -22,7 +22,15 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_REPERTOIRE_DES_PARTENAIRES } from './libelles-repertoire-des-partenaires';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 
-/** La fiche telle que le formulaire la tient : un responsable principal, des cases pour la desserte. */
+/** Un responsable tel que le formulaire le tient : des champs texte, nettoyés à l'envoi. */
+interface ResponsableSaisi {
+  nom: string;
+  fonction: string;
+  telephone: string;
+  courriel: string;
+}
+
+/** La fiche telle que le formulaire la tient : ses responsables en rangées, des cases pour la desserte. */
 interface Saisie {
   nom: string;
   type: string;
@@ -32,7 +40,7 @@ interface Saisie {
   territoires: string[];
   services: string[];
   capacite: number | null;
-  responsable: { nom: string; fonction: string; telephone: string; courriel: string };
+  responsables: ResponsableSaisi[];
   statut: 'ACTIF' | 'SUSPENDU';
   motif: string;
 }
@@ -47,9 +55,16 @@ type Geste =
 function saisieVide(): Saisie {
   return {
     nom: '', type: '', adresse: '', telephone: '', courriel: '', territoires: [], services: [], capacite: null,
-    responsable: { nom: '', fonction: '', telephone: '', courriel: '' }, statut: 'ACTIF', motif: '',
+    responsables: [responsableVide()], statut: 'ACTIF', motif: '',
   };
 }
+
+function responsableVide(): ResponsableSaisi {
+  return { nom: '', fonction: '', telephone: '', courriel: '' };
+}
+
+/** Le plafond du domaine (`FicheDuPartenaire.RESPONSABLES_MAXIMAUX`) : l'écran n'offre pas d'en ajouter au-delà. */
+const RESPONSABLES_MAXIMAUX = 10;
 
 function texte(valeur: string): string | null {
   return valeur.trim() ? valeur.trim() : null;
@@ -79,6 +94,11 @@ function texte(valeur: string): string | null {
         margin: var(--ts-espace-1) 0 0;
         padding-left: var(--ts-espace-4);
         overflow-wrap: anywhere;
+      }
+
+      .responsable {
+        margin: var(--ts-espace-2) 0;
+        min-width: 0;
       }
 
       h3 {
@@ -339,25 +359,52 @@ function texte(valeur: string): string | null {
           }
         </fieldset>
         <fieldset>
-          <legend>{{ t('ecran.repertoire-des-partenaires.responsable-principal') }}</legend>
-          <div class="grille">
-            <div class="champ">
-              <label for="responsable-nom">{{ t('ecran.repertoire-des-partenaires.nom-du-responsable') }}</label>
-              <input id="responsable-nom" class="ts-champ__controle" name="responsableNom" maxlength="200" [(ngModel)]="saisie.responsable.nom" />
+          <legend>{{ t('ecran.repertoire-des-partenaires.responsables-du-partenaire') }}</legend>
+          <p class="detail" id="responsables-consigne">
+            {{ t('ecran.repertoire-des-partenaires.consigne-des-responsables', { maximum: responsablesMaximaux }) }}
+          </p>
+          @for (responsable of saisie.responsables; track responsable; let rang = $index) {
+            <fieldset class="responsable">
+              <legend>{{ t('ecran.repertoire-des-partenaires.responsable-numero', { numero: rang + 1 }) }}</legend>
+              <div class="grille">
+                <div class="champ">
+                  <label [for]="'responsable-nom-' + rang">{{ t('ecran.repertoire-des-partenaires.nom-du-responsable') }}</label>
+                  <input [id]="'responsable-nom-' + rang" class="ts-champ__controle" [name]="'responsableNom' + rang" maxlength="200"
+                         [(ngModel)]="responsable.nom" />
+                </div>
+                <div class="champ">
+                  <label [for]="'responsable-fonction-' + rang">{{ t('ecran.repertoire-des-partenaires.fonction') }}</label>
+                  <input [id]="'responsable-fonction-' + rang" class="ts-champ__controle" [name]="'responsableFonction' + rang"
+                         maxlength="200" [(ngModel)]="responsable.fonction" />
+                </div>
+                <div class="champ">
+                  <label [for]="'responsable-telephone-' + rang">{{ t('ecran.repertoire-des-partenaires.telephone-du-responsable') }}</label>
+                  <input [id]="'responsable-telephone-' + rang" class="ts-champ__controle" [name]="'responsableTelephone' + rang"
+                         maxlength="40" [(ngModel)]="responsable.telephone" />
+                </div>
+                <div class="champ">
+                  <label [for]="'responsable-courriel-' + rang">{{ t('ecran.repertoire-des-partenaires.courriel-du-responsable') }}</label>
+                  <input [id]="'responsable-courriel-' + rang" class="ts-champ__controle" type="email" [name]="'responsableCourriel' + rang"
+                         maxlength="200" [(ngModel)]="responsable.courriel" />
+                </div>
+              </div>
+              @if (saisie.responsables.length > 1) {
+                <div class="actions">
+                  <button type="button" class="ts-bouton ts-bouton--discret" (click)="retirerLeResponsable(rang)"
+                          [attr.aria-label]="t('ecran.repertoire-des-partenaires.retirer-le-responsable-numero', { numero: rang + 1 })">
+                    {{ t('ecran.repertoire-des-partenaires.retirer-ce-responsable') }}
+                  </button>
+                </div>
+              }
+            </fieldset>
+          }
+          @if (saisie.responsables.length < responsablesMaximaux) {
+            <div class="actions">
+              <button type="button" class="ts-bouton" (click)="ajouterUnResponsable()">
+                {{ t('ecran.repertoire-des-partenaires.ajouter-un-responsable') }}
+              </button>
             </div>
-            <div class="champ">
-              <label for="responsable-fonction">{{ t('ecran.repertoire-des-partenaires.fonction') }}</label>
-              <input id="responsable-fonction" class="ts-champ__controle" name="responsableFonction" maxlength="200" [(ngModel)]="saisie.responsable.fonction" />
-            </div>
-            <div class="champ">
-              <label for="responsable-telephone">{{ t('ecran.repertoire-des-partenaires.telephone-du-responsable') }}</label>
-              <input id="responsable-telephone" class="ts-champ__controle" name="responsableTelephone" maxlength="40" [(ngModel)]="saisie.responsable.telephone" />
-            </div>
-            <div class="champ">
-              <label for="responsable-courriel">{{ t('ecran.repertoire-des-partenaires.courriel-du-responsable') }}</label>
-              <input id="responsable-courriel" class="ts-champ__controle" type="email" name="responsableCourriel" maxlength="200" [(ngModel)]="saisie.responsable.courriel" />
-            </div>
-          </div>
+          }
         </fieldset>
         <div class="grille">
           <div class="champ">
@@ -382,6 +429,8 @@ export class RepertoireDesPartenaires {
   private readonly service = inject(ServicePartenaires);
   private readonly contexte = inject(ContexteUtilisateur);
   private readonly notifications = inject(Notifications);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly detection = inject(ChangeDetectorRef);
 
   protected readonly partenaires = signal<readonly Partenaire[]>([]);
   protected readonly ouvert = signal<DetailDuPartenaire | null>(null);
@@ -394,8 +443,8 @@ export class RepertoireDesPartenaires {
   protected readonly annonce = signal('');
   protected readonly date = dateEnClair;
 
+  protected readonly responsablesMaximaux = RESPONSABLES_MAXIMAUX;
   protected saisie: Saisie = saisieVide();
-  protected autresResponsables: CommandeFiche['responsables'] = [];
   protected codesDeTerritoire = '';
   protected entente = { reference: '', debut: '', fin: '', services: [] as string[] };
   protected compte = '';
@@ -431,7 +480,6 @@ export class RepertoireDesPartenaires {
     this.compte = '';
     if (geste.nature === 'inscription') {
       this.saisie = saisieVide();
-      this.autresResponsables = [];
       void this.chargerLesChoix();
     }
     if (geste.nature === 'entente') {
@@ -471,21 +519,40 @@ export class RepertoireDesPartenaires {
     }
   }
 
+  protected ajouterUnResponsable(): void {
+    if (this.saisie.responsables.length >= RESPONSABLES_MAXIMAUX) {
+      return;
+    }
+    this.saisie.responsables.push(responsableVide());
+    this.porterLeFocusSur(this.saisie.responsables.length - 1);
+  }
+
+  /** Le bouton retiré disparaît avec sa rangée : le focus passe au nom de la rangée voisine (WCAG 2.4.3). */
+  protected retirerLeResponsable(rang: number): void {
+    const retire = this.saisie.responsables.splice(rang, 1)[0];
+    this.annonce.set(this.t('ecran.repertoire-des-partenaires.responsable-retire-du-formulaire', {
+      nom: retire.nom.trim() || `${rang + 1}`,
+    }));
+    this.porterLeFocusSur(Math.max(rang - 1, 0));
+  }
+
+  private porterLeFocusSur(rang: number): void {
+    this.detection.detectChanges();
+    this.hote.nativeElement.querySelector<HTMLInputElement>(`#responsable-nom-${rang}`)?.focus();
+  }
+
   protected modifier(detail: DetailDuPartenaire): void {
     const commande = commandeDepuisFiche(detail.partenaire.fiche);
-    const [principal, ...autres] = commande.responsables;
     this.ouvrir({ nature: 'modification', partenaire: detail.partenaire.identifiant });
     void this.chargerLesChoix();
     this.saisie = {
       nom: commande.nom, type: commande.type, adresse: commande.adresse ?? '', telephone: commande.telephone ?? '',
       courriel: commande.courriel ?? '', territoires: [...commande.territoires], services: [...commande.services],
       capacite: commande.capacite, statut: commande.statut, motif: commande.motif ?? '',
-      responsable: {
-        nom: principal?.nom ?? '', fonction: principal?.fonction ?? '', telephone: principal?.telephone ?? '',
-        courriel: principal?.courriel ?? '',
-      },
+      responsables: commande.responsables.length === 0 ? [responsableVide()] : commande.responsables.map((r) => ({
+        nom: r.nom, fonction: r.fonction ?? '', telephone: r.telephone ?? '', courriel: r.courriel ?? '',
+      })),
     };
-    this.autresResponsables = autres;
   }
 
   protected async enregistrerLaFiche(): Promise<void> {
@@ -526,17 +593,16 @@ export class RepertoireDesPartenaires {
   }
 
   private commande(): CommandeFiche {
-    const r = this.saisie.responsable;
-    const principal = texte(r.nom)
-      ? [{ nom: r.nom.trim(), fonction: texte(r.fonction), telephone: texte(r.telephone), courriel: texte(r.courriel) }]
-      : [];
+    // Une rangée laissée sans nom est une rangée vide, pas un responsable : le domaine refuserait un responsable sans nom.
+    const responsables = this.saisie.responsables.filter((r) => texte(r.nom))
+      .map((r) => ({ nom: r.nom.trim(), fonction: texte(r.fonction), telephone: texte(r.telephone), courriel: texte(r.courriel) }));
     const codes = this.codesDeTerritoire.split(',').map((code) => code.trim()).filter((code) => code);
     const capacite = this.saisie.capacite === null || `${this.saisie.capacite}` === '' ? null : Number(this.saisie.capacite);
     return {
       nom: this.saisie.nom, type: this.saisie.type, adresse: texte(this.saisie.adresse),
       telephone: texte(this.saisie.telephone), courriel: texte(this.saisie.courriel),
       territoires: [...this.saisie.territoires, ...codes], services: [...this.saisie.services], capacite,
-      responsables: [...principal, ...this.autresResponsables], statut: this.saisie.statut, motif: texte(this.saisie.motif),
+      responsables, statut: this.saisie.statut, motif: texte(this.saisie.motif),
     };
   }
 
