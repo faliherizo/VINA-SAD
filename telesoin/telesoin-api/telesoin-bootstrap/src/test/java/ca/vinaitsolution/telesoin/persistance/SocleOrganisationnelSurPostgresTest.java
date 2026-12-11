@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -259,6 +260,64 @@ class SocleOrganisationnelSurPostgresTest extends SurPostgresReel {
         mvc.perform(pilote(get("/api/organisation/parametres-locaux"), gaspesie)).andExpect(status().isForbidden());
         mvc.perform(en(get("/api/registre-usagers/rattachements"), gaspesie, "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("US-613 — les cinq paramètres SAD se règlent par lieu, nommés; la tournée lit la durée hors ligne au port d'attache")
+    void parametresSadParLieu() throws Exception {
+        IdentifiantEtablissement gaspesie = gaspesie();
+        String baie = code("La Baie-des-Chaleurs");
+        mvc.perform(administration(get("/api/organisation/parametres-locaux"), gaspesie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.module == 'planification')].champs[?(@.cle == 'conflitChevauchement')]"
+                        + ".libelle").value("Conflit de planification : interventions qui se chevauchent"))
+                .andExpect(jsonPath("$[?(@.module == 'planification')].champs[?(@.cle == 'conflitChevauchement')]"
+                        + ".choix[1]").value("BLOCAGE"))
+                .andExpect(jsonPath("$[?(@.module == 'planification')].champs[?(@.cle == "
+                        + "'routeToleranceDEcartMinutes')].cle").exists())
+                .andExpect(jsonPath("$[?(@.module == 'dossier-sante')].champs[0].cle").value("noteTardiveApresMinutes"))
+                .andExpect(jsonPath("$[?(@.module == 'telesurveillance')].champs[?(@.cle == "
+                        + "'delaiPriseEnChargeCritiqueMinutes')].cle").exists())
+                .andExpect(jsonPath("$[?(@.module == 'terrain')].champs[0].cle").value("tourneeConservationHeures"));
+
+        surcharge(gaspesie, "dossier-sante/noteTardiveApresMinutes", "TERRITOIRE", baie, "240")
+                .andExpect(status().isOk());
+        surcharge(gaspesie, "planification/conflitChevauchement", "UNITE", "UNITE-BAIE-1", "BLOCAGE")
+                .andExpect(status().isOk());
+        surcharge(gaspesie, "planification/conflitChevauchement", "UNITE", "UNITE-BAIE-1", "PEUT-ETRE")
+                .andExpect(status().isUnprocessableEntity());
+        surcharge(gaspesie, "terrain/tourneeJoursSuivants", "TERRITOIRE", baie, "2")
+                .andExpect(status().isUnprocessableEntity());
+        mvc.perform(administration(get("/api/organisation/parametres-locaux"), gaspesie))
+                .andExpect(jsonPath("$[?(@.module == 'dossier-sante')].territoires[?(@.code == '" + baie
+                        + "')].valeurs[0].valeur").value("240"))
+                .andExpect(jsonPath("$[?(@.module == 'planification')].territoires[?(@.code == '" + baie
+                        + "')].unites[?(@.code == 'UNITE-BAIE-1')].valeurs[?(@.cle == 'conflitChevauchement')]"
+                        + ".niveau").value("UNITE"));
+
+        mvc.perform(administration(put("/api/organisation/rattachements/intervenants/inf.a/port-d-attache"), gaspesie)
+                .content("{\"codePointDeService\":\"UNITE-BAIE-1\"}")).andExpect(status().isNoContent());
+        surcharge(gaspesie, "terrain/tourneeConservationHeures", "UNITE", "UNITE-BAIE-1", "8")
+                .andExpect(status().isOk());
+        assertThat(dureeHorsLigne(gaspesie, "inf.a")).as("port d'attache UNITE-BAIE-1").isEqualTo(Duration.ofHours(8));
+        assertThat(dureeHorsLigne(gaspesie, "inf.b")).as("sans port d'attache : défaut").isEqualTo(Duration.ofHours(24));
+    }
+
+    private Duration dureeHorsLigne(IdentifiantEtablissement etablissement, String intervenante) throws Exception {
+        JsonNode paquet = JSON.readTree(mvc.perform(get("/api/terrain/tournee")
+                        .header("X-Telesoin-Utilisateur", intervenante)
+                        .header("X-Telesoin-Etablissement", etablissement.code())
+                        .header("X-Telesoin-Roles", "ROLE_TS_INTERVENANT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        return Duration.between(Instant.parse(paquet.get("telechargeA").asText()),
+                Instant.parse(paquet.get("expireA").asText()));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions surcharge(IdentifiantEtablissement etablissement,
+                                                                      String parametre, String niveau, String code,
+                                                                      String valeur) throws Exception {
+        return mvc.perform(administration(put("/api/organisation/parametres-locaux/" + parametre), etablissement)
+                .content(JSON.writeValueAsString(java.util.Map.of("niveau", niveau, "code", code, "valeur", valeur))));
     }
 
     @Test

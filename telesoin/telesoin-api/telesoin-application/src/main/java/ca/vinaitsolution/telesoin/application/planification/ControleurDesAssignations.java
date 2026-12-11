@@ -93,7 +93,7 @@ final class ControleurDesAssignations {
         Map<String, Boolean> permissions = new HashMap<>();
         intervenants.forEach(intervenant -> permissions.put(intervenant, sources.controles().permissions()
                 .detient(contexte, intervenant, AccesALaPlanification.REALISER)));
-        RegleDesConflits regle = sources.controles().regles().apply(contexte.etablissement());
+        Map<UUID, RegleDesConflits> reglesDesEquipes = new HashMap<>();
         Map<IdentifiantUsager, List<ConsigneExigeantDeuxIntervenants>> exigences = exigences(contexte, placements);
         for (Placement placement : placements) {
             String qui = placement.intervenant();
@@ -107,6 +107,9 @@ final class ControleurDesAssignations {
                     new TempsDeTravail(travail(placement, placements, occupations), fuseau,
                             reglesParEquipe.computeIfAbsent(placement.occurrence().equipe().valeur(), equipe -> sources
                                     .controles().reglesDeTravail().pour(contexte, placement.occurrence().equipe()))));
+            // US-613 : la gravité de chaque conflit est celle du lieu de l'équipe de l'occurrence.
+            RegleDesConflits regle = reglesDesEquipes.computeIfAbsent(placement.occurrence().equipe().valeur(),
+                    equipe -> sources.controles().regles().pour(contexte, placement.occurrence().equipe()));
             resultat.put(placement, ControleDeLAssignation.controler(situation, regle));
         }
         return resultat;

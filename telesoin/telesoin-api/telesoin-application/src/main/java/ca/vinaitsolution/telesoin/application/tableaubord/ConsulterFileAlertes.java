@@ -24,6 +24,8 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * File de travail du tableau de bord populationnel : les alertes ouvertes de l'établissement,
@@ -101,9 +103,12 @@ public class ConsulterFileAlertes {
 
         // Le tri par priorité puis ancienneté est appliqué en base : trier la page en mémoire
         // n'ordonnerait que les vingt-cinq lignes déjà sélectionnées, ce qui n'a aucun sens.
-        Map<NiveauAlerte, Duration> delaisDeLEtablissement = delais.parNiveau(contexte.etablissement());
-        Page<LigneFile> page = depotAlertes.fileOuverte(contexte, niveaux, visible, pagination)
-                .transformer(alerte -> versLigne(alerte, maintenant, delaisDeLEtablissement));
+        Page<Alerte> alertes = depotAlertes.fileOuverte(contexte, niveaux, visible, pagination);
+        // US-613 : le délai de chaque alerte est celui du territoire de son usager, lu une fois pour la page.
+        Map<IdentifiantUsager, Map<NiveauAlerte, Duration>> delaisParUsager = delais.parUsager(contexte,
+                alertes.elements().stream().map(Alerte::usager).collect(Collectors.toSet()));
+        Page<LigneFile> page = alertes.transformer(alerte -> versLigne(alerte, maintenant,
+                delaisParUsager.get(alerte.usager())));
 
         var compteurs = depotAlertes.compteurs(contexte, visible);
         long anciennete = compteurs.plusAnciennementGenereeA() == null
@@ -128,11 +133,11 @@ public class ConsulterFileAlertes {
                     .flatMap(EpisodeSuivi::equipeResponsable));
         }
         Instant maintenant = horloge.instant();
-        Map<NiveauAlerte, Duration> delaisDeLEtablissement = delais.parNiveau(contexte.etablissement());
+        Map<NiveauAlerte, Duration> delaisDeLUsager = delais.parUsager(contexte, Set.of(usager)).get(usager);
 
         return depotAlertes.parUsager(contexte, usager, limite).stream()
                 .sorted(Comparator.comparing(Alerte::genereeA).reversed())
-                .map(alerte -> versLigne(alerte, maintenant, delaisDeLEtablissement))
+                .map(alerte -> versLigne(alerte, maintenant, delaisDeLUsager))
                 .toList();
     }
 

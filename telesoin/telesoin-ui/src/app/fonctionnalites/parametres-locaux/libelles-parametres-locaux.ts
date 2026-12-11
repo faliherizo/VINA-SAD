@@ -35,4 +35,7 @@ export const LIBELLES_PARAMETRES_LOCAUX = {
   'ecran.parametres-locaux.a-partir-3': '{{lieu}} : {{valeur}} à partir du {{du}}.',
   'ecran.parametres-locaux.revient-a-la-valeur-heritee': '{{lieu}} revient à la valeur héritée.',
   'ecran.parametres-locaux.parametre-enregistre': 'Paramètre enregistré',
+  'ecran.parametres-locaux.choisissez': '— Choisissez —',
+  'ecran.parametres-locaux.choix.avertissement': 'Avertissement',
+  'ecran.parametres-locaux.choix.blocage': 'Blocage',
 } as const;

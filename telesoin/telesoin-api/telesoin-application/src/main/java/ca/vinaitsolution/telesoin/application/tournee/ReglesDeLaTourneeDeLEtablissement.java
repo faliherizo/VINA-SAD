@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.tournee;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.route.ReglesDeLaTraceExecutee;
@@ -50,8 +51,12 @@ public final class ReglesDeLaTourneeDeLEtablissement {
                 configuration.valeur(TRACE_PAS).map(Integer::parseInt).orElse(ReglesDePosition.ARRONDI_PAR_DEFAUT));
     }
 
-    public static Function<IdentifiantEtablissement, ReglesDeLaTournee> selon(ParametresDEtablissement parametres) {
-        return etablissement -> lire(parametres.enVigueur(etablissement, MODULE));
+    /**
+     * Les règles au port d'attache de l'intervenante (US-613, ADR-0214) : une unité dont les tournées durent plus
+     * longtemps hors réseau garde le paquet plus longtemps sur l'appareil.
+     */
+    public static ReglesDeLaTourneeEnVigueur desLieux(ParametresAuLieu lieux) {
+        return (contexte, intervenant) -> lire(lieux.deLIntervenant(contexte, MODULE, intervenant));
     }
 
     static ReglesDeLaTournee lire(ConfigurationDeModule configuration) {

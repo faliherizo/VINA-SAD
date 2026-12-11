@@ -99,6 +99,8 @@ class LectureSeuleDesArchivesArchitectureTest {
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
             // ADR-0197 : la borne territoriale, appelée par PorteeDuDossier.exiger — une garde, non un cas.
             Map.entry("BorneTerritorialeParReglage.exiger", GARDE),
+            // US-613 (ADR-0214) : le territoire de l'usager ne sert qu'à lire un paramètre; rien ne s'écrit.
+            Map.entry("ParametresAuLieu.deLUsager", "lecture des paramètres au territoire de l'usager, n'écrit rien"),
             Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", GARDE + " : l'abonnement au flux en direct d'un "
                     + "dossier ouvert"));
 

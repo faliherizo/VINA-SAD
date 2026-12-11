@@ -129,6 +129,20 @@ class GererLesParametresLocauxTest {
     }
 
     @Test
+    @DisplayName("chaque paramètre est nommé par son libellé; un paramètre sans libellé garde sa clé (US-613)")
+    void libelles() {
+        assertThat(gerer.lister(administration(ICI)).getFirst().champs().getFirst().libelle()).isEqualTo(CIBLE);
+
+        GererLesParametresLocaux nomme = gerer.nommePar(cle -> "parametre.chargeDeCasCibleParIntervenant.libelle"
+                .equals(cle) ? java.util.Optional.of("Charge de cas visée") : java.util.Optional.empty());
+        assertThat(nomme.lister(administration(ICI))).extracting(module -> module.champs().getFirst().libelle())
+                .containsExactly("Charge de cas visée");
+        assertThat(nomme.surcharger(administration(ICI), "usager", CIBLE,
+                new GererLesParametresLocaux.CommandeSurcharge("UNITE", "UNITE-1", "12", null)).valeur())
+                .as("le cas d'utilisation nommé administre comme l'autre").isEqualTo("12");
+    }
+
+    @Test
     @DisplayName("revenir à la valeur héritée s'inscrit à l'historique, sans valeur")
     void retourALHeritage() {
         surcharger("UNITE", "UNITE-1", "22", null);

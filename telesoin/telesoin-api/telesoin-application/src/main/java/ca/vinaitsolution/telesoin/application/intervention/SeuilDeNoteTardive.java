@@ -1,7 +1,10 @@
 package ca.vinaitsolution.telesoin.application.intervention;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import java.time.Duration;
 
 /**
@@ -28,9 +31,35 @@ public interface SeuilDeNoteTardive {
 
     Duration seuil(IdentifiantEtablissement etablissement);
 
+    /**
+     * Le seuil qui vaut pour les notes de cet usager : celui de son territoire de résidence (US-613, ADR-0214). Sans
+     * lecture par lieu, celui de l'établissement.
+     */
+    default Duration seuil(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return seuil(contexte.etablissement());
+    }
+
     /** Le seuil lu dans les paramètres de l'établissement, à la date du jour de son calendrier. */
     static SeuilDeNoteTardive selon(ParametresDEtablissement parametres) {
         return etablissement -> Duration.ofMinutes(parametres.enVigueur(etablissement, MODULE).entier(PARAMETRE));
+    }
+
+    /**
+     * Le seuil lu au territoire de résidence de l'usager, puis à l'établissement (US-613, ADR-0214) : un territoire
+     * dont les règles de tenue de dossier diffèrent fixe le sien.
+     */
+    static SeuilDeNoteTardive desLieux(ParametresAuLieu lieux) {
+        return new SeuilDeNoteTardive() {
+            @Override
+            public Duration seuil(IdentifiantEtablissement etablissement) {
+                return Duration.ofMinutes(lieux.deLEtablissement(etablissement, MODULE).entier(PARAMETRE));
+            }
+
+            @Override
+            public Duration seuil(ContexteAutorisation contexte, IdentifiantUsager usager) {
+                return Duration.ofMinutes(lieux.deLUsager(contexte, MODULE, usager).entier(PARAMETRE));
+            }
+        };
     }
 
     /** Le défaut de produit, pour un cas d'utilisation construit sans paramètres. */

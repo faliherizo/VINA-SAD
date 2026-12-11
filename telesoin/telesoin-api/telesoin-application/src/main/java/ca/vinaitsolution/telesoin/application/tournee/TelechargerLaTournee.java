@@ -51,7 +51,7 @@ public class TelechargerLaTournee {
 
     private final Lectures lectures;
     private final CalendrierDesEtablissements calendrier;
-    private final Function<IdentifiantEtablissement, ReglesDeLaTournee> regles;
+    private final ReglesDeLaTourneeEnVigueur regles;
     private final Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> trace;
 
     /** Ce que la tournée lit des autres modules, toujours par un port; l'itinéraire du jour vient des routes. */
@@ -77,6 +77,16 @@ public class TelechargerLaTournee {
     public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
                                 Function<IdentifiantEtablissement, ReglesDeLaTournee> regles,
                                 Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> trace) {
+        this(lectures, calendrier, ReglesDeLaTourneeEnVigueur.partout(regles), trace);
+    }
+
+    /**
+     * @param regles les règles du paquet, dont la durée hors ligne lue au port d'attache de l'intervenante (US-613)
+     * @param trace  le réglage du tracé de la route exécutée de l'établissement (ADR-0207)
+     */
+    public TelechargerLaTournee(Lectures lectures, CalendrierDesEtablissements calendrier,
+                                ReglesDeLaTourneeEnVigueur regles,
+                                Function<IdentifiantEtablissement, ReglesDeLaTraceExecutee> trace) {
         this.lectures = lectures;
         this.calendrier = calendrier;
         this.regles = regles;
@@ -100,7 +110,7 @@ public class TelechargerLaTournee {
 
     private VuePaquet composer(ContexteAutorisation contexte, int langageDeLAppareil) {
         contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT);
-        ReglesDeLaTournee reglesDuJour = regles.apply(contexte.etablissement());
+        ReglesDeLaTournee reglesDuJour = regles.pour(contexte, contexte.identifiantUtilisateur());
         LocalDate aujourdHui = calendrier.aujourdHui(contexte.etablissement());
         LocalDate dernierJour = reglesDuJour.dernierJour(aujourdHui);
         Instant maintenant = calendrier.horlogeDe(contexte.etablissement()).instant();

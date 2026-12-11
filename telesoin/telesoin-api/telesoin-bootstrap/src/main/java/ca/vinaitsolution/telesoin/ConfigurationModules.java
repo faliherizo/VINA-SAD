@@ -387,7 +387,12 @@ public class ConfigurationModules {
                                 ChampDeConfiguration.entier(ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE, 0, 168, 0)))
                         .toArray(ChampDeConfiguration[]::new))
                 .localisables(ReglesDeTravailDesLieux.REPOS_MINIMAL, ReglesDeTravailDesLieux.HEURES_PAR_JOUR,
-                        ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE);
+                        ReglesDeTravailDesLieux.HEURES_PAR_SEMAINE)
+                // US-613 (ADR-0214) : la gravité de chaque conflit et la tolérance d'écart de route se lisent au lieu
+                // de l'équipe — une unité règle les siennes.
+                .localisables(RegleDesConflitsDeLEtablissement.parametres())
+                .localisables(ca.vinaitsolution.telesoin.application.planification.SuivreLaRouteExecutee
+                        .PARAMETRE_TOLERANCE);
     }
 
     /**
@@ -522,7 +527,9 @@ public class ConfigurationModules {
                                 ReglesDeLaTraceExecutee.CONSERVATION_PAR_DEFAUT_JOURS),
                         ChampDeConfiguration.entier(ReglesDeLaTourneeDeLEtablissement.TRACE_PAS,
                                 ReglesDePosition.ARRONDI_MINIMAL, ReglesDePosition.ARRONDI_MAXIMAL,
-                                ReglesDePosition.ARRONDI_PAR_DEFAUT));
+                                ReglesDePosition.ARRONDI_PAR_DEFAUT))
+                // US-613 (ADR-0214) : la durée hors ligne du paquet se lit au port d'attache de l'intervenante.
+                .localisables(ReglesDeLaTourneeDeLEtablissement.CONSERVATION);
     }
 
     @Bean
@@ -573,7 +580,9 @@ public class ConfigurationModules {
                         "interpretations.demander", "consentement-aide.gerer", "rappels.consulter", "rappels.regler")
                 .avecReferentiels("motif-de-fermeture-d-alerte")
                 // ADR-0108 : délai de prise en charge de chaque niveau d'alerte, réglé par l'établissement.
-                .avecParametres(DelaisDePriseEnCharge.champs().toArray(ChampDeConfiguration[]::new));
+                .avecParametres(DelaisDePriseEnCharge.champs().toArray(ChampDeConfiguration[]::new))
+                // US-613 (ADR-0214) : les délais cibles se lisent au territoire de l'usager de l'alerte.
+                .localisables(DelaisDePriseEnCharge.parametres());
     }
 
     /**
@@ -606,7 +615,9 @@ public class ConfigurationModules {
                 // (une journée), non un délai prescrit : aucune règle de tenue de dossier transmise ne le fixe
                 // pour le SAD; l'établissement le règle (1 heure à 30 jours).
                 .avecParametres(ChampDeConfiguration.entier(SeuilDeNoteTardive.PARAMETRE, 60, 43_200,
-                        SeuilDeNoteTardive.DEFAUT_MINUTES));
+                        SeuilDeNoteTardive.DEFAUT_MINUTES))
+                // US-613 (ADR-0214) : le seuil se lit au territoire de l'usager de la note.
+                .localisables(SeuilDeNoteTardive.PARAMETRE);
     }
 
     @Bean
