@@ -1,0 +1,17 @@
+# Accès JDBC admis jusqu'au lot US-609-h-8 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+ConfigurationJoursFeries          # Plateforme / exploitation : Configuration de démarrage qui ne fait que câbler JoursFeriesJdbc; suivra la migration JPA de cet adaptateur.
+DepotChoixDesMoteursIaJdbc        # Paramétrage de l'établissement : Historique en ajout seul + liste.
+DepotConfigurationsDesModulesJpa  # Paramétrage de l'établissement : Déjà en JPA; reste le JDBC des versions publiées via HistoriqueDesReglagesJdbc.
+DepotContactsJdbc                 # Paramétrage de l'établissement : Liste remplacée en bloc (delete + insert) : collection d'éléments.
+DepotCyclesDeVieJdbc              # Paramétrage de l'établissement : Versions en ajout seul avec états et transitions.
+DepotEmpreinteDEnvironnementJdbc  # Plateforme / exploitation : Ligne unique lue puis estampillée par update conditionnel (where nature is null) : update JPQL conditionnel.
+DepotNotesDeVersionJdbc           # Plateforme / exploitation : CRUD agrégat (brouillon mis à jour, éléments réécrits en bloc); le gel après publication est un déclencheur de la base, pas du code.
+DepotSurchargesDeLibellesJdbc     # Paramétrage de l'établissement : Historique en ajout seul + liste.
+DepotSurchargesDeParametresJdbc   # Paramétrage de l'établissement : Historique en ajout seul + liste.
+HistoriqueDesReglagesJdbc         # Paramétrage de l'établissement : Versions en ajout seul (insert + liste) : entité immuable.
+JournalDeLExploitationJdbc        # Plateforme / exploitation : Liste paginée + count filtrés (lecture sous la portée d'exploitation de la RLS, sans contournement propre).
+JoursFeriesJdbc                   # Plateforme / exploitation : CRUD simple (liste, insertion, suppression d'une ligne ordinaire).
+RegistreDesIncidentsJdbc          # Plateforme / exploitation : Ajout seul idempotent (upsert ne-rien-faire) + lecture par période.

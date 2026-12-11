@@ -55,22 +55,25 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             .importPackages("ca.vinaitsolution.telesoin");
 
     /** Appelant (classe.méthode) d'une suppression → pourquoi ce n'est pas une donnée clinique. */
-    private static final Map<String, String> SUPPRESSIONS_ADMISES = Map.of(
-            "DepotSecondsFacteursJpa.retirer",
-            "secret d'authentification, non clinique; le retrait est journalisé (RETIRER_LE_SECOND_FACTEUR)",
-            "DepotQuestionsDeRecuperationJpa.enregistrer",
-            "questions de récupération remplacées en bloc : une ancienne question ne doit pas survivre",
-            "DepotQuestionsDeRecuperationJpa.retirer",
-            "secret de récupération, non clinique; le retrait est journalisé",
-            "DepotRedactionQuestionnairesJpa.abandonnerBrouillon",
-            "brouillon de questionnaire jamais publié (US-608) : aucune réponse ni version ne s'y rattache; l'acte est "
-                    + "journalisé (CONFIGURER_QUESTIONNAIRE)",
-            "DepotRolesDEtablissementJpa.retirer",
-            "attribution de rôle, non clinique; l'acte est journalisé (ADMINISTRER_UN_ROLE)",
-            "DepotModulesDuTenantJpa.enregistrer",
-            "activations de modules réécrites entières, configuration de plateforme non clinique",
-            "DepotConfigurationsDesModulesJpa.enregistrer",
-            "réglages d'un module remplacés entiers, configuration de plateforme non clinique");
+    private static final Map<String, String> SUPPRESSIONS_ADMISES = Map.ofEntries(
+            Map.entry("DepotSecondsFacteursJpa.retirer",
+                    "secret d'authentification, non clinique; le retrait est journalisé (RETIRER_LE_SECOND_FACTEUR)"),
+            Map.entry("DepotQuestionsDeRecuperationJpa.enregistrer",
+                    "questions de récupération remplacées en bloc : une ancienne question ne doit pas survivre"),
+            Map.entry("DepotQuestionsDeRecuperationJpa.retirer",
+                    "secret de récupération, non clinique; le retrait est journalisé"),
+            Map.entry("DepotRedactionQuestionnairesJpa.abandonnerBrouillon",
+                    "brouillon de questionnaire jamais publié (US-608) : aucune réponse ni version ne s'y rattache; "
+                            + "l'acte est journalisé (CONFIGURER_QUESTIONNAIRE)"),
+            Map.entry("DepotRolesDEtablissementJpa.retirer",
+                    "attribution de rôle, non clinique; l'acte est journalisé (ADMINISTRER_UN_ROLE)"),
+            Map.entry("DepotModulesDuTenantJpa.enregistrer",
+                    "activations de modules réécrites entières, configuration de plateforme non clinique"),
+            Map.entry("DepotConfigurationsDesModulesJpa.enregistrer",
+                    "réglages d'un module remplacés entiers, configuration de plateforme non clinique"),
+            // US-609-h : les lots de portage en JPA déplacent ici, une ligne chacun, les suppressions écrites en SQL.
+            Map.entry("DepotPortsDAttacheJpa.retirer", "port d'attache d'un intervenant retiré : rattachement "
+                    + "administratif, non clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"));
 
     /**
      * Classe dont le texte écrit une suppression SQL ou JPQL → motif. La destruction de renseignements
@@ -80,8 +83,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
     private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.ofEntries(
             Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
                     + "première vérification"),
-            Map.entry("DepotPortsDAttacheJdbc", "port d'attache d'un intervenant retiré : rattachement administratif, non "
-                    + "clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"),
             Map.entry("DepotFichesUsagerJdbc", "adresses, personnes-ressources et identifiants sources d'une fiche remplacés "
                     + "en bloc : coordonnées, non clinique; l'état précédent reste en clair à l'historique de la fiche, "
                     + "en ajout seul (Liquibase 073), et l'acte est journalisé (MODIFIER_LA_FICHE_USAGER)"),

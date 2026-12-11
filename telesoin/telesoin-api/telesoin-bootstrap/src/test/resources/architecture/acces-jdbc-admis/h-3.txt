@@ -1,0 +1,17 @@
+# Accès JDBC admis jusqu'au lot US-609-h-3 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
+# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
+# AccesJdbcReserveArchitectureTest.
+
+DepotAttestationsDeSignatureHorsLigneJdbc  # Signature électronique : Ajout seul (unicité par note) + liste.
+DepotConsignesDeSecuriteJdbc               # Dossier usager / fiche : Ajout + retrait par update conditionnel.
+DepotDeclarationsDeConsentementJdbc        # Dossier usager / fiche : Ajout seul + liste ordonnée.
+DepotDossiersDeSignatureJdbc               # Signature électronique : Ajout seul + requête de documents en attente (sous-requêtes count/sum corrélées) exprimable en JPQL.
+DepotEvenementsDeSignatureJdbc             # Signature électronique : Journal en ajout seul idempotent (existence puis insertion).
+DepotFichesUsagerJdbc                      # Dossier usager / fiche : Agrégat avec verrou optimiste (version) et listes filles remplacées, liste paginée : entité @Version + collections.
+DepotHistoriqueDeLaFicheJdbc               # Dossier usager / fiche : Ajout seul avec numéro max+1 (unicité tenue par contrainte).
+DepotMilieuxDeVieJdbc                      # Dossier usager / fiche : Ajout seul + liste.
+DepotPiecesJointesJdbc                     # Dossier usager / fiche : Ajout seul + liste avec jointure externe.
+DepotRapportsDeDemarrageJdbc               # Dossier usager / fiche : Ajout seul + lectures ordonnées.
+DepotReglesDeSignatureJdbc                 # Signature électronique : Versions en ajout seul avec étapes filles; unicité de rang tenue par la clé.
+DepotSceauxDeSignatureJdbc                 # Signature électronique : Ajout seul + lecture par jointure : entité immuable.
+DepotSignaturesPersonnellesJdbc            # Signature électronique : CRUD (changement d'état) + preuves en ajout seul.
