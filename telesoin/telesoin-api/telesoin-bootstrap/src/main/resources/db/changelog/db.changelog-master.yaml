@@ -404,3 +404,6 @@ databaseChangeLog:
   # version du gabarit qui l'a amorcé.
   - include:
       file: db/changelog/258-cycle-des-gabarits-de-note.sql
+  # US-619 (ADR-0222) : extraction pseudonymisée SAD élargie — plans, évaluations, notes, orientations, mandats, heures autorisées.
+  - include:
+      file: db/changelog/266-extraction-pseudonymisee-sad-elargie.sql

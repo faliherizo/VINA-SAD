@@ -76,7 +76,7 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Compose your own report on the establishment's analytical views — requests, planned occurrences, services rendered —, display it, export it to CSV or save it. Patients are pseudonymized there: no name, no NAM, no clinical text. The views and their columns are those of the data dictionary."
+          "texte": "Compose your own report on the establishment's analytical views — requests, planned occurrences, services rendered, intervention plans, assessments, notes, referrals, partner mandates, authorized hours —, display it, export it to CSV or save it. Patients are pseudonymized there: no name, no NAM, no clinical text. The views and their columns are those of the data dictionary."
         },
         {
           "titre": "Indicators and reports",
@@ -108,7 +108,7 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Compose your own graphical dashboards on the establishment's analytical views — requests, planned occurrences, services rendered —, save, share and refresh them. Clients are pseudonymized; the views and their columns are those of the data dictionary, as in the report builder."
+          "texte": "Compose your own graphical dashboards on the establishment's analytical views — requests, planned occurrences, services rendered, intervention plans, assessments, notes, referrals, partner mandates, authorized hours —, save, share and refresh them. Clients are pseudonymized; the views and their columns are those of the data dictionary, as in the report builder."
         },
         {
           "titre": "Indicators and reports",
