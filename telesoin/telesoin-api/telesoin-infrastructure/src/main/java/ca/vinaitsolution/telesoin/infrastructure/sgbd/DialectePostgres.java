@@ -39,13 +39,14 @@ public final class DialectePostgres implements DialecteSql {
     }
 
     /**
-     * {@code insert into … as cible … on conflict …}, la cible du conflit telle que l'adaptateur la nommait avant le
-     * portage : colonnes, contrainte, ou aucune (n'importe quelle clé unique). L'alias {@code cible} désigne la ligne
-     * présente dans un incrément; la valeur proposée se lit dans {@code excluded}.
+     * {@code insert into … on conflict …}, la cible du conflit telle que l'adaptateur la nommait avant le portage :
+     * colonnes, contrainte, ou aucune (n'importe quelle clé unique). Sans alias : H2, base du profil par défaut, refuse
+     * {@code insert into … as …}; la ligne présente se désigne dans un incrément par le nom de la table, la valeur
+     * proposée se lit dans {@code excluded}.
      */
     @Override
     public String upsert(Upsert upsert) {
-        StringBuilder sql = new StringBuilder("insert into ").append(upsert.table()).append(" as cible (")
+        StringBuilder sql = new StringBuilder("insert into ").append(upsert.table()).append(" (")
                 .append(String.join(", ", upsert.colonnes())).append(") values (")
                 .append(String.join(", ", upsert.valeurs())).append(") on conflict").append(cible(upsert));
         if (upsert.affectations().isEmpty()) {
@@ -53,11 +54,16 @@ public final class DialectePostgres implements DialecteSql {
         } else {
             sql.append(" do update set ").append(upsert.affectations().stream()
                     .map(affectation -> affectation.colonne() + " = " + (affectation.incrementee()
-                            ? "cible." + affectation.colonne() + " + 1" : "excluded." + affectation.colonne()))
+                            ? nomCourt(upsert.table()) + "." + affectation.colonne() + " + 1"
+                            : "excluded." + affectation.colonne()))
                     .collect(Collectors.joining(", ")));
         }
         upsert.renvoyee().ifPresent(colonne -> sql.append(" returning ").append(colonne));
         return sql.toString();
+    }
+
+    private static String nomCourt(String table) {
+        return table.substring(table.lastIndexOf('.') + 1);
     }
 
     private static String cible(Upsert upsert) {
