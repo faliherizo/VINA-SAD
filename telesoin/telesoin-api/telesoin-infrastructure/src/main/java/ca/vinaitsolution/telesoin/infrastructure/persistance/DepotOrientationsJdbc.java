@@ -118,7 +118,7 @@ public class DepotOrientationsJdbc implements DepotOrientations {
                 + "and destinataire_type = 'EQUIPE' and (:tous = :oui or destinataire_equipe in (:equipes)) "
                 + "order by proposee_a, identifiant",
                 parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
-                        .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
+                        .addValue("equipes", ClauseInJamaisVide.ouAucune(portee.equipes().stream()
                                 .map(IdentifiantEquipe::valeur).toList())),
                 lecture(contexte.etablissement()));
     }
@@ -137,7 +137,7 @@ public class DepotOrientationsJdbc implements DepotOrientations {
         return jdbc.query("select identifiant, orientation_id, auteur, ecrit_a, texte from "
                 + "demande_orientation_commentaire where etablissement = :etablissement and orientation_id in "
                 + "(:orientations) order by ecrit_a, identifiant", parametres(contexte)
-                .addValue("orientations", DepotDemandesJdbc.ouAucune(orientations)),
+                .addValue("orientations", ClauseInJamaisVide.ouAucune(orientations)),
                 (ligne, rang) -> new CommentaireDOrientation(dialecte.lireUuid(ligne, "identifiant"),
                         dialecte.lireUuid(ligne, "orientation_id"), ligne.getString("auteur"),
                         InstantsEnBase.lire(ligne, "ecrit_a"), ligne.getString("texte")));

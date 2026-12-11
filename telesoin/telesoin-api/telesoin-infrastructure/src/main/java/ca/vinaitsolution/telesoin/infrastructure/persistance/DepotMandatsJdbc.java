@@ -90,7 +90,7 @@ public class DepotMandatsJdbc implements DepotMandats {
     public List<Mandat> desEquipes(ContexteAutorisation contexte, PorteeDeLecture portee) {
         return jdbc.query(MANDATS + "and (:tous = :oui or equipe_id in (:equipes)) " + RECENTS,
                 parametres(contexte).addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
-                        .addValue("equipes", DepotDemandesJdbc.ouAucune(portee.equipes().stream()
+                        .addValue("equipes", ClauseInJamaisVide.ouAucune(portee.equipes().stream()
                                 .map(IdentifiantEquipe::valeur).toList())),
                 (ligne, rang) -> mandat(contexte, ligne));
     }
@@ -111,7 +111,7 @@ public class DepotMandatsJdbc implements DepotMandats {
     public List<MessageDeMandat> messages(ContexteAutorisation contexte, Collection<UUID> mandats) {
         return jdbc.query("select identifiant, mandat_id, auteur, cote, ecrit_le, texte from mandat_message where "
                 + "etablissement = :etablissement and mandat_id in (:mandats) order by ecrit_le, identifiant",
-                parametres(contexte).addValue("mandats", DepotDemandesJdbc.ouAucune(mandats)),
+                parametres(contexte).addValue("mandats", ClauseInJamaisVide.ouAucune(mandats)),
                 (ligne, rang) -> new MessageDeMandat(dialecte.lireUuid(ligne, "identifiant"),
                         dialecte.lireUuid(ligne, "mandat_id"), ligne.getString("auteur"),
                         CoteDeLEchange.valueOf(ligne.getString("cote")), InstantsEnBase.lire(ligne, "ecrit_le"),
@@ -151,7 +151,7 @@ public class DepotMandatsJdbc implements DepotMandats {
     @Transactional(readOnly = true)
     public List<Signalement> signalements(ContexteAutorisation contexte, Collection<UUID> mandats) {
         return jdbc.query(SIGNALEMENTS + "and mandat_id in (:mandats) order by signale_le desc, identifiant",
-                parametres(contexte).addValue("mandats", DepotDemandesJdbc.ouAucune(mandats)),
+                parametres(contexte).addValue("mandats", ClauseInJamaisVide.ouAucune(mandats)),
                 (ligne, rang) -> signalement(ligne));
     }
 

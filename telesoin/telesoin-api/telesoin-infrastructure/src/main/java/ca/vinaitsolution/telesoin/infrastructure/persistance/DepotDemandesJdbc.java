@@ -18,7 +18,6 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,9 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Repository
 public class DepotDemandesJdbc implements DepotDemandes {
-
-    /** Ne désigne aucune ligne : remplace une liste vide dans une clause « in », que SQL refuse. */
-    static final UUID AUCUNE = new UUID(0, 0);
 
     private static final String COLONNES = "select d.identifiant, d.usager_id, d.service_valeur_id, "
             + "d.programme_valeur_id, d.code_territoire, d.provenance_valeur_id, d.priorite_valeur_id, d.objet, "
@@ -193,14 +189,10 @@ public class DepotDemandesJdbc implements DepotDemandes {
                                                     PorteeDeLecture portee) {
         return new MapSqlParameterSource("etablissement", contexte.etablissement().code())
                 .addValue("tous", !portee.limiteeAuxEquipes()).addValue("oui", true)
-                .addValue("equipes", ouAucune(portee.equipes().stream().map(IdentifiantEquipe::valeur).toList()))
-                .addValue("urgentes", ouAucune(lecture.prioritesUrgentes().stream().map(IdentifiantValeur::valeur)
+                .addValue("equipes", ClauseInJamaisVide.ouAucune(portee.equipes().stream().map(IdentifiantEquipe::valeur).toList()))
+                .addValue("urgentes", ClauseInJamaisVide.ouAucune(lecture.prioritesUrgentes().stream().map(IdentifiantValeur::valeur)
                         .toList()))
                 .addValue("maintenant", InstantsEnBase.versBase(lecture.maintenant()));
-    }
-
-    static List<UUID> ouAucune(Collection<UUID> identifiants) {
-        return identifiants.isEmpty() ? List.of(AUCUNE) : List.copyOf(identifiants);
     }
 
     private MapSqlParameterSource valeurs(DemandeDeService demande) {
