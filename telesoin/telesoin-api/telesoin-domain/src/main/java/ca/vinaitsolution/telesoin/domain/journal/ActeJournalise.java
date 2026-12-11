@@ -785,6 +785,9 @@ public enum ActeJournalise {
      */
     CONSULTER_MES_BROUILLONS("Consultation de ses brouillons à terminer, tous usagers confondus", false),
     DEFINIR_UN_GABARIT_DE_NOTE("Gabarit de note d'intervention défini, ciblé ou retiré", false),
+    /* US-615 (critère 4.10, ADR-0219) : le cycle des formulaires appliqué aux gabarits de notes. */
+    ESSAYER_UN_GABARIT_DE_NOTE("Essai d'une version de gabarit de note, sans publication", false),
+    RETIRER_UNE_VERSION_DE_GABARIT_DE_NOTE("Retrait daté et motivé d'une version de gabarit de note", false),
 
     /*
      * Gabarits de plan (critère 4.2 du Devis, point ambigu 4.2, ADR-0142) : configuration, aucun usager. L'import

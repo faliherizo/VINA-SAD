@@ -163,12 +163,12 @@ class NotesProgressivesEtGabaritsTest {
         @DisplayName("se reconstitue de la persistance, avec des défauts prudents")
         void reconstitution() {
             BrouillonDeNote relu = BrouillonDeNote.reconstituer(new BrouillonDeNote.Etat(UUID.randomUUID(), ICI,
-                    USAGER, "inf.a", "VISITE", OUVERT, null, null, null, null, null));
+                    USAGER, "inf.a", new GabaritUtilise("VISITE", 3), OUVERT, null, null, null, null, null));
 
             assertThat(relu.modifieA()).isEqualTo(OUVERT);
             assertThat(relu.contenu()).isEqualTo(BrouillonDeNote.Contenu.VIDE);
             assertThat(relu.statut()).isEqualTo(StatutDeBrouillon.EN_COURS);
-            assertThat(relu.gabarit()).contains("VISITE");
+            assertThat(relu.gabarit()).contains(new GabaritUtilise("VISITE", 3));
             assertThat(relu.appartientA("inf.b")).isFalse();
         }
 

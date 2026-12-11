@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import ca.vinaitsolution.telesoin.domain.intervention.BrouillonDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.GabaritDeNote;
+import ca.vinaitsolution.telesoin.domain.intervention.GabaritUtilise;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -122,7 +123,7 @@ public class EtapesDesNotesProgressivesEtGabarits {
     @Quand("un brouillon est ouvert depuis le gabarit")
     public void ouvrirDepuisLeGabarit() {
         brouillon = BrouillonDeNote.ouvrir(new BrouillonDeNote.Ouverture(UUID.randomUUID(), ICI, USAGER, "inf.a",
-                gabarit.code(), a("14:00")), gabarit.amorce());
+                gabarit.utilise(), a("14:00")), gabarit.amorce());
     }
 
     @Alors("le gabarit est proposé à la profession {string} dans le contexte {string}")
@@ -158,7 +159,7 @@ public class EtapesDesNotesProgressivesEtGabarits {
         assertThat(brouillon.contenu().type()).isEqualTo(gabarit.type());
         assertThat(brouillon.contenu().texte()).isEqualTo(gabarit.texte());
         assertThat(brouillon.contenu().dureeMinutes()).isNull();
-        assertThat(brouillon.gabarit()).contains("VISITE-SAD");
+        assertThat(brouillon.gabarit()).contains(new GabaritUtilise("VISITE-SAD", 1));
     }
 
     private static SituationDeSaisie situation(String profession, String contexte) {

@@ -5,12 +5,14 @@ import ca.vinaitsolution.telesoin.application.intervention.DocumenterUneInterven
 import ca.vinaitsolution.telesoin.application.intervention.LectureDesBrouillonsATerminer;
 import ca.vinaitsolution.telesoin.application.intervention.LireMesBrouillons;
 import ca.vinaitsolution.telesoin.application.intervention.RedigerUneNote;
+import ca.vinaitsolution.telesoin.application.intervention.VersionsDesGabaritsDeNotes;
 import ca.vinaitsolution.telesoin.application.questionnaire.CiblerUnFormulaire;
 import ca.vinaitsolution.telesoin.application.questionnaire.SituationsDeSaisie;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.suivi.PorteeDuDossier;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotBrouillonsDeNotes;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotGabaritsDeNotes;
+import ca.vinaitsolution.telesoin.domain.intervention.DepotRetraitsDeGabarits;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -26,10 +28,18 @@ public class ConfigurationNotesProgressives {
 
     @Bean
     public RedigerUneNote redigerUneNote(DepotBrouillonsDeNotes brouillons, DepotGabaritsDeNotes gabarits,
-                                         SituationsDeSaisie situations, PorteeDuDossier porteeDuDossier,
-                                         DocumenterUneIntervention documenter, Clock horloge) {
-        return new RedigerUneNote(new RedigerUneNote.Ports(brouillons, gabarits, situations, porteeDuDossier),
-                documenter, UUID::randomUUID, horloge);
+                                         DepotRetraitsDeGabarits retraits, SituationsDeSaisie situations,
+                                         PorteeDuDossier porteeDuDossier, DocumenterUneIntervention documenter,
+                                         Clock horloge) {
+        return new RedigerUneNote(new RedigerUneNote.Ports(brouillons, gabarits, retraits, situations,
+                porteeDuDossier), documenter, UUID::randomUUID, horloge);
+    }
+
+    /** Liste, versions et retrait daté des gabarits de notes (US-615, critère 4.10, ADR-0219). */
+    @Bean
+    public VersionsDesGabaritsDeNotes versionsDesGabaritsDeNotes(DepotGabaritsDeNotes gabarits,
+                                                                 DepotRetraitsDeGabarits retraits, Clock horloge) {
+        return new VersionsDesGabaritsDeNotes(gabarits, retraits, horloge);
     }
 
     @Bean

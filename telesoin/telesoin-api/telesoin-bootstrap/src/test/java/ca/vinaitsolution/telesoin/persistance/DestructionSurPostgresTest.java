@@ -791,6 +791,9 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         // Lot D4 (100) : brouillons de notes figés une fois clos, versions de gabarits en ajout seul;
                         // effacés avec l'établissement, ou avec l'usager qu'ils nomment.
                         "note_brouillon", "gabarit_de_note",
+                        // US-615 (258) : retraits datés des versions de gabarits, en ajout seul; effacés avec
+                        // l'établissement seulement (ils ne nomment aucun usager).
+                        "gabarit_de_note_retrait",
                         // Lot I, suite (103) : invitations au portail partenaire et leurs avis, en ajout seul; effacées
                         // avec l'établissement seulement (elles ne nomment aucun usager).
                         "invitation_au_portail", "invitation_au_portail_avis",
