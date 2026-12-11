@@ -173,7 +173,7 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
                                              Lecture<T> lecture) {
         Map<UUID, Set<T>> resultat = new HashMap<>();
         jdbc.query(requete + " where etablissement = :etablissement and version_id in (:versions)",
-                parametres(contexte).addValue("versions", DepotDemandesJdbc.ouAucune(versions)), ligne -> {
+                parametres(contexte).addValue("versions", ClauseInJamaisVide.ouAucune(versions)), ligne -> {
                     resultat.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new java.util.HashSet<>())
                             .add(lecture.lire(ligne));
                 });
@@ -184,7 +184,7 @@ public class DepotPartenairesJdbc implements DepotPartenaires {
         Map<UUID, List<Responsable>> resultat = new HashMap<>();
         jdbc.query("select version_id, nom, fonction, telephone, courriel from partenaire_version_responsable "
                 + "where etablissement = :etablissement and version_id in (:versions) order by version_id, rang",
-                parametres(contexte).addValue("versions", DepotDemandesJdbc.ouAucune(versions)), ligne -> {
+                parametres(contexte).addValue("versions", ClauseInJamaisVide.ouAucune(versions)), ligne -> {
                     resultat.computeIfAbsent(dialecte.lireUuid(ligne, "version_id"), cle -> new ArrayList<>())
                             .add(new Responsable(ligne.getString("nom"), ligne.getString("fonction"),
                                     new Coordonnees(null, ligne.getString("telephone"), ligne.getString("courriel"))));
