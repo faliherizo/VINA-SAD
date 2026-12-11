@@ -88,7 +88,7 @@ public class DepotFacturationJdbc implements DepotFactures, DepotTarifs {
                         .addValue("partenaire", facture.partenaire()).addValue("numero", facture.numero())
                         .addValue("du", facture.du()).addValue("au", facture.au()).addValue("par", facture.recuePar())
                         .addValue("le", utc(facture.recueLe()))
-                        .addValue("format", facture.format().orElse(null), Types.OTHER));
+                        .addValue("format", dialecte.versBase(facture.format().orElse(null)), dialecte.typeUuid()));
         jdbc.batchUpdate("insert into ligne_de_facture (facture_id, rang, etablissement, nam, jour, service, quantite, "
                         + "montant_en_cents, montant_attendu, ecarts, unite) values (:facture, :rang, :etablissement, :nam, "
                         + ":jour, :service, :quantite, :montant, :attendu, :ecarts, :unite)",

@@ -45,7 +45,7 @@ public class DepotMilieuxDeVieJdbc implements DepotMilieuxDeVie {
                 new MapSqlParameterSource("identifiant", milieu.identifiant())
                         .addValue("etablissement", milieu.etablissement().code())
                         .addValue("usager", milieu.usager().valeur()).addValue("type", lieu.type().valeur())
-                        .addValue("ressource", lieu.ressource().orElse(null), Types.OTHER)
+                        .addValue("ressource", dialecte.versBase(lieu.ressource().orElse(null)), dialecte.typeUuid())
                         .addValue("precision", lieu.precision().orElse(null), Types.VARCHAR)
                         .addValue("adresse", lieu.adresse()).addValue("depuis", milieu.depuis())
                         .addValue("par", milieu.declaration().par())

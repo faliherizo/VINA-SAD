@@ -5,7 +5,7 @@
 # réel (Testcontainers), que le Docker du poste d'exécution héberge.
 #
 # L'API passe par étapes (ADR-0183) : construction, puis en parallèle essais unitaires, essais d'intégration (en
-# tranches) et scénarios BDD, chacun avec ses données de couverture; la porte de couverture les réunit et applique
+# tranches PostgreSQL, plus une tranche SQL Server, ADR-0228) et scénarios BDD, chacun avec ses données de couverture; la porte de couverture les réunit et applique
 # les mêmes seuils que « mvn verify » en local (agrégé, domaine, par classe). Les classes compilées une fois sont
 # partagées : JaCoCo rattache ses données aux octets exacts des classes exécutées.
 name: Gabarit — construction et essais
@@ -113,7 +113,7 @@ jobs:
       - name: Essais d'intégration (PostgreSQL et services réels, Testcontainers), tranche ${{ matrix.tranche }}
         working-directory: telesoin/telesoin-api
         run: >-
-          mvn -B -ntp -P essais-integration
+          mvn -B -ntp -P essais-integration -Dtelesoin.essais.exclus=sqlserver
           -Dtelesoin.essais.tranche=${{ matrix.tranche }} -Dtelesoin.essais.tranches="$TRANCHES_INTEGRATION" test
       - uses: actions/upload-artifact@v4
         with:
@@ -125,6 +125,47 @@ jobs:
         if: failure()
         with:
           name: rapports-integration-${{ matrix.tranche }}
+          retention-days: 7
+          path: telesoin/telesoin-api/*/target/surefire-reports
+
+  # US-609-g (ADR-0228) : l'API entière sur SQL Server 2022 — journal complet, gardes, parité du schéma avec
+  # PostgreSQL, démarrage et parcours HTTP. Les essais marqués « sqlserver » ne tournent qu'ici : un conteneur SQL
+  # Server (deux gigaoctets) par étape, en parallèle des tranches PostgreSQL. Durée : 3 minutes en poste (16 classes, 116 essais,
+  # 2026-12-11), 6 à 10 attendues sur l'exécuteur (compilation et image comprises).
+  api-integration-sqlserver:
+    name: API — essais d'intégration sur SQL Server
+    needs: api-construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-classes
+          path: telesoin/telesoin-api
+      - name: Essais d'intégration sur SQL Server 2022 (Testcontainers)
+        working-directory: telesoin/telesoin-api
+        run: >-
+          mvn -B -ntp -P essais-integration
+          -Dtelesoin.essais.groupes=sqlserver -Dtelesoin.essais.couverture=sqlserver test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couverture-integration-sqlserver
+          retention-days: 1
+          if-no-files-found: error
+          path: telesoin/telesoin-api/*/target/jacoco-integration-sqlserver.exec
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapports-integration-sqlserver
           retention-days: 7
           path: telesoin/telesoin-api/*/target/surefire-reports
 
@@ -165,7 +206,7 @@ jobs:
 
   api-couverture:
     name: API — porte de couverture
-    needs: [api-unitaires, api-integration, api-bdd]
+    needs: [api-unitaires, api-integration, api-integration-sqlserver, api-bdd]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -192,7 +233,7 @@ jobs:
         run: |
           set -euo pipefail
           # Une étape sans données abaisserait la couverture fusionnée, ou la porte mesurerait moins que prévu.
-          attendus="jacoco-unitaires.exec jacoco-bdd.exec"
+          attendus="jacoco-unitaires.exec jacoco-bdd.exec jacoco-integration-sqlserver.exec"
           for rang in $(seq 1 "$TRANCHES_INTEGRATION"); do attendus="$attendus jacoco-integration-$rang.exec"; done
           for fichier in $attendus; do
             if ! compgen -G "*/target/$fichier" > /dev/null; then

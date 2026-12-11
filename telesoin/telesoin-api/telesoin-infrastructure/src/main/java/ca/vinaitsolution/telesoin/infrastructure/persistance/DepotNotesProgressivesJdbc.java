@@ -130,7 +130,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                         .addValue("code", gabarit.code())
                         .addValue("version", gabarit.version())
                         .addValue("libelle", gabarit.libelle())
-                        .addValue("type", gabarit.type() == null ? null : gabarit.type().valeur(), Types.OTHER)
+                        .addValue("type", dialecte.versBase(gabarit.type() == null ? null : gabarit.type().valeur()), dialecte.typeUuid())
                         .addValue("texte", gabarit.texte())
                         .addValue("applicabilite", DocumentsJson.ecrire(new ApplicabiliteLue(regle.professions(),
                                 regle.roles(), regle.services(), regle.programmes(), regle.territoires(),
@@ -167,7 +167,7 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                 (ligne, rang) -> gabarit(ligne));
     }
 
-    private static MapSqlParameterSource parametres(BrouillonDeNote brouillon) {
+    private MapSqlParameterSource parametres(BrouillonDeNote brouillon) {
         BrouillonDeNote.Contenu contenu = brouillon.contenu();
         return new MapSqlParameterSource("identifiant", brouillon.identifiant())
                 .addValue("etablissement", brouillon.etablissement().code())
@@ -178,14 +178,14 @@ public class DepotNotesProgressivesJdbc implements DepotBrouillonsDeNotes, Depot
                         Types.INTEGER)
                 .addValue("ouvert", InstantsEnBase.versBase(brouillon.ouvertA()))
                 .addValue("modifie", InstantsEnBase.versBase(brouillon.modifieA()))
-                .addValue("type", contenu.type() == null ? null : contenu.type().valeur(), Types.OTHER)
-                .addValue("service", contenu.service() == null ? null : contenu.service().valeur(), Types.OTHER)
+                .addValue("type", dialecte.versBase(contenu.type() == null ? null : contenu.type().valeur()), dialecte.typeUuid())
+                .addValue("service", dialecte.versBase(contenu.service() == null ? null : contenu.service().valeur()), dialecte.typeUuid())
                 .addValue("texte", contenu.texte())
                 .addValue("duree", contenu.dureeMinutes(), Types.INTEGER)
                 .addValue("realisee", contenu.realiseeA() == null ? null : InstantsEnBase.versBase(contenu.realiseeA()),
                         Types.TIMESTAMP)
                 .addValue("statut", brouillon.statut().name())
-                .addValue("note", brouillon.note().orElse(null), Types.OTHER)
+                .addValue("note", dialecte.versBase(brouillon.note().orElse(null)), dialecte.typeUuid())
                 .addValue("clos", brouillon.closA().map(InstantsEnBase::versBase).orElse(null), Types.TIMESTAMP);
     }
 

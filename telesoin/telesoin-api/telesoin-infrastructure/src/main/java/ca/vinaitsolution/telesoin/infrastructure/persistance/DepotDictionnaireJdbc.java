@@ -65,7 +65,7 @@ public class DepotDictionnaireJdbc implements DepotDictionnaire {
                 .addValue("etablissement", entree.etablissement().code())
                 .addValue("type", entree.typeReferentiel()).addValue("valeur", entree.valeur().valeur())
                 .addValue("definition", definition.texte())
-                .addValue("unite", definition.uniteEventuelle().map(IdentifiantValeur::valeur).orElse(null), Types.OTHER)
+                .addValue("unite", dialecte.versBase(definition.uniteEventuelle().map(IdentifiantValeur::valeur).orElse(null)), dialecte.typeUuid())
                 .addValue("duree", definition.dureeNormeeMinutes(), Types.INTEGER)
                 .addValue("du", definition.validite().du())
                 .addValue("au", definition.validite().au(), Types.DATE)
