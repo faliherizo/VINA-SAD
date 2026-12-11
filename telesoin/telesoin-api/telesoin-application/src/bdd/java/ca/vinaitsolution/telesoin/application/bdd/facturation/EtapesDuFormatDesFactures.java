@@ -98,7 +98,8 @@ public class EtapesDuFormatDesFactures {
                 List.of(new Responsable("Julie Cyr", "Directrice", coordonnees)), StatutDuPartenaire.ACTIF, null),
                 "pil", MAINTENANT));
         tarifEnCents = dollars * 100L;
-        realises.add(new FaitsDuPrestataire.Realise(LOUISE, AIDE, LocalDate.parse(jour), Duration.ofMinutes(90)));
+        realises.add(new FaitsDuPrestataire.Realise(LOUISE, AIDE, LocalDate.parse(jour), Duration.ofMinutes(90),
+                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE));
     }
 
     @Etantdonné("la version 1 du format « Minutes » pour l'EÉSAD")

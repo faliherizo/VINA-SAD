@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.organisation;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.application.plateforme.GardeDesModules;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.plateforme.VueChamp;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.organisation.CibleDeSurcharge;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.SchemaDeConfiguration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Critère 1.3 du Devis (ADR-0024) — l'administration de l'établissement fixe, pour un territoire ou
@@ -39,6 +41,7 @@ public class GererLesParametresLocaux {
     private final DepotSurchargesDeParametres depot;
     private final DepotOrganisation organisation;
     private final GardeDesModules garde;
+    private final Function<String, String> libelle;
 
     public GererLesParametresLocaux(ParametresDesLieux lieux, DepotSurchargesDeParametres depot,
                                     DepotOrganisation organisation, GardeDesModules garde) {
@@ -46,6 +49,25 @@ public class GererLesParametresLocaux {
         this.depot = depot;
         this.organisation = organisation;
         this.garde = garde;
+        this.libelle = Function.identity();
+    }
+
+    private GererLesParametresLocaux(GererLesParametresLocaux source, Function<String, String> libelle) {
+        this.lieux = source.lieux;
+        this.depot = source.depot;
+        this.organisation = source.organisation;
+        this.garde = source.garde;
+        this.libelle = libelle;
+    }
+
+    /**
+     * Le même cas d'utilisation, qui nomme chaque paramètre par son libellé (« parametre.{cle}.libelle »), comme
+     * l'écran des paramètres de l'établissement : jamais par sa clé technique (US-613). Un paramètre livré sans
+     * libellé garde sa clé.
+     */
+    public GererLesParametresLocaux nommePar(TraductionDesLibelles traduction) {
+        return new GererLesParametresLocaux(this,
+                cle -> traduction.traduire("parametre." + cle + ".libelle").orElse(cle));
     }
 
     /** Ce qu'on demande de fixer; une valeur vide rend le lieu à la valeur héritée. */
@@ -112,18 +134,19 @@ public class GererLesParametresLocaux {
         }
     }
 
-    private static VueModuleLocal vue(DescripteurDeModule module, ParametresLocaux locaux, LocalDate jour,
-                                      List<Territoire> territoires, List<PointDeService> unites) {
+    private VueModuleLocal vue(DescripteurDeModule module, ParametresLocaux locaux, LocalDate jour,
+                               List<Territoire> territoires, List<PointDeService> unites) {
         SchemaDeConfiguration localisables = new SchemaDeConfiguration(module.parametres().champs().stream()
                 .filter(champ -> locaux.localisables().contains(champ.cle())).toList());
-        List<VueLieu> lieux = territoires.stream().map(territoire -> new VueLieu(CibleDeSurcharge.TERRITOIRE,
+        List<VueLieu> desTerritoires = territoires.stream().map(territoire -> new VueLieu(
+                CibleDeSurcharge.TERRITOIRE,
                 territoire.code(), territoire.libelle(), territoire.actif(),
                 locaux.resoudre(jour, Localisation.duTerritoire(territoire.code())),
                 historique(locaux, CibleDeSurcharge.territoire(territoire.code())),
                 unites.stream().filter(unite -> unite.codeTerritoire().equals(territoire.code()))
                         .map(unite -> vue(locaux, jour, unite)).toList())).toList();
-        return new VueModuleLocal(module.cle().valeur(), VueChamp.de(localisables), locaux.deLEtablissementLe(jour),
-                lieux);
+        return new VueModuleLocal(module.cle().valeur(), VueChamp.de(localisables, libelle),
+                locaux.deLEtablissementLe(jour), desTerritoires);
     }
 
     private static VueLieu vue(ParametresLocaux locaux, LocalDate jour, PointDeService unite) {

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.domain.organisation.DepotPortsDAttache;
 import ca.vinaitsolution.telesoin.domain.usager.DepotRattachementsDesUsagers;
 import ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage;
@@ -436,10 +437,11 @@ public class ConfigurationCasDUtilisation {
     @Bean
     public ConsulterFileAlertes consulterFileAlertes(DepotAlertes depotAlertes, DepotEpisodesSuivi depotEpisodes,
                                                      PorteeDesEquipes porteeDesEquipes,
-                                                     ParametresDEtablissement parametres, Clock horloge) {
-        // ADR-0108 : le délai de prise en charge de chaque niveau est un paramètre de l'établissement.
+                                                     ParametresAuLieu lieux, Clock horloge) {
+        // ADR-0108 : le délai de prise en charge de chaque niveau est un paramètre de l'établissement; US-613
+        // (ADR-0214) : il se lit au territoire de l'usager de l'alerte.
         return new ConsulterFileAlertes(depotAlertes, depotEpisodes, porteeDesEquipes,
-                ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge.selon(parametres), horloge);
+                ca.vinaitsolution.telesoin.application.alerte.DelaisDePriseEnCharge.desLieux(lieux), horloge);
     }
 
     @Bean
@@ -799,13 +801,13 @@ public class ConfigurationCasDUtilisation {
                                                                        .DepotReglesDeConsignation regles,
                                                                ca.vinaitsolution.telesoin.domain.exercice
                                                                        .DepotChampsDExercice champs,
-                                                               ParametresDEtablissement parametres,
+                                                               ParametresAuLieu lieux,
                                                                Clock horloge) {
         // Lot D2 (critères 4.1, 4.6, 4.7; ADR-0039) : champ d'exercice, motif par type, seuil de note tardive.
         return new DocumenterUneIntervention(new DocumenterUneIntervention.Sources(depot, depotEpisodes,
                 referentiels), new DocumenterUneIntervention.Regles(
                 ca.vinaitsolution.telesoin.application.exercice.ReglesDeConsignation.depuis(regles, champs),
-                ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive.selon(parametres)),
+                ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive.desLieux(lieux)),
                 porteeDuDossier, horloge);
     }
 

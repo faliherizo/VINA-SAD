@@ -1,13 +1,18 @@
 package ca.vinaitsolution.telesoin.application.alerte;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
 import ca.vinaitsolution.telesoin.domain.alerte.NiveauAlerte;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.plateforme.ChampDeConfiguration;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,6 +46,23 @@ public interface DelaisDePriseEnCharge {
         return delais;
     }
 
+    /**
+     * Les délais qui valent pour les alertes de chacun de ces usagers : ceux de son territoire de résidence (US-613,
+     * ADR-0214), lus une fois pour toute une page de la file. Sans lecture par lieu, ceux de l'établissement.
+     */
+    default Map<IdentifiantUsager, Map<NiveauAlerte, Duration>> parUsager(ContexteAutorisation contexte,
+                                                                       Collection<IdentifiantUsager> usagers) {
+        Map<NiveauAlerte, Duration> deLEtablissement = parNiveau(contexte.etablissement());
+        Map<IdentifiantUsager, Map<NiveauAlerte, Duration>> delais = new HashMap<>();
+        usagers.forEach(usager -> delais.put(usager, deLEtablissement));
+        return delais;
+    }
+
+    /** Les paramètres que déclare le module, un par niveau : ceux qui se règlent aussi par lieu (US-613). */
+    static String[] parametres() {
+        return Arrays.stream(NiveauAlerte.values()).map(DelaisDePriseEnCharge::parametre).toArray(String[]::new);
+    }
+
     /** Clé du paramètre entier, en minutes : {@code delaiPriseEnChargeCritiqueMinutes}. */
     static String parametre(NiveauAlerte niveau) {
         String nom = niveau.name().toLowerCase(Locale.ROOT);
@@ -65,14 +87,44 @@ public interface DelaisDePriseEnCharge {
 
             @Override
             public Map<NiveauAlerte, Duration> parNiveau(IdentifiantEtablissement etablissement) {
-                ConfigurationDeModule enVigueur = parametres.enVigueur(etablissement, MODULE);
-                Map<NiveauAlerte, Duration> delais = new EnumMap<>(NiveauAlerte.class);
-                for (NiveauAlerte niveau : NiveauAlerte.values()) {
-                    delais.put(niveau, Duration.ofMinutes(enVigueur.entier(parametre(niveau))));
-                }
+                return lire(parametres.enVigueur(etablissement, MODULE));
+            }
+        };
+    }
+
+    /**
+     * Les délais lus au territoire de résidence de l'usager de chaque alerte, puis à l'établissement (US-613,
+     * ADR-0214) : un territoire sans garde de nuit se donne plus de temps.
+     */
+    static DelaisDePriseEnCharge desLieux(ParametresAuLieu lieux) {
+        return new DelaisDePriseEnCharge() {
+            @Override
+            public Duration delai(IdentifiantEtablissement etablissement, NiveauAlerte niveau) {
+                return parNiveau(etablissement).get(niveau);
+            }
+
+            @Override
+            public Map<NiveauAlerte, Duration> parNiveau(IdentifiantEtablissement etablissement) {
+                return lire(lieux.deLEtablissement(etablissement, MODULE));
+            }
+
+            @Override
+            public Map<IdentifiantUsager, Map<NiveauAlerte, Duration>> parUsager(ContexteAutorisation contexte,
+                                                                              Collection<IdentifiantUsager> usagers) {
+                Map<IdentifiantUsager, Map<NiveauAlerte, Duration>> delais = new HashMap<>();
+                lieux.desUsagers(contexte, MODULE, usagers)
+                        .forEach((usager, configuration) -> delais.put(usager, lire(configuration)));
                 return delais;
             }
         };
+    }
+
+    private static Map<NiveauAlerte, Duration> lire(ConfigurationDeModule enVigueur) {
+        Map<NiveauAlerte, Duration> delais = new EnumMap<>(NiveauAlerte.class);
+        for (NiveauAlerte niveau : NiveauAlerte.values()) {
+            delais.put(niveau, Duration.ofMinutes(enVigueur.entier(parametre(niveau))));
+        }
+        return delais;
     }
 
     /** Les délais livrés, pour un cas d'utilisation construit sans paramètres. */

@@ -153,11 +153,11 @@ import { LIBELLES_SERVICE_PARAMETRES_LOCAUX } from './libelles-service-parametre
       @for (champ of module.champs; track champ.cle) {
         <section class="ts-carte" [attr.aria-labelledby]="'titre-' + module.module + '-' + champ.cle">
           <div class="ts-carte__entete">
-            <h2 [id]="'titre-' + module.module + '-' + champ.cle">{{ libelle(champ.cle) }}</h2>
+            <h2 [id]="'titre-' + module.module + '-' + champ.cle">{{ libelle(champ) }}</h2>
           </div>
           <div class="ts-carte__corps">
             <p class="aide">
-              {{ t('ecran.parametres-locaux.etablissement') }} <strong>{{ valeurDe(module.etablissement, champ.cle)?.valeur }}</strong>
+              {{ t('ecran.parametres-locaux.etablissement') }} <strong>{{ lisible(champ, valeurDe(module.etablissement, champ.cle)?.valeur) }}</strong>
               ({{ provenanceDe(module.etablissement, champ.cle) }}). {{ bornes(champ) }}
             </p>
             <ul class="liste">
@@ -200,7 +200,7 @@ import { LIBELLES_SERVICE_PARAMETRES_LOCAUX } from './libelles-service-parametre
           }
         </p>
         <p class="ligne__meta">
-          {{ t('ecran.parametres-locaux.vaut') }} <strong>{{ valeurDe(lieu.valeurs, champ.cle)?.valeur }}</strong>
+          {{ t('ecran.parametres-locaux.vaut') }} <strong>{{ lisible(champ, valeurDe(lieu.valeurs, champ.cle)?.valeur) }}</strong>
           ({{ provenanceDe(lieu.valeurs, champ.cle) }})
         </p>
       </div>
@@ -219,16 +219,31 @@ import { LIBELLES_SERVICE_PARAMETRES_LOCAUX } from './libelles-service-parametre
         <form class="formulaire" (ngSubmit)="enregistrer(module, champ, lieu, saisie.valeur)">
           <div class="champ">
             <label [for]="'valeur-' + cle(module, champ, lieu)">{{ t('ecran.parametres-locaux.valeur', { lieu: lieu.libelle }) }}</label>
-            <input
-              [id]="'valeur-' + cle(module, champ, lieu)"
-              class="ts-champ__controle"
-              name="valeur"
-              [type]="champ.type === 'integer' ? 'number' : 'text'"
-              [attr.min]="champ.minimum"
-              [attr.max]="champ.maximum"
-              [(ngModel)]="saisie.valeur"
-              required
-            />
+            @if (champ.choix.length > 0) {
+              <select
+                [id]="'valeur-' + cle(module, champ, lieu)"
+                class="ts-champ__controle"
+                name="valeur"
+                [(ngModel)]="saisie.valeur"
+                required
+              >
+                <option value="">{{ t('ecran.parametres-locaux.choisissez') }}</option>
+                @for (choix of champ.choix; track choix) {
+                  <option [value]="choix">{{ lisible(champ, choix) }}</option>
+                }
+              </select>
+            } @else {
+              <input
+                [id]="'valeur-' + cle(module, champ, lieu)"
+                class="ts-champ__controle"
+                name="valeur"
+                [type]="champ.type === 'integer' ? 'number' : 'text'"
+                [attr.min]="champ.minimum"
+                [attr.max]="champ.maximum"
+                [(ngModel)]="saisie.valeur"
+                required
+              />
+            }
           </div>
           <div class="champ">
             <label [for]="'du-' + cle(module, champ, lieu)">{{ t('ecran.parametres-locaux.a-partir') }}</label>
@@ -281,8 +296,18 @@ export class ParametresLocaux {
     void this.charger();
   }
 
-  protected libelle(cle: string): string {
-    return libelleDuParametre(cle, this.t);
+  /** Le libellé que le serveur donne au paramètre (US-613); à défaut, celui que l'écran connaît, sinon sa clé. */
+  protected libelle(champ: VueChamp): string {
+    return champ.libelle && champ.libelle !== champ.cle ? champ.libelle : libelleDuParametre(champ.cle, this.t);
+  }
+
+  /** Un choix connu dit en mots (« Blocage »); une autre valeur telle quelle. */
+  protected lisible(champ: VueChamp, valeur: string | null | undefined): string {
+    if (!valeur || champ.choix.length === 0) {
+      return valeur ?? '';
+    }
+    const cle = `ecran.parametres-locaux.choix.${valeur.toLowerCase()}`;
+    return cle in LIBELLES_PARAMETRES_LOCAUX ? this.t(cle as keyof typeof LIBELLES_PARAMETRES_LOCAUX) : valeur;
   }
 
   protected valeurDe(valeurs: readonly ValeurResolue[], cle: string): ValeurResolue | undefined {

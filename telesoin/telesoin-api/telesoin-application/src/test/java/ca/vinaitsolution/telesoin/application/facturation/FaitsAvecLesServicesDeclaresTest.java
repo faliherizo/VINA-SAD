@@ -31,10 +31,12 @@ class FaitsAvecLesServicesDeclaresTest {
     @Test
     @DisplayName("éteint par défaut : rien ne change; allumé : le service reconnu de l'usager facturé s'ajoute")
     void selonLeReglage() {
-        FaitsDuPrestataire.Realise planifie = new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR, Duration.ofMinutes(30));
+        FaitsDuPrestataire.Realise planifie = new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR, Duration.ofMinutes(30),
+                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE);
         FaitsDuPrestataire.Realise declare = new FaitsDuPrestataire.Realise(LOUISE, BAIN, JOUR.plusDays(1),
-                Duration.ofMinutes(45));
-        FaitsDuPrestataire.Realise horsFacture = new FaitsDuPrestataire.Realise(AUTRE, BAIN, JOUR, Duration.ofMinutes(10));
+                Duration.ofMinutes(45), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE);
+        FaitsDuPrestataire.Realise horsFacture = new FaitsDuPrestataire.Realise(AUTRE, BAIN, JOUR,
+                Duration.ofMinutes(10), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE);
         FaitsDuPrestataire lus = new FaitsDuPrestataire(Map.of("NAM", LOUISE), Map.of("BAIN", BAIN), List.of(),
                 List.of(), List.of(), List.of(planifie), Set.of("x"));
         AtomicBoolean regle = new AtomicBoolean(false);

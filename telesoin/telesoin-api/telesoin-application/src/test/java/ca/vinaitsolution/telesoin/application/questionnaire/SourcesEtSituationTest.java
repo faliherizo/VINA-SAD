@@ -89,6 +89,12 @@ class SourcesEtSituationTest {
             assertThat(lues.get(SourcesDeLaFicheUsager.DATE_DE_NAISSANCE).valeurLue()).isEqualTo("1948-05-31");
             assertThat(lues.get(SourcesDeLaFicheUsager.NOM).valeurLue()).contains("Tremblay");
             assertThat(lues.get(SourcesDeLaFicheUsager.TELEPHONE).dateDeLaDonnee()).isEqualTo(rita.creeA());
+            // US-614 (ADR-0217) : le prénom et le NAM, présenté comme à l'écran.
+            Map<String, OrigineDuPreremplissage> identite = fiche.lire(INF, rita.identifiant(),
+                    Set.of(SourcesDeLaFicheUsager.PRENOM, SourcesDeLaFicheUsager.NAM), MAINTENANT);
+            assertThat(identite.get(SourcesDeLaFicheUsager.PRENOM).valeurLue()).isEqualTo("Rita");
+            assertThat(identite.get(SourcesDeLaFicheUsager.NAM).valeurLue()).isEqualTo("TREL-4853-1216");
+            assertThat(fiche.declarees()).hasSize(5);
             assertThat(fiche.lire(INF, rita.identifiant(), Set.of("AUTRE"), MAINTENANT)).isEmpty();
             assertThat(fiche.lire(INF, new IdentifiantUsager(java.util.UUID.randomUUID()),
                     Set.of(SourcesDeLaFicheUsager.NOM), MAINTENANT)).isEmpty();

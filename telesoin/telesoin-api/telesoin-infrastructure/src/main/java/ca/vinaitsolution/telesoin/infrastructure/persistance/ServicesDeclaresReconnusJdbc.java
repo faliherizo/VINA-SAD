@@ -43,6 +43,7 @@ public class ServicesDeclaresReconnusJdbc implements ServicesDeclaresReconnus {
                 (ligne, rang) -> new FaitsDuPrestataire.Realise(
                         new IdentifiantUsager(ligne.getObject("usager_id", UUID.class)),
                         new IdentifiantValeur(ligne.getObject("service_valeur_id", UUID.class)),
-                        ligne.getObject("rendu", LocalDate.class), Duration.ofMinutes(ligne.getInt("duree_minutes"))));
+                        ligne.getObject("rendu", LocalDate.class), Duration.ofMinutes(ligne.getInt("duree_minutes")),
+                                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE));
     }
 }

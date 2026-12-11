@@ -193,7 +193,7 @@ class PlanificationApplicationTest {
                 new PlanificationEnMemoire.Competences(), organisation, referentiels.consultation(),
                 etablissement -> Clock.fixed(MAINTENANT, TORONTO), () -> new UUID(0xE2, compteur.incrementAndGet()),
                 new SourcesDeLaPlanification.Controles(new CalculerLesDisponibilites(horaires),
-                        (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), etab -> regle,
+                        (contexte, intervenant, permission) -> !sansPermission.contains(intervenant), (contexte, equipe) -> regle,
                         (contexte, lesUsagers) -> aDeux.entrySet().stream()
                                 .filter(entree -> lesUsagers.contains(entree.getKey()))
                                 .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),

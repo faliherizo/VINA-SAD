@@ -50,9 +50,12 @@ import java.util.stream.Collectors;
 public class PortailDuPartenaire {
 
     private final AccesAuxPartenaires acces;
+    private final SourcesDesAvis sourcesDesAvis;
 
-    public PortailDuPartenaire(SourcesDesPartenaires sources) {
+    /** @param sourcesDesAvis les modifications de l'établissement dont le portail avise (US-617, ADR-0218) */
+    public PortailDuPartenaire(SourcesDesPartenaires sources, SourcesDesAvis sourcesDesAvis) {
         this.acces = new AccesAuxPartenaires(sources);
+        this.sourcesDesAvis = sourcesDesAvis;
     }
 
     @Journalise(ActeJournalise.CONSULTER_LE_PORTAIL_PARTENAIRE)
@@ -185,10 +188,10 @@ public class PortailDuPartenaire {
         List<Mandat> mandats = acces.sources().mandats().duPartenaire(contexte, partenaire.identifiant());
         List<EntenteDePartenariat> ententes = acces.sources().partenaires().ententes(contexte, partenaire.identifiant());
         Instant maintenant = acces.maintenant(contexte);
-        AvisDuPortail avis = new AvisDuPortail(acces, contexte, maintenant);
+        AvisDuPortail avis = new AvisDuPortail(acces, contexte, maintenant, sourcesDesAvis);
         return new VuePortail(nom, Arrays.stream(FonctionDuPortail.values()).filter(regles::ouvre).map(Enum::name)
                 .toList(),
-                avis.composer(orientations, mandats, ententes).stream()
+                avis.composer(partenaire.identifiant(), orientations, mandats, ententes).stream()
                         .map(un -> new VueAvis(un.nature().name(), un.nature().libelle(), un.nature().actionRequise(),
                                 un.le(), un.reference())).toList(),
                 orientationsRecentes(contexte, redaction, orientations, maintenant),

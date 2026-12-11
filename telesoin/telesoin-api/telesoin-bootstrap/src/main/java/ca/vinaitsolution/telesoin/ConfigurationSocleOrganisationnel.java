@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.usager.ParametresAuLieu;
+import ca.vinaitsolution.telesoin.application.plateforme.TraductionDesLibelles;
 import ca.vinaitsolution.telesoin.application.organisation.GererLesParametresLocaux;
 import ca.vinaitsolution.telesoin.application.organisation.ParametresDesLieux;
 import ca.vinaitsolution.telesoin.application.organisation.RattacherLesIntervenants;
@@ -30,11 +32,19 @@ public class ConfigurationSocleOrganisationnel {
         return new ParametresDesLieux(parametres, catalogue, surcharges);
     }
 
+    /** US-613 (ADR-0214) : où se lit un paramètre — l'unité d'une équipe, le port d'attache, le territoire de l'usager. */
+    @Bean
+    public ParametresAuLieu parametresAuLieu(ParametresDesLieux lieux, DepotOrganisation organisation,
+                                             DepotPortsDAttache ports, DepotRattachementsDesUsagers rattachements) {
+        return new ParametresAuLieu(lieux, organisation, ports, rattachements);
+    }
+
     @Bean
     public GererLesParametresLocaux gererLesParametresLocaux(ParametresDesLieux lieux,
                                                              DepotSurchargesDeParametres surcharges,
-                                                             DepotOrganisation organisation, GardeDesModules garde) {
-        return new GererLesParametresLocaux(lieux, surcharges, organisation, garde);
+                                                             DepotOrganisation organisation, GardeDesModules garde,
+                                                             TraductionDesLibelles traduction) {
+        return new GererLesParametresLocaux(lieux, surcharges, organisation, garde).nommePar(traduction);
     }
 
     @Bean

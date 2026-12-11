@@ -80,6 +80,9 @@ class LectureSeuleDesArchivesArchitectureTest {
             // ADR-0178 : la garde des partenaires des plans au dossier, et celle qu'elle emprunte au module des plans.
             Map.entry("PartenairesDesPlansAuDossier.estLisible", LISIBILITE),
             Map.entry("PlansOuvertsAuxPartenaires.plansLisibles", LISIBILITE),
+            // US-617 (ADR-0218) : l'avis d'un plan partagé modifié lit la version en vigueur et n'en garde que la date.
+            Map.entry("PlansOuvertsAuxPartenaires.pourLePortail", LECTURE + " : la date d'entrée en vigueur d'un plan "
+                    + "ouvert au partenaire"),
             Map.entry("ConsulterLesCorrespondants.executer", LECTURE + " : les membres de l'équipe que l'usager "
                     + "peut joindre"),
             Map.entry("GererLeContenuEducatif.mesFiches", LECTURE + " : les fiches génériques remises"),
@@ -99,6 +102,8 @@ class LectureSeuleDesArchivesArchitectureTest {
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
             // ADR-0197 : la borne territoriale, appelée par PorteeDuDossier.exiger — une garde, non un cas.
             Map.entry("BorneTerritorialeParReglage.exiger", GARDE),
+            // US-613 (ADR-0214) : le territoire de l'usager ne sert qu'à lire un paramètre; rien ne s'écrit.
+            Map.entry("ParametresAuLieu.deLUsager", "lecture des paramètres au territoire de l'usager, n'écrit rien"),
             Map.entry("SuivreUnDossierEnDirect.exigerLAbonnement", GARDE + " : l'abonnement au flux en direct d'un "
                     + "dossier ouvert"));
 

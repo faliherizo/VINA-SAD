@@ -77,7 +77,7 @@ class InviterLesPartenairesTest {
         etablissements.enregistrer(Etablissement.inscrire(ICI, "CISSS de la Gaspésie", "exploitation",
                 monde.maintenant()));
         inviter = new InviterLesPartenaires(monde.sources, new InviterLesPartenaires.Envoi(etablissements,
-                contexte -> offerts.contains(contexte.etablissement()), courrier, invitations));
+                contexte -> offerts.contains(contexte.etablissement()), courrier, invitations), monde.sourcesDesAvis);
         eesad = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
         monde.rattacher(eesad, "eesad.julie");
         // L'entente finit dans vingt jours : cette fin prochaine est déjà un avis, que la première passe signale.
@@ -108,6 +108,26 @@ class InviterLesPartenairesTest {
         monde.orienter(monde.demande(monde.marc, monde.maintenant().plusSeconds(864_000)), eesad);
         assertThat(inviter.executer()).isEqualTo(1);
         assertThat(courrier.confiees.getLast().avis()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("US-617 : une pièce partagée sur un mandat en cours invite le partenaire, une fois")
+    void modificationDeLEtablissement() {
+        var orientation = monde.orienter(monde.demande(monde.louise, null), eesad);
+        monde.portail.repondre(MondeDesPartenaires.duPartenaire("eesad.julie"), orientation.identifiant().toString(),
+                "ACCEPTEE", null);
+        var mandat = monde.mandats.duPartenaire(pilote(), eesad).getFirst();
+        inviter.executer();
+        courrier.confiees.clear();
+        monde.avancer(java.time.Duration.ofMinutes(5));
+        monde.partagesDePieces.ajouter(new ca.vinaitsolution.telesoin.domain.partenaire.PartageDePiece(
+                new UUID(0x617, 1), ICI, mandat.identifiant(), eesad, mandat.usager(), new UUID(0x617, 2),
+                "inf.gagnon", monde.maintenant(), java.util.Optional.empty()));
+
+        assertThat(inviter.executer()).isEqualTo(1);
+        assertThat(courrier.confiees.getFirst().avis()).extracting(InvitationAuPortail.CleDAvis::nature)
+                .containsExactly(NatureDAvis.PIECE_PARTAGEE);
+        assertThat(inviter.executer()).as("déjà signalée").isZero();
     }
 
     @Test

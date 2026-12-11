@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.ConfigurationRoles;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaFieldAccess;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -108,13 +109,39 @@ class IsolementDesPartenairesArchitectureTest {
         Map<String, Set<String>> duModuleDesPlans = appelants(
                 ca.vinaitsolution.telesoin.application.plan.PlansOuvertsAuxPartenaires.class);
 
+        // US-617 (ADR-0218) : l'avis d'un plan partagé modifié lit la version en vigueur après l'accès en vigueur et
+        // le consentement vérifiés, et n'en garde que la date d'entrée en vigueur — aucun élément du plan.
         assertThat(duPort.getOrDefault("enVigueur", Set.of())).as("contenu du plan lu pour le portail")
-                .containsExactly("ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages");
+                .containsExactlyInAnyOrder("ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages",
+                        "ca.vinaitsolution.telesoin.application.partenaire.AvisDesPlansPartages");
         assertThat(duPort.getOrDefault("decrit", Set.of())).as("description du plan sans droit de la personne")
                 .containsExactlyInAnyOrder("ca.vinaitsolution.telesoin.application.partenaire.LireLesPlansPartages",
                         "ca.vinaitsolution.telesoin.application.partenaire.PartenairesDesPlansAuDossier");
         assertThat(duModuleDesPlans.getOrDefault("pourLePortail", Set.of())).as("lecture du module des plans")
                 .containsExactly("ca.vinaitsolution.telesoin.PlansDuDossierPourLesPartenaires");
+    }
+
+    @Test
+    @DisplayName("US-617 : les sources d'avis lisent sans rien écrire, et seulement par les mandats ou les accès du partenaire")
+    void sourcesDAvisEnLectureBornee() {
+        Map<Class<?>, Set<String>> permis = Map.of(
+                ca.vinaitsolution.telesoin.domain.demande.DepotDemandes.class, Set.of("historique"),
+                ca.vinaitsolution.telesoin.domain.partenaire.DepotPartagesDePieces.class, Set.of("desMandats"),
+                ca.vinaitsolution.telesoin.domain.partenaire.DepotPiecesDeposees.class, Set.of("desMandats"),
+                ca.vinaitsolution.telesoin.domain.partenaire.DepotServicesDeclares.class, Set.of("desMandats"),
+                ca.vinaitsolution.telesoin.domain.partenaire.DepotPlansPartages.class, Set.of("accesDuPartenaire"),
+                ca.vinaitsolution.telesoin.domain.partenaire.PlansPourLesPartenaires.class, Set.of("enVigueur"));
+        Set<JavaClass> sources = CLASSES.stream().filter(classe -> classe.isAssignableTo(
+                        ca.vinaitsolution.telesoin.application.partenaire.SourceDesAvis.class) && !classe.isInterface())
+                .collect(Collectors.toSet());
+
+        assertThat(sources).as("les cinq sources inscrites").hasSize(5);
+        assertThat(sources).allSatisfy(source -> source.getMethodCallsFromSelf().stream()
+                .filter(appel -> permis.keySet().stream().anyMatch(port -> appel.getTargetOwner().isEquivalentTo(port)))
+                .forEach(appel -> assertThat(permis.entrySet().stream()
+                        .filter(port -> appel.getTargetOwner().isEquivalentTo(port.getKey())).findFirst().orElseThrow()
+                        .getValue()).as(source.getSimpleName() + " → " + appel.getTarget().getFullName())
+                        .contains(appel.getTarget().getName())));
     }
 
     @Test

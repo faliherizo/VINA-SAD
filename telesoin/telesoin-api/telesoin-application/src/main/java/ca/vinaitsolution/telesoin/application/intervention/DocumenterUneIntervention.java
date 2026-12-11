@@ -256,7 +256,7 @@ public class DocumenterUneIntervention {
                 .collect(Collectors.groupingBy(AddendaDeNote::note, Collectors.mapping(
                         complement -> new VueAddenda(complement.identifiant().toString(), complement.texte(),
                                 complement.auteur(), complement.consigneA()), Collectors.toList())));
-        Duration seuil = regles.seuil().seuil(contexte.etablissement());
+        Duration seuil = regles.seuil().seuil(contexte, usager);
         Map<IdentifiantValeur, RegleDeConsignation> reglesParType = new HashMap<>();
         return page.transformer(note -> versVue(note, new Lecture(types.apply(note.type()),
                 reglesParType.computeIfAbsent(note.type(), type -> regleDu(contexte, type)), seuil,

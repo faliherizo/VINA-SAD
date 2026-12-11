@@ -33043,6 +33043,7 @@
   },
   "/api/organisation/parametres-locaux": {
    "get": {
+    "description": "Chaque module actif et ses paramètres localisables, nommés par leur libellé : valeur et provenance en chaque territoire et unité (unité, puis territoire, puis établissement, puis défaut du module), historique des surcharges. Depuis US-613 (ADR-0214), en plus de la charge de cas cible et des trois règles de travail : la gravité de chaque conflit de planification et la tolérance d'écart de route (lues à l'unité de l'équipe), le seuil de note tardive et les délais cibles de prise en charge (lus au territoire de résidence de l'usager), la durée hors ligne du paquet de tournée (lue au port d'attache de l'intervenante). Réservé à l'administration (403 sinon).",
     "operationId": "parametresLocaux",
     "responses": {
      "200": {
@@ -33059,6 +33060,7 @@
       "description": "OK"
      }
     },
+    "summary": "Paramètres réglables par territoire et par unité",
     "tags": [
      "socle-organisationnel-controller"
     ]
@@ -33066,6 +33068,7 @@
   },
   "/api/organisation/parametres-locaux/{module}/{cle}": {
    "put": {
+    "description": "Ajoute une surcharge datée (aujourd'hui au plus tôt) à l'historique; une valeur vide rend le lieu à la valeur héritée. 422 si le paramètre vaut pour tout l'établissement (non localisable), si la valeur sort de ses bornes ou de ses choix, si la date est passée ou si le lieu est désactivé; 404 si le lieu ou le module est inconnu.",
     "operationId": "surcharger",
     "parameters": [
      {
@@ -33107,6 +33110,7 @@
       "description": "OK"
      }
     },
+    "summary": "Fixer un paramètre pour un territoire ou une unité",
     "tags": [
      "socle-organisationnel-controller"
     ]

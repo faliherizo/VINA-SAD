@@ -48,8 +48,10 @@ class FacturationTest {
                 List.of(tarif(AIDE, UniteDeTarif.HEURE, 3_500), tarif(REPAS, UniteDeTarif.VISITE, 900)),
                 List.of(new FaitsDuPrestataire.Autorisation(LOUISE, AIDE, JOUR.minusDays(10).atStartOfDay(TORONTO)
                         .toInstant(), Optional.empty())),
-                List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(90)),
-                        new FaitsDuPrestataire.Realise(LOUISE, REPAS, JOUR, Duration.ofMinutes(15))),
+                List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(90),
+                        FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE),
+                        new FaitsDuPrestataire.Realise(LOUISE, REPAS, JOUR, Duration.ofMinutes(15),
+                                FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)),
                 dejaFactures);
     }
 
@@ -63,7 +65,7 @@ class FacturationTest {
         FaitsDuPrestataire base = faits(Set.of());
         FaitsDuPrestataire quatreVingtsMinutes = new FaitsDuPrestataire(base.usagers(), base.services(),
                 base.couvertures(), base.tarifs(), base.autorisations(), List.of(new FaitsDuPrestataire.Realise(LOUISE,
-                AIDE, JOUR, Duration.ofMinutes(80))), Set.of());
+                AIDE, JOUR, Duration.ofMinutes(80), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)), Set.of());
         assertThat(RapprochementDeFacture.rapprocher(List.of(visites), base, TORONTO).getFirst().ecarts())
                 .containsExactly(EcartDeFacture.UNITE_DIFFERENTE);
         assertThat(RapprochementDeFacture.rapprocher(List.of(minutes), quatreVingtsMinutes, TORONTO).getFirst()
@@ -105,14 +107,17 @@ class FacturationTest {
                 EcartDeFacture.SERVICE_INCONNU);
         assertThat(lues.get(2).montantAttendu()).isEmpty();
         assertThat(lues.get(3).ecarts()).containsExactlyInAnyOrder(EcartDeFacture.HORS_ENTENTE,
-                EcartDeFacture.NON_AUTORISE, EcartDeFacture.QUANTITE_EXCEDENTAIRE, EcartDeFacture.MONTANT_HORS_TARIF);
+                EcartDeFacture.NON_AUTORISE, EcartDeFacture.REALISE_HORS_MANDAT, EcartDeFacture.MONTANT_HORS_TARIF);
         FaitsDuPrestataire sansTarifNiRealise = new FaitsDuPrestataire(Map.of("TREL48531216", LOUISE),
                 Map.of("AIDE", AIDE), List.of(), List.of(), List.of(new FaitsDuPrestataire.Autorisation(LOUISE, AIDE,
                 JOUR.minusDays(10).atStartOfDay(TORONTO).toInstant(), Optional.of(JOUR.atStartOfDay(TORONTO)
                 .toInstant()))), List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR.minusDays(1),
-                Duration.ofHours(1)), new FaitsDuPrestataire.Realise(LOUISE, REPAS, JOUR, Duration.ofHours(1)),
+                Duration.ofHours(1), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE),
+                new FaitsDuPrestataire.Realise(LOUISE, REPAS, JOUR, Duration.ofHours(1),
+                        FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE),
                 new FaitsDuPrestataire.Realise(new IdentifiantUsager(UUID.randomUUID()), AIDE, JOUR,
-                        Duration.ofHours(1))), Set.of("TREL48531216|2027-03-02|AIDE"));
+                        Duration.ofHours(1), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)),
+                Set.of("TREL48531216|2027-03-02|AIDE"));
         assertThat(RapprochementDeFacture.rapprocher(List.of(ligne(1, "TREL48531216", "AIDE", "1", 3_500)),
                 sansTarifNiRealise, TORONTO).getFirst().ecarts()).containsExactlyInAnyOrder(EcartDeFacture.EN_DOUBLE,
                 EcartDeFacture.HORS_ENTENTE, EcartDeFacture.TARIF_ABSENT, EcartDeFacture.NON_AUTORISE,
@@ -123,7 +128,7 @@ class FacturationTest {
                 UUID.randomUUID()), AIDE, JOUR.atStartOfDay(TORONTO).toInstant(), Optional.empty()),
                 new FaitsDuPrestataire.Autorisation(LOUISE, AIDE, JOUR.plusDays(1).atStartOfDay(TORONTO).toInstant(),
                         Optional.empty())), List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR,
-                Duration.ofHours(1))), Set.of());
+                Duration.ofHours(1), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE)), Set.of());
         assertThat(RapprochementDeFacture.rapprocher(List.of(ligne(1, "TREL48531216", "AIDE", "5", 100)), autreService,
                 TORONTO).getFirst().ecarts()).contains(EcartDeFacture.NON_AUTORISE)
                 .doesNotContain(EcartDeFacture.QUANTITE_EXCEDENTAIRE);
@@ -132,10 +137,39 @@ class FacturationTest {
     }
 
     @Test
+    @DisplayName("conciliation par prestataire : seul le réalisé du prestataire, sous son mandat, compte (US-616)")
+    void conciliationParPrestataire() {
+        FaitsDuPrestataire base = faits(Set.of());
+        FaitsDuPrestataire.Realise parLeClsc = new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR,
+                Duration.ofMinutes(90), FaitsDuPrestataire.RenduPar.UN_AUTRE);
+        FaitsDuPrestataire.Realise parLePrestataire = new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR,
+                Duration.ofMinutes(60), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE);
+        LigneDeFacture uneHeureEtDemie = ligne(1, "TREL48531216", "AIDE", "1.5", 5_250);
+        FaitsDuPrestataire clscSeul = new FaitsDuPrestataire(base.usagers(), base.services(), base.couvertures(),
+                base.tarifs(), base.autorisations(), List.of(parLeClsc), Set.of());
+        assertThat(RapprochementDeFacture.rapprocher(List.of(uneHeureEtDemie), clscSeul, TORONTO).getFirst().ecarts())
+                .containsExactly(EcartDeFacture.REALISE_HORS_MANDAT);
+        FaitsDuPrestataire lesDeux = new FaitsDuPrestataire(base.usagers(), base.services(), base.couvertures(),
+                base.tarifs(), base.autorisations(), List.of(parLeClsc, parLePrestataire), Set.of());
+        assertThat(RapprochementDeFacture.rapprocher(List.of(uneHeureEtDemie), lesDeux, TORONTO).getFirst().ecarts())
+                .as("seule l'heure du prestataire compte").containsExactly(EcartDeFacture.QUANTITE_EXCEDENTAIRE);
+        assertThat(RapprochementDeFacture.rapprocher(List.of(ligne(1, "TREL48531216", "AIDE", "1", 3_500)), lesDeux,
+                TORONTO).getFirst().concorde()).isTrue();
+        FaitsDuPrestataire sansMandat = new FaitsDuPrestataire(base.usagers(), base.services(), base.couvertures(),
+                base.tarifs(), List.of(), List.of(parLePrestataire), Set.of());
+        assertThat(RapprochementDeFacture.rapprocher(List.of(ligne(1, "TREL48531216", "AIDE", "1", 3_500)),
+                sansMandat, TORONTO).getFirst().ecarts()).containsExactlyInAnyOrder(EcartDeFacture.NON_AUTORISE,
+                EcartDeFacture.REALISE_HORS_MANDAT);
+        assertThat(EcartDeFacture.REALISE_HORS_MANDAT.enClair()).contains("prestataire sous son mandat");
+    }
+
+    @Test
     @DisplayName("quantité réalisée : heures au centième, ou nombre de visites")
     void quantites() {
         List<FaitsDuPrestataire.Realise> deux = List.of(new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR,
-                Duration.ofMinutes(50)), new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(45)));
+                Duration.ofMinutes(50), FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE),
+                new FaitsDuPrestataire.Realise(LOUISE, AIDE, JOUR, Duration.ofMinutes(45),
+                        FaitsDuPrestataire.RenduPar.LE_PRESTATAIRE));
         assertThat(RapprochementDeFacture.quantite(deux, UniteDeTarif.HEURE)).isEqualByComparingTo("1.58");
         assertThat(RapprochementDeFacture.quantite(deux, UniteDeTarif.VISITE)).isEqualByComparingTo("2");
         assertThat(UniteDeTarif.VISITE.enClair()).isEqualTo("visite");

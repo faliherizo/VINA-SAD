@@ -397,4 +397,15 @@ describe('Portail partenaire', () => {
     expect(cibleDeLAvis(avis('NOUVELLE_DEMANDE', 'absente', true), lu)).toBeNull();
     expect(cibleDeLAvis(avis('FIN_D_ENTENTE', 'x', false), lu)).toBeNull();
   });
+
+  it('US-617 : une modification de l’établissement mène au mandat qu’elle touche; celle d’un plan, nulle part', () => {
+    const lu = portail();
+    for (const nature of ['PRIORITE_DE_LA_DEMANDE_MODIFIEE', 'ECHEANCE_DE_LA_DEMANDE_MODIFIEE', 'PIECE_PARTAGEE',
+      'PIECE_RETIREE_DU_PARTAGE', 'DEPOT_ACCEPTE', 'DEPOT_REFUSE', 'SERVICE_DECLARE_RECONNU',
+      'SERVICE_DECLARE_CONTESTE']) {
+      expect(cibleDeLAvis(avis(nature, 'm2', false), lu)).withContext(nature).toEqual(
+        { geste: 'mandat', element: 'mandat-m2', usager: 'Gagnon, Paul' });
+    }
+    expect(cibleDeLAvis(avis('PLAN_PARTAGE_MODIFIE', 'acces-1', false), lu)).toBeNull();
+  });
 });
