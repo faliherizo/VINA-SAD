@@ -60,6 +60,23 @@ public interface ContratDuDialecteSql {
         assertThat(relu).isNull();
     }
 
+    @Test
+    @DisplayName("contrat : un UUID facultatif lié par nom sous typeUuid revient identique, nul compris (US-609-g)")
+    default void uuidFacultatifLieParNom() {
+        NamedParameterJdbcTemplate nomme = new NamedParameterJdbcTemplate(jdbc());
+        String relire = dialecte().instruction(RELIRE_UN_UUID).replace("?", ":id");
+        UUID valeur = UUID.randomUUID();
+
+        UUID relu = nomme.query(relire,
+                new MapSqlParameterSource().addValue("id", dialecte().versBase(valeur), dialecte().typeUuid()),
+                ligne -> ligne.next() ? dialecte().lireUuid(ligne, "id") : null);
+        UUID nul = nomme.query(relire, new MapSqlParameterSource().addValue("id", null, dialecte().typeUuid()),
+                ligne -> ligne.next() ? dialecte().lireUuid(ligne, "id") : UUID.randomUUID());
+
+        assertThat(relu).isEqualTo(valeur);
+        assertThat(nul).isNull();
+    }
+
     /** Cinq lignes, de 1 à 5, sans table : le constructeur de valeurs est commun aux deux SGBD. */
     String CINQ_LIGNES = "select n from (values (1), (2), (3), (4), (5)) as t(n) ";
 

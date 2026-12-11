@@ -710,3 +710,33 @@ server:
         secure: true
         http-only: true
         same-site: lax
+
+---
+# SQL Server 2022 / Azure SQL (US-609-g, ADR-0213, ADR-0228) : se combine à un autre profil (prod, ou celui des essais),
+# dont il remplace le pilote, le journal Liquibase et le SGBD servi. Document placé en dernier : il l'emporte sur le
+# pilote PostgreSQL du profil prod. Adresse, comptes et contextes restent ceux du profil combiné (TELESOIN_BD_URL :
+# jdbc:sqlserver://…;databaseName=…;encrypt=true). Base à classement sensible à la casse et aux accents
+# (French_100_CS_AS_SC_UTF8), à confinement partiel : prérequis d'exploitation (ADR-0227, ADR-0228).
+spring:
+  config:
+    activate:
+      on-profile: sqlserver
+  datasource:
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  liquibase:
+    change-log: classpath:db/sqlserver/db.changelog-sqlserver.yaml
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  jpa:
+    properties:
+      hibernate:
+        type:
+          # Instants rangés en datetime2(6), en UTC (hibernate.jdbc.time_zone), comme le timestamp sans fuseau de
+          # PostgreSQL : sans ce réglage, Hibernate attendrait datetimeoffset.
+          preferred_instant_jdbc_type: TIMESTAMP
+        # Pas de use_nationalized_character_data : le pilote envoie déjà toute chaîne en Unicode
+        # (sendStringParametersAsUnicode), et sa lecture nationale (getNString) refuse les colonnes varchar des codes
+        # d'établissement, que la Security Policy compare en varchar(32) (ADR-0223, ADR-0228).
+
+telesoin:
+  persistance:
+    sgbd: sqlserver

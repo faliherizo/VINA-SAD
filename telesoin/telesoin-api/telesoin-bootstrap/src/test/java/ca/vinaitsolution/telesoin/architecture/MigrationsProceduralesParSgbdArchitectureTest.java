@@ -7,7 +7,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -18,15 +17,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * US-609-f (ADR-0227) — plan exécutable des migrations procédurales qui restent à porter sur SQL Server.
+ * US-609-f et g (ADR-0227, ADR-0228) — les migrations procédurales de PostgreSQL ont leur pendant sur SQL Server.
  *
- * <p>Le lot f a porté le mécanisme (inaltérabilité, pseudonyme, comptes de lecture) et les tables dont les sources
- * existent déjà sur SQL Server. Le reste attend les tables métier du lot g. Ce plan dit lesquelles, et cesse de tenir
- * dès qu'elles arrivent : une vue dont toutes les sources existent sur SQL Server doit y être portée, et une table créée
- * sur SQL Server alors que PostgreSQL la garde en ajout seul doit y recevoir le même refus. Le lot g ne peut donc pas
- * créer une table du journal ou une source analytique sans porter aussi ce qui la protège.
+ * <p>Le lot f a porté le mécanisme (inaltérabilité, pseudonyme, comptes de lecture), le lot g le schéma métier entier.
+ * Le plan d'attente du lot f s'est vidé : chaque vue analytique est portée, et toute table que PostgreSQL protège —
+ * ajout seul, garde à condition, historisation, refus de la troncature — reçoit sur SQL Server une protection de même
+ * portée dès qu'elle y est créée. Une table ajoutée plus tard d'un seul côté fait échouer ces règles.
  */
-@DisplayName("Migrations procédurales portées sur SQL Server à mesure que leurs tables y arrivent (US-609-f, ADR-0227)")
+@DisplayName("Migrations procédurales portées sur SQL Server à mesure que leurs tables y arrivent (US-609-f, g)")
 class MigrationsProceduralesParSgbdArchitectureTest {
 
     private static final Path POSTGRES = Path.of("src", "main", "resources", "db", "changelog");
@@ -40,63 +38,96 @@ class MigrationsProceduralesParSgbdArchitectureTest {
             Pattern.compile("create\\s+table\\s+(?:\\[?(\\w+)]?\\.)?\\[?(\\w+)");
     private static final Pattern AJOUT_SEUL_POSTGRES =
             Pattern.compile("create\\s+trigger\\s+\\w+_ajout_seul\\s+before\\s+update\\s+or\\s+delete\\s+on\\s+(\\w+)");
+    /** Gardes à condition (clôture unique, fige) et historisation : tout déclencheur de ligne hors ajout seul. */
+    private static final Pattern GARDE_POSTGRES = Pattern.compile("create\\s+trigger\\s+(?!\\w+_ajout_seul\\s)\\w+\\s+"
+            + "(?:before|after)\\s+(?:insert\\s+or\\s+)?update\\s+or\\s+delete\\s+on\\s+(\\w+)");
+    private static final Pattern TRONCATURE_POSTGRES =
+            Pattern.compile("create\\s+trigger\\s+\\w+\\s+before\\s+truncate\\s+on\\s+(\\w+)");
+    /** Boucle PostgreSQL qui pose ses déclencheurs par format() sur une liste de tables (224, échanges). */
+    private static final Pattern BOUCLE_POSTGRES = Pattern.compile("foreach\\s+\\w+\\s+in\\s+array\\s+array\\[([^]]*)]\\s+loop"
+            + "(.*?)end\\s+loop", Pattern.DOTALL);
+    private static final Pattern NOM_ENTRE_APOSTROPHES = Pattern.compile("'(\\w+)'");
     private static final Pattern RATTACHEMENT_DES_COMPTES =
             Pattern.compile("alter\\s+table\\s+(?:\\[?dbo]?\\.)?\\[?acces_analytique]?\\s+add\\s+[^;]*references\\s+"
                     + "(?:\\[?dbo]?\\.)?\\[?etablissement\\b");
     private static final Pattern AJOUT_SEUL_SQL_SERVER =
             Pattern.compile("mettre_en_ajout_seul\\s+n'dbo',\\s*n'(\\w+)'");
-
-    /**
-     * Vue analytique de PostgreSQL non encore portée → tables sources qui manquent à SQL Server. {@code libelle()}
-     * lit {@code libelle_referentiel}; les autres tables sont celles de chaque {@code from} et {@code join}.
-     */
-    private static final Map<String, Set<String>> VUES_EN_ATTENTE_DE_LEURS_SOURCES = Map.of(
-            "demandes", Set.of("demande_service", "libelle_referentiel"),
-            "occurrences", Set.of("occurrence_intervention", "intervention_planifiee", "libelle_referentiel"),
-            "services_rendus", Set.of("service_rendu_version", "service_rendu", "decision_correction_service",
-                    "libelle_referentiel"),
-            "plans", Set.of("plan_intervention_version", "plan_intervention", "plan_intervention_element",
-                    "plan_intervention_responsable", "libelle_referentiel"),
-            "evaluations", Set.of("evaluation_rsipa"),
-            "notes", Set.of("note_intervention", "note_intervention_addenda", "libelle_referentiel"),
-            "orientations", Set.of("demande_orientation", "demande_orientation_commentaire"),
-            "mandats", Set.of("mandat_partenaire", "partenaire_version", "libelle_referentiel"),
-            "heures_autorisees", Set.of("heures_autorisees", "libelle_referentiel"));
+    private static final Pattern CLOTURE_UNIQUE_SQL_SERVER =
+            Pattern.compile("mettre_en_cloture_unique\\s+n'dbo',\\s*n'(\\w+)'");
+    /** Déclencheur écrit à la main (305) : garde à condition ou historisation, sur une table de dbo. */
+    private static final Pattern DECLENCHEUR_SQL_SERVER = Pattern.compile("create\\s+trigger\\s+dbo\\.\\w+\\s+on\\s+dbo\\.(\\w+)\\s+"
+            + "after\\s+(?:insert,\\s*)?update,\\s*delete");
+    private static final Pattern TRONCATURE_SQL_SERVER =
+            Pattern.compile("interdire_la_troncature\\s+n'dbo',\\s*n'(\\w+)'");
 
     @Test
-    @DisplayName("chaque vue analytique est portée, ou attend une source qui manque encore à SQL Server")
+    @DisplayName("chaque vue analytique de PostgreSQL est portée sur SQL Server, et aucune autre n'y est créée")
     void vuesAnalytiques() {
         Set<String> vuesPostgres = captures(lire(POSTGRES), VUE_POSTGRES, 1);
-        Set<String> vuesSqlServer = captures(lire(SQL_SERVER), VUE_SQL_SERVER, 1);
-        Set<String> tablesSqlServer = tablesDbo(lire(SQL_SERVER));
 
-        assertThat(VUES_EN_ATTENTE_DE_LEURS_SOURCES.keySet())
-                .as("le plan ne nomme que des vues de PostgreSQL non portées")
-                .allMatch(vuesPostgres::contains)
-                .noneMatch(vuesSqlServer::contains);
-        assertThat(vuesPostgres)
-                .as("vue de PostgreSQL ni portée ni au plan")
-                .allMatch(vue -> vuesSqlServer.contains(vue) || VUES_EN_ATTENTE_DE_LEURS_SOURCES.containsKey(vue));
-        assertThat(VUES_EN_ATTENTE_DE_LEURS_SOURCES)
-                .as("vue au plan dont toutes les sources existent sur SQL Server : à porter maintenant")
-                .allSatisfy((vue, sources) -> assertThat(tablesSqlServer).doesNotContainAnyElementsOf(sources));
+        assertThat(vuesPostgres).contains("demandes", "heures_autorisees");
+        assertThat(captures(lire(SQL_SERVER), VUE_SQL_SERVER, 1)).isEqualTo(vuesPostgres);
     }
 
     @Test
     @DisplayName("une table en ajout seul sur PostgreSQL l'est aussi sur SQL Server dès qu'elle y est créée")
     void tablesEnAjoutSeul() {
-        Set<String> enAjoutSeulSurPostgres = captures(lire(POSTGRES), AJOUT_SEUL_POSTGRES, 1);
+        String postgres = lire(POSTGRES);
+        Set<String> enAjoutSeulSurPostgres = captures(postgres, AJOUT_SEUL_POSTGRES, 1);
+        enAjoutSeulSurPostgres.addAll(tablesDesBoucles(postgres, "before update or delete"));
         String sqlServer = lire(SQL_SERVER);
-        Set<String> creeesSurSqlServer = tablesDbo(sqlServer);
         Set<String> enAjoutSeulSurSqlServer = captures(sqlServer, AJOUT_SEUL_SQL_SERVER, 1);
+        Set<String> protegees = new TreeSet<>(enAjoutSeulSurSqlServer);
+        // tentative_sur_compte_inconnu : ajout seul pendant treize mois, puis épurable — un déclencheur écrit à la main.
+        protegees.addAll(captures(sqlServer, DECLENCHEUR_SQL_SERVER, 1));
 
-        Set<String> attendues = enAjoutSeulSurPostgres.stream()
-                .filter(creeesSurSqlServer::contains).collect(Collectors.toCollection(TreeSet::new));
-        assertThat(attendues).contains("registre_des_cles", "signal_d_alerte");
-        assertThat(enAjoutSeulSurSqlServer).as("tables créées sur SQL Server sans leur refus d'altération")
-                .containsAll(attendues);
+        Set<String> attendues = creeesSurSqlServer(enAjoutSeulSurPostgres, sqlServer);
+        assertThat(attendues).contains("registre_des_cles", "signal_d_alerte", "service_rendu", "tentative_sur_compte_inconnu");
+        assertThat(protegees).as("tables créées sur SQL Server sans leur refus d'altération").containsAll(attendues);
         assertThat(enAjoutSeulSurPostgres).as("ajout seul sur SQL Server sans équivalent sur PostgreSQL")
                 .containsAll(enAjoutSeulSurSqlServer);
+    }
+
+    @Test
+    @DisplayName("une garde à condition ou une historisation de PostgreSQL a son déclencheur sur SQL Server")
+    void gardesAConditionEtHistorisation() {
+        String sqlServer = lire(SQL_SERVER);
+        Set<String> attendues = creeesSurSqlServer(captures(lire(POSTGRES), GARDE_POSTGRES, 1), sqlServer);
+        Set<String> gardees = captures(sqlServer, CLOTURE_UNIQUE_SQL_SERVER, 1);
+        gardees.addAll(captures(sqlServer, DECLENCHEUR_SQL_SERVER, 1));
+
+        assertThat(attendues).contains("mandat_partenaire", "note_brouillon", "rattachement_usager");
+        assertThat(gardees).as("gardes à condition de PostgreSQL absentes de SQL Server").containsAll(attendues);
+    }
+
+    @Test
+    @DisplayName("une table que PostgreSQL protège de la troncature l'est aussi sur SQL Server")
+    void troncatureRefusee() {
+        String sqlServer = lire(SQL_SERVER);
+        String postgres = lire(POSTGRES);
+        Set<String> tronquablesSurPostgres = captures(postgres, TRONCATURE_POSTGRES, 1);
+        tronquablesSurPostgres.addAll(tablesDesBoucles(postgres, "before truncate"));
+        Set<String> attendues = creeesSurSqlServer(tronquablesSurPostgres, sqlServer);
+        // mettre_en_ajout_seul et mettre_en_cloture_unique posent le refus de la troncature eux-mêmes.
+        Set<String> refusees = captures(sqlServer, TRONCATURE_SQL_SERVER, 1);
+        refusees.addAll(captures(sqlServer, AJOUT_SEUL_SQL_SERVER, 1));
+        refusees.addAll(captures(sqlServer, CLOTURE_UNIQUE_SQL_SERVER, 1));
+
+        assertThat(attendues).hasSizeGreaterThan(100);
+        assertThat(refusees).as("tables tronquables sur SQL Server, non sur PostgreSQL").containsAll(attendues);
+    }
+
+    /** Tables d'une boucle PostgreSQL dont le corps pose un déclencheur de ce geste. */
+    private static Set<String> tablesDesBoucles(String postgres, String geste) {
+        return BOUCLE_POSTGRES.matcher(postgres).results()
+                .filter(boucle -> boucle.group(2).contains("create trigger %i " + geste))
+                .flatMap(boucle -> NOM_ENTRE_APOSTROPHES.matcher(boucle.group(1)).results().map(nom -> nom.group(1)))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static Set<String> creeesSurSqlServer(Set<String> tables, String sqlServer) {
+        Set<String> creees = tablesDbo(sqlServer);
+        return tables.stream().filter(creees::contains).collect(Collectors.toCollection(TreeSet::new));
     }
 
     @Test

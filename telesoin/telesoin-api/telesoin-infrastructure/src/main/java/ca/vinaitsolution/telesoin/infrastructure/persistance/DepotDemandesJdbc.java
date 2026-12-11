@@ -203,14 +203,13 @@ public class DepotDemandesJdbc implements DepotDemandes {
         return identifiants.isEmpty() ? List.of(AUCUNE) : List.copyOf(identifiants);
     }
 
-    private static MapSqlParameterSource valeurs(DemandeDeService demande) {
+    private MapSqlParameterSource valeurs(DemandeDeService demande) {
         DemandeDeService.Rattachements rattachements = demande.rattachements();
         return new MapSqlParameterSource("identifiant", demande.identifiant())
                 .addValue("etablissement", demande.etablissement().code())
                 .addValue("usager", demande.usager().valeur())
                 .addValue("service", rattachements.service().valeur())
-                .addValue("programme", rattachements.programme().map(IdentifiantValeur::valeur).orElse(null),
-                        java.sql.Types.OTHER)
+                .addValue("programme", dialecte.versBase(rattachements.programme().map(IdentifiantValeur::valeur).orElse(null)), dialecte.typeUuid())
                 .addValue("territoire", rattachements.territoire().orElse(null))
                 .addValue("provenance", rattachements.provenance().valeur())
                 .addValue("priorite", demande.priorite().valeur()).addValue("objet", demande.objet())

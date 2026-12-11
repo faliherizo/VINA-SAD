@@ -20,6 +20,14 @@ public interface DialecteSql {
     /** Valeur à lier pour une colonne UUID ({@code uuid} PostgreSQL, {@code uniqueidentifier} SQL Server). */
     Object versBase(UUID valeur);
 
+    /**
+     * Type JDBC sous lequel lier {@link #versBase} quand la valeur peut être nulle (US-609-g) : un nul sans type ne
+     * dit pas au SGBD qu'il vise une colonne UUID. {@code Types.OTHER} sur PostgreSQL, comme les adaptateurs le
+     * liaient avant le portage; {@code Types.VARCHAR} sur SQL Server, dont le pilote refuse {@code OTHER} et qui
+     * convertit le texte en {@code uniqueidentifier}.
+     */
+    int typeUuid();
+
     /** L'UUID de cette colonne, ou {@code null} si la colonne est nulle, comme le reste de {@link ResultSet}. */
     UUID lireUuid(ResultSet ligne, String colonne) throws SQLException;
 

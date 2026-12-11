@@ -93,7 +93,7 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
                 (ligne, rang) -> lire(ligne));
     }
 
-    private static MapSqlParameterSource parametres(SaisieEnCours saisie) {
+    private MapSqlParameterSource parametres(SaisieEnCours saisie) {
         Map<String, OrigineLue> origines = new LinkedHashMap<>();
         saisie.origines().forEach((code, origine) -> origines.put(code, new OrigineLue(origine.source(),
                 origine.libelle(), origine.valeurLue(), origine.dateDeLaDonnee().toString())));
@@ -109,7 +109,7 @@ public class DepotSaisiesEnCoursJdbc implements DepotSaisiesEnCours {
                 .addValue("statut", saisie.statut().name())
                 .addValue("reponses", DocumentsJson.ecrire(saisie.reponses()))
                 .addValue("origines", DocumentsJson.ecrire(origines))
-                .addValue("fiche", saisie.fiche().orElse(null), java.sql.Types.OTHER)
+                .addValue("fiche", dialecte.versBase(saisie.fiche().orElse(null)), dialecte.typeUuid())
                 .addValue("close", saisie.closeA().map(InstantsEnBase::versBase).orElse(null),
                         java.sql.Types.TIMESTAMP);
     }

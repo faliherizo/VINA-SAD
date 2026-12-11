@@ -93,8 +93,8 @@ public class DepotListesDAttenteJdbc implements DepotListesDAttente {
                                 .addValue("inscription", inscription.identifiant()).addValue("rang", rang)
                                 .addValue("etablissement", inscription.fiche().etablissement().code())
                                 .addValue("usager", inscription.fiche().usager().valeur())
-                                .addValue("avant", Optional.ofNullable(changement.avant()).map(IdentifiantValeur::valeur)
-                                        .orElse(null), Types.OTHER)
+                                .addValue("avant", dialecte.versBase(Optional.ofNullable(changement.avant()).map(IdentifiantValeur::valeur)
+                                        .orElse(null)), dialecte.typeUuid())
                                 .addValue("apres", changement.apres().valeur()).addValue("auteur", changement.auteur())
                                 .addValue("survenuA", InstantsEnBase.versBase(changement.survenuA()))
                                 .addValue("motif", changement.motif()));

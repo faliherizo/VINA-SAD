@@ -58,8 +58,7 @@ public class DepotVuesEnregistreesJdbc implements DepotVuesEnregistrees {
                 .addValue("triColonne", tri.map(TriDeColonne::colonne).orElse(null), Types.VARCHAR)
                 .addValue("triSens", tri.map(choisi -> choisi.sens().name()).orElse(null), Types.VARCHAR)
                 .addValue("partage", vue.partage().portee().name())
-                .addValue("equipe", vue.partage().equipeEventuelle().map(IdentifiantEquipe::valeur).orElse(null),
-                        Types.OTHER)
+                .addValue("equipe", dialecte.versBase(vue.partage().equipeEventuelle().map(IdentifiantEquipe::valeur).orElse(null)), dialecte.typeUuid())
                 .addValue("creeeA", InstantsEnBase.versBase(vue.creeeA()))
                 .addValue("modifieeA", InstantsEnBase.versBase(vue.modifieeA()));
         int modifiees = jdbc.update("update vue_de_rapport set nom = :nom, code_rapport = :rapport, "

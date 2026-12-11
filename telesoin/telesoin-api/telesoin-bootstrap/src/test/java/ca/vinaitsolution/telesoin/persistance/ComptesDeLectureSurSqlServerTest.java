@@ -38,8 +38,8 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
  *
  * <p>La vue lue est une vue d'essai, {@code analytique.essai_demandes}, bâtie comme les vues réelles — pseudonyme salé,
  * filtre {@code etablissement_lu()}, description de la vue et de chaque colonne — sur une table d'essai cloisonnée :
- * les tables métier des vues réelles arrivent au lot US-609-g. Le contrat éprouve donc le mécanisme (rôle, prédicat
- * de lecture des comptes, pseudonyme, procédures), non le contenu des neuf vues.
+ * le contrat éprouve le mécanisme (rôle, prédicat de lecture des comptes, pseudonyme, procédures). Les neuf vues
+ * réelles, portées au lot US-609-g, sont lues par {@code SchemaMetierSurSqlServerTest}.
  */
 @DisplayName("Comptes de lecture analytique, sur SQL Server (utilisateurs contenus, prédicat ligne_lisible)")
 class ComptesDeLectureSurSqlServerTest extends SurSqlServerReel implements ContratDesComptesDeLecture {
@@ -114,7 +114,13 @@ class ComptesDeLectureSurSqlServerTest extends SurSqlServerReel implements Contr
     @Override
     public IdentifiantEtablissement etablissementNeuf() {
         preparer();
-        return new IdentifiantEtablissement("AN-" + UUID.randomUUID().toString().substring(0, 8));
+        IdentifiantEtablissement etablissement =
+                new IdentifiantEtablissement("AN-" + UUID.randomUUID().toString().substring(0, 8));
+        // Un compte de lecture se rattache à un établissement inscrit (clé étrangère de la 303, ADR-0227).
+        jdbc().update("insert into dbo.etablissement (code, nom, inscrit_a, inscrit_par, etat) "
+                + "values (?, ?, sysutcdatetime(), 'essai', 'ACTIF')", etablissement.code(),
+                "Établissement d'essai " + etablissement.code());
+        return etablissement;
     }
 
     /** Écrite sous le propriétaire, dans la portée de l'établissement, comme le ferait l'application. */

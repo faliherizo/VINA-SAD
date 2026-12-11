@@ -12,7 +12,6 @@ import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -62,7 +61,7 @@ public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
                         + "cree_par, cree_le) values (:identifiant, :etablissement, :partenaire, :numero, :nom, "
                         + ":description, :par, :le)",
                 commun(version.identifiant(), version.etablissement(), version.creePar(), version.creeLe())
-                        .addValue("partenaire", version.prestataire().orElse(null), Types.OTHER)
+                        .addValue("partenaire", dialecte.versBase(version.prestataire().orElse(null)), dialecte.typeUuid())
                         .addValue("numero", version.numero()).addValue("nom", version.nom())
                         .addValue("description", DocumentsJson.ecrire(version.description())));
     }
@@ -84,8 +83,8 @@ public class DepotFormatsDeFactureJdbc implements DepotFormatsDeFacture {
         jdbc.update("insert into mise_en_vigueur_de_format (identifiant, etablissement, partenaire_id, format_id, motif, "
                         + "par, le) values (:identifiant, :etablissement, :partenaire, :format, :motif, :par, :le)",
                 commun(miseEnVigueur.identifiant(), etablissement, miseEnVigueur.par(), miseEnVigueur.le())
-                        .addValue("partenaire", miseEnVigueur.prestataire().orElse(null), Types.OTHER)
-                        .addValue("format", miseEnVigueur.format().orElse(null), Types.OTHER)
+                        .addValue("partenaire", dialecte.versBase(miseEnVigueur.prestataire().orElse(null)), dialecte.typeUuid())
+                        .addValue("format", dialecte.versBase(miseEnVigueur.format().orElse(null)), dialecte.typeUuid())
                         .addValue("motif", miseEnVigueur.motif()));
     }
 
