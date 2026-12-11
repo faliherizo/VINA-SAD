@@ -53,6 +53,20 @@ public final class FilDesAvis {
         return this;
     }
 
+    /**
+     * Une modification de l'établissement (US-617, ADR-0218), si elle tombe dans la fenêtre. Elle doit concerner le
+     * partenaire de ce fil : une modification d'un autre partenaire est un défaut de sa source, et le fil la refuse
+     * plutôt que de l'aviser (critère 8.3).
+     *
+     * @throws AvisEtrangerAuPartenaire si la modification concerne un autre partenaire
+     */
+    public FilDesAvis modification(UUID partenaireDuFil, ModificationAAviser modification) {
+        if (!modification.concerne(partenaireDuFil)) {
+            throw new AvisEtrangerAuPartenaire(modification.nature());
+        }
+        return fait(modification.nature(), modification.reference(), modification.le());
+    }
+
     /** L'échéance d'une demande confiée sous un mandat en cours, dès qu'elle tombe dans l'horizon. */
     public FilDesAvis echeanceDeLaDemande(UUID mandat, Instant echeance) {
         if (!echeance.isAfter(maintenant.plus(HORIZON_DES_ECHEANCES))) {

@@ -82,6 +82,16 @@ const GESTES: Readonly<Record<string, GesteDeLAvis>> = {
   ECHEANCE_DE_LA_DEMANDE: 'mandat',
   SIGNALEMENT_PRIS_EN_CHARGE: 'mandat',
   MANDAT_TERMINE: 'mandat',
+  // US-617 (ADR-0218) : les modifications de l'établissement désignent le mandat qu'elles touchent; celle d'un plan
+  // partagé désigne l'accès au plan, que la section des plans montre, et n'a donc pas de bouton ici.
+  PRIORITE_DE_LA_DEMANDE_MODIFIEE: 'mandat',
+  ECHEANCE_DE_LA_DEMANDE_MODIFIEE: 'mandat',
+  PIECE_PARTAGEE: 'mandat',
+  PIECE_RETIREE_DU_PARTAGE: 'mandat',
+  DEPOT_ACCEPTE: 'mandat',
+  DEPOT_REFUSE: 'mandat',
+  SERVICE_DECLARE_RECONNU: 'mandat',
+  SERVICE_DECLARE_CONTESTE: 'mandat',
 };
 
 /**

@@ -174,6 +174,9 @@ class LecturesJournaliseesArchitectureTest {
 
     private static final String CONFIGURATION = "configuration ou catalogue, sans usager ni renseignement de santé";
     private static final String DENOMBREMENT = "dénombrement agrégé, non nominatif";
+    private static final String AVIS = "modifications à aviser au partenaire : n'en sort que la clé de l'avis (nature, "
+            + "mandat ou accès, instant), sans contenu; lue au portail sous CONSULTER_LE_PORTAIL_PARTENAIRE, et par les "
+            + "invitations, sans personne";
     private static final String GARDE = "garde d'accès : refuse ou laisse passer, ne rend aucune donnée";
     private static final String DEFINITION_D_INSTRUMENT = "définition d'un instrument, sans usager";
     private static final String ARCHIVAGE = "; lue aussi par l'archivage du dossier (ADR-0092), sans personne"
@@ -349,7 +352,16 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("PartenairesPourLesAutresModules.mandatsDeLaPersonne", "demandes et dates des mandats de la "
                     + "personne, sans contenu; la confirmation qui les lit est journalisée (CONSULTER_UN_SERVICE_RENDU)"),
             Map.entry("GererLeParc.chezLUsager", "appareils prêtés : modèle et numéro de série, sans mesure; "
-                    + "l'attribution est journalisée (ADMINISTRER_LE_PARC)"));
+                    + "l'attribution est journalisée (ADMINISTRER_LE_PARC)"),
+            // US-617 (ADR-0218) : les sources des avis au partenaire sont lues au portail, journalisé, et aussi par le
+            // traitement périodique des invitations (ADR-0059), sous le contexte système, sans personne connectée.
+            Map.entry("AvisDesDemandesConfiees.modifications", AVIS),
+            Map.entry("AvisDesPiecesDeposees.modifications", AVIS),
+            Map.entry("AvisDesPiecesPartagees.modifications", AVIS),
+            Map.entry("AvisDesPlansPartages.modifications", AVIS),
+            Map.entry("AvisDesServicesDeclares.modifications", AVIS),
+            Map.entry("PlansOuvertsAuxPartenaires.pourLePortail", AVIS + "; du plan, seule la date d'entrée en "
+                    + "vigueur est gardée"));
 
     private static Optional<String> contexteDe(JavaClass classe) {
         Matcher correspondance = CONTEXTE.matcher(classe.getPackageName());

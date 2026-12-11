@@ -18,21 +18,29 @@ import java.util.UUID;
  * Compose les avis du portail d'un partenaire (critère 8.6, ADR-0047) à partir des faits : orientations,
  * mandats, messages de l'établissement, prises en charge et ententes. Une échéance de demande n'est relue que
  * si l'usager admet le partage avec les partenaires.
+ *
+ * <p>Les modifications de l'établissement sur ce qui est confié (US-617, ADR-0218) viennent des sources inscrites,
+ * sur les seuls mandats en cours dont l'usager admet le partage; le fil refuse toute modification qui nommerait un
+ * autre partenaire.
  */
 final class AvisDuPortail {
 
     private final AccesAuxPartenaires acces;
     private final ContexteAutorisation contexte;
     private final FilDesAvis fil;
+    private final SourcesDesAvis sources;
 
-    AvisDuPortail(AccesAuxPartenaires acces, ContexteAutorisation contexte, Instant maintenant) {
+    AvisDuPortail(AccesAuxPartenaires acces, ContexteAutorisation contexte, Instant maintenant,
+                  SourcesDesAvis sources) {
         this.acces = acces;
         this.contexte = contexte;
         this.fil = new FilDesAvis(maintenant);
+        this.sources = sources;
     }
 
-    List<FilDesAvis.Avis> composer(List<OrientationDeDemande> orientations, List<Mandat> mandats,
+    List<FilDesAvis.Avis> composer(UUID partenaire, List<OrientationDeDemande> orientations, List<Mandat> mandats,
                                    List<EntenteDePartenariat> ententes) {
+        modifications(partenaire, mandats);
         orientations.forEach(this::orientation);
         mandats.forEach(this::mandat);
         List<UUID> identifiants = mandats.stream().map(Mandat::identifiant).toList();
@@ -45,6 +53,14 @@ final class AvisDuPortail {
         ententes.forEach(entente -> entente.fin().ifPresent(fin -> fil.finDEntente(entente.identifiant(),
                 fin.atStartOfDay(acces.horloge(contexte).getZone()).toInstant())));
         return fil.avis();
+    }
+
+    private void modifications(UUID partenaire, List<Mandat> mandats) {
+        SourceDesAvis.SuiviDuPartenaire suivi = new SourceDesAvis.SuiviDuPartenaire(partenaire, mandats.stream()
+                .filter(Mandat::estEnCours).filter(mandat -> acces.admetLePartage(contexte, mandat.usager())).toList(),
+                usager -> acces.admetLePartage(contexte, usager), acces.horloge(contexte));
+        sources.sources().forEach(source -> source.modifications(contexte, suivi)
+                .forEach(modification -> fil.modification(partenaire, modification)));
     }
 
     private void orientation(OrientationDeDemande orientation) {

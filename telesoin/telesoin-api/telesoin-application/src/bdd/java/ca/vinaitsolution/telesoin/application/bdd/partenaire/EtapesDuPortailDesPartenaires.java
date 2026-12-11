@@ -242,7 +242,7 @@ public class EtapesDuPortailDesPartenaires {
             }
         };
         InviterLesPartenaires inviter = new InviterLesPartenaires(monde.sources, new InviterLesPartenaires.Envoi(
-                etablissements, contexte -> true, courrier, invitations));
+                etablissements, contexte -> true, courrier, invitations), monde.sourcesDesAvis);
         inviter.executer();
         inviter.executer();
     }
