@@ -2,7 +2,7 @@
 
 > US-609 (base de données multi-SGBD), décision [ADR-0213](../05_gouvernance/adr/ADR-0213-base-de-donnees-multi-sgbd-sql-server-d-abord.md).
 > Relevé du 2026-12-10 sur `develop`, par `telesoin/outils/sgbd/inventorier-sql-postgresql.py`, à relancer après chaque
-> lot. Annexes régénérées le 2026-12-11 après US-609-c (elles comptent aussi le SQL des stories US-613 à 620 fusionnées
+> lot. Annexes régénérées le 2026-12-11 après US-609-e (elles comptent aussi le SQL des stories US-613 à 620 fusionnées
 > depuis; le tableau « En bref » garde le relevé du 2026-12-10, sauf la ligne de l'horloge). Les annexes sont la sortie
 > brute du script. Les chiffres sont des **occurrences de motifs** : ils mesurent
 > l'ampleur et désignent les fichiers, mais ne remplacent pas la lecture de chaque instruction au moment de la porter.
@@ -13,13 +13,13 @@
 |---|---:|---|
 | Classes Java à SQL natif (JDBC) | **148**, dont 120 avec au moins un trait propre à PostgreSQL | une version `SqlParSgbd` des instructions qui divergent |
 | Instructions SQL natives relevées | **≈ 710** | la plupart déjà portables (`select … where … order by`) |
-| UUID lus en objet (`getObject(…, UUID.class)`) | **388** dans 103 classes (US-609-d : reste 49 dans 13 classes, celles du lot e) | `DialecteSql.lireUuid` : le pilote Microsoft rend du texte |
-| `limit` / `offset` | **42** dans 28 classes (US-609-d : reste 7 dans 6 classes, lots e et f) | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
-| `on conflict` (upserts) | **32** dans 22 classes | `merge … with (holdlock)`, comme le compteur de débit |
-| Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes (US-609-d : reste 26 dans `Repositories`, du JPQL qu'Hibernate traduit) | paramètre lié ou `= 1` (`bit`) |
+| UUID lus en objet (`getObject(…, UUID.class)`) | **388** dans 103 classes (US-609-d : reste 49 dans 13 classes; US-609-e : 0) | `DialecteSql.lireUuid` : le pilote Microsoft rend du texte |
+| `limit` / `offset` | **42** dans 28 classes (US-609-d : reste 7 dans 6 classes; US-609-e : reste 2, `EpurateurDuJournalJdbc` et `SchemaDeLaBase`, lot f) | `offset ? rows fetch next ? rows only`, avec un `order by` obligatoire |
+| `on conflict` (upserts) | **32** dans 22 classes (US-609-e : 0 hors du dialecte, ADR-0226) | `merge … with (holdlock)`, rédigé par `DialecteSql.upsert` à partir d'une description `Upsert` |
+| Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes (US-609-d : reste 26 dans `Repositories`, du JPQL qu'Hibernate traduit; US-609-e : `Repositories` sans requête native, hors relevé) | paramètre lié ou `= 1` (`bit`) |
 | Catalogue `pg_*`, variables de session, `set role` | **15** dans 7 classes | `sys.*`, `SESSION_CONTEXT`, Security Policy |
 | Agrégats et fonctions propres (`string_agg … filter`, `date_trunc`) | **11** dans 6 classes (les 5 `now()` de `RegistreDePresenceEnBase` remplacés par l'horloge injectée, US-609-c) | `string_agg … within group`, `datetrunc` (2022) |
-| `returning`, conversions `::` | **5** dans 4 classes | `output inserted.…`, `cast(… as …)` |
+| `returning`, conversions `::` | **5** dans 4 classes (US-609-e : les 2 `returning` passent par l'upsert du dialecte) | `output inserted.…`, `cast(… as …)` |
 | `jsonb`, tableaux, `ilike`, `skip locked`, séquences, `interval` | **0** | rien, ce qui allège beaucoup le portage |
 | Entités JPA | **56**; 67 requêtes JPQL (`@Query`); 4 `columnDefinition = "text"` | Hibernate traduit; `text` devient `nvarchar(max)` |
 | Migrations Liquibase | **192** fichiers, **333** `create table`, 268 colonnes `etablissement` | historique gelé; une base SQL Server part du schéma actuel, en fichiers portables (ADR-0213) |
@@ -53,7 +53,7 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | **US-609-b** | **Cloisonnement** : `CloisonnementDeLaBase` délègue à `ContexteSession` (PostgreSQL : `set_config`, `set role`, inchangés; SQL Server : `sp_set_session_context`), choisi par `CatalogueDesContextesDeSession`; Security Policy SQL Server (270) : prédicats `etablissement_lisible` / `_inscriptible`, procédure `cloisonner`, balayage `runAlways` en dernier du journal, qui couvrira les tables des 37 migrations à politique à mesure que leurs modules seront portés (ADR-0223) | 3 + 4 nouvelles | `ContratDuCloisonnementDeLaBase` (12) ×2 SGBD, `CloisonnementSurSqlServerTest` (+6), `CloisonnementSurPostgresTest` (+1) | ✅ 2026-12-11 |
 | **US-609-c** | **Haute disponibilité** : sessions (Spring Session JDBC : `EcritureDesAttributsDeSession`, upsert par dialecte, table `SPRING_SESSION`), ShedLock (fournisseur inchangé, il reconnaît SQL Server), `EchecsDuFluxJdbc` (249, SQL déjà commun), `RegistreDePresenceEnBase` (`now()` → horloge injectée, `on conflict` / `merge … with (holdlock)`); tables SQL Server 275 à 277 (ADR-0224) | 4 (1 nouvelle) | `ContratDuVerrouDesTaches` (5), `ContratDesSessionsPartagees` (5), `ContratDesEchecsDuFluxPartages` (5), `ContratDuRegistreDePresencePartage` (11) ×2 SGBD, concurrence comprise | ✅ 2026-12-11 |
 | **US-609-d** | **Lectures portables** : UUID lus par `DialecteSql.lireUuid` (95 classes), bornes par `DialecteSql.limiter` / `paginer` (27 classes; PostgreSQL garde `limit … offset …` à l'octet près, SQL Server `offset … rows fetch next … rows only`), booléens littéraux → paramètres liés (11 classes), dans toutes les classes JDBC sans upsert ni SQL de session ou de catalogue; garde `LecturesPortablesArchitectureTest` (ADR-0225) | 98 | `ContratDuDialecteSql` (+4 : bornes, sous-requête, booléen lié) ×2 SGBD, `SgbdTest` (+13), `LecturesPortablesArchitectureTest` (2); suite complète verte (7 365 unitaires, 1 242 intégration, 1 751 BDD). Aucune table de ces modules sur SQL Server avant le lot g : contrat du dialecte seulement | ✅ 2026-12-11 |
-| US-609-e | **Upserts** : les 22 classes à `on conflict` (communication 7, donnees 3, route 3, notification 3, partage, partenaire, interfacage…) | 22 | idem, plus concurrence là où l'upsert sert un compteur | à faire |
+| **US-609-e** | **Upserts** : description `Upsert` rédigée par `DialecteSql.upsert` (`insert … on conflict` sur PostgreSQL, même cible et même geste qu'avant; `merge … with (holdlock)` sur SQL Server, chaque clé unique comparée en `or` pour un `on conflict` sans cible); 30 `on conflict` dans 20 classes, plus les deux upserts des lots a et c; amorce du journal sortie de `Repositories` (`AmorceDeLaTeteDeChaineJdbc`); lectures de ces classes portées (UUID, bornes, `distinct on` → `row_number()`); `ProducteurDePaquetZip` lit ses UUID par le dialecte (ADR-0226) | 23 (2 nouvelles) | `ContratDeLUpsert` (9, concurrence comprise) ×2 SGBD, `UpsertTest` (26), `LecturesPortablesArchitectureTest` étendue aux upserts (exceptions 19 → 2); essais PostgreSQL des 20 modules verts; bout en bout sur SQL Server : compteur de débit et présence seulement (tables des autres modules au lot g) | ✅ 2026-12-11 |
 | US-609-f | **Migrations procédurales** : déclencheurs « en ajout » (journal, interfaces, signatures, registre de sécurité, pièces), vues analytiques (120, 139, 266 — six vues SAD de US-619, ADR-0222), comptes de lecture, catalogue `pg_*` (`donnees`, `analytique`) | 11 + 77 migrations | inaltérabilité et comptes de lecture sur SQL Server | à faire |
 | US-609-g | **Démarrage complet** sur SQL Server : profil, journal complet, fumée e2e; la suite d'intégration jouée aussi sur SQL Server dans la chaîne (ADR-0183) | — | une tranche « sqlserver » de la chaîne | à faire |
 | US-609-h | **Montée Java 25 / Spring Boot 4.1**, puis `vhp-persistance` à la place du paquet `sgbd` | — | contrat du socle | à faire |
@@ -68,7 +68,8 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 | haute disponibilité : sessions | `EcritureDesAttributsDeSession` (Spring Session JDBC) | écriture d'un attribut (`insert … on conflict` / `merge … with (holdlock)`) | 275 (`SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`, noms de la bibliothèque, `varbinary(max)`) | `SessionsPartageesSurSqlServerTest` (7) |
 | haute disponibilité : verrou | `JdbcTemplateLockProvider` (ShedLock, `ConfigurationHauteDisponibilite`) | aucune : ShedLock prend l'heure de la base dans la langue du SGBD (`SYSUTCDATETIME()`) | 275 (`verrou_ordonnanceur`, `datetime2` UTC) | `VerrouDesTachesSurSqlServerTest` (5) |
 | analytique (frein du flux) | `EchecsDuFluxJdbc` | aucune | 276 (`echec_du_flux_analytique`, `datetimeoffset(6)`) | `EchecsDuFluxSurSqlServerTest` (6) |
-| tempsreel | `RegistreDePresenceEnBase` | ouverture (`on conflict` / `merge … with (holdlock)`); `now()` remplacé partout par l'horloge injectée | 277 (`presence_temps_reel`, sans valeur par défaut) | `RegistreDePresenceEnBaseSurSqlServerTest` (12) |
+| tempsreel | `RegistreDePresenceEnBase` | ouverture (`on conflict` / `merge … with (holdlock)`, par `Upsert` depuis US-609-e); `now()` remplacé partout par l'horloge injectée | 277 (`presence_temps_reel`, sans valeur par défaut) | `RegistreDePresenceEnBaseSurSqlServerTest` (12) |
+| tous (upserts) | `DialecteSql.upsert` et les 20 adaptateurs du lot e | upsert (`insert … on conflict` / `merge … with (holdlock)`) | aucun | `UpsertSurSqlServerTest` (9, concurrence comprise); bout en bout : compteur de débit et présence seulement |
 
 Les cinq tables de la haute disponibilité n'ont pas de colonne `etablissement` : `cloisonner_tout` (270) les laisse hors
 de la Security Policy, ce que vérifie `SessionsPartageesSurSqlServerTest.horsCloisonnement`; le rôle
@@ -76,8 +77,11 @@ de la Security Policy, ce que vérifie `SessionsPartageesSurSqlServerTest.horsCl
 
 Lectures portables (US-609-d, ADR-0225) : les 98 classes portées n'ont pas encore leurs tables sur SQL Server (le schéma
 métier arrive au lot g); ce qui se vérifie sur SQL Server réel est la couture (`ContratDuDialecteSql`, 7 essais) et, sur
-le code, `LecturesPortablesArchitectureTest`, qui nomme les 19 classes restantes avec leur lot (15 upserts et
-`Repositories` au lot e, `EpurateurDuJournalJdbc` et `SchemaDeLaBase` au lot f, `ProducteurDePaquetZip` aux lots e/f).
+le code, `LecturesPortablesArchitectureTest`, qui nommait 19 classes restantes avec leur lot. Après US-609-e (ADR-0226),
+la garde refuse aussi un upsert écrit, et n'en nomme plus que 2 : `EpurateurDuJournalJdbc` et `SchemaDeLaBase` (lot f).
+Les 20 adaptateurs à upsert n'ont pas non plus leurs tables sur SQL Server : leurs upserts y sont vérifiés par
+`ContratDeLUpsert` (9 essais, concurrence comprise), et rejoués avec leurs modules au lot g. Reste propre à PostgreSQL
+dans ces classes : le bilan des flux d'interface (`DepotMessagesDInterfaceJdbc`, `filter`, `extract(epoch …)`), lot g.
 Écritures propres relevées en route et laissées au lot g, qui les éprouvera module par module sur SQL Server :
 `cast(… as uuid)` (`FaitsDesDemandesEnAttenteJdbc`), concaténation `||` et colonne booléenne en prédicat nu
 (`SourcesICLSCJdbc`), `exists(…)` rendu en colonne, `cast(… as varchar)` sans longueur (`DepotRoutesJdbc`), et les
@@ -93,77 +97,77 @@ PostgreSQL. Migrations : les seuls traits « lourds », ceux qui ne se traduisen
 
 ### Totaux Java
 
-Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au moins un trait : 30
+Classes à SQL natif : 155; instructions SQL relevées : 632; classes avec au moins un trait : 9
 
 | Trait | Occurrences | Fichiers |
 |---|---|---|
-| on conflict | 32 | 22 |
-| returning | 2 | 2 |
+| on conflict | 0 | 0 |
+| returning | 0 | 0 |
 | jsonb / json | 0 | 0 |
 | conversion :: | 3 | 2 |
 | tableaux | 0 | 0 |
 | ilike | 0 | 0 |
 | skip locked | 0 | 0 |
-| limit / offset | 7 | 6 |
+| limit / offset | 2 | 2 |
 | interval | 0 | 0 |
 | now() / horloge | 0 | 0 |
 | fonctions de date | 2 | 1 |
-| agrégats propres | 9 | 5 |
+| agrégats propres | 8 | 4 |
 | séquences / uuid | 0 | 0 |
 | session / RLS | 5 | 3 |
-| uuid lu en objet | 49 | 13 |
+| uuid lu en objet | 0 | 0 |
 | verrous propres | 0 | 0 |
 | catalogue pg_ | 10 | 4 |
-| booléen littéral | 26 | 1 |
+| booléen littéral | 0 | 0 |
 
 ### Java par module
 
 | Module | Classes | Instr. | Traits | on conflict | returning | jsonb / json | conversion :: | tableaux | ilike | skip locked | limit / offset | interval | now() / horloge | fonctions de date | agrégats propres | séquences / uuid | session / RLS | uuid lu en objet | verrous propres | catalogue pg_ | booléen littéral |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| parc | 1 | 60 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 26 |
-| communication | 2 | 23 | 25 | 7 |  |  |  |  |  |  |  |  |  |  | 1 |  |  | 17 |  |  |  |
-| interfacage | 5 | 34 | 17 | 2 |  |  |  |  |  |  | 3 |  |  | 2 | 5 |  |  | 5 |  |  |  |
-| donnees | 9 | 32 | 15 | 3 |  |  | 2 |  |  |  | 1 |  |  |  | 1 |  | 1 | 1 |  | 6 |  |
-| partenaire | 7 | 47 | 11 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 9 |  |  |  |
-| route | 4 | 22 | 9 | 3 |  |  |  |  |  |  | 1 |  |  |  | 1 |  |  | 4 |  |  |  |
-| billetterie | 1 | 7 | 6 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
+| donnees | 9 | 29 | 11 |  |  |  | 2 |  |  |  | 1 |  |  |  | 1 |  | 1 |  |  | 6 |  |
+| interfacage | 5 | 32 | 7 |  |  |  |  |  |  |  |  |  |  | 2 | 5 |  |  |  |  |  |  |
 | analytique | 8 | 22 | 5 |  |  |  | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |
-| notification | 3 | 11 | 5 | 3 |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 1 |  |  |  |
-| servicerendu | 4 | 18 | 5 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |  |  |
-| partage | 27 | 93 | 4 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
 | cloisonnement | 2 | 1 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |  |
-| usager | 4 | 26 | 3 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
 | conservation | 7 | 37 | 2 |  |  |  |  |  |  |  | 1 |  |  |  |  |  | 1 |  |  |  |  |
-| cyclevie | 1 | 6 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |
-| debit | 1 | 2 | 2 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| cles | 2 | 4 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | facturation | 5 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  |
-| incident | 1 | 2 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| tempsreel | 1 | 8 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| route | 4 | 19 | 1 |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  |
+| billetterie | 1 | 5 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | bootstrap | 3 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | charge | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| cles | 2 | 3 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | clientexterne | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| communication | 2 | 16 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | continuite | 1 | 11 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| cyclevie | 1 | 5 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| debit | 1 | 1 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | demande | 1 | 5 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | demarrage | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | dictionnaire | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | exercice | 2 | 7 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | horaire | 3 | 18 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | identite | 6 | 16 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| incident | 1 | 1 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | intervention | 2 | 13 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | journal | 1 | 6 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | libelle | 2 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| notification | 3 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | organisation | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| partage | 27 | 91 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| partenaire | 7 | 45 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| persistance | 1 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | plan | 2 | 17 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | planification | 2 | 25 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | plateforme | 6 | 16 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | questionnaire | 1 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | rapport | 10 | 28 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| servicerendu | 4 | 17 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | signature | 5 | 20 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | soutien | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tempsreel | 1 | 7 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tenant | 1 | 3 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tournee | 2 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | travaux | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| usager | 4 | 25 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 ### Java par fichier (au moins un trait)
 
@@ -175,30 +179,9 @@ Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au mo
 | `EpurateurDuJournalJdbc.java` | conservation | 8 | 2 | limit / offset 1, session / RLS 1 |
 | `EffaceurDeDonneesJdbc.java` | donnees | 5 | 7 | conversion :: 2, agrégats propres 1, session / RLS 1, catalogue pg_ 3 |
 | `SchemaDeLaBase.java` | donnees | 2 | 4 | limit / offset 1, catalogue pg_ 3 |
-| `AnomaliesReleveesJdbc.java` | partage | 3 | 1 | on conflict 1 |
-| `AppelsDesOccurrencesJdbc.java` | servicerendu | 3 | 5 | on conflict 1, uuid lu en objet 4 |
-| `BilletterieJdbc.java` | billetterie | 7 | 6 | on conflict 2, returning 1, uuid lu en objet 3 |
-| `BoiteDEnvoiJdbc.java` | notification | 5 | 4 | on conflict 2, limit / offset 1, uuid lu en objet 1 |
-| `CompteurParFenetreJdbc.java` | debit | 2 | 2 | on conflict 1, returning 1 |
-| `DepotAppelsDeFilJdbc.java` | communication | 4 | 5 | on conflict 2, uuid lu en objet 3 |
-| `DepotCyclesDeVieJdbc.java` | cyclevie | 6 | 2 | on conflict 1, uuid lu en objet 1 |
-| `DepotEchangesJdbc.java` | communication | 19 | 20 | on conflict 5, agrégats propres 1, uuid lu en objet 14 |
-| `DepotEvaluationsRsipaJdbc.java` | usager | 3 | 3 | on conflict 1, uuid lu en objet 2 |
-| `DepotFaitsICLSCJdbc.java` | interfacage | 3 | 5 | on conflict 1, limit / offset 1, uuid lu en objet 3 |
-| `DepotFinsDeContratJdbc.java` | donnees | 4 | 4 | on conflict 3, uuid lu en objet 1 |
-| `DepotJetonsDAppareilJdbc.java` | notification | 3 | 1 | on conflict 1 |
-| `DepotLieuxJdbc.java` | route | 2 | 1 | on conflict 1 |
-| `DepotMessagesDInterfaceJdbc.java` | interfacage | 10 | 12 | on conflict 1, limit / offset 2, fonctions de date 2, agrégats propres 5, uuid lu en objet 2 |
-| `DepotPlansPartagesJdbc.java` | partenaire | 8 | 11 | on conflict 2, uuid lu en objet 9 |
+| `DepotMessagesDInterfaceJdbc.java` | interfacage | 9 | 7 | fonctions de date 2, agrégats propres 5 |
 | `DepotRoutesJdbc.java` | route | 12 | 1 | agrégats propres 1 |
-| `DepotSelsEnveloppesJdbc.java` | cles | 2 | 1 | on conflict 1 |
-| `DepotTracesExecuteesJdbc.java` | route | 3 | 1 | on conflict 1 |
-| `DepotTracesReconstitueesJdbc.java` | route | 5 | 6 | on conflict 1, limit / offset 1, uuid lu en objet 4 |
 | `FaitsDeFacturationJdbc.java` | facturation | 9 | 1 | agrégats propres 1 |
-| `LiensDeConsultationJdbc.java` | partage | 2 | 3 | on conflict 1, uuid lu en objet 2 |
-| `RegistreDesIncidentsJdbc.java` | incident | 2 | 1 | on conflict 1 |
-| `Repositories.java` | parc | 60 | 27 | on conflict 1, booléen littéral 26 |
-| `RegistreDePresenceEnBase.java` | tempsreel | 8 | 1 | on conflict 1 |
 
 ### Totaux Liquibase
 
