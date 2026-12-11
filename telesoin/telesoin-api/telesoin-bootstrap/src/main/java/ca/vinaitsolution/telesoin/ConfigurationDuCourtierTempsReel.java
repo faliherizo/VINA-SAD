@@ -1,13 +1,15 @@
 package ca.vinaitsolution.telesoin;
 
-import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierDesDiffusions;
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
+import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierDesDiffusions;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RegistreDePresenceEnBase;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RegistreDePresenceEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RelaisVersUnCourtierExterne;
 import ca.vinaitsolution.telesoin.infrastructure.transport.AutoriteDesLiensInternes;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,14 +70,16 @@ public class ConfigurationDuCourtierTempsReel {
     /**
      * La présence suit le courtier (ADR-0191) : en mémoire avec lui quand une instance sert seule; partagée en base
      * dès qu'un courtier externe relie plusieurs instances — sinon chacune ne verrait que ses propres connexions.
-     * L'identifiant d'instance est tiré au démarrage; à l'arrêt ordonné, les connexions de l'instance s'effacent.
+     * L'identifiant d'instance est tiré au démarrage; à l'arrêt ordonné, les connexions de l'instance s'effacent. Le
+     * SQL suit le dialecte du SGBD servi, les instants l'horloge de l'application (ADR-0224).
      */
     @Bean
-    public RegistreDePresence registreDePresence(CourtierTempsReel courtier, JdbcTemplate jdbc,
-            @Value("${telesoin.tempsreel.presence.validite:PT60S}") Duration validite) {
+    public RegistreDePresence registreDePresence(CourtierTempsReel courtier, JdbcTemplate jdbc, DialecteSql dialecte,
+            Clock horloge, @Value("${telesoin.tempsreel.presence.validite:PT60S}") Duration validite) {
         if (!courtier.estExterne()) {
             return new RegistreDePresenceEnMemoire();
         }
-        return new RegistreDePresenceEnBase(jdbc, UUID.randomUUID().toString(), validite);
+        return new RegistreDePresenceEnBase(jdbc, dialecte, horloge,
+                new RegistreDePresenceEnBase.Reglage(UUID.randomUUID().toString(), validite));
     }
 }

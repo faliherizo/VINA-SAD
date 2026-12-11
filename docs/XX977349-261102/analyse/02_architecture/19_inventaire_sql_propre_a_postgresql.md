@@ -2,7 +2,9 @@
 
 > US-609 (base de données multi-SGBD), décision [ADR-0213](../05_gouvernance/adr/ADR-0213-base-de-donnees-multi-sgbd-sql-server-d-abord.md).
 > Relevé du 2026-12-10 sur `develop`, par `telesoin/outils/sgbd/inventorier-sql-postgresql.py`, à relancer après chaque
-> lot. Les annexes sont la sortie brute du script. Les chiffres sont des **occurrences de motifs** : ils mesurent
+> lot. Annexes régénérées le 2026-12-11 après US-609-c (elles comptent aussi le SQL des stories US-613 à 620 fusionnées
+> depuis; le tableau « En bref » garde le relevé du 2026-12-10, sauf la ligne de l'horloge). Les annexes sont la sortie
+> brute du script. Les chiffres sont des **occurrences de motifs** : ils mesurent
 > l'ampleur et désignent les fichiers, mais ne remplacent pas la lecture de chaque instruction au moment de la porter.
 
 ## 1. En bref
@@ -16,7 +18,7 @@
 | `on conflict` (upserts) | **32** dans 22 classes | `merge … with (holdlock)`, comme le compteur de débit |
 | Booléens littéraux dans le SQL (`= true`, `:tous = true`) | **33** dans 8 classes | paramètre lié ou `= 1` (`bit`) |
 | Catalogue `pg_*`, variables de session, `set role` | **15** dans 7 classes | `sys.*`, `SESSION_CONTEXT`, Security Policy |
-| Agrégats et fonctions propres (`string_agg … filter`, `date_trunc`, `now()`) | **16** dans 7 classes | `string_agg … within group`, `datetrunc` (2022), horloge injectée |
+| Agrégats et fonctions propres (`string_agg … filter`, `date_trunc`) | **11** dans 6 classes (les 5 `now()` de `RegistreDePresenceEnBase` remplacés par l'horloge injectée, US-609-c) | `string_agg … within group`, `datetrunc` (2022) |
 | `returning`, conversions `::` | **5** dans 4 classes | `output inserted.…`, `cast(… as …)` |
 | `jsonb`, tableaux, `ilike`, `skip locked`, séquences, `interval` | **0** | rien, ce qui allège beaucoup le portage |
 | Entités JPA | **56**; 67 requêtes JPQL (`@Query`); 4 `columnDefinition = "text"` | Hibernate traduit; `text` devient `nvarchar(max)` |
@@ -49,7 +51,7 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 |---|---|---:|---|---|
 | **US-609-a** | Socle `sgbd` + SQL Server en Testcontainers + journal SQL Server + format portable (251) + module **debit** (`CompteurParFenetreJdbc` : `on conflict`, `returning`) | 1 | `ContratDuDialecteSql` ×2 SGBD, `ContratDuCompteurParFenetre` ×3 implantations | ✅ 2026-12-10 |
 | **US-609-b** | **Cloisonnement** : `CloisonnementDeLaBase` délègue à `ContexteSession` (PostgreSQL : `set_config`, `set role`, inchangés; SQL Server : `sp_set_session_context`), choisi par `CatalogueDesContextesDeSession`; Security Policy SQL Server (270) : prédicats `etablissement_lisible` / `_inscriptible`, procédure `cloisonner`, balayage `runAlways` en dernier du journal, qui couvrira les tables des 37 migrations à politique à mesure que leurs modules seront portés (ADR-0223) | 3 + 4 nouvelles | `ContratDuCloisonnementDeLaBase` (12) ×2 SGBD, `CloisonnementSurSqlServerTest` (+6), `CloisonnementSurPostgresTest` (+1) | ✅ 2026-12-11 |
-| US-609-c | **Haute disponibilité** : sessions (Spring Session JDBC), ShedLock, `EchecsDuFluxJdbc` (249), `RegistreDePresenceEnBase` (`now()`, `on conflict`) | 4 | contrats existants (`EchecsDuFlux`, présence) ×2 SGBD | à faire |
+| **US-609-c** | **Haute disponibilité** : sessions (Spring Session JDBC : `EcritureDesAttributsDeSession`, upsert par dialecte, table `SPRING_SESSION`), ShedLock (fournisseur inchangé, il reconnaît SQL Server), `EchecsDuFluxJdbc` (249, SQL déjà commun), `RegistreDePresenceEnBase` (`now()` → horloge injectée, `on conflict` / `merge … with (holdlock)`); tables SQL Server 275 à 277 (ADR-0224) | 4 (1 nouvelle) | `ContratDuVerrouDesTaches` (5), `ContratDesSessionsPartagees` (5), `ContratDesEchecsDuFluxPartages` (5), `ContratDuRegistreDePresencePartage` (11) ×2 SGBD, concurrence comprise | ✅ 2026-12-11 |
 | US-609-d | **Lectures portables** : UUID par le dialecte, `limit/offset`, booléens littéraux, dans les modules sans upsert ni déclencheur (partage, plan, horaire, rapport, intervention…) | ≈ 70 | essais `*SurPostgresTest` des modules rejoués sur SQL Server | à faire |
 | US-609-e | **Upserts** : les 22 classes à `on conflict` (communication 7, donnees 3, route 3, notification 3, partage, partenaire, interfacage…) | 22 | idem, plus concurrence là où l'upsert sert un compteur | à faire |
 | US-609-f | **Migrations procédurales** : déclencheurs « en ajout » (journal, interfaces, signatures, registre de sécurité, pièces), vues analytiques (120, 139, 266 — six vues SAD de US-619, ADR-0222), comptes de lecture, catalogue `pg_*` (`donnees`, `analytique`) | 11 + 77 migrations | inaltérabilité et comptes de lecture sur SQL Server | à faire |
@@ -63,6 +65,14 @@ PostgreSQL et sur SQL Server, et il s'arrête vert. L'ordre va du moins couplé 
 |---|---|---|---|---|
 | debit | `CompteurParFenetreJdbc` | incrément (`on conflict … returning` / `merge … output`) | 251 | `CompteurParFenetreSurSqlServerTest` (7), `DialecteSurSqlServerTest` (3) |
 | cloisonnement | `CloisonnementDeLaBase`, `SourceDeDonneesCloisonnee` (par `ContexteSessionSqlServer`) | pose de la portée (`set_config` / `sp_set_session_context`); politique (RLS / Security Policy) | 270 (procédural, `dbms:mssql`, journal SQL Server seul) | `CloisonnementSurSqlServerTest` (18) |
+| haute disponibilité : sessions | `EcritureDesAttributsDeSession` (Spring Session JDBC) | écriture d'un attribut (`insert … on conflict` / `merge … with (holdlock)`) | 275 (`SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`, noms de la bibliothèque, `varbinary(max)`) | `SessionsPartageesSurSqlServerTest` (7) |
+| haute disponibilité : verrou | `JdbcTemplateLockProvider` (ShedLock, `ConfigurationHauteDisponibilite`) | aucune : ShedLock prend l'heure de la base dans la langue du SGBD (`SYSUTCDATETIME()`) | 275 (`verrou_ordonnanceur`, `datetime2` UTC) | `VerrouDesTachesSurSqlServerTest` (5) |
+| analytique (frein du flux) | `EchecsDuFluxJdbc` | aucune | 276 (`echec_du_flux_analytique`, `datetimeoffset(6)`) | `EchecsDuFluxSurSqlServerTest` (6) |
+| tempsreel | `RegistreDePresenceEnBase` | ouverture (`on conflict` / `merge … with (holdlock)`); `now()` remplacé partout par l'horloge injectée | 277 (`presence_temps_reel`, sans valeur par défaut) | `RegistreDePresenceEnBaseSurSqlServerTest` (12) |
+
+Les cinq tables de la haute disponibilité n'ont pas de colonne `etablissement` : `cloisonner_tout` (270) les laisse hors
+de la Security Policy, ce que vérifie `SessionsPartageesSurSqlServerTest.horsCloisonnement`; le rôle
+`telesoin_application` les sert par son droit sur le schéma `dbo`.
 
 Reste propre à PostgreSQL dans le cloisonnement : les adaptateurs qui posent eux-mêmes une variable de session (`EffaceurDeDonneesJdbc`, `EpurateurDuJournalJdbc`, lot f) et `GardeDuCloisonnement` (lot g). La liste des contournements vit dans `MotifDeContournement`, la 167 et les prédicats de la 270; le contrat d'isolation essaie chaque motif sur les deux SGBD.
 
@@ -74,7 +84,7 @@ PostgreSQL. Migrations : les seuls traits « lourds », ceux qui ne se traduisen
 
 ### Totaux Java
 
-Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au moins un trait : 120
+Classes à SQL natif : 155; instructions SQL relevées : 723; classes avec au moins un trait : 125
 
 | Trait | Occurrences | Fichiers |
 |---|---|---|
@@ -85,28 +95,29 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | tableaux | 0 | 0 |
 | ilike | 0 | 0 |
 | skip locked | 0 | 0 |
-| limit / offset | 42 | 28 |
+| limit / offset | 47 | 33 |
 | interval | 0 | 0 |
-| now() / horloge | 5 | 1 |
+| now() / horloge | 0 | 0 |
 | fonctions de date | 2 | 1 |
 | agrégats propres | 9 | 5 |
 | séquences / uuid | 0 | 0 |
 | session / RLS | 5 | 3 |
-| uuid lu en objet | 388 | 103 |
+| uuid lu en objet | 390 | 107 |
 | verrous propres | 0 | 0 |
 | catalogue pg_ | 10 | 4 |
-| booléen littéral | 33 | 8 |
+| booléen littéral | 36 | 11 |
 
 ### Java par module
 
 | Module | Classes | Instr. | Traits | on conflict | returning | jsonb / json | conversion :: | tableaux | ilike | skip locked | limit / offset | interval | now() / horloge | fonctions de date | agrégats propres | séquences / uuid | session / RLS | uuid lu en objet | verrous propres | catalogue pg_ | booléen littéral |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| partage | 28 | 96 | 115 | 2 |  |  |  |  |  |  | 15 |  |  |  |  |  |  | 94 |  |  | 4 |
+| partage | 27 | 93 | 110 | 2 |  |  |  |  |  |  | 14 |  |  |  |  |  |  | 91 |  |  | 3 |
 | partenaire | 7 | 47 | 48 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 45 |  |  | 1 |
 | interfacage | 5 | 34 | 28 | 2 |  |  |  |  |  |  | 6 |  |  | 2 | 5 |  |  | 13 |  |  |  |
 | parc | 1 | 60 | 27 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 26 |
 | communication | 2 | 23 | 25 | 7 |  |  |  |  |  |  |  |  |  |  | 1 |  |  | 17 |  |  |  |
-| facturation | 5 | 24 | 25 |  |  |  |  |  |  |  | 1 |  |  |  | 1 |  |  | 23 |  |  |  |
+| facturation | 5 | 27 | 25 |  |  |  |  |  |  |  | 1 |  |  |  | 1 |  |  | 23 |  |  |  |
+| rapport | 10 | 28 | 25 |  |  |  |  |  |  |  | 8 |  |  |  |  |  |  | 13 |  |  | 4 |
 | donnees | 9 | 32 | 23 | 3 |  |  | 2 |  |  |  | 2 |  |  |  | 1 |  | 1 | 7 |  | 6 | 1 |
 | servicerendu | 4 | 18 | 22 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 21 |  |  |  |
 | planification | 2 | 25 | 20 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 20 |  |  |  |
@@ -115,21 +126,19 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | route | 4 | 22 | 14 | 3 |  |  |  |  |  |  | 3 |  |  |  | 1 |  |  | 7 |  |  |  |
 | usager | 4 | 26 | 14 | 1 |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 11 |  |  |  |
 | continuite | 1 | 11 | 11 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 11 |  |  |  |
-| rapport | 4 | 20 | 10 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 8 |  |  |  |
 | demande | 1 | 5 | 9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 8 |  |  | 1 |
 | horaire | 3 | 18 | 9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 9 |  |  |  |
-| intervention | 1 | 8 | 9 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 7 |  |  |  |
+| intervention | 2 | 13 | 9 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 7 |  |  |  |
 | signature | 5 | 20 | 9 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 8 |  |  |  |
 | analytique | 8 | 22 | 7 |  |  |  | 1 |  |  |  |  |  |  |  |  |  |  | 2 |  | 4 |  |
 | notification | 3 | 11 | 7 | 3 |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 2 |  |  |  |
 | billetterie | 1 | 7 | 6 | 2 | 1 |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
 | dictionnaire | 1 | 6 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 6 |  |  |  |
-| tempsreel | 1 | 8 | 6 | 1 |  |  |  |  |  |  |  |  | 5 |  |  |  |  |  |  |  |  |
 | tournee | 2 | 4 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 6 |  |  |  |
 | exercice | 2 | 7 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 4 |  |  |  |
 | questionnaire | 1 | 4 | 4 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 3 |  |  |  |
 | charge | 1 | 4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
-| cloisonnement | 1 | 1 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |  |
+| cloisonnement | 2 | 1 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |  |
 | demarrage | 1 | 4 | 3 |  |  |  |  |  |  |  | 1 |  |  |  |  |  |  | 2 |  |  |  |
 | identite | 6 | 16 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |  |  |
 | journal | 1 | 6 | 3 |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  | 1 |  |  |  |
@@ -141,6 +150,7 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | travaux | 2 | 8 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |
 | clientexterne | 1 | 6 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |
 | incident | 1 | 2 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tempsreel | 1 | 8 | 1 | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | bootstrap | 3 | 0 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | libelle | 2 | 4 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | organisation | 2 | 8 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -152,7 +162,7 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 |---|---|---|---|---|
 | `LecteurAnalytiqueJdbc.java` | analytique | 1 | 4 | conversion :: 1, catalogue pg_ 3 |
 | `RegistreDesComptesDeLectureJdbc.java` | analytique | 6 | 1 | catalogue pg_ 1 |
-| `CloisonnementDeLaBase.java` | cloisonnement | 1 | 3 | session / RLS 3 |
+| `ContexteSessionPostgres.java` | cloisonnement | 1 | 3 | session / RLS 3 |
 | `DepotArchivesJdbc.java` | conservation | 4 | 3 | uuid lu en objet 3 |
 | `DepotCalendrierDeConservationJdbc.java` | conservation | 2 | 2 | uuid lu en objet 2 |
 | `DepotEpurationsJdbc.java` | conservation | 12 | 5 | uuid lu en objet 5 |
@@ -219,7 +229,7 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | `DepotMandatsJdbc.java` | partenaire | 8 | 14 | uuid lu en objet 13, booléen littéral 1 |
 | `DepotMessagesDInterfaceJdbc.java` | interfacage | 10 | 12 | on conflict 1, limit / offset 2, fonctions de date 2, agrégats propres 5, uuid lu en objet 2 |
 | `DepotMilieuxDeVieJdbc.java` | partage | 2 | 4 | uuid lu en objet 4 |
-| `DepotNotesProgressivesJdbc.java` | intervention | 8 | 9 | limit / offset 2, uuid lu en objet 7 |
+| `DepotNotesProgressivesJdbc.java` | intervention | 10 | 9 | limit / offset 2, uuid lu en objet 7 |
 | `DepotObservationsDeLaMedicationJdbc.java` | partage | 2 | 7 | uuid lu en objet 7 |
 | `DepotOperationsDeTerrainJdbc.java` | tournee | 2 | 5 | uuid lu en objet 5 |
 | `DepotOrientationsJdbc.java` | demande | 5 | 9 | uuid lu en objet 8, booléen littéral 1 |
@@ -244,8 +254,13 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | `DepotTracesExecuteesJdbc.java` | route | 3 | 1 | on conflict 1 |
 | `DepotTracesReconstitueesJdbc.java` | route | 5 | 6 | on conflict 1, limit / offset 1, uuid lu en objet 4 |
 | `DepotVuesEnregistreesJdbc.java` | rapport | 9 | 2 | uuid lu en objet 2 |
-| `DetailDesRapportsJdbc.java` | partage | 3 | 5 | limit / offset 1, uuid lu en objet 3, booléen littéral 1 |
-| `FaitsDeFacturationJdbc.java` | facturation | 6 | 8 | agrégats propres 1, uuid lu en objet 7 |
+| `DetailDeLActiviteCliniqueJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
+| `DetailDeLAdhesionJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
+| `DetailDeLUtilisationJdbc.java` | rapport | 1 | 2 | limit / offset 1, uuid lu en objet 1 |
+| `DetailDesAlertesJdbc.java` | rapport | 1 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
+| `DetailDesDelaisDesDemandesJdbc.java` | rapport | 3 | 3 | limit / offset 1, uuid lu en objet 1, booléen littéral 1 |
+| `DetailDuParcJdbc.java` | rapport | 1 | 1 | limit / offset 1 |
+| `FaitsDeFacturationJdbc.java` | facturation | 9 | 8 | agrégats propres 1, uuid lu en objet 7 |
 | `FaitsDesDemandesEnAttenteJdbc.java` | rapport | 7 | 6 | limit / offset 2, uuid lu en objet 4 |
 | `HistoriqueDesRolesJdbc.java` | identite | 4 | 2 | uuid lu en objet 2 |
 | `JournalDeLExploitationJdbc.java` | partage | 2 | 3 | limit / offset 2, uuid lu en objet 1 |
@@ -268,33 +283,33 @@ Classes à SQL natif : 148; instructions SQL relevées : 710; classes avec au mo
 | `DepotSignaturesPersonnellesJdbc.java` | signature | 4 | 3 | limit / offset 1, uuid lu en objet 2 |
 | `DepotAccesDeSoutienJdbc.java` | soutien | 6 | 1 | uuid lu en objet 1 |
 | `RegistreDesActesDeSoutienJdbc.java` | soutien | 2 | 2 | uuid lu en objet 2 |
-| `RegistreDePresenceEnBase.java` | tempsreel | 8 | 6 | on conflict 1, now() / horloge 5 |
+| `RegistreDePresenceEnBase.java` | tempsreel | 8 | 1 | on conflict 1 |
 | `DepotFenetresDeTravauxJdbc.java` | travaux | 5 | 2 | uuid lu en objet 2 |
 
 ### Totaux Liquibase
 
-Fichiers de migration : 192; fichiers avec au moins un trait lourd : 95
+Fichiers de migration : 196; fichiers avec au moins un trait lourd : 98
 
 | Trait | Occurrences | Fichiers |
 |---|---|---|
-| politiques RLS | 75 | 37 |
-| fonctions / plpgsql | 157 | 55 |
-| blocs do $$ | 8 | 5 |
-| déclencheurs | 342 | 77 |
+| politiques RLS | 76 | 38 |
+| fonctions / plpgsql | 159 | 56 |
+| blocs do $$ | 10 | 6 |
+| déclencheurs | 344 | 78 |
 | jsonb | 6 | 4 |
-| uuid | 665 | 115 |
+| uuid | 666 | 116 |
 | timestamptz | 4 | 3 |
 | text | 55 | 27 |
 | bytea | 4 | 4 |
 | tableaux | 5 | 2 |
-| index gin / partiel | 6 | 5 |
+| index gin / partiel | 7 | 6 |
 | séquences / identité | 6 | 5 |
 | on conflict | 11 | 2 |
 | conversion :: | 42 | 14 |
-| vues | 6 | 2 |
-| rôles et droits | 29 | 4 |
+| vues | 12 | 3 |
+| rôles et droits | 31 | 5 |
 | extensions | 0 | 0 |
-| comment on | 3121 | 135 |
+| comment on | 3215 | 137 |
 
 ### Liquibase par fichier (traits lourds seulement)
 
@@ -395,3 +410,6 @@ Fichiers de migration : 192; fichiers avec au moins un trait lourd : 95
 | `231-travaux-planifies.sql` | 2 | 2 |  | 2 |  |  |  |  |  |  |  |  |
 | `241-motif-des-deplacements.sql` | 2 | 2 |  | 4 |  |  |  |  |  |  |  |  |
 | `247-trace-de-la-route-executee.sql` | 1 |  |  |  |  |  |  |  |  |  |  |  |
+| `258-cycle-des-gabarits-de-note.sql` |  | 2 |  | 2 |  |  |  |  |  |  |  |  |
+| `266-extraction-pseudonymisee-sad-elargie.sql` |  |  | 2 |  |  |  | 1 |  |  | 6 | 2 |  |
+| `271-cloisonnement-du-retrait-des-gabarits.sql` | 1 |  |  |  |  |  |  |  |  |  |  |  |
