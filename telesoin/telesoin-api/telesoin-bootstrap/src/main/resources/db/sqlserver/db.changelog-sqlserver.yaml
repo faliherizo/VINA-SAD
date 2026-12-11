@@ -16,6 +16,13 @@ databaseChangeLog:
   # Cloisonnement par établissement (US-609-b, ADR-0223) : prédicats, procédures et rôle de la Security Policy.
   - include:
       file: db/sqlserver/270-cloisonnement-par-security-policy.sql
+  # Haute disponibilité (US-609-c, ADR-0224) : sessions partagées, verrou des tâches, échecs du flux, présence.
+  - include:
+      file: db/sqlserver/275-sessions-et-verrou-des-taches.sql
+  - include:
+      file: db/sqlserver/276-echecs-du-flux-analytique.sql
+  - include:
+      file: db/sqlserver/277-presence-temps-reel.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

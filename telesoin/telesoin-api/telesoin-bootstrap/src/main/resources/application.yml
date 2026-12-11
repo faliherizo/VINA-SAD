@@ -28,10 +28,12 @@ spring:
   # instance qui tombe ou qu'on remplace ne déconnecte personne, et un répartiteur peut envoyer chaque
   # requête à n'importe quelle instance. Les tables viennent de Liquibase (093), jamais du démarrage.
   # Le poste de développement et les essais les gardent en mémoire (profils « dev », « test-postgres »).
+  # Nom en capitales, celui qu'écrit Spring Session (ADR-0224) : PostgreSQL le replie sur sa table spring_session,
+  # SQL Server, dont la base est sensible à la casse, le compare tel quel à sa table SPRING_SESSION (275).
   session:
     jdbc:
       initialize-schema: never
-      table-name: spring_session
+      table-name: SPRING_SESSION
 
 server:
   port: 8080

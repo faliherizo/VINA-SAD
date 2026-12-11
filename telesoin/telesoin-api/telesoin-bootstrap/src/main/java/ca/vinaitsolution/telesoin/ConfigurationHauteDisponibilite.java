@@ -29,7 +29,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
-import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCustomizer;
 
 /**
  * Haute disponibilité de l'API (Devis 17.5, 19.2; ADR-0049) : ce qu'il faut pour que plusieurs
@@ -40,6 +39,7 @@ import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCu
  *       {@code application.yml} : une instance qui tombe ne déconnecte personne;</li>
  *   <li><strong>tâches planifiées</strong> — chacune sous un verrou en base (ShedLock) : une seule
  *       instance l'exécute à la fois, à l'horloge de la base;</li>
+ *   <li>sur PostgreSQL comme sur SQL Server ({@code telesoin.persistance.sgbd}; ADR-0213, ADR-0224).</li>
  *   <li><strong>quotas et freins d'authentification</strong> — comptés en base pour toutes les
  *       instances ({@code telesoin.debit.compteur=partage}, défaut), ou par instance sur le poste de
  *       développement et dans les essais ({@code instance}); de même pour les échecs du flux analytique
@@ -52,6 +52,11 @@ public class ConfigurationHauteDisponibilite {
 
     static final String COMPTEUR = "telesoin.debit.compteur";
 
+    /**
+     * Le fournisseur reconnaît le SGBD au nom de produit que rend le pilote, et prend l'heure de la base dans sa
+     * langue ({@code timezone('utc', CURRENT_TIMESTAMP)} sur PostgreSQL, {@code SYSUTCDATETIME()} sur SQL Server) : rien à
+     * choisir ici (ADR-0224).
+     */
     @Bean
     public LockProvider verrouDesTachesPlanifiees(JdbcTemplate jdbc) {
         return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
@@ -64,13 +69,13 @@ public class ConfigurationHauteDisponibilite {
     }
 
     /**
-     * Écriture des attributs de session par {@code insert … on conflict} : deux requêtes simultanées
-     * d'une même session ne se heurtent plus sur la clé de l'attribut. Sans effet hors PostgreSQL :
-     * le poste de développement garde la session en mémoire.
+     * Écriture des attributs de session par un upsert, dans la langue du SGBD servi : deux requêtes simultanées
+     * d'une même session ne se heurtent plus sur la clé de l'attribut (ADR-0224). Sans effet sur le poste de
+     * développement, qui garde la session en mémoire.
      */
     @Bean
-    public PostgreSqlJdbcIndexedSessionRepositoryCustomizer sessionsSurPostgres() {
-        return new PostgreSqlJdbcIndexedSessionRepositoryCustomizer();
+    public EcritureDesAttributsDeSession ecritureDesAttributsDeSession(DialecteSql dialecte) {
+        return new EcritureDesAttributsDeSession(dialecte);
     }
 
     /**
