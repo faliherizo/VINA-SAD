@@ -56,6 +56,10 @@ databaseChangeLog:
   # La garde du démarrage lit l'état de la Security Policy sous le compte de l'application (US-609-g, ADR-0228).
   - include:
       file: db/sqlserver/308-politique-visible-de-l-application.sql
+  # Les liens uniques du suivi de la médication ignorent l'absence de lien, comme sur PostgreSQL (US-609-h-1,
+  # ADR-0229).
+  - include:
+      file: db/sqlserver/311-index-uniques-filtres-de-la-medication.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).
