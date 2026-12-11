@@ -55,6 +55,7 @@ classe un par un.
 | 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 24 | **US-625** | **Protection d'application Intune sur appareil personnel** (Q21) : Intune App SDK iOS et Android | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ (essai réel ⛔ locataire Intune) |
 | 25 | **US-626** | **Signature de l'usager sur place dans l'application mobile** (critère 7.6) : session intégrée VinaSign comme sur le web (ADR-0209), au lieu du seul tracé | § 4, ADR-0126 | ⏳ (fusion VinaSign ⛔) |
+| 26 | **US-627** | **Paramétrage de base conforme** : valeurs par défaut documentées et modifiables pour les 15 critères du § 5.1 (journaux, conservation, soutien, anonymisation, IAM, fusion, remise et signature) | § 5 | ⏳ avant le dépôt |
 | 12 | **US-613** | **Paramètres SAD réglables par territoire et unité** : délais cibles, tolérance d'écart de route, sévérité des conflits, seuil de note tardive, durée hors ligne — en plus des 4 déjà réglables. | Revue finale, critère 1.3 | ✅ 2026-12-11 (ADR-0214, sans migration) : 5 paramètres inscrits localisables, lus au lieu de l'objet (équipe → unité, intervenante → port d'attache, usager → territoire); écran et OpenAPI à jour. Essais : application 2 749 réussis (classes touchées 100 % de lignes), BDD 8 scénarios / 36 étapes, `SocleOrganisationnelSurPostgresTest` 6/6, architecture et configuration réussis, Karma 2 844 réussis (porte : lignes 99,78 %, 670/670 fichiers ≥ 96 %). Limite : surcharge par unité sans effet sur un paramètre lu à l'usager. |
 | 13 | **US-614** | **Préremplissage enrichi des formulaires** : prénom, adresse ou lieu de prestation, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur, dernière note. | Revue finale, critère 4.4, ADR-0217 | ✅ 2026-12-11 : douze sources de plus, une famille par module lue par ses ports (plan et note muets sans droit ou hors portée d'équipe); domaine 4051 essais, application 2758 essais dont BDD 493 scénarios (US-614 : 8/8), architecture 59/59, PostgreSQL `PreremplissageEnrichiSurPostgresTest` 1/1 et `FormulairesEnrichisSurPostgresTest` + `AdaptateursDesFormulairesDeTerrainTest` 9/9; couverture 100 % lignes et branches sur chaque classe ajoutée ou modifiée; sans migration ni écran touché |
 | 14 | **US-615** | **Gabarits de note au cycle des formulaires** : version d'essai, publication, retrait daté et motivé. | Revue finale, critère 4.10 | ✅ 2026-12-11 : ADR-0219, Liquibase 258; essai sans publication, publication par version, retrait daté et motivé (`RetraitDeVersion` partagé, `gabarit_de_note_retrait` en ajout seul), versions lisibles, brouillon lié à la version exacte (`GabaritUtilise`); écran d'administration des gabarits enrichi. Domaine 4 164 essais (539 BDD, 100 % sur les classes touchées); application 513 ciblés (9 BDD US-615), 100 % sur les cas d'utilisation touchés; architecture 60/60; intégration PostgreSQL 60 ciblés (12 BDD US-615); Karma 2 843, 98,86 % lignes, 669/669 fichiers ≥ 96 %; Playwright non joué (campagne OVH en cours) |
@@ -182,3 +183,64 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | 23.9 | TI | La SOLUTION doit minimiser les données conservées sur les postes et appareils clients. … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareil réel inscrit à Intune |
 | 23.10 | TI | Le SOUMISSIONNAIRE doit fournir la liste complète des prérequis réseau nécessaires à … | ☁️ Hébergement Azure | Domaines, certificats et mesures de bande passante sur l'hébergement réel |
 | 23.11 | TI | Le SOUMISSIONNAIRE doit identifier tout logiciel, agent, service, extension de … | 📱 Appareil réel ou poste de l'organisme | Démonstration sur appareil inscrit à Intune |
+
+## 5. Les 30 « décisions de l'organisme » : un paramétrage de base plutôt qu'une attente
+
+Ce ne sont pas des fonctionnalités manquantes : pour 28 des 30, le **mécanisme est déjà livré et réglable**. Ce qui
+manque, c'est la valeur que l'organisme y mettra. Plutôt que de laisser le critère en attente, nous livrons une
+**valeur de base documentée**, conforme dès le dépôt, que l'administration de l'organisme peut modifier.
+
+**Règle de facturation :**
+- Un réglage que l'organisme fait lui-même dans l'administration est **gratuit**, puisque le critère 1.2 exige un
+  paramétrage sans livraison.
+- Une adaptation que nous réalisons (format propre, interface propre, développement) est **facturée sur la banque
+  d'heures optionnelle de 300 h du bordereau**.
+- Trois postes sont exclus de cette facturation :
+  - l'assistance à la sortie, incluse au prix (22.3, addenda 3 Q2) ;
+  - la formation lors d'une évolution majeure (15.2) ;
+  - la reprise, incluse au prix de l'implantation (13.13, 19.13).
+
+### 5.1 Valeur de base posée dans la solution — US-627 (15 critères)
+
+| Critère | Ce que l'organisme devait décider | Paramétrage de base livré |
+|---|---|---|
+| 1.2 | Traduction anglaise et terminologie | Libellés anglais livrés et relus par nous; terme « usager » par défaut |
+| 9.1 | Format des factures, grilles tarifaires | Format TFP1 documenté comme format de base; grille tarifaire exemple |
+| 13.5 | Composante locale ou non | Base : aucune composante locale, relais MLLP/SFTP hébergé dans Azure |
+| 16.7 | Plafond des accès de soutien | `soutienDureeMaximaleHeures` = 8 h; destinataire = rôle « responsable de la sécurité » |
+| 16.12 | Textes libres à anonymiser | Par défaut, **tous** les champs de texte libre sont anonymisés |
+| 16.13 | Échanges d'interface : un journal ou deux | Par défaut, les deux journaux |
+| 18.13 | Idem 16.13 | Idem 16.13 |
+| 16.18 | Finalités de consentement | Finalités semées déclarées « paramétrage de base » |
+| 16.19 | Calendrier de conservation | Durées de base issues d'un calendrier type, à sourcer et non inventées; la destruction reste soumise à approbation |
+| 18.6 | Modèle IAM, fournisseurs d'identités | Modèle IAM de base livré; Entra ID par défaut |
+| 18.8 | Groupes IdP → rôles, paires à séparer | Rôles de base, correspondance par convention de nommage des groupes, paires de base |
+| 19.7 | Fusion : vues regroupées ou redirection | Redirection par défaut, vue regroupée en réglage (à vérifier dans le code) |
+| 20.2 | Export en clair, signature des archives | Signature VinaSign par défaut |
+| 22.1 | Canal de remise, signature | Téléchargement chiffré dans la solution + signature VinaSign par défaut |
+| 23.3 | Version Microsoft 365 | Vérifiée sur Microsoft 365 courant (canal actuel); matrice datée |
+
+### 5.2 Valeur de base fixée par notre engagement, sans code — dossier de dépôt (12 critères)
+
+| Critère | Ce que l'organisme devait décider | Engagement de base |
+|---|---|---|
+| 15.1 | Durées, calendrier, enregistrement des formations | Plan de base chiffré; enregistrements autorisés |
+| 15.4 | Critères d'achèvement du transfert | Critères de base proposés |
+| 16.5 | Approbateur des correctifs | Rôle désigné à l'implantation; délais de la politique |
+| 16.6 | Destinataire des avis de vulnérabilité | Rôle désigné à l'implantation; délai et contenu fixés par nous |
+| 20.5 | Délai et canal de préavis | Préavis de base proposé par nous |
+| 20.6 | Fréquence d'évaluation des sous-traitants | Annuelle; première revue avant la mise en service |
+| 21.1 | Qualification des règles d'IA | Inventaire et qualification proposés par nous |
+| 21.2 | Relecture des fiches d'IA | Fiches complètes remises; relecture = validation |
+| 21.4 | Fournisseur d'IA et lieu | Moteur de base hébergé au Canada, preuve du lieu jointe |
+| 22.3 | Volumes, assistance, canal | Inclus au prix (addenda 3, Q2) : **non facturable** |
+| 22.5 | Documentation d'intégration par partenaire | Gabarit de base; une fiche par partenaire réel à l'implantation |
+| 19.11 | Spécifications réelles, coûts récurrents | Spécifications de base (HL7 v2.5, FHIR); écarts propres à l'organisme facturables |
+
+### 5.3 Ne peuvent pas être pré-réglés (3 critères)
+
+| Critère | Ce que l'organisme devait décider | Pourquoi |
+|---|---|---|
+| 13.13 | Reprise des données | Inventaire et extraction des systèmes sources de l'organisme : prestation d'implantation, au prix de l'implantation |
+| 19.13 | Import initial sur données réelles | Outil livré (ADR-0128); l'exécution suppose les données réelles |
+| 21.7 | Gabarit d'EFVP de l'organisme | Nous fournissons la documentation; l'EFVP elle-même est un acte de l'organisme |
