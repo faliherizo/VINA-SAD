@@ -1,4 +1,5 @@
 # ---------------------------------------------------------------------------
+# empilée sur : ../../../docker-compose.yml ../docker-compose.production.yml ../docker-compose.livraison.yml
 # VHP sur OVH — vague 4 : Télésoin branché comme module SAD de VHP (US-639, ADR-0241)
 #
 # Surcharge du projet compose « telesoin » (et non du projet « vhp ») : elle s'ajoute, en dernier, à la commande de
