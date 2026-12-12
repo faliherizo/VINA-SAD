@@ -24,7 +24,9 @@ public interface DepotCommunication {
      * Fils de l'établissement où au moins un message existe, du plus récemment actif au plus ancien.
      *
      * <p>Le compte de non-lus exclut les messages de {@code lecteur} : ses propres envois ne sont
-     * pas des messages à lire. Le calcul est fait en base parce qu'il porte sur toute la
+     * pas des messages à lire. Il ne compte que ceux de <strong>l'autre côté du fil</strong>
+     * ({@link Message#seLitDuCoteDe}) : pour l'équipe, ceux de l'usager et de son proche; pour eux, ceux de l'équipe
+     * (US-633). Le message d'une collègue ne se lit pas pour l'équipe — son drapeau « lu » dit que l'usager l'a lu. Le calcul est fait en base parce qu'il porte sur toute la
      * correspondance de l'établissement — le ramener en mémoire pour compter reviendrait à charger
      * des milliers de lignes pour afficher une pastille.
      *

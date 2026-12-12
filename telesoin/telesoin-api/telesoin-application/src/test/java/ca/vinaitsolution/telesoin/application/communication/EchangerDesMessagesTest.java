@@ -253,12 +253,39 @@ class EchangerDesMessagesTest {
         ouvrirUnEpisode();
         UUID identifiant = echanger.envoyer(intervenante(), USAGER, "Bonjour.");
 
-        echanger.marquerLu(usagerLuiMeme(), identifiant);
+        assertThat(echanger.marquerLu(usagerLuiMeme(), identifiant))
+                .as("la lecture rend son fil et l'auteur à prévenir : c'est l'accusé de lecture (US-633)")
+                .contains(new EchangerDesMessages.LectureConsignee(USAGER, "inf.tremblay"));
 
         assertThat(echanger.fil(usagerLuiMeme(), USAGER, Pagination.premiere()).elements())
                 .singleElement().satisfies(vue -> assertThat(vue.lu()).isTrue());
+        assertThat(echanger.marquerLu(usagerLuiMeme(), identifiant))
+                .as("relire un message déjà lu ne consigne rien de plus, et ne prévient personne").isEmpty();
         assertThatThrownBy(() -> echanger.marquerLu(usagerLuiMeme(), UUID.randomUUID()))
                 .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    @Test
+    @DisplayName("US-633 : ni l'auteur, ni une collègue, ni le proche ne lèvent le drapeau « lu » d'un message de leur côté")
+    void seulLAutreCoteLit() {
+        ouvrirUnEpisode();
+        consentir("proche.1", TypesDeBeneficiaireDEssai.PROCHE_AIDANT, true);
+        UUID deLEquipe = echanger.envoyer(intervenante(), USAGER, "Je vous rappelle.");
+        UUID deLUsager = echanger.envoyer(usagerLuiMeme(), USAGER, "Merci.");
+        ContexteAutorisation collegue = contexte("inf.cote", Role.ROLE_TS_INTERVENANT);
+        ContexteAutorisation proche = contexte("proche.1", Role.ROLE_TS_PROCHE);
+
+        assertThat(echanger.marquerLu(intervenante(), deLEquipe)).isEmpty();
+        assertThat(echanger.marquerLu(collegue, deLEquipe)).isEmpty();
+        assertThat(echanger.marquerLu(usagerLuiMeme(), deLUsager)).isEmpty();
+        assertThat(echanger.marquerLu(proche, deLUsager)).isEmpty();
+        assertThat(echanger.fil(intervenante(), USAGER, Pagination.premiere()).elements())
+                .as("rien n'a été lu de l'autre côté : aucun accusé ne doit paraître")
+                .allSatisfy(vue -> assertThat(vue.lu()).isFalse());
+
+        assertThat(echanger.marquerLu(collegue, deLUsager))
+                .contains(new EchangerDesMessages.LectureConsignee(USAGER, USAGER.toString()));
+        assertThat(echanger.marquerLu(proche, deLEquipe)).isPresent();
     }
 
     @Test

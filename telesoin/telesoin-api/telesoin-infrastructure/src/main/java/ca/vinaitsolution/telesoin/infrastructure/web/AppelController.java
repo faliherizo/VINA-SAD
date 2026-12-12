@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.SignauxPersonnels;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -43,15 +44,17 @@ public class AppelController {
     private final ConsulterLesCorrespondants consulterLesCorrespondants;
     private final DiffuseurTempsReel diffuseur;
     private final FournisseurContexte fournisseurContexte;
+    private final SignauxPersonnels signaux;
 
     public AppelController(PasserUnAppel passerUnAppel,
                            ConsulterLesCorrespondants consulterLesCorrespondants,
                            DiffuseurTempsReel diffuseur,
-                           FournisseurContexte fournisseurContexte) {
+                           FournisseurContexte fournisseurContexte, SignauxPersonnels signaux) {
         this.passerUnAppel = passerUnAppel;
         this.consulterLesCorrespondants = consulterLesCorrespondants;
         this.diffuseur = diffuseur;
         this.fournisseurContexte = fournisseurContexte;
+        this.signaux = signaux;
     }
 
     /** {@code nature} : identifiant d'une valeur active du référentiel « nature-d-appel ». */
@@ -85,34 +88,52 @@ public class AppelController {
                 new IdentifiantUsager(demande.usager()), demande.nature(), demande.avecVideo(),
                 demande.alerteLiee());
 
-        // C'est cette annonce qui fait sonner l'appareil du correspondant.
-        diffuseur.diffuserUnAppel(demande.usager().toString(), acces.appel());
+        // C'est cette annonce qui fait sonner l'appareil du correspondant — sur son écran du dossier, et, par son
+        // signal individuel, où qu'il soit dans l'application (US-633).
+        annoncer(acces.appel());
         return versVue(acces);
     }
 
     @PostMapping("/{identifiant}/entree")
     public VueAcces rejoindre(HttpServletRequest requete, @PathVariable String identifiant) {
         PasserUnAppel.AccesAUnAppel acces = passerUnAppel.rejoindre(contexte(requete), identifiant);
-        diffuseur.diffuserUnAppel(acces.appel().usager(), acces.appel());
+        annoncer(acces.appel());
         return versVue(acces);
     }
+
+    /*
+     * Les clôtures sont annoncées comme l'ouverture (US-633) : sans elles, le téléphone de l'usager sonnait encore
+     * après que l'infirmière eut annulé, et l'infirmière restait seule dans la salle d'un appel refusé.
+     */
 
     @PostMapping("/{identifiant}/sortie")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void quitter(HttpServletRequest requete, @PathVariable String identifiant) {
-        passerUnAppel.quitter(contexte(requete), identifiant);
+        annoncer(passerUnAppel.quitter(contexte(requete), identifiant));
     }
 
     @PostMapping("/{identifiant}/fin")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void terminer(HttpServletRequest requete, @PathVariable String identifiant) {
-        passerUnAppel.terminer(contexte(requete), identifiant);
+        annoncer(passerUnAppel.terminer(contexte(requete), identifiant));
     }
 
     @PostMapping("/{identifiant}/annulation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void annuler(HttpServletRequest requete, @PathVariable String identifiant) {
-        passerUnAppel.annuler(contexte(requete), identifiant);
+        annoncer(passerUnAppel.annuler(contexte(requete), identifiant));
+    }
+
+    /** Le correspondant décline l'appel qui sonne (US-633) : « Refusé », annoncé à l'appelant. */
+    @PostMapping("/{identifiant}/refus")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void refuser(HttpServletRequest requete, @PathVariable String identifiant) {
+        annoncer(passerUnAppel.refuser(contexte(requete), identifiant));
+    }
+
+    private void annoncer(PasserUnAppel.VueAppel appel) {
+        diffuseur.diffuserUnAppel(appel.usager(), appel);
+        signaux.appel(IdentifiantUsager.de(appel.usager()), appel);
     }
 
     /**

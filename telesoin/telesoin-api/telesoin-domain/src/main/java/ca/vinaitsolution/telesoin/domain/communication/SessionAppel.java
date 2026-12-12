@@ -235,6 +235,22 @@ public final class SessionAppel {
         termineA = maintenant;
     }
 
+    /**
+     * Le correspondant décline l'appel qui sonne (US-633).
+     *
+     * <p>Seul un correspondant refuse : l'appelant qui renonce <em>annule</em>. Le laisser « refuser » son propre appel
+     * attribuerait à l'usager un refus qu'il n'a jamais donné.
+     */
+    public void refuser(String correspondant, Instant maintenant) {
+        if (correspondant == null || correspondant.isBlank() || correspondant.equals(ouvertPar)) {
+            throw new RegleMetierViolee("refus.domaine.communication.seul-correspondant-refuse-appel",
+                    "Seul un correspondant refuse un appel : l'appelant l'annule.");
+        }
+        exigerTransition(EtatAppel.REFUSE);
+        etat = EtatAppel.REFUSE;
+        termineA = maintenant;
+    }
+
     private void exigerTransition(EtatAppel cible) {
         if (!etat.peutAllerVers(cible)) {
             throw new RegleMetierViolee("refus.domaine.communication.transition-appel-interdite",

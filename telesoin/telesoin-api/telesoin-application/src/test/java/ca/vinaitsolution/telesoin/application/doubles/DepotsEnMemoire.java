@@ -1622,7 +1622,10 @@ public final class DepotsEnMemoire {
                             .flatMap(EpisodeSuivi::equipeResponsable)))
                     .limit(limite)
                     .map(usager -> new Conversation(usager,
-                            messagesNonLus(contexte, usager).size(),
+                            (int) messagesNonLus(contexte, usager).stream()
+                                    .filter(message -> !message.auteur().equals(lecteur))
+                                    .filter(message -> message.seLitDuCoteDe(Message.RoleAuteur.de(contexte)))
+                                    .count(),
                             siens(contexte, usager).getLast().envoyeA(),
                             siens(contexte, usager).getLast().auteur(),
                             siens(contexte, usager).getLast().contenu()))

@@ -135,24 +135,53 @@ public class PasserUnAppel {
                 emetteurDeJetons.emettre(session, contexte.identifiantUtilisateur(), true));
     }
 
+    /**
+     * Termine l'appel et rend sa vue, pour que les autres participants l'apprennent aussitôt.
+     *
+     * <p>Comme rejoindre, terminer, quitter, annuler ou refuser est un acte de soin sur l'appel d'un dossier : la
+     * portée est reposée à chaque geste (US-633). Seul l'établissement était vérifié, et une intervenante hors de
+     * l'équipe pouvait raccrocher l'appel d'un usager qu'elle ne suit pas.
+     */
     @Journalise(ActeJournalise.TERMINER_APPEL)
-    public void terminer(ContexteAutorisation contexte, String identifiantAppel) {
-        SessionAppel session = charger(contexte, identifiantAppel);
+    public VueAppel terminer(ContexteAutorisation contexte, String identifiantAppel) {
+        SessionAppel session = chargerPourParticiper(contexte, identifiantAppel);
         session.terminer(horloge.instant());
-        depot.enregistrer(session);
+        return enregistrer(contexte, session);
     }
 
-    public void quitter(ContexteAutorisation contexte, String identifiantAppel) {
-        SessionAppel session = charger(contexte, identifiantAppel);
+    public VueAppel quitter(ContexteAutorisation contexte, String identifiantAppel) {
+        SessionAppel session = chargerPourParticiper(contexte, identifiantAppel);
         session.quitter(contexte.identifiantUtilisateur(), horloge.instant());
-        depot.enregistrer(session);
+        return enregistrer(contexte, session);
     }
 
     @Journalise(ActeJournalise.TERMINER_APPEL)
-    public void annuler(ContexteAutorisation contexte, String identifiantAppel) {
-        SessionAppel session = charger(contexte, identifiantAppel);
+    public VueAppel annuler(ContexteAutorisation contexte, String identifiantAppel) {
+        SessionAppel session = chargerPourParticiper(contexte, identifiantAppel);
         session.annuler(horloge.instant());
+        return enregistrer(contexte, session);
+    }
+
+    /**
+     * Le correspondant décline l'appel qui sonne (US-633) : l'appelant l'apprend aussitôt, et l'historique dit
+     * « Refusé », ni manqué ni annulé.
+     */
+    @Journalise(ActeJournalise.TERMINER_APPEL)
+    public VueAppel refuser(ContexteAutorisation contexte, String identifiantAppel) {
+        SessionAppel session = chargerPourParticiper(contexte, identifiantAppel);
+        session.refuser(contexte.identifiantUtilisateur(), horloge.instant());
+        return enregistrer(contexte, session);
+    }
+
+    private SessionAppel chargerPourParticiper(ContexteAutorisation contexte, String identifiantAppel) {
+        SessionAppel session = charger(contexte, identifiantAppel);
+        portee.exigerLAcces(contexte, session.usager(), AccesAuDossier.Action.PARTICIPER_A_UN_APPEL);
+        return session;
+    }
+
+    private VueAppel enregistrer(ContexteAutorisation contexte, SessionAppel session) {
         depot.enregistrer(session);
+        return versVue(session, libellesDesNatures(contexte));
     }
 
     /**

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import ca.vinaitsolution.telesoin.infrastructure.tempsreel.AnnoncesDeLaMessagerie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -43,12 +44,14 @@ public class CommunicationController {
     private final ConsulterMaMessagerie consulterMaMessagerie;
     private final ReglerLesRappels reglerLesRappels;
     private final FournisseurContexte fournisseurContexte;
+    private final AnnoncesDeLaMessagerie annonces;
 
     public CommunicationController(ConsulterMesRappels consulterMesRappels,
                                    EchangerDesMessages echangerDesMessages,
                                    FournisseurContexte fournisseurContexte,
                                    ConsulterMaMessagerie consulterMaMessagerie,
-                                   ReglerLesRappels reglerLesRappels) {
+                                   ReglerLesRappels reglerLesRappels, AnnoncesDeLaMessagerie annonces) {
+        this.annonces = annonces;
         this.consulterMaMessagerie = consulterMaMessagerie;
         this.consulterMesRappels = consulterMesRappels;
         this.echangerDesMessages = echangerDesMessages;
@@ -128,14 +131,17 @@ public class CommunicationController {
                                                  @PathVariable UUID identifiantUsager,
                                                  @Valid @RequestBody DemandeMessage demande) {
         ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
-        UUID identifiant = echangerDesMessages.envoyer(contexte,
-                new IdentifiantUsager(identifiantUsager), demande.contenu());
+        IdentifiantUsager usager = new IdentifiantUsager(identifiantUsager);
+        UUID identifiant = echangerDesMessages.envoyer(contexte, usager, demande.contenu());
+        // Par HTTP comme par STOMP : le fil ouvert et les personnes concernées l'apprennent aussitôt (US-633).
+        annonces.messageEnregistre(contexte, usager, identifiant);
         return new EspaceUsagerController.Accuse(identifiant.toString(), "Message envoyé.");
     }
 
     @PostMapping("/messages/{identifiantMessage}/lecture")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void marquerLu(HttpServletRequest requete, @PathVariable UUID identifiantMessage) {
-        echangerDesMessages.marquerLu(fournisseurContexte.depuis(requete), identifiantMessage);
+        echangerDesMessages.marquerLu(fournisseurContexte.depuis(requete), identifiantMessage)
+                .ifPresent(annonces::lectureConsignee);
     }
 }

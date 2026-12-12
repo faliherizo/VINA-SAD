@@ -444,7 +444,8 @@ public final class Repositories {
          * Un fil par usager, avec ce qui reste à lire pour un lecteur donné.
          *
          * <p>Le compte de non-lus exclut les messages du lecteur lui-même : écrire à quelqu'un ne
-         * doit pas faire apparaître une pastille sur son propre écran.
+         * doit pas faire apparaître une pastille sur son propre écran. Il ne retient que les titres
+         * d'auteur de l'autre côté du fil ({@code aLire}, US-633).
          *
          * <p>L'agrégation est faite en base. La ramener en mémoire supposerait de charger toute la
          * correspondance de l'établissement pour afficher un chiffre.
@@ -452,7 +453,8 @@ public final class Repositories {
         @Query("""
                 select m.usagerId as usagerId,
                        max(m.envoyeA) as dernierMessageA,
-                       sum(case when m.luA is null and m.auteur <> :lecteur then 1 else 0 end) as nonLus
+                       sum(case when m.luA is null and m.auteur <> :lecteur and m.roleAuteur in :aLire
+                                then 1 else 0 end) as nonLus
                 from MessageJpa m
                 where m.etablissement = :etablissement
                   and (:limitee = false or exists (
@@ -466,6 +468,7 @@ public final class Repositories {
                 """)
         List<ResumeDeFil> resumerLesFils(@Param("etablissement") String etablissement,
                                          @Param("lecteur") String lecteur,
+                                         @Param("aLire") Collection<ca.vinaitsolution.telesoin.domain.communication.Message.RoleAuteur> aLire,
                                          @Param("limitee") boolean limitee,
                                          @Param("equipes") Collection<UUID> equipes, Limit limite);
 

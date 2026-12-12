@@ -390,7 +390,7 @@ class ParcEtCommunicationTest {
         @DisplayName("marquer lu ne modifie pas le message d'origine")
         void marquerLuPreserveLOriginal() {
             UUID identifiant = echangerDesMessages.envoyer(intervenant(), USAGER, "Message à lire");
-            echangerDesMessages.marquerLu(intervenant(), identifiant);
+            echangerDesMessages.marquerLu(usagere(), identifiant);
 
             var message = echangerDesMessages.fil(intervenant(), USAGER, Pagination.premiere())
                     .elements().stream()
