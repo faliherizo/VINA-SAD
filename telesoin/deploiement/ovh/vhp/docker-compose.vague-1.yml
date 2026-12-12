@@ -1,0 +1,151 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 1 : base SQL Server, schémas et comptes, migration et API de la plateforme (US-639, ADR-0241)
+#
+# Projet compose « vhp », déposé sur l'hôte dans ~/vhp/courante/ (copie de ce dossier) :
+#
+#   cd ~/vhp/courante
+#   docker compose --env-file ~/vhp/.env -f docker-compose.vague-1.yml up -d
+#
+# Les vagues suivantes s'ajoutent par -f (même projet, mêmes réseaux) : voir 04-plan-de-vagues.md.
+# Aucun port n'est publié sur l'hôte : vina_nginx joint les services par le réseau vhp_partage.
+# Aucun secret ici : ~/vhp/.env (0600) donne les versions d'images et la racine des secrets ; les mots de passe sont
+# des fichiers 0600 sous ${VHP_SECRETS}, lus par configtree (Spring) ou par env_file (SQL Server, Liquibase).
+# ---------------------------------------------------------------------------
+name: vhp
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+# JVM des API et BFF (Java 25, Spring Boot 4.1). L'ENTRYPOINT des images fixe -XX:MaxRAMPercentage=75 sur la ligne de
+# commande, qui l'emporterait sur JAVA_TOOL_OPTIONS : chaque service remplace donc l'entrypoint par « java -jar » nu,
+# et les options viennent de JAVA_TOOL_OPTIONS. Ramasse-miettes série (un cœur utile par conteneur, moins de mémoire
+# hors tas que G1), pile de fil réduite, métaespace, cache de code et mémoire directe bornés (ADR-0241).
+x-jvm: &jvm >-
+  -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=15 -XX:+UseSerialGC -Xss512k
+  -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:MaxDirectMemorySize=64m
+  -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp
+
+# Sonde sans curl (absent de l'image temurin-jre) : requête HTTP brute sur le port de gestion, par bash (/bin/sh
+# y est dash, sans /dev/tcp).
+x-sonde-spring: &sonde-spring
+  test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+  interval: 15s
+  timeout: 5s
+  retries: 20
+  start_period: 120s
+
+x-durci: &durci
+  restart: unless-stopped
+  logging: *journaux
+  security_opt: [no-new-privileges:true]
+
+services:
+  sql:
+    image: ${VHP_IMAGE_SQL:?image SQL Server absente de ~/vhp/.env}
+    container_name: vhp-sql
+    <<: *durci
+    environment:
+      ACCEPT_EULA: "Y"
+      # Express : gratuite, y compris hors développement ; tampon plafonné à 1 410 Mo, 10 Go par base (ADR-0241).
+      MSSQL_PID: Express
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+      MSSQL_COLLATION: SQL_Latin1_General_CP1_CI_AS     # celle du dev VHP (vhp-deploiement/dev)
+    env_file: ["${VHP_SECRETS:?}/sql.env"]      # MSSQL_SA_PASSWORD
+    volumes:
+      - donnees-sql:/var/opt/mssql
+    mem_limit: 2304m
+    memswap_limit: 2304m
+    cpus: 2
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q 'SELECT 1' >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    networks: [donnees]
+
+  # Base VHP, schémas, comptes VHP_APP_* / VHP_MIGR_*, politique de locataire et droits : scripts générés par
+  # vhp-deploiement (sql/genere/local), puis un mot de passe distinct par compte (sql/init-ovh.sh). Idempotent.
+  sql-init:
+    image: ${VHP_IMAGE_SQL:?}
+    container_name: vhp-sql-init
+    restart: "no"
+    logging: *journaux
+    depends_on:
+      sql: { condition: service_healthy }
+    entrypoint: ["/bin/bash", "/scripts/init-ovh.sh"]
+    env_file: ["${VHP_SECRETS:?}/sql.env", "${VHP_SECRETS:?}/comptes-sql.env"]
+    volumes:
+      - ./sql:/scripts:ro
+    mem_limit: 256m
+    networks: [donnees]
+
+  plateforme-migration:
+    image: vhp/plateforme-migration:${VHP_PLATEFORME_VERSION:?}
+    container_name: vhp-plateforme-migration
+    restart: "no"
+    logging: *journaux
+    depends_on:
+      sql-init: { condition: service_completed_successfully }
+    command: ["update"]
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_VHP
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: VHP
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: VHP
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-vhp.env"]   # LIQUIBASE_COMMAND_PASSWORD
+    mem_limit: 512m
+    networks: [donnees]
+
+  plateforme-api:
+    image: vhp/plateforme-api:${VHP_PLATEFORME_VERSION:?}
+    container_name: vhp-plateforme-api
+    <<: *durci
+    user: "${VHP_UID:?}:${VHP_GID:?}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    depends_on:
+      plateforme-migration: { condition: service_completed_successfully }
+    entrypoint: ["java", "-jar", "/app/plateforme-api.jar"]
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm
+      SERVER_PORT: "8080"
+      MANAGEMENT_SERVER_PORT: "8081"
+      VHP_MODULE: VHP
+      VHP_ROLE: api
+      VHP_SECRETS_REPERTOIRE: /mnt/secrets
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_VHP
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: VHP
+      VHP_SECURITE_EMETTEUR: ${VHP_EMETTEUR:?}
+      VHP_SECURITE_AUDIENCE: vhp-plateforme
+      VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
+      # Pas de VHP_EVENEMENTS_SOURCE avant la vague 3 : sans courtier, le relais de la boîte d'envoi reste éteint
+      # (VhpEvenementsAutoConfiguration conditionnée à vhp.evenements.source) ; les événements s'accumulent en base.
+    volumes:
+      - ${VHP_SECRETS:?}/plateforme-api:/mnt/secrets:ro     # spring.datasource.password
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1
+    healthcheck: *sonde-spring
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-plateforme-api]
+
+volumes:
+  donnees-sql:
+
+networks:
+  # Données : sans sortie vers l'extérieur ; seuls les services VHP y sont.
+  donnees:
+    name: vhp_donnees
+    internal: true
+  # Partage : relais vina_nginx (docker network connect), modules (Télésoin), sortie vers le Keycloak public.
+  partage:
+    name: vhp_partage

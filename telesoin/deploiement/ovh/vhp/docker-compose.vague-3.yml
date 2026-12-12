@@ -1,0 +1,390 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 3 : services partagés (absences, audit, document, notification, integration, patient),
+# courtier Kafka, stockage Blob émulé (Azurite) et SMTP de démonstration (US-639, ADR-0241)
+#
+#   docker compose --env-file ~/vhp/.env -f docker-compose.vague-1.yml -f docker-compose.vague-2.yml \
+#     -f docker-compose.vague-3.yml up -d
+#
+# Sous-vagues (budget mémoire, 03-budget-capacite.md), chacune par « up -d <services> » :
+#   3a = kafka, courriel, absences-api, notification-api, et plateforme-api recréée avec ses événements ;
+#   3b = audit-api ; 3c = document-api, antivirus, stockage ; 3d = integration-api, patient-api.
+#
+# Antivirus : clamd dédié (image document-antivirus, signatures figées à la construction). Le ClamAV de Télésoin ne
+# peut pas être partagé : il n'écoute que sur sa boucle locale, derrière un relais TLS (ADR-0131), et document-api
+# parle clamd en clair sur 3310. Courriel : Mailpit dédié, sans relais vers l'extérieur ; STARTTLS non exigé (écart de démo).
+# Kafka : nœud unique KRaft, PLAINTEXT sur le réseau interne vhp_donnees (Event Hubs + OAUTHBEARER en Azure).
+# ---------------------------------------------------------------------------
+name: vhp
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+x-jvm: &jvm >-
+  -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=15 -XX:+UseSerialGC -Xss512k
+  -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:MaxDirectMemorySize=64m
+  -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp
+
+x-sonde-spring: &sonde-spring
+  test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+  interval: 15s
+  timeout: 5s
+  retries: 20
+  start_period: 120s
+
+x-api: &api
+  restart: unless-stopped
+  logging: *journaux
+  security_opt: [no-new-privileges:true]
+  user: "${VHP_UID:?}:${VHP_GID:?}"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  mem_limit: 576m
+  memswap_limit: 576m
+  cpus: 1
+  healthcheck: *sonde-spring
+
+x-migration: &migration
+  restart: "no"
+  logging: *journaux
+  command: ["update"]
+  mem_limit: 512m
+  depends_on:
+    sql-init: { condition: service_completed_successfully }
+  networks: [donnees]
+
+x-env-commun: &env-commun
+  JAVA_TOOL_OPTIONS: *jvm
+  SERVER_PORT: "8080"
+  MANAGEMENT_SERVER_PORT: "8081"
+  VHP_ROLE: api
+  VHP_SECRETS_REPERTOIRE: /mnt/secrets
+  VHP_SECURITE_EMETTEUR: ${VHP_EMETTEUR:?}
+  VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
+  VHP_EVENEMENTS_KAFKA_BOOTSTRAP_SERVERS: vhp-kafka:9092
+  VHP_PLATEFORME_CLIENT_URL: https://plateforme-api.${VHP_DOMAINE_TENANTS:?}
+
+services:
+  # plateforme-api (vague 1) publie ses événements dès que le courtier existe : surcharge de son environnement.
+  plateforme-api:
+    depends_on:
+      kafka: { condition: service_healthy }
+    environment:
+      VHP_EVENEMENTS_SOURCE: vhp/plateforme
+      VHP_EVENEMENTS_KAFKA_BOOTSTRAP_SERVERS: vhp-kafka:9092
+
+  kafka:
+    image: ${VHP_IMAGE_KAFKA:?}
+    container_name: vhp-kafka
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNE://:9092,CONTROLEUR://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNE://vhp-kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLEUR:PLAINTEXT,INTERNE:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLEUR
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNE
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@vhp-kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: "168"
+      KAFKA_LOG_RETENTION_BYTES: "268435456"
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    volumes: [donnees-kafka:/var/lib/kafka/data]
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1
+    healthcheck:
+      # Port ouvert seulement : l'outil kafka-broker-api-versions démarre une JVM à chaque sonde (pic de mémoire).
+      test: ["CMD-SHELL", "nc -z localhost 9092"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+    networks: [donnees]
+
+  stockage:
+    image: ${VHP_IMAGE_AZURITE:?}
+    container_name: vhp-stockage
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--location", "/donnees", "--skipApiVersionCheck"]
+    env_file: ["${VHP_SECRETS:?}/stockage.env"]   # AZURITE_ACCOUNTS (compte vhpdocuments et sa clé)
+    volumes: [donnees-stockage:/donnees]
+    mem_limit: 128m
+    memswap_limit: 128m
+    networks: [donnees]
+
+  antivirus:
+    image: vhp/document-antivirus:${VHP_DOCUMENT_VERSION:?}
+    container_name: vhp-antivirus
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping 1 >/dev/null 2>&1 || nc -z localhost 3310"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    networks: [donnees]
+
+  courriel:
+    image: ${VHP_IMAGE_MAILPIT:?}
+    container_name: vhp-courriel
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    environment:
+      MP_MAX_MESSAGES: "2000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    mem_limit: 96m
+    memswap_limit: 96m
+    networks: [donnees]
+
+  absences-migration:
+    <<: *migration
+    image: vhp/absences-migration:${VHP_ABSENCES_VERSION:?}
+    container_name: vhp-absences-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_ABSENCES
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: ABSENCES
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: ABSENCES
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-absences.env"]
+
+  absences-api:
+    <<: *api
+    image: vhp/absences-api:${VHP_ABSENCES_VERSION:?}
+    container_name: vhp-absences-api
+    entrypoint: ["java", "-jar", "/app/absences-api.jar"]
+    depends_on:
+      absences-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: ABSENCES
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_ABSENCES
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: ABSENCES
+      VHP_SECURITE_AUDIENCE: vhp-absences
+      VHP_EVENEMENTS_SOURCE: vhp/absences
+    volumes: ["${VHP_SECRETS:?}/absences-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-absences-api]
+
+  audit-migration:
+    <<: *migration
+    image: vhp/audit-migration:${VHP_AUDIT_VERSION:?}
+    container_name: vhp-audit-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_AUDIT
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: AUDIT
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: AUDIT
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-audit.env"]
+
+  audit-api:
+    <<: *api
+    image: vhp/audit-api:${VHP_AUDIT_VERSION:?}
+    container_name: vhp-audit-api
+    entrypoint: ["java", "-jar", "/app/audit-api.jar"]
+    depends_on:
+      audit-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: AUDIT
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_AUDIT
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: AUDIT
+      VHP_SECURITE_AUDIENCE: vhp-audit
+      VHP_EVENEMENTS_SOURCE: vhp/audit
+      VHP_AUDIT_CONCENTRATEURS: vhp-audit,vhp-plateforme,vhp-absences,vhp-document,vhp-patient,vhp-integration
+    volumes: ["${VHP_SECRETS:?}/audit-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-audit-api]
+
+  document-migration:
+    <<: *migration
+    image: vhp/document-migration:${VHP_DOCUMENT_VERSION:?}
+    container_name: vhp-document-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_DOCUMENT
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: DOCUMENT
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: DOCUMENT
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-document.env"]
+
+  document-api:
+    <<: *api
+    image: vhp/document-api:${VHP_DOCUMENT_VERSION:?}
+    container_name: vhp-document-api
+    entrypoint: ["java", "-jar", "/app/document-api.jar"]
+    depends_on:
+      document-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+      antivirus: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: DOCUMENT
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_DOCUMENT
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: DOCUMENT
+      VHP_SECURITE_AUDIENCE: vhp-document
+      VHP_EVENEMENTS_SOURCE: vhp/document
+      VHP_DOCUMENT_STOCKAGE_POINT_ACCES: http://vhp-stockage:10000/vhpdocuments
+      VHP_DOCUMENT_ANTIVIRUS_HOTE: vhp-antivirus
+    volumes: ["${VHP_SECRETS:?}/document-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-document-api]
+
+  notification-migration:
+    <<: *migration
+    image: vhp/notification-migration:${VHP_NOTIFICATION_VERSION:?}
+    container_name: vhp-notification-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_NOTIFICATION
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: NOTIFICATION
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: NOTIFICATION
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-notification.env"]
+
+  notification-api:
+    <<: *api
+    image: vhp/notification-api:${VHP_NOTIFICATION_VERSION:?}
+    container_name: vhp-notification-api
+    entrypoint: ["java", "-jar", "/app/notification-api.jar"]
+    depends_on:
+      notification-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: NOTIFICATION
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_NOTIFICATION
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: NOTIFICATION
+      VHP_SECURITE_AUDIENCE: vhp-notification
+      VHP_EVENEMENTS_SOURCE: vhp/notification
+      VHP_CHIFFREMENT_REPERTOIRE_CLES: /mnt/secrets
+      SPRING_MAIL_HOST: vhp-courriel
+      SPRING_MAIL_PORT: "1025"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "false"
+      VHP_NOTIFICATION_COURRIEL_DE: ne-pas-repondre@${VHP_DOMAINE_TENANTS:?}
+      VHP_NOTIFICATION_POUSSEE_URL: http://vhp-poussee:8080
+    volumes: ["${VHP_SECRETS:?}/notification-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-notification-api]
+
+  integration-migration:
+    <<: *migration
+    image: vhp/integration-migration:${VHP_INTEGRATION_VERSION:?}
+    container_name: vhp-integration-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_INTEGRATION
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: INTEGRATION
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: INTEGRATION
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-integration.env"]
+
+  integration-api:
+    <<: *api
+    image: vhp/integration-api:${VHP_INTEGRATION_VERSION:?}
+    container_name: vhp-integration-api
+    entrypoint: ["java", "-jar", "/app/integration-api.jar"]
+    depends_on:
+      integration-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: INTEGRATION
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_INTEGRATION
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: INTEGRATION
+      VHP_SECURITE_AUDIENCE: vhp-integration
+      VHP_EVENEMENTS_SOURCE: vhp/integration
+      VHP_CHIFFREMENT_REPERTOIRE_CLES: /mnt/secrets
+      VHP_INTEGRATION_MLLP_PORT: "2575"
+    volumes: ["${VHP_SECRETS:?}/integration-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-integration-api]
+
+  patient-migration:
+    <<: *migration
+    image: vhp/patient-migration:${VHP_PATIENT_VERSION:?}
+    container_name: vhp-patient-migration
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_PATIENT
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: PATIENT
+      LIQUIBASE_LIQUIBASE_SCHEMA_NAME: PATIENT
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      JAVA_OPTS: -Xmx256m
+    env_file: ["${VHP_SECRETS:?}/migration-patient.env"]
+
+  patient-api:
+    <<: *api
+    image: vhp/patient-api:${VHP_PATIENT_VERSION:?}
+    container_name: vhp-patient-api
+    entrypoint: ["java", "-jar", "/app/patient-api.jar"]
+    depends_on:
+      patient-migration: { condition: service_completed_successfully }
+      kafka: { condition: service_healthy }
+    environment:
+      <<: *env-commun
+      VHP_MODULE: PATIENT
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: VHP_APP_PATIENT
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: PATIENT
+      VHP_SECURITE_AUDIENCE: vhp-patient
+      VHP_EVENEMENTS_SOURCE: vhp/patient
+      VHP_CHIFFREMENT_REPERTOIRE_CLES: /mnt/secrets
+      VHP_PATIENT_INTEGRATION_URL: http://vhp-integration-api:8080
+    volumes: ["${VHP_SECRETS:?}/patient-api:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-patient-api]
+
+volumes:
+  donnees-kafka:
+  donnees-stockage:
+
