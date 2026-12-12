@@ -11,6 +11,7 @@ import {
   marquerLu,
 } from '../services/api';
 import { estALire, lireCeQuiAttend } from '../local/messages-a-lire';
+import { accuseDeLecture } from '../local/appel-de-l-equipe';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -30,9 +31,11 @@ interface Proprietes {
   readonly moi: string;
   /** Appelé quand des messages viennent d'être lus : la pastille de l'onglet se relève aussitôt (US-632). */
   readonly apresLecture?: () => void;
+  /** Change quand un message est écrit ou lu dans le dossier (voie individuelle, US-633) : le fil se relit. */
+  readonly version?: number;
 }
 
-export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
+export function Messagerie({ avecAssistant, moi, apresLecture, version = 0 }: Proprietes) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
@@ -64,7 +67,7 @@ export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
 
   useEffect(() => {
     void rafraichir();
-  }, [rafraichir]);
+  }, [rafraichir, version]);
 
   const envoyer = async () => {
     const contenu = redaction.trim();
@@ -151,6 +154,10 @@ export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
             <Text style={styles.auteur}>{message.libelleRoleAuteur}</Text>
             <Text style={styles.contenu}>{message.contenu}</Text>
             <Text style={styles.date}>{formaterLaDate(message.envoyeA)}</Text>
+            {accuseDeLecture(message) ? (
+              // Accusé de lecture (US-633) : « lu » dit que l'équipe a lu ce message de son côté du fil.
+              <Text style={styles.accuse}>{accuseDeLecture(message)}</Text>
+            ) : null}
             {estALire(message, moi) ? (
               <GrosBouton
                 libelle="Marquer comme lu"
@@ -237,6 +244,7 @@ const styles = StyleSheet.create({
   auteur: { fontSize: theme.tailleTexte - 2, color: theme.accent, fontWeight: '700' },
   contenu: { fontSize: theme.tailleTexte, color: theme.texte },
   date: { fontSize: theme.tailleTexte - 4, color: theme.texteDiscret },
+  accuse: { fontSize: theme.tailleTexte - 4, color: theme.texteAttenue, fontStyle: 'italic' },
   redaction: { gap: theme.espace2 },
   etiquette: { fontSize: theme.tailleTexte, color: theme.texte, fontWeight: '600' },
   champ: {
