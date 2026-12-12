@@ -7,17 +7,16 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
-import org.hibernate.annotations.Immutable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Persistable;
 
 /**
  * Entités du lot h-1 (US-609-h-1, ADR-0229) : l'identifiant que Spring Data voit est celui de la colonne
- * {@code identifiant}; une clé composite vaut par ses composantes; les vues étroites des plans ne s'écrivent jamais.
- * Les factories et la relecture, elles, sont éprouvées par les suites de contrat sur les deux SGBD.
+ * {@code identifiant}; une clé composite vaut par ses composantes. Les entités des plans, que les lectures étroites
+ * consultent, sont éprouvées avec le lot h-2 ({@code EntitesDeLaDocumentationCliniqueJpaTest}). Les factories et la relecture, elles, sont éprouvées par les suites de contrat sur les deux SGBD.
  */
-@DisplayName("Entités JPA des demandes, services rendus et médication : identifiant, clés composites, vues")
+@DisplayName("Entités JPA des demandes, services rendus et médication : identifiant, clés composites")
 class EntitesDesDemandesEtDuSuiviJpaTest {
 
     private static final List<Supplier<? extends Persistable<UUID>>> A_IDENTIFIANT = List.of(
@@ -77,14 +76,5 @@ class EntitesDesDemandesEtDuSuiviJpaTest {
                 .isNotEqualTo(new PorteeDeFenetreDeTravauxJpa.Cle())
                 .isNotEqualTo("A");
         assertThat(new PorteeDeFenetreDeTravauxJpa().getId()).isEqualTo(new PorteeDeFenetreDeTravauxJpa.Cle());
-    }
-
-    @Test
-    @DisplayName("les plans ne sont vus que par deux vues étroites, immuables, que Hibernate instancie vides")
-    void vuesEtroitesDesPlans() {
-        assertThat(new PlanDInterventionCiteJpa()).isNotInstanceOf(Persistable.class);
-        assertThat(new EntreeEnVigueurDePlanJpa()).isNotInstanceOf(Persistable.class);
-        assertThat(PlanDInterventionCiteJpa.class.isAnnotationPresent(Immutable.class)).isTrue();
-        assertThat(EntreeEnVigueurDePlanJpa.class.isAnnotationPresent(Immutable.class)).isTrue();
     }
 }
