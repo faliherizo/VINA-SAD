@@ -46,3 +46,20 @@ export function accuseDeLecture(message: { readonly roleAuteur: string; readonly
   }
   return message.lu ? 'Lu par votre équipe' : 'Envoyé — pas encore lu';
 }
+
+/** Une valeur du référentiel « nature-d-appel », telle que le serveur la rend. */
+export interface NatureDAppel {
+  readonly id: string;
+  readonly active: boolean;
+  readonly attributs?: Readonly<Record<string, string>>;
+}
+
+/**
+ * La nature sous laquelle l'usager appelle son équipe : la première active que l'établissement ouvre à l'usager.
+ *
+ * <p>Lue sur l'attribut, jamais sur le code (ADR-0004) : une nature sans l'attribut reste réservée à l'équipe, et le
+ * serveur la refuserait. Aucune : l'établissement n'ouvre pas d'appel à l'initiative de l'usager, le bouton se tait.
+ */
+export function natureOuverteALUsager(natures: readonly NatureDAppel[]): string | null {
+  return natures.find((nature) => nature.active && nature.attributs?.['reserveeALEquipe'] === 'false')?.id ?? null;
+}

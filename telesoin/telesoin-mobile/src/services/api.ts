@@ -1,3 +1,4 @@
+import type { NatureDAppel } from '../local/appel-de-l-equipe';
 import { ProchaineVisite } from '../local/accueil';
 import {
   AccesAccorde,
@@ -811,6 +812,21 @@ export interface AccesAUnAppel {
   readonly adresseServeur: string;
   readonly peutPublier: boolean;
   readonly relais?: readonly RelaisMedia[];
+}
+
+/** Les natures d'appel de l'établissement : l'usager n'ouvre que celles que l'attribut lui ouvre. */
+export async function naturesDAppel(): Promise<readonly NatureDAppel[]> {
+  return lire<NatureDAppel[]>('/api/referentiels/nature-d-appel');
+}
+
+/** « Appeler mon équipe » (US-633) : l'appel s'ouvre au dossier, et l'équipe est avisée où qu'elle soit. */
+export async function appelerMonEquipe(nature: string): Promise<AccesAUnAppel> {
+  const acces = await ecrire<AccesAUnAppel>('/api/appels',
+    { usager: configuration.identifiantUsager, nature, avecVideo: false });
+  if (!acces) {
+    throw new ErreurApi('Appel refusé', 502);
+  }
+  return acces;
 }
 
 /** Répondre : le serveur ajoute l'usager aux participants, et l'infirmière voit l'appel passer « en cours ». */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { accuseDeLecture, appelQuiSonne, peutRepondreIci } from '../appel-de-l-equipe';
+import { accuseDeLecture, appelQuiSonne, natureOuverteALUsager, peutRepondreIci } from '../appel-de-l-equipe';
 
 const LOUISE = 'louise';
 const appel = (identifiant: string, participants: readonly string[] = ['inf.roy']) =>
@@ -27,5 +27,16 @@ describe('Appel de l’équipe sur le téléphone (US-633)', () => {
     assert.equal(accuseDeLecture({ roleAuteur: 'PROCHE_AIDANT', lu: false }), 'Envoyé — pas encore lu');
     assert.equal(accuseDeLecture({ roleAuteur: 'INTERVENANT', lu: false }), null);
     assert.equal(accuseDeLecture({ roleAuteur: 'PERSONNEL_MILIEU_VIE', lu: true }), null);
+  });
+
+  it('AE-04 : l’usager appelle sous la première nature active ouverte à l’usager, lue sur l’attribut', () => {
+    const ouverte = { id: 'n-demande', active: true, attributs: { reserveeALEquipe: 'false' } };
+    assert.equal(natureOuverteALUsager([
+      { id: 'n-suivi', active: true, attributs: { reserveeALEquipe: 'true' } },
+      { id: 'n-sans-attribut', active: true },
+      { id: 'n-inactive', active: false, attributs: { reserveeALEquipe: 'false' } },
+      ouverte,
+    ]), 'n-demande');
+    assert.equal(natureOuverteALUsager([{ id: 'n-suivi', active: true }]), null);
   });
 });

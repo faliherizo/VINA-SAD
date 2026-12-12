@@ -680,7 +680,7 @@ function Application() {
       libelle: 'Messages',
       icone: '💬',
       enAttente: messagesNonLus,
-      rendu: () => <Messagerie moi={session.identifiantUtilisateur} apresLecture={apresLecture} version={versionDuFil}
+      rendu: () => <Messagerie moi={session.identifiantUtilisateur} apresLecture={apresLecture} version={versionDuFil} surAppel={setAppelEnCours}
         avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
     },
     {

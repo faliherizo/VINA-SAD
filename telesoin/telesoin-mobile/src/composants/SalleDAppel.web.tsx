@@ -8,7 +8,7 @@ import type { ProprietesDeLaSalle } from './SalleDAppel';
 import { terminerLAppel } from '../services/api';
 import { theme } from '../theme';
 
-type Etat = 'connexion' | 'en-attente' | 'en-cours' | 'echec';
+type Etat = 'connexion' | 'en-attente' | 'en-cours' | 'reconnexion' | 'echec';
 
 /**
  * La salle d'appel de l'usager, dans le navigateur (US-633) : le serveur média se joint par WebRTC, avec le jeton de
@@ -49,6 +49,7 @@ export function SalleDAppel({ acces, surFin }: ProprietesDeLaSalle) {
         pistes.current?.appendChild(element);
         setEtat('en-cours');
       })
+      .on(RoomEvent.ParticipantConnected, () => setEtat('en-cours'))
       .on(RoomEvent.TrackUnsubscribed, (piste: RemoteTrack) => {
         piste.detach().forEach((element) => element.remove());
       })
@@ -57,6 +58,9 @@ export function SalleDAppel({ acces, surFin }: ProprietesDeLaSalle) {
           void room.disconnect();
         }
       })
+      // Le réseau du téléphone qui tombe un instant : la salle se reprend d'elle-même, et l'écran le dit.
+      .on(RoomEvent.Reconnecting, () => setEtat('reconnexion'))
+      .on(RoomEvent.Reconnected, () => setEtat(room.remoteParticipants.size > 0 ? 'en-cours' : 'en-attente'))
       .on(RoomEvent.Disconnected, finir);
 
     const iceServers = (acces.relais ?? []).map((relais) => ({
@@ -118,6 +122,7 @@ const LIBELLES_DE_L_ETAT: Record<Etat, string> = {
   connexion: 'Connexion à l’appel…',
   'en-attente': 'En attente de votre équipe…',
   'en-cours': 'Appel en cours',
+  reconnexion: 'Reconnexion…',
   echec: 'L’appel n’a pas pu s’établir. Votre équipe vous rappellera.',
 };
 

@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { Assistant } from './Assistant';
 import { Ecran } from '../navigation';
 import {
+  AccesAUnAppel,
+  appelerMonEquipe,
   chargerLesCorrespondants,
   chargerLesMessages,
   envoyerUnMessage,
   marquerLu,
+  naturesDAppel,
 } from '../services/api';
 import { estALire, lireCeQuiAttend } from '../local/messages-a-lire';
-import { accuseDeLecture } from '../local/appel-de-l-equipe';
+import { accuseDeLecture, natureOuverteALUsager, peutRepondreIci } from '../local/appel-de-l-equipe';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -33,15 +36,47 @@ interface Proprietes {
   readonly apresLecture?: () => void;
   /** Change quand un message est écrit ou lu dans le dossier (voie individuelle, US-633) : le fil se relit. */
   readonly version?: number;
+  /** L'appel que l'usager vient d'ouvrir : sa salle s'ouvre (US-633). Absent, « Appeler mon équipe » ne s'offre pas. */
+  readonly surAppel?: (acces: AccesAUnAppel) => void;
 }
 
-export function Messagerie({ avecAssistant, moi, apresLecture, version = 0 }: Proprietes) {
+export function Messagerie({ avecAssistant, moi, apresLecture, version = 0, surAppel }: Proprietes) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
   const [indisponible, setIndisponible] = useState(false);
   const [correspondants, setCorrespondants] = useState<readonly Correspondant[]>([]);
   const [assistantOuvert, setAssistantOuvert] = useState(false);
+  /** La nature sous laquelle l'usager peut appeler; `null` : aucun appel à son initiative ici. */
+  const [natureDeLAppel, setNatureDeLAppel] = useState<string | null>(null);
+  const [appelEnOuverture, setAppelEnOuverture] = useState(false);
+  const [appelImpossible, setAppelImpossible] = useState(false);
+  const appelOffert = surAppel !== undefined && peutRepondreIci(Platform.OS);
+
+  useEffect(() => {
+    if (!appelOffert) {
+      return;
+    }
+    let vivant = true;
+    naturesDAppel()
+      .then((natures) => vivant && setNatureDeLAppel(natureOuverteALUsager(natures)))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, [appelOffert]);
+
+  const appeler = async (nature: string) => {
+    setAppelEnOuverture(true);
+    setAppelImpossible(false);
+    try {
+      surAppel?.(await appelerMonEquipe(nature));
+    } catch {
+      setAppelImpossible(true);
+    } finally {
+      setAppelEnOuverture(false);
+    }
+  };
 
   const rafraichir = useCallback(async () => {
     try {
@@ -143,6 +178,19 @@ export function Messagerie({ avecAssistant, moi, apresLecture, version = 0 }: Pr
               {personne.enLigne ? ' · en ligne' : ''}
             </Text>
           ))}
+        </View>
+      ) : null}
+
+      {appelOffert && natureDeLAppel ? (
+        // US-633 : l'usager appelle son équipe; l'infirmière en est avisée où qu'elle soit dans l'application.
+        <View style={styles.redaction}>
+          <GrosBouton libelle="Appeler mon équipe" variante="efface" enCours={appelEnOuverture}
+            onPress={() => void appeler(natureDeLAppel)} />
+          {appelImpossible ? (
+            <Text style={styles.avertissement} accessibilityRole="alert">
+              L'appel n'a pas pu s'ouvrir. Écrivez à votre équipe ci-dessous : elle vous rappellera.
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
