@@ -10,7 +10,11 @@
 # 3. pose les secrets des comptes de service (tirés par preparer-le-palier-vhp.sh, ~/vhp/secrets) et la clé publique
 #    private_key_jwt de chaque BFF ; tire le secret du client vhp-sad-web dans ~/telesoin/.env (TELESOIN_OIDC_DEMO_VHP)
 #    et celui de vhp-sad-api (TELESOIN_VHP_CLIENT_SECRET) ;
-# 4. donne aux trois comptes de démonstration un mot de passe tiré ici (~/vhp/keycloak/comptes-de-demonstration.env).
+# 4. donne aux trois comptes de démonstration un mot de passe tiré ici (~/vhp/keycloak/comptes-de-demonstration.env) ;
+# 5. (vague 2) réaligne ce que partialImport ignore, par administrer-royaume-vhp.py : portées de service vhp.plateforme.*
+#    réservées par rôle aux comptes de service (B-14), parcours navigateur à second facteur (B-06), attribut
+#    vhp_locataire du profil, et rattachement des comptes du tenant de démonstration (~/vhp/keycloak/locataire-demo.env,
+#    VHP_LOCATAIRE_DEMO=<identifiant>, écrit après la création du tenant par la console).
 #
 # Toute écriture vise le royaume « vhp » : le script refuse master, vinasign et telesoin-*. Aucun secret n'est affiché
 # ni passé en argument : ils entrent dans le conteneur par son environnement (docker exec -e).
@@ -23,6 +27,8 @@ FICHIER="$DEPOT/keycloak/vhp-realm-ovh.json"
 VINASIGN="${VINASIGN_DEPLOIEMENT:-$HOME/projets/VinaSign/deploy/ovh}"
 SECRETS="${VHP_SECRETS:-$HOME/vhp/secrets}"
 COMPTES="$HOME/vhp/keycloak/comptes-de-demonstration.env"
+LOCATAIRE_DEMO="$HOME/vhp/keycloak/locataire-demo.env"
+ADMINISTRER="$DEPOT/keycloak/administrer-royaume-vhp.py"
 CONTENEUR=vinasign-keycloak
 BASE=vinasign-db
 CONFIG=/tmp/kcadm-vhp.config
@@ -65,12 +71,22 @@ poser_secret() { # $1 clientId, $2 valeur (lue d'un fichier, jamais affichée)
   unset SECRET_CLIENT
 }
 
+adresse_keycloak() { # adresse du conteneur sur son réseau Docker : l'API d'administration n'est jamais jointe par nginx
+  docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$CONTENEUR" | awk '{print $1}'
+}
+
+administrer() { # $1 commande de administrer-royaume-vhp.py (portees, parcours, profil, rattacher)
+  local locataire=""
+  [ -f "$LOCATAIRE_DEMO" ] && locataire="$(valeur_dans "$LOCATAIRE_DEMO" VHP_LOCATAIRE_DEMO)"
+  KC_UTIL="$(valeur_vinasign KEYCLOAK_ADMIN)" KC_MDP="$(valeur_vinasign KEYCLOAK_ADMIN_MDP)" VHP_LOCATAIRE_DEMO="$locataire" \
+    python3 "$ADMINISTRER" "http://$(adresse_keycloak):8080" "$FICHIER" "$1"
+}
+
 poser_cle_publique() { # $1 clientId (BFF), $2 fichier PEM de la clé publique : authentification « JWT signé »
   # kcadm n'envoie que du JSON, alors que upload-certificate attend un formulaire multipart (V-05) : l'appel part de
   # l'hôte vers l'adresse du conteneur sur son réseau Docker, sans passer par nginx (qui ferme /admin). Keycloak calcule
   # lui-même l'attribut jwt.credential.public.key et son identifiant de clé (kid).
-  local id ip; id="$(id_du_client "$1")"
-  ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$CONTENEUR" | awk '{print $1}')"
+  local id ip; id="$(id_du_client "$1")"; ip="$(adresse_keycloak)"
   KC_UTIL="$(valeur_vinasign KEYCLOAK_ADMIN)" KC_MDP="$(valeur_vinasign KEYCLOAK_ADMIN_MDP)" \
   python3 - "http://$ip:8080" "$ROYAUME" "$id" "$2" <<'PY_CLE' || { echo "Clé publique de $1 refusée." >&2; exit 70; }
 import json, os, sys, urllib.parse, urllib.request, uuid
@@ -117,14 +133,20 @@ se_connecter
 sauvegarder
 
 if kc get "realms/$ROYAUME" --fields realm >/dev/null 2>&1; then
+  # Portées d'abord : un client importé ne reçoit que les portées qui existent déjà dans le royaume.
+  aligner_les_mappeurs_des_portees
   python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps({"ifResourceExists":"OVERWRITE","clients":r["clients"],"clientScopes":r["clientScopes"]}))' \
     "$FICHIER" | kc create partialImport -r "$ROYAUME" -f - >/dev/null
   echo "Royaume $ROYAUME : clients mis à jour (comptes et facteurs conservés)"
-  aligner_les_mappeurs_des_portees
 else
   kc create realms -f - < "$FICHIER" >/dev/null
   echo "Royaume $ROYAUME : créé"
 fi
+
+# partialImport recrée les clients, et leurs comptes de service avec eux : les rôles de portée se reposent à chaque passage.
+administrer portees
+administrer parcours
+administrer profil
 
 for svc in absences audit document notification integration patient; do
   poser_secret "vhp-${svc}-api" "$(cat "$SECRETS/${svc}-api/vhp.plateforme.client.jeton.secret")"
@@ -146,4 +168,5 @@ for compte in superadmin admin-tenant utilisateur; do
     --username '"$compte"' --new-password "$MDP"' >/dev/null
 done
 unset MDP
+administrer rattacher
 echo "Royaume $ROYAUME prêt : secrets posés, comptes de démonstration dans $COMPTES (0600)."

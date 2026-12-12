@@ -1,6 +1,6 @@
 {
   "realm": "vhp",
-  "displayName": "Vina Health Platform (DÉVELOPPEMENT LOCAL)",
+  "displayName": "Vina Health Platform (démonstration OVH)",
   "enabled": true,
   "organizationsEnabled": true,
   "sslRequired": "all",
@@ -37,6 +37,34 @@
       {
         "name": "vhp-utilisateur",
         "description": "Utilisateur clinique d'un tenant (DEV)"
+      },
+      {
+        "name": "vhp-portee-resolution",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.resolution : résoudre un hôte en tenant, répertoire des tenants actifs (B-14)"
+      },
+      {
+        "name": "vhp-portee-activations",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.activations : lire les modules et fonctionnalités activés d'un tenant (B-14)"
+      },
+      {
+        "name": "vhp-portee-acces",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.acces : lire le contexte d'accès d'un utilisateur (B-14)"
+      },
+      {
+        "name": "vhp-portee-sel",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.sel : lire le sel de chiffrement d'un tenant (services qui chiffrent seulement) (B-14)"
+      },
+      {
+        "name": "vhp-portee-manifeste",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.manifeste : publier le manifeste de son module (B-14)"
+      },
+      {
+        "name": "vhp-portee-parametres",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.parametres : lire les paramètres d'un tenant (B-14)"
+      },
+      {
+        "name": "vhp-portee-referentiels",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.referentiels : lire les référentiels d'un tenant (B-14)"
       }
     ]
   },
@@ -260,6 +288,139 @@
           }
         }
       ]
+    },
+    {
+      "name": "vhp.plateforme.resolution",
+      "description": "Portée de service de plateforme-api (PorteesService) : résoudre un hôte en tenant, répertoire des tenants actifs. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-resolution.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.activations",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les modules et fonctionnalités activés d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-activations.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.acces",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire le contexte d'accès d'un utilisateur. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-acces.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.sel",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire le sel de chiffrement d'un tenant (services qui chiffrent seulement). Accordée seulement aux comptes de service qui ont le rôle vhp-portee-sel.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.manifeste",
+      "description": "Portée de service de plateforme-api (PorteesService) : publier le manifeste de son module. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-manifeste.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.parametres",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les paramètres d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-parametres.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.referentiels",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les référentiels d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-referentiels.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp-revendications",
+      "description": "Revendications lues par vhp-securite (RevendicationsVhp.PAR_DEFAUT) : vhp_utilisateur, vhp_locataire, vhp_roles et amr.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "vhp_utilisateur (identifiant Keycloak)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "id",
+            "claim.name": "vhp_utilisateur",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "vhp_locataire (attribut de l'utilisateur)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "vhp_locataire",
+            "claim.name": "vhp_locataire",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "vhp_roles (rôles du royaume)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "vhp_roles",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "amr (méthodes d'authentification réellement franchies)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -310,7 +471,8 @@
         "vhp-audience-plateforme",
         "vhp-audience-notification",
         "vhp-audience-absences",
-        "vhp-audience-audit"
+        "vhp-audience-audit",
+        "vhp-revendications"
       ],
       "optionalClientScopes": [
         "offline_access"
@@ -348,7 +510,8 @@
         "email",
         "roles",
         "organization",
-        "vhp-audience-plateforme"
+        "vhp-audience-plateforme",
+        "vhp-revendications"
       ],
       "baseUrl": "/"
     },
@@ -369,7 +532,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-audit-api",
@@ -388,7 +559,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-notification-api",
@@ -407,7 +586,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-document-api",
@@ -426,7 +613,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-patient-api",
@@ -445,7 +640,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-integration-api",
@@ -464,7 +667,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-sad-api",
@@ -483,7 +694,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-portail-bff",
@@ -502,7 +721,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-sad-web",
@@ -575,6 +802,363 @@
       "requiredActions": [
         "CONFIGURE_TOTP"
       ]
+    },
+    {
+      "username": "service-account-vhp-absences-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-absences-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-audit-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-audit-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-notification-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-notification-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-document-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-document-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-patient-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-patient-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-integration-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-integration-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-sad-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-sad-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-portail-bff",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-portail-bff",
+      "realmRoles": [
+        "vhp-portee-resolution"
+      ]
     }
-  ]
+  ],
+  "scopeMappings": [
+    {
+      "clientScope": "vhp.plateforme.resolution",
+      "roles": [
+        "vhp-portee-resolution"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.activations",
+      "roles": [
+        "vhp-portee-activations"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.acces",
+      "roles": [
+        "vhp-portee-acces"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.sel",
+      "roles": [
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.manifeste",
+      "roles": [
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.parametres",
+      "roles": [
+        "vhp-portee-parametres"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.referentiels",
+      "roles": [
+        "vhp-portee-referentiels"
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "navigateur-vhp",
+      "description": "Mot de passe puis second facteur obligatoire (TOTP, ou clé WebAuthn), puis attestation « mfa » : copie du parcours navigateur-telesoin (US-631), B-06.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp formulaires",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp formulaires",
+      "description": "Les trois étapes, toutes exigées.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "amr-pwd",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp second facteur",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "allow-access-authenticator",
+          "authenticatorConfig": "amr-mfa",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp second facteur",
+      "description": "Second facteur exigé de tous : celui déjà inscrit, sinon l'inscription d'un code TOTP.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp facteur inscrit",
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp premier facteur",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp facteur inscrit",
+      "description": "Code TOTP, ou clé de sécurité WebAuthn pour qui en a inscrit une.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "webauthn-authenticator",
+          "authenticatorConfig": "amr-hwk",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp premier facteur",
+      "description": "Aucun facteur inscrit : le code TOTP est exigé, son inscription aussi (action requise).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "facteur-inscrit-non-execute",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp-inscription",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": true
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "amr-pwd",
+      "config": {
+        "default.reference.value": "pwd",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-otp",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-hwk",
+      "config": {
+        "default.reference.value": "hwk",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-mfa",
+      "config": {
+        "default.reference.value": "mfa",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-otp-inscription",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "facteur-inscrit-non-execute",
+      "config": {
+        "flow_to_check": "navigateur-vhp facteur inscrit",
+        "check_result": "not-executed"
+      }
+    }
+  ],
+  "browserFlow": "navigateur-vhp",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    }
+  ],
+  "webAuthnPolicyUserVerificationRequirement": "preferred"
 }
