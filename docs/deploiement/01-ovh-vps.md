@@ -1145,6 +1145,72 @@ free -h
 > mémoire de l'hôte (§2.2). Sur un serveur partagé, c'est la seule ligne du §8 qu'il ne faut pas
 > omettre.
 
+### 12.3 Fournisseur d'identités de démonstration : le Keycloak de VinaSign (US-631, ADR-0235)
+
+La connexion fédérée (OIDC, multifacteur obligatoire) se démontre contre **le Keycloak que VinaSign
+exploite déjà** sur ce serveur (`vinasign-keycloak`, Keycloak 26.3, base `vinasign-db`,
+`https://id.vinasign.vinaitsolution.com`, plafond 768 Mio). Aucune seconde instance : la mémoire
+de l'hôte ne le permet pas (§12.2).
+
+| Élément | Emplacement |
+|---|---|
+| Royaumes versionnés (un par établissement : `telesoin-sq-cn`, `telesoin-sq-at`) | `telesoin/deploiement/ovh/keycloak/royaumes/` |
+| Comptes de démonstration (sans secret, mêmes identifiants que Télésoin) | `telesoin/deploiement/ovh/keycloak/utilisateurs-de-demonstration.json` |
+| Thème de connexion VINA (`vina-telesoin`, parent `keycloak.v2`) | `telesoin/deploiement/ovh/keycloak/theme/` → hôte : `~/telesoin/keycloak/themes/vina-telesoin` |
+| Surcharge compose qui monte le thème | `docker-compose.theme-telesoin.yml`, copiée à côté du compose de VinaSign |
+| Secrets (mot de passe et graine TOTP des comptes de démo) | hôte seulement : `~/telesoin/keycloak/secrets-de-demonstration.env` (0600) |
+| Secrets clients OIDC | hôte seulement : `~/telesoin/.env` (`TELESOIN_OIDC_DEMO_SQ_CN`, `TELESOIN_OIDC_DEMO_SQ_AT`), lus par l'API sous `env:…` |
+| Sauvegardes prises avant chaque import | hôte : `~/sauvegardes/keycloak-vinasign/<horodatage UTC>/` (`pg_dump -Fc` de la base `keycloak` + export de chaque royaume) |
+
+**Rejouer** (idempotent; ne touche jamais aux royaumes `vinasign` ni `master` — le script refuse
+tout royaume hors `telesoin-*`) :
+
+```bash
+cd telesoin/deploiement/ovh/keycloak
+./deposer-les-royaumes.sh deploy@51.222.86.37 importer          # sauvegarde, puis crée ou met à jour
+./deposer-les-royaumes.sh deploy@51.222.86.37 monter-le-theme   # REDÉMARRE vinasign-keycloak (une fois)
+TELESOIN_EXPLOITATION_MOT_DE_PASSE=… ./deposer-les-royaumes.sh deploy@51.222.86.37 declarer-les-fournisseurs
+./deposer-les-royaumes.sh deploy@51.222.86.37 reinitialiser telesoin-sq-cn inf.cote   # remet un compte à l'état versionné
+```
+
+> ⚠️ **`monter-le-theme` redémarre le Keycloak de VinaSign** : la connexion à VinaSign est
+> interrompue le temps du démarrage (≈ 1 min). Ne le relancer que si la surcharge compose change.
+> Une modification de gabarit ou de message du thème, en revanche, n'est prise en compte qu'après
+> un redémarrage (cache de thème en mode production).
+
+> ⚠️ **La surcharge survit aux livraisons de VinaSign** seulement si son `deployer.sh` l'inclut
+> (branche VinaSign `telesoin-theme-keycloak`, non fusionnée). Tant qu'elle ne l'est pas, une
+> livraison de VinaSign recrée `vinasign-keycloak` sans le thème : les royaumes Télésoin
+> retombent alors sur le thème par défaut de Keycloak, sans perte de fonction.
+
+> ⚠️ **Les secrets clients n'atteignent l'API qu'après son redéploiement par la chaîne** : la
+> compose de production transmet `TELESOIN_OIDC_DEMO_*` depuis `~/telesoin/.env`. Ne jamais
+> redémarrer l'API à la main pour cela.
+
+> ⛔ **Prérequis hors de Télésoin : la route du relais nginx central.** Le bloc
+> `id.vinasign.vinaitsolution.com` de `~/vina-cms/nginx/prod.conf` ne publie que
+> `/realms/vinasign` et `/resources`; les royaumes `telesoin-*` y répondent 404 — pour le navigateur
+> **et pour l'API de Télésoin**, qui joint le fournisseur par son adresse publique. La correction est
+> versionnée dans la référence de VinaSign (`deploy/ovh/nginx/vinasign.conf`, branche
+> `telesoin-theme-keycloak`) : `location ~ ^/(realms/(vinasign|telesoin-[a-z0-9-]+)|resources)/`
+> (`/realms/master` et `/admin` restent à 404). Elle s'applique au fichier de l'hôte, puis
+> `docker exec vina_nginx nginx -t && docker exec vina_nginx nginx -s reload` (rechargement sans
+> coupure, comme le renouvellement de certificat de VinaSign). **Déclarer les fournisseurs dans
+> Télésoin seulement après** cette route et le redéploiement de l'API : avant, les boutons « Se
+> connecter avec … » mèneraient à une erreur.
+
+Contrôles après import ou redémarrage :
+
+```bash
+docker inspect -f '{{.State.Health.Status}}' vinasign-keycloak                    # healthy
+curl -fsS https://id.vinasign.vinaitsolution.com/realms/vinasign/.well-known/openid-configuration >/dev/null
+curl -fsS https://id.vinasign.vinaitsolution.com/realms/telesoin-sq-cn/.well-known/openid-configuration >/dev/null
+docker stats --no-stream vinasign-keycloak                                          # sous 768 Mio
+```
+
+L'e2e `telesoin-ui/e2e/ovh/connexion-federee-ovh.spec.ts` (cas `connexion-federee-ovh.cas.md`)
+rejoue le parcours complet, filmé, avec axe-core à chaque largeur de référence.
+
 ---
 
 ## 13. Vérification — celles qui comptent vraiment

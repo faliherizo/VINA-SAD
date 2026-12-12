@@ -82,7 +82,8 @@ export async function seConnecter(page: Page, role: Role): Promise<void> {
   await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Identifiant').fill(COMPTES.comptes[role].identifiant);
   await page.locator('input[type="password"]').fill(COMPTES.motDePasse);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+  // Nom exact : depuis US-631, l'écran offre aussi « Se connecter avec <fournisseur> » pour SQ-CN et SQ-AT.
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).not.toHaveURL(/\/connexion/);
   mkdirSync(SESSIONS, { recursive: true });
   await page.context().storageState({ path: fichier });
