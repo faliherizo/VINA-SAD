@@ -355,6 +355,34 @@ describe('Service des appels', () => {
       expect(service.appel()?.etat).toBe('OUVERT');
     });
 
+    it('un refus de l’autre côté fait quitter la salle et le dit (US-633)', async () => {
+      const ouverture = service.ouvrir('usager-1', 'SUIVI_PROGRAMME', false);
+      serveur.expectOne(urlApi('/api/appels')).flush(acces({ ...APPEL, avecVideo: false }));
+      await ouverture;
+      const avertir = spyOn(notifications, 'avertissement');
+
+      service.actualiser({ ...APPEL, etat: 'REFUSE', libelleEtat: 'Refusé' });
+      await laisserFilerLesMicrotaches();
+
+      expect(service.estEnAppel()).toBeFalse();
+      expect(avertir).toHaveBeenCalledOnceWith('Votre correspondant a refusé l\'appel.');
+    });
+
+    for (const etat of ['TERMINE', 'MANQUE', 'ANNULE'] as const) {
+      it(`un appel ${etat} de l’autre côté se quitte : l’appel est terminé`, async () => {
+        const ouverture = service.ouvrir('usager-1', 'SUIVI_PROGRAMME', false);
+        serveur.expectOne(urlApi('/api/appels')).flush(acces({ ...APPEL, avecVideo: false }));
+        await ouverture;
+        const avertir = spyOn(notifications, 'avertissement');
+
+        service.actualiser({ ...APPEL, etat });
+        await laisserFilerLesMicrotaches();
+
+        expect(service.appel()).toBeNull();
+        expect(avertir).toHaveBeenCalledOnceWith('L\'appel est terminé.');
+      });
+    }
+
     it('n’invente pas un appel courant à partir d’une annonce', () => {
       // Sans appel affiché, une annonce ne doit rien ouvrir : l'écran montrerait une salle où
       // personne n'est entré.

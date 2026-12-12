@@ -229,7 +229,7 @@ export class AppelEntrant {
     }
 
     // L'appel se clôt : l'invitation disparaît, y compris si c'est l'appelant qui a raccroché.
-    const clos = ['TERMINE', 'MANQUE', 'ANNULE'].includes(appel.etat);
+    const clos = ['TERMINE', 'MANQUE', 'ANNULE', 'REFUSE'].includes(appel.etat);
     if (clos) {
       if (this.entrant()?.identifiant === appel.identifiant) {
         this.entrant.set(null);
