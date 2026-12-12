@@ -1,0 +1,237 @@
+{
+  "_description": "US-622 (Devis 17.6, ADR-0230) : relevé des horaires rendu en HTML hors ligne par le client installé chez l'organisme — trois jours, un rendez-vous déplacé, un annulé sans usager, et une carte aux textes très longs qui éprouve le retour à la ligne à 360 px. Données fictives.",
+  "scope": {
+    "code": "telesoin.horaires.relever",
+    "libelle": "Relever les horaires de rendez-vous en vigueur et planifiés (affectations, dates, heures, adresses, tâches)"
+  },
+  "releve": {
+    "format": "telesoin.releve-des-horaires",
+    "version": "1.0",
+    "etablissement": "CISSS-GASPESIE",
+    "client": "releve-des-horaires",
+    "produitLe": "2026-12-12T07:30:02Z",
+    "fuseau": "America/Toronto",
+    "fenetre": {
+      "du": "2026-12-11",
+      "au": "2026-12-26"
+    },
+    "page": {
+      "numero": 0,
+      "taille": 1000,
+      "elements": 4,
+      "total": 4,
+      "pages": 1,
+      "suivante": false
+    },
+    "rendezVous": [
+      {
+        "identifiant": "6f1c0b8e-0000-4000-8000-000000000001",
+        "intervention": "9a2d4c10-0000-4000-8000-000000000001",
+        "date": "2026-12-12",
+        "debut": "09:00",
+        "fin": "09:45",
+        "horodatageDebut": "2026-12-12T09:00:00-05:00",
+        "horodatageFin": "2026-12-12T09:45:00-05:00",
+        "dureeMinutes": 45,
+        "statut": "PREVU",
+        "libelleStatut": "Prévu",
+        "equipe": {
+          "identifiant": "3b7e9f20-0000-4000-8000-000000000001",
+          "libelle": "Soutien à domicile — Secteur Nord"
+        },
+        "affectations": [
+          {
+            "intervenant": "inf.jtremblay",
+            "nom": "Julie Tremblay"
+          }
+        ],
+        "usager": {
+          "identifiant": "c4a1e2f3-0000-4000-8000-000000000001",
+          "nom": "Tremblay",
+          "prenom": "Louise",
+          "adresse": {
+            "enClair": "12, rue des Érables, Gaspé (Québec) G4X 1A1",
+            "adresseCivique": "12, rue des Érables",
+            "complement": null,
+            "municipalite": "Gaspé",
+            "province": "QC",
+            "codePostal": "G4X 1A1",
+            "indications": "Entrée arrière; sonner deux fois"
+          }
+        },
+        "lieu": "Domicile",
+        "service": {
+          "code": "SOINS_INFIRMIERS",
+          "libelle": "Soins infirmiers"
+        },
+        "mode": {
+          "code": "PRESENCE",
+          "libelle": "En présence"
+        },
+        "taches": [
+          {
+            "identifiant": "e8d7c6b5-0000-4000-8000-000000000001",
+            "libelle": "Rappeler la pharmacie",
+            "echeance": "2026-12-12T00:00:00-05:00",
+            "etat": "A_FAIRE",
+            "assigneeA": "inf.jtremblay"
+          }
+        ]
+      },
+      {
+        "identifiant": "6f1c0b8e-0000-4000-8000-000000000002",
+        "intervention": "9a2d4c10-0000-4000-8000-000000000002",
+        "date": "2026-12-12",
+        "debut": "13:30",
+        "fin": "14:15",
+        "horodatageDebut": "2026-12-12T13:30:00-05:00",
+        "horodatageFin": "2026-12-12T14:15:00-05:00",
+        "dureeMinutes": 45,
+        "statut": "DEPLACE",
+        "libelleStatut": "Déplacé",
+        "equipe": {
+          "identifiant": "3b7e9f20-0000-4000-8000-000000000001",
+          "libelle": "Soutien à domicile — Secteur Nord"
+        },
+        "affectations": [
+          {
+            "intervenant": "inf.mcote",
+            "nom": "Marc Côté"
+          },
+          {
+            "intervenant": "inf.jtremblay",
+            "nom": "Julie Tremblay"
+          }
+        ],
+        "usager": {
+          "identifiant": "c4a1e2f3-0000-4000-8000-000000000002",
+          "nom": "Gagnon",
+          "prenom": "Paul",
+          "adresse": {
+            "enClair": "8, boulevard de York Est, Gaspé (Québec) G4X 2L4",
+            "adresseCivique": "8, boulevard de York Est",
+            "complement": "app. 3",
+            "municipalite": "Gaspé",
+            "province": "QC",
+            "codePostal": "G4X 2L4",
+            "indications": null
+          }
+        },
+        "lieu": "Domicile",
+        "service": {
+          "code": "SOINS_INFIRMIERS",
+          "libelle": "Soins infirmiers"
+        },
+        "mode": {
+          "code": "PRESENCE",
+          "libelle": "En présence"
+        },
+        "taches": []
+      },
+      {
+        "identifiant": "6f1c0b8e-0000-4000-8000-000000000004",
+        "intervention": "9a2d4c10-0000-4000-8000-000000000001",
+        "date": "2026-12-13",
+        "debut": "15:00",
+        "fin": "16:30",
+        "horodatageDebut": "2026-12-13T15:00:00-05:00",
+        "horodatageFin": "2026-12-13T16:30:00-05:00",
+        "dureeMinutes": 90,
+        "statut": "PREVU",
+        "libelleStatut": "Prévu",
+        "equipe": {
+          "identifiant": "3b7e9f20-0000-4000-8000-000000000001",
+          "libelle": "Soutien à domicile — Secteur Nord"
+        },
+        "affectations": [
+          {
+            "intervenant": "inf.jtremblay",
+            "nom": "Julie Tremblay"
+          },
+          {
+            "intervenant": "inf.mcote",
+            "nom": "Marc Côté"
+          },
+          {
+            "intervenant": "aux.sgagnon",
+            "nom": "Sophie Gagnon-Pelletier"
+          }
+        ],
+        "usager": {
+          "identifiant": "c4a1e2f3-0000-4000-8000-000000000001",
+          "nom": "Desrosiers-Laflamme-Bouchard",
+          "prenom": "Marie-Ève-Antoinette",
+          "adresse": {
+            "enClair": "1234, chemin du Rang-Saint-Jean-Baptiste-de-la-Rivière-au-Renard, app. 12B, Gaspé (Québec) G4X 1A1",
+            "adresseCivique": "12, rue des Érables",
+            "complement": null,
+            "municipalite": "Gaspé",
+            "province": "QC",
+            "codePostal": "G4X 1A1",
+            "indications": "Maison bleue au fond du chemin privé; chien en liberté; code de la porte 4521; stationner devant la grange"
+          }
+        },
+        "lieu": "Domicile",
+        "service": {
+          "code": "SOINS_INFIRMIERS",
+          "libelle": "Soins infirmiers"
+        },
+        "mode": {
+          "code": "PRESENCE",
+          "libelle": "En présence"
+        },
+        "taches": [
+          {
+            "identifiant": "e8d7c6b5-0000-4000-8000-000000000001",
+            "libelle": "Renouveler l'ordonnance d'anticoagulant auprès du médecin traitant",
+            "echeance": "2026-12-13T00:00:00-05:00",
+            "etat": "A_FAIRE",
+            "assigneeA": null
+          },
+          {
+            "identifiant": "e8d7c6b5-0000-4000-8000-000000000002",
+            "libelle": "Commander le matériel de pansement",
+            "echeance": "2026-12-14T00:00:00-05:00",
+            "etat": "A_FAIRE",
+            "assigneeA": null
+          },
+          {
+            "identifiant": "e8d7c6b5-0000-4000-8000-000000000003",
+            "libelle": "Évaluer le risque de chute",
+            "echeance": "2026-12-15T00:00:00-05:00",
+            "etat": "A_FAIRE",
+            "assigneeA": null
+          }
+        ]
+      },
+      {
+        "identifiant": "6f1c0b8e-0000-4000-8000-000000000003",
+        "intervention": "9a2d4c10-0000-4000-8000-000000000003",
+        "date": "2026-12-15",
+        "debut": "10:00",
+        "fin": "10:45",
+        "horodatageDebut": "2026-12-15T10:00:00-05:00",
+        "horodatageFin": "2026-12-15T10:45:00-05:00",
+        "dureeMinutes": 45,
+        "statut": "ANNULE",
+        "libelleStatut": "Annulé",
+        "equipe": {
+          "identifiant": "3b7e9f20-0000-4000-8000-000000000001",
+          "libelle": "Soutien à domicile — Secteur Nord"
+        },
+        "affectations": [],
+        "usager": null,
+        "lieu": "Domicile",
+        "service": {
+          "code": "SOINS_INFIRMIERS",
+          "libelle": "Soins infirmiers"
+        },
+        "mode": {
+          "code": "PRESENCE",
+          "libelle": "En présence"
+        },
+        "taches": []
+      }
+    ]
+  }
+}
