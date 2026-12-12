@@ -123,7 +123,7 @@ Non. Un compte rattaché à un partenaire actif n'entre que dans un groupe trans
 
 ### Écran « Protocoles de télésuivi » — web, `/protocoles`
 
-- **Ouvert à** : Pilotage clinique
+- **Ouvert à** : Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — Paramètres surveillés, fréquences et règles d'alerte. Le brouillon se modifie librement ; la publication engage les prochains suivis.
 - **Rédiger** — « Nouveau protocole » (code et intitulé), puis « Créer le brouillon ». Ajoutez les paramètres (fréquence, tolérance, seuils) et les règles d'alerte ; « Enregistrer le brouillon ».
 - **Publier** — « Simuler sur N jours » rejoue le brouillon sur l'historique réel ; « Publier » reste fermé tant que le brouillon n'a pas été simulé. Un suivi ouvert conserve la version sous laquelle il a commencé : publier ne rattrape jamais un usager en cours de route.
@@ -155,7 +155,7 @@ Non. Un compte rattaché à un partenaire actif n'entre que dans un groupe trans
 
 ### Écran « Horaire des rappels » — web, `/horaire-des-rappels`
 
-- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — Fixer quand les rappels peuvent être présentés aux personnes suivies, et avec quelle avance. Ce réglage s'applique à tous les protocoles de l'établissement.
 - **Régler** — Début et fin de la journée, fuseau, avance et délai de grâce — en minutes, de 1 à 1440 —, puis « Enregistrer l'horaire ». Le fuseau est facultatif : « Celui de l'établissement » suit le fuseau fixé dans les paramètres (module plateforme); un fuseau choisi s'impose aux seuls rappels. Les autres champs sont obligatoires.
 - **Règle** — Hors de cette plage, aucun rappel n'est présenté, même si l'échéance est proche.
@@ -301,6 +301,14 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Publier une règle** — Choisissez le type et la règle visée (générale ou un type de plan), la date d'entrée en vigueur, cochez « Signature de l'auteur requise », ajoutez les étapes dans l'ordre (nature, rôle ou équipe, nombre de signatures; « Monter », « Descendre », « Retirer » au besoin), écrivez le motif, puis « Publier la version ». La boîte « Confirmez votre identité » peut s'ouvrir.
 - **Règle** — Une règle ne se modifie pas : chaque publication ajoute une version datée, qui ne s'applique jamais avant aujourd'hui. Un document signé garde le circuit qui était en vigueur le jour de sa signature. Une étape ne s'ouvre que lorsque la précédente a toutes ses signatures, et une même personne ne signe qu'une fois par circuit. Un refus, ou une nouvelle version du plan, remet le circuit à zéro sur la version suivante.
 - **En cas de difficulté** — « n'est pas un rôle actif ni une équipe active » : le rôle ou l'équipe a été désactivé; choisissez-en un autre. Une étape exige que la signature de l'auteur soit requise; un circuit compte au plus 10 étapes, et une étape de 1 à 10 signatures.
+
+### Écran « Types et gabarits de plan » — web, `/parametrage/types-de-plan`
+
+- **Ouvert à** : Pilotage clinique, Administration des comptes
+- **À quoi sert l'écran** — Régler, pour l'établissement, à qui chaque type de plan (PTI, PI, PII, PSI…) est proposé, et le gabarit qui le structure. L'écran se trouve dans « Administration », famille « Outils cliniques ». Il ne montre aucun plan d'usager : la configuration des plans n'ouvre pas leur consultation.
+- **Cibler un type** — Sous « Ciblage des types de plan », choisissez un type, cochez les professions, rôles, services, programmes, territoires et contextes d'intervention auxquels il est proposé — aucune case cochée dans une dimension : elle ne restreint rien —, puis « Enregistrer le ciblage ».
+- **Gabarits** — Sous « Gabarits de plan », choisissez un fichier de gabarit (JSON) : l'aperçu montre ses rubriques sans rien enregistrer; « Importer cette version » l'ajoute. Sous « Gabarit suivi par chaque type », choisissez le type et la version, puis « Enregistrer ». « Forme libre » rend le type à son formulaire habituel.
+- **En cas de difficulté** — « La configuration des types de plan est réservée au pilotage clinique et à l'administration de l'établissement. » : votre rôle n'a pas la permission de configurer les plans; adressez-vous à la personne qui gère les accès. Un code inconnu est refusé, la raison s'affiche sous le formulaire.
 
 ## Prise en charge : équipe responsable, tâches et import de démarrage (module `prise-en-charge`)
 
@@ -568,7 +576,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ### Écran « Formats des factures » — web, `/formats-de-factures`
 
-- **Ouvert à** : Pilotage clinique
+- **Ouvert à** : Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — Dire comment se lit le fichier de factures d'un prestataire, sans développement. Le format livré, TFP1, s'applique tant qu'aucun autre n'est en vigueur; le format d'un prestataire l'emporte sur celui de tous les prestataires.
 - **Décrire une version** — Sous « Décrire une nouvelle version », nommez le format et choisissez le prestataire visé. Indiquez l'encodage, le séparateur et les lignes à ignorer, puis la colonne de chaque champ : son nom dans l'en-tête, ou sa position à partir de 1. Précisez le format de date (AAAA, MM, JJ), l'écriture des nombres et les unités. Les correspondances se saisissent une par ligne, « code du fichier = valeur ». Une version ne se modifie pas : « Reprendre dans une nouvelle version » part d'une version existante.
 - **Essayer à blanc** — « Essayer à blanc » lit un fichier sans rien importer : le bilan dit les lignes lues, le montant, les codes de service inconnus et chaque ligne fautive. Seuls l'empreinte du fichier et le résultat sont enregistrés.
@@ -578,7 +586,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ### Écran « Suivi des interfaces » — web, `/interfaces`
 
-- **Ouvert à** : Pilotage clinique
+- **Ouvert à** : Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — Suivre les messages HL7 v2 que les systèmes du réseau envoient à la plateforme : par flux, les messages reçus, traités, en erreur et rejetés, les doublons, les reprises et les délais de réception. Les alertes disent quoi vérifier : des messages en erreur à reprendre, des rejets à revoir avec l'émetteur, ou un flux silencieux depuis trop longtemps.
 - **Diagnostiquer un message** — Filtrez par flux et par statut, puis « Diagnostic » : chaque traitement du message est listé avec l'accusé rendu (AA accepté, AE erreur, AR rejet), le code d'erreur HL7, le segment en cause et ce qu'il faut corriger. Les descriptions ne répètent jamais l'identifiant d'un usager.
 - **Reprendre** — Un message en erreur ou rejeté se reprend une fois la cause levée — par exemple l'identifiant porté à la fiche de l'usager. La reprise relit le message conservé, chiffré, tel qu'il a été reçu; elle s'ajoute aux traitements sans les effacer. Un message déjà traité ne se reprend pas : s'il revient de l'émetteur, c'est un doublon, et il reçoit le même accusé.
@@ -627,7 +635,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ### Écran « Organisation du réseau » — web, `/organisation`
 
-- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique
+- **Ouvert à** : Intervenant clinique, Inscription au suivi, Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — La structure de l'établissement : territoires (réseaux locaux de services), unités administratives (CLSC, points de service, ports d'attache) et équipes. C'est l'équipe responsable d'un épisode qui reçoit ses tâches ; sans elle, elles retombent sur la personne qui a inscrit l'usager.
 - **Constituer le réseau** — Réservé au pilotage clinique : « Ajouter » un territoire, puis une unité dans ce territoire, puis « Constituer une équipe » — unité, nom et membres (identifiants de connexion séparés par des virgules).
 - **Décrire une unité** — « Modifier » une unité : son nom, son adresse, son type (CLSC, point de service, port d'attache) et les services qu'elle offre. Types, services et programmes sont des listes de l'établissement : on les complète à l'écran Référentiels, sans développement.
@@ -648,7 +656,7 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 
 ### Écran « Questionnaires » — web, `/questionnaires`
 
-- **Ouvert à** : Pilotage clinique
+- **Ouvert à** : Pilotage clinique, Administration des comptes
 - **À quoi sert l'écran** — Créer et modifier des questionnaires sans programmation.
 - **Rédiger** — « Nouveau questionnaire » (code et titre), puis « Créer le brouillon ». « Ajouter une question », ou « Partir d'une série clinique » pour insérer des questions toutes faites ; « Enregistrer le brouillon ». L'aperçu montre ce que l'usager verra.
 - **Destination** — Le questionnaire s'adresse à l'usager, dans son espace, ou à l'intervenant, au dossier de l'usager. Les options d'un champ tiré d'un référentiel sont figées à la publication.

@@ -61,6 +61,6 @@ public class CiblerUnFormulaire {
     }
 
     private static void exigerLaConfiguration(ContexteAutorisation contexte) {
-        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
     }
 }

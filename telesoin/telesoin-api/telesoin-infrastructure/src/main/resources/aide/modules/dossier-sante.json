@@ -123,6 +123,30 @@
           "texte": "« n'est pas un rôle actif ni une équipe active » : le rôle ou l'équipe a été désactivé; choisissez-en un autre. Une étape exige que la signature de l'auteur soit requise; un circuit compte au plus 10 étapes, et une étape de 1 à 10 signatures."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametrage/types-de-plan",
+      "titre": "Types et gabarits de plan",
+      "pourQui": "Administration de l'établissement, pilote clinique",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Régler, pour l'établissement, à qui chaque type de plan (PTI, PI, PII, PSI…) est proposé, et le gabarit qui le structure. L'écran se trouve dans « Administration », famille « Outils cliniques ». Il ne montre aucun plan d'usager : la configuration des plans n'ouvre pas leur consultation."
+        },
+        {
+          "titre": "Cibler un type",
+          "texte": "Sous « Ciblage des types de plan », choisissez un type, cochez les professions, rôles, services, programmes, territoires et contextes d'intervention auxquels il est proposé — aucune case cochée dans une dimension : elle ne restreint rien —, puis « Enregistrer le ciblage »."
+        },
+        {
+          "titre": "Gabarits",
+          "texte": "Sous « Gabarits de plan », choisissez un fichier de gabarit (JSON) : l'aperçu montre ses rubriques sans rien enregistrer; « Importer cette version » l'ajoute. Sous « Gabarit suivi par chaque type », choisissez le type et la version, puis « Enregistrer ». « Forme libre » rend le type à son formulaire habituel."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« La configuration des types de plan est réservée au pilotage clinique et à l'administration de l'établissement. » : votre rôle n'a pas la permission de configurer les plans; adressez-vous à la personne qui gère les accès. Un code inconnu est refusé, la raison s'affiche sous le formulaire."
+        }
+      ]
     }
   ]
 }

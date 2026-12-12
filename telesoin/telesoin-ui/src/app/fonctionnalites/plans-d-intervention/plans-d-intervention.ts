@@ -872,7 +872,7 @@ export class PlansDIntervention {
     this.contexte.possedeLaPermission('dossier-sante.plans.rediger', 'ROLE_TS_INTERVENANT'),
   );
   protected readonly peutCibler = computed(() =>
-    this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE'),
+    this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'),
   );
   protected readonly etats = ETATS;
   private readonly dernierePage = signal<Page<UsagerTrouve>>(pageVide());

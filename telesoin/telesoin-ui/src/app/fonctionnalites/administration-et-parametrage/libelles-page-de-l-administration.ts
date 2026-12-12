@@ -18,6 +18,4 @@ export const LIBELLES_PAGE_DE_L_ADMINISTRATION = {
   'ecran.page-de-l-administration.famille.acces-et-partenaires': 'Accès et partenaires',
   'ecran.page-de-l-administration.famille.donnees-et-conformite': 'Données et conformité',
   'ecran.page-de-l-administration.famille.exploitation': 'Exploitation',
-  'ecran.page-de-l-administration.types-de-plan': 'Types et gabarits de plan',
-  'ecran.page-de-l-administration.types-de-plan.precision': 'À qui chaque type de plan est proposé, et les gabarits qui le structurent',
 } as const;

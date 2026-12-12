@@ -104,7 +104,7 @@ public class SuivreLesInterfaces {
     }
 
     public VueTableau tableau(ContexteAutorisation contexte, int jours) {
-        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         Instant au = horloge.instant();
         Instant du = au.minus(Duration.ofDays(bornes(jours)));
         Map<String, BilanDeFlux> bilans = sources.depot().bilan(contexte, du, au).stream()
@@ -127,7 +127,7 @@ public class SuivreLesInterfaces {
     }
 
     public List<VueMessage> messages(ContexteAutorisation contexte, String flux, StatutDeMessage statut, int jours) {
-        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         Instant au = horloge.instant();
         return sources.depot().rechercher(contexte, new DepotMessagesDInterface.Recherche(
                         Optional.ofNullable(flux).filter(code -> !code.isBlank()), Optional.ofNullable(statut),
@@ -136,7 +136,7 @@ public class SuivreLesInterfaces {
     }
 
     public VueDetail message(ContexteAutorisation contexte, UUID identifiant) {
-        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(SUIVRE, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         return detail(message(contexte.etablissement(), contexte, identifiant));
     }
 
@@ -152,7 +152,7 @@ public class SuivreLesInterfaces {
 
     @Journalise(ActeJournalise.REPRENDRE_UN_MESSAGE_D_INTERFACE)
     public VueDetail reprendre(ContexteAutorisation contexte, UUID identifiant) {
-        contexte.exigerPermission(REPRENDRE, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(REPRENDRE, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         MessageDInterface message = message(contexte.etablissement(), contexte, identifiant);
         if (!message.peutEtreRepris()) {
             throw new RegleMetierViolee("refus.application.interfacage.message-deja-traite-reprend",

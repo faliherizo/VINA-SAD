@@ -140,7 +140,7 @@ public class GererLesFormatsDeFacture {
     }
 
     private static void exiger(ContexteAutorisation contexte) {
-        contexte.exigerPermission(ADMINISTRER, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(ADMINISTRER, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
     }
 
     private void exigerPartenaire(ContexteAutorisation contexte, UUID partenaire) {

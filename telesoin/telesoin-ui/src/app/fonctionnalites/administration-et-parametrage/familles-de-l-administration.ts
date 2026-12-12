@@ -9,13 +9,12 @@ export type FamilleDeLAdministration =
   | 'donnees-et-conformite'
   | 'exploitation';
 
-/** Chemin de la configuration des types et des gabarits de plan, hors plan de navigation (rattachée aux plans). */
+/** Chemin de la configuration des types et des gabarits de plan, entrée du plan de navigation depuis US-635. */
 export const CHEMIN_DES_TYPES_DE_PLAN = '/parametrage/types-de-plan';
 
 /**
  * Le rangement de la maquette, famille par famille. Chaque chemin de la rubrique « Administration » y figure une fois
- * (essai Karma); les écrans d'une famille gardent leur adresse, leur titre et leurs droits. La configuration des types
- * de plan, qui n'est pas au plan de navigation, s'ajoute aux outils cliniques quand elle est permise.
+ * (essai Karma); les écrans d'une famille gardent leur adresse, leur titre et leurs droits.
  */
 export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleDeLAdministration; readonly chemins: readonly string[] }[] = [
   {

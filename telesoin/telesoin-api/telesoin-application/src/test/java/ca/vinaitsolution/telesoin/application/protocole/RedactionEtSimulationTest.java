@@ -276,6 +276,23 @@ class RedactionEtSimulationTest {
         }
 
         @Test
+        @DisplayName("l'administration calibre sur les décomptes, sans aucune valeur mesurée (US-635)")
+        void administrationSansEchantillon() {
+            creerEtRediger();
+            inscrireUnUsagerAvecMesures(35, "85");
+
+            SimulerProtocole.Apercu apercu = simuler.executer(
+                    contexte(CAPITALE, Role.ROLE_TS_ADMINISTRATION), "MPOC-STD", null);
+            SimulerProtocole.Apercu resolu = simuler.executer(contexte(CAPITALE, Role.ROLE_TS_PROCHE)
+                    .avecPermissions(java.util.Set.of("telesurveillance.protocoles.configurer")), "MPOC-STD", null);
+
+            assertThat(apercu.declenchements()).isPositive();
+            assertThat(apercu.usagersConcernes()).isEqualTo(1);
+            assertThat(apercu.echantillon()).isEmpty();
+            assertThat(resolu.echantillon()).isEmpty();
+        }
+
+        @Test
         @DisplayName("les niveaux et les règles se lisent du plus déclenchant au moins")
         void classementParVolume() {
             /*

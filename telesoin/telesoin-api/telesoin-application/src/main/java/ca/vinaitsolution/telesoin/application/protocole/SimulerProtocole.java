@@ -39,6 +39,7 @@ import java.util.Map;
 public class SimulerProtocole {
 
     private static final int USAGERS_MAXIMUM = 100;
+    private static final String LIRE_LES_ALERTES = "telesurveillance.alertes.consulter";
     private static final Duration FENETRE_PAR_DEFAUT = Duration.ofDays(30);
 
     private final DepotRedactionProtocoles depotRedaction;
@@ -69,7 +70,7 @@ public class SimulerProtocole {
     }
 
     public Apercu executer(ContexteAutorisation contexte, String code, Duration fenetre) {
-        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.protocoles.configurer", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
 
         BrouillonProtocole brouillon = depotRedaction.brouillon(contexte, code)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.protocole.protocole-introuvable",
@@ -96,9 +97,20 @@ public class SimulerProtocole {
                 resultat.declenchements(),
                 versNiveaux(resultat.parNiveau()),
                 versRegles(resultat.parRegle()),
-                resultat.echantillon().stream().map(SimulationRegles.DeclenchementSimule::explication)
-                        .toList(),
+                echantillon(contexte, resultat),
                 avertissement(historiques.size(), resultat));
+    }
+
+    /**
+     * US-635 (ADR-0240) : l'échantillon cite des valeurs mesurées et leur instant — un renseignement de santé.
+     * Qui configure le protocole sans lire les alertes (l'administration de l'établissement) calibre sur les
+     * décomptes seuls.
+     */
+    private static List<String> echantillon(ContexteAutorisation contexte, SimulationRegles.Resultat resultat) {
+        if (!contexte.possedePermission(LIRE_LES_ALERTES, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE)) {
+            return List.of();
+        }
+        return resultat.echantillon().stream().map(SimulationRegles.DeclenchementSimule::explication).toList();
     }
 
     /**

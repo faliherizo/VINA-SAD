@@ -88,7 +88,7 @@ public class DefinirLesGabaritsDeNotes {
     }
 
     private GabaritDeNote preparer(ContexteAutorisation contexte, String code, GabaritDeNote.Definition definition) {
-        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         ciblage.exigerConnue(contexte, definition.applicabilite() == null ? Applicabilite.UNIVERSELLE
                 : definition.applicabilite());
         if (definition.type() != null) {

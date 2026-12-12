@@ -226,7 +226,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
       {
         libelle: 'Formats des factures',
         chemin: '/formats-de-factures',
-        roles: ['ROLE_TS_PILOTAGE'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Décrire, essayer et mettre en vigueur le format d’import d’un prestataire',
       },
       {
@@ -244,7 +244,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
       {
         libelle: 'Suivi des interfaces',
         chemin: '/interfaces',
-        roles: ['ROLE_TS_PILOTAGE'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Messages HL7 reçus, erreurs, rejets, doublons, reprises et délais par flux',
       },
       {
@@ -268,19 +268,19 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
       {
         libelle: 'Protocoles',
         chemin: '/protocoles',
-        roles: ['ROLE_TS_PILOTAGE'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Paramètres suivis, fréquences et seuils',
       },
       {
         libelle: 'Horaire des rappels',
         chemin: '/horaire-des-rappels',
-        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Heures de silence, avance et délai de grâce',
       },
       {
         libelle: 'Organisation',
         chemin: '/organisation',
-        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Territoires, unités administratives et équipes',
       },
       {
@@ -304,7 +304,7 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
       {
         libelle: 'Questionnaires',
         chemin: '/questionnaires',
-        roles: ['ROLE_TS_PILOTAGE'],
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
         precision: 'Questions posées à l’usager et parcours adaptatif',
       },
     ],
@@ -451,6 +451,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/signatures/regles',
         roles: ['ROLE_TS_ADMINISTRATION'],
         precision: 'Signature, cosignature et approbation par type de document',
+      },
+      {
+        // US-579, US-635 (ADR-0240) : ouvert par la configuration des plans, non par leur consultation.
+        libelle: 'Types et gabarits de plan',
+        chemin: '/parametrage/types-de-plan',
+        roles: ['ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'],
+        precision: 'À qui chaque type de plan est proposé, et les gabarits qui le structurent',
       },
       {
         libelle: 'Destruction des renseignements',
