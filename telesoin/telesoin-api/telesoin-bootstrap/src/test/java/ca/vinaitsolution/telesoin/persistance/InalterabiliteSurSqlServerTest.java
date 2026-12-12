@@ -94,17 +94,22 @@ class InalterabiliteSurSqlServerTest extends SurSqlServerReel implements Contrat
         jdbc().execute("""
                 if object_id('dbo.essai_sans_cle') is null create table dbo.essai_sans_cle (x int not null);
                 """);
-
-        assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "Le registre", "parfois"))
-                .hasStackTraceContaining("Mode de suppression inconnu");
-        assertThatThrownBy(() -> mettreEnAjoutSeul("compteur_de_debit", "Le compteur", "fin-de-contrat"))
-                .hasStackTraceContaining("Colonne inconnue");
-        assertThatThrownBy(() -> mettreEnAjoutSeul("table_absente", "Le registre", "jamais"))
-                .hasStackTraceContaining("Table inconnue");
-        assertThatThrownBy(() -> mettreEnAjoutSeul("essai_sans_cle", "Le registre", "jamais"))
-                .hasStackTraceContaining("sans clé primaire");
-        assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "", "jamais"))
-                .hasStackTraceContaining("Libellé du registre obligatoire");
+        // La base est partagée par toute la tranche SQL Server : une table d'essai laissée derrière ferait refuser
+        // l'export de la destruction (« tables ni classées ni exclues »), selon l'ordre des classes.
+        try {
+            assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "Le registre", "parfois"))
+                    .hasStackTraceContaining("Mode de suppression inconnu");
+            assertThatThrownBy(() -> mettreEnAjoutSeul("compteur_de_debit", "Le compteur", "fin-de-contrat"))
+                    .hasStackTraceContaining("Colonne inconnue");
+            assertThatThrownBy(() -> mettreEnAjoutSeul("table_absente", "Le registre", "jamais"))
+                    .hasStackTraceContaining("Table inconnue");
+            assertThatThrownBy(() -> mettreEnAjoutSeul("essai_sans_cle", "Le registre", "jamais"))
+                    .hasStackTraceContaining("sans clé primaire");
+            assertThatThrownBy(() -> mettreEnAjoutSeul("registre_des_cles", "", "jamais"))
+                    .hasStackTraceContaining("Libellé du registre obligatoire");
+        } finally {
+            jdbc().execute("drop table if exists dbo.essai_sans_cle");
+        }
     }
 
     @Test
