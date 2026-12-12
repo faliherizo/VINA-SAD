@@ -1,4 +1,5 @@
 # ---------------------------------------------------------------------------
+# empilée sur : docker-compose.vague-1.yml
 # VHP sur OVH — vague 2 : sessions (Redis), BFF du portail des tenants et BFF de la console (US-639, ADR-0241)
 #
 #   docker compose --env-file ~/vhp/.env -f docker-compose.vague-1.yml -f docker-compose.vague-2.yml up -d

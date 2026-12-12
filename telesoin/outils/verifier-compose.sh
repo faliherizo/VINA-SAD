@@ -35,6 +35,20 @@ for image in API UI BASE OUTILLAGE; do
   export "$nom=${!nom:-registre.invalid/telesoin-validation@$EMPREINTE_DE_VALIDATION}"
 done
 
+# Les secrets d'un projet à part sont des fichiers (env_file) sous une racine ${X_SECRETS} : Compose exige qu'ils
+# existent. Chaque racine pointe ici vers un dossier temporaire garni de fichiers vides aux noms attendus.
+SECRETS_D_ESSAI="$(mktemp -d)"
+trap 'rm -rf "$SECRETS_D_ESSAI" "${base:-}"' EXIT
+preparer_les_secrets_d_essai() {
+  local variable nom
+  while read -r variable nom; do
+    mkdir -p "$SECRETS_D_ESSAI/$variable"
+    : > "$SECRETS_D_ESSAI/$variable/$nom"
+    export "$variable=$SECRETS_D_ESSAI/$variable"
+  done < <(cat "$1"/docker-compose*.yml \
+      | sed -nE 's#.*\$\{([A-Z0-9_]+_SECRETS)[^}]*\}/([A-Za-z0-9._-]+).*#\1 \2#p' | sort -u)
+}
+
 echecs=0
 while IFS= read -r fichier; do
   dossier="$(dirname "$fichier")"
@@ -46,9 +60,27 @@ while IFS= read -r fichier; do
   # Une surcharge d'une composition d'un autre projet (« # surcharge externe de : … », le Keycloak de VinaSign par
   # exemple) se valide sur une base minimale : chacun de ses services y reçoit une image d'essai. On en vérifie la
   # forme; la composition de l'autre projet se valide dans son propre dépôt.
-  if grep -q '^# surcharge externe de : ' "$fichier"; then
+  # Un projet compose à part (VHP sur OVH) range ses propres valeurs d'essai dans un .env.exemple voisin; ses
+  # fichiers qui s'ajoutent à d'autres par -f le déclarent (« # empilée sur : a.yml b.yml », chemins relatifs au
+  # fichier) et se valident avec eux, dans le dossier du premier, comme sur l'hôte.
+  environnements=(--env-file "$RACINE/.env.exemple")
+  propre="$dossier/.env.exemple"
+  if [[ "$dossier" != "$RACINE" && -f "$propre" ]]; then
+    environnements+=(--env-file "$propre")
+    preparer_les_secrets_d_essai "$dossier"
+  fi
+  empilement="$(sed -n 's/^# empilée sur : //p' "$fichier" | head -1)"
+  if [[ -n "$empilement" ]]; then
+    fichiers=()
+    for base in $empilement; do
+      fichiers+=(-f "$dossier/$base")
+    done
+    fichiers+=(-f "$fichier")
+    dossier="$(cd "$(dirname "$dossier/${empilement%% *}")" && pwd)"
+  elif [[ -f "$propre" && "$dossier" != "$RACINE" ]]; then
+    :
+  elif grep -q '^# surcharge externe de : ' "$fichier"; then
     base="$(mktemp)"
-    trap 'rm -f "$base"' EXIT
     awk '/^services:/ { dans = 1; print "services:"; next } /^[^ #]/ { dans = 0 }
          dans && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { print $0; print "    image: registre.invalid/base-externe@'"$EMPREINTE_DE_VALIDATION"'" }' \
         "$fichier" > "$base"
@@ -58,7 +90,7 @@ while IFS= read -r fichier; do
     dossier="$RACINE"
     fichiers=(-f "$RACINE/docker-compose.yml" -f "$fichier")
   fi
-  if docker compose --env-file "$RACINE/.env.exemple" --project-directory "$dossier" "${fichiers[@]}" \
+  if docker compose "${environnements[@]}" --project-directory "$dossier" "${fichiers[@]}" \
       --profile '*' config -q; then
     echo "compose valide : ${fichier#"$RACINE"/}"
   else

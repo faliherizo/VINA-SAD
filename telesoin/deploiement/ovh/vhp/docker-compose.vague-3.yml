@@ -1,4 +1,5 @@
 # ---------------------------------------------------------------------------
+# empilée sur : docker-compose.vague-1.yml docker-compose.vague-2.yml
 # VHP sur OVH — vague 3 : services partagés (absences, audit, document, notification, integration, patient),
 # courtier Kafka, stockage Blob émulé (Azurite) et SMTP de démonstration (US-639, ADR-0241)
 #
