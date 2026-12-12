@@ -17,8 +17,6 @@ import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.partage.Page;
-import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
@@ -27,6 +25,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -124,12 +123,10 @@ class SignauxPersonnelsTest {
         DiffuseurTempsReel diffuseur = mock(DiffuseurTempsReel.class);
         AnnoncesDeLaMessagerie annonces = new AnnoncesDeLaMessagerie(echanger, diffuseur, signaux);
         UUID identifiant = UUID.randomUUID();
-        EchangerDesMessages.VueMessage autre = new EchangerDesMessages.VueMessage(UUID.randomUUID().toString(), "x", "x",
-                "USAGER", "Usager", "Autre", Instant.EPOCH, false);
         EchangerDesMessages.VueMessage vue = new EchangerDesMessages.VueMessage(identifiant.toString(), "louise", "Louise",
                 "USAGER", "Usager", "Bonjour", Instant.EPOCH, false);
         ContexteAutorisation auteur = contexte("louise");
-        when(echanger.fil(auteur, USAGER, Pagination.premiere())).thenReturn(new Page<>(List.of(autre, vue), 0, 20, 2));
+        when(echanger.vueDuMessageEnvoye(auteur, identifiant)).thenReturn(Optional.of(vue));
 
         annonces.messageEnregistre(auteur, USAGER, identifiant);
         annonces.lectureConsignee(new EchangerDesMessages.LectureConsignee(USAGER, "inf.tremblay"));
@@ -147,9 +144,10 @@ class SignauxPersonnelsTest {
         EchangerDesMessages echanger = mock(EchangerDesMessages.class);
         DiffuseurTempsReel diffuseur = mock(DiffuseurTempsReel.class);
         ContexteAutorisation auteur = contexte("louise");
-        when(echanger.fil(auteur, USAGER, Pagination.premiere())).thenReturn(new Page<>(List.of(), 0, 20, 0));
+        UUID identifiant = UUID.randomUUID();
+        when(echanger.vueDuMessageEnvoye(auteur, identifiant)).thenReturn(Optional.empty());
 
-        new AnnoncesDeLaMessagerie(echanger, diffuseur, signaux).messageEnregistre(auteur, USAGER, UUID.randomUUID());
+        new AnnoncesDeLaMessagerie(echanger, diffuseur, signaux).messageEnregistre(auteur, USAGER, identifiant);
 
         verify(diffuseur, never()).diffuserUnMessage(any(), any());
         verify(messagerie).convertAndSendToUser(eq("inf.tremblay"), eq("/queue/signaux"), any(Object.class));
