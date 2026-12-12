@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +40,7 @@ class AdaptateursDeRoutesEnDefautTest {
 
     private final AtomicReference<Integer> statut = new AtomicReference<>(200);
     private final AtomicReference<String> corps = new AtomicReference<>("{}");
+    private final AtomicInteger appels = new AtomicInteger();
     private final HttpServer serveur = demarrer();
     private final URI adresse = URI.create("http://127.0.0.1:" + serveur.getAddress().getPort() + "/");
     private final HttpClient client = HttpClient.newHttpClient();
@@ -47,6 +49,7 @@ class AdaptateursDeRoutesEnDefautTest {
         try {
             HttpServer lance = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             lance.createContext("/", echange -> {
+                appels.incrementAndGet();
                 byte[] octets = corps.get().getBytes(StandardCharsets.UTF_8);
                 echange.sendResponseHeaders(statut.get(), octets.length);
                 try (OutputStream sortie = echange.getResponseBody()) {
@@ -76,10 +79,11 @@ class AdaptateursDeRoutesEnDefautTest {
     void matrice() {
         MatriceOsrm osrm = new MatriceOsrm(adresse, client);
         repondre(500, "{\"code\":\"Error\"}");
-        assertThatThrownBy(() -> osrm.entre(List.of(A, B))).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> osrm.entre(List.of(A, B))).isInstanceOf(MoteurDeRoutesIndisponible.class)
                 .hasMessageContaining("refusé la matrice : Error");
         repondre(200, "{\"code\":\"InvalidQuery\"}");
-        assertThatThrownBy(() -> osrm.entre(List.of(A, B))).hasMessageContaining("InvalidQuery");
+        assertThatThrownBy(() -> osrm.entre(List.of(A, B))).isInstanceOf(MoteurDeRoutesIndisponible.class)
+                .hasMessageContaining("InvalidQuery");
         repondre(200, "{\"code\":\"Ok\",\"durations\":[[0,null],[60,0]],\"distances\":[[0,null],[500,0]]}");
         MatriceDeDeplacements matrice = osrm.entre(List.of(A, B));
         assertThat(matrice.duree(0, 1)).isEqualTo(MatriceDeDeplacements.INACCESSIBLE);
@@ -87,6 +91,23 @@ class AdaptateursDeRoutesEnDefautTest {
         Thread.currentThread().interrupt();
         assertThatThrownBy(() -> osrm.entre(List.of(A, B))).hasMessageContaining("interrompu");
         assertThat(Thread.interrupted()).isTrue();
+    }
+
+    /** US-635 (b) : OSRM refuse une table de moins de deux points; l'optimisation d'un jour sans quart tombait en 500. */
+    @Test
+    @DisplayName("moteur d'itinéraires : moins de deux points, la matrice triviale sans appeler le moteur")
+    void matriceTriviale() {
+        MatriceOsrm osrm = new MatriceOsrm(adresse, client);
+        repondre(400, "{\"code\":\"InvalidQuery\"}");
+
+        MatriceDeDeplacements unSeul = osrm.entre(List.of(A));
+        MatriceDeDeplacements aucun = osrm.entre(List.of());
+
+        assertThat(unSeul.taille()).isEqualTo(1);
+        assertThat(unSeul.duree(0, 0)).isZero();
+        assertThat(unSeul.distance(0, 0)).isZero();
+        assertThat(aucun.taille()).isZero();
+        assertThat(appels.get()).as("le moteur n'est pas appelé").isZero();
     }
 
     @Test
@@ -153,9 +174,11 @@ class AdaptateursDeRoutesEnDefautTest {
         assertThat(vroom.optimiser(sansRessource, matrice).nonAffectees()).hasSize(1);
         ProblemeDeRoutes tot = probleme(UNE, HUIT.minusSeconds(3600));
         repondre(500, "{\"code\":3,\"error\":\"Invalid matrix\"}");
-        assertThatThrownBy(() -> vroom.optimiser(tot, matrice)).hasMessageContaining("Invalid matrix");
+        assertThatThrownBy(() -> vroom.optimiser(tot, matrice)).isInstanceOf(MoteurDeRoutesIndisponible.class)
+                .hasMessageContaining("Invalid matrix");
         repondre(200, "{\"code\":2,\"error\":\"Internal\"}");
-        assertThatThrownBy(() -> vroom.optimiser(probleme(UNE, HUIT), matrice)).hasMessageContaining("Internal");
+        assertThatThrownBy(() -> vroom.optimiser(probleme(UNE, HUIT), matrice))
+                .isInstanceOf(MoteurDeRoutesIndisponible.class).hasMessageContaining("Internal");
         repondre(200, "{\"code\":0,\"routes\":[],\"unassigned\":[]}");
         assertThat(vroom.optimiser(probleme(UNE, HUIT), matrice).routes()).isEmpty();
         Thread.currentThread().interrupt();

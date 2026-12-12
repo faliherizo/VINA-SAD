@@ -56,6 +56,21 @@ public abstract class ContratDuMoteurDItineraires {
         }
     }
 
+    /**
+     * US-635 (b) : un samedi sans quart, aucune ressource n'ouvre la route — le problème n'a qu'une visite, ou aucune.
+     * OSRM refuse une table de moins de deux points (« InvalidQuery »); l'optimisation tombait alors en erreur 500.
+     */
+    @Test
+    @DisplayName("matrice : un seul point, ou aucun, donne la matrice triviale, sans erreur du moteur")
+    void matriceTriviale() {
+        MatriceDeDeplacements unSeul = matrices().entre(List.of(CLSC));
+        assertThat(unSeul.taille()).isEqualTo(1);
+        assertThat(unSeul.duree(0, 0)).isZero();
+        assertThat(unSeul.distance(0, 0)).isZero();
+
+        assertThat(matrices().entre(List.of()).taille()).isZero();
+    }
+
     @Test
     @DisplayName("tracé : part du premier passage, finit au dernier, passe par chacun, garde les passages demandés")
     void trace() {

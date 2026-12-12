@@ -33,8 +33,16 @@ public class MatriceOsrm implements MatriceDeDeplacements.Calcul {
         this.client = client;
     }
 
+    /**
+     * Moins de deux points — un jour sans quart, où aucune ressource n'ouvre de route (US-635) — : la matrice est
+     * triviale, et OSRM refuse une table si courte (« InvalidQuery », « InvalidOptions »). Elle se calcule ici.
+     */
     @Override
     public MatriceDeDeplacements entre(List<Coordonnees> points) {
+        if (points.size() < 2) {
+            long[][] nulle = new long[points.size()][points.size()];
+            return new MatriceDeDeplacements(nulle, nulle);
+        }
         String chemin = points.stream().map(point -> String.format(Locale.ROOT, "%.6f,%.6f", point.longitude(),
                 point.latitude())).collect(Collectors.joining(";"));
         HttpRequest requete = HttpRequest.newBuilder(adresse.resolve("/table/v1/driving/" + chemin
@@ -43,7 +51,9 @@ public class MatriceOsrm implements MatriceDeDeplacements.Calcul {
             HttpResponse<String> reponse = client.send(requete, HttpResponse.BodyHandlers.ofString());
             JsonNode corps = JSON.readTree(reponse.body());
             if (reponse.statusCode() != 200 || !"Ok".equals(corps.path("code").asText())) {
-                throw new IllegalStateException("Le moteur d'itinéraires a refusé la matrice : "
+                // Un refus du moteur n'est pas la faute du répartiteur : l'écran dit que la planification automatique
+                // manque et que la main reste ouverte (503); le code du moteur va au journal (US-635).
+                throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires a refusé la matrice : "
                         + corps.path("code").asText(String.valueOf(reponse.statusCode())));
             }
             return new MatriceDeDeplacements(lire(corps.get("durations")), lire(corps.get("distances")));
