@@ -130,7 +130,9 @@ public class OptimiseurVroom implements PlanDeRoutes.Optimiseur {
                     HttpResponse.BodyHandlers.ofString());
             JsonNode corps = JSON.readTree(reponse.body());
             if (reponse.statusCode() != 200 || corps.path("code").asInt(-1) != 0) {
-                throw new IllegalStateException("L'optimiseur de routes a refusé le problème : "
+                // Un refus du moteur n'est pas la faute du répartiteur : l'écran dit que la planification automatique
+                // manque et que la main reste ouverte (503); le code du moteur va au journal (US-635).
+                throw new MoteurDeRoutesIndisponible("L'optimiseur de routes a refusé le problème : "
                         + corps.path("error").asText(String.valueOf(reponse.statusCode())));
             }
             return corps;
