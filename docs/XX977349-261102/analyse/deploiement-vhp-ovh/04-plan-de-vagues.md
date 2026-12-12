@@ -59,6 +59,10 @@ Le critère de passage : `available` ≥ 1 200 Mio, et aucun conteneur redémarr
 
 **Préalable** : décisions D-02 et D-13 (voir le README).
 
+> **Exécutée le 2026-12-12** avec vina-cms gardé (D-13 : non) : `variabiliser` ne touche plus `cms-backend`
+> (6 amonts), `restart=no` ne vise que `vina_roundcube` et `vina_roundcube_postgres`, et `vina_cms_backend` comme
+> `vina_cms_postgres` restent en marche. Liste exacte et commande de remise en marche : 07 § 1.
+
 ```bash
 # hôte
 mkdir -p ~/vhp/mesures ~/vhp/versions
@@ -161,8 +165,15 @@ $C up -d plateforme-api
 
 ### 5. Identité (hôte)
 
+La limite de 1 Gio est portée par la surcharge `telesoin/deploiement/ovh/keycloak/docker-compose.theme-telesoin.yml`,
+appliquée par une recréation de Keycloak seul : un `docker update` ne suffit pas, le tas de la JVM étant calculé au
+démarrage (`MaxRAMPercentage=65`). Sauvegarde de la base Keycloak d'abord.
+
 ```bash
-docker update --memory 1024m --memory-swap 1024m vinasign-keycloak   # à reporter dans le compose de VinaSign (D-04)
+d=~/sauvegardes/keycloak-vinasign/$(date -u +%Y%m%dT%H%M%SZ)-avant-us-639-limite; mkdir -p "$d"
+docker exec vinasign-db sh -c 'pg_dump -U "$POSTGRES_USER" -d keycloak -Fc' > "$d/keycloak.dump"
+cp ~/vhp/courante/keycloak/docker-compose.theme-telesoin.yml ~/projets/VinaSign/deploy/ovh/
+# puis la commande de « monter-le-theme » (telesoin/deploiement/ovh/keycloak/importer-sur-l-hote.sh) : up -d --no-deps keycloak
 bash ~/vhp/courante/keycloak/configurer-royaume-vhp.sh ~/vhp/courante
 ```
 

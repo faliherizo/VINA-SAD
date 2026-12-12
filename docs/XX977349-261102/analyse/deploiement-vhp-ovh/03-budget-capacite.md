@@ -23,6 +23,29 @@ Chaque estimation se **remesure** à la fin de sa vague (`docker stats --no-stre
 | `vina_rabbitmq` (usage non vérifié) | ≈ 47, + 91 échangés |
 | Royaumes PCI repris dans le Keycloak de VinaSign (story PCI à part) | ≈ 391, + 194 échangés |
 
+## 1 bis. Mesuré le 2026-12-12, vina-cms gardé (vagues 0 et 1 exécutées, 07)
+
+La décision du 2026-12-12 garde `vina_cms_backend` et `vina_cms_postgres` : l'arrêt ne porte que sur 17 conteneurs,
+et le libéré attendu tombe de 2 807 à ≈ 2 253 Mio (− 554 de cms). Mesuré :
+
+| Poste | Mio |
+|---|---:|
+| Disponible avant la vague 0 (14 h 47) | 3 090 |
+| Disponible après la vague 0 (14 h 50) | **5 148** (+2 058 ; échange 4 075 → 2 613) |
+| − réserve | − 1 200 |
+| = utilisable pour VHP après la vague 0 | **≈ 3 948** (et non 4 719) |
+| Vague 1 attendue | 2 200 → **tient** |
+| Disponible après la vague 1 (15 h 04) | **4 337** (SQL Server 757, plateforme-api 236, Keycloak 538) |
+| = utilisable après la vague 1, réserve déduite | ≈ 3 137 |
+| Croissance encore possible de SQL Server (tampon Express, 1 700 attendus contre 757 mesurés) | − ≈ 943 |
+| = utilisable pour les vagues suivantes, au pire | **≈ 2 194** |
+| Vagues 2 + 4 + 3a + 3b + vitrine attendues (§ 3) | 2 279 |
+
+**Verdict mis à jour.** Sans la mémoire de vina-cms, l'ensemble « vagues 2, 4, 3a, 3b et vitrine » est **à la limite**
+(≈ 85 Mio de manque au pire, si SQL Server remplit tout son tampon). Les vagues 2 et 4 tiennent largement ; 3a et 3b
+se décident sur la mesure de fin de vague 2. Marges disponibles sans toucher à vina-cms : aucune ; avec accord,
+`vina_analytics` (+238) ou `vina_rabbitmq` (+47), ou `MSSQL_MEMORY_LIMIT_MB` ramené à 1 536.
+
 ## 2. Besoin par composant
 
 | Vague | Composant | Limite | Attendu | Remarque |

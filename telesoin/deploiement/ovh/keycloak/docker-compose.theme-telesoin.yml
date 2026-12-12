@@ -11,8 +11,13 @@
 # Le deployer.sh de VinaSign doit inclure ce fichier s'il existe, sans quoi son prochain déploiement recréerait
 # Keycloak sans le thème : les royaumes Télésoin retomberaient alors sur le thème par défaut de Keycloak, sans
 # autre effet (branche VinaSign « telesoin-theme-keycloak », ADR-0235 § Conséquences).
+#
+# US-639 (ADR-0241, D-04) : le même Keycloak porte aussi le royaume « vhp ». Sa limite passe de 768 Mio à 1 Gio, sans
+# mémoire d'échange (mem_limit = memswap_limit) ; écrite ici pour qu'une recréation par cette surcharge la garde.
 # ---------------------------------------------------------------------------
 services:
   keycloak:
+    mem_limit: 1024m
+    memswap_limit: 1024m
     volumes:
       - ${TELESOIN_THEME_KEYCLOAK:-/home/deploy/telesoin/keycloak/themes/vina-telesoin}:/opt/keycloak/themes/vina-telesoin:ro
