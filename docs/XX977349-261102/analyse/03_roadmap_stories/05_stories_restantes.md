@@ -17,7 +17,8 @@
 | Travaux du 2026-12-08 et 2026-12-09 | Espace de super-administration (ADR-0204), porteurs des tâches (ADR-0203), pagination des tableaux (ADR-0198) | ✅ | ADR correspondants |
 
 La matrice du Devis compte, après l'addenda no 3 (2026-12-11), **1 critère absent (❌)** — 17.6, ajouté par l'addenda,
-US-622 — et **83 critères partiels (🟡)**. Sept de ces 83 seulement appellent du code (US-621, US-623 à US-626); les
+US-622 — et **82 critères partiels (🟡)** (19.9 est passé ✅ avec US-621). Six de ces 82 seulement appellent du code
+(US-623 à US-626); les
 autres attendent un engagement, l'hébergement Azure, une décision de l'organisme ou un appareil réel : le § 4 les
 classe un par un.
 
@@ -49,7 +50,7 @@ classe un par un.
 | 9 | **US-610** | **Application mobile contre l'API OVH** : rejouer les fonctions mobiles (intervenante, usagère, proche) contre le vrai serveur de démonstration, plus seulement contre la doublure. **Fait** : passe Maestro de l'APK Android sur émulateur contre l'API OVH (`.maestro/ovh/`, `outils/ovh/`), cas OM-I, OM-U, OM-P, OM-J, OM-A; quatre défauts corrigés — D1 `mes-acces` sans le nom de la personne (API + mobile), D2 compteur « Tâches » d'équipe, D3 écrans poussés ouverts au défilement de la liste, D4 ses propres messages comptés non lus. OM-I-08 attend US-612; OM-P-01 attend le déploiement de D1. iOS non joué (Xcode 16.2 < 26). | Demande du 2026-12-07 | ✅ 2026-12-10 (OVH : 22 cas ✅, OM-P-01 ⏳ déploiement, OM-I-08 ⏳ US-612; mobile npm test ≥ 96 %/fichier, Playwright mobile-natif 176/176, application 485 BDD) |
 | 10 | **US-611** | **E2e complets sur OVH, web et mobile, avec vidéos vitrine** : toutes les exigences fonctionnelles, y compris ajout, modification, refus et consultation. Les vidéos sont tournées à vitesse normale, sans sous-titres. Cette story passe en dernier. | Demande du 2026-12-07 | ✅ 2026-12-10 : campagne web sur OVH, 98 cas filmés réussis plus 10 cas d'accès (OVH-6.1-2 non joué); film narré de 34 min 13 s, 98 cas, 70 critères (`npm run videos:ovh`); mobile sur OVH rejoué (US-610) |
 | 11 | **Revue finale** | **Réanalyse de conformité des exigences fonctionnelles** : une fois toutes les stories traitées, chaque exigence fonctionnelle du devis est relue contre le code livré et ses essais, pas contre la matrice. Le résultat attendu est 100 % implémenté, hors dépendances externes (§ 3). Chaque écart trouvé devient une story. | Demande du 2026-12-09 | ✅ 2026-12-10 : [revue](../06_ecarts/02_revue_finale_2026-12-10.md) — 58 ✅, 8 ⚠️, 0 ❌, 3 ⛔; les huit partiels deviennent US-613 à US-620 |
-| 20 | **US-621** | **Messages ADT A02, A21, A22** (critère 19.9 réécrit par l'addenda no 3) : transfert, départ en congé temporaire et retour, incidence sur la prestation (5.4) | [addenda 3](../questions/reponses_addenda_3.md) § 5, ADR-0157 | ⏳ priorité dépôt |
+| 20 | **US-621** | **Messages ADT A02, A21, A22** (critère 19.9 réécrit par l'addenda no 3) : transfert, départ en congé temporaire et retour, incidence sur la prestation (5.4) | [addenda 3](../questions/reponses_addenda_3.md) § 5, ADR-0063, [ADR-0232](../05_gouvernance/adr/ADR-0232-transfert-et-conge-temporaire-par-adt.md) | ✅ 2026-12-11, sur branche `us-621-adt-a02-a21-a22` (Liquibase 330 PostgreSQL, 331 SQL Server) : A02 lu comme une admission sur le lieu d'arrivée, sans seconde alerte pour un changement d'unité d'un séjour déjà signalé; A21 « Départ en congé temporaire » (propose la suspension), A22 « Retour de congé temporaire » (propose la reprise); annulations A12, A52, A53 (règle de US-465); 19.9 passe ✅. Essais : domaine 5 nouveaux (`TransfertEtCongeTemporaireTest`), application 4 nouveaux (`SituationsEtSuiviTest`, 13/13), BDD CE-01 à CE-09 (interfaçage 44/44), PostgreSQL `TransfertEtCongeSurPostgresTest` (MLLP réel) et voisins 8/8, SQL Server `NaturesDeSituationSurSqlServerTest` et parité 3/3, architecture 70/70, parcours HTTP H2 78/78. Reste : scénarios A02/A21/A22 du banc VINA HL7 (`vina-banc-hl7`) |
 | 21 | **US-622** | **Relevé quotidien des horaires** (critère 17.6 ajouté) : portée OAuth, point d'entrée, JSON documenté et CSV, client de relevé chez l'organisme | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 22 | **US-623** | **Mode de réalisation des interventions** (Q19) : présentiel, visioconférence, téléphone… selon le cadre normatif I-CLSC, au service rendu, au fait I-CLSC et aux rapports | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
@@ -82,22 +83,23 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | Engagements à signer, soutien humain | 13.1, 13.10, 14.1 à 14.8, 15.1 à 15.6, 16.1, 16.2, 17.3, 17.4, 19.1, 20.1, 20.5, 20.6, 21.1 à 21.7, 22.1 à 22.3 | Dossier prêt à signer (24), coordonnées, ligne sans frais |
 | Outils de l'organisme | 11.3 (Power BI), 23.3 (Microsoft 365) | Démonstration sur ses outils |
 
-## 4. Les 83 critères partiels (🟡) — ce qui leur manque
+## 4. Les 82 critères partiels (🟡) — ce qui leur manque
 
 > Ajouté le 2026-12-11, après l'addenda no 3, en réponse à la question « les 83 🟡 sont-ils des fonctionnalités ? ».
-> **Non, pour l'essentiel.** Sept seulement appellent du code (🛠️), dont trois en partie seulement. Les autres attendent un engagement à signer,
+> **Non, pour l'essentiel.** Six seulement appellent du code (🛠️), dont trois en partie seulement (19.9, le septième,
+> est passé ✅ avec US-621 le 2026-12-11). Les autres attendent un engagement à signer,
 > l'hébergement Azure, une décision ou une donnée de l'organisme, un appareil réel ou un service humain du
 > fournisseur. Source : colonne « Reste » de la matrice [10](../01_analyse/10_exigences_du_devis.md), résumée.
 
 | Nature du reste | Critères | Qui agit, et quand |
 |---|---:|---|
-| 🛠️ Logiciel — story | 7 | Nous, avant le dépôt (US-621, US-623, US-624) ou après (US-625, US-626) |
+| 🛠️ Logiciel — story | 6 | Nous, avant le dépôt (US-623, US-624) ou après (US-625, US-626) |
 | 📄 Document ou engagement du fournisseur | 14 | Nous : rédiger ou signer pour le dépôt (dossier [24](../05_gouvernance/24_dossier_a_signer.md)) |
 | 👥 Service humain du fournisseur | 4 | Nous : organiser le soutien (ligne, astreinte, contacts 24/7) |
 | ☁️ Hébergement Azure (après l'adjudication) | 21 | Nous, à l'ouverture de l'abonnement Azure, après l'adjudication |
 | 🏛️ Décision ou donnée de l'organisme | 30 | L'organisme, à l'implantation (mécanisme livré, réglable) |
 | 📱 Appareil réel ou poste de l'organisme | 7 | Nous, avec des appareils réels; Intune de l'organisme pour l'inscription |
-| **Total** | **83** | |
+| **Total** | **82** | |
 
 | Critère | Grille | Intitulé (début) | Nature | Ce qui manque |
 |---|---|---|---|---|
@@ -156,7 +158,6 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | 19.2 | TI | Les API sont sécurisées, authentifiées, autorisées, chiffrées, versionnées, supervisées … | ☁️ Hébergement Azure | mTLS derrière l'Application Gateway de production |
 | 19.7 | TI | La SOLUTION conserve les identifiants des systèmes sources, prévient les doublons et … | 🏛️ Décision ou donnée de l'organisme | Fusion logique : vues regroupées ou redirection à décider |
 | 19.8 | TI | La SOLUTION s'interface avec I-CLSC tout en maintenant I-CLSC comme système source pour … | 🛠️ Logiciel | **US-623** (mode de réalisation dans les statistiques); profil I-CLSC réel à l'implantation (démo simulée recevable) |
-| 19.9 | TI | La SOLUTION s'interface avec l'index patient maître **ou** les différents index patients … | 🛠️ Logiciel | **US-621** : messages A02, A21, A22 (devis ADD3) |
 | 19.11 | TI | Le SOUMISSIONNAIRE documente les interfaces entrantes et sortantes, tables de … | 🏛️ Décision ou donnée de l'organisme | Spécifications réelles des systèmes; coûts récurrents des interfaces |
 | 19.13 | TI | Le SOUMISSIONNAIRE réalise l'importation initiale des dossiers, configurations et données … | 🏛️ Décision ou donnée de l'organisme | Inventaire et extraction des systèmes sources; import sur données réelles |
 | 20.1 | TI | L'ORGANISME PUBLIC demeure propriétaire de ses données, documents, configurations et … | 📄 Document ou engagement du fournisseur | Engagement de souveraineté à signer (S-15) |

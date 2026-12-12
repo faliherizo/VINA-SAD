@@ -56,7 +56,7 @@
       "etapes": [
         {
           "titre": "À quoi sert l'écran",
-          "texte": "Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement, un décès ou un retour à domicile. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office."
+          "texte": "Recevoir des systèmes sources autorisés les changements de situation d'un usager : une hospitalisation, une admission en hébergement (un transfert vers une unité d'hébergement compris), un décès, un retour à domicile, un départ en congé temporaire ou le retour de ce congé. Un transfert d'une unité à une autre pendant un séjour déjà signalé ne crée pas de nouvelle alerte. Chaque changement est une alerte à l'équipe, rapprochée de l'usager par son identifiant source; rien n'est suspendu d'office."
         },
         {
           "titre": "Horaires, charges et continuité",
@@ -64,7 +64,7 @@
         },
         {
           "titre": "Suspendre les services",
-          "texte": "Pour une hospitalisation, un hébergement ou un décès, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour."
+          "texte": "Pour une hospitalisation, un hébergement, un décès ou un départ en congé temporaire, choisissez le motif de suspension, le premier jour et, au besoin, le dernier, puis « Suspendre les services ». La suspension est celle de l'écran Continuité : les interventions à venir sont tenues en attente, et se reprennent au retour."
         },
         {
           "titre": "Écarter l'alerte",
@@ -72,7 +72,7 @@
         },
         {
           "titre": "Prendre acte d'une annulation",
-          "texte": "La source peut annuler une admission ou une sortie. Le changement est alors dit annulé et revient à traiter, même s'il était décidé : aucun service n'est repris ni levé d'office. Vérifiez la situation, ajustez la suspension au besoin à l'écran Continuité, écrivez ce que vous en concluez, puis « Prendre acte de l'annulation »."
+          "texte": "La source peut annuler une admission, un transfert, une sortie, un départ en congé ou un retour de congé. Le changement est alors dit annulé et revient à traiter, même s'il était décidé : aucun service n'est repris ni levé d'office. Vérifiez la situation, ajustez la suspension au besoin à l'écran Continuité, écrivez ce que vous en concluez, puis « Prendre acte de l'annulation »."
         }
       ]
     }

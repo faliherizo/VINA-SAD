@@ -145,7 +145,7 @@ class SituationsEtSuiviTest {
     @DisplayName("une hospitalisation reçue est rapprochée par l'identifiant source (code externe) et signalée")
     void signaler() {
         assertThat(signaler.prendEnCharge(MessageHl7.analyser(adt("A01", "R-77^^^DCI_CHU", "")).entete())).isTrue();
-        assertThat(signaler.prendEnCharge(MessageHl7.analyser(adt("A02", "R-77^^^DCI_CHU", "")).entete())).isFalse();
+        assertThat(signaler.prendEnCharge(MessageHl7.analyser(adt("A05", "R-77^^^DCI_CHU", "")).entete())).isFalse();
         String issue = signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt("A01",
                 "X^^^ANCIEN~R-77^^^DCI_CHU", "PV1|1|I||||||||||||||||||||||||||||||||||||||||||20261124071500\r")));
         assertThat(issue).isEqualTo("Changement de situation signalé à l'équipe : Hospitalisation.");
@@ -302,5 +302,91 @@ class SituationsEtSuiviTest {
         assertThat(gerer.changements(pilote, true)).isEmpty();
         assertThatThrownBy(() -> gerer.ecarter(pilote, orphelin.identifiant(), "Erreur"))
                 .isInstanceOf(RessourceIntrouvable.class);
+    }
+
+    private static String pv1(String classe, String type, String sejour) {
+        return "PV1|1|" + classe + "|".repeat(16) + type + "|" + sejour + "\r";
+    }
+
+    private String traiter(String evenement, String pv1) {
+        return signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt(evenement, "R-77^^^DCI_CHU", pv1)));
+    }
+
+    private List<ChangementDeSituation> signales() {
+        return changements.changements.values().stream()
+                .sorted(java.util.Comparator.comparing(changement -> changement.identifiant())).toList();
+    }
+
+    @Test
+    @DisplayName("A02 : un transfert d'unité dans un séjour déjà signalé ne fait pas de seconde alerte; vers un "
+            + "hébergement, ou dans un séjour inconnu, il en fait une (US-621)")
+    void transfert() {
+        assertThat(signaler.prendEnCharge(MessageHl7.analyser(adt("A02", "R-77^^^DCI_CHU", "")).entete())).isTrue();
+        traiter("A01", pv1("I", "", "V-1"));
+        assertThat(traiter("A02", pv1("I", "", "V-1")))
+                .isEqualTo("Transfert sans nouvelle incidence, situation déjà signalée pour ce séjour : "
+                        + "Hospitalisation.");
+        assertThat(signales()).hasSize(1);
+        assertThat(traiter("A02", pv1("I", "CHSLD", "V-1")))
+                .isEqualTo("Changement de situation signalé à l'équipe : Admission en hébergement.");
+        assertThat(traiter("A02", pv1("I", "CHSLD", "V-1"))).startsWith("Transfert sans nouvelle incidence");
+        assertThat(traiter("A02", pv1("I", "", "V-2"))).endsWith("Hospitalisation.");
+        assertThat(traiter("A02", pv1("I", "", ""))).endsWith("Hospitalisation.");
+        assertThat(traiter("A02", pv1("O", "", "V-3"))).isEqualTo("Sans incidence sur les services à domicile.");
+        assertThat(signales()).extracting(changement -> changement.signalement().evenement(),
+                        changement -> changement.signalement().sejour(), ChangementDeSituation::nature)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("A01", "V-1", NatureDeSituation.HOSPITALISATION),
+                        org.assertj.core.groups.Tuple.tuple("A02", "V-1", NatureDeSituation.HEBERGEMENT),
+                        org.assertj.core.groups.Tuple.tuple("A02", "V-2", NatureDeSituation.HOSPITALISATION),
+                        org.assertj.core.groups.Tuple.tuple("A02", "", NatureDeSituation.HOSPITALISATION));
+    }
+
+    @Test
+    @DisplayName("A12 annule le transfert qui a signalé; celui qui n'avait rien signalé s'annule sans incidence; "
+            + "sinon, il attend d'être repris (US-621)")
+    void annulationDuTransfert() {
+        traiter("A01", pv1("I", "", "V-1"));
+        traiter("A02", pv1("I", "", "V-1"));
+        assertThat(traiter("A12", pv1("I", "", "V-1"))).isEqualTo("Annulation sans incidence sur les services à "
+                + "domicile.");
+        traiter("A02", pv1("I", "CHSLD", "V-1"));
+        assertThat(traiter("A12", pv1("I", "CHSLD", "V-1"))).isEqualTo("Changement de situation annulé par la source "
+                + ": Admission en hébergement. Aucun service n'est repris d'office.");
+        assertThat(signales()).filteredOn(changement -> changement.annulation().isPresent())
+                .extracting(ChangementDeSituation::nature).containsExactly(NatureDeSituation.HEBERGEMENT);
+        assertThatThrownBy(() -> traiter("A12", pv1("I", "", "V-9"))).isInstanceOf(RefusHl7.class)
+                .satisfies(refus -> assertThat(((RefusHl7) refus).code()).isEqualTo(CodeDErreurHl7.IDENTIFIANT_INCONNU));
+        assertThat(traiter("A12", pv1("O", "", "V-9"))).isEqualTo("Annulation sans incidence sur les services à "
+                + "domicile.");
+    }
+
+    @Test
+    @DisplayName("A21 et A22 : le départ en congé propose la suspension, le retour la reprise; A52 et A53 les "
+            + "annulent, et une annulation sans son congé attend d'être reprise (US-621)")
+    void congeTemporaire() {
+        assertThat(traiter("A21", "")).isEqualTo("Changement de situation signalé à l'équipe : Départ en congé "
+                + "temporaire.");
+        assertThat(traiter("A22", pv1("I", "", "V-1"))).isEqualTo("Changement de situation signalé à l'équipe : "
+                + "Retour de congé temporaire.");
+        List<GererLesChangementsDeSituation.VueChangement> aDecider = gerer.changements(en(Role.ROLE_TS_PILOTAGE), true);
+        assertThat(aDecider).extracting(GererLesChangementsDeSituation.VueChangement::nature,
+                        GererLesChangementsDeSituation.VueChangement::proposeUneSuspension)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("CONGE_TEMPORAIRE", true),
+                        org.assertj.core.groups.Tuple.tuple("RETOUR_DE_CONGE", false));
+        assertThat(traiter("A52", "")).startsWith("Changement de situation annulé par la source : Départ en congé");
+        assertThat(traiter("A53", pv1("I", "", "V-1"))).startsWith("Changement de situation annulé par la source : "
+                + "Retour de congé");
+        assertThatThrownBy(() -> traiter("A52", "")).isInstanceOf(RefusHl7.class)
+                .satisfies(refus -> assertThat(((RefusHl7) refus).segment()).isEqualTo("PV1"));
+    }
+
+    @Test
+    @DisplayName("deux alertes annulables : l'annulation vise celle du séjour qu'elle nomme, avant celle sans séjour")
+    void annulationDuSejourNomme() {
+        traiter("A01", pv1("I", "", ""));
+        traiter("A01", pv1("I", "", "V-1"));
+        traiter("A11", pv1("I", "", "V-1"));
+        assertThat(signales()).filteredOn(changement -> changement.annulation().isPresent())
+                .extracting(changement -> changement.signalement().sejour()).containsExactly("V-1");
     }
 }
