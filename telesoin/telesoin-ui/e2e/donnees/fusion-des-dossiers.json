@@ -1,0 +1,18 @@
+{
+  "source": "US-637 (ADR-0243) — dossier fusionné : redirection vers le dossier conservé, ou vue regroupée, au choix de l'établissement",
+  "conserve": {
+    "identifiant": "11111111-1111-4111-8111-111111111111", "nomAffichage": "Tremblay, Rita M.", "nam": "LAVJ 5001 0111",
+    "source": "INDEX_PATIENT", "libelleSource": "Index patient maître", "identifiantsSources": []
+  },
+  "verse": {
+    "identifiant": "22222222-2222-4222-8222-222222222222", "nomAffichage": "Tremblay, Rita", "nam": "TREL 4853 1216",
+    "source": "SAISIE_MANUELLE", "libelleSource": "Saisie par l'équipe",
+    "identifiantsSources": [{ "systeme": "I-CLSC", "valeur": "ICLSC-778" }]
+  },
+  "elements": [
+    { "source": "verse", "enLectureSeule": true, "identifiant": "n-1", "rubriqueLibelle": "Note d'intervention",
+      "titre": "Appel téléphonique", "effetA": "2026-12-01T15:00:00Z" },
+    { "source": "conserve", "enLectureSeule": false, "identifiant": "n-2", "rubriqueLibelle": "Note d'intervention",
+      "titre": "Visite à domicile", "effetA": "2026-11-28T14:00:00Z" }
+  ]
+}

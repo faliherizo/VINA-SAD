@@ -18,6 +18,8 @@ import {
   refuserLeCiblageInconnu,
   remplirUneGrilleDeChute,
   signerDansVinaSign,
+  fusionEnVueRegroupee,
+  fusionParRedirection,
   voiesDeSignatureAvecVinaSign,
   voiesDeSignatureSansVinaSign,
 } from '../../librairie/fonctionnelles-01-a-04-simulees';
@@ -844,6 +846,30 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'NAM valide');
   },
 
+  'EF-3.1-7': async (page, cas) => {
+    // Critère 19.7, US-637 (ADR-0243) : la redirection, défaut — le dossier versé mène au conservé, avis annoncé.
+    await expect(page).toHaveURL(new RegExp(`${echapper(valeur(cas, 'conserve'))}$`));
+    await expect(page.getByRole('status').filter({ hasText: attendu(cas, 'avis') })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Dossiers fusionnés' })).toHaveCount(0);
+    await verifierLEtat(page, cas, 'redirigé vers le dossier conservé');
+  },
+  'EF-3.1-8': async (page, cas) => {
+    // Critère 19.7, US-637 (ADR-0243) : la vue regroupée, ouverte d'emblée au dossier versé.
+    const region = page.getByRole('region', { name: valeur(cas, 'region') });
+    await expect(page.getByRole('status').filter({ hasText: attendu(cas, 'avis') })).toBeVisible();
+    await expect(region.getByRole('link', { name: attendu(cas, 'lien') })).toBeVisible();
+    const lignes = region.getByRole('table').locator('tbody').getByRole('row');
+    await expect(lignes.first()).toContainText(attendu(cas, 'identifiants'));
+    await expect(lignes.first()).toContainText(attendu(cas, 'lectureSeule'));
+    await expect(lignes.nth(1)).toContainText(attendu(cas, 'conserve'));
+    for (const largeur of valeur(cas, 'largeurs').split(',').map(Number)) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await verifierLEtat(page, cas, `vue regroupée à ${largeur} px`);
+    }
+    await region.getByText('Vue regroupée', { exact: true }).click();
+    await expect(region.getByRole('table')).toBeHidden();
+    await verifierLEtat(page, cas, 'vue regroupée repliée');
+  },
   'EF-3.1-5': async (page, cas) => {
     await page.goto(cas.chemin);
     await expect(page.getByRole('heading', { level: 1, name: attendu(cas, 'titre') })).toBeVisible();
@@ -1863,6 +1889,8 @@ const PREPARATIONS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   'EF-3.1-6': interrogerLIndexPatient,
   'EF-3.8-5': archivageNonDeclare,
   'EF-4.8-6': signerDansVinaSign,
+  'EF-3.1-7': fusionParRedirection,
+  'EF-3.1-8': fusionEnVueRegroupee,
   'EF-4.8-8': voiesDeSignatureSansVinaSign,
   'EF-4.8-9': voiesDeSignatureAvecVinaSign,
 };

@@ -55,7 +55,7 @@ type EtatDeLaVue = 'chargement' | 'lue' | 'illisible';
                 @if (pages.total() === 0) {
                   <p>{{ t('ecran.fusion-du-dossier.aucun-element') }}</p>
                 } @else {
-                  <div class="ts-tableau-cadre">
+                  <div class="ts-tableau-cadre" tabindex="0" role="region" [attr.aria-label]="t('ecran.fusion-du-dossier.legende')">
                     <table class="ts-tableau">
                       <caption class="ts-lecteur-ecran">{{ t('ecran.fusion-du-dossier.legende') }}</caption>
                       <thead>
