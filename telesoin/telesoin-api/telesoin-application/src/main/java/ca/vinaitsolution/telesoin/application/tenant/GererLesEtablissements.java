@@ -38,6 +38,7 @@ public class GererLesEtablissements {
     private final DepotFinsDeContrat finsDeContrat;
     private final DepotContrats contrats;
     private final CalendrierDesEtablissements calendrier;
+    private final ParametrageDeBaseALInscription parametrageDeBase;
 
     /**
      * @param calendrier l'heure de chaque établissement : l'échéance de l'extraction est une date de
@@ -45,10 +46,20 @@ public class GererLesEtablissements {
      */
     public GererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
                                   DepotContrats contrats, CalendrierDesEtablissements calendrier) {
+        this(depot, finsDeContrat, contrats, calendrier, ParametrageDeBaseALInscription.AUCUN);
+    }
+
+    /**
+     * @param parametrageDeBase ce que les modules posent dans l'établissement inscrit (US-627, ADR-0237)
+     */
+    public GererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
+                                  DepotContrats contrats, CalendrierDesEtablissements calendrier,
+                                  ParametrageDeBaseALInscription parametrageDeBase) {
         this.depot = depot;
         this.finsDeContrat = finsDeContrat;
         this.contrats = contrats;
         this.calendrier = calendrier;
+        this.parametrageDeBase = parametrageDeBase;
     }
 
     /** @param etat état du cycle de vie (DYN-SA-02); {@code actif} en est la lecture « ouvre des sessions » */
@@ -86,6 +97,7 @@ public class GererLesEtablissements {
                 ? Etablissement.preparer(identifiant, demande.nom(), contexte.identifiantUtilisateur(), maintenant)
                 : Etablissement.inscrire(identifiant, demande.nom(), contexte.identifiantUtilisateur(), maintenant);
         depot.enregistrer(etablissement);
+        parametrageDeBase.poser(identifiant);
         return versVue(etablissement);
     }
 

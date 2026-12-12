@@ -50,6 +50,8 @@ class AnonymisationSurPostgresTest {
     private final Set<String> identifiants = new LinkedHashSet<>();
     private final List<LocalDate> naissances = new ArrayList<>();
     private final Map<String, String> comptesDOrigine = new java.util.HashMap<>();
+    private final List<String[]> textesLibres = new ArrayList<>();
+    private long textesLibresDOrigine;
 
     @BeforeAll
     @SuppressWarnings("resource") // arrêté en fin de classe
@@ -84,6 +86,7 @@ class AnonymisationSurPostgresTest {
             }
         }
         inscrireAuRegistreDUnPlan();
+        lireLesTextesLibres();
         base.copyFileToContainer(MountableFile.forHostPath("../../outils/anonymisation"), SCRIPTS);
     }
 
@@ -108,6 +111,33 @@ class AnonymisationSurPostgresTest {
                     + "where v.auteur = 'auteur-du-registre'");
         }
         identifiants.add("MTLQ");
+    }
+
+    /** US-627 : la liste livrée des textes libres, et combien de textes saisis la cohorte y porte avant. */
+    private void lireLesTextesLibres() throws Exception {
+        for (String ligne : java.nio.file.Files.readAllLines(java.nio.file.Path.of(
+                "../../outils/anonymisation/textes-libres.conf"))) {
+            String utile = ligne.strip();
+            if (!utile.isEmpty() && !utile.startsWith("#")) {
+                textesLibres.add(utile.split("\\s+"));
+            }
+        }
+        textesLibresDOrigine = textesSaisis();
+    }
+
+    /** Les valeurs non vides des textes libres de la liste qui ne sont pas encore anonymisées. */
+    private long textesSaisis() throws SQLException {
+        long saisis = 0;
+        try (Connection connexion = connexion(); Statement instruction = connexion.createStatement()) {
+            for (String[] colonne : textesLibres) {
+                try (ResultSet compte = instruction.executeQuery("select count(*) from \"" + colonne[0] + "\" where \""
+                        + colonne[1] + "\" <> '' and \"" + colonne[1] + "\" <> 'Texte anonymisé'")) {
+                    compte.next();
+                    saisis += compte.getLong(1);
+                }
+            }
+        }
+        return saisis;
     }
 
     @AfterAll
@@ -213,6 +243,16 @@ class AnonymisationSurPostgresTest {
             orphelins.next();
             assertThat(orphelins.getLong(1)).as("rôles toujours rattachés à leur compte").isZero();
         }
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("US-627 — paramétrage de base : chaque texte libre de la liste livrée est anonymisé, aucun ne subsiste")
+    void textesLibresAnonymises() throws Exception {
+        assertThat(textesLibres).as("liste livrée non vide (paramétrage de base)").hasSizeGreaterThan(50);
+        assertThat(textesLibresDOrigine).as("textes saisis par la cohorte de démonstration").isPositive();
+
+        assertThat(textesSaisis()).as("textes libres d'origine restants").isZero();
     }
 
     @Test

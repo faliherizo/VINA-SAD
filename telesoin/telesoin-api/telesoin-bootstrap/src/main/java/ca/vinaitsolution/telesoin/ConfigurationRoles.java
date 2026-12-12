@@ -18,6 +18,7 @@ import ca.vinaitsolution.telesoin.application.identite.CumulDesRolesDeDepart;
 import ca.vinaitsolution.telesoin.application.identite.ExporterLaMatriceDesRoles;
 import ca.vinaitsolution.telesoin.application.identite.GererLaSeparationDesTaches;
 import ca.vinaitsolution.telesoin.application.identite.GererLesRoles;
+import ca.vinaitsolution.telesoin.application.identite.PoserLesPairesDeBase;
 import ca.vinaitsolution.telesoin.application.identite.ResoudreLesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
@@ -25,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotIncompatibilitesDePermissions;
 import ca.vinaitsolution.telesoin.domain.identite.DepotRolesDEtablissement;
 import ca.vinaitsolution.telesoin.domain.identite.ModeleDeRole;
+import ca.vinaitsolution.telesoin.domain.identite.PairesDeSeparationDeBase;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import java.time.Clock;
 import java.util.Arrays;
@@ -411,6 +413,14 @@ public class ConfigurationRoles {
                                                                  DepotIncompatibilitesDePermissions incompatibilites,
                                                                  CatalogueDesPermissions catalogue) {
         return new GererLaSeparationDesTaches(roles, incompatibilites, catalogue);
+    }
+
+    /** Critère 18.8 (US-627, ADR-0237) : les paires de base, posées à l'inscription d'un établissement. */
+    @Bean
+    public PoserLesPairesDeBase poserLesPairesDeBase(ChargementDesRoles roles,
+                                                     DepotIncompatibilitesDePermissions incompatibilites,
+                                                     CatalogueDesPermissions catalogue, Clock horloge) {
+        return new PoserLesPairesDeBase(roles, incompatibilites, catalogue, PairesDeSeparationDeBase.PAIRES, horloge);
     }
 
     @Bean

@@ -131,6 +131,21 @@ class GererLesEtablissementsTest {
         }
 
         @Test
+        @DisplayName("US-627 — l'établissement inscrit reçoit son paramétrage de base, une fois; un code refusé, aucun")
+        void poseLeParametrageDeBase() {
+            List<IdentifiantEtablissement> poses = new ArrayList<>();
+            GererLesEtablissements avecBase = new GererLesEtablissements(registre, new FinsDeContratEnMemoire(),
+                    new ContratsEnMemoire(), vise -> Clock.fixed(MAINTENANT, ZoneOffset.UTC), poses::add);
+
+            avecBase.inscrire(exploitant(), new GererLesEtablissements.Inscription("SQ-EST", "Estrie", true));
+            assertThatThrownBy(() -> avecBase.inscrire(exploitant(),
+                    new GererLesEtablissements.Inscription("SQ-EST", "Estrie bis")))
+                    .isInstanceOf(RegleMetierViolee.class);
+
+            assertThat(poses).containsExactly(new IdentifiantEtablissement("SQ-EST"));
+        }
+
+        @Test
         @DisplayName("agir sur un établissement absent du registre est refusé")
         void refuseUnEtablissementInconnu() {
             assertThatThrownBy(() -> gerer.suspendre(exploitant(), "SQ-INEXISTANT"))

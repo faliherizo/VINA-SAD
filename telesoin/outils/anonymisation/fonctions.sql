@@ -105,7 +105,9 @@ begin
             when 'date' then format('date_trunc(''year'', %I)', nom_colonne)
             when 'courriel' then format('''anonyme-'' || pg_temp.jeton(%I::text) || ''@exemple.invalid''', nom_colonne)
             when 'telephone' then '''555-0100'''
-            when 'texte' then '''Texte anonymisé'''
+            -- Un texte vide ne dit rien, et certaines contraintes l'exigent (brouillon de note inscrit) : il reste vide.
+            when 'texte' then format('case when %I = '''' then %I else ''Texte anonymisé'' end', nom_colonne,
+                                     nom_colonne)
             when 'vide' then 'null'
             when 'initiales' then format('translate(upper(substr(pg_temp.jeton(%I::text), 1, 3)), ''0123456789'', '
                                          '''GHIJKLMNOP'')', nom_colonne)
