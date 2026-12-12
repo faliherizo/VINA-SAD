@@ -379,4 +379,14 @@ class SituationsEtSuiviTest {
         assertThatThrownBy(() -> traiter("A52", "")).isInstanceOf(RefusHl7.class)
                 .satisfies(refus -> assertThat(((RefusHl7) refus).segment()).isEqualTo("PV1"));
     }
+
+    @Test
+    @DisplayName("deux alertes annulables : l'annulation vise celle du séjour qu'elle nomme, avant celle sans séjour")
+    void annulationDuSejourNomme() {
+        traiter("A01", pv1("I", "", ""));
+        traiter("A01", pv1("I", "", "V-1"));
+        traiter("A11", pv1("I", "", "V-1"));
+        assertThat(signales()).filteredOn(changement -> changement.annulation().isPresent())
+                .extracting(changement -> changement.signalement().sejour()).containsExactly("V-1");
+    }
 }
