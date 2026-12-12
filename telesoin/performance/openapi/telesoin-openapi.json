@@ -5700,6 +5700,17 @@
     },
     "type": "object"
    },
+   "IntervenantPropose": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "InventaireDeLIa": {
     "properties": {
      "autorisations": {
@@ -33756,6 +33767,39 @@
     ]
    }
   },
+  "/api/organisation/intervenants-connus": {
+   "get": {
+    "operationId": "chercher_1",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/IntervenantPropose"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "intervenants-connus-controller"
+    ]
+   }
+  },
   "/api/organisation/mes-equipes": {
    "get": {
     "operationId": "mesEquipes",
@@ -40335,6 +40379,39 @@
     ]
    }
   },
+  "/api/registre-usagers/recherche/suggestions": {
+   "get": {
+    "operationId": "suggestions_1",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueResultat"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "fiche-usager-controller"
+    ]
+   }
+  },
   "/api/registre-usagers/rsipa/essais": {
    "post": {
     "operationId": "essayer",
@@ -43569,6 +43646,39 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/PageLigneCohorte"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "tableau-bord-controller"
+    ]
+   }
+  },
+  "/api/tableau-bord/cohorte/suggestions": {
+   "get": {
+    "operationId": "suggestions",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "saisie",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LigneCohorte"
+         },
+         "type": "array"
         }
        }
       },

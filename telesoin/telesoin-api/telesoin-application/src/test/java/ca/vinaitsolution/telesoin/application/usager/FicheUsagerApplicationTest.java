@@ -326,6 +326,43 @@ class FicheUsagerApplicationTest {
         }
 
         @Test
+        @DisplayName("les suggestions d'un sélecteur attendent trois caractères et s'arrêtent à dix (US-635)")
+        void suggestions() {
+            ContexteAutorisation intervenante = en(Role.ROLE_TS_INTERVENANT);
+
+            assertThat(recherche.suggerer(intervenante, "tr")).isEmpty();
+            assertThat(recherche.suggerer(intervenante, "  tr ")).isEmpty();
+            assertThat(recherche.suggerer(intervenante, null)).isEmpty();
+            assertThat(recherche.suggerer(intervenante, " trem ")).extracting(RechercherDesUsagers.VueResultat::nomAffichage)
+                    .containsExactly("Tremblay, Louise");
+            for (int jour = 1; jour <= 12; jour++) {
+                inscrire(ICI, namValide("BEAU4801%02d1".formatted(jour)), "Beaulieu", "Anne" + jour,
+                        LocalDate.of(1948, 1, jour));
+            }
+            assertThat(recherche.suggerer(intervenante, "beaulieu")).hasSize(RechercherDesUsagers.SUGGESTIONS_MAXIMUM);
+        }
+
+        @Test
+        @DisplayName("les suggestions restent dans l'établissement et sous la permission du registre")
+        void suggestionsCloisonnees() {
+            inscrire(new IdentifiantEtablissement("SQ-AT"), namValide("TREM4803121"), "Tremblay", "Marc",
+                    LocalDate.of(1948, 3, 12));
+
+            assertThat(recherche.suggerer(en(Role.ROLE_TS_INTERVENANT), "tremblay"))
+                    .extracting(RechercherDesUsagers.VueResultat::nomAffichage).containsExactly("Tremblay, Louise");
+            assertThatThrownBy(() -> recherche.suggerer(en(Role.ROLE_TS_PARC), "tremblay"))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> recherche.suggerer(en(Role.ROLE_TS_USAGER), "tremblay"))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        /** Le premier chiffre de contrôle qui rend ce numéro valide. */
+        private static String namValide(String sansControle) {
+            return java.util.stream.IntStream.rangeClosed(0, 9).mapToObj(chiffre -> sansControle + chiffre)
+                    .filter(NumeroAssuranceMaladie::estValide).findFirst().orElseThrow();
+        }
+
+        @Test
         @DisplayName("réservée à qui consulte le registre")
         void permission() {
             assertThatThrownBy(() -> recherche.rechercher(en(Role.ROLE_TS_PARC),

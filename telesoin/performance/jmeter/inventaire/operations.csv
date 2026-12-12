@@ -410,6 +410,7 @@ POST,/api/organisation/equipes,ecriture,SLO-4,organisation,creation
 POST,/api/organisation/equipes/{identifiant}/desactivation,ecriture,SLO-4,organisation,donnee-creee-par-le-plan
 POST,/api/organisation/equipes/{identifiant}/membres,ecriture,SLO-4,organisation,donnee-creee-par-le-plan
 DELETE,/api/organisation/equipes/{identifiant}/membres/{membre},ecriture,SLO-4,organisation,donnee-creee-par-le-plan
+GET,/api/organisation/intervenants-connus,lecture,SLO-3,intervenants-connus,identifiants-recenses
 GET,/api/organisation/mes-equipes,lecture,SLO-3,organisation,identifiants-recenses
 GET,/api/organisation/parametres-locaux,lecture,SLO-3,socle-organisationnel,identifiants-recenses
 PUT,/api/organisation/parametres-locaux/{module}/{cle},ecriture,SLO-4,socle-organisationnel,cible-inexistante
@@ -601,6 +602,7 @@ POST,/api/registre-usagers/index-patient/retenue,ecriture,SLO-4,index-patient,cr
 GET,/api/registre-usagers/proches-connus,lecture,SLO-3,fiche-usager,identifiants-recenses
 GET,/api/registre-usagers/rattachements,lecture,SLO-3,rattachements-des-usagers,identifiants-recenses
 GET,/api/registre-usagers/recherche,lecture,SLO-3,fiche-usager,identifiants-recenses
+GET,/api/registre-usagers/recherche/suggestions,lecture,SLO-3,fiche-usager,identifiants-recenses
 POST,/api/registre-usagers/rsipa/essais,ecriture,SLO-4,import-rsipa,creation
 GET,/api/registre-usagers/rsipa/format,lecture,SLO-3,import-rsipa,identifiants-recenses
 POST,/api/registre-usagers/rsipa/format,ecriture,SLO-4,import-rsipa,creation
@@ -687,6 +689,7 @@ POST,/api/suivis/{identifiantUsager}/suspension,ecriture,SLO-4,suivi,cible-inexi
 POST,/api/supervision/alertmanager,public,SLO-15,recepteur-alertmanager,creation
 GET,/api/tableau-bord/alertes,lecture,SLO-3,tableau-bord,identifiants-recenses
 GET,/api/tableau-bord/cohorte,lecture,SLO-3,tableau-bord,identifiants-recenses
+GET,/api/tableau-bord/cohorte/suggestions,lecture,SLO-3,tableau-bord,identifiants-recenses
 GET,/api/tableau-bord/usagers/{identifiantUsager}/alertes,lecture,SLO-3,tableau-bord,identifiants-recenses
 GET,/api/tableau-bord/volumetrie,lecture,SLO-3,tableau-bord,identifiants-recenses
 GET,/api/taches,lecture,SLO-3,tache,identifiants-recenses
