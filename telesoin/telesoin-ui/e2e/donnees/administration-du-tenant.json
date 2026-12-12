@@ -1,0 +1,21 @@
+{
+  "_description": "US-635 (ADR-0240) : le compte « administration » ouvre toute l'administration de l'établissement, et rien du périmètre clinique. Cas : scenarios/administration-du-tenant.cas.md.",
+  "page": "/rubriques/administration",
+  "navigation": "Écrans de l’administration",
+  "ecransAttendus": [
+    "/organisation", "/parametres-locaux", "/parametres", "/rattachements", "/horaire-des-rappels",
+    "/referentiels", "/libelles-de-l-interface", "/dictionnaire-des-interventions",
+    "/questionnaires", "/protocoles", "/parametrage/types-de-plan", "/signatures/regles", "/cycles-de-vie",
+    "/super-administration", "/administration", "/roles", "/soutien", "/regles-des-types-de-partenaires",
+    "/clients-externes",
+    "/journal", "/regles-de-consignation", "/conservation", "/destructions", "/donnees", "/import-de-demarrage",
+    "/gouvernance-ia", "/evenements-de-securite",
+    "/interfaces", "/console-objets"
+  ],
+  "ecransCliniques": ["/tableau-bord", "/cohorte", "/registre-usagers", "/plans-d-intervention", "/taches", "/extraction"],
+  "refus": "Écran non accessible",
+  "largeurs": [
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 }
+  ]
+}

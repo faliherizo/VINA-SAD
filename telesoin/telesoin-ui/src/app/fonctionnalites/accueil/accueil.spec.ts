@@ -115,6 +115,12 @@ describe('Accueil', () => {
     });
   });
 
+  it('l’administration de l’établissement voit son espace, non celui du pilotage que ses réglages ouvrent (US-635)', async () => {
+    connecter('ROLE_TS_ADMINISTRATION');
+    await serveur(['/administration', '/protocoles', '/questionnaires']);
+    expect(cartes()).toEqual(["Administration de l'établissement"]);
+  });
+
   it('un rôle personnalisé voit les espaces que le serveur lui ouvre', async () => {
     connecter();
     await serveur(['/extraction', '/journal']);

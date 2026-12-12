@@ -44,12 +44,14 @@ test.describe('US-585 — dérogation aux conflits bloquants au remplacement et 
   test('CE-585-E4 à E6 — remplacement bloqué, dérogation offerte, refusée sans motif, puis faite', async ({ page }) => {
     test.slow();
     await ouvrir(page);
-    await page.getByLabel('Intervenant à remplacer').selectOption(DONNEES.sortant);
+    await page.getByLabel('Intervenant à remplacer').fill(DONNEES.sortant);
     await page.getByRole('button', { name: 'Afficher ses interventions' }).click();
     await page.getByRole('button', { name: DONNEES.intervention }).click();
     const remplacant = page.getByLabel('Remplaçant', { exact: true });
-    await expect(remplacant.locator(`optgroup[label="${DONNEES.groupeDesBloques}"] option`)).toHaveText([DONNEES.bloque]);
-    await remplacant.selectOption(DONNEES.bloque);
+    // US-635 : le remplaçant se choisit dès trois caractères; un bloqué le dit dans sa suggestion.
+    await remplacant.fill(DONNEES.bloque);
+    await expect(page.locator('#remplacement-entrant-suggestions').getByRole('option'))
+      .toHaveText([new RegExp(`${DONNEES.bloque.replace('.', '\\.')}\\s*${DONNEES.detailDuBloque}`)]);
     await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: DONNEES.motifDeRemplacement });
     await expect(page.getByRole('button', { name: 'Déroger et remplacer' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Remplacer', exact: true }).click();
@@ -78,8 +80,8 @@ test.describe('US-585 — dérogation aux conflits bloquants au remplacement et 
     async ({ page }) => {
       test.slow();
       await ouvrir(page);
-      await page.getByLabel('Intervenant qui part').selectOption(DONNEES.sortant);
-      await page.getByLabel('Intervenant qui reçoit').selectOption(DONNEES.bloque);
+      await page.getByLabel('Intervenant qui part').fill(DONNEES.sortant);
+      await page.getByLabel('Intervenant qui reçoit').fill(DONNEES.bloque);
       await page.locator('#transfert-date').fill(DONNEES.dateDEffet);
       await page.locator('#transfert-motif').selectOption({ label: DONNEES.motifDeTransfert });
       await page.getByRole('button', { name: 'Voir l\'aperçu' }).click();

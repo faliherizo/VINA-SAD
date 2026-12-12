@@ -123,14 +123,13 @@ export function porteDeLEcran(entree: string): string | null {
  * <p>US-574 : les listes d'attente sont devenues une vue de la page Demandes; rattachées à « /demandes » par leur
  * préfixe, elles s'ouvriraient sous la permission de la file au lieu de la leur (`demandes.listes-d-attente.consulter`).
  * US-577 : de même, le suivi des interventions et les factures des prestataires, devenus des vues de la page Services
- * rendus, gardent l'entrée et la permission qui étaient les leurs. US-579 : la configuration des types et des gabarits
- * de plan, sortie de l'écran des plans vers l'administration, garde son entrée.
+ * rendus, gardent l'entrée et la permission qui étaient les leurs. (US-579 y rattachait la configuration des types
+ * de plan; US-635 lui donne son entrée, ouverte par sa propre permission.)
  */
 const ADRESSES_DEPLACEES: ReadonlyMap<string, string> = new Map([
   ['/demandes/listes-d-attente', '/listes-d-attente'],
   ['/services-rendus/suivi-des-interventions', '/suivi-des-interventions'],
   ['/services-rendus/factures-des-prestataires', '/factures-des-prestataires'],
-  ['/parametrage/types-de-plan', '/plans-d-intervention'],
 ]);
 
 /**

@@ -86,6 +86,16 @@ public class TableauBordController {
         return consulterCohorte.executer(contexte, criteres, Pagination.de(page, taille));
     }
 
+    /**
+     * Suggestions du sélecteur d'usager (US-635, ADR-0239) : dès trois caractères, dix usagers suivis au plus, dans la
+     * portée de la personne. Une saisie plus courte ne rend rien.
+     */
+    @GetMapping("/cohorte/suggestions")
+    public List<ConsulterCohorte.LigneCohorte> suggestions(HttpServletRequest requete,
+                                                           @RequestParam(required = false) String saisie) {
+        return consulterCohorte.suggerer(fournisseurContexte.depuis(requete), saisie);
+    }
+
     @GetMapping("/volumetrie")
     public ConsulterVolumetrie.Volumetrie volumetrie(HttpServletRequest requete) {
         return consulterVolumetrie.executer(fournisseurContexte.depuis(requete));

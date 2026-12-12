@@ -123,6 +123,30 @@
           "texte": "“is not an active role or team”: the role or the team has been deactivated; choose another one. A step requires the author's signature to be required; a circuit has at most 10 steps, and a step from 1 to 10 signatures."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/parametrage/types-de-plan",
+      "titre": "Plan types and templates",
+      "pourQui": "Facility administration, clinical management",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Set, for the facility, who each plan type (PTI, PI, PII, PSI…) is offered to, and the template that structures it. The screen is under “Administration”, “Clinical tools” family. It shows no patient's plan: configuring plans does not open their consultation."
+        },
+        {
+          "titre": "Target a type",
+          "texte": "Under “Targeting of plan types”, choose a type, check the professions, roles, services, programs, territories and intervention contexts to which it is offered — no box checked in a dimension: it restricts nothing —, then “Save the targeting”."
+        },
+        {
+          "titre": "Templates",
+          "texte": "Under “Plan templates”, choose a template file (JSON): the preview shows its sections without saving anything; “Import this version” adds it. Under “Template followed by each type”, choose the type and the version, then “Save”. “Free form” returns the type to its usual form."
+        },
+        {
+          "titre": "If you run into trouble",
+          "texte": "“Plan type configuration is reserved for clinical management and facility administration.”: your role does not have the permission to configure plans; contact the person who manages access. An unknown code is refused, and the reason appears under the form."
+        }
+      ]
     }
   ]
 }

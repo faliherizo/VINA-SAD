@@ -44,7 +44,7 @@ export interface VuePriseEnCharge {
     }
   `,
   template: `
-    <section class="ts-carte" aria-labelledby="titre-prise-en-charge">
+    <section class="ts-carte ts-carte--d-un-tenant" aria-labelledby="titre-prise-en-charge">
       <h2 id="titre-prise-en-charge">{{ t('ecran.prise-en-charge.titre') }}</h2>
       @if (priseEnCharge(); as courante) {
         <p>

@@ -65,6 +65,13 @@ public class FicheUsagerController {
     public record DemandeRetrait(String motif) {
     }
 
+    /** Suggestions d'un sélecteur d'usager : dès trois caractères du nom, dix au plus (US-635, ADR-0239). */
+    @GetMapping("/recherche/suggestions")
+    public List<RechercherDesUsagers.VueResultat> suggestions(HttpServletRequest requete,
+                                                              @RequestParam(required = false) String saisie) {
+        return recherche.suggerer(contexte(requete), saisie);
+    }
+
     @GetMapping("/recherche")
     public Page<RechercherDesUsagers.VueResultat> rechercher(
             HttpServletRequest requete, @RequestParam(required = false) String nom,

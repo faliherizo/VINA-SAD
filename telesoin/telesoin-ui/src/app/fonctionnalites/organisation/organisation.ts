@@ -678,7 +678,7 @@ export class Organisation {
    * clinique la porte au départ, un rôle personnalisé peut la recevoir; les autres consultent.
    */
   protected readonly peutAdministrer = computed(() =>
-    this.contexte.possedeLaPermission('organisation.organisation.gerer', 'ROLE_TS_PILOTAGE'),
+    this.contexte.possedeLaPermission('organisation.organisation.gerer', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'),
   );
 
   protected readonly territoiresActifs = computed(() =>

@@ -31,6 +31,12 @@ import java.util.stream.Collectors;
  */
 public class RechercherDesUsagers {
 
+    /** En deçà, la recherche nommerait la moitié du registre : les suggestions attendent trois caractères. */
+    public static final int CARACTERES_MINIMUM = 3;
+
+    /** Un sélecteur propose, il ne liste pas : dix au plus. */
+    public static final int SUGGESTIONS_MAXIMUM = 10;
+
     private final DepotUsagers usagers;
     private final DepotFichesUsager fiches;
 
@@ -64,6 +70,23 @@ public class RechercherDesUsagers {
                         contenus.getOrDefault(usager, ContenuDeLaFiche.vide())))
                 .toList();
         return new Page<>(resultats, trouves.numeroPage(), trouves.taillePage(), trouves.total());
+    }
+
+    /**
+     * Les usagers proposés par un sélecteur dès trois caractères du nom (US-635, ADR-0239) : la même recherche, sous la
+     * même permission et dans l'établissement, mais bornée à dix réponses. Le seuil est tenu ici, et non seulement à
+     * l'écran : une adresse appelée à la main ne parcourt pas le registre lettre par lettre.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LE_REGISTRE_DES_USAGERS)
+    public List<VueResultat> suggerer(ContexteAutorisation contexte, String saisie) {
+        contexte.exigerPermission("usager.usagers.consulter",
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE);
+        String nom = saisie == null ? "" : saisie.strip();
+        if (nom.length() < CARACTERES_MINIMUM) {
+            return List.of();
+        }
+        return rechercher(contexte, new CommandeRecherche(nom, null, null, null, null, null, null),
+                new Pagination(0, SUGGESTIONS_MAXIMUM)).elements();
     }
 
     private static CriteresDeRecherche criteres(CommandeRecherche commande) {

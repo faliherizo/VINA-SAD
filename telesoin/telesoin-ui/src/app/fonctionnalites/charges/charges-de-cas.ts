@@ -19,6 +19,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_CHARGES_DE_CAS } from './libelles-charges-de-cas';
 import { LIBELLES_SERVICE_CHARGES } from './libelles-service-charges';
 import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
+import { ChampAutocompletion, Suggestion, suggererParmi } from '../../partage/champ-autocompletion';
 import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
 
@@ -31,7 +32,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
 @Component({
   selector: 'ts-charges-de-cas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, AnnonceDuRefus, FormsModule],
+  imports: [Pagination, AnnonceDuRefus, FormsModule, ChampAutocompletion],
   styles: [
     STYLES_DES_HORAIRES,
     STYLES_DES_CHARGES,
@@ -202,16 +203,16 @@ import { PaginationLocale } from '../../partage/pagination-locale';
           <form class="formulaire" (ngSubmit)="attribuer(h)" aria-labelledby="titre-nouvelle">
             <p id="titre-nouvelle" class="ligne__titre">{{ t('ecran.charges-de-cas.nouvelle-attribution') }}</p>
             <div class="grille">
-              <div class="champ">
-                <label for="cas-intervenant">{{ t('ecran.charges-de-cas.intervenant') }}</label>
-                <select id="cas-intervenant" class="ts-champ__controle" name="intervenant" [(ngModel)]="intervenant"
-                        required>
-                  <option value="">{{ t('ecran.charges-de-cas.choisir') }}</option>
-                  @for (ligne of charge()?.intervenants ?? []; track ligne.intervenant) {
-                    <option [value]="ligne.intervenant">{{ ligne.intervenant }}</option>
-                  }
-                </select>
-              </div>
+              <!-- US-635 : l'intervenant se choisit dès trois caractères, parmi ceux de la charge déjà lue. -->
+              <ts-champ-autocompletion
+                class="champ"
+                identifiant="cas-intervenant"
+                nom="intervenant"
+                [intitule]="t('ecran.charges-de-cas.intervenant')"
+                [requis]="true"
+                [rechercher]="chercherUnIntervenant"
+                [(valeur)]="intervenant"
+              />
               <div class="champ">
                 <label for="cas-role">{{ t('ecran.charges-de-cas.role-aupres-de-l-usager') }}</label>
                 <select id="cas-role" class="ts-champ__controle" name="role" [(ngModel)]="role" required>
@@ -306,6 +307,13 @@ export class ChargesDeCasEcran {
   protected intervenant = '';
   protected role = '';
   protected debut = '';
+
+  /** Les intervenants de la charge déjà lue, donc déjà bornée à la portée de la personne (ADR-0239). */
+  protected readonly chercherUnIntervenant = (saisie: string): Promise<readonly Suggestion[]> =>
+    Promise.resolve(suggererParmi(
+      (this.charge()?.intervenants ?? []).map((ligne) => ({ valeur: ligne.intervenant, libelle: ligne.intervenant })),
+      saisie,
+    ));
   protected fins: Record<string, string> = {};
   protected motifs: Record<string, string> = {};
 

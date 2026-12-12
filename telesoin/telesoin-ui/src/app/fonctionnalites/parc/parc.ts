@@ -120,7 +120,7 @@ type Action =
     </section>
 
     @if (formulaireOuvert()) {
-      <section id="formulaire-entree" class="ts-carte formulaire" [attr.aria-label]="t('ecran.parc.entree-d-un-appareil')">
+      <section id="formulaire-entree" class="ts-carte ts-carte--d-un-tenant formulaire" [attr.aria-label]="t('ecran.parc.entree-d-un-appareil')">
         <h2>{{ t('ecran.parc.entree-en-parc') }}</h2>
         <div class="formulaire__champs">
           <label class="ts-champ">
@@ -391,7 +391,6 @@ type Action =
       display: flex;
       flex-direction: column;
       gap: var(--ts-espace-4);
-      padding: var(--ts-espace-5);
     }
 
     .formulaire h2 {

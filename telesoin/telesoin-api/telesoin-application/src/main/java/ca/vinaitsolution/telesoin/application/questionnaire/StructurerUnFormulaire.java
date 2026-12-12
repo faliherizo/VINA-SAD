@@ -51,7 +51,7 @@ public class StructurerUnFormulaire {
     @Journalise(ActeJournalise.CONFIGURER_QUESTIONNAIRE)
     public void structurer(ContexteAutorisation contexte, String code, List<Section> sections,
                            List<ValidationCroisee> validations) {
-        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         brouillon.structurer(sections, validations, contexte.identifiantUtilisateur(), horloge.instant());
         depot.enregistrerBrouillon(brouillon);
@@ -61,7 +61,7 @@ public class StructurerUnFormulaire {
     @Journalise(ActeJournalise.CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE)
     public List<SourcesDuDossier.SourceDeclaree> sources(ContexteAutorisation contexte) {
         contexte.exigerPermission("questionnaires.questionnaires.consulter", Role.ROLE_TS_PILOTAGE,
-                Role.ROLE_TS_INTERVENANT);
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_ADMINISTRATION);
         return sources.declarees();
     }
 
@@ -71,7 +71,7 @@ public class StructurerUnFormulaire {
      */
     @Journalise(ActeJournalise.CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE)
     public Essai essayer(ContexteAutorisation contexte, String code, Map<String, String> reponses) {
-        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.questionnaires.configurer", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         BrouillonQuestionnaire brouillon = charger(contexte, code);
         sources.exigerConnues(brouillon.questions());
         VersionQuestionnaire version = brouillon.publier(depot.prochainNumeroDeVersion(contexte, code),

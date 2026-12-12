@@ -52,7 +52,7 @@ public class ReglerLesRappels {
     public VueReglage consulter(ContexteAutorisation contexte) {
         contexte.exigerPermission("telesurveillance.rappels.consulter",
                 Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INTERVENANT,
-                Role.ROLE_TS_INSCRIPTION);
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_ADMINISTRATION);
 
         return depot.reglageDe(contexte)
                 .map(reglage -> versVue(reglage, false))
@@ -61,7 +61,7 @@ public class ReglerLesRappels {
 
     @Journalise(ActeJournalise.CONFIGURER_PROTOCOLE)
     public VueReglage enregistrer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission("telesurveillance.rappels.regler", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("telesurveillance.rappels.regler", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
 
         boolean impose = commande.fuseau() != null && !commande.fuseau().isBlank();
         ReglageDesRappels reglage = new ReglageDesRappels(

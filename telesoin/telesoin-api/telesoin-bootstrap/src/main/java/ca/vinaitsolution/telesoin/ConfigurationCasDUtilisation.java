@@ -820,6 +820,13 @@ public class ConfigurationCasDUtilisation {
                 attributions);
     }
 
+    /** Le personnel proposé dès trois caractères aux écrans qui nomment un compte (US-635, ADR-0239). */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.identite.IntervenantsConnus intervenantsConnus(
+            DepotComptes comptes) {
+        return new ca.vinaitsolution.telesoin.application.identite.IntervenantsConnus(comptes);
+    }
+
     @Bean
     public GererLesTaches gererLesTaches(DepotTaches depotTaches, DepotEpisodesSuivi depotEpisodes,
                                          DepotOrganisation depotOrganisation,

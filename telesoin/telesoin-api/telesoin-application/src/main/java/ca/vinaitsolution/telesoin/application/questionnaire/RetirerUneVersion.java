@@ -41,7 +41,7 @@ public class RetirerUneVersion {
 
     @Journalise(ActeJournalise.RETIRER_UNE_VERSION)
     public RetraitDeVersion retirer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission("questionnaires.versions.retirer", Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission("questionnaires.versions.retirer", Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         VersionQuestionnaire version = depot.versions(contexte, commande.code()).stream()
                 .filter(publiee -> publiee.numeroVersion() == commande.numeroVersion())
                 .findFirst()
@@ -66,7 +66,7 @@ public class RetirerUneVersion {
     @Journalise(ActeJournalise.CONSULTER_LA_CONCEPTION_D_UN_FORMULAIRE)
     public List<RetraitDeVersion> retraits(ContexteAutorisation contexte, String code) {
         contexte.exigerPermission("questionnaires.questionnaires.consulter", Role.ROLE_TS_PILOTAGE,
-                Role.ROLE_TS_INTERVENANT);
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_ADMINISTRATION);
         return retraits.retraits(contexte, code);
     }
 }

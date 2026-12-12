@@ -82,6 +82,7 @@ ecran WEB /mon-suivi
 ecran WEB /nouveautes
 ecran WEB /objets-connectes
 ecran WEB /organisation
+ecran WEB /parametrage/types-de-plan
 ecran WEB /parametres
 ecran WEB /parametres-locaux
 ecran WEB /parc
@@ -317,6 +318,7 @@ http GET /api/objets-connectes/modeles/{code}
 http GET /api/objets-connectes/trames
 http GET /api/objets-connectes/usagers/{identifiantUsager}/appairages
 http GET /api/organisation/equipes
+http GET /api/organisation/intervenants-connus
 http GET /api/organisation/mes-equipes
 http GET /api/organisation/parametres-locaux
 http GET /api/organisation/points-de-service
@@ -409,6 +411,7 @@ http GET /api/registre-usagers/import/format
 http GET /api/registre-usagers/proches-connus
 http GET /api/registre-usagers/rattachements
 http GET /api/registre-usagers/recherche
+http GET /api/registre-usagers/recherche/suggestions
 http GET /api/registre-usagers/rsipa/format
 http GET /api/registre-usagers/{identifiant}
 http GET /api/registre-usagers/{identifiant}/consentements-par-finalite
@@ -445,6 +448,7 @@ http GET /api/suivis/{identifiantUsager}/consentements
 http GET /api/suivis/{identifiantUsager}/prise-en-charge
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte
+http GET /api/tableau-bord/cohorte/suggestions
 http GET /api/tableau-bord/usagers/{identifiantUsager}/alertes
 http GET /api/tableau-bord/volumetrie
 http GET /api/taches

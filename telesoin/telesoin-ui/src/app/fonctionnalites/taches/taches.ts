@@ -118,7 +118,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
     </section>
 
     @if (formulaireOuvert()) {
-      <section id="formulaire-tache" class="ts-carte formulaire" [attr.aria-label]="t('ecran.taches.ouverture-d-une-tache')">
+      <section id="formulaire-tache" class="ts-carte ts-carte--d-un-tenant formulaire" [attr.aria-label]="t('ecran.taches.ouverture-d-une-tache')">
         <h2>{{ t('ecran.taches.nouvelle-tache') }}</h2>
         <div class="formulaire__champs">
           <!-- Recherche, et non saisie d'un identifiant : demander de taper trente-six caractères
@@ -167,7 +167,7 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
       -->
       <section
         id="realisation-tache"
-        class="ts-carte formulaire"
+        class="ts-carte ts-carte--d-un-tenant formulaire"
         aria-labelledby="titre-realisation"
       >
         <h2 id="titre-realisation" tabindex="-1">{{ t('ecran.taches.documenter-la-realisation') }}</h2>
@@ -647,7 +647,6 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
       display: flex;
       flex-direction: column;
       gap: var(--ts-espace-4);
-      padding: var(--ts-espace-5);
     }
 
     .formulaire h2 {

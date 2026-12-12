@@ -46,7 +46,7 @@ public class VersionsDesGabaritsDeNotes {
 
     /** La version en vigueur de chaque gabarit de l'établissement, avec son retrait s'il en a un. */
     public List<VersionDeGabarit> lister(ContexteAutorisation contexte) {
-        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         List<RetraitDeVersion> consignes = retraits.retraits(contexte.etablissement());
         return gabarits.enVigueur(contexte.etablissement()).stream()
                 .map(gabarit -> VersionDeGabarit.parmi(gabarit, consignes))
@@ -55,7 +55,7 @@ public class VersionsDesGabaritsDeNotes {
 
     /** Toutes les versions publiées d'un gabarit, la plus récente d'abord, chacune avec son retrait. */
     public List<VersionDeGabarit> versions(ContexteAutorisation contexte, String code) {
-        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(CONFIGURER, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         List<RetraitDeVersion> consignes = retraits.retraits(contexte.etablissement(), code);
         return gabarits.versions(contexte.etablissement(), code).stream()
                 .map(gabarit -> VersionDeGabarit.parmi(gabarit, consignes))
@@ -65,7 +65,7 @@ public class VersionsDesGabaritsDeNotes {
     /** Retire une version publiée, à partir de maintenant ou d'une date à venir, pour un motif dit. */
     @Journalise(ActeJournalise.RETIRER_UNE_VERSION_DE_GABARIT_DE_NOTE)
     public RetraitDeVersion retirer(ContexteAutorisation contexte, Commande commande) {
-        contexte.exigerPermission(RETIRER, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(RETIRER, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
         GabaritDeNote version = gabarits.versions(contexte.etablissement(), commande.code()).stream()
                 .filter(publiee -> publiee.version() == commande.version())
                 .findFirst()

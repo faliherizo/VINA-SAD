@@ -202,8 +202,8 @@ test.describe('US-632 — la pastille « Tâches » tombe à l’ouverture, mont
     await expect(accesTaches(page, DONNEES.indicateursTaches.deux)).toBeVisible();
 
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
-    await page.getByRole('searchbox', { name: /^Usager/ }).fill('11111111');
-    await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
+    await page.getByRole('combobox', { name: /^Usager/ }).fill('11111111');
+    await page.getByRole('option').first().click();
     await page.getByLabel("Ce qu'il y a à faire").fill(DONNEES.tacheCreeeParMoi.libelle);
     await page.getByLabel('Échéance').fill(DONNEES.tacheCreeeParMoi.echeance);
     await page.getByRole('button', { name: 'Ouvrir la tâche', exact: true }).click();

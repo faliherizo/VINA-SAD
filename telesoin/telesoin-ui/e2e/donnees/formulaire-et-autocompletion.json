@@ -1,0 +1,31 @@
+{
+  "largeurs": [
+    { "nom": "S21", "largeur": 360, "hauteur": 800 },
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ],
+  "themes": ["clair", "sombre"],
+  "margeMinimale": 12,
+  "accueil": {
+    "compte": "intervenant",
+    "nouvelleTache": "Nouvelle tâche",
+    "formulaire": "Ouvrir une tâche",
+    "usager": "Usager",
+    "saisieCourte": "Tr",
+    "saisie": "Tre",
+    "suggestion": "Tremblay, Louise",
+    "aucune": "zzzz",
+    "enEchec": "Echec",
+    "choisi": "Tremblay, Louise"
+  },
+  "consignation": {
+    "compte": "administration",
+    "chemin": "/regles-de-consignation",
+    "champ": "Identifiant du compte",
+    "saisie": "trem",
+    "suggestion": "Julie Tremblay",
+    "retenu": "inf.tremblay"
+  }
+}

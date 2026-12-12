@@ -25,6 +25,8 @@ export const LIBELLES_DE_L_ACCUEIL = {
   'ecran.accueil.espace.objets-connectes.description': 'Modèles pris en charge, appairages et diagnostic des trames.',
   'ecran.accueil.espace.extraction.titre': 'Extraction des données',
   'ecran.accueil.espace.extraction.description': "Jeux de données d'évaluation et dictionnaire.",
+  'ecran.accueil.espace.administration.titre': "Administration de l'établissement",
+  'ecran.accueil.espace.administration.description': "Comptes, rôles, paramètres et réglages de l'établissement, sans accès aux dossiers.",
   'ecran.accueil.espace.mon-suivi.titre': 'Mon suivi',
   'ecran.accueil.espace.mon-suivi.description':
     'Vos mesures à prendre, vos fiches, vos messages, et un assistant qui répond à vos questions ou les transmet à votre équipe.',

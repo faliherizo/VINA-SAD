@@ -13,7 +13,7 @@
 
 | Cas | Situation | Action | Attendu |
 |---|---|---|---|
-| CE-585-E4 | Pilote, remplaçants de inf.tremblay pour le 2026-11-25 | Choisir pilote.clinique (groupe « Bloqués — par dérogation seulement »), un motif, « Remplacer » | alerte « Vous pouvez y déroger en donnant un motif »; le champ s'intitule « Motif de la dérogation », décrit par l'aide « … consignée sur l'assignation et au journal, à votre nom. »; bouton « Déroger et remplacer » |
+| CE-585-E4 | Pilote, remplaçants de inf.tremblay pour le 2026-11-25 | Saisir « pilote.clinique » et choisir sa suggestion, marquée « bloqué » (US-635), un motif, « Remplacer » | alerte « Vous pouvez y déroger en donnant un motif »; le champ s'intitule « Motif de la dérogation », décrit par l'aide « … consignée sur l'assignation et au journal, à votre nom. »; bouton « Déroger et remplacer » |
 | CE-585-E5 | CE-585-E4 | « Déroger et remplacer » sans motif | alerte « Donnez le motif de la dérogation avant de déroger. »; rien n'est envoyé |
 | CE-585-E6 | CE-585-E5 | motif « Seule infirmière de garde ce jour-là », « Déroger et remplacer » | annonce « pilote.clinique remplace inf.tremblay. »; l'intervention remplacée quitte la liste |
 | CE-585-E7 | Pilote, transfert en bloc de inf.tremblay à pilote.clinique dès le 2026-11-24 | « Voir l'aperçu » | les deux visites « Restent en place » (conflit dit); case « Déroger aux conflits bloquants », non cochée, décrite par son aide |

@@ -89,6 +89,16 @@ import utilisation from '../donnees/utilisation.json' with { type: 'json' };
 import volumetrie from '../donnees/volumetrie.json' with { type: 'json' };
 import mesConsentements from '../donnees/mes-consentements.json' with { type: 'json' };
 
+/** Le personnel de la doublure, tel que `GET /api/organisation/intervenants-connus` le propose (US-635). */
+const PERSONNEL_CONNU = [
+  { identifiant: 'inf.tremblay', nom: 'Julie Tremblay' },
+  { identifiant: 'inf.roy', nom: 'Marc Roy' },
+  { identifiant: 'dr.gagnon', nom: 'Docteur Gagnon' },
+] as const;
+
+/** Accents et casse ignorés, comme les recherches du serveur. */
+const sansAccent = (texte: string): string => texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 /**
  * Interception des appels d'API et réponse par fixtures JSON.
  *
@@ -765,7 +775,7 @@ const ECRANS_WEB: readonly string[] = [
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
-  '/signatures', '/signatures/regles',
+  '/signatures', '/signatures/regles', '/parametrage/types-de-plan',
   '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/exploitation/jours-feries', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord', '/super-administration',
 ];
@@ -855,6 +865,36 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
 
   await page.route('**/api/tableau-bord/cohorte**', async (route) => {
     await route.fulfill({ json: (options.cohorte ?? cohorte) as object });
+  });
+
+  // US-635 : le personnel proposé aux écrans d'administration, et les usagers du registre proposés à la planification.
+  await page.route('**/api/organisation/intervenants-connus?*', async (route) => {
+    const saisie = sansAccent(new URL(route.request().url()).searchParams.get('saisie') ?? '').trim();
+    await route.fulfill({
+      json: saisie.length < 3 ? [] : PERSONNEL_CONNU.filter((compte) => sansAccent(`${compte.nom} ${compte.identifiant}`).includes(saisie)),
+    });
+  });
+  await page.route('**/api/registre-usagers/recherche/suggestions?*', async (route) => {
+    const saisie = sansAccent(new URL(route.request().url()).searchParams.get('saisie') ?? '').trim();
+    const lignes = ((options.cohorte ?? cohorte) as { elements: { usager: string; nomAffichage: string | null }[] }).elements;
+    await route.fulfill({
+      json: saisie.length < 3 ? [] : lignes
+        .filter((ligne) => sansAccent(ligne.nomAffichage ?? '').includes(saisie))
+        .slice(0, 10)
+        .map((ligne) => ({ identifiant: ligne.usager, nomAffichage: ligne.nomAffichage, namFormate: null,
+          dateDeNaissance: null, numeroDeDossier: null, adresse: null })),
+    });
+  });
+
+  // US-635 : les suggestions du sélecteur d'usager — trois caractères au moins, dix au plus, comme le serveur.
+  await page.route('**/api/tableau-bord/cohorte/suggestions?*', async (route) => {
+    const saisie = sansAccent(new URL(route.request().url()).searchParams.get('saisie') ?? '').trim();
+    const lignes = ((options.cohorte ?? cohorte) as { elements: { usager: string; nomAffichage: string | null }[] }).elements;
+    await route.fulfill({
+      json: saisie.length < 3 ? [] : lignes
+        .filter((ligne) => sansAccent(`${ligne.nomAffichage ?? ''} ${ligne.usager}`).includes(saisie))
+        .slice(0, 10),
+    });
   });
 
   await page.route('**/api/tableau-bord/volumetrie', async (route) => {

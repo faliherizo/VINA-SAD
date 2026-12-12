@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
+import { ChampAutocompletion } from '../../partage/champ-autocompletion';
+import { IntervenantsConnus } from '../../partage/intervenants-connus';
 import { Page, pageVide } from '../../partage/modeles-pagination';
 import { Pagination } from '../../partage/pagination';
 import { PaginationServeur } from '../../partage/pagination-serveur';
@@ -35,7 +37,7 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
 @Component({
   selector: 'ts-rattachements',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule, Pagination, RouterLink],
+  imports: [ChampAutocompletion, DateRegionale, FormsModule, Pagination, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -322,16 +324,16 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
           {{ t('ecran.rattachements.les-equipes-se-reglent-a-l-ecran') }} <a routerLink="/organisation">{{ t('ecran.rattachements.organisation') }}</a>{{ t('ecran.rattachements.le-port-d-attache-situe-l-intervenant') }}
         </p>
         <form class="recherche" (ngSubmit)="attacherUnAutre()">
-          <div class="champ">
-            <label for="intervenant-identifiant">{{ t('ecran.rattachements.identifiant-de-connexion') }}</label>
-            <input
-              id="intervenant-identifiant"
-              class="ts-champ__controle"
-              name="identifiant"
-              [(ngModel)]="formAutre.identifiant"
-              required
-            />
-          </div>
+          <!-- US-635 : le compte se choisit dès trois caractères, plutôt que par son identifiant exact. -->
+          <ts-champ-autocompletion
+            class="champ"
+            identifiant="intervenant-identifiant"
+            nom="identifiant"
+            [intitule]="t('ecran.rattachements.identifiant-de-connexion')"
+            [requis]="true"
+            [rechercher]="intervenantsConnus.chercher"
+            [(valeur)]="formAutre.identifiant"
+          />
           <div class="champ">
             <label for="intervenant-unite">{{ t('ecran.rattachements.port-d-attache') }}</label>
             <select id="intervenant-unite" class="ts-champ__controle" name="unite" [(ngModel)]="formAutre.unite" required>
@@ -411,6 +413,7 @@ export class Rattachements {
   protected formUsager = { territoire: '', programmes: new Set<string>() };
   protected formPort = '';
   protected formAutre = { identifiant: '', unite: '' };
+  protected readonly intervenantsConnus = inject(IntervenantsConnus);
 
   /** Les unités actives, tirées de la charge : elle porte toute la structure. */
   protected readonly unitesActives = computed(() =>

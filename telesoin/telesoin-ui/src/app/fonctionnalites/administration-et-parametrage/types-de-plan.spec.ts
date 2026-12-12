@@ -28,10 +28,15 @@ describe('Types et gabarits de plan', () => {
     expect([...page.querySelectorAll('h2')].map((titre) => titre.textContent)).toEqual(['Ciblage des types de plan', 'Gabarits de plan']);
   });
 
+  it('rend aussi le ciblage et les gabarits à l’administration de l’établissement (US-635)', () => {
+    const page = ouvrir('ROLE_TS_ADMINISTRATION');
+    expect([...page.querySelectorAll('h2')].map((titre) => titre.textContent)).toEqual(['Ciblage des types de plan', 'Gabarits de plan']);
+  });
+
   it('sans la permission de configurer les plans, le dit et ramène à l’administration', () => {
     const page = ouvrir('ROLE_TS_INTERVENANT');
     expect(page.querySelector('h2')).toBeNull();
-    expect(page.querySelector('[role="status"]')?.textContent).toBe('La configuration des types de plan est réservée au pilotage clinique.');
+    expect(page.querySelector('[role="status"]')?.textContent).toBe("La configuration des types de plan est réservée au pilotage clinique et à l'administration de l'établissement.");
     expect(page.querySelector('a')?.getAttribute('href')).toBe('/rubriques/administration');
   });
 });

@@ -65,7 +65,12 @@ describe('Règles de consignation — gardes', () => {
 
   it('un compte affiché sans champ choisi n’en reconnaît aucun', async () => {
     saisir('#compte-vise', ' inf.roy ');
+    await new Promise((fin) => setTimeout(fin, 300));
+    // La recherche des suggestions échoue : l'écran le dit, et la saisie libre reste possible.
+    http.expectOne((requete) => requete.url === urlApi('/api/organisation/intervenants-connus'))
+      .flush('refus', { status: 403, statusText: 'Refusé' });
     await stabiliser();
+    expect(racine().querySelector('#compte-vise-etat')!.textContent).toContain('La recherche n’a pas abouti');
     soumettre(1);
     http.expectOne(urlApi('/api/consignation/comptes/inf.roy/champs'))
       .flush({ compte: 'inf.roy', champs: [], mouvements: [] });

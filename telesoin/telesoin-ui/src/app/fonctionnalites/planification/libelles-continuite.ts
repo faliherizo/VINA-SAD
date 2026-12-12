@@ -42,7 +42,6 @@ export const LIBELLES_CONTINUITE = {
   'ecran.continuite.conflits-du-remplacement': 'Conflits du remplacement',
   'ecran.continuite.motif-d-acceptation-des-avertissements': "Motif d'acceptation des avertissements",
   'ecran.continuite.remplacer-2': 'Remplacer',
-  'ecran.continuite.bloques-par-derogation-seulement': 'Bloqués — par dérogation seulement',
   'ecran.continuite.derogation-possible': 'Vous pouvez déroger à cette règle. Donnez le motif : la dérogation est consignée sur l’assignation et au journal, à votre nom.',
   'ecran.continuite.motif-de-la-derogation': 'Motif de la dérogation',
   'ecran.continuite.deroger-et-remplacer': 'Déroger et remplacer',

@@ -121,6 +121,6 @@ public class AdministrerLesGabaritsDePlan {
     }
 
     private static void exigerLaPermission(ContexteAutorisation contexte) {
-        contexte.exigerPermission(CiblerLesTypesDePlan.PERMISSION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(CiblerLesTypesDePlan.PERMISSION, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
     }
 }

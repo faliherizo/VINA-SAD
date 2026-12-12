@@ -11,4 +11,5 @@ export const LIBELLES_CHAMP_AUTOCOMPLETION = {
   'ecran.champ-autocompletion.suggestions-offertes':
     '{{nombre}} suggestion(s) : flèches pour parcourir, Entrée pour choisir.',
   'ecran.champ-autocompletion.suggestions': 'Suggestions',
+  'ecran.champ-autocompletion.erreur': 'La recherche n’a pas abouti. Modifiez la saisie pour réessayer.',
 } as const;

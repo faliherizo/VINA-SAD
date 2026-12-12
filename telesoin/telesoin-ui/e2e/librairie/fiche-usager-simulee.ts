@@ -120,6 +120,18 @@ export async function simulerLaFicheUsager(page: Page): Promise<void> {
       : { usager, identite: { ...IDENTITE, nomAffichage: 'Usager sans fiche' }, version: 0, adresses: [], personnesRessources: [], identifiantsSources: [] };
 
   await page.route('**/api/registre-usagers/recherche**', async (route) => {
+    // US-635 : l'usagère de la fiche est suggérée dès trois caractères de son nom; les autres saisies passent à la
+    // doublure des suggestions tirée de la cohorte, dans `api-simulee.ts`.
+    if (new URL(route.request().url()).pathname.endsWith('/suggestions')) {
+      const saisie = (new URL(route.request().url()).searchParams.get('saisie') ?? '').trim().toLowerCase();
+      if (saisie.length < 3 || !'boucher, sophie'.includes(saisie)) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ json: [{ identifiant: USAGER_DE_LA_FICHE, nomAffichage: 'Boucher, Sophie', namFormate: 'BOUS-7306-2012',
+        dateDeNaissance: '1973-06-20', numeroDeDossier: fiche['numeroDeDossier'], adresse: '12, rue de la Mer, Gaspé' }] });
+      return;
+    }
     const criteres = new URL(route.request().url()).searchParams;
     const trouve = ['nom', 'prenom', 'numeroDeDossier', 'adresse', 'identifiantSource', 'nam', 'dateDeNaissance']
       .some((cle) => criteres.has(cle));
