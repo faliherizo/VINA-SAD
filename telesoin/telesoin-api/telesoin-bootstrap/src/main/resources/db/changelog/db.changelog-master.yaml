@@ -417,3 +417,6 @@ databaseChangeLog:
   # changements de situation.
   - include:
       file: db/changelog/330-transfert-et-conge-temporaire.sql
+  # US-632 : première ouverture d'une tâche par une personne, pour la pastille « Tâches » (pendant SQL Server : 371).
+  - include:
+      file: db/changelog/370-consultation-des-taches.sql

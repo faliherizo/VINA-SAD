@@ -1077,6 +1077,16 @@ class ParcoursHttpCompletTest {
             assertThat(historique.getBody().split("\"versionDuCycle\"")).hasSize(5);
             assertThat(get("/api/taches/" + UUID.randomUUID() + "/historique", intervenant()).getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);
+
+            // US-632 : ouvrir une tâche la retire des « à voir » de la personne; une tâche inconnue ne se consulte pas.
+            assertThat(post("/api/taches/" + identifiant + "/consultation", intervenant(), "").getStatusCode())
+                    .isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(post("/api/taches/" + identifiant + "/consultation", intervenant(), "").getStatusCode())
+                    .as("la seconde ouverture ne change rien")
+                    .isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(post("/api/taches/" + UUID.randomUUID() + "/consultation", intervenant(), "").getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(get("/api/taches/compteurs", intervenant()).getBody()).contains("\"aVoir\":");
         }
 
         @Test

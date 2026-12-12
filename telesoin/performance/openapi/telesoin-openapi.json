@@ -1623,6 +1623,10 @@
    },
    "CompteursTaches": {
     "properties": {
+     "aVoir": {
+      "format": "int64",
+      "type": "integer"
+     },
      "enRetard": {
       "format": "int64",
       "type": "integer"
@@ -18592,6 +18596,9 @@
    },
    "VueTache": {
     "properties": {
+     "aVoir": {
+      "type": "boolean"
+     },
      "assigneA": {
       "type": "string"
      },
@@ -43408,6 +43415,29 @@
        }
       },
       "description": "OK"
+     }
+    },
+    "tags": [
+     "tache-controller"
+    ]
+   }
+  },
+  "/api/taches/{identifiant}/consultation": {
+   "post": {
+    "operationId": "consulter_31",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
      }
     },
     "tags": [

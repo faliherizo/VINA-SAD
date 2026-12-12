@@ -141,6 +141,13 @@ public class TacheController {
         return gererLesTaches.historique(contexte(requete), identifiant);
     }
 
+    /** US-632 : la personne a ouvert la tâche; la pastille « Tâches » de ses écrans en compte une de moins à voir. */
+    @PostMapping("/{identifiant}/consultation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void consulter(HttpServletRequest requete, @PathVariable String identifiant) {
+        gererLesTaches.consulter(contexte(requete), identifiant);
+    }
+
     /** Devis 2.7, 5.5 : réassignation tracée à l'historique de la tâche et au journal. */
     @PostMapping("/{identifiant}/reassignation")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -69,6 +69,9 @@ databaseChangeLog:
   # Congé temporaire (ADT^A21) et retour (A22) comme changements de situation (US-621, ADR-0232), pendant de la 330.
   - include:
       file: db/sqlserver/331-transfert-et-conge-temporaire.sql
+  # Première ouverture d'une tâche par une personne (US-632), pendant de la 370.
+  - include:
+      file: db/sqlserver/371-consultation-des-taches.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

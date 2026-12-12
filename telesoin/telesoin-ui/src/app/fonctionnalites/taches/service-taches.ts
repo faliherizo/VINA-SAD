@@ -1,9 +1,11 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
+import { ARRIERE_PLAN } from '../../noyau/session';
+import { SignalDesCompteurs } from '../../noyau/signal-des-compteurs';
 import { Page, pageVide } from '../../partage/modeles-pagination';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_TACHES } from './libelles-service-taches';
@@ -59,6 +61,8 @@ export interface VueTache {
   readonly transitions: readonly VueTransition[];
   /** Règle de l'établissement : la réassignation exige-t-elle un motif ? Le serveur la refait. */
   readonly motifDeReassignationExige: boolean;
+  /** Ouverte et jamais ouverte par la personne (US-632); absent d'un serveur antérieur. */
+  readonly aVoir?: boolean;
 }
 
 /** Une action offerte par le cycle de vie de l'établissement. */
@@ -129,6 +133,8 @@ export interface CompteursTaches {
   readonly ouvertes: number;
   readonly enRetard: number;
   readonly faitesTrenteJours: number;
+  /** Les ouvertes que la personne n'a pas encore ouvertes (US-632) : le compte de la pastille « Tâches ». */
+  readonly aVoir?: number;
 }
 
 /**
@@ -143,6 +149,19 @@ export class ServiceTaches {
   private readonly t = libellesDeLEcran(LIBELLES_SERVICE_TACHES);
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
+  private readonly ailleurs = inject(SignalDesCompteurs);
+  /** Une minute, comme la messagerie : assez pour qu'une tâche nouvelle se sache, assez rare pour ne rien coûter. */
+  static readonly PERIODE_MS = 60_000;
+  private minuterie: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    // Ouverte dans un autre onglet, ou arrivée pendant l'absence (US-632) : relue au retour, si le relevé tourne.
+    effect(() => {
+      if (this.ailleurs.relances() > 0 && this.minuterie !== null) {
+        untracked(() => void this.releverLesCompteurs());
+      }
+    });
+  }
 
   private readonly lignes = signal<readonly VueTache[]>([]);
   private readonly dernierePage = signal<Page<VueTache>>(pageVide<VueTache>());
@@ -169,6 +188,47 @@ export class ServiceTaches {
   /** Les compteurs seuls, pour la barre de la coquille (US-568) : elle n'a pas à charger la file. */
   async rafraichirLesCompteurs(): Promise<void> {
     await this.chargerLesCompteurs();
+  }
+
+  /**
+   * Relève les compteurs pour la barre, tout de suite puis chaque minute (US-632) : une tâche confiée par une autre
+   * personne fait monter la pastille sans recharger la page. Sans effet s'il tourne déjà.
+   */
+  demarrerLeReleve(): void {
+    void this.releverLesCompteurs();
+    if (this.minuterie === null) {
+      this.minuterie = setInterval(() => void this.releverLesCompteurs(), ServiceTaches.PERIODE_MS);
+    }
+  }
+
+  arreterLeReleve(): void {
+    if (this.minuterie !== null) {
+      clearInterval(this.minuterie);
+      this.minuterie = null;
+    }
+  }
+
+  /**
+   * La personne ouvre la tâche (US-632) : le serveur le consigne, la ligne cesse d'être « à voir », la pastille en
+   * compte une de moins ici, et les autres onglets relisent la leur. Une tâche déjà vue n'est pas renvoyée.
+   */
+  async consulter(tache: VueTache): Promise<void> {
+    if (!tache.aVoir) {
+      return;
+    }
+    try {
+      await firstValueFrom(
+        this.http.post(urlApi(`/api/taches/${encodeURIComponent(tache.identifiant)}/consultation`), {}),
+      );
+    } catch {
+      // L'intercepteur a déjà dit pourquoi; la tâche reste à voir.
+      return;
+    }
+    this.lignes.update((lignes) =>
+      lignes.map((ligne) => (ligne.identifiant === tache.identifiant ? { ...ligne, aVoir: false } : ligne)),
+    );
+    await this.chargerLesCompteurs();
+    this.ailleurs.signaler();
   }
 
 
@@ -230,6 +290,7 @@ export class ServiceTaches {
     }
     this.notifications.succes(this.t('ecran.service-taches.fait-realisation-consignee', { transition: transition.libelle }));
     await Promise.all([this.pages.relire(), this.chargerLesCompteurs()]);
+    this.ailleurs.signaler();
     return null;
   }
 
@@ -296,6 +357,8 @@ export class ServiceTaches {
       await appel();
       this.notifications.succes(confirmation);
       await Promise.all([this.pages.relire(), this.chargerLesCompteurs()]);
+      // Les autres onglets de la personne relisent leurs compteurs (US-632).
+      this.ailleurs.signaler();
       return true;
     } catch {
       // L'intercepteur d'erreurs a déjà expliqué le refus ; la file demeure inchangée.
@@ -328,6 +391,20 @@ export class ServiceTaches {
       // Déjà signalé par l'intercepteur.
     } finally {
       this.chargementEnCours.set(false);
+    }
+  }
+
+  /**
+   * Relevé de fond : il ne compte pas comme activité (18.14), et un échec garde le compte connu — une coupure de
+   * réseau ne doit pas faire croire qu'il ne reste rien à voir.
+   */
+  private async releverLesCompteurs(): Promise<void> {
+    try {
+      this.compteursCourants.set(
+        await firstValueFrom(this.http.get<CompteursTaches>(urlApi('/api/taches/compteurs'), { headers: ARRIERE_PLAN })),
+      );
+    } catch {
+      // Silencieux, comme la messagerie : un refus ou une coupure ne couvre pas l'écran d'avis chaque minute.
     }
   }
 

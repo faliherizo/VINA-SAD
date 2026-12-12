@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { Notifications } from '../../noyau/notifications';
+import { SignalDesCompteurs } from '../../noyau/signal-des-compteurs';
 import { Page } from '../../partage/modeles-pagination';
 import { ServiceTaches, VueHistorique, VueTache, VueTransition } from './service-taches';
 
@@ -76,7 +77,10 @@ describe('ServiceTaches', () => {
     notifications = TestBed.inject(Notifications);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    service.arreterLeReleve();
+    http.verify();
+  });
 
   /** Laisse la file d'attente des promesses se vider avant d'observer les requêtes émises. */
   async function laisserPartirLesRequetes(): Promise<void> {
@@ -415,6 +419,117 @@ describe('ServiceTaches', () => {
         .error(new ProgressEvent('error'));
 
       expect(await attente).toContain('Vérifiez la saisie');
+    });
+  });
+
+  describe('tâches à voir (US-632)', () => {
+    const aVoir: VueTache = { ...tache, aVoir: true };
+
+    async function compteurs(aVoirRestantes: number): Promise<void> {
+      await laisserPartirLesRequetes();
+      http.expectOne((requete) => requete.url.endsWith('/api/taches/compteurs'))
+        .flush({ ouvertes: 3, enRetard: 0, faitesTrenteJours: 0, aVoir: aVoirRestantes });
+      await laisserPartirLesRequetes();
+    }
+
+    it('ouvrir une tâche à voir le consigne, la ligne cesse d’être à voir, le compte est relu et les onglets avertis',
+      async () => {
+        const signaler = spyOn(TestBed.inject(SignalDesCompteurs), 'signaler');
+        const attente = service.rafraichir();
+        await repondre([aVoir]);
+        await attente;
+
+        const ouverture = service.consulter(aVoir);
+        await laisserPartirLesRequetes();
+        const consultation = http.expectOne((requete) => requete.url.endsWith('/api/taches/T-1/consultation'));
+        expect(consultation.request.method).toBe('POST');
+        consultation.flush(null, { status: 204, statusText: 'No Content' });
+        await compteurs(0);
+        await ouverture;
+
+        expect(service.elements()[0].aVoir).toBeFalse();
+        expect(service.compteurs()?.aVoir).toBe(0);
+        expect(signaler).toHaveBeenCalled();
+      });
+
+    it('une tâche déjà vue, ou d’un serveur qui ne dit pas « à voir », n’envoie rien', async () => {
+      await service.consulter({ ...tache, aVoir: false });
+      await service.consulter(tache);
+      http.expectNone((requete) => requete.url.includes('/consultation'));
+    });
+
+    it('une consultation refusée laisse la tâche à voir, sans relire ni avertir', async () => {
+      const signaler = spyOn(TestBed.inject(SignalDesCompteurs), 'signaler');
+      const ouverture = service.consulter(aVoir);
+      await laisserPartirLesRequetes();
+      http.expectOne((requete) => requete.url.endsWith('/consultation'))
+        .flush({ detail: 'Tâche introuvable' }, { status: 404, statusText: 'Not Found' });
+      await ouverture;
+      http.expectNone((requete) => requete.url.endsWith('/api/taches/compteurs'));
+      expect(signaler).not.toHaveBeenCalled();
+    });
+
+    it('le relevé de la barre part en arrière-plan, chaque minute, et une seule fois même démarré deux fois', async () => {
+      jasmine.clock().install();
+      try {
+        service.demarrerLeReleve();
+        const premier = http.expectOne((requete) => requete.url.endsWith('/api/taches/compteurs'));
+        expect(premier.request.headers.get('X-Telesoin-Arriere-Plan')).toBe('1');
+        premier.flush({ ouvertes: 3, enRetard: 0, faitesTrenteJours: 0, aVoir: 1 });
+        service.demarrerLeReleve();
+        http.expectOne((requete) => requete.url.endsWith('/api/taches/compteurs'))
+          .flush({ ouvertes: 3, enRetard: 0, faitesTrenteJours: 0, aVoir: 1 });
+        jasmine.clock().tick(ServiceTaches.PERIODE_MS);
+        expect(http.match((requete) => requete.url.endsWith('/api/taches/compteurs')).length)
+          .withContext('une seule minuterie').toBe(1);
+        service.arreterLeReleve();
+        jasmine.clock().tick(ServiceTaches.PERIODE_MS);
+        http.expectNone((requete) => requete.url.endsWith('/api/taches/compteurs'));
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('un relevé de fond en échec garde le compte connu : une coupure ne fait pas croire qu’il ne reste rien',
+      async () => {
+        service.demarrerLeReleve();
+        await compteurs(2);
+        service.demarrerLeReleve();
+        await laisserPartirLesRequetes();
+        http.expectOne((requete) => requete.url.endsWith('/api/taches/compteurs'))
+          .flush(null, { status: 503, statusText: 'Indisponible' });
+        await laisserPartirLesRequetes();
+        expect(service.compteurs()?.aVoir).toBe(2);
+      });
+
+    it('relit les compteurs à l’invitation d’un autre onglet, seulement si le relevé tourne', async () => {
+      const autre = new BroadcastChannel('telesoin.compteurs');
+      try {
+        autre.postMessage('relire');
+        await new Promise((resolution) => setTimeout(resolution, 50));
+        TestBed.tick();
+        http.expectNone((requete) => requete.url.endsWith('/api/taches/compteurs'));
+
+        service.demarrerLeReleve();
+        await compteurs(2);
+        autre.postMessage('relire');
+        await new Promise((resolution) => setTimeout(resolution, 50));
+        TestBed.tick();
+        await compteurs(1);
+        expect(service.compteurs()?.aVoir).toBe(1);
+      } finally {
+        autre.close();
+      }
+    });
+
+    it('un geste réussi avertit les autres onglets', async () => {
+      const signaler = spyOn(TestBed.inject(SignalDesCompteurs), 'signaler');
+      const attente = service.transiter('T-1', DEMARRER);
+      await laisserPartirLesRequetes();
+      http.expectOne((requete) => requete.url.endsWith('/transitions/DEMARRER')).flush(null);
+      await repondre([tache]);
+      await attente;
+      expect(signaler).toHaveBeenCalled();
     });
   });
 });

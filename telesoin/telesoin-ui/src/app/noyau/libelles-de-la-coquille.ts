@@ -34,7 +34,7 @@ export const LIBELLES_DE_LA_COQUILLE = {
   'coquille.compte.profil': 'Mon compte',
   'coquille.compte.deconnexion': 'Se déconnecter',
   'coquille.taches': 'Tâches',
-  'coquille.taches.aucune': 'Tâches : aucune tâche ouverte.',
-  'coquille.taches.une': 'Tâches : 1 tâche ouverte.',
-  'coquille.taches.plusieurs': 'Tâches : {{nombre}} tâches ouvertes.',
+  'coquille.taches.aucune': 'Tâches : aucune tâche à voir.',
+  'coquille.taches.une': 'Tâches : 1 tâche à voir.',
+  'coquille.taches.plusieurs': 'Tâches : {{nombre}} tâches à voir.',
 } as const;

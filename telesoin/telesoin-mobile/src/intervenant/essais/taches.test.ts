@@ -18,6 +18,7 @@ import {
   compterLesTaches,
   grouperLesTaches,
   lireMesTachesOuvertes,
+  ouvrirLaTache,
   personnesDeLaTournee,
   preparerLaTransition,
   preparerLOuverture,
@@ -134,8 +135,48 @@ describe('CE-04 bis — Le compteur de la journée compte ce que « Mes tâches 
     // Sur la démonstration, le compteur d'équipe disait « 8 ouvertes · 3 en retard » devant un écran vide.
     const taches = [tache('a', '2026-12-01T22:00:00Z', true), tache('b', '2026-12-20T22:00:00Z'),
       tache('c', '2026-12-02T22:00:00Z', true)];
-    assert.deepEqual(compterLesTaches(taches), { ouvertes: 3, enRetard: 2 });
-    assert.deepEqual(compterLesTaches([]), { ouvertes: 0, enRetard: 0 });
+    assert.deepEqual(compterLesTaches(taches), { ouvertes: 3, enRetard: 2, aVoir: 0 });
+    assert.deepEqual(compterLesTaches([]), { ouvertes: 0, enRetard: 0, aVoir: 0 });
+  });
+
+  it('compte à part celles qu’elle n’a pas encore ouvertes (US-632)', () => {
+    const taches = [{ ...tache('a', '2026-12-01T22:00:00Z', true), aVoir: true }, tache('b', '2026-12-20T22:00:00Z'),
+      { ...tache('c', '2026-12-02T22:00:00Z'), aVoir: false }];
+    assert.deepEqual(compterLesTaches(taches), { ouvertes: 3, enRetard: 1, aVoir: 1 });
+  });
+});
+
+describe('CE-04 bis — Ouvrir une tâche (US-632)', () => {
+  function portQuiConsulte(echec?: Error): PortDesTaches & { consultees: string[] } {
+    const consultees: string[] = [];
+    return {
+      consultees,
+      mesTaches: async () => ({ elements: [] }),
+      transiter: async () => undefined,
+      ouvrir: async () => undefined,
+      async consulter(identifiant: string) {
+        if (echec) throw echec;
+        consultees.push(identifiant);
+      },
+    };
+  }
+
+  it('consigne l’ouverture d’une tâche à voir, et elle cesse de l’être', async () => {
+    const port = portQuiConsulte();
+    assert.equal(await ouvrirLaTache(port, { ...tache('a', '2026-12-07T22:00:00Z'), aVoir: true }), true);
+    assert.deepEqual(port.consultees, ['a']);
+  });
+
+  it('n’envoie rien pour une tâche déjà vue, ni pour un serveur qui ne dit pas « à voir »', async () => {
+    const port = portQuiConsulte();
+    assert.equal(await ouvrirLaTache(port, { ...tache('a', '2026-12-07T22:00:00Z'), aVoir: false }), false);
+    assert.equal(await ouvrirLaTache(port, tache('b', '2026-12-07T22:00:00Z')), false);
+    assert.deepEqual(port.consultees, []);
+  });
+
+  it('sans réseau, la tâche reste à voir : le compte ne prétend pas une ouverture non consignée', async () => {
+    const port = portQuiConsulte(new Error('réseau'));
+    assert.equal(await ouvrirLaTache(port, { ...tache('a', '2026-12-07T22:00:00Z'), aVoir: true }), false);
   });
 });
 
@@ -149,12 +190,14 @@ describe('CE-04 — Lecture de ses tâches ouvertes', () => {
       },
       transiter: async () => undefined,
       ouvrir: async () => undefined,
+      consulter: async () => undefined,
     };
     const taches = await lireMesTachesOuvertes(port, 'isabelle.roy');
     assert.deepEqual(demandes, ETATS_OUVERTS.map((etat) => `isabelle.roy:${etat}`));
     assert.deepEqual(taches.map((t) => t.identifiant), ['A_FAIRE', 'EN_COURS']);
     await port.transiter('t', 'c', {});
     await port.ouvrir({ usager: 'u', libelle: 'l', echeance: 'e', assigneA: 'a' });
+    await port.consulter('t');
   });
 });
 

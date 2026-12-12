@@ -1,0 +1,309 @@
+{
+  "_description": "Compteurs des notifications (compteurs-des-notifications.cas.md, US-632). Le serveur simulé tient l'état : les tâches « à voir » par personne, les messages et leur drapeau « lu ». Une arrivée est écrite par le scénario au nom d'une autre personne.",
+  "taches": [
+    {
+      "identifiant": "c0000632-0000-4000-8000-000000000001",
+      "usager": "11111111-1111-4111-8111-111111111111",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Rappeler pour la saturation",
+      "echeance": "2026-12-20T23:59:00Z",
+      "assigneA": null,
+      "equipeAssignee": "e0000000-0000-4000-8000-000000000001",
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "origine": "MANUELLE",
+      "libelleOrigine": "Créée par un intervenant",
+      "enRetard": false,
+      "motifDeCloture": null,
+      "creePar": "pilote.clinique",
+      "creeeA": "2026-12-10T09:00:00Z",
+      "etatDuCycle": "A_FAIRE",
+      "transitions": [
+        {
+          "code": "DEMARRER",
+          "libelle": "Démarrer",
+          "motifExige": false,
+          "realisationExigee": false
+        },
+        {
+          "code": "ANNULER",
+          "libelle": "Annuler",
+          "motifExige": true,
+          "realisationExigee": false
+        }
+      ],
+      "motifDeReassignationExige": false,
+      "aVoir": true
+    },
+    {
+      "identifiant": "c0000632-0000-4000-8000-000000000002",
+      "usager": "11111111-1111-4111-8111-111111111111",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Vérifier la pesée du matin",
+      "echeance": "2026-12-20T23:59:00Z",
+      "assigneA": null,
+      "equipeAssignee": "e0000000-0000-4000-8000-000000000001",
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "origine": "MANUELLE",
+      "libelleOrigine": "Créée par un intervenant",
+      "enRetard": false,
+      "motifDeCloture": null,
+      "creePar": "pilote.clinique",
+      "creeeA": "2026-12-10T09:00:00Z",
+      "etatDuCycle": "A_FAIRE",
+      "transitions": [
+        {
+          "code": "DEMARRER",
+          "libelle": "Démarrer",
+          "motifExige": false,
+          "realisationExigee": false
+        },
+        {
+          "code": "ANNULER",
+          "libelle": "Annuler",
+          "motifExige": true,
+          "realisationExigee": false
+        }
+      ],
+      "motifDeReassignationExige": false,
+      "aVoir": true
+    },
+    {
+      "identifiant": "c0000632-0000-4000-8000-000000000003",
+      "usager": "11111111-1111-4111-8111-111111111111",
+      "nomUsager": "Tremblay, Louise",
+      "libelle": "Renouveler l'ordonnance",
+      "echeance": "2026-12-20T23:59:00Z",
+      "assigneA": null,
+      "equipeAssignee": "e0000000-0000-4000-8000-000000000001",
+      "etat": "A_FAIRE",
+      "libelleEtat": "À faire",
+      "origine": "MANUELLE",
+      "libelleOrigine": "Créée par un intervenant",
+      "enRetard": false,
+      "motifDeCloture": null,
+      "creePar": "pilote.clinique",
+      "creeeA": "2026-12-10T09:00:00Z",
+      "etatDuCycle": "A_FAIRE",
+      "transitions": [
+        {
+          "code": "DEMARRER",
+          "libelle": "Démarrer",
+          "motifExige": false,
+          "realisationExigee": false
+        },
+        {
+          "code": "ANNULER",
+          "libelle": "Annuler",
+          "motifExige": true,
+          "realisationExigee": false
+        }
+      ],
+      "motifDeReassignationExige": false,
+      "aVoir": false
+    }
+  ],
+  "tacheArrivee": {
+    "identifiant": "c0000632-0000-4000-8000-000000000004",
+    "usager": "11111111-1111-4111-8111-111111111111",
+    "nomUsager": "Tremblay, Louise",
+    "libelle": "Planifier la visite de suivi",
+    "echeance": "2026-12-20T23:59:00Z",
+    "assigneA": null,
+    "equipeAssignee": "e0000000-0000-4000-8000-000000000001",
+    "etat": "A_FAIRE",
+    "libelleEtat": "À faire",
+    "origine": "MANUELLE",
+    "libelleOrigine": "Créée par un intervenant",
+    "enRetard": false,
+    "motifDeCloture": null,
+    "creePar": "inf.gagnon",
+    "creeeA": "2026-12-10T09:00:00Z",
+    "etatDuCycle": "A_FAIRE",
+    "transitions": [
+      {
+        "code": "DEMARRER",
+        "libelle": "Démarrer",
+        "motifExige": false,
+        "realisationExigee": false
+      },
+      {
+        "code": "ANNULER",
+        "libelle": "Annuler",
+        "motifExige": true,
+        "realisationExigee": false
+      }
+    ],
+    "motifDeReassignationExige": false,
+    "aVoir": true
+  },
+  "tacheCreeeParMoi": {
+    "libelle": "Appeler la pharmacie",
+    "echeance": "2026-12-21"
+  },
+  "indicateursTaches": {
+    "deux": "Tâches : 2 tâches à voir.",
+    "une": "Tâches : 1 tâche à voir.",
+    "aucune": "Tâches : aucune tâche à voir."
+  },
+  "mentionAVoir": "À voir — jamais ouverte",
+  "usager": "11111111-1111-4111-8111-111111111111",
+  "nomUsager": "Louise Tremblay",
+  "intervenante": "inf.tremblay",
+  "messages": [
+    {
+      "identifiant": "m-632-recu",
+      "auteur": "11111111-1111-4111-8111-111111111111",
+      "nomAuteur": "Louise Tremblay",
+      "roleAuteur": "USAGER",
+      "libelleRoleAuteur": "Usager",
+      "contenu": "J'ai pris ma pression ce matin, elle est un peu haute.",
+      "envoyeA": "2026-12-11T14:20:00Z",
+      "lu": false
+    },
+    {
+      "identifiant": "m-632-sien",
+      "auteur": "inf.tremblay",
+      "nomAuteur": "Julie Tremblay, infirmière",
+      "roleAuteur": "INTERVENANT",
+      "libelleRoleAuteur": "Équipe",
+      "contenu": "Merci, je regarde vos mesures.",
+      "envoyeA": "2026-12-11T14:25:00Z",
+      "lu": false
+    }
+  ],
+  "messageArrive": {
+    "identifiant": "m-632-arrive",
+    "auteur": "11111111-1111-4111-8111-111111111111",
+    "nomAuteur": "Louise Tremblay",
+    "roleAuteur": "USAGER",
+    "libelleRoleAuteur": "Usager",
+    "contenu": "Je serai absente demain matin.",
+    "envoyeA": "2026-12-11T15:00:00Z",
+    "lu": false
+  },
+  "indicateursMessages": {
+    "un": "Messages : 1 non lu.",
+    "deux": "Messages : 2 non lus.",
+    "aucun": "Messages : aucun non lu."
+  },
+  "echanges": {
+    "discussion": "SAD Est",
+    "identifiant": "00000581-0000-4000-8000-000000000001"
+  },
+  "mobile": {
+    "intervenante": {
+      "taches": [
+        {
+          "identifiant": "t-632-1",
+          "usager": "u-1",
+          "nomUsager": "Louise Tremblay",
+          "libelle": "Rappeler pour la saturation",
+          "decalageEnJours": 0,
+          "heure": "17:00",
+          "etat": "A_FAIRE",
+          "libelleEtat": "À faire",
+          "enRetard": false,
+          "transitions": [
+            {
+              "code": "DEMARRER",
+              "libelle": "Démarrer",
+              "motifExige": false,
+              "realisationExigee": false
+            }
+          ],
+          "aVoir": true
+        },
+        {
+          "identifiant": "t-632-2",
+          "usager": "u-1",
+          "nomUsager": "Louise Tremblay",
+          "libelle": "Vérifier la pesée du matin",
+          "decalageEnJours": 1,
+          "heure": "10:00",
+          "etat": "A_FAIRE",
+          "libelleEtat": "À faire",
+          "enRetard": false,
+          "transitions": [
+            {
+              "code": "DEMARRER",
+              "libelle": "Démarrer",
+              "motifExige": false,
+              "realisationExigee": false
+            }
+          ],
+          "aVoir": true
+        },
+        {
+          "identifiant": "t-632-3",
+          "usager": "u-1",
+          "nomUsager": "Louise Tremblay",
+          "libelle": "Renouveler l'ordonnance",
+          "decalageEnJours": 2,
+          "heure": "12:00",
+          "etat": "EN_COURS",
+          "libelleEtat": "En cours",
+          "enRetard": false,
+          "transitions": [],
+          "aVoir": false
+        }
+      ],
+      "avant": "2 à voir · 3 ouvertes",
+      "apres": "1 à voir · 3 ouvertes"
+    },
+    "usager": {
+      "messages": [
+        {
+          "identifiant": "mm-632-1",
+          "auteur": "inf.roy",
+          "roleAuteur": "INTERVENANT",
+          "libelleRoleAuteur": "Infirmière",
+          "contenu": "Bonjour, comment allez-vous ?",
+          "envoyeA": "2026-12-10T14:00:00Z",
+          "lu": false
+        },
+        {
+          "identifiant": "mm-632-2",
+          "auteur": "inf.roy",
+          "roleAuteur": "INTERVENANT",
+          "libelleRoleAuteur": "Infirmière",
+          "contenu": "Pensez à votre pesée.",
+          "envoyeA": "2026-12-11T08:00:00Z",
+          "lu": false
+        },
+        {
+          "identifiant": "mm-632-3",
+          "auteur": "__MOI__",
+          "roleAuteur": "USAGER",
+          "libelleRoleAuteur": "Usager",
+          "contenu": "Merci, c'est noté.",
+          "envoyeA": "2026-12-11T09:00:00Z",
+          "lu": false
+        }
+      ]
+    },
+    "proche": {
+      "messages": [
+        {
+          "identifiant": "mp-632-1",
+          "auteur": "inf.roy",
+          "roleAuteur": "INTERVENANT",
+          "libelleRoleAuteur": "Infirmière",
+          "contenu": "La visite est confirmée pour jeudi.",
+          "envoyeA": "2026-12-10T14:00:00Z",
+          "lu": false
+        },
+        {
+          "identifiant": "mp-632-2",
+          "auteur": "11111111-1111-4111-8111-111111111111",
+          "roleAuteur": "USAGER",
+          "libelleRoleAuteur": "Usager",
+          "contenu": "J'ai un peu mal ce matin.",
+          "envoyeA": "2026-12-11T08:00:00Z",
+          "lu": false
+        }
+      ]
+    }
+  }
+}

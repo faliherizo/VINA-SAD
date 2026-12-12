@@ -527,6 +527,131 @@ class GererLesTachesTest {
     }
 
     @Nested
+    @DisplayName("Tâches à voir : la pastille tombe à l'ouverture, monte à l'arrivée (US-632)")
+    class TachesAVoir {
+
+        private static final String COMPTER = "prise-en-charge.taches.compter";
+
+        /** L'auteure des tâches, qui lit aussi la pastille de la barre. */
+        private ContexteAutorisation auteure() {
+            return new ContexteAutorisation("inf.tremblay", CAPITALE, Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT))
+                    .avecPermissions(Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CONSULTER_LES_TACHES, COMPTER));
+        }
+
+        /** Une collègue de la même équipe : ce que l'intervenante crée arrive chez elle. */
+        private ContexteAutorisation collegue() {
+            return new ContexteAutorisation("inf.gagnon", CAPITALE, Set.of(), EnumSet.of(Role.ROLE_TS_INTERVENANT))
+                    .avecPermissions(Set.of(CyclesDeVieDEssai.PERMISSION_DES_TACHES, CONSULTER_LES_TACHES, COMPTER));
+        }
+
+        private ContexteAutorisation pilote() {
+            return new ContexteAutorisation("pilote.clinique", CAPITALE, Set.of(), EnumSet.of(Role.ROLE_TS_PILOTAGE))
+                    .avecPermissions(Set.of(CONSULTER_LES_TACHES, COMPTER));
+        }
+
+        private long aVoir(ContexteAutorisation qui) {
+            return gerer.compteurs(qui).aVoir();
+        }
+
+        private GererLesTaches.VueTache seulePour(ContexteAutorisation qui) {
+            return gerer.file(qui, null, Pagination.premiere()).elements().getFirst();
+        }
+
+        @Test
+        @DisplayName("la tâche créée à la main n'est pas à voir pour son auteure, elle l'est pour la collègue")
+        void creeeALaMain() {
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            assertThat(aVoir(auteure())).isZero();
+            assertThat(seule().aVoir()).isFalse();
+            assertThat(aVoir(collegue())).isEqualTo(1);
+            assertThat(seulePour(collegue()).aVoir()).isTrue();
+        }
+
+        @Test
+        @DisplayName("ouvrir la tâche la retire du compte, une fois pour toutes")
+        void ouvrirLaRetire() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.ouvrir(intervenante(), new GererLesTaches.CommandeOuverture(USAGER, "Peser l'usager",
+                    MAINTENANT.plus(Duration.ofDays(2)), "inf.gagnon", OrigineTache.MANUELLE, null));
+            assertThat(aVoir(collegue())).isEqualTo(2);
+
+            gerer.consulter(collegue(), identifiant);
+            assertThat(aVoir(collegue())).isEqualTo(1);
+            gerer.consulter(collegue(), identifiant);
+            assertThat(aVoir(collegue())).as("une seconde ouverture ne retire rien de plus").isEqualTo(1);
+            assertThat(gerer.compteurs(collegue()).ouvertes()).as("ouvrir n'achève rien").isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("une tâche née d'une alerte reste à voir, même pour la personne dont le geste l'a fait naître")
+        void neeDUneAlerte() {
+            ouvrirUnEpisode(null);
+            gerer.ouvrir(intervenante(), new GererLesTaches.CommandeOuverture(USAGER, "Saturation basse",
+                    MAINTENANT.plus(Duration.ofDays(1)), "inf.gagnon", OrigineTache.ALERTE, UUID.randomUUID()));
+
+            assertThat(aVoir(auteure())).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("agir sur la tâche — la faire avancer, la confier — vaut l'avoir ouverte")
+        void agirVautOuvrir() {
+            ouvrirUnEpisode(null);
+            String avancee = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            String confiee = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            assertThat(aVoir(collegue())).isEqualTo(2);
+
+            gerer.transiter(collegue(), avancee, new GererLesTaches.Passage("DEMARRER", null));
+            assertThat(aVoir(collegue())).isEqualTo(1);
+            gerer.reassigner(collegue(), confiee, new GererLesTaches.Reassignation("inf.lavoie", "Congé"));
+            assertThat(aVoir(collegue())).isZero();
+        }
+
+        @Test
+        @DisplayName("une tâche close n'est jamais à voir")
+        void closeJamaisAVoir() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("DEMARRER", null));
+            gerer.transiter(intervenante(), identifiant, new GererLesTaches.Passage("TERMINER", null, REALISEE));
+
+            assertThat(aVoir(collegue())).isZero();
+            assertThat(seulePour(collegue()).aVoir()).isFalse();
+        }
+
+        @Test
+        @DisplayName("le pilote, qui lit sans gérer, tient sa propre pastille")
+        void piloteTientSaPastille() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+
+            gerer.consulter(pilote(), identifiant);
+
+            assertThat(aVoir(pilote())).isZero();
+            assertThat(aVoir(collegue())).as("la lecture du pilote n'efface rien pour l'équipe").isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("ouvrir une tâche inconnue, d'un autre établissement, ou sans habilitation est refusé")
+        void refus() {
+            ouvrirUnEpisode(null);
+            String identifiant = gerer.ouvrir(intervenante(), commande("inf.gagnon", null));
+            ContexteAutorisation ailleurs = new ContexteAutorisation("inf.gagnon", ABITIBI, Set.of(),
+                    EnumSet.of(Role.ROLE_TS_INTERVENANT)).avecPermissions(Set.of(CONSULTER_LES_TACHES));
+
+            assertThatThrownBy(() -> gerer.consulter(collegue(), UUID.randomUUID().toString()))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.consulter(ailleurs, identifiant))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            assertThatThrownBy(() -> gerer.consulter(contexte(CAPITALE, Role.ROLE_TS_EXTRACTION), identifiant))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(aVoir(collegue())).isEqualTo(1);
+        }
+    }
+
+    @Nested
     @DisplayName("Habilitations")
     class Habilitations {
 

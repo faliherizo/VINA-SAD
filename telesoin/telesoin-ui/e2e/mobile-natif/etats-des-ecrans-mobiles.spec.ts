@@ -36,6 +36,8 @@ interface Simulation {
   readonly accesDisponibles?: boolean;
   /** L'accusé de lecture d'une fiche passe-t-il? */
   readonly accuseDisponible?: boolean;
+  /** La lecture d'un message passe-t-elle? Faux : 503 — le message reste à lire (US-632). */
+  readonly lectureDisponible?: boolean;
 }
 
 /** Serveur simulé; rend la liste des espaces d'usager lus, dans l'ordre. */
@@ -57,6 +59,7 @@ async function simuler(page: Page, simulation: Simulation): Promise<string[]> {
       if (route.request().method() === 'GET') {
         return route.fulfill(json({ elements: DONNEES.usager.messages, page: 0, taille: 50, total: 2 }));
       }
+      if (url.endsWith('/lecture') && simulation.lectureDisponible === false) return route.fulfill(json({}, 503));
       return route.fulfill(json({}));
     }
     if (url.includes('/mesures')) return route.fulfill(json({}, 201));
@@ -139,7 +142,8 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
   });
 
   test('MS-02 : chaque « Marquer comme lu » annonce son message', async ({ page }) => {
-    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
+    // Ouvrir ses messages les lit (US-632) : le bouton ne reste que si la lecture n'a pas pu être consignée.
+    await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER, lectureDisponible: false });
     await seConnecter(page, 'louise.tremblay');
     await page.getByRole('tab', { name: /Messages/ }).click({ timeout: 20_000 });
     const boutons = page.getByRole('button', { name: /^Marquer comme lu le message de Infirmière du / });
@@ -148,7 +152,8 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
     expect(new Set(noms).size).toBe(2);
   });
 
-  test('MS-03 : son propre message, pas encore ouvert par l’équipe, n’est ni à marquer ni compté', async ({ page }) => {
+  test('MS-03 : son propre message, pas encore ouvert par l’équipe, n’est ni lu ni compté; ouvrir lit les autres',
+    async ({ page }) => {
     // US-610 : constaté sur l'API OVH — le serveur tient un seul drapeau « lu » par message; l'usagère voyait son
     // propre message compté à la pastille et suivi de « Marquer comme lu ».
     await simuler(page, { session: DONNEES.usager.session, onglets: ONGLETS_USAGER });
@@ -158,12 +163,17 @@ test.describe('US-552 — « Messages » sans réseau, boutons nommés', () => {
     await page.route(/\/messages/, (route) => (route.request().method() === 'GET'
       ? route.fulfill(json({ elements: messages, page: 0, taille: 50, total: messages.length }))
       : route.fallback()));
+    const lectures: string[] = [];
+    page.on('request', (requete) => {
+      if (requete.method() === 'POST' && requete.url().endsWith('/lecture')) lectures.push(requete.url());
+    });
     await seConnecter(page, 'louise.tremblay');
     await expect(page.getByRole('tab', { name: /^Messages, 2 en attente/ })).toBeVisible({ timeout: 40_000 });
     await page.getByRole('tab', { name: /Messages/ }).click();
     await expect(page.getByText('Mon message à l’équipe.')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Marquer comme lu/ })).toHaveCount(2);
-    await expect(page.getByRole('button', { name: /^Marquer comme lu le message de Usager/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Marquer comme lu/ })).toHaveCount(0);
+    expect(lectures.some((adresse) => adresse.includes('m-sien')), 'son propre message n’est jamais marqué').toBe(false);
+    expect(lectures).toHaveLength(2);
   });
 });
 

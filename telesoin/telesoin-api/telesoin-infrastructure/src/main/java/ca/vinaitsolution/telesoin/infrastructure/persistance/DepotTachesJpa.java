@@ -16,9 +16,13 @@ import ca.vinaitsolution.telesoin.domain.tache.TransitionDeTache;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,12 +42,15 @@ public class DepotTachesJpa implements DepotTaches {
 
     private final Repositories.TacheRepository taches;
     private final Repositories.TransitionDeTacheRepository historiques;
+    private final Repositories.ConsultationDeTacheRepository consultations;
     private final Clock horloge;
 
     public DepotTachesJpa(Repositories.TacheRepository taches,
-                          Repositories.TransitionDeTacheRepository historiques, Clock horloge) {
+                          Repositories.TransitionDeTacheRepository historiques,
+                          Repositories.ConsultationDeTacheRepository consultations, Clock horloge) {
         this.taches = taches;
         this.historiques = historiques;
+        this.consultations = consultations;
         this.horloge = horloge;
     }
 
@@ -135,7 +142,37 @@ public class DepotTachesJpa implements DepotTaches {
                 taches.compterOuvertes(etablissement, visible.limitee(), visible.equipes()),
                 taches.compterEnRetard(etablissement, maintenant, visible.limitee(), visible.equipes()),
                 taches.compterFaitesDepuis(etablissement, maintenant.minus(Duration.ofDays(30)),
-                        visible.limitee(), visible.equipes()));
+                        visible.limitee(), visible.equipes()),
+                taches.compterAVoir(etablissement, contexte.identifiantUtilisateur(), visible.limitee(),
+                        visible.equipes()));
+    }
+
+    /**
+     * Seule la première ouverture est gardée : la tâche est vue une fois pour toutes. Deux onglets qui l'ouvrent en
+     * même temps se disputent la même clé; le perdant n'a rien à consigner, et son refus n'est pas une erreur.
+     */
+    @Override
+    public void consignerLaConsultation(ContexteAutorisation contexte, UUID tache, Instant consulteeA) {
+        var cle = new ConsultationDeTacheJpa.Cle(tache, contexte.identifiantUtilisateur());
+        if (consultations.existsById(cle)) {
+            return;
+        }
+        try {
+            consultations.save(new ConsultationDeTacheJpa(tache, contexte.identifiantUtilisateur(),
+                    contexte.etablissement().code(), consulteeA));
+        } catch (DataIntegrityViolationException dejaConsignee) {
+            // Consignée entre-temps par l'autre onglet ou l'autre appareil : c'est ce qu'on voulait.
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> consulteesParmi(ContexteAutorisation contexte, Collection<UUID> lesTaches) {
+        if (lesTaches.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(consultations.consulteesParmi(contexte.etablissement().code(),
+                contexte.identifiantUtilisateur(), lesTaches));
     }
 
     private static Tache versDomaine(TacheJpa entite) {

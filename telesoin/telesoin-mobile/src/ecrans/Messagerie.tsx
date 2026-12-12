@@ -10,7 +10,7 @@ import {
   envoyerUnMessage,
   marquerLu,
 } from '../services/api';
-import { estALire } from '../local/messages-a-lire';
+import { estALire, lireCeQuiAttend } from '../local/messages-a-lire';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -25,7 +25,14 @@ import { theme } from '../theme';
  * <p>Un message envoyé ne se modifie ni ne s'efface : il fait partie du dossier. C'est écrit sous
  * le champ de saisie, avant l'envoi et non après.
  */
-export function Messagerie({ avecAssistant, moi }: { readonly avecAssistant: boolean; readonly moi: string }) {
+interface Proprietes {
+  readonly avecAssistant: boolean;
+  readonly moi: string;
+  /** Appelé quand des messages viennent d'être lus : la pastille de l'onglet se relève aussitôt (US-632). */
+  readonly apresLecture?: () => void;
+}
+
+export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
@@ -35,8 +42,15 @@ export function Messagerie({ avecAssistant, moi }: { readonly avecAssistant: boo
 
   const rafraichir = useCallback(async () => {
     try {
-      setMessages(await chargerLesMessages());
+      const charges = await chargerLesMessages();
+      setMessages(charges);
       setIndisponible(false);
+      // Affichés, donc lus (US-632) : la pastille de l'onglet tombe sans attendre le relevé suivant.
+      const lus = await lireCeQuiAttend(charges, moi, marquerLu);
+      if (lus.size > 0) {
+        setMessages(charges.map((message) => (lus.has(message.identifiant) ? { ...message, lu: true } : message)));
+        apresLecture?.();
+      }
       // Accessoire au fil : son échec ne doit pas faire croire à une messagerie hors service.
       try {
         setCorrespondants(await chargerLesCorrespondants());
@@ -46,7 +60,7 @@ export function Messagerie({ avecAssistant, moi }: { readonly avecAssistant: boo
     } catch {
       setIndisponible(true);
     }
-  }, []);
+  }, [moi, apresLecture]);
 
   useEffect(() => {
     void rafraichir();

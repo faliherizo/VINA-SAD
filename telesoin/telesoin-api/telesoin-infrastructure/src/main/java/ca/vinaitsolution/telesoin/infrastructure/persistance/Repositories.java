@@ -859,6 +859,32 @@ public final class Repositories {
         long compterFaitesDepuis(@Param("etablissement") String etablissement,
                                  @Param("depuis") Instant depuis, @Param("limitee") boolean limitee,
                                  @Param("equipes") Collection<UUID> equipes);
+
+        /**
+         * Les tâches ouvertes de la file que la personne n'a encore jamais ouvertes (US-632) : même portée que
+         * {@link #compterOuvertes}, moins celles qui ont une consultation à son nom.
+         */
+        @Query("""
+                select count(t) from TacheJpa t
+                where t.etablissement = :etablissement and t.etat in ('A_FAIRE', 'EN_COURS')
+                  and (:limitee = false or t.equipeAssignee in :equipes)
+                  and not exists (select c.tache from ConsultationDeTacheJpa c
+                                  where c.tache = t.identifiant and c.personne = :personne)
+                """)
+        long compterAVoir(@Param("etablissement") String etablissement, @Param("personne") String personne,
+                          @Param("limitee") boolean limitee, @Param("equipes") Collection<UUID> equipes);
+    }
+
+    /** Les premières ouvertures des tâches, par personne (US-632). */
+    public interface ConsultationDeTacheRepository
+            extends JpaRepository<ConsultationDeTacheJpa, ConsultationDeTacheJpa.Cle> {
+
+        @Query("""
+                select c.tache from ConsultationDeTacheJpa c
+                where c.etablissement = :etablissement and c.personne = :personne and c.tache in :taches
+                """)
+        List<UUID> consulteesParmi(@Param("etablissement") String etablissement,
+                                   @Param("personne") String personne, @Param("taches") Collection<UUID> taches);
     }
 
     /**

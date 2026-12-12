@@ -29,12 +29,16 @@ export interface TacheDeLIntervenante {
   readonly libelleEtat: string;
   readonly enRetard: boolean;
   readonly transitions: readonly TransitionOfferte[];
+  /** Ouverte et jamais ouverte par elle (US-632), sur le téléphone comme sur le poste; absent d'un serveur antérieur. */
+  readonly aVoir?: boolean;
 }
 
 /** Le compte de ses tâches ouvertes, tel que la journée le montre. */
 export interface CompteursDeTaches {
   readonly ouvertes: number;
   readonly enRetard: number;
+  /** Celles qu'elle n'a pas encore ouvertes (US-632) : le compte tombe dès qu'elle en ouvre une. */
+  readonly aVoir: number;
 }
 
 /** Une page de la file, comme le serveur la rend. */
@@ -178,6 +182,25 @@ export interface PortDesTaches {
   mesTaches(moi: string, etat: string): Promise<PageDeTaches>;
   transiter(identifiant: string, code: string, corps: CorpsDeTransition): Promise<void>;
   ouvrir(corps: CorpsDOuverture): Promise<void>;
+  /** Consigne qu'elle a ouvert la tâche (US-632) : `POST /api/taches/{id}/consultation`. */
+  consulter(identifiant: string): Promise<void>;
+}
+
+/**
+ * Elle ouvre la tâche (US-632) : la consultation part au serveur si la tâche était encore à voir, pour que le compte
+ * tombe ici et sur le poste. Rend vrai si la tâche a cessé d'être à voir. Sans réseau, elle le reste : la prochaine
+ * ouverture réessaiera, et le compte ne prétend pas qu'une ouverture a été consignée quand elle ne l'a pas été.
+ */
+export async function ouvrirLaTache(port: PortDesTaches, tache: TacheDeLIntervenante): Promise<boolean> {
+  if (!tache.aVoir) {
+    return false;
+  }
+  try {
+    await port.consulter(tache.identifiant);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** États d'une tâche encore ouverte : ceux que la file de l'intervenante montre. */
@@ -201,7 +224,11 @@ export async function lireMesTachesOuvertes(
  * qui mène à un écran compte ce que cet écran montre.
  */
 export function compterLesTaches(taches: readonly TacheDeLIntervenante[]): CompteursDeTaches {
-  return { ouvertes: taches.length, enRetard: taches.filter((tache) => tache.enRetard).length };
+  return {
+    ouvertes: taches.length,
+    enRetard: taches.filter((tache) => tache.enRetard).length,
+    aVoir: taches.filter((tache) => tache.aVoir).length,
+  };
 }
 
 /** Une personne à qui ajouter une tâche ponctuelle. */

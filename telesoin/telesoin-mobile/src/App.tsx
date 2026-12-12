@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
  * pouce, exactement là où l'application en a le plus besoin.
  */
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -132,6 +132,11 @@ function Application() {
    */
   const [ecranPousse, setEcranPousse] = useState<'signatures' | 'envois' | null>(null);
   const [messagesNonLus, setMessagesNonLus] = useState(0);
+  /* Le relevé en cours, rappelé dès qu'une lecture a lieu (US-632) : la pastille n'attend pas le relevé suivant. */
+  const releverMaintenant = useRef<(() => Promise<void>) | null>(null);
+  const apresLecture = useCallback(() => {
+    void releverMaintenant.current?.();
+  }, []);
   const [fichesNonLues, setFichesNonLues] = useState(0);
   const [appelEntrant, setAppelEntrant] = useState<string | null>(null);
   /**
@@ -356,10 +361,12 @@ function Application() {
       void viderLaFile();
     };
 
+    releverMaintenant.current = veiller;
     void veiller();
     const minuterie = setInterval(() => void veiller(), PERIODE_VEILLE_MS);
     return () => {
       vivant = false;
+      releverMaintenant.current = null;
       clearInterval(minuterie);
     };
   }, [session, estIntervenant, messagerieOfferte, fichesOffertes]);
@@ -610,7 +617,7 @@ function Application() {
       libelle: 'Messages',
       icone: '💬',
       enAttente: messagesNonLus,
-      rendu: () => <Messagerie moi={session.identifiantUtilisateur}
+      rendu: () => <Messagerie moi={session.identifiantUtilisateur} apresLecture={apresLecture}
         avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
     },
     {

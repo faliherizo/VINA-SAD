@@ -64,6 +64,11 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
         <div class="indicateurs">
           <ts-tuile-indicateur [intitule]="t('ecran.taches.ouvertes')" [valeur]="compteurs.ouvertes" />
           <ts-tuile-indicateur
+            [intitule]="t('ecran.taches.a-voir')"
+            [valeur]="compteurs.aVoir ?? 0"
+            [precision]="t('ecran.taches.jamais-ouvertes')"
+          />
+          <ts-tuile-indicateur
             [intitule]="t('ecran.taches.en-retard')"
             [valeur]="compteurs.enRetard"
             [precision]="t('ecran.taches.echeance-depassee')"
@@ -264,6 +269,10 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
                   <tr [class.en-retard]="tache.enRetard">
                     <td>
                       {{ tache.libelle }}
+                      <!-- US-632 : écrit, non seulement coloré; il disparaît dès que la personne ouvre la tâche. -->
+                      @if (tache.aVoir) {
+                        <span class="ts-badge ts-badge--information">{{ t('ecran.taches.a-voir-jamais-ouverte') }}</span>
+                      }
                       @if (tache.motifDeCloture) {
                         <span class="motif">{{ t('ecran.taches.motif', { motifDeCloture: tache.motifDeCloture }) }}</span>
                       }
@@ -600,14 +609,14 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
     }
 
     /*
-     * Fenêtre compacte (ADR-0195) : les compteurs tiennent en une bande de trois; les puces d'état restent sur une
+     * Fenêtre compacte (ADR-0195) : les quatre compteurs tiennent en deux bandes de deux (US-632); les puces d'état restent sur une
      * rangée qui défile latéralement au lieu de s'enrouler, et « Ouvrir une tâche » prend la largeur. Chaque puce
      * est un bouton : le focus la ramène dans la vue, et le défilement reste atteignable au clavier.
      */
     @media (max-width: 37.4999rem) {
       .indicateurs {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--ts-espace-2);
       }
 
@@ -992,7 +1001,9 @@ export class Taches implements OnInit {
   protected readonly historique = this.historiqueLu.asReadonly();
   protected readonly etatDeLHistorique = this.lectureDeLHistorique.asReadonly();
 
+  /** Ouvrir l'historique, c'est ouvrir la tâche sur le poste : elle cesse d'être « à voir » (US-632). */
   protected async ouvrirLHistorique(tache: VueTache): Promise<void> {
+    void this.service.consulter(tache);
     this.historiqueDe.set(tache);
     this.historiqueLu.set(null);
     this.lectureDeLHistorique.set('chargement');
