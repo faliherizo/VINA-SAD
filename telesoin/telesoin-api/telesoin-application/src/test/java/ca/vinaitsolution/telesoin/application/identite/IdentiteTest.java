@@ -8,12 +8,14 @@ import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import ca.vinaitsolution.telesoin.domain.identite.CompteDUsagerParInvitation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantIndisponible;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -196,6 +198,40 @@ class IdentiteTest {
                         .satisfies(refus -> messages.add(refus.getMessage()));
             }
             assertThat(messages).hasSize(3).containsOnly(messages.getFirst());
+        }
+
+        /**
+         * US-648 — le délai de réponse ne doit pas dire si le compte existe : un identifiant inconnu fait le travail
+         * d'une empreinte, une seule fois, au coût du port, comme un mot de passe faux fait une comparaison. L'ancienne
+         * empreinte leurre, figée à un coût inférieur, répondait quatre fois plus vite.
+         */
+        @Test
+        @DisplayName("US-648 : compte inconnu et mot de passe faux font le même travail d'empreinte, une fois chacun")
+        void memeTravailDEmpreinte() {
+            List<String> travail = new ArrayList<>();
+            EmpreinteMotDePasse comptees = new EmpreinteMotDePasse() {
+                @Override
+                public String calculer(String motDePasseEnClair) {
+                    travail.add("calcul");
+                    return EMPREINTES.calculer(motDePasseEnClair);
+                }
+
+                @Override
+                public boolean correspond(String motDePasseEnClair, String empreinte) {
+                    travail.add("comparaison");
+                    return EMPREINTES.correspond(motDePasseEnClair, empreinte);
+                }
+            };
+            OuvrirUneSession session = new OuvrirUneSession(facteurs, CALCUL, comptes, etablissements, comptees,
+                    authentification.encadrement(Clock.fixed(MAINTENANT, ZoneOffset.UTC)));
+
+            assertThatThrownBy(() -> session.executer(new OuvrirUneSession.Identifiants("personne", "Faux!")))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(travail).containsExactly("calcul");
+            travail.clear();
+            assertThatThrownBy(() -> session.executer(new OuvrirUneSession.Identifiants("inf.tremblay", "Faux!")))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(travail).containsExactly("comparaison");
         }
 
         @Test
@@ -425,6 +461,44 @@ class IdentiteTest {
                     .isInstanceOf(AccesRefuse.class);
         }
 
+        /**
+         * US-648 (E10) — l'identifiant est unique sur toute la plateforme. Pris dans cet établissement ou dans un
+         * autre, l'administration reçoit le même refus, neutre, sans la valeur saisie : elle n'apprend rien d'un
+         * établissement qu'elle ne voit pas.
+         */
+        @Test
+        @DisplayName("US-648 : identifiant pris ici ou dans un autre établissement — le même refus neutre, sans écho")
+        void identifiantIndisponibleNeutre() {
+            comptes.enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
+                    "inf.abitibi", null, SQ_AT, "Infirmière d'Abitibi",
+                    EnumSet.of(Role.ROLE_TS_INTERVENANT), EMPREINTES.calculer(MOT_DE_PASSE), false), MAINTENANT));
+
+            Throwable ici = refusDeCreation("inf.tremblay");
+            Throwable ailleurs = refusDeCreation("INF.ABITIBI");
+
+            assertThat(ici).isInstanceOf(IdentifiantIndisponible.class);
+            assertThat(ailleurs).isInstanceOf(IdentifiantIndisponible.class)
+                    .hasMessage(ici.getMessage())
+                    .hasMessageNotContainingAny("abitibi", "ABITIBI", "tremblay");
+            assertThat(((RegleMetierViolee) ailleurs).motif()).isEqualTo(((RegleMetierViolee) ici).motif());
+            assertThat(comptes.parIdentifiantDeConnexion("inf.abitibi").orElseThrow().etablissement())
+                    .as("le compte de l'autre établissement reste intact").isEqualTo(SQ_AT);
+            assertThat(gererLesComptes.lister(administrateur())).extracting(GererLesComptes.VueCompte::identifiant)
+                    .doesNotContain("inf.abitibi");
+        }
+
+        @Test
+        @DisplayName("US-648 : un identifiant absent n'est jamais « indisponible » — le domaine le refuse pour ce qu'il est")
+        void identifiantAbsent() {
+            assertThat(refusDeCreation(null)).isNotInstanceOf(IdentifiantIndisponible.class)
+                    .isInstanceOf(RuntimeException.class);
+        }
+
+        private Throwable refusDeCreation(String identifiant) {
+            return catchThrowable(() -> gererLesComptes.creer(administrateur(),
+                    new GererLesComptes.Creation(identifiant, "Doublon", Set.of("ROLE_TS_INSCRIPTION"), MOT_DE_PASSE)));
+        }
+
         private GererLesComptes.VueCompte vue(String identifiant) {
             return gererLesComptes.lister(administrateur()).stream()
                     .filter(compte -> compte.identifiant().equals(identifiant))
@@ -437,7 +511,7 @@ class IdentiteTest {
             assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
                     new GererLesComptes.Creation("inf.tremblay", "Doublon",
                             Set.of("ROLE_TS_INSCRIPTION"), MOT_DE_PASSE)))
-                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("déjà pris");
+                    .isInstanceOf(IdentifiantIndisponible.class);
 
             assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
                     new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_INVENTE"), MOT_DE_PASSE)))
@@ -476,12 +550,20 @@ class IdentiteTest {
             // Le port des comptes ignore le cloisonnement — il le doit — et c'est donc ici que la
             // règle se pose. Sans elle, un administrateur réinitialiserait le mot de passe d'un
             // compte d'un autre établissement.
-            assertThatThrownBy(() -> gererLesComptes.reinitialiserLeMotDePasse(administrateur(),
-                    "inf.abitibi", MOT_DE_PASSE)).isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> gererLesComptes.desactiver(administrateur(), "inf.abitibi"))
-                    .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> gererLesComptes.reactiver(administrateur(), "inf.abitibi"))
-                    .isInstanceOf(AccesRefuse.class);
+            // US-648 : refusé comme un compte qui n'existe pas — même type, même message —, sans quoi la différence
+            // dirait que « inf.abitibi » existe dans un autre établissement.
+            for (String identifiant : List.of("inf.abitibi", "personne.nulle.part")) {
+                assertThatThrownBy(() -> gererLesComptes.reinitialiserLeMotDePasse(administrateur(),
+                        identifiant, MOT_DE_PASSE)).isInstanceOf(RessourceIntrouvable.class)
+                        .hasMessage("Compte introuvable.");
+                assertThatThrownBy(() -> gererLesComptes.desactiver(administrateur(), identifiant))
+                        .isInstanceOf(RessourceIntrouvable.class).hasMessage("Compte introuvable.");
+                assertThatThrownBy(() -> gererLesComptes.reactiver(administrateur(), identifiant))
+                        .isInstanceOf(RessourceIntrouvable.class).hasMessage("Compte introuvable.");
+            }
+            assertThatThrownBy(() -> gererLesComptes.desactiver(administrateur(), null))
+                    .isInstanceOf(RessourceIntrouvable.class).hasMessage("Compte introuvable.");
+            assertThat(comptes.parIdentifiantDeConnexion("inf.abitibi").orElseThrow().estActif()).isTrue();
 
             assertThat(gererLesComptes.lister(administrateur()))
                     .extracting(GererLesComptes.VueCompte::identifiant)

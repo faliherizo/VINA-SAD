@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteDUsagerParInvitation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantIndisponible;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -81,11 +82,7 @@ public class GererLesComptes {
         contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         politique.exigerAcceptable(contexte.etablissement(), creation.motDePasseInitial());
 
-        if (depot.identifiantDeConnexionPris(creation.identifiant())) {
-            throw new RegleMetierViolee("refus.application.identite.identifiant-deja-pris",
-                    "L'identifiant « {{creation}} » est déjà pris.",
-                    ParametreDeRefus.texte("creation", String.valueOf(creation.identifiant())));
-        }
+        exigerIdentifiantDisponible(creation.identifiant());
 
         Set<Role> roles = rolesAccordables(contexte, creation.roles());
         plafond.exigerUnePlaceLibre(contexte.etablissement(), roles);
@@ -136,8 +133,7 @@ public class GererLesComptes {
         contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
         politique.exigerAcceptable(contexte.etablissement(), motDePasseProvisoire);
 
-        CompteUtilisateur compte = charger(identifiant);
-        exigerLeMemeEtablissement(contexte, compte);
+        CompteUtilisateur compte = chargerDeLEtablissement(contexte, identifiant);
 
         compte.changerLeMotDePasse(empreintes.calculer(motDePasseProvisoire), horloge.instant());
         // Provisoire, donc à changer : il est connu de deux personnes tant qu'il n'a pas servi.
@@ -147,8 +143,7 @@ public class GererLesComptes {
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public void desactiver(ContexteAutorisation contexte, String identifiant) {
         contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
-        CompteUtilisateur compte = charger(identifiant);
-        exigerLeMemeEtablissement(contexte, compte);
+        CompteUtilisateur compte = chargerDeLEtablissement(contexte, identifiant);
 
         if (compte.identifiant().equals(contexte.identifiantUtilisateur())) {
             throw new RegleMetierViolee(
@@ -162,18 +157,28 @@ public class GererLesComptes {
     @Journalise(ActeJournalise.ADMINISTRER_UN_COMPTE)
     public void reactiver(ContexteAutorisation contexte, String identifiant) {
         contexte.exigerPermission("identite.comptes.gerer", Role.ROLE_TS_ADMINISTRATION);
-        CompteUtilisateur compte = charger(identifiant);
-        exigerLeMemeEtablissement(contexte, compte);
+        CompteUtilisateur compte = chargerDeLEtablissement(contexte, identifiant);
         // Réactiver un compte reprend une licence : le plafond s'applique comme à la création.
         plafond.exigerUnePlaceLibre(contexte.etablissement(), compte.roles());
         compte.reactiver();
         depot.enregistrer(compte);
     }
 
+    /**
+     * US-648 (E10) — l'identifiant est unique sur toute la plateforme : pris ici ou dans un autre établissement, le refus
+     * est le même, neutre, sans écho de la valeur. Une seule lecture, la même pour tous les cas, garde aussi le délai
+     * de réponse indistinct. L'identifiant est lu comme le compte l'enregistrera — sans espaces, en minuscules —,
+     * pour que la casse ne fasse passer un doublon devant aucun dépôt.
+     */
+    private void exigerIdentifiantDisponible(String identifiant) {
+        if (depot.identifiantDeConnexionPris(identifiant == null ? "" : identifiant.trim().toLowerCase())) {
+            throw new IdentifiantIndisponible();
+        }
+    }
+
     private CompteUtilisateur charger(String identifiant) {
         return depot.parIdentifiantDeConnexion(identifiant == null ? "" : identifiant.toLowerCase())
-                .orElseThrow(() -> new RessourceIntrouvable("refus.application.identite.compte-introuvable",
-                        "Compte introuvable."));
+                .orElseThrow(GererLesComptes::compteIntrouvable);
     }
 
     /**
@@ -182,10 +187,18 @@ public class GererLesComptes {
      * <p>Le port de lecture par identifiant ignore le cloisonnement — il le doit, l'authentification
      * précède le contexte —, et c'est donc ici que la règle se pose. Sans elle, l'administrateur
      * d'un établissement réinitialiserait le mot de passe d'un compte d'un autre.
+     *
+     * <p>US-648 — un compte d'un autre établissement est « introuvable », exactement comme un compte qui n'existe
+     * pas : un refus d'accès distinct (403 contre 404) dirait à l'administration qu'il existe ailleurs.
      */
-    private static void exigerLeMemeEtablissement(ContexteAutorisation contexte,
-                                                  CompteUtilisateur compte) {
-        contexte.exigerMemeEtablissement(compte.etablissement());
+    private CompteUtilisateur chargerDeLEtablissement(ContexteAutorisation contexte, String identifiant) {
+        return depot.parIdentifiantDeConnexion(identifiant == null ? "" : identifiant.toLowerCase())
+                .filter(compte -> compte.etablissement().equals(contexte.etablissement()))
+                .orElseThrow(GererLesComptes::compteIntrouvable);
+    }
+
+    private static RessourceIntrouvable compteIntrouvable() {
+        return new RessourceIntrouvable("refus.application.identite.compte-introuvable", "Compte introuvable.");
     }
 
     private static CompteUtilisateur marquerAChanger(CompteUtilisateur compte) {

@@ -48,4 +48,32 @@ class EmpreinteBCryptTest {
 
         assertThat(empreinte.correspond("Telesoin2026!", coutInvalide)).isFalse();
     }
+
+    /**
+     * US-648 — un compte inconnu coûte le temps d'un mot de passe faux. L'épreuve à vide calcule une empreinte au coût
+     * de l'adaptateur, celui des comptes ouverts (douze tours, comme les comptes semés) : médianes de trois mesures
+     * entrelacées, à moins d'un facteur 1,6 l'une de l'autre. L'ancienne empreinte leurre, à dix tours, était quatre
+     * fois plus rapide; le bruit d'une machine chargée reste bien en deçà de ce facteur.
+     */
+    @Test
+    @DisplayName("US-648 : l'épreuve à vide prend le temps d'une comparaison réelle, au même coût")
+    void eprouverAVideAuMemeCout() {
+        String reelle = empreinte.calculer("Telesoin2026!");
+        assertThat(reelle).startsWith("$2a$12$");
+        long[] aVide = new long[3];
+        long[] comparaison = new long[3];
+        for (int mesure = 0; mesure < 3; mesure++) {
+            long debut = System.nanoTime();
+            empreinte.eprouverAVide("Mauvais!");
+            aVide[mesure] = System.nanoTime() - debut;
+            debut = System.nanoTime();
+            empreinte.correspond("Mauvais!", reelle);
+            comparaison[mesure] = System.nanoTime() - debut;
+        }
+        java.util.Arrays.sort(aVide);
+        java.util.Arrays.sort(comparaison);
+        double rapport = (double) Math.max(aVide[1], comparaison[1]) / Math.min(aVide[1], comparaison[1]);
+        assertThat(rapport).as("médianes : à vide %d ns, comparaison %d ns", aVide[1], comparaison[1])
+                .isLessThan(1.6);
+    }
 }

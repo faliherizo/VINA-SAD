@@ -122,3 +122,22 @@ inscrit à la fiche (prise de contrôle par un tiers qui connaît le nom et la d
   sous réserve des réponses de l'organisme), US-648 (énumération), US-649 (SQIN, ⛔).
 - **Documents à réaligner** : modèle IAM (`20_modele_de_gestion_des_identites_et_des_acces.md` § 2), commentaire de
   `GererLesComptes`, matrice 18.6 et 18.11 (avec US-641).
+
+## Avenant US-648 (2026-12-12) — anti-énumération entre établissements (E10)
+
+- **Problème** : l'identifiant de connexion est une clé **globale**; « L'identifiant « x » est déjà pris » apprenait à
+  l'administration d'un établissement qu'un compte porte cet identifiant ailleurs, et citait la valeur. La passe
+  d'intrusion a aussi mesuré un **oracle de délai** à la connexion : l'empreinte leurre d'un compte inconnu était figée
+  à BCrypt 10 tours, les comptes réels à 12 (~78 ms contre ~274 ms).
+- **Options** : (1) refus neutre, unicité globale conservée; (2) unicité par établissement, clé
+  `(etablissement, identifiant)`; (3) statu quo documenté.
+- **Décision** : (1). Refus typé `IdentifiantIndisponible` (« Identifiant indisponible : choisissez-en un autre. »,
+  fr-CA/en-CA), le même octet pour octet ici et ailleurs, sans écho, à l'écran des comptes comme chez l'exploitant;
+  une seule lecture d'unicité pour tous les cas. Un geste d'administration sur un compte d'un autre établissement
+  répond « Compte introuvable » (404), comme pour un compte inexistant. L'empreinte à vide est calculée par le port
+  (`EmpreinteMotDePasse.eprouverAVide`), au coût des comptes réels, au lieu d'une constante qui vieillit.
+- **Écartées** : (2) exige de connaître l'établissement avant l'authentification et de refaire la clé primaire de
+  `compte_utilisateur` (PostgreSQL et SQL Server), les liaisons institutionnelles et le registre des tentatives —
+  structurel, proposé en suite; (3) laisse l'écart E10 ouvert.
+- **Conséquences** : l'administration sait encore qu'un identifiant est indisponible, jamais où; l'essai
+  `telesoin-pentest/tests/11-enumeration.test.mjs` rejoue création, activation et délai (médianes, 1,5 × et 50 ms).

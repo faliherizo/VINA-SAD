@@ -157,13 +157,14 @@ public class OuvrirUneSession {
      * Vérifie le mot de passe et compte l'échec au seuil de l'établissement.
      *
      * <p>Compte inconnu : même délai, même message — l'empreinte est calculée à vide plutôt que
-     * court-circuitée, sans quoi l'écart de temps de réponse énumérerait les comptes.
+     * court-circuitée, sans quoi l'écart de temps de réponse énumérerait les comptes. Calculée par le port, au coût
+     * des comptes réels (US-648) : l'ancienne empreinte leurre, figée à un coût moindre, répondait plus vite.
      */
     private CompteUtilisateur compteAuthentifie(Identifiants identifiants, Instant maintenant) {
         Optional<CompteUtilisateur> trouve = depotComptes.parIdentifiantDeConnexion(
                 identifiants.identifiant().trim().toLowerCase());
         if (trouve.isEmpty()) {
-            empreintes.correspond(identifiants.motDePasse(), EMPREINTE_LEURRE);
+            empreintes.eprouverAVide(identifiants.motDePasse());
             journal.compteInconnu(identifiants.identifiant(), "mot-de-passe");
             throw refus();
         }
@@ -314,13 +315,6 @@ public class OuvrirUneSession {
     boolean facteurActif(CompteUtilisateur compte) {
         return depotFacteurs.parCompte(compte.identifiant()).map(SecondFacteur::estActif).orElse(false);
     }
-
-    /**
-     * Empreinte factice, comparée quand le compte n'existe pas : sans elle, une réponse immédiate
-     * signalerait « ce compte n'existe pas ».
-     */
-    private static final String EMPREINTE_LEURRE =
-            "$2a$10$7EqJtq98hPqEX7fNZaFWoOa1u7Y8XmZ2xk5nQ0lQ8y3nT1oI3sK9C";
 
     private static AccesRefuse refus() {
         return new AccesRefuse("refus.application.identite.identifiant-mot-passe-incorrect",
