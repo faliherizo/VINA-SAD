@@ -6,6 +6,36 @@
 
 ## Partie A — Intégration de Microsoft Entra ID
 
+### A.0 Ce que dit l'appel d'offres
+
+**Aucun document de l'appel d'offres ni des addenda 1 à 3 ne nomme Entra ID.** Les textes parlent du « service
+institutionnel de gestion des identités », sans désigner de produit. Le produit et le protocole restent une
+question ouverte (QR-29).
+
+| Source | Ce qui est exigé |
+|---|---|
+| Devis 18.1 | L'organisme contrôle l'authentification de ses utilisateurs par **son** service institutionnel de gestion des identités |
+| Devis 18.12 | Une intégration fondée sur des **protocoles reconnus** dans l'industrie, avec la liste des mécanismes supportés |
+| Devis 18.2 | Minimisation : l'identifiant institutionnel et les attributs strictement nécessaires seulement |
+| Devis 18.4 | La solution **permet d'appliquer** les mécanismes d'authentification multifacteur **définis par l'organisme** |
+| Devis 18.5 | Authentification multifacteur **imposée par la solution** aux comptes non gérés par le service institutionnel : administrateurs, surveillance, comptes privilégiés, accès distants |
+| Devis 18.7 | La désactivation de l'identité institutionnelle ferme l'accès, sans intervention du fournisseur |
+| Addenda 1, réponse 11 | La fédération doit être **possible**, mais elle n'est pas obligatoire à la création du tenant : le moment est fixé à l'implantation |
+| Addenda 3, réponse 11 | L'intégration avec le service d'identité (8.4) peut être démontrée **de façon simulée** |
+| Addenda 3, réponse 16 | Les partenaires ont des **comptes gérés dans la solution**, hors du service institutionnel, avec authentification multifacteur **obligatoire** (US-624) |
+| Addenda 3, réponse 21 | Les établissements gèrent leurs appareils avec **Microsoft Intune** |
+
+**Authentification multifacteur, oui, partout. Son porteur dépend du compte :**
+- **Le personnel de l'établissement** est authentifié par le service de l'organisme, qui applique sa propre
+  authentification multifacteur. La solution peut l'exiger en vérifiant `amr` (18.4).
+- **Les comptes locaux, privilégiés ou d'administration** reçoivent un second facteur imposé par la solution
+  (18.5, ADR-0025).
+- **Les partenaires externes** ont un compte de la solution et un second facteur obligatoire (addenda 3, Q16).
+
+**Entra ID est une présomption forte, pas une exigence.** Intune ne fonctionne qu'avec Entra ID, et la Régie
+convoque ses réunions dans Teams. C'est pourquoi la solution reste fondée sur la norme OpenID Connect plutôt
+que sur Entra ID. US-629 prépare Entra ID sans en dépendre ; le produit réel est confirmé à l'implantation.
+
 ### A.1 Principe
 
 L'organisme authentifie ; Télésoin autorise.
