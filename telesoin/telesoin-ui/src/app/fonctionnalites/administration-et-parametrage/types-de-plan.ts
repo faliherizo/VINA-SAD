@@ -48,6 +48,6 @@ export class TypesDePlan {
   private readonly contexte = inject(ContexteUtilisateur);
 
   protected readonly peutConfigurer = computed(() =>
-    this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE'),
+    this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'),
   );
 }

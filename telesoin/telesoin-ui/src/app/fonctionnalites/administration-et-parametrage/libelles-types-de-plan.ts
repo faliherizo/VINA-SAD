@@ -7,6 +7,6 @@ export const LIBELLES_TYPES_DE_PLAN = {
   'ecran.types-de-plan.titre': 'Types et gabarits de plan',
   'ecran.types-de-plan.precision':
     'À qui chaque type de plan est proposé à la création d’un plan, et les gabarits qui en structurent les sections.',
-  'ecran.types-de-plan.non-offerte': 'La configuration des types de plan est réservée au pilotage clinique.',
+  'ecran.types-de-plan.non-offerte': "La configuration des types de plan est réservée au pilotage clinique et à l'administration de l'établissement.",
   'ecran.types-de-plan.retour': 'Retour à l’administration',
 } as const;

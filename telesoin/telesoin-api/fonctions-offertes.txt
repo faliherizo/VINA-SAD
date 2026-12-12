@@ -82,6 +82,7 @@ ecran WEB /mon-suivi
 ecran WEB /nouveautes
 ecran WEB /objets-connectes
 ecran WEB /organisation
+ecran WEB /parametrage/types-de-plan
 ecran WEB /parametres
 ecran WEB /parametres-locaux
 ecran WEB /parc

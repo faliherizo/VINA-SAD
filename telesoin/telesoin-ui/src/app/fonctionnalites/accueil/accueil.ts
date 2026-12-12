@@ -165,6 +165,13 @@ export class Accueil {
       roles: ['ROLE_TS_EXTRACTION'],
     },
     {
+      // US-635 (ADR-0240) : l'administration voit son espace, non une carte d'un autre profil que ses écrans ouvrent.
+      titre: 'ecran.accueil.espace.administration.titre',
+      description: 'ecran.accueil.espace.administration.description',
+      chemin: '/administration',
+      roles: ['ROLE_TS_ADMINISTRATION'],
+    },
+    {
       // Première carte pour l'usagère, et seule carte qu'elle voit : l'accueil ne lui proposait
       // rien du tout, alors que tout le reste de la plateforme existe pour son suivi.
       titre: 'ecran.accueil.espace.mon-suivi.titre',

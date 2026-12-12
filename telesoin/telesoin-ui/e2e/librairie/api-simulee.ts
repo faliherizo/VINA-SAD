@@ -765,7 +765,7 @@ const ECRANS_WEB: readonly string[] = [
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
-  '/signatures', '/signatures/regles',
+  '/signatures', '/signatures/regles', '/parametrage/types-de-plan',
   '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/exploitation/jours-feries', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
   '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord', '/super-administration',
 ];

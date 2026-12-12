@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_DES_RUBRIQUES } from '../../noyau/libelles-des-rubriques';
 import { NavigationOfferte } from '../../noyau/navigation-offerte';
 import { DestinationOfferte } from '../../noyau/rubriques';
-import { CHEMIN_DES_TYPES_DE_PLAN, FamilleDeLAdministration, famillesOffertes } from './familles-de-l-administration';
+import { FamilleDeLAdministration, famillesOffertes } from './familles-de-l-administration';
 import { LIBELLES_PAGE_DE_L_ADMINISTRATION } from './libelles-page-de-l-administration';
 
 /**
@@ -207,18 +206,14 @@ export class PageDeLAdministration {
   protected readonly t = libellesDeLEcran(LIBELLES_PAGE_DE_L_ADMINISTRATION);
   protected readonly rubrique = libellesDeLEcran(LIBELLES_DES_RUBRIQUES, { annonce: false });
   private readonly navigation = inject(NavigationOfferte);
-  private readonly contexte = inject(ContexteUtilisateur);
 
   protected readonly terme = signal('');
   private readonly repliees = signal<ReadonlySet<FamilleDeLAdministration>>(new Set());
 
-  /** Les réglages offerts : ceux de la rubrique, et la configuration des types de plan à qui peut configurer les plans. */
-  private readonly offerts = computed<readonly DestinationOfferte[]>(() => {
-    const destinations = this.navigation.rubrique('administration')?.destinations ?? [];
-    const typesDePlan = this.navigation.estOffert('/plans-d-intervention')
-      && this.contexte.possedeLaPermission('dossier-sante.plans.configurer', 'ROLE_TS_PILOTAGE');
-    return typesDePlan ? [...destinations, this.typesDePlan()] : destinations;
-  });
+  /** Les réglages offerts : ceux de la rubrique, types de plan compris depuis qu'ils ont leur entrée (US-635). */
+  private readonly offerts = computed<readonly DestinationOfferte[]>(
+    () => this.navigation.rubrique('administration')?.destinations ?? [],
+  );
 
   protected readonly familles = computed(() => famillesOffertes(this.offerts(), this.terme()));
 
@@ -251,14 +246,5 @@ export class PageDeLAdministration {
       repliees.add(famille);
     }
     this.repliees.set(repliees);
-  }
-
-  private typesDePlan(): DestinationOfferte {
-    return {
-      chemin: CHEMIN_DES_TYPES_DE_PLAN,
-      libelle: this.t('ecran.page-de-l-administration.types-de-plan'),
-      precision: this.t('ecran.page-de-l-administration.types-de-plan.precision'),
-      groupe: '',
-    };
   }
 }

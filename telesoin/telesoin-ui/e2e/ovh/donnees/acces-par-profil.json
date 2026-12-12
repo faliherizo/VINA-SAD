@@ -80,6 +80,7 @@
       "/nouveautes",
       "/objets-connectes",
       "/organisation",
+      "/parametrage/types-de-plan",
       "/parc",
       "/partenaires",
       "/plans-d-intervention",
@@ -134,8 +135,8 @@
     ]
   },
   "OVH-A-4": {
-    "titre": "Administration de l'établissement : ses écrans, rien d'autre; l'API refuse le reste",
-    "narration": "Profil administration de l'établissement. Le serveur ne lui ouvre que ses 27 écrans; l'écran « /roles » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
+    "titre": "Administration de l'établissement : toute l'administration, rien de clinique; l'API refuse le reste",
+    "narration": "Profil administration de l'établissement. Le serveur ne lui ouvre que ses 34 écrans — toute l'administration (US-635); l'écran « /roles » s'ouvre. L'adresse « /taches », tapée à la main, est refusée avec la raison. Et l'API refuse d'elle-même ce qui ne lui appartient pas.",
     "profil": "administration",
     "ecrans": [
       "/administration",
@@ -149,14 +150,21 @@
       "/dictionnaire-des-interventions",
       "/donnees",
       "/evenements-de-securite",
+      "/formats-de-factures",
       "/gouvernance-ia",
+      "/horaire-des-rappels",
       "/import-de-demarrage",
+      "/interfaces",
       "/journal",
       "/libelles-de-l-interface",
       "/nouveautes",
+      "/organisation",
+      "/parametrage/types-de-plan",
       "/parametres",
       "/parametres-locaux",
       "/partenaires",
+      "/protocoles",
+      "/questionnaires",
       "/rattachements",
       "/referentiels",
       "/regles-de-consignation",
@@ -170,7 +178,10 @@
     "ecranRefuse": "/taches",
     "apiRefusees": [
       "/api/taches",
-      "/api/exploitation/etablissements"
+      "/api/exploitation/etablissements",
+      "/api/tableau-bord/cohorte",
+      "/api/registre-usagers",
+      "/api/interpretations/en-attente"
     ]
   },
   "OVH-A-5": {

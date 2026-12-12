@@ -114,8 +114,8 @@ describe('Écrans ouverts par le serveur', () => {
       expect(entreeDuPlan('/services-rendus?occurrence=o1')).toBe('/services-rendus');
     });
 
-    it('rattache la configuration des types de plan à l’écran des plans, et les cibles aux rapports (US-579)', () => {
-      expect(entreeDuPlan('/parametrage/types-de-plan')).toBe('/plans-d-intervention');
+    it('donne aux types de plan leur propre entrée (US-635), et rattache les cibles aux rapports (US-579)', () => {
+      expect(entreeDuPlan('/parametrage/types-de-plan')).toBe('/parametrage/types-de-plan');
       expect(entreeDuPlan('/rapports/cibles')).toBe('/rapports');
     });
 

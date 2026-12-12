@@ -1,6 +1,7 @@
 import { DateRegionale } from '../../noyau/formats-regionaux';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import {
   ServiceInterfaces, Statut, VueDetail, VueMessage, VueTableau, delaiEnClair,
@@ -138,8 +139,10 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                             [attr.aria-expanded]="detail()?.message?.identifiant === message.identifiant">
                       {{ t('ecran.suivi-des-interfaces.diagnostic') }}
                     </button>
-                    <button type="button" class="ts-bouton" (click)="lire(message)">{{ t('ecran.suivi-des-interfaces.lire-le-contenu') }}</button>
-                    @if (message.peutEtreRepris) {
+                    @if (peutLire()) {
+                      <button type="button" class="ts-bouton" (click)="lire(message)">{{ t('ecran.suivi-des-interfaces.lire-le-contenu') }}</button>
+                    }
+                    @if (message.peutEtreRepris && peutReprendre()) {
                       <button type="button" class="ts-bouton ts-bouton--principal" (click)="reprendre(message)">
                         {{ t('ecran.suivi-des-interfaces.reprendre') }}
                       </button>
@@ -207,6 +210,15 @@ export class SuiviDesInterfaces implements OnInit {
   protected readonly pagesDesMessages = new PaginationLocale(() => this.messages());
   private readonly interfaces = inject(ServiceInterfaces);
   private readonly notifications = inject(Notifications);
+  private readonly contexte = inject(ContexteUtilisateur);
+
+  /**
+   * US-635 (ADR-0240) : le contenu d'un message nomme des usagers — sa lecture a sa propre permission, que
+   * l'administration de l'établissement n'a pas; elle suit les flux et reprend un message sans le lire.
+   */
+  protected readonly peutLire = computed(() => this.contexte.possedeLaPermission('interfaces.messages.lire', 'ROLE_TS_PILOTAGE'));
+  protected readonly peutReprendre = computed(() =>
+    this.contexte.possedeLaPermission('interfaces.messages.reprendre', 'ROLE_TS_PILOTAGE', 'ROLE_TS_ADMINISTRATION'));
 
   protected readonly periodes = [1, 7, 31];
   protected readonly natures = ((t) => ({ get ERREURS() { return t('ecran.suivi-des-interfaces.erreurs'); }, get REJETS() { return t('ecran.suivi-des-interfaces.rejets'); }, get SILENCE() { return t('ecran.suivi-des-interfaces.silence'); } }))(this.t);

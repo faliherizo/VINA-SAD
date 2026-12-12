@@ -1,6 +1,5 @@
 import { DestinationOfferte, RUBRIQUES } from '../../noyau/rubriques';
 import {
-  CHEMIN_DES_TYPES_DE_PLAN,
   FAMILLES_DE_L_ADMINISTRATION,
   famillesOffertes,
   sansAccents,
@@ -12,11 +11,11 @@ function reglage(chemin: string, libelle = `Écran ${chemin}`, precision = `À q
 
 /** US-579 (maquette E15) : le rangement de l'administration par familles, et la recherche d'un réglage. */
 describe('Familles de l’administration', () => {
-  it('range chaque écran de la rubrique Administration dans une famille, une fois, plus les types de plan', () => {
+  it('range chaque écran de la rubrique Administration dans une famille, une fois, types de plan compris (US-635)', () => {
     const ranges = FAMILLES_DE_L_ADMINISTRATION.flatMap((famille) => famille.chemins);
     const rubrique = RUBRIQUES.find((candidate) => candidate.cle === 'administration')!.chemins;
     expect(ranges.filter((chemin, rang) => ranges.indexOf(chemin) !== rang)).toEqual([]);
-    expect([...ranges].sort()).toEqual([...rubrique, CHEMIN_DES_TYPES_DE_PLAN].sort());
+    expect([...ranges].sort()).toEqual([...rubrique].sort());
   });
 
   it('garde les familles qui ont un réglage offert, dans l’ordre du rangement', () => {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 import { delaiEnClair, VueDetail, VueMessage, VueTableau } from './service-interfaces';
 import { SuiviDesInterfaces } from './suivi-des-interfaces';
 
@@ -58,9 +59,16 @@ describe('Suivi des interfaces', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [SuiviDesInterfaces], providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
+    ouvrir(['ROLE_TS_PILOTAGE']);
+  });
+
+  function ouvrir(roles: Role[], permissions?: string[]): void {
+    TestBed.inject(ContexteUtilisateur).definir({
+      identifiant: 'u', nomAffichage: 'N', etablissement: 'E', nomEtablissement: 'C', roles, permissions,
+    });
     fixture = TestBed.createComponent(SuiviDesInterfaces);
     fixture.detectChanges();
-  });
+  }
 
   afterEach(() => http.verify());
 
@@ -124,6 +132,26 @@ describe('Suivi des interfaces', () => {
     await stabiliser();
     await charger([]);
     expect(racine().textContent).toContain('Aucun message pour ces critères');
+  });
+
+  it('à l’administration de l’établissement (US-635) : reprend un message, sans jamais en lire le contenu', async () => {
+    await charger();
+    fixture.destroy();
+    ouvrir(['ROLE_TS_ADMINISTRATION'], ['interfaces.suivi.consulter', 'interfaces.messages.reprendre']);
+    await charger();
+    const message = racine().querySelector<HTMLElement>('.message')!;
+    expect(bouton('Lire le contenu', message)).toBeUndefined();
+    expect(bouton('Reprendre', message)).toBeDefined();
+  });
+
+  it('sans la permission de reprendre, le bouton n’est pas offert', async () => {
+    await charger();
+    fixture.destroy();
+    ouvrir(['ROLE_TS_PROCHE'], ['interfaces.suivi.consulter']);
+    await charger();
+    const message = racine().querySelector<HTMLElement>('.message')!;
+    expect(bouton('Reprendre', message)).toBeUndefined();
+    expect(bouton('Lire le contenu', message)).toBeUndefined();
   });
 
   it('un refus du serveur laisse l’écran utilisable', async () => {

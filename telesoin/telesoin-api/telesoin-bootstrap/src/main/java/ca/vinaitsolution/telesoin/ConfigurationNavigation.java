@@ -79,6 +79,13 @@ public class ConfigurationNavigation {
                 // Critères 4.2 et 4.11 (ADR-0030) : plans d'intervention, versions et comparaison.
                 web("/plans-d-intervention", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.plans.consulter"),
+                /*
+                 * US-579, US-635 (ADR-0240) : la configuration des types et des gabarits de plan, écran
+                 * d'administration ouvert par sa propre permission — non plus par la consultation des plans, qui
+                 * ouvre le dossier des usagers.
+                 */
+                web("/parametrage/types-de-plan", "dossier-sante", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("dossier-sante.plans.configurer"),
                 // Critère 4.8 (ADR-0041) : documents à cosigner ou à approuver; règles de signature.
                 web("/signatures", "dossier-sante", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("dossier-sante.signatures.consulter"),
@@ -86,7 +93,7 @@ public class ConfigurationNavigation {
                         .ouvertPar("dossier-sante.signatures.configurer"),
                 web("/taches", PRISE_EN_CHARGE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE,
                         ROLE_TS_INSCRIPTION, ROLE_TS_PARC).ouvertPar("prise-en-charge.taches.consulter"),
-                web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE).ouvertPar("telesurveillance.protocoles.configurer"),
+                web("/protocoles", TELESURVEILLANCE, ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION).ouvertPar("telesurveillance.protocoles.configurer"),
                 // Lot C1 (critères 2.1 à 2.5, ADR-0029) : file des demandes et listes d'attente par service.
                 web("/demandes", "demandes", ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE, ROLE_TS_INSCRIPTION)
                         .ouvertPar("demandes.demandes.consulter"),
@@ -123,10 +130,10 @@ public class ConfigurationNavigation {
                 web("/factures-des-prestataires", "facturation", ROLE_TS_PILOTAGE)
                         .ouvertPar("facturation.factures.rapprocher"),
                 // Critère 9.1 (ADR-0110) : formats d'import de ces factures.
-                web("/formats-de-factures", "facturation", ROLE_TS_PILOTAGE)
+                web("/formats-de-factures", "facturation", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("facturation.formats.administrer"),
                 // Lot J1 (critères 19.12 et 5.4, ADR-0063) : suivi des interfaces, changements de situation reçus.
-                web("/interfaces", "interfaces", ROLE_TS_PILOTAGE).ouvertPar("interfaces.suivi.consulter"),
+                web("/interfaces", "interfaces", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION).ouvertPar("interfaces.suivi.consulter"),
                 web("/changements-de-situation", "interfaces", ROLE_TS_PILOTAGE)
                         .ouvertPar("interfaces.situations.traiter"),
                 // Critère 19.8 (ADR-0112) : faits reçus d'I-CLSC, à décider par l'équipe.
@@ -135,9 +142,9 @@ public class ConfigurationNavigation {
                 web("/charge-de-travail", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.travail.consulter"),
                 web("/charges-de-cas", "charges", ROLE_TS_PILOTAGE).ouvertPar("charges.cas.consulter"),
                 web("/horaire-des-rappels", TELESURVEILLANCE, ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
-                        ROLE_TS_INSCRIPTION).ouvertPar("telesurveillance.rappels.consulter"),
+                        ROLE_TS_INSCRIPTION, ROLE_TS_ADMINISTRATION).ouvertPar("telesurveillance.rappels.consulter"),
                 web("/organisation", "organisation", ROLE_TS_PILOTAGE, ROLE_TS_INTERVENANT,
-                        ROLE_TS_INSCRIPTION).ouvertPar("organisation.organisation.consulter"),
+                        ROLE_TS_INSCRIPTION, ROLE_TS_ADMINISTRATION).ouvertPar("organisation.organisation.consulter"),
                 // Critère 1.3 : territoire et programmes des usagers, port d'attache des intervenants,
                 // et la charge des territoires qui en découle — toutes ses adresses décident par permission.
                 web("/rattachements", "usager", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
@@ -147,7 +154,7 @@ public class ConfigurationNavigation {
                 // Critère 16.18 (ADR-0028) : consentements de l'usager par finalité, preuve et historique.
                 web("/consentements", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("usager.consentements.consulter"),
-                web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE)
+                web("/questionnaires", "questionnaires", ROLE_TS_PILOTAGE, ROLE_TS_ADMINISTRATION)
                         .ouvertPar("questionnaires.questionnaires.configurer"),
                 web("/parc", OBJETS_CONNECTES, ROLE_TS_PARC, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)
                         .ouvertPar("objets-connectes.parc.consulter"),

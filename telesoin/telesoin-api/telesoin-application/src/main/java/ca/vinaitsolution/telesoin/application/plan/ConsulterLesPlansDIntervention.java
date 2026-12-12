@@ -67,7 +67,14 @@ public class ConsulterLesPlansDIntervention {
 
     /** Les types de plan que l'établissement propose aujourd'hui, avec ce que leurs attributs décident. */
     public List<VueTypeDePlan> types(ContexteAutorisation contexte) {
-        exigerLaPermission(contexte);
+        /*
+         * US-635 (ADR-0240) : la configuration des types de plan les lit aussi; sa permission n'ouvre aucun plan
+         * d'usager, contrairement à la consultation des plans qu'elle remplace ici.
+         */
+        if (!contexte.possedePermission(CiblerLesTypesDePlan.PERMISSION, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_ADMINISTRATION)) {
+            exigerLaPermission(contexte);
+        }
         LectureDesPlans lecture = acces.lectureDesTypes(contexte);
         return acces.types(contexte).valeurs().stream()
                 .map(TypeDePlan::depuis)

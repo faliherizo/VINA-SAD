@@ -361,7 +361,21 @@ public class ConfigurationRoles {
                         // ADR-0204 : l'espace de super-administration de l'établissement règle ses modules.
                         "plateforme.modules.activer",
                         // ADR-0128 : l'import des dossiers de démarrage (usagers et suivis), refusé à tout autre rôle.
-                        "prise-en-charge.demarrage.importer"),
+                        "prise-en-charge.demarrage.importer",
+                        /*
+                         * US-635 (ADR-0240) : toute l'administration de l'application, par défaut — structure de
+                         * l'établissement, réglage des rappels, formulaires et gabarits de notes, protocoles, types
+                         * de plan, suivi technique des interfaces et formats de factures. Rien d'un dossier : ni la
+                         * lecture d'un message d'interface (interfaces.messages.lire) ni aucune permission clinique.
+                         */
+                        ORGANISATION_CONSULTER, "organisation.organisation.gerer", POINTS_DE_SERVICE,
+                        RAPPELS_CONSULTER, "telesurveillance.rappels.regler",
+                        QUESTIONNAIRES_CONSULTER, "questionnaires.questionnaires.configurer",
+                        "questionnaires.versions.retirer",
+                        PROTOCOLES_CONSULTER, "telesurveillance.protocoles.configurer",
+                        "dossier-sante.plans.configurer",
+                        "interfaces.suivi.consulter", "interfaces.messages.reprendre",
+                        "facturation.formats.administrer"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

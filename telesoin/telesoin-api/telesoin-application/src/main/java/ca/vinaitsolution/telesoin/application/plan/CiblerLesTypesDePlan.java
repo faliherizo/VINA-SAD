@@ -78,6 +78,6 @@ public class CiblerLesTypesDePlan {
     }
 
     private static void exigerLaPermission(ContexteAutorisation contexte) {
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE);
+        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_ADMINISTRATION);
     }
 }

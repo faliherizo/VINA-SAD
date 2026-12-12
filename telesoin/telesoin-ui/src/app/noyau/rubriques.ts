@@ -145,6 +145,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/cycles-de-vie',
       '/regles-de-consignation',
       '/signatures/regles',
+      '/parametrage/types-de-plan',
       '/regles-des-types-de-partenaires',
       '/clients-externes',
       '/donnees',

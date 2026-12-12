@@ -219,6 +219,15 @@ class PlansDInterventionApplicationTest {
         }
 
         @Test
+        @DisplayName("l'administration lit les types pour les configurer, jamais les plans d'un usager (US-635)")
+        void administrationLitLesTypes() {
+            ContexteAutorisation admin = new ContexteAutorisation("admin", ICI, Set.of(),
+                    Set.of(Role.ROLE_TS_ADMINISTRATION));
+            assertThat(consulter.types(admin)).hasSize(5);
+            assertThatThrownBy(() -> consulter.plans(admin, usager)).isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
         @DisplayName("refus par défaut : sans la permission, ni types ni plans")
         void refusParDefaut() {
             ContexteAutorisation parc = new ContexteAutorisation("parc", ICI, Set.of(), Set.of(Role.ROLE_TS_PARC));

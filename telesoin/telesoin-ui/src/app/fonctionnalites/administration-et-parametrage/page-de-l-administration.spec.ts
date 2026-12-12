@@ -22,7 +22,6 @@ const OFFERTS = [
 /** US-579 (maquette E15) : l'espace « Administration », par familles, avec la recherche d'un réglage. */
 describe('Page de l’administration', () => {
   let destinations: readonly DestinationOfferte[];
-  let plansOfferts: boolean;
   let fixture: ComponentFixture<PageDeLAdministration>;
 
   function ouvrir(...roles: Role[]): HTMLElement {
@@ -45,7 +44,6 @@ describe('Page de l’administration', () => {
 
   beforeEach(() => {
     destinations = OFFERTS;
-    plansOfferts = false;
     TestBed.configureTestingModule({
       imports: [PageDeLAdministration],
       providers: [
@@ -56,7 +54,6 @@ describe('Page de l’administration', () => {
           provide: NavigationOfferte,
           useValue: {
             rubrique: (cle: string) => (cle === 'administration' && destinations.length > 0 ? { destinations } : null),
-            estOffert: (chemin: string) => chemin === '/plans-d-intervention' && plansOfferts,
           },
         },
       ],
@@ -107,26 +104,20 @@ describe('Page de l’administration', () => {
     expect(page.querySelector('h2 button')?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('ajoute les types et gabarits de plan aux outils cliniques, à qui peut configurer les plans', () => {
-    plansOfferts = true;
-    const page = ouvrir('ROLE_TS_PILOTAGE');
+  it('range les types et gabarits de plan, quand la navigation les offre, aux outils cliniques (US-635)', () => {
+    destinations = [...OFFERTS, reglage('/parametrage/types-de-plan', 'Types et gabarits de plan')];
+    const page = ouvrir('ROLE_TS_ADMINISTRATION');
     expect(familles(page)).toContain('Outils cliniques');
     const lien = page.querySelector<HTMLAnchorElement>('a[href="/parametrage/types-de-plan"]');
     expect(lien?.textContent).toContain('Types et gabarits de plan');
   });
 
-  it('ne propose pas les types de plan sans l’écran des plans', () => {
+  it('ne propose pas les types de plan que la navigation n’offre pas', () => {
     expect(ouvrir('ROLE_TS_PILOTAGE').querySelector('a[href="/parametrage/types-de-plan"]')).toBeNull();
-  });
-
-  it('ne propose pas les types de plan sans la permission de configurer les plans', () => {
-    plansOfferts = true;
-    expect(ouvrir('ROLE_TS_ADMINISTRATION').querySelector('a[href="/parametrage/types-de-plan"]')).toBeNull();
   });
 
   it('sans aucun réglage offert, le dit et ramène à l’accueil', () => {
     destinations = [];
-    plansOfferts = true;
     const page = ouvrir('ROLE_TS_INTERVENANT');
     expect(page.querySelector('h1')?.textContent).toBe('Aucun réglage ne vous est offert.');
     expect(page.querySelector('a')?.getAttribute('href')).toBe('/accueil');
