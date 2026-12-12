@@ -197,7 +197,7 @@ describe('ServiceMessagerie', () => {
       appeler();
       appeler();
       expect(avis).toHaveBeenCalledOnceWith('Un usager appelle son équipe', 'Demande de l’usager',
-        { chemin: '/usagers/louise', libelle: 'Ouvrir le dossier pour répondre' });
+        { chemin: '/usagers/louise/notes-et-formulaires', libelle: 'Ouvrir le dossier pour répondre' });
 
       appeler({ identifiant: 'a2', avecVideo: true });
       expect(avis.calls.mostRecent().args[0]).toBe('Un usager appelle son équipe en vidéo');

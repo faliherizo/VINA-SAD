@@ -165,7 +165,7 @@ export class ServiceMessagerie {
       this.t(appel.avecVideo ? 'ecran.service-messagerie.un-usager-vous-appelle-en-video'
         : 'ecran.service-messagerie.un-usager-vous-appelle'),
       appel.libelleNature,
-      { chemin: `/usagers/${appel.usager}`, libelle: this.t('ecran.service-messagerie.ouvrir-le-dossier-pour-repondre') },
+      { chemin: `/usagers/${appel.usager}/notes-et-formulaires`, libelle: this.t('ecran.service-messagerie.ouvrir-le-dossier-pour-repondre') },
     );
   }
 

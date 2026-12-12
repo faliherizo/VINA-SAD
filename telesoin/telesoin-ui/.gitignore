@@ -6,6 +6,7 @@
 # Traces des essais de mise en page de l'application mobile.
 e2e/resultats/
 e2e/resultats-mobile/
+e2e/resultats-appel-et-messagerie/
 
 # Vidéos des exigences fonctionnelles (ADR-0147) : produites par « npm run videos:assembler », jamais versionnées.
 /src/assets/videos-des-exigences/
