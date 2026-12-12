@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.donnees.Conservation;
 import ca.vinaitsolution.telesoin.domain.donnees.PorteeDeLaDestruction;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -101,17 +102,17 @@ public class PerimetreDeLaDestruction {
     private static final String COMMUNE = "Référentiel commun à tous les établissements, sans ligne propre à celui-ci.";
 
     /*
-     * Les codes possédés par d'autres établissements viennent d'une fonction du propriétaire (Liquibase 133,
-     * ADR-0090) : sous la sécurité au niveau des lignes, une sous-requête ne les verrait pas, et la destruction
-     * effacerait les règles d'un autre établissement qui partage le code.
+     * Les codes possédés par d'autres établissements sont lus avant l'effacement, sous le contournement de la
+     * vérification d'unicité (CodesDesAutresEtablissements, ADR-0090, ADR-0230) : sous le cloisonnement, une sous-requête ne
+     * les verrait pas, et la destruction effacerait les règles d'un autre établissement qui partage le code. Ils se
+     * lient comme une liste, jamais vide.
      *
      * Lignes que l'établissement possède seul, dans les tables qu'il partage avec le catalogue commun :
      * l'export emporte aussi les lignes communes, la destruction ne les touche pas.
      */
     private static final String PROTOCOLE_EN_PROPRE = "\"code_protocole\" in (select \"code\" from \"protocole_version\" "
             + "where \"etablissement\" = :etablissement union select \"code\" from \"protocole_brouillon\" where "
-            + "\"etablissement\" = :etablissement) and \"code_protocole\" not in "
-            + "(select telesoin_protocoles_d_autres_etablissements(:etablissement))";
+            + "\"etablissement\" = :etablissement) and \"code_protocole\" not in (:protocolesDAutresEtablissements)";
     private static final Map<String, String> PROPRES_A_L_ETABLISSEMENT = Map.of(
             "questionnaire_version", "\"etablissement\" = :etablissement",
             "regle_alerte", PROTOCOLE_EN_PROPRE,
@@ -141,10 +142,10 @@ public class PerimetreDeLaDestruction {
 
     /*
      * ADR-0091 : les pièces que nomme l'instruction exécutée, de l'usager et de l'établissement visés; l'identifiant
-     * de l'instruction est celui que la transaction annonce à la base.
+     * de l'instruction est celui que la transaction annonce à la base, lié comme un UUID dans la forme du SGBD.
      */
     private static final String PIECES_NOMMEES = "(select \"piece_id\" from \"piece_visee_par_destruction\" where "
-            + "\"instruction\" = cast(:instruction as uuid) and \"etablissement\" = :etablissement and \"usager\" = :usager)";
+            + "\"instruction\" = :instructionId and \"etablissement\" = :etablissement and \"usager\" = :usager)";
 
     private static final Pattern COLONNE_D_USAGER = Pattern.compile("usager(_id|_courant)?");
     private static final Pattern TABLE_CITEE = Pattern.compile("\"([a-z0-9_]+)\"");
@@ -204,9 +205,10 @@ public class PerimetreDeLaDestruction {
                 filtres.put(nom, PROPRES_A_L_ETABLISSEMENT.get(nom));
             }
         }
-        Set<String> presentes = schema.stream().map(TableDuSchema::nom).collect(Collectors.toSet());
-        HORS_DES_DONNEES.forEach((nom, motif) -> {
-            if (presentes.contains(nom)) {
+        // Sans égard à la casse : tables techniques en majuscules sur SQL Server (ADR-0230).
+        schema.stream().map(TableDuSchema::nom).forEach(nom -> {
+            String motif = HORS_DES_DONNEES.get(nom.toLowerCase(Locale.ROOT));
+            if (motif != null) {
                 conservees.put(nom, motif);
             }
         });

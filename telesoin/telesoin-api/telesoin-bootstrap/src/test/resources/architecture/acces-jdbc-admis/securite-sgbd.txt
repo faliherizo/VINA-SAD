@@ -5,8 +5,12 @@
 
 AgregateurAnalytiqueJdbc         # Agrégats sur les vues du schéma analytique (filtrage par établissement de session), SQL généré depuis la définition de graphique de l'utilisateur.
 AmorceDeLaTeteDeChaineJdbc       # Tête de la chaîne d'empreintes du journal d'utilisation (preuve d'intégrité) amorcée par upsert ne-rien-faire sur la connexion et sous la restriction d'établissement de DepotJournalJpa.
+CodesDesAutresEtablissements     # Cloisonnement : lit sous le contournement VERIFICATION_D_UNICITE les seuls codes partagés avec d'autres établissements (aucune ligne), faute d'équivalent SQL Server aux fonctions PostgreSQL hors RLS (ADR-0230).
 CompteurParFenetreJdbc           # Compteur atomique sous concurrence : upsert incrémenter-et-renvoyer (on conflict … returning / merge with holdlock … output), l'incrément atomique est le contrat.
 ConfigurationHauteDisponibilite  # Câble CompteurParFenetreJdbc et EchecsDuFluxJdbc, mais déclare aussi le JdbcTemplateLockProvider de ShedLock (schéma tiers d'une bibliothèque) qui reste en JDBC.
+EffacementParSgbd                # Destruction : table des effacements par SGBD d'EffaceurDeDonneesJdbc (annonce de destruction, catalogue des clés étrangères, lot avec empreinte), ADR-0230.
+EffacementSurPostgres            # Destruction sur PostgreSQL : set_config local à la transaction et delete … returning avec empreinte sha256, pour franchir l'ajout seul (ADR-0230).
+EffacementSurSqlServer           # Destruction sur SQL Server : SESSION_CONTEXT, bilan for json + empreinte puis suppression table par table dans l'ordre des clés (ADR-0230).
 EffaceurDeDonneesJdbc            # Destruction sur instruction : set_config('telesoin.destruction_en_cours') pour franchir les déclencheurs d'ajout seul, parcours des clés étrangères dans pg_*, delete … returning avec empreinte sha256 des lignes effacées.
 EpurateurDuJournalJdbc           # Purge du journal d'utilisation : set_config / sp_set_session_context pour franchir l'ajout seul, delete et pose de l'ancre (empreinte de chaîne) dans la même transaction.
 LecteurAnalytiqueJdbc            # Lit le catalogue du schéma analytique par SGBD (dialecte.vuesDuSchema) et ses vues, qui filtrent elles-mêmes sur l'établissement du contexte de session; SQL dynamique construit depuis la requête de l'utilisateur.

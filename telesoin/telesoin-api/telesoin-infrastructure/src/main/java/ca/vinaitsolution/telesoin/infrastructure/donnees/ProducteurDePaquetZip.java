@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -89,11 +90,19 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
 
     private final Contenus contenus;
     private final DialecteSql dialecte;
+    private final CloisonnementDeLaBase cloisonnement;
 
+    /*
+     * Six paramètres, au-delà du seuil de quatre : ce sont des collaborateurs injectés par Spring, chacun d'une nature
+     * distincte (schéma, source, transactions, contenus, SGBD, cloisonnement); les grouper ne créerait qu'un sac sans
+     * comportement.
+     */
+    @SuppressWarnings("java:S107")
     public ProducteurDePaquetZip(SchemaDeLaBase schema, DataSource source, PlatformTransactionManager transactions,
-                                 Contenus contenus, DialecteSql dialecte) {
+                                 Contenus contenus, DialecteSql dialecte, CloisonnementDeLaBase cloisonnement) {
         this.contenus = contenus;
         this.dialecte = dialecte;
+        this.cloisonnement = cloisonnement;
         this.schema = schema;
         JdbcTemplate jdbc = new JdbcTemplate(source);
         jdbc.setFetchSize(LIGNES_PAR_LOT);
@@ -105,16 +114,27 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
 
     @Override
     public ContenuDuPaquet produire(EnTeteDuPaquet entete, OutputStream destination) {
+        Map<String, Object> parametres = parametres(entete);
         return transaction.execute(etat -> {
             try {
-                return ecrire(entete, destination);
+                return ecrire(entete, parametres, destination);
             } catch (IOException echec) {
                 throw new UncheckedIOException(echec);
             }
         });
     }
 
-    private ContenuDuPaquet ecrire(EnTeteDuPaquet entete, OutputStream destination) throws IOException {
+    /* Les codes possédés ailleurs sont lus avant la photographie, sous leur propre contournement (ADR-0230). */
+    private Map<String, Object> parametres(EnTeteDuPaquet entete) {
+        return Map.of("etablissement", entete.etablissement().code(),
+                PerimetreDeLExport.PROTOCOLES_D_AUTRES_ETABLISSEMENTS,
+                CodesDesAutresEtablissements.protocoles(lecture, cloisonnement, entete.etablissement()),
+                PerimetreDeLExport.QUESTIONNAIRES_D_AUTRES_ETABLISSEMENTS,
+                CodesDesAutresEtablissements.questionnaires(lecture, cloisonnement, entete.etablissement()));
+    }
+
+    private ContenuDuPaquet ecrire(EnTeteDuPaquet entete, Map<String, Object> parametres, OutputStream destination)
+            throws IOException {
         List<PerimetreDeLExport.TableExportee> tables = perimetre.selectionner(schema.tables());
         String version = schema.versionDuSchema();
         EmpreinteEnFlux archive = new EmpreinteEnFlux(destination);
@@ -122,8 +142,8 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         Archive cible = new Archive(zip, entete.produitA().toEpochMilli());
         List<FichierDuPaquet> fichiers = new ArrayList<>();
         for (PerimetreDeLExport.TableExportee table : tables) {
-            fichiers.add(ecrireLaTable(cible, table.fichier(), table, entete, Format.CSV));
-            fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, entete, Format.JSON_LIGNES));
+            fichiers.add(ecrireLaTable(cible, table.fichier(), table, parametres, Format.CSV));
+            fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, parametres, Format.JSON_LIGNES));
         }
         fichiers.addAll(ecrireLesPiecesJointes(cible, entete));
         fichiers.addAll(ecrireLesDossiersFhir(cible, entete));
@@ -210,12 +230,12 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
      * répétable garantit que les deux lectures voient la même photographie.
      */
     private FichierDuPaquet ecrireLaTable(Archive cible, String nom, PerimetreDeLExport.TableExportee table,
-                                          EnTeteDuPaquet entete, Format format) throws IOException {
+                                          Map<String, Object> parametres, Format format) throws IOException {
         EmpreinteEnFlux fichier = cible.ouvrir(nom);
         Writer redacteur = new BufferedWriter(new OutputStreamWriter(fichier, StandardCharsets.UTF_8));
         redacteur.write(format.entete(table.nomsDesColonnes()));
         LignesEcrites lignes = new LignesEcrites(redacteur, table.nomsDesColonnes(), format);
-        lecture.query(table.requete(), Map.of("etablissement", entete.etablissement().code()), lignes);
+        lecture.query(table.requete(), parametres, lignes);
         redacteur.flush();
         return cible.fermer(nom, fichier, lignes.nombre);
     }

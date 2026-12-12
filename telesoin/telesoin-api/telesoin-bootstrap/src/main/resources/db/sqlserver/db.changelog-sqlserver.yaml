@@ -56,6 +56,12 @@ databaseChangeLog:
   # La garde du démarrage lit l'état de la Security Policy sous le compte de l'application (US-609-g, ADR-0228).
   - include:
       file: db/sqlserver/308-politique-visible-de-l-application.sql
+  # analytique.libelle lit fr-CA, la langue des libellés (US-609-g, ADR-0230; pendant PostgreSQL : 272).
+  - include:
+      file: db/sqlserver/309-libelle-analytique-en-francais-canadien.sql
+  # Rang du journal unique hors nuls, comme la 041 de PostgreSQL (US-609-g, ADR-0230).
+  - include:
+      file: db/sqlserver/310-rang-du-journal-unique-hors-nuls.sql
   # Les liens uniques du suivi de la médication ignorent l'absence de lien, comme sur PostgreSQL (US-609-h-1,
   # ADR-0229).
   - include:

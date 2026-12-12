@@ -44,6 +44,9 @@ public class EtapesDeLExportJsonLignes {
     private final JdbcTemplate jdbc;
     private final SchemaDeLaBase schema;
     private final EtablissementsDEssai etablissements;
+    /* Les codes possédés ailleurs, liés par le rechargement comme par l'export (ADR-0230). */
+    @org.springframework.beans.factory.annotation.Autowired
+    private ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement;
     private IdentifiantEtablissement ici;
     private MockHttpServletResponse reponse;
     private List<ReimportDuPaquet.Rapprochement> rapprochements;
@@ -80,7 +83,7 @@ public class EtapesDeLExportJsonLignes {
 
     @Quand("les fichiers JSON Lines sont rechargés dans un schéma vierge")
     public void recharger() throws Exception {
-        rapprochements = new ReimportDuPaquet(jdbc, schema).rapprocher(reponse.getContentAsByteArray(), ici);
+        rapprochements = new ReimportDuPaquet(jdbc, schema, cloisonnement).rapprocher(reponse.getContentAsByteArray(), ici);
     }
 
     @Alors("l'export répond {int}")

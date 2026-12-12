@@ -114,6 +114,21 @@ class CloisonnementDeLaBaseTest {
     }
 
     @Test
+    @DisplayName("l'appareil inconnu et la vérification d'unicité l'emportent sur l'identité, et eux seuls")
+    void appareilInconnu() {
+        authentifier(new UtilisateurTelesoin("passerelle", A, Set.of()), true);
+
+        assertThat(cloisonnement.contourner(MotifDeContournement.APPAREIL_INCONNU, cloisonnement::courante))
+                .isEqualTo(new PorteeDeLaBase.HorsCloisonnement(MotifDeContournement.APPAREIL_INCONNU));
+        assertThat(cloisonnement.courante()).isEqualTo(new PorteeDeLaBase.UnEtablissement(A));
+        assertThat(java.util.Arrays.stream(MotifDeContournement.values())
+                .filter(MotifDeContournement::prevautSurLIdentite))
+                .containsExactly(MotifDeContournement.APPAREIL_INCONNU, MotifDeContournement.VERIFICATION_D_UNICITE);
+        assertThat(cloisonnement.contourner(MotifDeContournement.VERIFICATION_D_UNICITE, cloisonnement::courante))
+                .isEqualTo(new PorteeDeLaBase.HorsCloisonnement(MotifDeContournement.VERIFICATION_D_UNICITE));
+    }
+
+    @Test
     @DisplayName("une portée posée se lève à la sortie, en rendant la précédente")
     void imbrication() {
         PorteeDeLaBase interieure = cloisonnement.contourner(MotifDeContournement.ORDONNANCEUR, () -> {

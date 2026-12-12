@@ -410,3 +410,6 @@ databaseChangeLog:
   # US-609-b (critère 13.9, ADR-0090) : politique de cloisonnement oubliée par la 258 sur gabarit_de_note_retrait.
   - include:
       file: db/changelog/271-cloisonnement-du-retrait-des-gabarits.sql
+  # US-609-g (critère 11.3, ADR-0230) : analytique.libelle lit fr-CA, la langue des libellés (pendant SQL Server : 309).
+  - include:
+      file: db/changelog/272-libelle-analytique-en-francais-canadien.sql
