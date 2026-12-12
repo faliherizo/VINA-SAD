@@ -14,10 +14,22 @@ import java.util.UUID;
  * @param provenance la pièce d'après laquelle on saisit a posteriori
  * @param motif      le motif de non-réalisation, s'il y a lieu
  * @param preuve     la preuve du mécanisme employé, s'il en exige une (ADR-0103)
+ * @param modeDeRealisation le mode de réalisation d'un service rendu (addenda 3, Q19; ADR-0233) : une valeur active
+ *                   du référentiel « mode-de-realisation »; absent, il reste non précisé
  */
 public record CommandeConstat(ModeDeConfirmation mode, String provenance, UUID statut, UUID service,
                               LocalDateTime debut, LocalDateTime fin, Integer dureeMinutes, String lieu,
-                              List<UUID> taches, UUID motif, String precision, CommandePreuve preuve) {
+                              List<UUID> taches, UUID motif, String precision, CommandePreuve preuve,
+                              UUID modeDeRealisation) {
+
+    /** Un constat dont le mode de réalisation n'est pas précisé. */
+    @SuppressWarnings("java:S107") // Commande à plat, désérialisée telle quelle du corps de la requête.
+    public CommandeConstat(ModeDeConfirmation mode, String provenance, UUID statut, UUID service, LocalDateTime debut,
+                           LocalDateTime fin, Integer dureeMinutes, String lieu, List<UUID> taches, UUID motif,
+                           String precision, CommandePreuve preuve) {
+        this(mode, provenance, statut, service, debut, fin, dureeMinutes, lieu, taches, motif, precision, preuve,
+                null);
+    }
 
     /** Un constat par un mécanisme sans preuve. */
     public CommandeConstat(ModeDeConfirmation mode, String provenance, UUID statut, UUID service, LocalDateTime debut,

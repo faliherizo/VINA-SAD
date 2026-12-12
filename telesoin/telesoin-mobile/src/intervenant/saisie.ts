@@ -25,6 +25,7 @@ export const refus = {
   precision: 'Ce motif exige une précision écrite.',
   service: 'Choisissez le service rendu dans la liste, ou gardez celui du planifié.',
   lieu: 'Le lieu tient en 300 caractères au plus.',
+  mode: 'Choisissez le mode de réalisation dans la liste, ou laissez-le non précisé.',
   type: 'Choisissez le type de note.',
   note: 'Écrivez le texte de la note et sa durée en minutes.',
 } as const;
@@ -47,7 +48,8 @@ export function motifExige(statut: Choix | undefined): boolean {
 
 /**
  * Ce que la personne a saisi. Critère 7.1 (US-620) : comme à l'écran web, le service rendu (absent : celui du
- * planifié), et pour un service rendu le lieu (vide : celui du planifié) et les tâches réalisées cochées.
+ * planifié), et pour un service rendu le lieu (vide : celui du planifié) et les tâches réalisées cochées. Addenda 3,
+ * Q19 (US-623) : pour un service rendu, le mode de réalisation (absent : non précisé).
  */
 export interface EntreeDeConfirmation {
   readonly statut: string | null;
@@ -58,6 +60,8 @@ export interface EntreeDeConfirmation {
   readonly service?: string | null;
   readonly lieu?: string;
   readonly taches?: readonly string[];
+  /** Addenda 3, Q19 (US-623) : le mode de réalisation d'un service rendu; absent ou `null`, non précisé. */
+  readonly modeDeRealisation?: string | null;
 }
 
 const HEURE_LOCALE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -92,6 +96,10 @@ export function construireConfirmation(
   if (lieu.length > LIEU_MAXIMAL) {
     return { erreur: refus.lieu };
   }
+  const modeDeRealisation = avecPeriode ? entree.modeDeRealisation ?? null : null;
+  if (modeDeRealisation !== null && !(listes.modes ?? []).some((choix) => choix.id === modeDeRealisation)) {
+    return { erreur: refus.mode };
+  }
   return {
     contenu: {
       statut: statut.id,
@@ -103,6 +111,7 @@ export function construireConfirmation(
       service,
       lieu: lieu.length > 0 ? lieu : null,
       taches: avecPeriode ? tachesConnues(listes, entree.taches ?? []) : [],
+      modeDeRealisation,
     },
   };
 }

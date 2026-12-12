@@ -16,14 +16,24 @@ import java.util.UUID;
  * @param service le service rendu, s'il diffère du planifié
  * @param lieu    le lieu de la prestation, s'il diffère du planifié
  * @param taches  les tâches réalisées cochées; vide si aucune
+ * @param modeDeRealisation le mode de réalisation dit sur l'appareil (addenda 3, Q19; ADR-0233); absent d'une saisie
+ *                antérieure, il reste non précisé
  */
 public record SaisieDeConfirmation(UUID statut, LocalDateTime debut, LocalDateTime fin, Integer dureeMinutes,
                                    UUID motif, String precision, PreuveDeTerrain preuve, UUID service, String lieu,
-                                   List<UUID> taches) {
+                                   List<UUID> taches, UUID modeDeRealisation) {
 
     public SaisieDeConfirmation {
         lieu = lieu == null || lieu.isBlank() ? null : lieu.strip();
         taches = taches == null ? List.of() : List.copyOf(taches);
+    }
+
+    /** Une confirmation sans mode de réalisation : saisie avant l'addenda 3, il reste non précisé. */
+    @SuppressWarnings("java:S107") // Saisie à plat, désérialisée telle quelle de la file de l'appareil.
+    public SaisieDeConfirmation(UUID statut, LocalDateTime debut, LocalDateTime fin, Integer dureeMinutes, UUID motif,
+                                String precision, PreuveDeTerrain preuve, UUID service, String lieu,
+                                List<UUID> taches) {
+        this(statut, debut, fin, dureeMinutes, motif, precision, preuve, service, lieu, taches, null);
     }
 
     /** Une confirmation avec preuve, sans service, lieu ni tâches : ceux du planifié. */
@@ -45,6 +55,7 @@ public record SaisieDeConfirmation(UUID statut, LocalDateTime debut, LocalDateTi
                 + (service == null ? "" : ", service " + service)
                 + (lieu == null ? "" : ", lieu « " + lieu + " »")
                 + (taches.isEmpty() ? "" : ", tâches " + taches)
+                + (modeDeRealisation == null ? "" : ", mode de réalisation " + modeDeRealisation)
                 + (preuve == null ? "" : ", " + preuve.enClair());
     }
 }

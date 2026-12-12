@@ -45,7 +45,7 @@ class AdaptateursDeLaReconciliationTest {
         return new VueOccurrence("o-1", LocalDate.of(2027, 3, 1), LocalDateTime.of(2027, 3, 1, 9, 0),
                 LocalDateTime.of(2027, 3, 1, 10, 0), "u-1", "e-1", null, "Domicile", 60, false, List.of("inf"),
                 mecanismes, false, false, null, List.of(), new VueChoix(List.of(), List.of(), List.of(), List.of(),
-                List.of()), null);
+                List.of(), List.of()), null);
     }
 
     @Test

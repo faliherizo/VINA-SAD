@@ -151,14 +151,16 @@
       ]
     },
     {
-      "id": "2.6", "titre": "Transmission à I-CLSC", "statut": "partielle",
-      "reste": "Format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre l'environnement d'I-CLSC.",
+      "id": "2.6", "titre": "Transmission à I-CLSC", "statut": "implementee",
+      "reste": "Profil HL7 réel et codes officiels des modes de réalisation fournis à l'implantation (addenda 3, Q11, Q12, Q19, Q25 : démonstration simulée recevable).",
       "cas": [
         { "id": "EF-2.6-1", "titre": "le flux sortant vers I-CLSC est suivi", "compte": "pilote", "chemin": "/interfaces",
           "attendus": { "titre": "Suivi des interfaces", "flux": "iclsc", "direction": "Sortant", "source": "TELESOIN" } },
         { "id": "EF-2.6-2", "titre": "l'intervenant n'atteint pas le suivi des interfaces", "compte": "intervenant", "chemin": "/interfaces", "acces": "refuse" },
         { "id": "EF-2.6-3", "titre": "dépôt nocturne des lots TSI1 par SFTP", "compte": "pilote", "chemin": "/interfaces",
-          "nonApplicable": "Traitement serveur sans écran (TransmissionICLSCSurPostgresTest); l'essai contre I-CLSC réel est externe (QR-24)." }
+          "nonApplicable": "Traitement serveur sans écran (TransmissionICLSCSurPostgresTest); l'essai contre I-CLSC réel est externe (QR-24)." },
+        { "id": "EF-2.6-4", "titre": "le mode de réalisation part avec la statistique (addenda 3, Q19, US-623)", "compte": "pilote", "chemin": "/interfaces",
+          "nonApplicable": "Choisi à la confirmation du service rendu (EF-7.1-5), transmis au champ 5 du segment ZIC : TransmissionICLSCSurPostgresTest, BDD mode-de-realisation-iclsc.feature." }
       ]
     },
     {

@@ -118,6 +118,17 @@ class ServiceRenduTest {
         }
 
         @Test
+        @DisplayName("US-623 (Q19) : la réalisation porte son mode s'il est dit, « non précisé » sinon")
+        void modeDeRealisation() {
+            IdentifiantValeur visio = new IdentifiantValeur(new UUID(8, 1));
+            Realisation avecMode = new Realisation(HEURE, Duration.ofMinutes(30), "Domicile", Set.of(),
+                    Optional.of(visio));
+            assertThat(avecMode.mode()).contains(visio);
+            assertThat(new Realisation(HEURE, Duration.ofMinutes(30), "Domicile", Set.of(), null).mode()).isEmpty();
+            assertThat(realisation(Duration.ofMinutes(5)).mode()).isEmpty();
+        }
+
+        @Test
         @DisplayName("un service rendu porte sa réalisation; un service qui n'a pas eu lieu n'en porte aucune")
         void coherence() {
             assertThatThrownBy(() -> new ConstatDuService(null, SOINS, Optional.empty(), Optional.empty()))

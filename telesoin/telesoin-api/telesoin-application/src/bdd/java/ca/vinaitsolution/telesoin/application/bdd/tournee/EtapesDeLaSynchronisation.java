@@ -205,6 +205,21 @@ public class EtapesDeLaSynchronisation {
                 null)));
     }
 
+    @Quand("l'intervenante synchronise la confirmation de la visite chez Jeanne en mode de réalisation {string}")
+    public void confirmeEnMode(String mode) {
+        CommandeDeSaisie simple = confirmation(UUID.randomUUID(), CHEZ_JEANNE);
+        SaisieDeConfirmation base = simple.confirmation();
+        synchroniser(List.of(new CommandeDeSaisie(simple.operation(), new SaisieDeConfirmation(base.statut(),
+                base.debut(), base.fin(), base.dureeMinutes(), null, null, null, null, null, List.of(),
+                service(mode)), null)));
+    }
+
+    @Alors("les services rendus reçoivent le mode de réalisation {string}")
+    public void modeRecu(String mode) {
+        assertThat(resultats.getFirst().issue().name()).isEqualTo("APPLIQUEE");
+        assertThat(derniereRejouee.modeDeRealisation()).isEqualTo(service(mode));
+    }
+
     private static UUID service(String libelle) {
         return UUID.nameUUIDFromBytes(libelle.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }

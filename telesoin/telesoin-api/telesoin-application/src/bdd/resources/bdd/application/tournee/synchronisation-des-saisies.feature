@@ -42,3 +42,8 @@ Fonctionnalité: Paquet de tournée et synchronisation des saisies de terrain (D
   Scénario: CE-08 — sans service, lieu ni tâches, la confirmation garde ceux du planifié
     Quand l'intervenante synchronise la confirmation de la visite chez Jeanne
     Alors les services rendus ne reçoivent ni service, ni lieu, ni tâche
+
+  Scénario: CE-09 — la confirmation hors ligne dit le mode de réalisation (US-623, addenda 3 Q19)
+    Quand l'intervenante synchronise la confirmation de la visite chez Jeanne en mode de réalisation "En visioconférence"
+    Alors la confirmation a été rejouée 1 fois
+    Et les services rendus reçoivent le mode de réalisation "En visioconférence"

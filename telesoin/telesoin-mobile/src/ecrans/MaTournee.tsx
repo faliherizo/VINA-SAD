@@ -442,6 +442,7 @@ function Saisies(
   const [service, setService] = useState<string | null>(null);
   const [lieu, setLieu] = useState(visite.lieu ?? '');
   const [taches, setTaches] = useState<readonly string[]>([]);
+  const [modeDeRealisation, setModeDeRealisation] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
   const [texte, setTexte] = useState('');
   const [duree, setDuree] = useState(String(dureeEnMinutes(visite.debut, visite.fin)));
@@ -500,10 +501,14 @@ function Saisies(
   const services = listes.services ?? [];
   const tachesProposees = listes.taches ?? [];
   // Critère 7.1 (US-620) : la saisie dit, comme à l'écran web, le service, le lieu et les tâches réalisées.
-  const entree = { statut, debut, fin, motif, precision, service, lieu, taches };
+  const entree = { statut, debut, fin, motif, precision, service, lieu, taches, modeDeRealisation };
   // L'option vide désigne le service planifié : le serveur le reprend tel quel.
   const choixDeService: readonly Choix[] = [
     { id: '', libelle: libelles.servicePlanifie(visite.service), nature: null, precisionExigee: false }, ...services];
+  // Addenda 3, Q19 (US-623) : l'option vide laisse le mode de réalisation non précisé.
+  const modes = listes.modes ?? [];
+  const choixDeMode: readonly Choix[] = [
+    { id: '', libelle: libelles.modeNonPrecise, nature: null, precisionExigee: false }, ...modes];
 
   const mettreEnFile = async <T,>(construction: Construction<T>, action: (contenu: T) => Promise<unknown>) => {
     if ('erreur' in construction) {
@@ -532,6 +537,10 @@ function Saisies(
           <Champ libelle={libelles.debut} valeur={debut} changer={setDebut} />
           <Champ libelle={libelles.fin} valeur={fin} changer={setFin} />
           <Champ libelle={libelles.lieu} valeur={lieu} changer={setLieu} />
+          {modes.length > 0 ? (
+            <ChoixUnique titre={libelles.modeDeRealisation} choix={choixDeMode} valeur={modeDeRealisation ?? ''}
+              changer={(id) => setModeDeRealisation(id === '' ? null : id)} />
+          ) : null}
           {tachesProposees.length > 0 ? (
             <View style={styles.champBloc} accessibilityRole="list" accessibilityLabel={libelles.tachesRealisees}>
               <Text style={styles.texte}>{libelles.tachesRealisees}</Text>

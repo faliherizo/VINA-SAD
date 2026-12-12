@@ -85,6 +85,20 @@ class StatistiquesICLSCTest {
             assertThatThrownBy(() -> new FaitICLSC.Prestation(FaitICLSC.TypeDIntervention.INDIRECTE, "i", "R", -1))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("négative");
         }
+
+        @Test
+        @DisplayName("US-623 (Q19) : le mode de réalisation est porté tel quel, « non précisé » s'il manque")
+        void modeDeRealisation() {
+            FaitICLSC.TypeDIntervention directe = FaitICLSC.TypeDIntervention.DIRECTE;
+            assertThat(new FaitICLSC.Prestation(directe, "i", "R", 5, " VISIO ").modeDeRealisation())
+                    .isEqualTo("VISIO");
+            assertThat(new FaitICLSC.Prestation(directe, "i", "R", 5).modeDeRealisation())
+                    .isEqualTo(FaitICLSC.Prestation.MODE_NON_PRECISE).isEqualTo("NON_PRECISE");
+            for (String absent : new String[] {null, "", "  "}) {
+                assertThat(new FaitICLSC.Prestation(directe, "i", "R", 5, absent).modeDeRealisation())
+                        .isEqualTo(FaitICLSC.Prestation.MODE_NON_PRECISE);
+            }
+        }
     }
 
     @Nested
@@ -149,7 +163,19 @@ class StatistiquesICLSCTest {
                     ft1.champ(20), ft1.champ(23))).containsExactly("SRV-VER:1", "20270301100000-0500",
                     "20270301101500-0500", "CG", "SOINS|INF", "45", "inf.roy", SERVICE.toString());
             assertThat(message.exiger("ZIC").brut(2) + "|" + message.exiger("ZIC").brut(3) + "|"
-                    + message.exiger("ZIC").brut(4)).isEqualTo("DIRECTE|INTERVENTION|REALISE");
+                    + message.exiger("ZIC").brut(4) + "|" + message.exiger("ZIC").brut(5))
+                    .isEqualTo("DIRECTE|INTERVENTION|REALISE|NON_PRECISE");
+        }
+
+        @Test
+        @DisplayName("US-623 (Q19) : le segment local porte le mode de réalisation du cadre normatif, échappé")
+        void modeDeRealisation() {
+            FaitICLSC fait = new FaitICLSC("SRV-VER:2", FaitICLSC.Nature.INTERVENTION, "ICLSC-77", SERVICE, LE, "S",
+                    new FaitICLSC.Prestation(FaitICLSC.TypeDIntervention.DIRECTE, "inf.roy", "REALISE", 30,
+                            "TELE|VISIO"));
+            MessageHl7 message = MessageHl7.analyser(MessageStatistiqueICLSC.composer(fait, EMISSION, "M1"));
+            assertThat(message.exiger("ZIC").champ(5)).isEqualTo("TELE|VISIO");
+            assertThat(message.exiger("ZIC").brut(5)).isEqualTo("TELE\\F\\VISIO");
         }
 
         @Test

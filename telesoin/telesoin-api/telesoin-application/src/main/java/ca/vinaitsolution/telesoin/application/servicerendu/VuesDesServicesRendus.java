@@ -26,9 +26,14 @@ public final class VuesDesServicesRendus {
     public record VueMotif(String id, String libelle, boolean precisionExigee) {
     }
 
-    /** Les listes de la saisie, et la règle de justification de l'établissement. */
+    /**
+     * Les listes de la saisie, et la règle de justification de l'établissement.
+     *
+     * @param modesDeRealisation les modes de réalisation actifs (addenda 3, Q19; ADR-0233)
+     */
     public record VueChoix(List<VueStatut> statuts, List<VueMotif> motifs, List<VueValeur> taches,
-                           List<VueValeur> services, List<String> naturesAJustifier) {
+                           List<VueValeur> services, List<String> naturesAJustifier,
+                           List<VueValeur> modesDeRealisation) {
     }
 
     /** Une occurrence prévue, ce qui en a été confirmé, et ce que la personne peut y faire. */
@@ -51,12 +56,17 @@ public final class VuesDesServicesRendus {
                                   Integer correctionEnAttente) {
     }
 
-    /** Une version : ce qu'elle affirme, qui l'a signée, et où elle en est. */
+    /**
+     * Une version : ce qu'elle affirme, qui l'a signée, et où elle en est.
+     *
+     * @param modeDeRealisation le mode de réalisation d'un service rendu (addenda 3, Q19; ADR-0233); {@code null} s'il
+     *                          n'a pas été précisé, ou si le service n'a pas eu lieu
+     */
     public record VueVersion(int numero, String situation, VueValeur statut, String nature, VueValeur service,
                              LocalDateTime debut, LocalDateTime fin, Long dureeMinutes, String lieu,
                              List<VueValeur> taches, VueValeur motif, String precision, String auteur, Instant le,
                              String mecanisme, String provenance, String motifDeCorrection, VueDecision decision,
-                             VuePreuve preuve) {
+                             VuePreuve preuve, VueValeur modeDeRealisation) {
     }
 
     /**

@@ -187,6 +187,8 @@ export interface ListesDeSaisie {
   readonly services?: readonly Choix[];
   /** Critère 7.1 (US-620) : tâches réalisées que la confirmation peut cocher; absentes d'un serveur antérieur. */
   readonly taches?: readonly Choix[];
+  /** Addenda 3, Q19 (US-623) : modes de réalisation que la confirmation peut nommer; absents d'un serveur antérieur. */
+  readonly modes?: readonly Choix[];
 }
 
 export type NatureDeSaisie = 'CONFIRMATION_DE_SERVICE' | 'NOTE_D_INTERVENTION' | 'FORMULAIRE';
@@ -205,6 +207,8 @@ export interface ContenuDeConfirmation {
   readonly lieu?: string | null;
   /** Les tâches réalisées cochées. */
   readonly taches?: readonly string[];
+  /** Addenda 3, Q19 (US-623) : le mode de réalisation d'un service rendu; absent ou `null`, non précisé. */
+  readonly modeDeRealisation?: string | null;
   /** Preuve recueillie hors ligne (ADR-0118); scellée ou comparée au lieu par le serveur au rejeu. */
   readonly preuve?: PreuveEnvoyee;
 }

@@ -91,6 +91,20 @@
       ]
     },
     {
+      "id": "EF-7.1-5",
+      "critere": "7.1",
+      "titre": "l’intervenante dit le mode de réalisation, transmis à I-CLSC (addenda 3, Q19, US-623)",
+      "compte": "intervenant",
+      "chemin": "/agenda/occurrences/e3100000-0000-4000-8000-000000000001/service-rendu",
+      "etapes": [
+        {"faire": "choisir", "champ": "Statut de réalisation", "option": "Réalisé"},
+        {"faire": "choisir", "champ": "Mode de réalisation", "option": "En visioconférence"},
+        {"faire": "cliquer", "nom": "Confirmer le service"},
+        {"faire": "voir", "texte": "Mode de réalisation : En visioconférence", "dans": {"role": "list", "nom": "Versions du service rendu"}},
+        {"faire": "etat", "texte": "mode de réalisation consigné"}
+      ]
+    },
+    {
       "id": "EF-7.2-1",
       "critere": "7.2",
       "titre": "les sept natures de réalisation sont offertes",

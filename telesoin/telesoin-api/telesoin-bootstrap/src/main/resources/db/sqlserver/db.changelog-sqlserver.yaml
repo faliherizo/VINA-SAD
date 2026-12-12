@@ -66,6 +66,9 @@ databaseChangeLog:
   # ADR-0229).
   - include:
       file: db/sqlserver/311-index-uniques-filtres-de-la-medication.sql
+  # US-623 (addenda 3, Q19; ADR-0233) : mode de réalisation du service rendu et vue analytique (PostgreSQL : 340).
+  - include:
+      file: db/sqlserver/340-mode-de-realisation.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

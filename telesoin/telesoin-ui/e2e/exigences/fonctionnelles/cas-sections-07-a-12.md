@@ -36,6 +36,7 @@ Reste (matrice) : saisie mobile hors ligne (lot F).
 | EF-7.1-2 | intervenant | idem | Choisir « Réalisé », vider début et fin, confirmer | **Refus** : « Un service rendu dit quand il a commencé et quand il a fini. »; aucune version créée |
 | EF-7.1-3 | intervenant | idem | Choisir « Réalisé », choisir le service « Aide à domicile », confirmer | Version 1 « Service : Aide à domicile »; écart « Service rendu différent du service planifié » |
 | EF-7.1-4 | usager | — | Ouvrir `/services-rendus` | **Refus** : renvoi à l'accueil, « Écran non accessible » |
+| EF-7.1-5 | intervenant | idem (addenda 3, Q19, US-623, ADR-0233) | Choisir « Réalisé », choisir le mode de réalisation « En visioconférence » (aide : il part à I-CLSC avec la statistique), confirmer | Version 1 « Mode de réalisation : En visioconférence »; sans choix, la version dit « Mode de réalisation : Non précisé » |
 
 ### 7.2 ✅ Distinguer réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé
 Reste : libellés semés génériques, à valider par l'organisme.
@@ -278,7 +279,7 @@ Défauts de l'application révélés et corrigés en chemin :
 
 | Critère | État | Cas | Résultat |
 |---|---|---|---|
-| 7.1 | ✅ | EF-7.1-1 à 4 | ✅ réussi |
+| 7.1 | ✅ | EF-7.1-1 à 5 | ✅ réussi (EF-7.1-5 ajouté le 2026-12-11, à rejouer à la prochaine campagne) |
 | 7.2 | ✅ | EF-7.2-1 à 3 | ✅ réussi |
 | 7.3 | ✅ | EF-7.3-1 à 4 | ✅ réussi |
 | 7.4 | ✅ | EF-7.4-1 à 4 | ✅ réussi |

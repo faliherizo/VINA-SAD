@@ -72,9 +72,26 @@ class SaisieRejouableTest {
 
         assertThat(vide.lieu()).isNull();
         assertThat(vide.taches()).isEmpty();
-        assertThat(forme).doesNotContain("service", "lieu", "taches");
-        assertThat(vide.enClair()).doesNotContain("service", "lieu", "tâches");
+        assertThat(forme).doesNotContain("service", "lieu", "taches", "modeDeRealisation");
+        assertThat(vide.enClair()).doesNotContain("service", "lieu", "tâches", "mode de réalisation");
         assertThat(SaisieRejouable.decoder(operation, forme).confirmation()).isEqualTo(vide);
+        assertThat(vide.modeDeRealisation()).isNull();
+    }
+
+    @Test
+    @DisplayName("US-623 (Q19) : le mode de réalisation saisi hors ligne se relit, et se lit en clair")
+    void modeDeRealisation() {
+        OperationDeTerrain operation = operation(NatureDOperation.CONFIRMATION_DE_SERVICE);
+        UUID visio = UUID.randomUUID();
+        SaisieDeConfirmation saisie = new SaisieDeConfirmation(UUID.randomUUID(), LocalDateTime.of(2027, 3, 1, 9, 0),
+                LocalDateTime.of(2027, 3, 1, 9, 30), 30, null, null, null, null, null, null, visio);
+
+        CommandeDeSaisie relue = SaisieRejouable.decoder(operation,
+                SaisieRejouable.encoder(new CommandeDeSaisie(operation, saisie, null)));
+
+        assertThat(relue.confirmation()).isEqualTo(saisie);
+        assertThat(relue.confirmation().modeDeRealisation()).isEqualTo(visio);
+        assertThat(saisie.enClair()).contains(", mode de réalisation " + visio);
     }
 
     @Test
