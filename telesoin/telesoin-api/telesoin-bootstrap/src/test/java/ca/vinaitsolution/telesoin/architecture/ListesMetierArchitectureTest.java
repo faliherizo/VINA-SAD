@@ -428,8 +428,9 @@ class ListesMetierArchitectureTest {
                     + "intervention ou correction, que le message HL7 porte (ADR-0170)"),
             Map.entry("interfacage/FaitICLSC.TypeDIntervention", "directe ou indirecte, que l'addenda 1 nomme (Q23); "
                     + "l'attribut « direct » du mode d'intervention, référentiel de l'établissement, en décide (ADR-0170)"),
-            Map.entry("interfacage/NatureDeSituation", "changements de situation que le Devis nomme (critère 5.4); les "
-                    + "codes qui les lisent sont des paramètres de l'établissement (ADR-0063)"),
+            Map.entry("interfacage/NatureDeSituation", "changements de situation que le Devis nomme (critère 5.4) et "
+                    + "le congé temporaire des ADT A21 et A22 (critère 19.9, ADR-0232); les codes qui les lisent sont "
+                    + "des paramètres de l'établissement (ADR-0063)"),
             Map.entry("interfacage/FaitRecuDICLSC.Nature", "natures de fait que le format de réception d'I-CLSC porte "
                     + "(ADR-0112)"),
             Map.entry("interfacage/FaitICLSCPropose.Issue", "issues d'une décision que le code réalise : accepter "

@@ -56,7 +56,7 @@
       "etapes": [
         {
           "titre": "What the screen is for",
-          "texte": "Receive, from authorized source systems, changes in a patient's situation: a hospitalization, an admission to residential care, a death or a return home. Each change is an alert to the team, matched to the patient by their source identifier; nothing is suspended automatically."
+          "texte": "Receive, from authorized source systems, changes in a patient's situation: a hospitalization, an admission to residential care (including a transfer to a residential care unit), a death, a return home, the start of a leave of absence or the return from it. A transfer from one unit to another during a stay already reported does not raise a new alert. Each change is an alert to the team, matched to the patient by their source identifier; nothing is suspended automatically."
         },
         {
           "titre": "Schedules, workloads and continuity",
@@ -64,7 +64,7 @@
         },
         {
           "titre": "Suspend services",
-          "texte": "For a hospitalization, a residential care admission or a death, choose the suspension reason, the first day and, if needed, the last, then “Suspend services”. The suspension is the one from the Continuity screen: upcoming interventions are put on hold, and resume on return."
+          "texte": "For a hospitalization, a residential care admission, a death or the start of a leave of absence, choose the suspension reason, the first day and, if needed, the last, then “Suspend services”. The suspension is the one from the Continuity screen: upcoming interventions are put on hold, and resume on return."
         },
         {
           "titre": "Dismiss the alert",
@@ -72,7 +72,7 @@
         },
         {
           "titre": "Acknowledge a cancellation",
-          "texte": "The source can cancel an admission or a discharge. The change is then shown as cancelled and must be handled again, even if it had been decided: no service is resumed or lifted automatically. Check the situation, adjust the suspension if needed in the Continuity screen, write what you conclude, then “Acknowledge the cancellation”."
+          "texte": "The source can cancel an admission, a transfer, a discharge, a leave of absence or a return from leave. The change is then shown as cancelled and must be handled again, even if it had been decided: no service is resumed or lifted automatically. Check the situation, adjust the suspension if needed in the Continuity screen, write what you conclude, then “Acknowledge the cancellation”."
         }
       ]
     }

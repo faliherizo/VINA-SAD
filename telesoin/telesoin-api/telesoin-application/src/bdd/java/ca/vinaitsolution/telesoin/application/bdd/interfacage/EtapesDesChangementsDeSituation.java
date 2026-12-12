@@ -46,8 +46,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Étapes de « Changements de situation reçus par HL7 v2 » (US-409, CE-01 à CE-07), sur le moteur d'interface, le
- * traitement des ADT et la décision de l'équipe, avec des doubles en mémoire (ADR-0063).
+ * Étapes de « Changements de situation reçus par HL7 v2 » (US-409, CE-01 à CE-07), de leur annulation (US-465) et du
+ * transfert et du congé temporaire (US-621, ADR-0232), sur le moteur d'interface, le traitement des ADT et la décision
+ * de l'équipe, avec des doubles en mémoire (ADR-0063).
  */
 public class EtapesDesChangementsDeSituation {
 
@@ -136,6 +137,30 @@ public class EtapesDesChangementsDeSituation {
         accuse = moteur.recevoir(flux, "MSH|^~\\&|" + source + "|CHU|TELESOIN|CN|20270301095900||ADT^" + evenement + "|"
                 + identifiant + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|I" + "|".repeat(17) + sejour
                 + (sortie ? "|".repeat(17) + "01" : "") + "\r");
+    }
+
+    @Etantdonné("{string} a envoyé {string} {string} du patient {string} vers une unité {string} pour le séjour {string}")
+    @Quand("{string} envoie {string} {string} du patient {string} vers une unité {string} pour le séjour {string}")
+    public void envoieVersUneUnite(String source, String evenement, String identifiant, String patient, String type,
+                                   String sejour) {
+        accuse = moteur.recevoir(flux, "MSH|^~\\&|" + source + "|CHU|TELESOIN|CN|20270301095900||ADT^" + evenement + "|"
+                + identifiant + "|P|2.5\rPID|1||" + patient + "^^^ICLSC^MR\rPV1|1|I" + "|".repeat(16) + type + "|"
+                + sejour + "\r");
+    }
+
+    @Alors("le message {string} est traité et dit {string}")
+    public void traiteEtDit(String identifiant, String extrait) {
+        assertThat(message(identifiant).statut().name()).isEqualTo("TRAITE");
+        assertThat(message(identifiant).dernier().description()).contains(extrait);
+    }
+
+    @Alors("un changement {string} de {word} attend la décision de l'équipe, sans suspension proposée")
+    public void changementSansSuspension(String nature, String prenom) {
+        assertThat(gerer.changements(PILOTE, true)).singleElement().satisfies(vue -> {
+            assertThat(vue.libelleNature()).isEqualTo(nature);
+            assertThat(vue.usager()).isEqualTo(parPrenom.get(prenom).valeur().toString());
+            assertThat(vue.proposeUneSuspension()).isFalse();
+        });
     }
 
     @Quand("{string} envoie l'annulation {string} d'une visite externe du patient {string}")

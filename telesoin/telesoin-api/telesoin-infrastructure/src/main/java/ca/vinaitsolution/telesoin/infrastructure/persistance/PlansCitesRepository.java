@@ -8,10 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * Dépôt Spring Data de la vue étroite des plans d'intervention, consommé par {@link AutorisationsDesServicesJpa} et
+ * Dépôt Spring Data des lectures étroites des plans d'intervention, consommé par {@link AutorisationsDesServicesJpa} et
  * {@link RattachementsDeLUsagerJpa} : ils vérifient un plan cité, sans le lire.
  */
-public interface PlansCitesRepository extends JpaRepository<PlanDInterventionCiteJpa, UUID> {
+public interface PlansCitesRepository extends JpaRepository<PlanDInterventionJpa, UUID> {
 
     /** Le nombre de versions du plan en vigueur au jour dit, et le service de sa demande s'il en a une. */
     record VigueurEtService(long versionsEnVigueur, UUID service) {
@@ -21,9 +21,9 @@ public interface PlansCitesRepository extends JpaRepository<PlanDInterventionCit
 
     @Query("""
             select new ca.vinaitsolution.telesoin.infrastructure.persistance.PlansCitesRepository$VigueurEtService(
-                (select count(v) from EntreeEnVigueurDePlanJpa v
+                (select count(v) from VersionDuPlanJpa v
                   where v.planId = p.identifiant and v.enVigueurLe <= :jour), d.serviceValeurId)
-            from PlanDInterventionCiteJpa p
+            from PlanDInterventionJpa p
             left join DemandeDeServiceJpa d on d.identifiant = p.demandeServiceId and d.etablissement = p.etablissement
             where p.identifiant = :identifiant and p.etablissement = :etablissement
             """)

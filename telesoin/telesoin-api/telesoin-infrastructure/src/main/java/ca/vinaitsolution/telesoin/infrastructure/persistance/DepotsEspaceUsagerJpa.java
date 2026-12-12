@@ -85,12 +85,12 @@ public final class DepotsEspaceUsagerJpa {
         private final Repositories.QuestionnaireRepository questionnaires;
         private final Repositories.QuestionnaireProtocoleRepository rattachements;
         private final Repositories.ReponseQuestionnaireRepository reponses;
-        private final DepotRetraitsDeVersionsJdbc retraits;
+        private final DepotRetraitsDeVersionsJpa retraits;
 
         public Questionnaires(Repositories.QuestionnaireRepository questionnaires,
                               Repositories.QuestionnaireProtocoleRepository rattachements,
                               Repositories.ReponseQuestionnaireRepository reponses,
-                              DepotRetraitsDeVersionsJdbc retraits) {
+                              DepotRetraitsDeVersionsJpa retraits) {
             this.questionnaires = questionnaires;
             this.rattachements = rattachements;
             this.reponses = reponses;

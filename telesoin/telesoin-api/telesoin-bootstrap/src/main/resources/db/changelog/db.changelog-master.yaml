@@ -413,3 +413,7 @@ databaseChangeLog:
   # US-609-g (critère 11.3, ADR-0230) : analytique.libelle lit fr-CA, la langue des libellés (pendant SQL Server : 309).
   - include:
       file: db/changelog/272-libelle-analytique-en-francais-canadien.sql
+  # US-621 (critère 19.9 réécrit par l'addenda no 3, ADR-0232) : congé temporaire (ADT^A21) et retour (A22) comme
+  # changements de situation.
+  - include:
+      file: db/changelog/330-transfert-et-conge-temporaire.sql
