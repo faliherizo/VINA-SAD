@@ -25,9 +25,15 @@ class UpsertTest {
     void ignorerSurUneCle() {
         assertThat(POSTGRES.upsert(IGNORER)).isEqualTo("insert into lieu_localise (etablissement, adresse, "
                 + "latitude) values (:etab, :adresse, :lat) on conflict (etablissement, adresse) do nothing");
-        assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (updlock, holdlock) as cible using (select "
-                + ":etab as etablissement, :adresse as adresse, :lat as latitude) as source on "
-                + "(cible.etablissement = source.etablissement and cible.adresse = source.adresse) "
+        assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (updlock, holdlock) as cible "
+                + "using (select recue.etablissement, recue.adresse, recue.latitude, "
+                + "isnull(gabarit.etablissement, recue.etablissement) as [typee.etablissement], "
+                + "isnull(gabarit.adresse, recue.adresse) as [typee.adresse] "
+                + "from (select :etab as etablissement, :adresse as adresse, :lat as latitude) as recue "
+                + "left join lieu_localise as gabarit on 1 = 0) as source on "
+                + "(cible.etablissement = source.[typee.etablissement] "
+                + "and source.[typee.etablissement] = source.etablissement "
+                + "and cible.adresse = source.[typee.adresse] and source.[typee.adresse] = source.adresse) "
                 + "when not matched then insert (etablissement, adresse, latitude) "
                 + "values (source.etablissement, source.adresse, source.latitude);");
     }
@@ -42,12 +48,11 @@ class UpsertTest {
         assertThat(POSTGRES.upsert(jeton)).isEqualTo("insert into jeton_d_appareil (etablissement, jeton, "
                 + "utilisateur, plateforme) values (?, ?, ?, ?) on conflict (etablissement, jeton) do update set "
                 + "utilisateur = excluded.utilisateur, plateforme = excluded.plateforme");
-        assertThat(SQL_SERVER.upsert(jeton)).isEqualTo("merge jeton_d_appareil with (updlock, holdlock) as cible using (select "
-                + "? as etablissement, ? as jeton, ? as utilisateur, ? as plateforme) as source on "
-                + "(cible.etablissement = source.etablissement and cible.jeton = source.jeton) when matched then "
-                + "update set utilisateur = source.utilisateur, plateforme = source.plateforme when not matched then "
-                + "insert (etablissement, jeton, utilisateur, plateforme) values (source.etablissement, source.jeton, "
-                + "source.utilisateur, source.plateforme);");
+        assertThat(SQL_SERVER.upsert(jeton)).startsWith("merge jeton_d_appareil with (updlock, holdlock) as cible "
+                + "using (select recue.etablissement, recue.jeton, recue.utilisateur, recue.plateforme, ")
+                .endsWith("when matched then update set utilisateur = source.utilisateur, "
+                + "plateforme = source.plateforme when not matched then insert (etablissement, jeton, utilisateur, "
+                + "plateforme) values (source.etablissement, source.jeton, source.utilisateur, source.plateforme);");
     }
 
     @Test
@@ -59,10 +64,26 @@ class UpsertTest {
         assertThat(POSTGRES.upsert(compteur)).isEqualTo("insert into compteur_de_billets (annee, dernier) "
                 + "values (?, 1) on conflict (annee) do update set dernier = compteur_de_billets.dernier + 1 "
                 + "returning dernier");
-        assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (updlock, holdlock) as cible using "
-                + "(select ? as annee, 1 as dernier) as source on (cible.annee = source.annee) when matched then "
-                + "update set dernier = cible.dernier + 1 when not matched then insert (annee, dernier) values "
-                + "(source.annee, source.dernier) output inserted.dernier;");
+        assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (updlock, holdlock) as cible "
+                + "using (select recue.annee, recue.dernier, isnull(gabarit.annee, recue.annee) as [typee.annee] "
+                + "from (select ? as annee, 1 as dernier) as recue left join compteur_de_billets as gabarit on 1 = 0) "
+                + "as source on (cible.annee = source.[typee.annee] and source.[typee.annee] = source.annee) "
+                + "when matched then update set dernier = cible.dernier + 1 when not matched then insert (annee, "
+                + "dernier) values (source.annee, source.dernier) output inserted.dernier;");
+    }
+
+    @Test
+    @DisplayName("SQL Server : chaque paramètre écrit une fois, chaque clé convertie une fois au type de sa colonne")
+    void sqlServerTypeLesClesSansDupliquerLesParametres() {
+        Upsert fil = Upsert.dans("essai.fil").colonne("identifiant", "?").colonne("etablissement", "?")
+                .colonne("equipe_id", "?").surChaqueCle(List.of("identifiant", "etablissement"),
+                        List.of("etablissement", "equipe_id")).neRienFaire();
+
+        String sql = SQL_SERVER.upsert(fil);
+
+        assertThat(sql.chars().filter(caractere -> caractere == '?').count()).isEqualTo(3);
+        assertThat(sql.split("isnull\\(gabarit\\.etablissement", -1)).hasSize(2);
+        assertThat(sql).contains("left join essai.fil as gabarit on 1 = 0) as source");
     }
 
     @Test
@@ -73,7 +94,8 @@ class UpsertTest {
 
         assertThat(POSTGRES.upsert(message)).isEqualTo("insert into message_d_interface (identifiant, flux) "
                 + "values (:id, :flux) on conflict on constraint uq_provenance do nothing");
-        assertThat(SQL_SERVER.upsert(message)).contains("on (cible.flux = source.flux) when not matched");
+        assertThat(SQL_SERVER.upsert(message)).contains("on (cible.flux = source.[typee.flux] and source.[typee.flux] "
+                + "= source.flux) when not matched");
     }
 
     @Test
@@ -85,8 +107,10 @@ class UpsertTest {
 
         assertThat(POSTGRES.upsert(fil)).isEqualTo("insert into essai.fil (identifiant, etablissement, "
                 + "equipe_id) values (:id, :etab, :equipe) on conflict do nothing");
-        assertThat(SQL_SERVER.upsert(fil)).contains("as source on (cible.identifiant = source.identifiant) or "
-                + "(cible.etablissement = source.etablissement and cible.equipe_id = source.equipe_id) when not");
+        assertThat(SQL_SERVER.upsert(fil)).contains("as source on (cible.identifiant = source.[typee.identifiant] "
+                + "and source.[typee.identifiant] = source.identifiant) or (cible.etablissement = "
+                + "source.[typee.etablissement] and source.[typee.etablissement] = source.etablissement and "
+                + "cible.equipe_id = source.[typee.equipe_id] and source.[typee.equipe_id] = source.equipe_id) when not");
     }
 
     @ParameterizedTest
