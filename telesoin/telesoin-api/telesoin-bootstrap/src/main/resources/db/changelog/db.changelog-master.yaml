@@ -431,3 +431,6 @@ databaseChangeLog:
   # US-642 (ADR-0244) : invitation à usage unique au portail, de l'usager ou d'un proche aidant (pendant SQL Server : 373).
   - include:
       file: db/changelog/372-invitation-au-portail-de-l-usager.sql
+  # US-643 (ADR-0244) : activation de l'invitation — origine, essais faux, compte ouvert (pendant SQL Server : 375).
+  - include:
+      file: db/changelog/374-activation-du-compte-de-l-usager.sql

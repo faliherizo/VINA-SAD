@@ -15,4 +15,18 @@ public interface DepotInvitationsAuPortailDeLUsager {
 
     /** Les invitations de cette fiche, de toute nature et de tout état, les plus récentes d'abord. */
     List<InvitationAuPortailDeLUsager> deLaFiche(ContexteAutorisation contexte, IdentifiantUsager usager);
+
+    /**
+     * L'invitation dont le jeton a cette empreinte, sans contexte d'autorisation (US-643).
+     *
+     * <p>Comme {@code DepotComptes.parIdentifiantDeConnexion} : l'activation <em>précède</em> tout contexte, et
+     * c'est le jeton qui fait connaître l'établissement. L'empreinte est unique sur toute la plateforme.
+     */
+    Optional<InvitationAuPortailDeLUsager> parEmpreinteDuJeton(EmpreinteDeSecret jeton);
+
+    /**
+     * L'invitation dont l'activation a ouvert ce compte, sans contexte d'autorisation (US-643) : la connexion la relit
+     * pour savoir si le second facteur est imposé au compte, avant que son établissement soit connu.
+     */
+    Optional<InvitationAuPortailDeLUsager> ayantOuvertLeCompte(String identifiantDeConnexion);
 }

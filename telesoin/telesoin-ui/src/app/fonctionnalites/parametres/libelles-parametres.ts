@@ -36,4 +36,6 @@ export const LIBELLES_PARAMETRES = {
   'ecran.parametres.choix.vinasign': 'VinaSign',
   'ecran.parametres.choix.redirection': 'Rediriger vers le dossier conservé',
   'ecran.parametres.choix.vue-regroupee': 'Vue regroupée des dossiers fusionnés',
+  'ecran.parametres.choix.propose': "Proposé : la personne choisit de l'activer",
+  'ecran.parametres.choix.impose': 'Imposé : à activer avant la première connexion',
 } as const;

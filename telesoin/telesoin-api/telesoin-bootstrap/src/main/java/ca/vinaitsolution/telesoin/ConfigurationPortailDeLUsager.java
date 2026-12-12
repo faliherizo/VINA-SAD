@@ -1,6 +1,17 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.EnrolerLeSecondFacteurALActivation;
+import ca.vinaitsolution.telesoin.application.identite.GererLeSecondFacteur;
+import ca.vinaitsolution.telesoin.application.identite.ImpositionsDuSecondFacteur;
+import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
+import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.OuvrirLeCompteInvite;
+import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsager;
+import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsagerParParametre;
+import ca.vinaitsolution.telesoin.application.usager.SecondFacteurImposeALActivation;
+import ca.vinaitsolution.telesoin.application.usager.UniteDeLActivation;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.usager.ConsentementAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.ConsentementAuPortailParFinalite;
@@ -20,10 +31,12 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.AleaCryptographiqueDes
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Le portail de l'usager côté personnel (US-642, ADR-0244) : l'invitation à usage unique de l'usager ou d'un proche,
- * sa révocation, la liaison des comptes de proches aidants. L'activation, qui ouvre le compte, vient avec US-643.
+ * sa révocation, la liaison des comptes de proches aidants; et, côté usager, l'activation qui ouvre le compte et
+ * l'enrôlement de son second facteur (US-643).
  */
 @Configuration
 public class ConfigurationPortailDeLUsager {
@@ -75,5 +88,50 @@ public class ConfigurationPortailDeLUsager {
     public LierUnProche lierUnProche(DepotUsagers usagers, DepotComptes comptes, DepotConsentements consentements,
                                      ConsulterLesReferentiels referentiels, Clock horloge) {
         return new LierUnProche(new LierUnProche.Sources(usagers, comptes, consentements, referentiels), horloge);
+    }
+
+    /** DYN-05 (US-643) : le second facteur proposé ou imposé à l'activation, paramètre du module « usager ». */
+    @Bean
+    public SecondFacteurDeLUsager secondFacteurDeLUsager(ParametresDEtablissement parametres) {
+        return new SecondFacteurDeLUsagerParParametre(parametres);
+    }
+
+    /** US-643 : le second facteur imposé à un compte à son ouverture, relu à chaque connexion. */
+    @Bean
+    public ImpositionsDuSecondFacteur impositionsDuSecondFacteur(DepotInvitationsAuPortailDeLUsager invitations) {
+        return new SecondFacteurImposeALActivation(invitations);
+    }
+
+    @Bean
+    public OuvrirLeCompteInvite ouvrirLeCompteInvite(DepotComptes comptes, DepotConsentements consentements,
+                                                     DepotInvitationsAuPortailDeLUsager invitations,
+                                                     PolitiqueDesMotsDePasse politique, Clock horloge) {
+        return new OuvrirLeCompteInvite(new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations), politique,
+                horloge);
+    }
+
+    /** Une transaction par activation : l'essai faux compté s'écrit, la réussite s'écrit tout entière ou pas du tout. */
+    @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
+    public ActiverLeCompteDuPortail activerLeCompteDuPortail(DepotInvitationsAuPortailDeLUsager invitations,
+                                                             DepotUsagers usagers, DepotComptes comptes,
+                                                             OuvrirLeCompteInvite ouverture,
+                                                             SecondFacteurDeLUsager secondFacteur,
+                                                             AleaDesInvitations alea, TransactionTemplate transactions,
+                                                             JournalDesAuthentifications journal, Clock horloge) {
+        UniteDeLActivation unite = new UniteDeLActivation() {
+            @Override
+            public <T> T executer(java.util.function.Supplier<T> travail) {
+                return transactions.execute(statut -> travail.get());
+            }
+        };
+        return new ActiverLeCompteDuPortail(new ActiverLeCompteDuPortail.Sources(invitations, usagers, comptes),
+                new ActiverLeCompteDuPortail.Regles(ouverture, secondFacteur, alea, unite, journal, horloge));
+    }
+
+    @Bean
+    public EnrolerLeSecondFacteurALActivation enrolerLeSecondFacteurALActivation(DepotComptes comptes,
+                                                                                 GererLeSecondFacteur secondFacteur) {
+        return new EnrolerLeSecondFacteurALActivation(comptes, secondFacteur);
     }
 }

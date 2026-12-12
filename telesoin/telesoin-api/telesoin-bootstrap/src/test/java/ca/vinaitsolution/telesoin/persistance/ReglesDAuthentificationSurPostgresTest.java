@@ -437,6 +437,39 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         assertThat(dernier).isEqualTo(429);
     }
 
+    @Test
+    @DisplayName("US-643 — l'activation publique est freinée par adresse et par jeton, sans rien dire du jeton")
+    void debitDeLActivation() throws Exception {
+        String ip = "192.168.78." + (ADRESSES.incrementAndGet() % 250);
+        int dernier = 0;
+        for (int essai = 0; essai < 9; essai++) {
+            dernier = activation(ip, "jeton-inconnu-" + essai).getStatus();
+        }
+        assertThat(dernier).isEqualTo(429);
+
+        String autre = "192.168.79.";
+        int parJeton = 0;
+        for (int essai = 0; essai < 5; essai++) {
+            parJeton = activation(autre + (ADRESSES.incrementAndGet() % 250), "jeton-vise").getStatus();
+        }
+        var freine = activation(autre + (ADRESSES.incrementAndGet() % 250), "jeton-vise");
+        assertThat(parJeton).isEqualTo(429);
+        assertThat(freine.getStatus()).isEqualTo(429);
+        assertThat(freine.getHeader("Retry-After")).isNotBlank();
+        assertThat(freine.getContentAsString()).doesNotContain("jeton-vise");
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse activation(String ip, String jeton)
+            throws Exception {
+        return mvc.perform(post("/api/activation").with(demande -> {
+                    demande.setRemoteAddr(ip);
+                    return demande;
+                }).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(java.util.Map.of("jeton", jeton, "code", "AAAAAAAA",
+                        "dateDeNaissance", "1948-05-31", "motDePasse", MOT_DE_PASSE))))
+                .andReturn().getResponse();
+    }
+
     private String codeDuFacteur(String compte, long decalage) {
         return calcul.codePour("JBSWY3DPEHPK3PXP", HORLOGE.instant().getEpochSecond() / 30 + decalage);
     }

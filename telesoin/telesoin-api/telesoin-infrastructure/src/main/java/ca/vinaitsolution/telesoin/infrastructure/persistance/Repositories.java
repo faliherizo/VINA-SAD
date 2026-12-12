@@ -1262,5 +1262,9 @@ public final class Repositories {
 
         List<InvitationAuPortailDeLUsagerJpa> findByEtablissementAndUsagerIdOrderByEmiseADescIdentifiantDesc(
                 String etablissement, UUID usagerId);
+
+        Optional<InvitationAuPortailDeLUsagerJpa> findByEmpreinteDuJeton(String empreinteDuJeton);
+
+        Optional<InvitationAuPortailDeLUsagerJpa> findFirstByCompteOuvert(String compteOuvert);
     }
 }

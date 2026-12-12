@@ -255,4 +255,14 @@ class ParametrageDeBaseTest {
         assertThat(duree.minimum()).isEqualTo(1L);
         assertThat(duree.maximum()).isEqualTo(168L);
     }
+
+    @Test
+    @DisplayName("DYN-05 (US-643) — le second facteur à l'activation du compte du portail est proposé par défaut, ou "
+            + "imposé, par paramètre du module « usager »")
+    void secondFacteurDeLUsager() {
+        ChampDeConfiguration secondFacteur = champ(modules.moduleUsager(), "secondFacteurDeLUsager");
+
+        assertThat(secondFacteur.defaut()).isEqualTo("propose");
+        assertThat(secondFacteur.choix()).containsExactly("propose", "impose");
+    }
 }

@@ -9,15 +9,22 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.usager.CodeDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DureeDeLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
 import ca.vinaitsolution.telesoin.domain.usager.EtatDeLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.IdentifiantDeConnexionAttribue;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationEmise;
 import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.OrigineDeLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.PreuveDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.ProcheInvite;
+import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.Optional;
@@ -128,5 +135,50 @@ public interface ContratDesInvitationsAuPortailDeLUsager extends BaseDuContratJp
                 premiere.cycle());
 
         assertThatThrownBy(() -> depot().enregistrer(jumelle)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    @DisplayName("US-643 — retrouvée par l'empreinte de son jeton à l'activation, elle s'écrit consommée, origine, essais "
+            + "et compte compris, se relit par ce compte; d'un autre établissement, rien")
+    default void activation() {
+        IdentifiantEtablissement ici = etablissementNeuf();
+        IdentifiantEtablissement ailleurs = etablissementNeuf();
+        Instant quand = maintenant();
+        InvitationEmise emise = InvitationAuPortailDeLUsager.emettre(new InvitationAuPortailDeLUsager.Destination(
+                        new IdentifiantUsager(UUID.randomUUID()), ici, Optional.empty()),
+                new InvitationAuPortailDeLUsager.Emission("file.des.demandes", quand, DureeDeLInvitation.parDefaut()),
+                OrigineDeLInvitation.DEMANDE_DE_L_USAGER, ContratDesInvitationsAuPortailDeLUsager::octets);
+        depot().enregistrer(emise.invitation());
+        EmpreinteDeSecret jeton = emise.jeton().empreinte();
+
+        InvitationAuPortailDeLUsager trouvee = aLActivation(() -> depotDesInvitations().parEmpreinteDuJeton(jeton))
+                .orElseThrow();
+        trouvee.tenterLActivation(new PreuveDeRemise(new CodeDeRemise("AAAAAAAA"), LocalDate.EPOCH),
+                LocalDate.of(1948, 5, 31), quand);
+        IdentifiantDeConnexionAttribue compte = IdentifiantDeConnexionAttribue.tirer(
+                ContratDesInvitationsAuPortailDeLUsager::octets);
+        trouvee.consommer(quand, compte, true);
+        depot().enregistrer(trouvee);
+
+        InvitationAuPortailDeLUsager relue = aLActivation(() -> depotDesInvitations().ayantOuvertLeCompte(
+                compte.valeur())).orElseThrow();
+        assertThat(relue.activation()).isEqualTo(new InvitationAuPortailDeLUsager.Activation(
+                OrigineDeLInvitation.DEMANDE_DE_L_USAGER, 1, compte.valeur(), true));
+        assertThat(relue.etatA(quand)).isEqualTo(EtatDeLInvitation.CONSOMMEE);
+        assertThat(aLActivation(() -> depotDesInvitations().parEmpreinteDuJeton(EmpreinteDeSecret.de("inconnu"))))
+                .isEmpty();
+        assertThat(sous(ailleurs, () -> depotDesInvitations().parEmpreinteDuJeton(jeton))).isEmpty();
+        assertThat(sous(ailleurs, () -> depotDesInvitations().ayantOuvertLeCompte(compte.valeur()))).isEmpty();
+    }
+
+    /** Comme le point d'activation : hors cloisonnement, pour le motif de l'authentification. */
+    private <T> T aLActivation(java.util.function.Supplier<T> traitement) {
+        return cloisonnement().contourner(MotifDeContournement.AUTHENTIFICATION, traitement);
+    }
+
+    private static byte[] octets(int nombre) {
+        byte[] octets = new byte[nombre];
+        ALEA.nextBytes(octets);
+        return octets;
     }
 }

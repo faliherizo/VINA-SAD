@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.identite.ImpositionsDuSecondFacteur;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
 import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
 import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
@@ -39,12 +40,13 @@ class ConfigurationFederationTest {
         MockEnvironment production = new MockEnvironment();
         production.setActiveProfiles("prod");
         DepotAccesLocaux accesLocaux = Mockito.mock(DepotAccesLocaux.class);
-        assertThatThrownBy(() -> configuration.reglesDeConnexion(null, accesLocaux, false, production, "", Clock.systemUTC()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("18.5");
-        assertThat(configuration.reglesDeConnexion(null, accesLocaux, true, production, "", Clock.systemUTC())).isInstanceOf(
-                ReglesDeConnexion.class);
+        assertThatThrownBy(() -> configuration.reglesDeConnexion(null, accesLocaux, false, production, "",
+                Clock.systemUTC(), ImpositionsDuSecondFacteur.AUCUNE)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("18.5");
+        assertThat(configuration.reglesDeConnexion(null, accesLocaux, true, production, "", Clock.systemUTC(),
+                ImpositionsDuSecondFacteur.AUCUNE)).isInstanceOf(ReglesDeConnexion.class);
         assertThat(configuration.reglesDeConnexion(null, accesLocaux, false, new MockEnvironment(), "",
-                Clock.systemUTC())).isNotNull();
+                Clock.systemUTC(), ImpositionsDuSecondFacteur.AUCUNE)).isNotNull();
     }
 
     @Test

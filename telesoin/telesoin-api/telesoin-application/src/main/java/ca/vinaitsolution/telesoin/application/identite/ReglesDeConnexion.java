@@ -19,6 +19,7 @@ public class ReglesDeConnexion {
     private final DepotAccesLocaux accesLocaux;
     private final boolean secondFacteurImpose;
     private final SuspensionDuSecondFacteur suspension;
+    private final ImpositionsDuSecondFacteur impositions;
 
     /**
      * @param secondFacteurImpose faux seulement en développement et en essai, où les comptes de
@@ -33,10 +34,18 @@ public class ReglesDeConnexion {
     /** Avec une suspension datée de l'obligation, décidée par l'exploitation. */
     public ReglesDeConnexion(SourceDesPolitiquesDAuthentification politiques, DepotAccesLocaux accesLocaux,
                              boolean secondFacteurImpose, SuspensionDuSecondFacteur suspension) {
+        this(politiques, accesLocaux, secondFacteurImpose, suspension, ImpositionsDuSecondFacteur.AUCUNE);
+    }
+
+    /** Avec, en plus, le second facteur imposé à un compte à son ouverture par activation (US-643). */
+    public ReglesDeConnexion(SourceDesPolitiquesDAuthentification politiques, DepotAccesLocaux accesLocaux,
+                             boolean secondFacteurImpose, SuspensionDuSecondFacteur suspension,
+                             ImpositionsDuSecondFacteur impositions) {
         this.politiques = politiques;
         this.accesLocaux = accesLocaux;
         this.secondFacteurImpose = secondFacteurImpose;
         this.suspension = suspension;
+        this.impositions = impositions;
     }
 
     public PolitiqueDAuthentification politiqueDe(CompteUtilisateur compte) {
@@ -54,8 +63,15 @@ public class ReglesDeConnexion {
      * Le second facteur est-il imposé à ce compte, en cet instant ? Une suspension en cours n'en dispense que
      * l'enrôlement : un facteur déjà actif continue de se vérifier à la connexion. Elle ne dispense jamais le
      * partenaire externe (addenda no 3, Q16; ADR-0234).
+     *
+     * <p>Le facteur imposé à un compte à son ouverture par activation (US-643) l'est toujours : c'est une décision
+     * prise pour ce compte — l'établissement l'impose, ou l'usager a demandé l'accès sans code remis en personne —, non
+     * l'obligation générale que lèvent les comptes de démonstration ou une suspension de l'exploitation.
      */
     public boolean imposeLeSecondFacteur(CompteUtilisateur compte, Instant maintenant) {
+        if (impositions.imposeA(compte)) {
+            return true;
+        }
         if (!secondFacteurImpose) {
             return false;
         }
