@@ -1119,8 +1119,35 @@ public final class DepotsEnMemoire {
 
         @Override
         public CompteursTaches compteurs(ContexteAutorisation contexte, PorteeDeLecture portee) {
-            return new CompteursTaches(contenu.stream().filter(tache -> portee.couvre(tache.equipeAssignee())).count(),
-                    0, 0);
+            List<Tache> ouvertes = contenu.stream()
+                    .filter(tache -> tache.etablissement().equals(contexte.etablissement()))
+                    .filter(tache -> portee.couvre(tache.equipeAssignee()))
+                    .filter(tache -> tache.etat() == EtatTache.A_FAIRE || tache.etat() == EtatTache.EN_COURS)
+                    .toList();
+            Set<String> vues = consultations.getOrDefault(contexte.identifiantUtilisateur(), Set.of());
+            return new CompteursTaches(ouvertes.size(), 0, 0,
+                    ouvertes.stream().filter(tache -> !vues.contains(cleDeConsultation(contexte, tache.identifiant())))
+                            .count());
+        }
+
+        /** Les ouvertures consignées, par personne (US-632) : la clé porte l'établissement, comme la ligne en base. */
+        public final java.util.Map<String, Set<String>> consultations = new java.util.HashMap<>();
+
+        @Override
+        public void consignerLaConsultation(ContexteAutorisation contexte, UUID tache, java.time.Instant consulteeA) {
+            consultations.computeIfAbsent(contexte.identifiantUtilisateur(), personne -> new java.util.HashSet<>())
+                    .add(cleDeConsultation(contexte, tache));
+        }
+
+        @Override
+        public Set<UUID> consulteesParmi(ContexteAutorisation contexte, java.util.Collection<UUID> taches) {
+            Set<String> vues = consultations.getOrDefault(contexte.identifiantUtilisateur(), Set.of());
+            return taches.stream().filter(tache -> vues.contains(cleDeConsultation(contexte, tache)))
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+
+        private static String cleDeConsultation(ContexteAutorisation contexte, UUID tache) {
+            return contexte.etablissement().code() + "/" + tache;
         }
     }
 

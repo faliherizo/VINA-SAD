@@ -162,7 +162,7 @@ public class GererLesTaches {
                            String libelleEtat, String origine, String libelleOrigine,
                            boolean enRetard, String motifDeCloture, String creePar, Instant creeeA,
                            String etatDuCycle, List<VueTransition> transitions,
-                           boolean motifDeReassignationExige) {
+                           boolean motifDeReassignationExige, boolean aVoir) {
     }
 
     /** Nature d'un pas de l'historique : l'écran ne la devine pas à partir de champs absents. */
@@ -219,6 +219,12 @@ public class GererLesTaches {
                 cycles.enVigueur(contexte.etablissement(), CycleDeVieDesTaches.OBJET), horloge.instant());
 
         depot.enregistrer(tache);
+        if (tache.origine() == OrigineTache.MANUELLE) {
+            // Qui crée la tâche l'a sous les yeux : elle n'est « à voir » que pour les autres (US-632). Une tâche
+            // née d'une alerte ou d'un questionnaire reste à voir pour tous, même pour la personne dont le geste
+            // l'a déclenchée sans qu'elle la lise.
+            depot.consignerLaConsultation(contexte, tache.identifiant(), tache.creeeA());
+        }
         return tache.identifiant().toString();
     }
 
@@ -283,6 +289,7 @@ public class GererLesTaches {
         tache.transiter(cycle, new Tache.Passage(passage.transition(), passage.motif(),
                 contexte.identifiantUtilisateur(), maintenant, note));
         depot.enregistrer(tache);
+        depot.consignerLaConsultation(contexte, tache.identifiant(), maintenant);
     }
 
     /** Le fait qu'un geste résout : l'origine de la tâche et le fait qui l'a fait naître (ADR-0084). */
@@ -388,10 +395,32 @@ public class GererLesTaches {
         Tache tache = charger(contexte, identifiant);
         portee.exiger(contexte, GERER, tache.equipeAssignee());
         exigerUnPorteurAdmissible(contexte, demande.intervenant());
+        Instant maintenant = horloge.instant();
         tache.reassigner(new Tache.Reassignation(demande.intervenant(), demande.motif(),
-                        contexte.identifiantUtilisateur(), horloge.instant()),
+                        contexte.identifiantUtilisateur(), maintenant),
                 motifDeReassignation.estExige(tache.etablissement()));
         depot.enregistrer(tache);
+        depot.consignerLaConsultation(contexte, tache.identifiant(), maintenant);
+    }
+
+    /**
+     * Consigne que la personne a ouvert la tâche (US-632) : la pastille « Tâches » compte celles qu'elle n'a pas
+     * encore ouvertes, et doit tomber dès qu'elle en ouvre une — sur le poste comme sur le téléphone.
+     *
+     * <p>Mêmes habilitations et même portée que l'historique, qui est l'ouverture d'une tâche sur le poste : une
+     * adresse saisie à la main ne doit pas faire « voir » une tâche que la file a cachée. Le pilote, qui lit sans
+     * gérer, consigne aussi : la pastille est la sienne, non celle de l'équipe.
+     */
+    @Journalise(ActeJournalise.CONSULTER_LES_TACHES)
+    public void consulter(ContexteAutorisation contexte, String identifiant) {
+        contexte.exigerPermission(CONSULTER, Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE,
+                Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_PARC);
+        Tache tache = depot.tache(contexte, cle(identifiant))
+                .orElseThrow(() -> new RessourceIntrouvable("refus.application.tache.tache-introuvable",
+                        "Tâche introuvable : {{identifiant}}",
+                        ParametreDeRefus.texte("identifiant", String.valueOf(identifiant))));
+        portee.exiger(contexte, CONSULTER, tache.equipeAssignee());
+        depot.consignerLaConsultation(contexte, tache.identifiant(), horloge.instant());
     }
 
     /** Un porteur nommé doit pouvoir traiter la tâche; n'en nommer aucun la laisse à son équipe. */
@@ -416,7 +445,9 @@ public class GererLesTaches {
                 critere == null ? DepotTaches.CritereTaches.aucun() : critere,
                 portee.de(contexte, CONSULTER), pagination);
         Lecture lecture = new Lecture(nommer(contexte, page.elements()), maintenant,
-                motifDeReassignation.estExige(contexte.etablissement()));
+                motifDeReassignation.estExige(contexte.etablissement()),
+                page.elements().isEmpty() ? Set.of() : depot.consulteesParmi(contexte,
+                        page.elements().stream().map(Tache::identifiant).toList()));
         Map<Integer, DefinitionDeCycleDeVie> parVersion = new java.util.HashMap<>();
         return page.transformer(tache -> versVue(tache, lecture, new Cycle(
                 parVersion.computeIfAbsent(tache.position().version(), version -> cycleDe(tache)), contexte)));
@@ -492,7 +523,16 @@ public class GererLesTaches {
      * lecture et la règle du motif de réassignation, qui ne varie pas d'une tâche à l'autre.
      */
     private record Lecture(Map<IdentifiantUsager, String> noms, Instant maintenant,
-                           boolean motifDeReassignationExige) {
+                           boolean motifDeReassignationExige, Set<UUID> consultees) {
+
+        /** Une tâche close n'attend plus personne : elle n'est jamais « à voir » (US-632). */
+        boolean aVoir(Tache tache) {
+            return estOuverte(tache) && !consultees.contains(tache.identifiant());
+        }
+    }
+
+    private static boolean estOuverte(Tache tache) {
+        return tache.etat() == EtatTache.A_FAIRE || tache.etat() == EtatTache.EN_COURS;
     }
 
     private static VueTache versVue(Tache tache, Lecture lecture, Cycle cycle) {
@@ -505,6 +545,7 @@ public class GererLesTaches {
                 tache.etat().name(), cycle.definition().etat(tache.position().etat()).libelle(),
                 tache.origine().name(), tache.origine().libelle(), tache.estEnRetardA(lecture.maintenant()),
                 tache.motifDeCloture().orElse(null), tache.creePar(), tache.creeeA(),
-                tache.position().etat(), cycle.offertes(tache), lecture.motifDeReassignationExige());
+                tache.position().etat(), cycle.offertes(tache), lecture.motifDeReassignationExige(),
+                lecture.aVoir(tache));
     }
 }

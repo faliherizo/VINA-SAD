@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
 import { Notifications } from '../../noyau/notifications';
+import { CANAL_DES_COMPTEURS } from '../../noyau/signal-des-compteurs';
 import { ServiceMessagerie } from './service-messagerie';
 
 /** Relevé périodique des messages : on n'annonce que ce qui vient d'arriver, et un échec de fond reste muet. */
@@ -80,6 +81,29 @@ describe('ServiceMessagerie', () => {
     http.expectOne(ADRESSE).flush(resume(fil('Louise', 0)));
     await tic();
     expect(service.messagesNonLus()).toBe(0);
+  });
+
+  it('une lecture dans un autre onglet fait relever le compte, si le relevé tourne (US-632)', async () => {
+    const autre = new BroadcastChannel(CANAL_DES_COMPTEURS);
+    try {
+      autre.postMessage('relire');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      TestBed.flushEffects();
+      http.expectNone(ADRESSE);
+
+      service.demarrer();
+      http.expectOne(ADRESSE).flush(resume(fil('Louise', 2)));
+      await tic();
+      autre.postMessage('relire');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      TestBed.flushEffects();
+      http.expectOne(ADRESSE).flush(resume(fil('Louise', 0)));
+      await tic();
+      expect(service.messagesNonLus()).toBe(0);
+    } finally {
+      autre.close();
+      service.arreter();
+    }
   });
 
   it('un échec reste silencieux et garde le dernier relevé', async () => {

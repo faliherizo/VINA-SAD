@@ -75,6 +75,9 @@ databaseChangeLog:
   # Second facteur obligatoire des partenaires (US-624, addenda no 3 Q16, ADR-0234; pendant PostgreSQL : 350).
   - include:
       file: db/sqlserver/351-second-facteur-obligatoire-aux-partenaires.sql
+  # Première ouverture d'une tâche par une personne (US-632), pendant de la 370.
+  - include:
+      file: db/sqlserver/371-consultation-des-taches.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

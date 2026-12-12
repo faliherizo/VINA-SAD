@@ -16,6 +16,7 @@ import {
   TacheDeLIntervenante,
   grouperLesTaches,
   lireMesTachesOuvertes,
+  ouvrirLaTache,
   preparerLaTransition,
   preparerLOuverture,
 } from '../intervenant/taches';
@@ -114,6 +115,14 @@ export function TachesDeLIntervenante({ port, moi, fuseau, personnes, coffre, ho
     demandeeLe: horloge().toISOString(),
   });
 
+  /* Ouvrir une tâche, c'est l'avoir vue (US-632) : elle cesse d'être « à voir » ici, et sur le poste. */
+  const consulter = async (identifiant: string) => {
+    const tache = taches.find((une) => une.identifiant === identifiant);
+    if (tache && await ouvrirLaTache(port, tache)) {
+      setTaches((avant) => avant.map((une) => (une.identifiant === identifiant ? { ...une, aVoir: false } : une)));
+    }
+  };
+
   const apresEnvoi = (message: string) => {
     setAnnonce(message);
     setOuverte(null);
@@ -134,7 +143,11 @@ export function TachesDeLIntervenante({ port, moi, fuseau, personnes, coffre, ho
         <GrosBouton libelle={libelles.ajouter} variante="efface" onPress={() => { setAnnonce(''); setAjout(true); }} />
       )}
       <Contenu lecture={lecture} taches={taches} fuseau={fuseau} ouverte={ouverte} changer={changer}
-        basculer={(identifiant) => { setAnnonce(''); setOuverte(ouverte === identifiant ? null : identifiant); }}
+        basculer={(identifiant) => {
+          setAnnonce('');
+          setOuverte(ouverte === identifiant ? null : identifiant);
+          void consulter(identifiant);
+        }}
         reessayer={() => { setLecture('chargement'); void relire(); }}
         apresEnvoi={(gardee) => apresEnvoi(gardee ? libelles.gardee : libelles.enregistre)} />
     </Ecran>
@@ -202,6 +215,7 @@ function CarteDeTache({ tache, maintenant, ouverte, changer, basculer, apresEnvo
   return (
     <View style={[styles.carte, tache.enRetard && styles.carteEnRetard]}>
       <Text style={styles.titre}>{tache.libelle}</Text>
+      {tache.aVoir ? <Text style={styles.aVoir}>{libelles.aVoir}</Text> : null}
       <Text style={styles.discret}>
         {[tache.nomUsager, libelles.echeance(echeanceLisible(tache.echeance, maintenant))].filter(Boolean).join(' · ')}
       </Text>
@@ -364,4 +378,5 @@ const styles = StyleSheet.create({
   annonce: { fontSize: theme.tailleTexte - 2, color: theme.succes, fontWeight: '700' },
   alerte: { fontSize: theme.tailleTexte - 2, color: theme.critique, fontWeight: '700' },
   attente: { fontSize: theme.tailleTexte - 2, color: theme.texte, fontWeight: '700' },
+  aVoir: { fontSize: theme.tailleTexte - 2, color: theme.texte, fontWeight: '700' },
 });

@@ -918,6 +918,7 @@ export const TACHES_EN_LIGNE: PortDesTaches = {
   transiter: (identifiant, code, corps) => ecrireEnExpliquant(
     `/api/taches/${encodeURIComponent(identifiant)}/transitions/${encodeURIComponent(code)}`, corps),
   ouvrir: (corps) => ecrireEnExpliquant('/api/taches', corps),
+  consulter: (identifiant) => ecrireEnExpliquant(`/api/taches/${encodeURIComponent(identifiant)}/consultation`, {}),
 };
 
 /**

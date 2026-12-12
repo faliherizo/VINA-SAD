@@ -7,6 +7,7 @@ export const libellesDesTaches = {
   ongletComplet: 'Mes tâches',
   chargement: 'Chargement de vos tâches…',
   aucune: 'Aucune tâche ouverte à votre nom.',
+  aVoir: 'À voir — jamais ouverte',
   echec: "Vos tâches n'ont pas pu être lues.",
   reessayer: 'Réessayer',
   aJour: (heure: string) => `À jour à ${heure}`,
