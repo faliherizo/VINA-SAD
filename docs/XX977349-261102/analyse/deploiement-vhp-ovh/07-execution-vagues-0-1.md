@@ -1,7 +1,8 @@
 # 07 — Exécution des vagues 0 et 1 (2026-12-12)
 
 Exécutées le 2026-12-12 entre 14 h 47 et 15 h 04 UTC, sur `deploy@51.222.86.37`, avec l'accord donné le même jour.
-Branche : `us-639-vagues-0-1`, version déposée `~/vhp/versions/7fad344907d6` (lien `~/vhp/courante`).
+Branche : `us-639-vagues-0-1`. Version déposée `~/vhp/versions/7fad344907d6`, puis `e75bf3e3e272` (même contenu du
+palier, scripts de royaume corrigés compris), vers laquelle pointe `~/vhp/courante`.
 
 Décisions appliquées : **vina-cms reste en marche** (`vina_cms_backend`, `vina_cms_postgres`, `vina_nginx`,
 `vina_analytics`, `vina_rabbitmq`), SQL Server 2022 Express, royaume `vhp` dans `vinasign-keycloak` limité à 1 Gio,
