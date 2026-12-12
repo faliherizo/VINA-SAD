@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ChampAutocompletion, Suggestion } from './champ-autocompletion';
+import { ChampAutocompletion, Suggestion, suggererParmi } from './champ-autocompletion';
 
 const GAGNON: Suggestion = { valeur: 'inf.gagnon', libelle: 'Émilie Gagnon', details: 'inf.gagnon' };
 const GAUDET: Suggestion = { valeur: 'inf.gaudet', libelle: 'Marc Gaudet' };
@@ -81,7 +81,9 @@ describe('Champ à autocomplétion', () => {
 
     expect(rechercher).toHaveBeenCalledOnceWith('gagn');
     expect(champ().getAttribute('aria-expanded')).toBe('true');
-    expect(options().map((option) => option.querySelector('strong')!.textContent)).toEqual(['Émilie Gagnon', 'Marc Gaudet']);
+    expect(options().map((option) => option.querySelector('strong')!.textContent!.trim())).toEqual(['Émilie Gagnon', 'Marc Gaudet']);
+    expect(options()[0].textContent!.replace(/\s+/g, ' ').trim()).withContext('le nom accessible sépare le nom des détails')
+      .toBe('Émilie Gagnon inf.gagnon');
     expect(options().map((option) => option.querySelector('.suggestion__details')?.textContent ?? null))
       .withContext('l’identifiant distingue deux homonymes; sans détail, rien n’est affiché')
       .toEqual(['inf.gagnon', null]);
@@ -154,7 +156,8 @@ describe('Champ à autocomplétion', () => {
     await laisserChercher();
 
     expect(options()).toEqual([]);
-    expect(etat()).toBe('Aucune suggestion pour « gag ».');
+    // « Aucune suggestion » ferait croire que la personne n'existe pas : l'échec se dit comme tel.
+    expect(etat()).toBe('La recherche n’a pas abouti. Modifiez la saisie pour réessayer.');
   });
 
   it('une réponse tardive ne remplace pas une saisie plus récente', async () => {
@@ -178,5 +181,49 @@ describe('Champ à autocomplétion', () => {
     fixture.detectChanges();
 
     expect(liste().hidden).toBeTrue();
+  });
+
+  it('porte une aide lue avec le champ, avant l’état', () => {
+    fixture.componentRef.setInput('aide', 'Parmi les usagers que vous suivez.');
+    fixture.detectChanges();
+
+    expect(champ().getAttribute('aria-describedby')).toBe('qui-aide qui-etat');
+    expect(racine().querySelector('#qui-aide')!.textContent!.trim()).toBe('Parmi les usagers que vous suivez.');
+  });
+
+  it('peut montrer le libellé choisi plutôt que la valeur : un usager se lit à son nom', async () => {
+    fixture.componentRef.setInput('afficherLeLibelle', true);
+    const choisies: Suggestion[] = [];
+    fixture.componentInstance.choisie.subscribe((suggestion) => choisies.push(suggestion));
+    taper('gag');
+    await laisserChercher();
+    options()[0].click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.valeur()).toBe('Émilie Gagnon');
+    expect(choisies).toEqual([GAGNON]);
+  });
+});
+
+/** US-635 : les suggestions tirées d'une liste déjà reçue, bornée comme celles du serveur. */
+describe('Suggestions parmi une liste déjà lue', () => {
+  const liste: Suggestion[] = Array.from({ length: 12 }, (_, rang) => ({
+    valeur: `inf.equipe${rang}`, libelle: `Équipe ${rang}`,
+  }));
+
+  it('attendent trois caractères, ignorent accents et casse, et s’arrêtent à dix', () => {
+    expect(suggererParmi(liste, ' eq ')).toEqual([]);
+    expect(suggererParmi(liste, 'EQUIPE').length).toBe(10);
+    expect(suggererParmi(liste, 'équipe 11')).toEqual([{ valeur: 'inf.equipe11', libelle: 'Équipe 11' }]);
+  });
+
+  it('cherchent aussi dans la valeur et les détails', () => {
+    const personnes: Suggestion[] = [
+      { valeur: 'inf.roy', libelle: 'Anne Roy', details: 'bloqué' },
+      { valeur: 'inf.cote', libelle: 'Paul Côté' },
+    ];
+    expect(suggererParmi(personnes, 'inf.r')).toEqual([personnes[0]]);
+    expect(suggererParmi(personnes, 'bloq')).toEqual([personnes[0]]);
+    expect(suggererParmi(personnes, 'cote')).toEqual([personnes[1]]);
   });
 });

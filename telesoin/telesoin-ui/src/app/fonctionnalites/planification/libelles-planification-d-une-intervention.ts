@@ -16,8 +16,7 @@ export const LIBELLES_PLANIFICATION_D_UNE_INTERVENTION = {
   'ecran.planification-d-une-intervention.competences-requises': 'Compétences requises',
   'ecran.planification-d-une-intervention.aucune-competence': "Aucune compétence n'est définie à l'écran Référentiels.",
   'ecran.planification-d-une-intervention.usager-debut-du-nom': 'Usager (facultatif) : début du nom',
-  'ecran.planification-d-une-intervention.usager': 'Usager',
-  'ecran.planification-d-une-intervention.aucun-usager': 'Aucun (rencontre ou coordination)',
+  'ecran.planification-d-une-intervention.sans-usager': 'Laissez vide pour une rencontre ou une coordination sans usager.',
   'ecran.planification-d-une-intervention.lieu': 'Lieu',
   'ecran.planification-d-une-intervention.lieu-propose':
     "Proposé d'après le milieu de vie de l'usager ({{milieu}}, depuis le {{depuis}}); modifiable au besoin.",

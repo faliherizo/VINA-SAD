@@ -16,7 +16,30 @@ export const CARACTERES_AVANT_SUGGESTION = 3;
 /** Une requête par frappe interrogerait le serveur à chaque lettre : la recherche part quand la frappe s'arrête. */
 const PAUSE_DE_FRAPPE_MS = 250;
 
-type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes';
+/** Un sélecteur propose, il ne liste pas : au-delà de dix, on précise la saisie plutôt que de parcourir. */
+export const SUGGESTIONS_MAXIMUM = 10;
+
+const sansAccent = (texte: string): string =>
+  texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Les suggestions tirées d'une liste que l'écran a déjà reçue du serveur, donc déjà bornée à la portée de la personne
+ * (ADR-0206, ADR-0239) : dès trois caractères, accents et casse ignorés, sur le libellé, la valeur ou les détails, et
+ * dix au plus. Une requête de plus ne protégerait rien.
+ */
+export function suggererParmi(suggestions: readonly Suggestion[], saisie: string): readonly Suggestion[] {
+  const cherche = sansAccent(saisie.trim());
+  if (cherche.length < CARACTERES_AVANT_SUGGESTION) {
+    return [];
+  }
+  return suggestions
+    .filter((suggestion) =>
+      [suggestion.libelle, suggestion.valeur, suggestion.details ?? ''].some((texte) => sansAccent(texte).includes(cherche)),
+    )
+    .slice(0, SUGGESTIONS_MAXIMUM);
+}
+
+type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes' | 'erreur';
 
 /**
  * Un champ de saisie qui propose, dès trois caractères, les valeurs que le serveur admettra.
@@ -46,12 +69,15 @@ type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes';
       [attr.aria-expanded]="ouverte()"
       [attr.aria-controls]="identifiant() + '-suggestions'"
       [attr.aria-activedescendant]="active() >= 0 ? identifiant() + '-suggestion-' + active() : null"
-      [attr.aria-describedby]="identifiant() + '-etat'"
+      [attr.aria-describedby]="(aide() ? identifiant() + '-aide ' : '') + identifiant() + '-etat'"
       [value]="valeur()"
       (input)="saisir($any($event.target).value)"
       (keydown)="naviguer($event)"
       (blur)="refermer()"
     />
+    @if (aide(); as texte) {
+      <p class="ts-champ__aide aide" [id]="identifiant() + '-aide'">{{ texte }}</p>
+    }
     <p class="etat" role="status" [id]="identifiant() + '-etat'">{{ annonce() }}</p>
     <ul
       class="suggestions"
@@ -71,7 +97,8 @@ type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes';
           (mousedown)="$event.preventDefault()"
           (click)="retenir(suggestion)"
         >
-          <strong>{{ suggestion.libelle }}</strong>
+          <!-- L'espace final sépare le nom des détails dans le nom accessible de l'option (« Anne Roy proposable »). -->
+          <strong>{{ suggestion.libelle }} </strong>
           @if (suggestion.details) {
             <span class="suggestion__details">{{ suggestion.details }}</span>
           }
@@ -87,6 +114,7 @@ type EtatDesSuggestions = 'trop-court' | 'recherche' | 'aucune' | 'offertes';
       min-width: 0;
     }
 
+    .aide,
     .etat {
       margin: 0;
       color: var(--ts-texte-attenue);
@@ -144,7 +172,14 @@ export class ChampAutocompletion {
   readonly rechercher = input.required<(saisie: string) => Promise<readonly Suggestion[]>>();
   readonly nom = input<string>();
   readonly indication = input<string>();
+  /** Ce qu'on cherche et où, lu avec le champ (aria-describedby) : « parmi les usagers que vous suivez ». */
+  readonly aide = input<string>();
   readonly requis = input(false);
+  /**
+   * Le champ montre le libellé choisi plutôt que la valeur : un usager se lit à son nom, non à son identifiant. L'écran
+   * reprend alors la valeur par la sortie `choisie`.
+   */
+  readonly afficherLeLibelle = input(false);
   /** Ce que le champ porte : la saisie libre, ou la valeur de la suggestion choisie. */
   readonly valeur = model('');
   /** La suggestion choisie, entière : l'écran qui l'accueille peut en reprendre plus que la valeur. */
@@ -168,6 +203,8 @@ export class ChampAutocompletion {
         return this.t('ecran.champ-autocompletion.aucune-suggestion', { saisie: this.valeur().trim() });
       case 'offertes':
         return this.t('ecran.champ-autocompletion.suggestions-offertes', { nombre: this.suggestions().length });
+      case 'erreur':
+        return this.t('ecran.champ-autocompletion.erreur');
       default:
         return this.t('ecran.champ-autocompletion.au-moins-trois-caracteres');
     }
@@ -211,7 +248,7 @@ export class ChampAutocompletion {
   }
 
   protected retenir(suggestion: Suggestion): void {
-    this.valeur.set(suggestion.valeur);
+    this.valeur.set(this.afficherLeLibelle() ? suggestion.libelle : suggestion.valeur);
     this.choisie.emit(suggestion);
     this.refermer();
   }
@@ -222,17 +259,20 @@ export class ChampAutocompletion {
   }
 
   private async interroger(saisie: string, recherche: number): Promise<void> {
-    let trouvees: readonly Suggestion[];
+    let trouvees: readonly Suggestion[] = [];
+    let etat: EtatDesSuggestions;
     try {
       trouvees = await this.rechercher()(saisie);
+      etat = trouvees.length > 0 ? 'offertes' : 'aucune';
     } catch {
-      trouvees = [];
+      // « Aucune suggestion » ferait croire que la personne n'existe pas : un échec se dit comme tel.
+      etat = 'erreur';
     }
     if (recherche !== this.recherche) {
       return;
     }
     this.suggestions.set(trouvees);
-    this.etat.set(trouvees.length > 0 ? 'offertes' : 'aucune');
+    this.etat.set(etat);
     this.listeVisible.set(true);
   }
 }

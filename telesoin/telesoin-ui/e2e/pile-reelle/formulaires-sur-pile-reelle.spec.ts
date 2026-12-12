@@ -24,8 +24,8 @@ test('une tâche s’ouvre pour un usager choisi dans la cohorte', async ({ page
   await page.goto(`${BASE}/taches`);
   await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
 
-  await page.getByLabel('Usager').fill('1111');
-  await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
+  await page.getByRole('combobox', { name: 'Usager' }).fill('1111');
+  await page.getByRole('option').first().click();
   await page.getByLabel("Ce qu'il y a à faire").fill('Rappeler pour la tension');
   await page.getByLabel('Échéance').fill('2026-12-01');
   await page.getByRole('button', { name: 'Ouvrir la tâche' }).click();

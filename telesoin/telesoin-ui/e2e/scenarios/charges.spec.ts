@@ -112,13 +112,13 @@ test.describe('Charges de cas (critère 5.10)', () => {
       await expect(historique).toContainText('inf.gagnon — Professionnel au dossier (en cours)');
       await verifierLEtat(page, 'Charges de cas — historique ouvert');
 
-      await page.getByLabel('Intervenant', { exact: true }).selectOption('inf.tremblay');
+      await page.getByLabel('Intervenant', { exact: true }).fill('inf.tremblay');
       await page.getByLabel('Rôle auprès de l\'usager').selectOption({ label: 'Intervenant pivot' });
       await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
       await expect(historique).toContainText('inf.tremblay — Intervenant pivot (en cours)');
       await expect(repartition.getByRole('row', { name: /inf\.tremblay/ })).toContainText('Cible atteinte');
 
-      await page.getByLabel('Intervenant', { exact: true }).selectOption('pilote.clinique');
+      await page.getByLabel('Intervenant', { exact: true }).fill('pilote.clinique');
       await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: 'un titulaire à la fois' })).toBeVisible();
       await verifierLEtat(page, 'Charges de cas — second pivot refusé');

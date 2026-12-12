@@ -1120,12 +1120,11 @@
           "valeur": "Bou"
         },
         {
-          "action": "choisir",
+          "action": "cliquer",
           "cible": {
-            "libelle": "Usager",
-            "exact": true
-          },
-          "libelle": "Boucher, Sophie"
+            "role": "option",
+            "nomMotif": "^Boucher, Sophie"
+          }
         },
         {
           "action": "voir",
@@ -1254,12 +1253,11 @@
           "valeur": "Bou"
         },
         {
-          "action": "choisir",
+          "action": "cliquer",
           "cible": {
-            "libelle": "Usager",
-            "exact": true
-          },
-          "libelle": "Boucher, Sophie"
+            "role": "option",
+            "nomMotif": "^Boucher, Sophie"
+          }
         },
         {
           "action": "voir",
@@ -1995,7 +1993,7 @@
           "texte": "Continuité des suivis"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant à remplacer"
           },
@@ -2043,31 +2041,23 @@
           "texte": "pilote.clinique — bloqué"
         },
         {
-          "action": "compter",
+          "action": "saisir",
           "cible": {
-            "css": ":scope > option",
-            "filtre": "pilote.clinique",
-            "dans": {
-              "libelle": "Remplaçant",
-              "exact": true
-            }
+            "libelle": "Remplaçant",
+            "exact": true
           },
-          "nombre": 0
+          "valeur": "pilote.clinique"
         },
         {
           "action": "compter",
           "cible": {
-            "css": "optgroup option",
-            "filtre": "pilote.clinique",
-            "dans": {
-              "libelle": "Remplaçant",
-              "exact": true
-            }
+            "css": "#remplacement-entrant-suggestions [role=\"option\"]",
+            "filtre": "bloqué"
           },
           "nombre": 1
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Remplaçant",
             "exact": true
@@ -2530,10 +2520,10 @@
         {
           "action": "cliquer",
           "cible": {
-            "role": "button",
+            "role": "option",
             "dans": {
-              "role": "list",
-              "nom": "Usagers trouvés"
+              "role": "region",
+              "nom": "Ouverture d'une tâche"
             },
             "premier": true
           }
@@ -2618,10 +2608,10 @@
         {
           "action": "cliquer",
           "cible": {
-            "role": "button",
+            "role": "option",
             "dans": {
-              "role": "list",
-              "nom": "Usagers trouvés"
+              "role": "region",
+              "nom": "Ouverture d'une tâche"
             },
             "premier": true
           }
@@ -3460,7 +3450,7 @@
           "texte": "inf.gagnon — Professionnel au dossier (en cours)"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant",
             "exact": true
@@ -3491,7 +3481,7 @@
           "texte": "inf.tremblay — Intervenant pivot (en cours)"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant",
             "exact": true
@@ -3914,14 +3904,14 @@
       "chemin": "/continuite",
       "etapes": [
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui part"
           },
           "valeur": "inf.tremblay"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui reçoit"
           },
@@ -3971,14 +3961,14 @@
       "chemin": "/continuite",
       "etapes": [
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui part"
           },
           "valeur": "inf.tremblay"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui reçoit"
           },
@@ -4056,14 +4046,14 @@
       "chemin": "/continuite",
       "etapes": [
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui part"
           },
           "valeur": "inf.tremblay"
         },
         {
-          "action": "choisir",
+          "action": "saisir",
           "cible": {
             "libelle": "Intervenant qui reçoit"
           },

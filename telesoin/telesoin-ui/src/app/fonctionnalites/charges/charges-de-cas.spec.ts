@@ -73,6 +73,12 @@ describe('Charges de cas', () => {
     await stabiliser();
   }
 
+  /** La combobox attend 250 ms que la frappe s'arrête avant de chercher. */
+  async function laisserPasserLaPauseDeFrappe(): Promise<void> {
+    await new Promise((fin) => setTimeout(fin, 300));
+    await stabiliser();
+  }
+
   async function cliquer(element: HTMLElement): Promise<void> {
     element.click();
     await stabiliser();
@@ -178,7 +184,17 @@ describe('Charges de cas', () => {
     expect(service.attributions).toHaveBeenCalledWith('u-1');
     expect(page().querySelector('[role="status"]')?.textContent).toBe('Attributions de Usager Fictif affichées.');
     expect(page().querySelector('#titre-historique')?.textContent).toBe('Attributions de Usager Fictif');
-    expect(textes('#cas-intervenant option')).toEqual(['Choisir…', 'inf.roy', 'inf.tremblay', 'inf.gagnon', 'inf.cote', 'inf.leblanc']);
+    // US-635 : l'intervenant se propose dès trois caractères, parmi ceux de la charge.
+    await saisir('#cas-intervenant', 'in');
+    await laisserPasserLaPauseDeFrappe();
+    expect(page().querySelectorAll('#cas-intervenant-suggestions [role="option"]').length).toBe(0);
+    await saisir('#cas-intervenant', 'TREMB');
+    await laisserPasserLaPauseDeFrappe();
+    expect(textes('#cas-intervenant-suggestions [role="option"] strong')).toEqual(['inf.tremblay']);
+    await saisir('#cas-intervenant', 'inf.');
+    await laisserPasserLaPauseDeFrappe();
+    expect(textes('#cas-intervenant-suggestions [role="option"] strong'))
+      .toEqual(['inf.roy', 'inf.tremblay', 'inf.gagnon', 'inf.cote', 'inf.leblanc']);
     expect(textes('#cas-role option')).toEqual(['Choisir…', 'Pivot', 'Professionnel']);
     const historiques = '[aria-label="Historique des attributions de Usager Fictif"] > li';
     expect(textes(`${historiques} .ligne__titre`)).toEqual(['inf.roy — Pivot (en cours)', 'inf.gagnon — Pivot (terminée)']);

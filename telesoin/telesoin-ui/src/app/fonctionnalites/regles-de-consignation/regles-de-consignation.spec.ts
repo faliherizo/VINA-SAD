@@ -188,8 +188,17 @@ describe('Règles de consignation', () => {
 
   it('affiche les champs d’un compte, en reconnaît un, en retire un, et garde l’affichage sur un refus', async () => {
     await demarrer([]);
-    saisir('#compte-vise', 'inf.tremblay');
+    // US-635 : le compte se propose dès trois caractères; choisir la suggestion remplit l'identifiant exact.
+    saisir('#compte-vise', 'trem');
+    await new Promise((fin) => setTimeout(fin, 300));
+    const suggestions = http.expectOne((requete) => requete.url === urlApi('/api/organisation/intervenants-connus'));
+    expect(suggestions.request.params.get('saisie')).toBe('trem');
+    suggestions.flush([{ identifiant: 'inf.tremblay', nom: 'Julie Tremblay' }]);
     await stabiliser();
+    expect(racine().querySelector('#compte-vise-etat')!.textContent).toContain('1 suggestion(s)');
+    racine().querySelector<HTMLElement>('#compte-vise-suggestion-0')!.click();
+    await stabiliser();
+    expect(racine().querySelector<HTMLInputElement>('#compte-vise')!.value).toBe('inf.tremblay');
     soumettre('Afficher');
     http.expectOne(urlApi('/api/consignation/comptes/inf.tremblay/champs')).flush(compte([]));
     await stabiliser();

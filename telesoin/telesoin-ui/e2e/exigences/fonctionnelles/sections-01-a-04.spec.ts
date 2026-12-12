@@ -740,14 +740,14 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
 
   // 2.7 — Continuité
   'EF-2.7-1': async (page, cas) => {
-    await page.getByLabel('Intervenant à remplacer').selectOption(valeur(cas, 'absent'));
+    await page.getByLabel('Intervenant à remplacer').fill(valeur(cas, 'absent'));
     await bouton(page, 'Afficher ses interventions').click();
     const aVenir = page.getByRole('list', { name: `Interventions à venir de ${valeur(cas, 'absent')}` });
     await expect(aVenir.getByRole('listitem')).toHaveCount(2);
     await bouton(page, valeur(cas, 'creneau')).click();
     const proposes = page.getByRole('list', { name: 'Remplaçants possibles' });
     await expect(proposes).toContainText(attendu(cas, 'bloque'));
-    await page.getByLabel('Remplaçant', { exact: true }).selectOption(valeur(cas, 'remplacant'));
+    await page.getByLabel('Remplaçant', { exact: true }).fill(valeur(cas, 'remplacant'));
     await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: valeur(cas, 'motif') });
     await verifierLEtat(page, cas, 'remplacement en saisie');
     await bouton(page, 'Remplacer').click();
@@ -760,14 +760,14 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'remplacement fait');
   },
   'EF-2.7-2': async (page, cas) => {
-    await page.getByLabel('Intervenant qui part').selectOption(valeur(cas, 'part'));
-    await page.getByLabel('Intervenant qui reçoit').selectOption(valeur(cas, 'part'));
+    await page.getByLabel('Intervenant qui part').fill(valeur(cas, 'part'));
+    await page.getByLabel('Intervenant qui reçoit').fill(valeur(cas, 'part'));
     await page.locator('#transfert-date').fill(valeur(cas, 'date'));
     await page.locator('#transfert-motif').selectOption({ label: valeur(cas, 'motif') });
     await bouton(page, "Voir l'aperçu").click();
     await expect(page.getByRole('alert').filter({ hasText: refus(cas) })).toBeVisible();
     await verifierLEtat(page, cas, 'transfert refusé');
-    await page.getByLabel('Intervenant qui reçoit').selectOption(valeur(cas, 'recoit'));
+    await page.getByLabel('Intervenant qui reçoit').fill(valeur(cas, 'recoit'));
     await bouton(page, "Voir l'aperçu").click();
     await expect(page.getByRole('list', { name: 'Éléments de la charge' })).toContainText(attendu(cas, 'plan'));
     await expect(page.getByText(attendu(cas, 'apercu'))).toBeVisible();

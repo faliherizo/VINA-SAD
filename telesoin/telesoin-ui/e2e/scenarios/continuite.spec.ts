@@ -65,7 +65,7 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
       await expect(page.getByRole('heading', { name: 'Continuité des suivis', level: 1 })).toBeVisible();
       await verifierLEtat(page, 'Continuité — ouverte');
 
-      await page.getByLabel('Intervenant à remplacer').selectOption('inf.tremblay');
+      await page.getByLabel('Intervenant à remplacer').fill('inf.tremblay');
       await page.getByRole('button', { name: 'Afficher ses interventions' }).click();
       const aVenir = page.getByRole('list', { name: 'Interventions à venir de inf.tremblay' });
       await expect(aVenir.getByRole('listitem')).toHaveCount(2);
@@ -77,11 +77,11 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
       await expect(proposes).toContainText('inf.gagnon — proposable');
       await expect(proposes).toContainText('pilote.clinique — bloqué');
       await expect(proposes).toContainText('Compétence ou qualification manquante');
-      // US-585 : le remplaçant bloqué ne se choisit que par dérogation, à part des proposables.
-      await expect(page.getByLabel('Remplaçant', { exact: true })
-        .locator('optgroup[label="Bloqués — par dérogation seulement"] option', { hasText: 'pilote.clinique' }))
-        .toHaveCount(1);
-      await page.getByLabel('Remplaçant', { exact: true }).selectOption('inf.gagnon');
+      // US-585 : le remplaçant bloqué ne se choisit que par dérogation, et sa suggestion le dit (US-635).
+      await page.getByLabel('Remplaçant', { exact: true }).fill('pilote');
+      await expect(page.locator('#remplacement-entrant-suggestions').getByRole('option'))
+        .toHaveText([/pilote\.clinique\s*bloqué/]);
+      await page.getByLabel('Remplaçant', { exact: true }).fill('inf.gagnon');
       await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: 'Absence de l\'intervenant' });
       await page.getByRole('button', { name: 'Remplacer', exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: 'acceptez les avertissements' })).toBeVisible();
@@ -136,15 +136,15 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
   test('voit l’aperçu d’un transfert en bloc, puis l’exécute avec le motif d’acceptation', async ({ page }) => {
     test.slow();
     await ouvrir(page, 'pilote', '/continuite');
-    await page.getByLabel('Intervenant qui part').selectOption('inf.tremblay');
-    await page.getByLabel('Intervenant qui reçoit').selectOption('inf.tremblay');
+    await page.getByLabel('Intervenant qui part').fill('inf.tremblay');
+    await page.getByLabel('Intervenant qui reçoit').fill('inf.tremblay');
     await page.locator('#transfert-date').fill('2026-11-24');
     await page.locator('#transfert-motif').selectOption({ label: 'Départ de l\'intervenant' });
     await page.getByRole('button', { name: 'Voir l\'aperçu' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'd\'un intervenant à un autre' })).toBeVisible();
     await verifierLEtat(page, 'Continuité — transfert refusé');
 
-    await page.getByLabel('Intervenant qui reçoit').selectOption('inf.gagnon');
+    await page.getByLabel('Intervenant qui reçoit').fill('inf.gagnon');
     await page.getByRole('button', { name: 'Voir l\'aperçu' }).click();
     const elements = page.getByRole('list', { name: 'Éléments de la charge' });
     await expect(page.getByRole('heading', { name: /Aperçu : transfert en bloc de inf\.tremblay à inf\.gagnon/ }))

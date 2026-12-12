@@ -19,10 +19,11 @@ import { seConnecter } from '../librairie/connexion';
 const USAGER = '11111111-1111-4111-8111-111111111111';
 
 /**
- * Le champ « Usager » du formulaire, désigné par son rôle : depuis la refonte (US-568), la barre supérieure porte
- * aussi une recherche d'usager, que le seul libellé ne distingue pas.
+ * Le champ « Usager » du formulaire, désigné par son rôle : depuis US-635, c'est une combobox à
+ * autocomplétion (ADR-0239), que la recherche d'usager de la barre supérieure (US-568) ne partage pas.
  */
-const champUsager = (page: Page) => page.getByRole('searchbox', { name: /^Usager/ });
+const champUsager = (page: Page) => page.getByRole('combobox', { name: /^Usager/ });
+const suggestions = (page: Page) => page.locator('[id$="-suggestions"][role="listbox"]').filter({ visible: true });
 
 test.describe('Ouvrir une tâche', () => {
   test.beforeEach(async ({ page }) => {
@@ -50,7 +51,7 @@ test.describe('Ouvrir une tâche', () => {
   test('trouve un usager de la cohorte et le retient', async ({ page }) => {
     await champUsager(page).fill('11111111');
 
-    const resultats = page.getByRole('list', { name: 'Usagers trouvés' });
+    const resultats = suggestions(page);
     await expect(resultats).toBeVisible();
 
     // Deux identifiants voisins ne se distinguent pas à l'œil : la ligne porte aussi le protocole
@@ -58,7 +59,7 @@ test.describe('Ouvrir une tâche', () => {
     await expect(resultats.getByText(/MPOC/).first()).toBeVisible();
     await expect(resultats.getByText(/jour\(s\)/).first()).toBeVisible();
 
-    await resultats.getByRole('button').first().click();
+    await resultats.getByRole('option').first().click();
     await expect(page.getByRole('button', { name: 'Changer', exact: true })).toBeVisible();
   });
 
@@ -71,7 +72,7 @@ test.describe('Ouvrir une tâche', () => {
     });
 
     await champUsager(page).fill('11111111');
-    await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
+    await suggestions(page).getByRole('option').first().click();
     await page.getByLabel("Ce qu'il y a à faire").fill('Rappeler pour la tension');
     await page.getByLabel('Échéance').fill('2026-09-01');
 
@@ -86,7 +87,7 @@ test.describe('Ouvrir une tâche', () => {
 
   test('permet de revenir sur le choix', async ({ page }) => {
     await champUsager(page).fill('11111111');
-    await page.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button').first().click();
+    await suggestions(page).getByRole('option').first().click();
 
     await page.getByRole('button', { name: 'Changer', exact: true }).click();
 
@@ -100,23 +101,19 @@ test.describe('Ouvrir une tâche', () => {
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
     await champUsager(page).fill('zzz');
 
-    await expect(page.getByText(/Aucun usager suivi ne correspond/)).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /Aucune suggestion/ })).toBeVisible();
   });
 
   test('offre des cibles confortables sur les résultats', async ({ page }) => {
     await champUsager(page).fill('11111111');
-    const boite = await page
-      .getByRole('list', { name: 'Usagers trouvés' })
-      .getByRole('button')
-      .first()
-      .boundingBox();
+    const boite = await suggestions(page).getByRole('option').first().boundingBox();
 
     expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 
   test("respecte l'accessibilité WCAG 2.1 AA", async ({ page }) => {
     await champUsager(page).fill('11111111');
-    await expect(page.getByRole('list', { name: 'Usagers trouvés' })).toBeVisible();
+    await expect(suggestions(page)).toBeVisible();
 
     await verifierLAccessibilite(page, 'Ouverture d’une tâche');
   });

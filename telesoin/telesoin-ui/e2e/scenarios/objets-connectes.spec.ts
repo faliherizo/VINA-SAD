@@ -248,9 +248,9 @@ test.describe("Connecter un appareil — l'usager se choisit", () => {
 
     // Le nom, non l'identifiant : la cohorte ne rendait que « 1111…1111 », et l'on n'y
     // reconnaissait personne — y compris dans le sélecteur censé éviter la saisie d'un identifiant.
-    const recherche = page.getByRole('searchbox', { name: /Usager/ });
+    const recherche = page.getByRole('combobox', { name: /Usager/ });
     await recherche.fill('Tremblay');
-    await page.getByRole('button', { name: /Tremblay, Louise/ }).click();
+    await page.getByRole('option', { name: /Tremblay, Louise/ }).click();
 
     await expect(page.getByText('Tremblay, Louise')).toBeVisible();
     await page.getByRole('button', { name: 'Connecter' }).click();
@@ -276,7 +276,7 @@ test.describe("Connecter un appareil — l'usager se choisit", () => {
     // Le magasinier apparie, mais ne parcourt pas la cohorte : savoir qui est suivi est une
     // information clinique, et l'ouvrir pour rendre un formulaire commode élargirait un accès pour
     // une raison d'écran.
-    await expect(page.getByRole('searchbox', { name: /Usager/ })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: /Usager/ })).toHaveCount(0);
     await expect(page.getByLabel("Identifiant de l'usager")).toBeVisible();
     await expect(page.getByText(/demande de livraison/)).toBeVisible();
   });
