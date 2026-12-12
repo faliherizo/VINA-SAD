@@ -48,6 +48,14 @@
       }
     },
     {
+      "name": "telesoin.horaires.relever",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
       "name": "audience-telesoin-api-externe",
       "protocol": "openid-connect",
       "attributes": {
@@ -122,6 +130,29 @@
         "telesoin.mandats.echanger",
         "telesoin.services.declarer",
         "telesoin.pieces.deposer"
+      ]
+    },
+    {
+      "clientId": "releve-des-horaires",
+      "name": "Relevé quotidien des horaires (bac à sable)",
+      "description": "Système de l'organisme qui relève chaque jour les horaires (Devis 17.6, ADR-0230). Secret de bac à sable, jamais utilisé hors des essais et de la démonstration.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "bac-a-sable-secret-releve-non-confidentiel",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "defaultClientScopes": [
+        "audience-telesoin-api-externe"
+      ],
+      "optionalClientScopes": [
+        "telesoin.horaires.relever"
       ]
     },
     {

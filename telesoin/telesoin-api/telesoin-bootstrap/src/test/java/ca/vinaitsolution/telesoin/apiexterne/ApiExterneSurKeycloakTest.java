@@ -54,6 +54,8 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
     private static final String SECRET_ALPHA = "bac-a-sable-secret-alpha-non-confidentiel";
     private static final String GAMMA = "partenaire-gamma";
     private static final String SECRET_GAMMA = "bac-a-sable-secret-gamma-non-confidentiel";
+    private static final String RELEVE = "releve-des-horaires";
+    private static final String SECRET_RELEVE = "bac-a-sable-secret-releve-non-confidentiel";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static GenericContainer<?> keycloak;
 
@@ -102,6 +104,7 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
         situation = portail.preparer();
         enregistrer(ALPHA, List.of("telesoin.demandes.lire", "telesoin.demandes.repondre", "telesoin.mandats.echanger"));
         gamma = enregistrer(GAMMA, List.of("telesoin.demandes.lire"));
+        enregistrer(RELEVE, List.of("telesoin.horaires.relever"));
     }
 
     @Test
@@ -173,6 +176,21 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
                 .doesNotContain(ailleurs.orientation());
         assertThat(statut(post("/api/externe/v1/orientations/{o}/reponse", ailleurs.orientation())
                 .content("{\"statut\":\"ACCEPTEE\"}"), jeton)).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("17.6 — le client du relevé obtient son jeton de l'émetteur et relève les horaires; un autre client non")
+    void releveDesHoraires() throws Exception {
+        MockHttpServletResponse releve = executer(get("/api/externe/v1/releve/horaires"),
+                jeton(RELEVE, SECRET_RELEVE, "telesoin.horaires.relever"));
+        assertThat(releve.getStatus()).as(releve.getContentAsString()).isEqualTo(200);
+        JsonNode corps = JSON.readTree(releve.getContentAsString(StandardCharsets.UTF_8));
+        assertThat(corps.get("format").asText()).isEqualTo("telesoin.releve-des-horaires");
+        assertThat(corps.get("client").asText()).isEqualTo(RELEVE);
+        assertThat(corps.get("etablissement").asText()).isEqualTo(situation.etablissement().code());
+
+        assertThat(statut(get("/api/externe/v1/releve/horaires"), jeton(ALPHA, SECRET_ALPHA,
+                "telesoin.demandes.lire"))).as("sans le scope du relevé").isEqualTo(403);
     }
 
     @Test

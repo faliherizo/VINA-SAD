@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — client de relevé quotidien des horaires (Devis 17.6, US-622, ADR-0230)
+# surcharge de : docker-compose.yml
+# avec le profil « emetteur » (émetteur de jetons du bac à sable)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.releve.yml --profile emetteur up -d
+#
+# Démonstration du relevé sans étape manuelle : le client obtient un jeton du bac à sable (client
+# « releve-des-horaires », scope telesoin.horaires.relever), relève l'API dans le réseau interne et dépose JSON, CSV
+# et HTML dans ./releves (TELESOIN_RELEVE_DOSSIER_HOTE), chaque jour à TELESOIN_RELEVE_HEURE. L'API doit connaître
+# l'émetteur : TELESOIN_API_EXTERNE_EMETTEUR=http://localhost:8180/realms/telesoin-bac-a-sable et
+# TELESOIN_API_EXTERNE_CLES=http://emetteur-de-jetons:8080/realms/telesoin-bac-a-sable/protocol/openid-connect/certs.
+#
+# Chez l'organisme, le même conteneur tourne sur son propre poste ou serveur, contre l'adresse https publique de
+# l'API et son propre émetteur (outils/releve-des-horaires/.env.exemple); cette surcharge ne sert qu'à la démo.
+# ---------------------------------------------------------------------------
+
+services:
+  releve-des-horaires:
+    build:
+      context: ./outils/releve-des-horaires
+    depends_on:
+      api:
+        condition: service_started
+      emetteur-de-jetons:
+        condition: service_started
+    environment:
+      TELESOIN_RELEVE_API: http://api:8080/api/externe/v1
+      TELESOIN_RELEVE_JETON_URL: http://emetteur-de-jetons:8080/realms/telesoin-bac-a-sable/protocol/openid-connect/token
+      # HTTP dans le réseau interne de la pile seulement; chez l'organisme, https est exigé.
+      TELESOIN_RELEVE_PERMETTRE_HTTP: "oui"
+      TELESOIN_RELEVE_CLIENT_ID: releve-des-horaires
+      # Secret du royaume de bac à sable, non confidentiel (bac-a-sable/keycloak/telesoin-bac-a-sable-realm.json).
+      TELESOIN_RELEVE_CLIENT_SECRET: ${TELESOIN_RELEVE_CLIENT_SECRET:-bac-a-sable-secret-releve-non-confidentiel}
+      TELESOIN_RELEVE_HEURE: ${TELESOIN_RELEVE_HEURE:-02:30}
+      TELESOIN_RELEVE_FUSEAU: ${TELESOIN_RELEVE_FUSEAU:-America/Toronto}
+      TELESOIN_RELEVE_CONSERVATION_JOURS: ${TELESOIN_RELEVE_CONSERVATION_JOURS:-30}
+    volumes:
+      - ${TELESOIN_RELEVE_DOSSIER_HOTE:-./releves}:/releves
+    read_only: true
+    cap_drop: ["ALL"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
