@@ -1,6 +1,6 @@
 {
   "realm": "vhp",
-  "displayName": "Vina Health Platform (DÉVELOPPEMENT LOCAL)",
+  "displayName": "Vina Health Platform (démonstration OVH)",
   "enabled": true,
   "organizationsEnabled": true,
   "sslRequired": "all",
@@ -37,6 +37,34 @@
       {
         "name": "vhp-utilisateur",
         "description": "Utilisateur clinique d'un tenant (DEV)"
+      },
+      {
+        "name": "vhp-portee-resolution",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.resolution : résoudre un hôte en tenant, répertoire des tenants actifs (B-14)"
+      },
+      {
+        "name": "vhp-portee-activations",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.activations : lire les modules et fonctionnalités activés d'un tenant (B-14)"
+      },
+      {
+        "name": "vhp-portee-acces",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.acces : lire le contexte d'accès d'un utilisateur (B-14)"
+      },
+      {
+        "name": "vhp-portee-sel",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.sel : lire le sel de chiffrement d'un tenant (services qui chiffrent seulement) (B-14)"
+      },
+      {
+        "name": "vhp-portee-manifeste",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.manifeste : publier le manifeste de son module (B-14)"
+      },
+      {
+        "name": "vhp-portee-parametres",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.parametres : lire les paramètres d'un tenant (B-14)"
+      },
+      {
+        "name": "vhp-portee-referentiels",
+        "description": "Compte de service autorisé à la portée vhp.plateforme.referentiels : lire les référentiels d'un tenant (B-14)"
       }
     ]
   },
@@ -72,6 +100,588 @@
     }
   ],
   "clientScopes": [
+    {
+      "name": "basic",
+      "description": "OpenID Connect scope for add all basic claims to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "auth_time",
+            "jsonType.label": "long"
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "description": "OpenID Connect built-in scope: profile",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "consent.screen.text": "${profileScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "profile",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "profile",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "profile",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "picture",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "picture",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "picture",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "gender",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "gender",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "gender",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "given name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "firstName",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "given_name",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "website",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "website",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "website",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "nickname",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "nickname",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "nickname",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "family name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "lastName",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "family_name",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "zoneinfo",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "zoneinfo",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "zoneinfo",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "locale",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "locale",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "locale",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "updated at",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "updatedAt",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "updated_at",
+            "jsonType.label": "long"
+          }
+        },
+        {
+          "name": "middle name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "middleName",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "middle_name",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "birthdate",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "birthdate",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "birthdate",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "description": "OpenID Connect built-in scope: email",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "consent.screen.text": "${emailScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "email",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "email verified",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "emailVerified",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "email_verified",
+            "jsonType.label": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "description": "OpenID Connect scope for add user roles to the access token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "consent.screen.text": "${rolesScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "foo",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "foo",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "audience resolve",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-resolve-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "web-origins",
+      "description": "OpenID Connect scope for add allowed web origins to the access token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "consent.screen.text": "",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "allowed web origins",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-allowed-origins-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "acr",
+      "description": "OpenID Connect scope for add acr (authentication context class reference) to the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "acr loa level",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-acr-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "organization",
+      "description": "Additional claims about the organization a subject belongs to",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "consent.screen.text": "${organizationScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-organization-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "organization",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "service_account",
+      "description": "Specific scope for a client enabled for service accounts",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "Client ID",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "client_id",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "client_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "Client IP Address",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientAddress",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientAddress",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "Client Host",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientHost",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientHost",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "address",
+      "description": "OpenID Connect built-in scope: address",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "consent.screen.text": "${addressScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "address",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-address-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute.formatted": "formatted",
+            "user.attribute.country": "country",
+            "introspection.token.claim": "true",
+            "user.attribute.postal_code": "postal_code",
+            "userinfo.token.claim": "true",
+            "user.attribute.street": "street",
+            "id.token.claim": "true",
+            "user.attribute.region": "region",
+            "access.token.claim": "true",
+            "user.attribute.locality": "locality"
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "description": "OpenID Connect built-in scope: phone",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "consent.screen.text": "${phoneScopeConsentText}",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "phone number",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "phoneNumber",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "phone_number",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "phone number verified",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "phoneNumberVerified",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "phone_number_verified",
+            "jsonType.label": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "microprofile-jwt",
+      "description": "Microprofile - JWT built-in scope",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "upn",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "upn",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
     {
       "name": "vhp-audience-plateforme",
       "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
@@ -260,6 +870,139 @@
           }
         }
       ]
+    },
+    {
+      "name": "vhp.plateforme.resolution",
+      "description": "Portée de service de plateforme-api (PorteesService) : résoudre un hôte en tenant, répertoire des tenants actifs. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-resolution.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.activations",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les modules et fonctionnalités activés d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-activations.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.acces",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire le contexte d'accès d'un utilisateur. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-acces.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.sel",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire le sel de chiffrement d'un tenant (services qui chiffrent seulement). Accordée seulement aux comptes de service qui ont le rôle vhp-portee-sel.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.manifeste",
+      "description": "Portée de service de plateforme-api (PorteesService) : publier le manifeste de son module. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-manifeste.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.parametres",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les paramètres d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-parametres.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp.plateforme.referentiels",
+      "description": "Portée de service de plateforme-api (PorteesService) : lire les référentiels d'un tenant. Accordée seulement aux comptes de service qui ont le rôle vhp-portee-referentiels.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "vhp-revendications",
+      "description": "Revendications lues par vhp-securite (RevendicationsVhp.PAR_DEFAUT) : vhp_utilisateur, vhp_locataire, vhp_roles et amr.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "vhp_utilisateur (identifiant Keycloak)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "id",
+            "claim.name": "vhp_utilisateur",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "vhp_locataire (attribut de l'utilisateur)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "vhp_locataire",
+            "claim.name": "vhp_locataire",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        },
+        {
+          "name": "vhp_roles (rôles du royaume)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "vhp_roles",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        },
+        {
+          "name": "amr (méthodes d'authentification réellement franchies)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -289,19 +1032,23 @@
       "protocol": "openid-connect",
       "rootUrl": "https://cisss-demo.demo.sante.vinaitsolution.com",
       "redirectUris": [
-        "https://*.demo.sante.vinaitsolution.com/bff/connexion/rappel"
+        "https://cisss-demo.demo.sante.vinaitsolution.com/bff/connexion/rappel",
+        "https://vina-operateurs.demo.sante.vinaitsolution.com/bff/connexion/rappel"
       ],
       "webOrigins": [
         "+"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://*.demo.sante.vinaitsolution.com/*",
+        "post.logout.redirect.uris": "https://cisss-demo.demo.sante.vinaitsolution.com/*##https://vina-operateurs.demo.sante.vinaitsolution.com/*",
         "backchannel.logout.url": "https://cisss-demo.demo.sante.vinaitsolution.com/bff/deconnexion/back-channel",
         "backchannel.logout.session.required": "true",
         "use.refresh.tokens": "true"
       },
       "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "basic",
         "openid",
         "profile",
         "email",
@@ -310,7 +1057,8 @@
         "vhp-audience-plateforme",
         "vhp-audience-notification",
         "vhp-audience-absences",
-        "vhp-audience-audit"
+        "vhp-audience-audit",
+        "vhp-revendications"
       ],
       "optionalClientScopes": [
         "offline_access"
@@ -343,12 +1091,16 @@
         "backchannel.logout.session.required": "true"
       },
       "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "basic",
         "openid",
         "profile",
         "email",
         "roles",
         "organization",
-        "vhp-audience-plateforme"
+        "vhp-audience-plateforme",
+        "vhp-revendications"
       ],
       "baseUrl": "/"
     },
@@ -369,7 +1121,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-audit-api",
@@ -388,7 +1148,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-notification-api",
@@ -407,7 +1175,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-document-api",
@@ -426,7 +1202,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-patient-api",
@@ -445,7 +1229,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-integration-api",
@@ -464,7 +1256,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-sad-api",
@@ -483,7 +1283,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-portail-bff",
@@ -502,7 +1310,15 @@
       "defaultClientScopes": [
         "vhp-audience-plateforme"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "vhp.plateforme.resolution",
+        "vhp.plateforme.activations",
+        "vhp.plateforme.acces",
+        "vhp.plateforme.sel",
+        "vhp.plateforme.manifeste",
+        "vhp.plateforme.parametres",
+        "vhp.plateforme.referentiels"
+      ]
     },
     {
       "clientId": "vhp-sad-web",
@@ -536,9 +1352,9 @@
   "users": [
     {
       "username": "superadmin",
-      "email": "superadmin@vina.dev.local",
-      "firstName": "Super",
-      "lastName": "Admin (DEV)",
+      "email": "superadmin@vina.demo.invalid",
+      "firstName": "Opératrice",
+      "lastName": "Vina",
       "enabled": true,
       "emailVerified": true,
       "realmRoles": [
@@ -550,9 +1366,9 @@
     },
     {
       "username": "admin-tenant",
-      "email": "admin-tenant@cisss-demo.dev.local",
-      "firstName": "Admin",
-      "lastName": "Tenant (DEV)",
+      "email": "admin-tenant@cisss-demo.demo.invalid",
+      "firstName": "Administratrice",
+      "lastName": "Démo",
       "enabled": true,
       "emailVerified": true,
       "realmRoles": [
@@ -564,9 +1380,9 @@
     },
     {
       "username": "utilisateur",
-      "email": "utilisateur@cisss-demo.dev.local",
+      "email": "utilisateur@cisss-demo.demo.invalid",
       "firstName": "Utilisateur",
-      "lastName": "Clinique (DEV)",
+      "lastName": "Démo",
       "enabled": true,
       "emailVerified": true,
       "realmRoles": [
@@ -575,6 +1391,378 @@
       "requiredActions": [
         "CONFIGURE_TOTP"
       ]
+    },
+    {
+      "username": "service-account-vhp-absences-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-absences-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-audit-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-audit-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-notification-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-notification-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-document-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-document-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-patient-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-patient-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-integration-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-integration-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste",
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "username": "service-account-vhp-sad-api",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-sad-api",
+      "realmRoles": [
+        "vhp-portee-resolution",
+        "vhp-portee-acces",
+        "vhp-portee-activations",
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "username": "service-account-vhp-portail-bff",
+      "enabled": true,
+      "serviceAccountClientId": "vhp-portail-bff",
+      "realmRoles": [
+        "vhp-portee-resolution"
+      ]
     }
+  ],
+  "scopeMappings": [
+    {
+      "clientScope": "vhp.plateforme.resolution",
+      "roles": [
+        "vhp-portee-resolution"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.activations",
+      "roles": [
+        "vhp-portee-activations"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.acces",
+      "roles": [
+        "vhp-portee-acces"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.sel",
+      "roles": [
+        "vhp-portee-sel"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.manifeste",
+      "roles": [
+        "vhp-portee-manifeste"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.parametres",
+      "roles": [
+        "vhp-portee-parametres"
+      ]
+    },
+    {
+      "clientScope": "vhp.plateforme.referentiels",
+      "roles": [
+        "vhp-portee-referentiels"
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "navigateur-vhp",
+      "description": "Mot de passe puis second facteur obligatoire (TOTP, ou clé WebAuthn), puis attestation « mfa » : copie du parcours navigateur-telesoin (US-631), B-06.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp formulaires",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp formulaires",
+      "description": "Les trois étapes, toutes exigées.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "amr-pwd",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp second facteur",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "allow-access-authenticator",
+          "authenticatorConfig": "amr-mfa",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp second facteur",
+      "description": "Second facteur exigé de tous : celui déjà inscrit, sinon l'inscription d'un code TOTP.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp facteur inscrit",
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "navigateur-vhp premier facteur",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp facteur inscrit",
+      "description": "Code TOTP, ou clé de sécurité WebAuthn pour qui en a inscrit une.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "webauthn-authenticator",
+          "authenticatorConfig": "amr-hwk",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "navigateur-vhp premier facteur",
+      "description": "Aucun facteur inscrit : le code TOTP est exigé, son inscription aussi (action requise).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorConfig": "facteur-inscrit-non-execute",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp-inscription",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": true
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "amr-pwd",
+      "config": {
+        "default.reference.value": "pwd",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-otp",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-hwk",
+      "config": {
+        "default.reference.value": "hwk",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-mfa",
+      "config": {
+        "default.reference.value": "mfa",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-otp-inscription",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "facteur-inscrit-non-execute",
+      "config": {
+        "flow_to_check": "navigateur-vhp facteur inscrit",
+        "check_result": "not-executed"
+      }
+    }
+  ],
+  "browserFlow": "navigateur-vhp",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    }
+  ],
+  "webAuthnPolicyUserVerificationRequirement": "preferred",
+  "defaultDefaultClientScopes": [
+    "basic",
+    "profile",
+    "email",
+    "roles",
+    "web-origins",
+    "acr"
+  ],
+  "defaultOptionalClientScopes": [
+    "offline_access",
+    "address",
+    "phone",
+    "microprofile-jwt",
+    "organization"
   ]
 }

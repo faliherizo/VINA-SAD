@@ -214,6 +214,12 @@ keycloak.dump`.
 
 ## Vague 2 — BFF du portail et de la console (1 h 30 à 2 h)
 
+> **Exécutée le 2026-12-12, verte** : journal, essais et mesures dans 08. Écarts par rapport à ce qui suit :
+> `configurer-royaume-vhp.sh` est rejoué d'abord (portées B-14, MFA B-06, portées intégrées, clé en JWKS, URI de
+> redirection par hôte) ; `VHP_BFF_VERSION` et `VHP_IMAGE_REDIS` s'ajoutent à `~/vhp/.env` ; les BFF et plateforme-api
+> portent `SERVER_FORWARD_HEADERS_STRATEGY=native` ; démarrer avec `--no-deps` (sinon `sql-init` et la migration se
+> relancent) ; le tenant `cisss-demo` se crée par la console, puis `administrer rattacher` pose `vhp_locataire`.
+
 **Préalables.**
 
 - DNS créés par l'utilisateur (D-03) : `*.demo.sante.vinaitsolution.com A 51.222.86.37`. À défaut, quatre
@@ -235,9 +241,9 @@ docker exec vina_certbot certbot certonly --webroot -w /var/www/certbot --non-in
 # 3. Blocs 443 : portail (tuiles /sad/, /pci/ et /geps/ redirigées), console, relais interne.
 bash ~/vhp/courante/nginx/editer-prod-conf-en-place.sh ajouter ~/vhp/courante/nginx/vhp-vague-2.conf
 
-# 4. Services.
+# 4. Services (--no-deps : sql-init et la migration ne doivent pas se relancer).
 C="$C -f $HOME/vhp/courante/docker-compose.vague-2.yml"
-$C up -d redis portail-bff console-bff
+$C up -d --no-deps redis portail-bff console-bff
 ```
 
 ### Contrôles de santé

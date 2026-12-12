@@ -46,6 +46,20 @@ et le libéré attendu tombe de 2 807 à ≈ 2 253 Mio (− 554 de cms). Mesuré
 se décident sur la mesure de fin de vague 2. Marges disponibles sans toucher à vina-cms : aucune ; avec accord,
 `vina_analytics` (+238) ou `vina_rabbitmq` (+47), ou `MSSQL_MEMORY_LIMIT_MB` ramené à 1 536.
 
+## 1 ter. Mesuré après la vague 2 (15 h 39, 08 § 9)
+
+| Poste | Mio |
+|---|---:|
+| Disponible avant la vague 2 (15 h 14) | 4 346 |
+| Disponible après la vague 2 | **3 796** (−550 ; 656 attendus) : Redis 4, portail-bff 229, console-bff 224 |
+| − réserve | − 1 200 |
+| = utilisable pour la suite | **2 596** |
+| Vagues 4 (40) + 3a (1 205) + 3b (370) + vitrine (8) attendues | 1 623 |
+| Marge | **≈ 973**, ou **≈ 30** si SQL Server prend encore ≈ 940 (762 mesurés) |
+
+**Verdict.** Les vagues 4, 3a, 3b et la vitrine tiennent, sans marge au pire. Mesurer après 3a avant 3b ; les marges
+de § 1 bis (analytics, rabbitmq, `MSSQL_MEMORY_LIMIT_MB`) restent les seules disponibles.
+
 ## 2. Besoin par composant
 
 | Vague | Composant | Limite | Attendu | Remarque |
