@@ -7,6 +7,7 @@ import ca.vinaitsolution.telesoin.application.donnees.GererLaCleDuDestinataire;
 import ca.vinaitsolution.telesoin.application.donnees.GererLesDemandesDeTransmission;
 import ca.vinaitsolution.telesoin.application.donnees.Horodatage;
 import ca.vinaitsolution.telesoin.application.donnees.ProductionPourLeDestinataire;
+import ca.vinaitsolution.telesoin.application.identite.PoserLesPairesDeBase;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.donnees.ChiffreurDArchive;
 import ca.vinaitsolution.telesoin.domain.donnees.DepotClesDuDestinataire;
@@ -85,8 +86,10 @@ public class ConfigurationDonneesDeLEtablissement {
     /** Ici et non avec les autres cas d'utilisation : l'échéance de fin de contrat se lit au calendrier. */
     @Bean
     public GererLesEtablissements gererLesEtablissements(DepotEtablissements depot, DepotFinsDeContrat finsDeContrat,
-                                                         DepotContrats contrats) {
-        return new GererLesEtablissements(depot, finsDeContrat, contrats, horodatage.calendrier());
+                                                         DepotContrats contrats,
+                                                         PoserLesPairesDeBase pairesDeBase) {
+        // US-627 (ADR-0237) : l'établissement inscrit reçoit les paires de base de la séparation des tâches.
+        return new GererLesEtablissements(depot, finsDeContrat, contrats, horodatage.calendrier(), pairesDeBase);
     }
 
     @Bean
