@@ -183,11 +183,17 @@ arreter_pile() {
 
 demarrer_api() {
   # $1 : true pour lire la description OpenAPI (réservée à un rôle d'intégration), false pour le balayage.
+  # Frein des tentatives relevé, comme au profil d'essai : la règle 40018 (injection SQL par conditions booléennes)
+  # compare deux réponses; quand le frein bascule de 403 à 429 entre elles, ZAP conclut à une injection sur
+  # POST /api/activation, dont le code et la date ne touchent jamais le SQL (faux positif du 2026-12-12). Le frein
+  # reste éprouvé par ReglesDAuthentificationSurPostgresTest et telesoin-pentest (US-640, US-648).
   docker rm -f "$RESEAU-api" >/dev/null 2>&1 || true
   docker run -d --name "$RESEAU-api" --network "$RESEAU" --network-alias api -p "127.0.0.1:$PORT_API:8080" \
     -e SPRING_PROFILES_ACTIVE=dev telesoin-api:analyse --telesoin.securite.entetes-de-developpement="$1" \
     --server.servlet.session.cookie.http-only=true --server.servlet.session.cookie.same-site=lax \
-    --telesoin.analytique.odata.tls-exige=true >>"$JOURNAL"
+    --telesoin.analytique.odata.tls-exige=true \
+    --telesoin.securite.debit.adresse-tentatives=100000 --telesoin.securite.debit.identifiant-tentatives=100000 \
+    >>"$JOURNAL"
   local attente=0
   until curl -fsS "http://127.0.0.1:$PORT_API/actuator/health/readiness" >/dev/null 2>&1; do
     sleep 5; attente=$((attente + 5))

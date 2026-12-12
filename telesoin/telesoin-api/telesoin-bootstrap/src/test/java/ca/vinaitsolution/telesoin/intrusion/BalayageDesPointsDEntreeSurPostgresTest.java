@@ -103,12 +103,15 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     /**
      * Opérations ouvertes <strong>sans session</strong>, chacune justifiée dans {@code ConfigurationSecurite} : la
      * porte de connexion, la fédération, l'accusé de fin de contrat (empreinte exigée), le flux OData (compte de
-     * lecture en Basic), les webhooks signés et les libellés de l'écran de connexion. Elles ne doivent rien livrer de
-     * l'établissement A.
+     * lecture en Basic), les webhooks signés, les libellés de l'écran de connexion et l'activation du compte du
+     * portail (US-643, ADR-0244 : jeton et code de remise exigés, refus indifférencié). Elles ne doivent rien livrer
+     * de l'établissement A.
      */
     private static final List<String> PUBLIQUES = List.of("POST /api/session", "POST /api/session/second-facteur",
             "GET /api/session/federation", "POST /api/fin-de-contrat/accuse-de-reception", "GET /api/analytique/odata",
-            "POST /api/integrations/vinasign/evenements", "GET /api/interface/libelles/connexion");
+            "POST /api/integrations/vinasign/evenements", "GET /api/interface/libelles/connexion",
+            "POST /api/activation", "POST /api/activation/second-facteur",
+            "POST /api/activation/second-facteur/confirmation");
 
     /**
      * Opérations ouvertes à <strong>tout compte authentifié</strong> de l'établissement, sans habilitation métier :

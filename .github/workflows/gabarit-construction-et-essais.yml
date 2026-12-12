@@ -36,10 +36,21 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - name: Compilation et empaquetage, sans essais
         working-directory: telesoin/telesoin-api
         run: mvn -B -ntp -DskipTests package
+      # Préchauffage du cache : seul ce job le sauvegarde (clé retrouvée ailleurs = pas de sauvegarde). Les
+      # fournisseurs de Surefire ne se résolvent qu'à l'exécution des essais, les plugins des profils qu'à leur
+      # usage : sans cette étape, chaque job les retéléchargeait de Maven Central, qui répond 429 (2026-12-12).
+      # Un seul essai rapide du domaine suffit à résoudre le fournisseur JUnit Platform de tous les modules.
+      - name: Préchauffage du cache Maven (fournisseurs d'essais, plugins des profils)
+        working-directory: telesoin/telesoin-api
+        run: |
+          mvn -B -ntp -q -P essais-unitaires,essais-integration,essais-bdd,sbom dependency:resolve-plugins
+          mvn -B -ntp -q surefire:test -Dtest=CompteDUsagerParInvitationTest -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@v4
         with:
           name: api-classes
@@ -66,7 +77,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - uses: actions/download-artifact@v4
         with:
           name: api-classes
@@ -105,7 +118,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - uses: actions/download-artifact@v4
         with:
           name: api-classes
@@ -146,7 +161,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - uses: actions/download-artifact@v4
         with:
           name: api-classes
@@ -183,7 +200,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - uses: actions/download-artifact@v4
         with:
           name: api-classes
@@ -218,7 +237,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: telesoin/telesoin-api/**/pom.xml
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
       - uses: actions/download-artifact@v4
         with:
           name: api-classes
