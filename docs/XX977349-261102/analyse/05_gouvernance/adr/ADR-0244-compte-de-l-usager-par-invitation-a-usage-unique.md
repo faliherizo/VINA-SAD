@@ -1,0 +1,95 @@
+# ADR-0244 — Compte de l'usager : invitation à usage unique, un compte par établissement, identifiant attribué
+
+- **Statut** : Proposé (étude; mise en œuvre par US-641 à US-649)
+- **Date** : 2026-12-12
+- **Story** : US-638 (ligne « 26 nonies » de `03_roadmap_stories/05_stories_restantes.md`)
+- **Étude** : [`analyse/compte-de-l-usager.md`](../../compte-de-l-usager.md)
+- **Exigences** : Devis 18.3, 18.5, 18.6, 18.11, 18.13, 18.14, 16.13, 16.15, 16.18, 19.7, 7.6
+- **S'appuie sur** : ADR-0025 (fédération par établissement, sessions limitées à l'enrôlement), ADR-0028 (consentements
+  par finalité), ADR-0090 et ADR-0223 (cloisonnement), ADR-0130 (tentatives sur compte inconnu), ADR-0158 (identité
+  fédérée `iss` + `sub`), ADR-0168 (second facteur), ADR-0235 (Keycloak de démonstration), ADR-0243 (fusion)
+- **Migrations** : aucune dans cette décision. Les tables d'invitation viendront avec US-642
+- **Attente externe** : ⛔ SQIN (entente avec le ministère de la Cybersécurité et du Numérique) pour l'option fédérée
+
+## Contexte et problème
+
+L'agrégat `CompteUtilisateur` distingue l'identifiant de connexion et l'identité métier, précisément pour que
+l'usager se connecte sous un identifiant lisible et soit reconnu par l'UUID de sa fiche (`AccesAuDossier`). Mais
+**aucune voie de production n'ouvre un tel compte**. Les six voies de création de la fiche (saisie, dossier clinique,
+fichier, index patient, interrogation de l'index, démarrage) n'ouvrent aucun compte. L'écran d'administration pose
+`identifiant_metier` = identifiant de connexion, ce qui produit un compte d'usager sans accès à son dossier. Seul le
+jeu de démonstration (Liquibase 022) contient un compte d'usager fonctionnel. L'invitation par lien à usage unique est
+annoncée dans `OuvrirUnAdministrateurDEtablissement`, mais elle n'a jamais été livrée.
+
+Questions à trancher :
+
+1. quand et par qui le compte s'ouvre;
+2. comment l'usager reçoit son accès sans qu'aucun secret voyage en clair ni soit connu d'un tiers;
+3. comment un même usager, suivi par deux établissements, garde des comptes cloisonnés;
+4. quelle place pour l'identité numérique gouvernementale.
+
+## Options considérées
+
+### Déclenchement
+
+1. **Ouvrir le compte à la création de la fiche.** Écartée : les imports (HL7, fichier, démarrage) créent des
+   cohortes, donc des comptes dormants par milliers. Cela contredit la minimisation et 18.3, et ignore la finalité
+   « portail » consentie (16.18).
+2. **Inscription publique en libre-service.** Écartée : elle oblige à vérifier une identité à distance sans gage
+   fiable, et elle ouvre l'énumération (« ce NAM est-il suivi ici ? »).
+3. **Geste explicite du personnel, « Inviter au portail », sous consentement « portail » (retenue).** Nouvelle
+   permission `usager.comptes.inviter`. L'import peut seulement proposer l'invitation.
+
+### Remise de l'accès
+
+1. **Mot de passe provisoire communiqué par le personnel** (le mécanisme actuel des comptes administrés). Écartée :
+   le secret est connu de deux personnes (18.11), et il est souvent dicté ou écrit.
+2. **Lien seul par courriel.** Écartée : une boîte partagée ou une adresse périmée suffit à prendre le compte.
+3. **Invitation en deux parties sur deux canaux (retenue).** Un jeton de 128 bits dont seule l'empreinte est conservée,
+   à usage unique, d'une durée de 72 h par défaut, envoyé par courriel ou texto. S'y ajoute un code de remise donné
+   en personne, au téléphone ou par lettre. L'activation exige le code et la date de naissance de la fiche. La
+   réponse est indifférenciée, les tentatives sont freinées, et 5 échecs révoquent l'invitation. Le NAM n'est jamais
+   demandé, parce que c'est un identifiant et non un secret.
+
+### Identifiant de connexion et multi-tenant
+
+1. **Le courriel comme identifiant.** Écartée : `compte_utilisateur.identifiant` est une clé **globale**, et le refus
+   « déjà pris » révélerait à un établissement qu'une personne a un compte dans un autre.
+2. **Une identité de personne commune aux établissements, rattachée à plusieurs dossiers.** Écartée : elle rompt
+   l'invariant « un compte, un établissement » et le cloisonnement, et un lien entre établissements est déjà un
+   renseignement de santé.
+3. **Un compte par établissement, identifiant attribué par le système, non nominatif (retenue).** L'usager suivi par
+   deux établissements a deux comptes, sans aucun lien entre eux.
+
+### Identité gouvernementale
+
+1. **Rapprochement automatique par NAM ou attributs transmis.** Écartée : c'est un provisionnement à la volée, déjà
+   refusé par `SeConnecterParFederation`, et contraire à 18.2.
+2. **Usagers dans l'annuaire de l'établissement (Entra ID).** Écartée : l'usager n'y est pas, par conception
+   (`PolitiqueDAuthentification`).
+3. **SQIN en option, liée établissement par établissement à l'activation (retenue comme cible).** Liaison
+   `iss` + `sub` (ADR-0158) créée seulement après la preuve qu'apporte l'invitation. La garantie attestée peut tenir
+   lieu du second facteur. ⛔ Entente externe; une doublure Keycloak « citoyen » sert en démonstration.
+
+## Décision
+
+Le compte de l'usager s'ouvre **uniquement par l'activation d'une invitation à usage unique**, émise par un geste du
+personnel autorisé sous consentement « portail ». L'activation donne un compte **de l'établissement de l'invitation**,
+avec `identifiant_metier` = UUID de la fiche, `ROLE_TS_USAGER`, un **identifiant de connexion attribué** et un **mot de
+passe choisi par l'usager**. Le second facteur est proposé ou imposé, selon un paramètre de l'établissement.
+L'écran d'administration cesse d'accorder `ROLE_TS_USAGER`. Le proche et le représentant ont leur propre compte, ouvert
+de la même façon, et accèdent par consentement : jamais par le compte de l'usager. Le compte suit le dossier conservé
+après une fusion et se suspend à la fin du suivi.
+
+## Conséquences
+
+- **Positives** : aucun secret connu d'un tiers (18.11); aucun compte dormant; aucune surface publique d'énumération;
+  cloisonnement intact entre établissements; parcours identique sur le web et sur mobile; voie ouverte vers le SQIN
+  sans refonte.
+- **Négatives** : l'usager suivi par deux établissements gère deux identifiants, jusqu'au SQIN; la remise du code
+  demande un geste humain; l'identifiant attribué est moins mémorable qu'un courriel. L'appareil mobile le retient,
+  et la lettre le rappelle.
+- **À faire** : US-641 (correctif), US-642 à US-645 et US-647 (parcours et cycle de vie), US-646 (représentation,
+  sous réserve des réponses de l'organisme), US-648 (énumération), US-649 (SQIN, ⛔).
+- **Documents à réaligner** : modèle IAM (`20_modele_de_gestion_des_identites_et_des_acces.md` § 2), commentaire de
+  `GererLesComptes`, matrice 18.6 et 18.11 (avec US-641).
