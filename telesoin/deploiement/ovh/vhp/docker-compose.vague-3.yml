@@ -161,7 +161,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_ABSENCES
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: ABSENCES
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: ABSENCES
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -197,7 +197,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_AUDIT
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: AUDIT
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: AUDIT
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -234,7 +234,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_DOCUMENT
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: DOCUMENT
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: DOCUMENT
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -273,7 +273,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_NOTIFICATION
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: NOTIFICATION
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: NOTIFICATION
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -315,7 +315,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_INTEGRATION
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: INTEGRATION
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: INTEGRATION
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -353,7 +353,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_PATIENT
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: PATIENT
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: PATIENT
       LIQUIBASE_ANALYTICS_ENABLED: "false"

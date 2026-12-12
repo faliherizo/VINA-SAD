@@ -12,6 +12,7 @@
 #   bash editer-prod-conf-en-place.sh noms-acme <noms…>       # avant certbot : défi ACME servi par le bloc 80
 #   bash editer-prod-conf-en-place.sh ajouter <fragment.conf> [<noms ACME…>]   # après l'émission du certificat
 #   bash editer-prod-conf-en-place.sh remplacer-amont <ancien hôte:port> <nouvel hôte:port>
+#   bash editer-prod-conf-en-place.sh remplacer <ancien texte> <nouveau texte>   # même chose, pour tout texte unique
 #
 # Jamais vina_nginx arrêté ni recréé : seul « nginx -s reload » est employé.
 # ---------------------------------------------------------------------------
@@ -34,8 +35,9 @@ case "$mode" in
     python3 - "$conf" "$tmp" <<'PY'
 import re, sys
 source, cible = sys.argv[1], sys.argv[2]
+# cms-backend:8090 reste en dur : vina-cms n'est pas arrêté (décision du 2026-12-12), et passer un amont par variable
+# coupe la réécriture « proxy_redirect default » des en-têtes Location.
 amonts = {
-    "cms-backend:8090": "amont_cms",
     "roundcube:80": "amont_webmail",
     "freelance-frontend:80": "amont_freelance",
     "assnat-web:3000": "amont_assnat_web",
@@ -92,7 +94,7 @@ if noms:
 open(cible, "w", encoding="utf-8").write(texte.rstrip("\n") + "\n\n" + ajout)
 PY
     ;;
-  remplacer-amont)
+  remplacer-amont|remplacer)
     ancien="${1:?}"; nouveau="${2:?}"
     python3 - "$conf" "$tmp" "$ancien" "$nouveau" <<'PY'
 import sys

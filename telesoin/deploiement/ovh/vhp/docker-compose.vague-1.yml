@@ -92,7 +92,7 @@ services:
     environment:
       LIQUIBASE_COMMAND_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       LIQUIBASE_COMMAND_USERNAME: VHP_MIGR_VHP
-      LIQUIBASE_COMMAND_CHANGELOG_FILE: db.changelog-master.yaml
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: db/changelog/db.changelog-master.yaml   # relatif à LIQUIBASE_SEARCH_PATH (image)
       LIQUIBASE_COMMAND_DEFAULT_SCHEMA_NAME: VHP
       LIQUIBASE_LIQUIBASE_SCHEMA_NAME: VHP
       LIQUIBASE_ANALYTICS_ENABLED: "false"
@@ -119,6 +119,9 @@ services:
       VHP_MODULE: VHP
       VHP_ROLE: api
       VHP_SECRETS_REPERTOIRE: /mnt/secrets
+      # application.yaml de plateforme-api n'importe pas de configtree (sur Azure, la base s'authentifie par Entra) :
+      # l'import se déclare ici pour que spring.datasource.password soit lu dans /mnt/secrets.
+      SPRING_CONFIG_IMPORT: optional:configtree:/mnt/secrets/
       SPRING_DATASOURCE_URL: jdbc:sqlserver://vhp-sql:1433;databaseName=VHP;encrypt=true;trustServerCertificate=true
       SPRING_DATASOURCE_USERNAME: VHP_APP_VHP
       SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: VHP
