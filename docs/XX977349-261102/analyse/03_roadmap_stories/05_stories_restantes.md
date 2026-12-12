@@ -17,7 +17,8 @@
 | Travaux du 2026-12-08 et 2026-12-09 | Espace de super-administration (ADR-0204), porteurs des tâches (ADR-0203), pagination des tableaux (ADR-0198) | ✅ | ADR correspondants |
 
 La matrice du Devis compte, après l'addenda no 3 (2026-12-11), **1 critère absent (❌)** — 17.6, ajouté par l'addenda,
-US-622 — et **83 critères partiels (🟡)**. Sept de ces 83 seulement appellent du code (US-621, US-623 à US-626); les
+US-622 — et **82 critères partiels (🟡)** (19.9 est passé ✅ avec US-621). Six de ces 82 seulement appellent du code
+(US-623 à US-626); les
 autres attendent un engagement, l'hébergement Azure, une décision de l'organisme ou un appareil réel : le § 4 les
 classe un par un.
 
@@ -82,22 +83,23 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | Engagements à signer, soutien humain | 13.1, 13.10, 14.1 à 14.8, 15.1 à 15.6, 16.1, 16.2, 17.3, 17.4, 19.1, 20.1, 20.5, 20.6, 21.1 à 21.7, 22.1 à 22.3 | Dossier prêt à signer (24), coordonnées, ligne sans frais |
 | Outils de l'organisme | 11.3 (Power BI), 23.3 (Microsoft 365) | Démonstration sur ses outils |
 
-## 4. Les 83 critères partiels (🟡) — ce qui leur manque
+## 4. Les 82 critères partiels (🟡) — ce qui leur manque
 
 > Ajouté le 2026-12-11, après l'addenda no 3, en réponse à la question « les 83 🟡 sont-ils des fonctionnalités ? ».
-> **Non, pour l'essentiel.** Sept seulement appellent du code (🛠️), dont trois en partie seulement. Les autres attendent un engagement à signer,
+> **Non, pour l'essentiel.** Six seulement appellent du code (🛠️), dont trois en partie seulement (19.9, le septième,
+> est passé ✅ avec US-621 le 2026-12-11). Les autres attendent un engagement à signer,
 > l'hébergement Azure, une décision ou une donnée de l'organisme, un appareil réel ou un service humain du
 > fournisseur. Source : colonne « Reste » de la matrice [10](../01_analyse/10_exigences_du_devis.md), résumée.
 
 | Nature du reste | Critères | Qui agit, et quand |
 |---|---:|---|
-| 🛠️ Logiciel — story | 7 | Nous, avant le dépôt (US-621, US-623, US-624) ou après (US-625, US-626) |
+| 🛠️ Logiciel — story | 6 | Nous, avant le dépôt (US-623, US-624) ou après (US-625, US-626) |
 | 📄 Document ou engagement du fournisseur | 14 | Nous : rédiger ou signer pour le dépôt (dossier [24](../05_gouvernance/24_dossier_a_signer.md)) |
 | 👥 Service humain du fournisseur | 4 | Nous : organiser le soutien (ligne, astreinte, contacts 24/7) |
 | ☁️ Hébergement Azure (après l'adjudication) | 21 | Nous, à l'ouverture de l'abonnement Azure, après l'adjudication |
 | 🏛️ Décision ou donnée de l'organisme | 30 | L'organisme, à l'implantation (mécanisme livré, réglable) |
 | 📱 Appareil réel ou poste de l'organisme | 7 | Nous, avec des appareils réels; Intune de l'organisme pour l'inscription |
-| **Total** | **83** | |
+| **Total** | **82** | |
 
 | Critère | Grille | Intitulé (début) | Nature | Ce qui manque |
 |---|---|---|---|---|
@@ -156,7 +158,6 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | 19.2 | TI | Les API sont sécurisées, authentifiées, autorisées, chiffrées, versionnées, supervisées … | ☁️ Hébergement Azure | mTLS derrière l'Application Gateway de production |
 | 19.7 | TI | La SOLUTION conserve les identifiants des systèmes sources, prévient les doublons et … | 🏛️ Décision ou donnée de l'organisme | Fusion logique : vues regroupées ou redirection à décider |
 | 19.8 | TI | La SOLUTION s'interface avec I-CLSC tout en maintenant I-CLSC comme système source pour … | 🛠️ Logiciel | **US-623** (mode de réalisation dans les statistiques); profil I-CLSC réel à l'implantation (démo simulée recevable) |
-| 19.9 | TI | La SOLUTION s'interface avec l'index patient maître **ou** les différents index patients … | 🛠️ Logiciel | **US-621** : messages A02, A21, A22 (devis ADD3) |
 | 19.11 | TI | Le SOUMISSIONNAIRE documente les interfaces entrantes et sortantes, tables de … | 🏛️ Décision ou donnée de l'organisme | Spécifications réelles des systèmes; coûts récurrents des interfaces |
 | 19.13 | TI | Le SOUMISSIONNAIRE réalise l'importation initiale des dossiers, configurations et données … | 🏛️ Décision ou donnée de l'organisme | Inventaire et extraction des systèmes sources; import sur données réelles |
 | 20.1 | TI | L'ORGANISME PUBLIC demeure propriétaire de ses données, documents, configurations et … | 📄 Document ou engagement du fournisseur | Engagement de souveraineté à signer (S-15) |

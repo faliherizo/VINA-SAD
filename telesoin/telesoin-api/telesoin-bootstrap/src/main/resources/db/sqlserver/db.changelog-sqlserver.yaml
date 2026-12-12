@@ -60,6 +60,9 @@ databaseChangeLog:
   # ADR-0229).
   - include:
       file: db/sqlserver/311-index-uniques-filtres-de-la-medication.sql
+  # Congé temporaire (ADT^A21) et retour (A22) comme changements de situation (US-621, ADR-0232), pendant de la 330.
+  - include:
+      file: db/sqlserver/331-transfert-et-conge-temporaire.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

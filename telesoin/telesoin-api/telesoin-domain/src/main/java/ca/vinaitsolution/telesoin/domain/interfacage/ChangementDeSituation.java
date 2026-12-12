@@ -13,7 +13,7 @@ import java.util.UUID;
  * à l'équipe, non une décision : la suspension est proposée, jamais faite d'office. Il se décide une seule fois —
  * suspendre (la suspension est nommée) ou écarter, avec un motif —, et reste au dossier avec le message qui l'a dit.
  *
- * <p>La source peut l'annuler (ADT^A11, A13) : rien n'est alors repris ni levé d'office. Décidé ou non, il redevient à
+ * <p>La source peut l'annuler (ADT^A11, A12, A13, A52, A53) : rien n'est alors repris ni levé d'office. Décidé ou non, il redevient à
  * traiter jusqu'à ce que l'équipe prenne acte de l'annulation, avec un motif (US-465).
  */
 public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement etablissement, IdentifiantUsager usager,
@@ -121,6 +121,16 @@ public record ChangementDeSituation(UUID identifiant, IdentifiantEtablissement e
     /** Attend l'équipe : pas encore décidé, ou annulé par la source sans que l'équipe en ait pris acte. */
     public boolean estADecider() {
         return annulation.map(dite -> dite.acte().isEmpty()).orElse(decision.isEmpty());
+    }
+
+    /**
+     * Dit-il déjà cette situation pour ce séjour, sans avoir été annulé ? Un transfert (A02) d'une unité de soins à
+     * une autre ne signale pas une seconde hospitalisation (ADR-0232). Un séjour non nommé ne couvre rien : mieux vaut
+     * une alerte de trop qu'un changement manqué.
+     */
+    public boolean ditDeja(NatureDeSituation situation, String sejour) {
+        return annulation.isEmpty() && nature == situation && !sejour.isBlank()
+                && sejour.strip().equals(signalement.sejour());
     }
 
     /** Le changement décidé; une seconde décision est refusée. */

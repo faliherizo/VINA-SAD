@@ -16,6 +16,9 @@ import java.util.stream.Collectors;
  * hébergement, domicile). Ces codes sont propres à chaque système source; ce sont des paramètres de l'établissement,
  * avec pour défaut la table HL7 0112 (20 : décédé; 01 et 06 : domicile).
  *
+ * <p>Un transfert (A02) se lit comme une admission, sur le type et la classe du lieu où le patient est transféré; un
+ * départ en congé temporaire (A21) et le retour de congé (A22) se disent toujours (critère 19.9, ADR-0232).
+ *
  * @param typesDHebergement    types de patient (PV1-18) d'une admission en hébergement
  * @param departsParDeces      dispositions (PV1-36) d'une sortie par décès
  * @param departsADomicile     dispositions (PV1-36) d'un retour à domicile
@@ -34,11 +37,18 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
             Set.of("20"), Set.of("01", "06"), Set.of("03", "04", "05"));
 
     /** Les messages que ces règles lisent; tout autre type est refusé par le moteur. */
-    public static final Set<String> EVENEMENTS = Set.of("ADT^A01", "ADT^A03", "ADT^A04", "ADT^A08", "ADT^A31",
-            "ADT^A11", "ADT^A13");
+    public static final Set<String> EVENEMENTS = Set.of("ADT^A01", "ADT^A02", "ADT^A03", "ADT^A04", "ADT^A08",
+            "ADT^A21", "ADT^A22", "ADT^A31", "ADT^A11", "ADT^A12", "ADT^A13", "ADT^A52", "ADT^A53");
 
-    /** Les annulations, et l'événement qu'elles annulent : une admission (A11), une sortie (A13). */
-    private static final Map<String, String> ANNULATIONS = Map.of("A11", "A01", "A13", "A03");
+    /**
+     * Les annulations, et l'événement qu'elles annulent : une admission (A11), un transfert (A12), une sortie (A13), un
+     * départ en congé (A52), un retour de congé (A53).
+     */
+    private static final Map<String, String> ANNULATIONS = Map.of("A11", "A01", "A12", "A02", "A13", "A03",
+            "A52", "A21", "A53", "A22");
+
+    /** Les événements datés par la visite elle-même (PV1-44, PV1-45) quand l'EVN ne dit pas la survenue. */
+    private static final Set<String> DATES_PAR_LA_VISITE = Set.of("A01", "A03");
 
     public ReglesDesSituations {
         typesDHebergement = Set.copyOf(typesDHebergement);
@@ -76,20 +86,21 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
         List<IdentifiantDuPatient> identifiants = identifiants(pid);
         String evenement = message.entete().evenement();
         Optional<NatureDeSituation> nature = "Y".equals(pid.champ(30)) ? Optional.of(NatureDeSituation.DECES)
-                : switch (evenement) {
-                    case "A01" -> admission(message.exiger("PV1"));
-                    case "A03" -> sortie(message.exiger("PV1"));
-                    default -> Optional.empty();
-                };
+                : selon(evenement, message);
         return nature.map(lue -> new SituationLue(lue, survenue(message, lue, fuseau), identifiants));
     }
 
     /**
-     * Ce que le message annule : l'événement (A01, A03), le séjour (PV1-19, vide s'il n'est pas dit), le patient, et
-     * si l'événement annulé avait, d'après le message, une incidence sur les services.
+     * Ce que le message annule : l'événement (A01, A02, A03, A21, A22), le séjour (PV1-19, vide s'il n'est pas dit), le
+     * patient, et la situation que l'événement annulé disait, d'après le message, s'il en disait une.
      */
-    public record AnnulationLue(String evenement, String sejour, boolean avecIncidence,
+    public record AnnulationLue(String evenement, String sejour, Optional<NatureDeSituation> nature,
                                 List<IdentifiantDuPatient> identifiants) {
+
+        /** L'événement annulé avait-il une incidence sur les services ? */
+        public boolean avecIncidence() {
+            return nature.isPresent();
+        }
     }
 
     /** L'annulation que dit le message, s'il en est une. */
@@ -98,10 +109,20 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
         if (evenement == null) {
             return Optional.empty();
         }
-        SegmentHl7 pv1 = message.exiger("PV1");
-        boolean incidence = ("A01".equals(evenement) ? admission(pv1) : sortie(pv1)).isPresent();
-        return Optional.of(new AnnulationLue(evenement, sejour(message), incidence,
+        Optional<NatureDeSituation> nature = selon(evenement, message);
+        return Optional.of(new AnnulationLue(evenement, sejour(message), nature,
                 identifiants(message.exiger("PID"))));
+    }
+
+    /** La situation que dit cet événement : l'admission et le transfert lisent PV1, comme la sortie; le congé non. */
+    private Optional<NatureDeSituation> selon(String evenement, MessageHl7 message) {
+        return switch (evenement) {
+            case "A01", "A02" -> admission(message.exiger("PV1"));
+            case "A03" -> sortie(message.exiger("PV1"));
+            case "A21" -> Optional.of(NatureDeSituation.CONGE_TEMPORAIRE);
+            case "A22" -> Optional.of(NatureDeSituation.RETOUR_DE_CONGE);
+            default -> Optional.empty();
+        };
     }
 
     /** Le numéro de séjour (PV1-19, CX-1), vide s'il n'est pas dit. */
@@ -139,17 +160,25 @@ public record ReglesDesSituations(Set<String> typesDHebergement, Set<String> dep
         return lus;
     }
 
-    /** EVN-6 (survenu), sinon l'admission, la sortie ou le décès selon la nature, sinon EVN-2, sinon MSH-7. */
+    /**
+     * EVN-6 (survenu), sinon le décès, ou l'admission ou la sortie que dit la visite d'un A01 ou d'un A03, sinon EVN-2,
+     * sinon MSH-7. Un transfert ou un congé ne se date pas par PV1-44 : ce serait l'admission, non le geste.
+     */
     private static Optional<Instant> survenue(MessageHl7 message, NatureDeSituation nature, ZoneId fuseau) {
         Optional<SegmentHl7> evn = message.premier("EVN");
-        Optional<SegmentHl7> pv1 = message.premier("PV1");
-        String propre = switch (nature) {
-            case DECES -> message.exiger("PID").champ(29);
-            case HOSPITALISATION -> pv1.map(segment -> segment.champ(44)).orElse("");
-            default -> pv1.map(segment -> segment.champ(45)).orElse("");
-        };
-        return premierLu(fuseau, evn.map(segment -> segment.champ(6)).orElse(""), propre,
+        return premierLu(fuseau, evn.map(segment -> segment.champ(6)).orElse(""), propre(message, nature),
                 evn.map(segment -> segment.champ(2)).orElse(""), message.entete().horodatage());
+    }
+
+    private static String propre(MessageHl7 message, NatureDeSituation nature) {
+        if (nature == NatureDeSituation.DECES) {
+            return message.exiger("PID").champ(29);
+        }
+        if (!DATES_PAR_LA_VISITE.contains(message.entete().evenement())) {
+            return "";
+        }
+        int champ = nature == NatureDeSituation.HOSPITALISATION ? 44 : 45;
+        return message.premier("PV1").map(segment -> segment.champ(champ)).orElse("");
     }
 
     private static Optional<Instant> premierLu(ZoneId fuseau, String... valeurs) {

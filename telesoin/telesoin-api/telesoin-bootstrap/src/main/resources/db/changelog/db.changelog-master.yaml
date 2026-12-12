@@ -410,3 +410,7 @@ databaseChangeLog:
   # US-609-b (critère 13.9, ADR-0090) : politique de cloisonnement oubliée par la 258 sur gabarit_de_note_retrait.
   - include:
       file: db/changelog/271-cloisonnement-du-retrait-des-gabarits.sql
+  # US-621 (critère 19.9 réécrit par l'addenda no 3, ADR-0232) : congé temporaire (ADT^A21) et retour (A22) comme
+  # changements de situation.
+  - include:
+      file: db/changelog/330-transfert-et-conge-temporaire.sql
