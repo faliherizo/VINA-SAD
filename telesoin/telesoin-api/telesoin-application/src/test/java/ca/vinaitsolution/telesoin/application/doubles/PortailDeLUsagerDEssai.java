@@ -1,5 +1,16 @@
 package ca.vinaitsolution.telesoin.application.doubles;
 
+import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
+import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
+import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.OuvrirLeCompteInvite;
+import ca.vinaitsolution.telesoin.application.usager.UniteDeLActivation;
+import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
+
 import ca.vinaitsolution.telesoin.application.consentement.GererLesConsentementsParFinalite;
 import ca.vinaitsolution.telesoin.application.usager.ConsentementAuPortailParFinalite;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
@@ -68,6 +79,71 @@ public final class PortailDeLUsagerDEssai {
                     referentiels.consultation()), horloge);
     public final LierUnProche lier = new LierUnProche(
             new LierUnProche.Sources(usagers, comptes, consentements, referentiels.consultation()), horloge);
+
+    /** US-643 : le paramètre « secondFacteurDeLUsager » de l'établissement, « propose » par défaut. */
+    public final AtomicBoolean secondFacteurImpose = new AtomicBoolean(false);
+    /** US-643 : l'aléa d'où l'activation tire l'identifiant de connexion, qu'un essai peut fixer. */
+    public final AtomicReference<AleaDesInvitations> aleaDesIdentifiants = new AtomicReference<>(alea());
+    /** US-643 : le journal des authentifications, ligne à ligne. */
+    public final List<String> authentifications = new ArrayList<>();
+
+    public final OuvrirLeCompteInvite ouverture = new OuvrirLeCompteInvite(
+            new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations),
+            new PolitiqueDesMotsDePasse(new ParametresDEssai(horloge).lecture(), EMPREINTES), horloge);
+    public final ActiverLeCompteDuPortail activer = new ActiverLeCompteDuPortail(
+            new ActiverLeCompteDuPortail.Sources(invitations, usagers, comptes),
+            new ActiverLeCompteDuPortail.Regles(ouverture, etablissement -> secondFacteurImpose.get(),
+                    nombre -> aleaDesIdentifiants.get().octets(nombre), UNITE, journal(authentifications), horloge));
+
+    /** Empreinte d'essai d'un mot de passe : lisible, pour qu'un essai voie ce qui a été retenu. */
+    public static final EmpreinteMotDePasse EMPREINTES = new EmpreinteMotDePasse() {
+        @Override
+        public String calculer(String enClair) {
+            return "empreinte:" + enClair;
+        }
+
+        @Override
+        public boolean correspond(String enClair, String empreinte) {
+            return ("empreinte:" + enClair).equals(empreinte);
+        }
+    };
+
+    /** Sans base, l'unité de travail exécute simplement : rien n'est écrit avant que tout soit vérifié. */
+    private static final UniteDeLActivation UNITE = new UniteDeLActivation() {
+        @Override
+        public <T> T executer(Supplier<T> travail) {
+            return travail.get();
+        }
+    };
+
+    private static JournalDesAuthentifications journal(List<String> lignes) {
+        return new JournalDesAuthentifications() {
+            @Override
+            public void refus(IdentifiantEtablissement etablissement, String compte, String motif) {
+                lignes.add("refus " + compte + " : " + motif);
+            }
+
+            @Override
+            public void reussite(IdentifiantEtablissement etablissement, String compte, String voie) {
+                lignes.add("réussite " + compte + " : " + voie);
+            }
+
+            @Override
+            public void compteInconnu(String identifiantSaisi, String voie) {
+                lignes.add("inconnu " + identifiantSaisi + " : " + voie);
+            }
+
+            @Override
+            public void verrouillage(IdentifiantEtablissement etablissement, String compte, String motif) {
+                lignes.add("verrouillage " + compte);
+            }
+
+            @Override
+            public void fermeture(IdentifiantEtablissement etablissement, String compte, String cause) {
+                lignes.add("fermeture " + compte);
+            }
+        };
+    }
 
     public PortailDeLUsagerDEssai() {
         rita = inscrire(ICI, "Tremblay", "Rita");

@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.doubles;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationAuPortailDeLUsager;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,9 +41,21 @@ public final class InvitationsAuPortailDeLUsagerEnMemoire implements DepotInvita
                 .map(InvitationsAuPortailDeLUsagerEnMemoire::copie).toList();
     }
 
+    @Override
+    public Optional<InvitationAuPortailDeLUsager> verrouilleePourLActivation(EmpreinteDeSecret jeton) {
+        return contenu.stream().filter(invitation -> invitation.secrets().jeton().equals(jeton)).findFirst()
+                .map(InvitationsAuPortailDeLUsagerEnMemoire::copie);
+    }
+
+    @Override
+    public Optional<InvitationAuPortailDeLUsager> ayantOuvertLeCompte(String identifiantDeConnexion) {
+        return contenu.stream().filter(invitation -> identifiantDeConnexion.equals(invitation.activation().compteOuvert()))
+                .findFirst().map(InvitationsAuPortailDeLUsagerEnMemoire::copie);
+    }
+
     private static InvitationAuPortailDeLUsager copie(InvitationAuPortailDeLUsager invitation) {
         return InvitationAuPortailDeLUsager.reconstituer(invitation.identifiant(),
                 new InvitationAuPortailDeLUsager.Destination(invitation.usager(), invitation.etablissement(),
-                        invitation.proche()), invitation.secrets(), invitation.cycle());
+                        invitation.proche()), invitation.secrets(), invitation.cycle(), invitation.activation());
     }
 }

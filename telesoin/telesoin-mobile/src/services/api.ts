@@ -45,6 +45,7 @@ import {
   DocumentDeSignature,
   PortDesSignatures,
 } from '../intervenant/signatures';
+import { DemandeDActivation, messageDEchec as messageDEchecDActivation } from '../local/activation';
 
 /**
  * Accès à l'API de la plateforme.
@@ -387,6 +388,35 @@ export async function ouvrirUneSession(
     throw new Error(messageDuRefusDeConnexion(reponse.status, detail));
   }
   return retenirLeJeton((await reponse.json()) as VueSession);
+}
+
+/** Le compte ouvert par l'activation : l'identifiant attribué, et le second facteur imposé ou proposé (US-643). */
+export interface CompteActive {
+  readonly identifiant: string;
+  readonly nature: 'USAGER' | 'PROCHE';
+  readonly secondFacteur: 'IMPOSE' | 'PROPOSE';
+}
+
+/**
+ * Active le compte du portail depuis le lien reçu (US-643, ADR-0244), sans session.
+ *
+ * <p>Toujours vers le serveur configuré (console MDM ou défaut), jamais vers un hôte lu dans le lien : un lien forgé
+ * ne doit pas pouvoir recueillir le mot de passe choisi. Un seul message pour tout refus (activation.ts).
+ */
+export async function activerLeCompte(racine: string, demande: DemandeDActivation): Promise<CompteActive> {
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${racine}/api/activation`, {
+      ...AVEC_SESSION, method: 'POST', headers: entetes(), body: JSON.stringify(demande),
+    });
+  } catch {
+    throw new Error(messageDEchecDActivation(0, null));
+  }
+  if (!reponse.ok) {
+    const detail = ((await reponse.json().catch(() => null)) as { detail?: string } | null)?.detail;
+    throw new Error(messageDEchecDActivation(reponse.status, detail));
+  }
+  return (await reponse.json()) as CompteActive;
 }
 
 /**

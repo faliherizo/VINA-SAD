@@ -133,7 +133,24 @@ public class ConfigurationSecurite {
                                         org.springframework.security.web.util.matcher
                                                 .AntPathRequestMatcher.antMatcher(
                                                         org.springframework.http.HttpMethod.POST,
-                                                        "/api/integrations/vinasign/evenements"));
+                                                        "/api/integrations/vinasign/evenements"),
+                                        // US-643 (ADR-0244) : l'activation précède tout compte, donc toute créance
+                                        // ambiante; ce qui l'autorise est le jeton du lien, le code de remise et la
+                                        // date de naissance. L'enrôlement qui la suit ne touche que le compte retenu
+                                        // en session par elle, et exige un code tiré d'un secret qu'aucun site tiers
+                                        // ne peut lire.
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/activation"),
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/activation/second-facteur/**"),
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/activation/second-facteur"));
                     }
                 })
                 // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
@@ -214,6 +231,15 @@ public class ConfigurationSecurite {
                          */
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/integrations/vinasign/evenements")
+                            .permitAll()
+                        /*
+                         * US-643 (ADR-0244) — activation du compte du portail par l'usager ou son proche : la porte
+                         * d'un compte qui n'existe pas encore. Le refus vient du cas d'utilisation, indifférencié, qui
+                         * exige le jeton, le code de remise et la date de naissance; puis l'enrôlement du second
+                         * facteur, pour le seul compte que l'activation a retenu en session.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/activation",
+                                "/api/activation/second-facteur", "/api/activation/second-facteur/confirmation")
                             .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.

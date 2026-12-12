@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsag
 import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.OrigineDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.ProcheInvite;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +48,33 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
                 .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine).toList();
     }
 
+    /**
+     * Hors cloisonnement : appelée sous le contournement de l'authentification, le jeton désignant l'établissement.
+     *
+     * <p>Verrou pessimiste plutôt qu'une mise à jour conditionnelle ({@code … where etat actif}) : l'activation
+     * décide de bien plus que la consommation — preuve, essai faux compté, révocation au cinquième, ouverture du
+     * compte —, et ces règles vivent dans l'agrégat. Une mise à jour conditionnelle protégerait la seule consommation
+     * et obligerait à redire en SQL le compteur et la révocation; le verrou sérialise toute la décision d'une même
+     * invitation et laisse l'agrégat seul juge. Il est portable par JPA ({@code PESSIMISTIC_WRITE} :
+     * {@code select … for update} sur PostgreSQL, {@code with (updlock, holdlock, rowlock)} sur SQL Server) et ne
+     * retient qu'une ligne, le temps d'une activation. Propagation par défaut : dans l'unité de l'activation, le
+     * verrou dure jusqu'à sa validation ou son annulation.
+     */
+    @Override
+    @Transactional
+    public Optional<InvitationAuPortailDeLUsager> verrouilleePourLActivation(EmpreinteDeSecret jeton) {
+        return repository.verrouillerParEmpreinteDuJeton(jeton.hexadecimal())
+                .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine);
+    }
+
+    /** Hors cloisonnement : appelée à la connexion, avant que l'établissement du compte soit posé. */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<InvitationAuPortailDeLUsager> ayantOuvertLeCompte(String identifiantDeConnexion) {
+        return repository.findFirstByCompteOuvert(identifiantDeConnexion)
+                .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine);
+    }
+
     private static InvitationAuPortailDeLUsagerJpa versLigne(InvitationAuPortailDeLUsager invitation) {
         InvitationAuPortailDeLUsagerJpa ligne = new InvitationAuPortailDeLUsagerJpa();
         ligne.setIdentifiant(invitation.identifiant());
@@ -63,6 +91,11 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
         ligne.setRevoqueeA(cycle.revoqueeA());
         ligne.setRevoqueePar(cycle.revoqueePar());
         ligne.setConsommeeA(cycle.consommeeA());
+        InvitationAuPortailDeLUsager.Activation activation = invitation.activation();
+        ligne.setOrigine(activation.origine().name());
+        ligne.setEchecsDActivation(activation.echecs());
+        ligne.setCompteOuvert(activation.compteOuvert());
+        ligne.setSecondFacteurImpose(activation.secondFacteurImpose());
         return ligne;
     }
 
@@ -85,6 +118,8 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
                 new InvitationAuPortailDeLUsager.Secrets(new EmpreinteDeSecret(ligne.getEmpreinteDuJeton()),
                         new EmpreinteDeSecret(ligne.getEmpreinteDuCode())),
                 new InvitationAuPortailDeLUsager.Cycle(ligne.getEmiseA(), ligne.getEcheance(), ligne.getEmisePar(),
-                        ligne.getRevoqueeA(), ligne.getRevoqueePar(), ligne.getConsommeeA()));
+                        ligne.getRevoqueeA(), ligne.getRevoqueePar(), ligne.getConsommeeA()),
+                new InvitationAuPortailDeLUsager.Activation(OrigineDeLInvitation.valueOf(ligne.getOrigine()),
+                        ligne.getEchecsDActivation(), ligne.getCompteOuvert(), ligne.isSecondFacteurImpose()));
     }
 }

@@ -1,0 +1,16 @@
+{
+  "jeton": "q3V8kZ2mR7tY1wX9pL4nB6cD0fH5jK8sA2eG7uI3oQw",
+  "saisie": { "code": "k7mq 3pxw", "dateDeNaissance": "1948-05-31", "motDePasse": "Un mot de passe assez long 643" },
+  "proposeA": { "identifiant": "u7kq-3mpx-9w", "nature": "USAGER", "secondFacteur": "PROPOSE" },
+  "imposeA": { "identifiant": "h4pd-8rxe-2m", "nature": "PROCHE", "secondFacteur": "IMPOSE" },
+  "amorce": { "secret": "JBSWY3DPEHPK3PXP", "adresseOtpauth": "otpauth://totp/VINA%20T%C3%89L%C3%89SOIN:h4pd-8rxe-2m?secret=JBSWY3DPEHPK3PXP&issuer=VINA%20T%C3%89L%C3%89SOIN" },
+  "codesDeSecours": ["7KQ2-M9XP", "3WRT-8HZD", "P4NB-6CVA", "Y2LE-5GSU"],
+  "politique": "Le mot de passe compte au moins 14 caractères.",
+  "francais": {
+    "titre": "Activer votre compte", "lienAbsent": "Ce lien d'activation est incomplet.",
+    "refus": "Activation impossible. Vérifiez que vous avez ouvert le lien le plus récent, puis le code de remise et la date de naissance.",
+    "frein": "Trop d'essais depuis cet appareil.", "secondFacteur": "Protégez votre compte par un second facteur",
+    "ouvert": "Votre compte est ouvert", "codeRefuse": "Ce code ne correspond pas."
+  },
+  "anglais": { "titre": "Activate your account", "code": "Handover code", "activer": "Activate my account" }
+}

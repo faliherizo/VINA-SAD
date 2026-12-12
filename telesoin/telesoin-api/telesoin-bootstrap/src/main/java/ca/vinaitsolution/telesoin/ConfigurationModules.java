@@ -309,7 +309,9 @@ public class ConfigurationModules {
                         // regroupée des dossiers fusionnés.
                         ca.vinaitsolution.telesoin.application.usager.PresentationDesFusionsParParametre.champ(),
                         // US-642 (ADR-0244) : la durée de vie d'une invitation au portail, 72 h par défaut.
-                        ca.vinaitsolution.telesoin.application.usager.DureeDesInvitationsParParametre.champ())
+                        ca.vinaitsolution.telesoin.application.usager.DureeDesInvitationsParParametre.champ(),
+                        // US-643 (ADR-0244) : le second facteur proposé (défaut) ou imposé à l'activation du compte.
+                        ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsagerParParametre.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

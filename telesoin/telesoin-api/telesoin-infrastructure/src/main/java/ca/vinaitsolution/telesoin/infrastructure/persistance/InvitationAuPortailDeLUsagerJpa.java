@@ -67,6 +67,18 @@ public class InvitationAuPortailDeLUsagerJpa {
     @Column(name = "consommee_a")
     private Instant consommeeA;
 
+    @Column(name = "origine", length = 24, nullable = false)
+    private String origine;
+
+    @Column(name = "echecs_d_activation", nullable = false)
+    private int echecsDActivation;
+
+    @Column(name = "compte_ouvert", length = 128)
+    private String compteOuvert;
+
+    @Column(name = "second_facteur_impose", nullable = false)
+    private boolean secondFacteurImpose;
+
     public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
     public String getEtablissement() { return etablissement; }
@@ -101,4 +113,12 @@ public class InvitationAuPortailDeLUsagerJpa {
     public void setRevoqueePar(String revoqueePar) { this.revoqueePar = revoqueePar; }
     public Instant getConsommeeA() { return consommeeA; }
     public void setConsommeeA(Instant consommeeA) { this.consommeeA = consommeeA; }
+    public String getOrigine() { return origine; }
+    public void setOrigine(String origine) { this.origine = origine; }
+    public int getEchecsDActivation() { return echecsDActivation; }
+    public void setEchecsDActivation(int echecsDActivation) { this.echecsDActivation = echecsDActivation; }
+    public String getCompteOuvert() { return compteOuvert; }
+    public void setCompteOuvert(String compteOuvert) { this.compteOuvert = compteOuvert; }
+    public boolean isSecondFacteurImpose() { return secondFacteurImpose; }
+    public void setSecondFacteurImpose(boolean secondFacteurImpose) { this.secondFacteurImpose = secondFacteurImpose; }
 }

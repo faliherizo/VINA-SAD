@@ -81,6 +81,9 @@ databaseChangeLog:
   # Invitation à usage unique au portail (US-642, ADR-0244), pendant de la 372.
   - include:
       file: db/sqlserver/373-invitation-au-portail-de-l-usager.sql
+  # Activation de l'invitation au portail (US-643, ADR-0244), pendant de la 374.
+  - include:
+      file: db/sqlserver/375-activation-du-compte-de-l-usager.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

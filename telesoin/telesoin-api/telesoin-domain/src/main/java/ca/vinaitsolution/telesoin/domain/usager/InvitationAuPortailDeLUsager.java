@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.nio.ByteBuffer;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,8 +16,18 @@ import java.util.UUID;
  * proche aidant qu'il désigne. Émise par un geste du personnel, à usage unique, échue après la durée que l'établissement
  * retient, révocable. Elle ne porte que les empreintes de ses deux secrets — le jeton du lien et le code de remise —,
  * rendus en clair une seule fois, à l'émission ({@link InvitationEmise}).
+ *
+ * <p>L'activation (US-643) la consomme : le lien, le code de remise et la date de naissance de la fiche doivent
+ * concorder, et cinq essais faux la révoquent. Elle retient alors le compte qu'elle a ouvert, et si le second facteur
+ * lui a été imposé.
  */
 public final class InvitationAuPortailDeLUsager {
+
+    /** Cinq essais faux révoquent l'invitation : au-delà, deviner le code n'est plus une affaire de patience. */
+    public static final int ECHECS_AVANT_REVOCATION = 5;
+
+    /** L'auteur de la révocation par les échecs : aucune personne, la règle elle-même. */
+    public static final String REVOQUEE_PAR_LES_ECHECS = "activation : cinq essais faux";
 
     private final UUID identifiant;
     private final Destination destination;
@@ -27,6 +38,10 @@ public final class InvitationAuPortailDeLUsager {
     private Instant revoqueeA;
     private String revoqueePar;
     private Instant consommeeA;
+    private final OrigineDeLInvitation origine;
+    private int echecsDActivation;
+    private String compteOuvert;
+    private boolean secondFacteurImpose;
 
     /** À qui va l'invitation : la fiche de l'usager, dans son établissement, et le proche s'il s'agit d'un proche. */
     public record Destination(IdentifiantUsager usager, IdentifiantEtablissement etablissement,
@@ -58,7 +73,29 @@ public final class InvitationAuPortailDeLUsager {
                         Instant consommeeA) {
     }
 
-    private InvitationAuPortailDeLUsager(UUID identifiant, Destination destination, Secrets secrets, Cycle cycle) {
+    /**
+     * L'origine de l'invitation et ce que l'activation en a fait : essais faux comptés, compte ouvert, second facteur
+     * imposé ou non.
+     */
+    public record Activation(OrigineDeLInvitation origine, int echecs, String compteOuvert,
+                             boolean secondFacteurImpose) {
+
+        public Activation {
+            Objects.requireNonNull(origine);
+            if (echecs < 0 || echecs > ECHECS_AVANT_REVOCATION) {
+                throw new RegleMetierViolee("refus.domaine.usager.echecs-d-activation-hors-bornes",
+                        "Une invitation compte de zéro à cinq essais d'activation faux.");
+            }
+        }
+
+        /** Rien encore : aucun essai, aucun compte. */
+        public static Activation aucune(OrigineDeLInvitation origine) {
+            return new Activation(origine, 0, null, false);
+        }
+    }
+
+    private InvitationAuPortailDeLUsager(UUID identifiant, Destination destination, Secrets secrets, Cycle cycle,
+                                         Activation activation) {
         this.identifiant = Objects.requireNonNull(identifiant);
         this.destination = Objects.requireNonNull(destination);
         this.secrets = Objects.requireNonNull(secrets);
@@ -72,6 +109,10 @@ public final class InvitationAuPortailDeLUsager {
         this.revoqueeA = cycle.revoqueeA();
         this.revoqueePar = cycle.revoqueePar();
         this.consommeeA = cycle.consommeeA();
+        this.origine = activation.origine();
+        this.echecsDActivation = activation.echecs();
+        this.compteOuvert = activation.compteOuvert();
+        this.secondFacteurImpose = activation.secondFacteurImpose();
     }
 
     /**
@@ -80,13 +121,20 @@ public final class InvitationAuPortailDeLUsager {
      * @return l'invitation et ses deux secrets en clair, à remettre maintenant ou jamais
      */
     public static InvitationEmise emettre(Destination destination, Emission emission, AleaDesInvitations alea) {
+        return emettre(destination, emission, OrigineDeLInvitation.PERSONNEL, alea);
+    }
+
+    /** Émet une invitation de cette origine : la demande de l'usager (US-650) impose le second facteur. */
+    public static InvitationEmise emettre(Destination destination, Emission emission, OrigineDeLInvitation origine,
+                                          AleaDesInvitations alea) {
         UUID identifiant = identifiantTire(alea);
         JetonDInvitation jeton = JetonDInvitation.tirer(alea);
         CodeDeRemise code = CodeDeRemise.tirer(alea);
         Instant maintenant = emission.maintenant();
         InvitationAuPortailDeLUsager invitation = new InvitationAuPortailDeLUsager(identifiant, destination,
                 new Secrets(jeton.empreinte(), code.empreinte(identifiant)),
-                new Cycle(maintenant, maintenant.plus(emission.duree().duree()), emission.par(), null, null, null));
+                new Cycle(maintenant, maintenant.plus(emission.duree().duree()), emission.par(), null, null, null),
+                Activation.aucune(origine));
         return new InvitationEmise(invitation, jeton, code);
     }
 
@@ -102,7 +150,13 @@ public final class InvitationAuPortailDeLUsager {
     /** Reconstitution depuis la persistance — réservée aux adaptateurs d'infrastructure. */
     public static InvitationAuPortailDeLUsager reconstituer(UUID identifiant, Destination destination, Secrets secrets,
                                                   Cycle cycle) {
-        return new InvitationAuPortailDeLUsager(identifiant, destination, secrets, cycle);
+        return reconstituer(identifiant, destination, secrets, cycle, Activation.aucune(OrigineDeLInvitation.PERSONNEL));
+    }
+
+    /** Reconstitution avec l'origine et l'état de l'activation — réservée aux adaptateurs d'infrastructure. */
+    public static InvitationAuPortailDeLUsager reconstituer(UUID identifiant, Destination destination, Secrets secrets,
+                                                            Cycle cycle, Activation activation) {
+        return new InvitationAuPortailDeLUsager(identifiant, destination, secrets, cycle, activation);
     }
 
     /**
@@ -125,6 +179,45 @@ public final class InvitationAuPortailDeLUsager {
         }
         revoqueeA = maintenant;
         revoqueePar = par;
+    }
+
+    /**
+     * Un essai d'activation (US-643) : vrai si l'invitation est active, le code de remise juste et la date de naissance
+     * celle de la fiche. Les trois vérifications sont toujours faites, pour que le temps de réponse ne dise pas
+     * laquelle a échoué. Un essai faux sur une invitation active est compté; le cinquième la révoque.
+     */
+    public boolean tenterLActivation(PreuveDeRemise preuve, LocalDate naissanceDeLaFiche, Instant maintenant) {
+        boolean codeJuste = preuve.code().correspondA(secrets.code(), identifiant);
+        boolean naissanceJuste = preuve.dateDeNaissance().equals(naissanceDeLaFiche);
+        boolean active = etatA(maintenant) == EtatDeLInvitation.ACTIVE;
+        if (active && codeJuste && naissanceJuste) {
+            return true;
+        }
+        if (active) {
+            constaterUnEssaiFaux(maintenant);
+        }
+        return false;
+    }
+
+    private void constaterUnEssaiFaux(Instant maintenant) {
+        echecsDActivation++;
+        if (echecsDActivation >= ECHECS_AVANT_REVOCATION) {
+            revoqueeA = maintenant;
+            revoqueePar = REVOQUEE_PAR_LES_ECHECS;
+        }
+    }
+
+    /**
+     * Consomme l'invitation : le compte est ouvert, le lien et le code ne valent plus rien. Retient l'identifiant
+     * attribué et si le second facteur lui est imposé, ce que la connexion relira.
+     */
+    public void consommer(Instant maintenant, IdentifiantDeConnexionAttribue compte, boolean imposeLeSecondFacteur) {
+        if (etatA(maintenant) != EtatDeLInvitation.ACTIVE) {
+            throw new InvitationNonActive();
+        }
+        consommeeA = maintenant;
+        compteOuvert = compte.valeur();
+        secondFacteurImpose = imposeLeSecondFacteur;
     }
 
     /** L'état à cet instant : la révocation et la consommation priment l'échéance. */
@@ -167,6 +260,14 @@ public final class InvitationAuPortailDeLUsager {
 
     public Secrets secrets() {
         return secrets;
+    }
+
+    public OrigineDeLInvitation origine() {
+        return origine;
+    }
+
+    public Activation activation() {
+        return new Activation(origine, echecsDActivation, compteOuvert, secondFacteurImpose);
     }
 
     public Cycle cycle() {

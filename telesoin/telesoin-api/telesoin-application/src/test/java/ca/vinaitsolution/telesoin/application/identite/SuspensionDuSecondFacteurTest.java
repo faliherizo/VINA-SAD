@@ -105,4 +105,21 @@ class SuspensionDuSecondFacteurTest {
                 .isInstanceOf(RegleMetierViolee.class)
                 .hasMessage("La suspension du second facteur dure au plus 14 jours.");
     }
+
+    @Test
+    @DisplayName("US-643 — le facteur imposé à l'ouverture d'un compte l'est toujours, même hors obligation et suspendue")
+    void imposeALOuverture() {
+        CompteUtilisateur usager = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture("u7kq-3mpx-9w",
+                "00000643-0000-4000-8000-000000000001", SQ_CN, "Rita Tremblay", Set.of(Role.ROLE_TS_USAGER),
+                "empreinte", false), MAINTENANT);
+        ImpositionsDuSecondFacteur impose = compte -> compte.identifiant().equals("u7kq-3mpx-9w");
+        SuspensionDuSecondFacteur suspendue = new SuspensionDuSecondFacteur(java.util.Optional.of(MAINTENANT.plusSeconds(3600)));
+
+        assertThat(new ReglesDeConnexion(etablissement -> PolitiqueDAuthentification.PAR_DEFAUT, AUCUN_ACCES_LOCAL,
+                false, suspendue, impose).imposeLeSecondFacteur(usager, MAINTENANT)).isTrue();
+        assertThat(new ReglesDeConnexion(etablissement -> PolitiqueDAuthentification.PAR_DEFAUT, AUCUN_ACCES_LOCAL,
+                true, SuspensionDuSecondFacteur.AUCUNE, ImpositionsDuSecondFacteur.AUCUNE)
+                .imposeLeSecondFacteur(usager, MAINTENANT)).isFalse();
+        assertThat(ImpositionsDuSecondFacteur.AUCUNE.imposeA(usager)).isFalse();
+    }
 }

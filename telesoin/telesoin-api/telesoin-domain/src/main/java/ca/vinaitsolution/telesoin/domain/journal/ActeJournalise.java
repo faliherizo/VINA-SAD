@@ -874,7 +874,12 @@ public enum ActeJournalise {
     REVOQUER_L_INVITATION("Invitation au portail révoquée", false),
     CONSULTER_LE_PORTAIL_DE_L_USAGER("Consultation des accès au portail d'un usager et de ses proches liés", false),
     LIER_UN_PROCHE("Compte de proche aidant lié au dossier par le consentement de l'usager", false),
-    DELIER_UN_PROCHE("Compte de proche aidant délié du dossier, consentement révoqué", false);
+    DELIER_UN_PROCHE("Compte de proche aidant délié du dossier, consentement révoqué", false),
+    /*
+     * US-643 (ADR-0244) : le compte de l'usager ou de son proche ouvert par l'activation de son invitation, sous le compte
+     * ouvert lui-même. Les essais refusés passent par le journal des authentifications.
+     */
+    ACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail ouvert par l'activation d'une invitation", false);
 
     private final String libelle;
     private final boolean clinique;

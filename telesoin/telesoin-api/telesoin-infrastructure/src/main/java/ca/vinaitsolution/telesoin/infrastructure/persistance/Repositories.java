@@ -1262,5 +1262,12 @@ public final class Repositories {
 
         List<InvitationAuPortailDeLUsagerJpa> findByEtablissementAndUsagerIdOrderByEmiseADescIdentifiantDesc(
                 String etablissement, UUID usagerId);
+
+        /** US-643 — verrouillée en écriture jusqu'à la fin de la transaction : une activation à la fois par lien. */
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("select i from InvitationAuPortailDeLUsagerJpa i where i.empreinteDuJeton = :empreinte")
+        Optional<InvitationAuPortailDeLUsagerJpa> verrouillerParEmpreinteDuJeton(@Param("empreinte") String empreinte);
+
+        Optional<InvitationAuPortailDeLUsagerJpa> findFirstByCompteOuvert(String compteOuvert);
     }
 }

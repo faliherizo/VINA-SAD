@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.usager;
 
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -21,6 +22,19 @@ public record CodeDeRemise(String valeur) {
             code.append(ALPHABET.charAt(octet & (ALPHABET.length() - 1)));
         }
         return new CodeDeRemise(code.toString());
+    }
+
+    /**
+     * Le code tel que l'usager l'a saisi (US-643) : sans espace ni trait d'union, en majuscules, comme il se dicte au
+     * téléphone ou se recopie d'une lettre. Aucune forme n'est exigée : un code mal formé est simplement faux.
+     */
+    public static CodeDeRemise saisi(String saisie) {
+        return new CodeDeRemise(saisie == null ? "" : saisie.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT));
+    }
+
+    /** Vrai si ce code est celui de l'invitation; la comparaison prend le même temps, juste ou non. */
+    public boolean correspondA(EmpreinteDeSecret empreinte, UUID invitation) {
+        return empreinte.correspondA(invitation + ":" + valeur);
     }
 
     /** L'empreinte du code, salée de l'invitation : deux invitations au même code n'ont pas la même empreinte. */

@@ -2,6 +2,7 @@
 export const LIBELLES_DES_TITRES = {
   'titre.vina-telesoin-soins-virtuels-a-domicile': 'VINA TÉLÉSOIN — soins virtuels à domicile',
   'titre.connexion': 'Connexion',
+  'titre.activer-votre-compte': 'Activer votre compte',
   'titre.accuse-de-reception-de-fin-de-contrat': 'Accusé de réception de fin de contrat',
   'titre.mode-d-emploi': "Mode d'emploi",
   'titre.nouveautes': 'Nouveautés',

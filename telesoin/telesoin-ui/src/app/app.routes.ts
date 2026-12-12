@@ -56,6 +56,14 @@ const declarees: Routes = [
       import('./fonctionnalites/connexion/connexion').then((module) => module.Connexion),
   },
   {
+    // US-643 (ADR-0244) — public, comme la connexion : l'usager ou son proche n'a pas encore de compte. Le lien
+    // reçu porte le jeton dans son fragment (#jeton=…), que le navigateur n'envoie jamais au serveur.
+    path: 'activation',
+    title: 'Activer votre compte — VINA TÉLÉSOIN',
+    loadComponent: () =>
+      import('./fonctionnalites/activation/activation').then((module) => module.Activation),
+  },
+  {
     // FONC-S05 — public, comme la connexion : l'établissement en clôture n'ouvre plus de sessions, et
     // c'est pourtant lui qui accuse réception de ses données. L'empreinte de l'archive en est la clé.
     path: 'fin-de-contrat',

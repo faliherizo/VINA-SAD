@@ -95,7 +95,17 @@ public class SecondFacteurController {
         gererLeSecondFacteur.retirerPourAutrui(contexte(requete), identifiantCompte);
     }
 
+    /**
+     * Le contexte de la personne, nommée par l'identifiant de connexion de sa session (US-643) : c'est sous lui que la
+     * connexion cherche le facteur. Pour un usager, l'identité du contexte est l'UUID de sa fiche, non son compte; sans
+     * cette substitution, son facteur s'inscrivait sous un nom que la connexion ne lit jamais.
+     */
     private ContexteAutorisation contexte(HttpServletRequest requete) {
-        return fournisseurContexte.depuis(requete);
+        ContexteAutorisation contexte = fournisseurContexte.depuis(requete);
+        return EtablirLaSessionHttp.compteDeConnexion(requete.getSession(false))
+                .filter(compte -> !compte.equals(contexte.identifiantUtilisateur()))
+                .map(compte -> new ContexteAutorisation(compte, contexte.etablissement(), contexte.equipes(),
+                        contexte.roles(), contexte.permissions(), contexte.permissionsDEquipe()))
+                .orElse(contexte);
     }
 }

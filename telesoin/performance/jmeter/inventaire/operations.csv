@@ -1,4 +1,7 @@
 methode,chemin,classe,slo,domaine,strategie
+POST,/api/activation,public,SLO-15,activation,refus-de-validation
+POST,/api/activation/second-facteur,public,SLO-15,activation,refus-de-validation
+POST,/api/activation/second-facteur/confirmation,public,SLO-15,activation,refus-de-validation
 GET,/api/administration/clients-externes,lecture,SLO-3,clients-externes,identifiants-recenses
 POST,/api/administration/clients-externes,ecriture,SLO-4,clients-externes,creation
 POST,/api/administration/clients-externes/{client}/revocation,ecriture,SLO-4,clients-externes,donnee-creee-par-le-plan

@@ -81,13 +81,15 @@ public class ConfigurationFederation {
                                                @Value("${telesoin.securite.second-facteur-impose:true}")
                                                boolean secondFacteurImpose, Environment environnement,
                                                @Value("${telesoin.securite.second-facteur-suspendu-jusqua:}")
-                                               String suspenduJusqua, Clock horloge) {
+                                               String suspenduJusqua, Clock horloge,
+                                               ca.vinaitsolution.telesoin.application.identite
+                                                       .ImpositionsDuSecondFacteur impositions) {
         if (!secondFacteurImpose && Arrays.asList(environnement.getActiveProfiles()).contains("prod")) {
             throw new IllegalStateException("telesoin.securite.second-facteur-impose=false est refusé en "
                     + "production : le devis 18.5 impose le second facteur aux comptes privilégiés.");
         }
         return new ReglesDeConnexion(new PolitiquesParParametres(parametres), accesLocaux, secondFacteurImpose,
-                suspension(suspenduJusqua, horloge));
+                suspension(suspenduJusqua, horloge), impositions);
     }
 
     /*
