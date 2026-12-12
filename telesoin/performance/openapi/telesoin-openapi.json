@@ -21287,7 +21287,7 @@
   },
   "/api/administration/soutien/acces/{acces}/refus": {
    "post": {
-    "operationId": "refuser_3",
+    "operationId": "refuser_4",
     "parameters": [
      {
       "in": "path",
@@ -21861,6 +21861,29 @@
   "/api/appels/{identifiant}/fin": {
    "post": {
     "operationId": "terminer_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "appel-controller"
+    ]
+   }
+  },
+  "/api/appels/{identifiant}/refus": {
+   "post": {
+    "operationId": "refuser_3",
     "parameters": [
      {
       "in": "path",

@@ -1,0 +1,60 @@
+# AM-A1, A3, A7 (US-633) : l'infirmière — jouée par l'API (scripts/infirmiere.js) — appelle; le téléphone sonne en
+# quelques secondes (voie individuelle, ADR-0238) et non au relevé de trente secondes; « Refuser » clôt l'appel
+# « Refusé »; un second appel raccroché pendant la sonnerie cesse aussitôt de sonner. Application installée : le module
+# média natif n'est pas embarqué, la sonnerie offre « Refuser » et dit de répondre depuis la tablette ou l'ordinateur.
+# Pile réelle (RACINE).
+appId: ca.vinaitsolution.telesoin
+name: AM-A appel de l'infirmière
+tags: [us-633, pile-reelle]
+env:
+  IDENTIFIANT: louise.tremblay
+  MOT_DE_PASSE: Telesoin2026!
+  INFIRMIERE: inf.tremblay
+  MOT_DE_PASSE_INFIRMIERE: Telesoin2026!
+  USAGER: 11111111-1111-4111-8111-111111111111
+  # Valeur « SUIVI_PROGRAMME » du référentiel nature-d-appel de la démonstration.
+  NATURE: 0000000e-0000-4000-8000-000000000001
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: sous-parcours/se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Prochaine visite"
+    timeout: 90000
+# AM-A1 : l'appel vidéo de l'infirmière sonne en quelques secondes.
+- runScript:
+    file: scripts/infirmiere.js
+    env:
+      GESTE: appeler
+      VIDEO: oui
+- extendedWaitUntil:
+    visible: "Votre équipe vous appelle en vidéo"
+    timeout: 10000
+- assertVisible: ".*répondez depuis votre tablette ou votre ordinateur\\."
+- assertVisible: "Refuser l'appel"
+- takeScreenshot: AM-A1-sonnerie
+# AM-A3 : refusé, il cesse de sonner, et ne revient pas au relevé suivant.
+- tapOn: "Refuser l'appel"
+- assertNotVisible: "Votre équipe vous appelle.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: "Votre équipe vous appelle.*"
+# AM-A7 : un appel audio raccroché par l'infirmière pendant la sonnerie cesse aussitôt de sonner.
+- runScript:
+    file: scripts/infirmiere.js
+    env:
+      GESTE: appeler
+      VIDEO: non
+- extendedWaitUntil:
+    visible: "Votre équipe vous appelle"
+    timeout: 10000
+- runScript:
+    file: scripts/infirmiere.js
+    env:
+      GESTE: raccrocher
+      APPEL: ${output.appel}
+- extendedWaitUntil:
+    notVisible: "Votre équipe vous appelle.*"
+    timeout: 10000
+- takeScreenshot: AM-A7-sonnerie-cessee

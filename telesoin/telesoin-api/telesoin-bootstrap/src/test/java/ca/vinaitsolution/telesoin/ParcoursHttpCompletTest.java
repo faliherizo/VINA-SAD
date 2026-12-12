@@ -1682,6 +1682,28 @@ class ParcoursHttpCompletTest {
         }
 
         @Test
+        @Order(105)
+        @DisplayName("US-633 : l'usager refuse l'appel; l'appelant ne le refuse pas, et un autre établissement n'y touche pas")
+        void refusDeLAppel() {
+            String appel = valeur(post("/api/appels", intervenant(), """
+                    {"usager":"%s","nature":"%s","avecVideo":true}
+                    """.formatted(USAGER, natureDAppel("SUIVI_PROGRAMME"))).getBody(), "identifiant");
+            HttpHeaders ailleurs = entetes("inf.abitibi", "ROLE_TS_INTERVENANT");
+            ailleurs.set("X-Telesoin-Etablissement", "SQ-AT");
+
+            assertThat(post("/api/appels/" + appel + "/refus", intervenant(), "").getStatusCode().is4xxClientError())
+                    .as("l'appelant annule, il ne refuse pas").isTrue();
+            for (String geste : List.of("refus", "fin", "annulation", "sortie", "entree")) {
+                assertThat(post("/api/appels/" + appel + "/" + geste, ailleurs, "").getStatusCode().is4xxClientError())
+                        .as("« %s » depuis un autre établissement", geste).isTrue();
+            }
+            assertThat(post("/api/appels/" + appel + "/refus", lUsager(), "").getStatusCode())
+                    .isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(get("/api/appels/usagers/" + USAGER + "?page=0&taille=50", intervenant()).getBody())
+                    .contains("\"identifiant\":\"" + appel + "\"").contains("\"libelleEtat\":\"Refusé\"");
+        }
+
+        @Test
         @Order(106)
         @DisplayName("liste les appels ouverts et l'historique, et compte")
         void listesEtCompteurs() {

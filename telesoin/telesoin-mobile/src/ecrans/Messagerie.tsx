@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { Assistant } from './Assistant';
 import { Ecran } from '../navigation';
 import {
+  AccesAUnAppel,
+  appelerMonEquipe,
   chargerLesCorrespondants,
   chargerLesMessages,
   envoyerUnMessage,
   marquerLu,
+  naturesDAppel,
 } from '../services/api';
 import { estALire, lireCeQuiAttend } from '../local/messages-a-lire';
+import { accuseDeLecture, natureOuverteALUsager, peutRepondreIci } from '../local/appel-de-l-equipe';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -30,15 +34,49 @@ interface Proprietes {
   readonly moi: string;
   /** Appelé quand des messages viennent d'être lus : la pastille de l'onglet se relève aussitôt (US-632). */
   readonly apresLecture?: () => void;
+  /** Change quand un message est écrit ou lu dans le dossier (voie individuelle, US-633) : le fil se relit. */
+  readonly version?: number;
+  /** L'appel que l'usager vient d'ouvrir : sa salle s'ouvre (US-633). Absent, « Appeler mon équipe » ne s'offre pas. */
+  readonly surAppel?: (acces: AccesAUnAppel) => void;
 }
 
-export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
+export function Messagerie({ avecAssistant, moi, apresLecture, version = 0, surAppel }: Proprietes) {
   const [messages, setMessages] = useState<readonly Message[]>([]);
   const [redaction, setRedaction] = useState('');
   const [enEnvoi, setEnEnvoi] = useState(false);
   const [indisponible, setIndisponible] = useState(false);
   const [correspondants, setCorrespondants] = useState<readonly Correspondant[]>([]);
   const [assistantOuvert, setAssistantOuvert] = useState(false);
+  /** La nature sous laquelle l'usager peut appeler; `null` : aucun appel à son initiative ici. */
+  const [natureDeLAppel, setNatureDeLAppel] = useState<string | null>(null);
+  const [appelEnOuverture, setAppelEnOuverture] = useState(false);
+  const [appelImpossible, setAppelImpossible] = useState(false);
+  const appelOffert = surAppel !== undefined && peutRepondreIci(Platform.OS);
+
+  useEffect(() => {
+    if (!appelOffert) {
+      return;
+    }
+    let vivant = true;
+    naturesDAppel()
+      .then((natures) => vivant && setNatureDeLAppel(natureOuverteALUsager(natures)))
+      .catch(() => undefined);
+    return () => {
+      vivant = false;
+    };
+  }, [appelOffert]);
+
+  const appeler = async (nature: string) => {
+    setAppelEnOuverture(true);
+    setAppelImpossible(false);
+    try {
+      surAppel?.(await appelerMonEquipe(nature));
+    } catch {
+      setAppelImpossible(true);
+    } finally {
+      setAppelEnOuverture(false);
+    }
+  };
 
   const rafraichir = useCallback(async () => {
     try {
@@ -64,7 +102,7 @@ export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
 
   useEffect(() => {
     void rafraichir();
-  }, [rafraichir]);
+  }, [rafraichir, version]);
 
   const envoyer = async () => {
     const contenu = redaction.trim();
@@ -143,6 +181,19 @@ export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
         </View>
       ) : null}
 
+      {appelOffert && natureDeLAppel ? (
+        // US-633 : l'usager appelle son équipe; l'infirmière en est avisée où qu'elle soit dans l'application.
+        <View style={styles.redaction}>
+          <GrosBouton libelle="Appeler mon équipe" variante="efface" enCours={appelEnOuverture}
+            onPress={() => void appeler(natureDeLAppel)} />
+          {appelImpossible ? (
+            <Text style={styles.avertissement} accessibilityRole="alert">
+              L'appel n'a pas pu s'ouvrir. Écrivez à votre équipe ci-dessous : elle vous rappellera.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {messages.length === 0 ? (
         <Text style={styles.precision}>Aucun message pour l'instant.</Text>
       ) : (
@@ -151,6 +202,10 @@ export function Messagerie({ avecAssistant, moi, apresLecture }: Proprietes) {
             <Text style={styles.auteur}>{message.libelleRoleAuteur}</Text>
             <Text style={styles.contenu}>{message.contenu}</Text>
             <Text style={styles.date}>{formaterLaDate(message.envoyeA)}</Text>
+            {accuseDeLecture(message) ? (
+              // Accusé de lecture (US-633) : « lu » dit que l'équipe a lu ce message de son côté du fil.
+              <Text style={styles.accuse}>{accuseDeLecture(message)}</Text>
+            ) : null}
             {estALire(message, moi) ? (
               <GrosBouton
                 libelle="Marquer comme lu"
@@ -237,6 +292,7 @@ const styles = StyleSheet.create({
   auteur: { fontSize: theme.tailleTexte - 2, color: theme.accent, fontWeight: '700' },
   contenu: { fontSize: theme.tailleTexte, color: theme.texte },
   date: { fontSize: theme.tailleTexte - 4, color: theme.texteDiscret },
+  accuse: { fontSize: theme.tailleTexte - 4, color: theme.texteAttenue, fontStyle: 'italic' },
   redaction: { gap: theme.espace2 },
   etiquette: { fontSize: theme.tailleTexte, color: theme.texte, fontWeight: '600' },
   champ: {

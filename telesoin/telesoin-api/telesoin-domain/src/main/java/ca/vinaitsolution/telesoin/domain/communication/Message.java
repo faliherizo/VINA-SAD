@@ -111,4 +111,16 @@ public record Message(UUID identifiant, IdentifiantUsager usager,
     public boolean estLu() {
         return luA != null;
     }
+
+    /**
+     * Ce lecteur lit-il ce message de l'autre côté du fil ? (US-633)
+     *
+     * <p>Le drapeau « lu » est unique : il dit que <strong>l'autre côté</strong> a lu — l'équipe pour un message de
+     * l'usager ou de son proche, l'usager ou son proche pour un message de l'équipe. Laisser une collègue, ou l'auteur
+     * lui-même, lever ce drapeau effaçait la pastille de l'usager sans qu'il ait rien lu, et lui montrait un accusé de
+     * lecture que personne de l'équipe n'avait donné.
+     */
+    public boolean seLitDuCoteDe(RoleAuteur lecteur) {
+        return roleAuteur.estLUsagerOuSonProche() != lecteur.estLUsagerOuSonProche();
+    }
 }

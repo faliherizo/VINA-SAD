@@ -9,7 +9,7 @@ import { Notifications } from '../noyau/notifications';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SERVICE_APPELS } from './libelles-service-appels';
 
-export type EtatAppel = 'OUVERT' | 'EN_COURS' | 'TERMINE' | 'MANQUE' | 'ANNULE';
+export type EtatAppel = 'OUVERT' | 'EN_COURS' | 'TERMINE' | 'MANQUE' | 'ANNULE' | 'REFUSE';
 
 /** Personne joignable à propos d'un usager, avec sa qualité et sa présence. */
 export interface Correspondant {
@@ -140,9 +140,22 @@ export class ServiceAppels {
    * dossier ne doivent pas s'y substituer.
    */
   actualiser(appel: VueAppel): void {
-    if (this.appelCourant()?.identifiant === appel.identifiant) {
-      this.appelCourant.set(appel);
+    if (this.appelCourant()?.identifiant !== appel.identifiant) {
+      return;
     }
+    if (!['TERMINE', 'MANQUE', 'ANNULE', 'REFUSE'].includes(appel.etat)) {
+      this.appelCourant.set(appel);
+      return;
+    }
+    /*
+     * Clos par l'autre côté (US-633) : refusé, raccroché, annulé. L'appelante restait seule dans la salle d'un appel
+     * refusé, devant « En attente de votre correspondant… » : elle quitte la salle, et l'écran dit pourquoi.
+     */
+    void this.quitterLaSalle();
+    this.appelCourant.set(null);
+    this.notifications.avertissement(this.t(appel.etat === 'REFUSE'
+      ? 'ecran.service-appels.votre-correspondant-a-refuse-l-appel'
+      : 'ecran.service-appels.l-appel-est-termine'));
   }
 
   /**

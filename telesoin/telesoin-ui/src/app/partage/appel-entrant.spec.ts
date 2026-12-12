@@ -153,7 +153,7 @@ describe('Appel entrant', () => {
     recevoir(fixture, appel('a1'));
     recevoir(fixture, appel('a9', { etat: 'TERMINE' as VueAppel['etat'] }));
     expect(sonnerie(fixture)).not.toBeNull();
-    for (const etat of ['MANQUE', 'ANNULE', 'TERMINE']) {
+    for (const etat of ['MANQUE', 'ANNULE', 'TERMINE', 'REFUSE']) {
       recevoir(fixture, appel('a1'));
       recevoir(fixture, appel('a1', { etat: etat as VueAppel['etat'] }));
       expect(sonnerie(fixture)).withContext(etat).toBeNull();

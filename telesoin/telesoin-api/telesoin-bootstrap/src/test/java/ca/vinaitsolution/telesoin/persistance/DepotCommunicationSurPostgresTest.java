@@ -55,7 +55,9 @@ class DepotCommunicationSurPostgresTest extends SurPostgresReel {
     }
 
     private Message message(IdentifiantUsager pour, String auteur, int minutes, Instant luA) {
-        return new Message(UUID.randomUUID(), pour, etablissement, auteur, RoleAuteur.INTERVENANT,
+        // L'usager écrit en usager : le compte de l'équipe ne retient que l'autre côté du fil (US-633).
+        RoleAuteur titre = auteur.startsWith("louise") ? RoleAuteur.USAGER : RoleAuteur.INTERVENANT;
+        return new Message(UUID.randomUUID(), pour, etablissement, auteur, titre,
                 "Bonjour " + minutes, t0.plus(Duration.ofMinutes(minutes)), luA);
     }
 

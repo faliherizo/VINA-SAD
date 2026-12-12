@@ -1,11 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
 import { Notifications } from '../../noyau/notifications';
 import { CANAL_DES_COMPTEURS } from '../../noyau/signal-des-compteurs';
+import { VueAppel } from '../../partage/service-appels';
+import { SignalPersonnel, VoiePersonnelle } from '../../partage/voie-personnelle';
 import { ServiceMessagerie } from './service-messagerie';
 
 /** Relevé périodique des messages : on n'annonce que ce qui vient d'arriver, et un échec de fond reste muet. */
@@ -15,8 +20,16 @@ describe('ServiceMessagerie', () => {
   const tic = () => new Promise((resolve) => setTimeout(resolve, 0));
   const REFUS = { status: 422, statusText: 'Refusé' };
 
+  const signaux = new Subject<SignalPersonnel>();
+  const arrivees = signal(0);
+  let voie: { signaux: typeof signaux; arrivees: typeof arrivees; demarrer: jasmine.Spy; arreter: jasmine.Spy };
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    arrivees.set(0);
+    voie = { signaux, arrivees, demarrer: jasmine.createSpy('demarrer'), arreter: jasmine.createSpy('arreter') };
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: VoiePersonnelle, useValue: voie }],
+    });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(ServiceMessagerie);
   });
@@ -140,5 +153,77 @@ describe('ServiceMessagerie', () => {
     expect(service.messagesNonLus()).toBe(0);
     await relever(fil('Paul', 5));
     expect(avis).not.toHaveBeenCalled();
+  });
+
+  describe('la voie individuelle (US-633, ADR-0238)', () => {
+    const APPEL: VueAppel = {
+      identifiant: 'a1', usager: 'louise', nature: 'DEMANDE_DE_LUSAGER', libelleNature: 'Demande de l’usager',
+      avecVideo: false, etat: 'OUVERT', libelleEtat: 'Ouvert', ouvertPar: 'louise', ouvertA: '2026-12-11T10:00:00Z',
+      termineA: null, participants: ['louise'], dureeSecondes: null, alerteLiee: null, enregistre: false,
+    };
+    const connecter = (identifiant: string, role: Role) => TestBed.inject(ContexteUtilisateur).definir({
+      identifiant, nomAffichage: identifiant, etablissement: 'SQ-CN', nomEtablissement: 'CISSS', roles: [role],
+    });
+    const appeler = (appel: Partial<VueAppel> = {}, nature: SignalPersonnel['nature'] = 'APPEL') =>
+      signaux.next({ nature, usager: 'louise', appel: { ...APPEL, ...appel } });
+
+    it('démarre et arrête la voie avec le relevé', () => {
+      service.demarrer();
+      http.expectOne(ADRESSE).flush(resume());
+      expect(voie.demarrer).toHaveBeenCalled();
+      service.arreter();
+      expect(voie.arreter).toHaveBeenCalled();
+    });
+
+    it('un message signalé fait relever le compte aussitôt, si le relevé tourne', async () => {
+      arrivees.set(1);
+      TestBed.flushEffects();
+      http.expectNone(ADRESSE);
+
+      service.demarrer();
+      http.expectOne(ADRESSE).flush(resume(fil('Louise', 0)));
+      await tic();
+      arrivees.set(2);
+      TestBed.flushEffects();
+      http.expectOne(ADRESSE).flush(resume(fil('Louise', 1)));
+      await tic();
+      expect(service.messagesNonLus()).toBe(1);
+      service.arreter();
+    });
+
+    it('l’usager qui appelle son équipe s’annonce à l’infirmière, une seule fois, et conduit au dossier', () => {
+      connecter('inf.roy', 'ROLE_TS_INTERVENANT');
+      const avis = spyOn(TestBed.inject(Notifications), 'information');
+      appeler();
+      appeler();
+      expect(avis).toHaveBeenCalledOnceWith('Un usager appelle son équipe', 'Demande de l’usager',
+        { chemin: '/usagers/louise/notes-et-formulaires', libelle: 'Ouvrir le dossier pour répondre' });
+
+      appeler({ identifiant: 'a2', avecVideo: true });
+      expect(avis.calls.mostRecent().args[0]).toBe('Un usager appelle son équipe en vidéo');
+    });
+
+    it('ne s’annonce ni l’appel d’une collègue, ni un appel rejoint ou clos, ni un autre signal, ni chez l’usager', () => {
+      connecter('inf.roy', 'ROLE_TS_INTERVENANT');
+      const avis = spyOn(TestBed.inject(Notifications), 'information');
+      appeler({ ouvertPar: 'inf.gagnon' });
+      appeler({ participants: ['louise', 'inf.roy'] });
+      appeler({ etat: 'EN_COURS' });
+      appeler({}, 'MESSAGE');
+      signaux.next({ nature: 'APPEL', usager: 'louise', appel: null });
+      expect(avis).not.toHaveBeenCalled();
+
+      connecter('louise', 'ROLE_TS_USAGER');
+      appeler({ identifiant: 'a3' });
+      connecter('proche', 'ROLE_TS_PROCHE');
+      appeler({ identifiant: 'a4' });
+      expect(avis).not.toHaveBeenCalled();
+    });
+
+    it('sans personne connectée, rien n’exclut l’annonce : nul n’est participant', () => {
+      const avis = spyOn(TestBed.inject(Notifications), 'information');
+      appeler({ identifiant: 'a5' });
+      expect(avis).toHaveBeenCalledTimes(1);
+    });
   });
 });

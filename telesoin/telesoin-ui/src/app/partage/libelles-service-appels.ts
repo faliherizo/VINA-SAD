@@ -8,6 +8,8 @@ export const LIBELLES_SERVICE_APPELS = {
   'ecran.service-appels.votre-camera-n-a-pas-pu-etre-activee-l-appel':
     "Votre caméra n'a pas pu être activée. L'appel continue en audio : vous entendez votre équipe et elle vous entend.",
   'ecran.service-appels.appel-impossible': 'Appel impossible',
+  'ecran.service-appels.votre-correspondant-a-refuse-l-appel': "Votre correspondant a refusé l'appel.",
+  'ecran.service-appels.l-appel-est-termine': "L'appel est terminé.",
   'ecran.service-appels.l-appel-n-a-pas-pu-etre-ouvert': "L'appel n'a pas pu être ouvert.",
   'ecran.service-appels.l-acces-au-microphone-a-ete-refuse-autorisez':
     "L'accès au microphone a été refusé. Autorisez-le dans la barre d'adresse du navigateur, à gauche, puis réessayez.",

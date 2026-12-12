@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import java.util.UUID;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -35,12 +34,15 @@ public class MessagerieWebSocketController {
     private final EchangerDesMessages echangerDesMessages;
     private final DiffuseurTempsReel diffuseur;
     private final FournisseurContexte contextes;
+    private final AnnoncesDeLaMessagerie annonces;
 
     public MessagerieWebSocketController(EchangerDesMessages echangerDesMessages,
-                                         DiffuseurTempsReel diffuseur, FournisseurContexte contextes) {
+                                         DiffuseurTempsReel diffuseur, FournisseurContexte contextes,
+                                         AnnoncesDeLaMessagerie annonces) {
         this.echangerDesMessages = echangerDesMessages;
         this.diffuseur = diffuseur;
         this.contextes = contextes;
+        this.annonces = annonces;
     }
 
     public record MessageEmis(String contenu) {
@@ -57,14 +59,7 @@ public class MessagerieWebSocketController {
 
         try {
             UUID identifiant = echangerDesMessages.envoyer(contexte, usager, message.contenu());
-
-            // Le fil est relu depuis le dépôt plutôt que reconstruit ici : la vue diffusée est
-            // exactement celle que rendra le prochain chargement de page, ce qui évite qu'un
-            // message apparaisse différemment selon qu'il est arrivé en direct ou au rechargement.
-            echangerDesMessages.fil(contexte, usager, Pagination.premiere()).elements().stream()
-                    .filter(vue -> vue.identifiant().equals(identifiant.toString()))
-                    .findFirst()
-                    .ifPresent(vue -> diffuseur.diffuserUnMessage(identifiantUsager, vue));
+            annonces.messageEnregistre(contexte, usager, identifiant);
 
         } catch (RuntimeException refus) {
             diffuseur.refuser(contexte.identifiantUtilisateur(), refus.getMessage());

@@ -1,0 +1,53 @@
+{
+  "source": "US-633 — appel et messagerie entre l'usager (application mobile) et l'infirmière (application web). Cas : e2e/scenarios/appel-et-messagerie-usager-infirmiere.cas.md.",
+  "usager": {
+    "identifiant": "11111111-1111-4111-8111-111111111111",
+    "nomAffichage": "Louise Tremblay"
+  },
+  "infirmiere": {
+    "compte": "intervenant",
+    "identifiant": "inf.tremblay",
+    "nomAffichage": "Infirmière Tremblay"
+  },
+  "proche": {
+    "identifiant": "33333333-3333-4333-8333-333333333333",
+    "nomAffichage": "Marc Tremblay"
+  },
+  "natures": {
+    "suiviProgramme": { "id": "0000000e-0000-4000-8000-000000000001", "libelle": "Suivi programmé" },
+    "demandeDeLUsager": { "id": "0000000e-0000-4000-8000-000000000003", "libelle": "Demande de l'usager" }
+  },
+  "messages": {
+    "historique": [
+      {
+        "identifiant": "m0000000-0000-4000-8000-000000000001",
+        "auteur": "inf.tremblay",
+        "nomAuteur": "Infirmière Tremblay",
+        "roleAuteur": "INTERVENANT",
+        "libelleRoleAuteur": "Équipe de soins",
+        "contenu": "Bonjour madame Tremblay, votre pesée de ce matin est bien arrivée.",
+        "envoyeA": "2026-12-10T14:00:00Z",
+        "lu": true
+      }
+    ],
+    "deLUsager": "J'ai le souffle court ce matin.",
+    "deLInfirmiere": "Je vous appelle dans cinq minutes.",
+    "duProche": "Ma mère a mal dormi, elle tousse beaucoup."
+  },
+  "libelles": {
+    "roleUsager": "Usager",
+    "roleProche": "Proche aidant",
+    "roleEquipe": "Équipe de soins",
+    "luParLEquipe": "Lu par votre équipe",
+    "pasEncoreLu": "Envoyé — pas encore lu",
+    "luWeb": "Lu",
+    "refuseWeb": "Votre correspondant a refusé l'appel.",
+    "termineWeb": "L'appel est terminé.",
+    "avisAppelDeLUsager": "Un usager appelle son équipe"
+  },
+  "media": {
+    "adresse": "ws://localhost:7880",
+    "cle": "devkey",
+    "secret": "secret"
+  }
+}

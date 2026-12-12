@@ -63,12 +63,16 @@ class MessagerieTempsReelTest {
      * n'en porte plus aucune : elle n'est pas lue (ADR-0022).
      */
     private StompSession ouvrir(String utilisateur, String roles) throws Exception {
+        return ouvrir(utilisateur, roles, "SQ-CN");
+    }
+
+    private StompSession ouvrir(String utilisateur, String roles, String etablissement) throws Exception {
         WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
         client.setMessageConverter(new MappingJackson2MessageConverter());
 
         WebSocketHttpHeaders poigneeDeMain = new WebSocketHttpHeaders();
         poigneeDeMain.add("X-Telesoin-Utilisateur", utilisateur);
-        poigneeDeMain.add("X-Telesoin-Etablissement", "SQ-CN");
+        poigneeDeMain.add("X-Telesoin-Etablissement", etablissement);
         poigneeDeMain.add("X-Telesoin-Roles", roles);
 
         return client.connectAsync("ws://localhost:%d/ws/telesoin".formatted(port),
@@ -287,5 +291,145 @@ class MessagerieTempsReelTest {
 
         assertThat(recu.get(10, TimeUnit.SECONDS)).containsEntry("auteur", "inf.tremblay");
         session.disconnect();
+    }
+
+    // ------------------------------------------------------------------ US-633 : voie HTTP et signal individuel
+
+    private static final String SIGNAUX = "/user/queue/signaux";
+
+    private HttpHeaders entetes(String utilisateur, String roles) {
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.set("X-Telesoin-Utilisateur", utilisateur);
+        entetes.set("X-Telesoin-Etablissement", "SQ-CN");
+        entetes.set("X-Telesoin-Roles", roles);
+        entetes.setContentType(MediaType.APPLICATION_JSON);
+        return entetes;
+    }
+
+    private Map<?, ?> poster(String chemin, HttpHeaders entetes, String corps) {
+        return http.exchange(chemin, HttpMethod.POST, new HttpEntity<>(corps, entetes), Map.class).getBody();
+    }
+
+    /** Abonnement qui rend chaque charge reçue, dans l'ordre. */
+    private java.util.concurrent.BlockingQueue<Map<String, Object>> recevoir(StompSession session, String destination) {
+        java.util.concurrent.BlockingQueue<Map<String, Object>> recues = new java.util.concurrent.LinkedBlockingQueue<>();
+        session.subscribe(destination, new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders entetes) {
+                return Map.class;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void handleFrame(StompHeaders entetes, Object charge) {
+                recues.add((Map<String, Object>) charge);
+            }
+        });
+        return recues;
+    }
+
+    private void attendreLesSignaux(int nombre) throws InterruptedException {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (abonnes.findSubscriptions(abonnement -> abonnement.getDestination().endsWith("/queue/signaux")).size()
+                < nombre) {
+            assertThat(System.nanoTime()).as("%d abonnement(s) aux signaux attendu(s)", nombre).isLessThan(limite);
+            Thread.sleep(20);
+        }
+    }
+
+    @Test
+    @Timeout(30)
+    @DisplayName("US-633 : un message écrit par HTTP — le téléphone de l'usager — est diffusé au fil ouvert de l'infirmière")
+    void messageEcritParHttpDiffuse() throws Exception {
+        StompSession intervenante = ouvrir("inf.tremblay", "ROLE_TS_INTERVENANT");
+        CompletableFuture<Map<String, Object>> surLeFil =
+                abonner(intervenante, "/topic/usagers/%s/messages".formatted(USAGER));
+        attendreLesAbonnements("/topic/usagers/%s/messages".formatted(USAGER), 1);
+
+        poster("/api/communication/usagers/%s/messages".formatted(USAGER), entetes(USAGER, "ROLE_TS_USAGER"),
+                "{\"contenu\":\"J'ai le souffle court ce matin.\"}");
+
+        Map<String, Object> message = surLeFil.get(10, TimeUnit.SECONDS);
+        assertThat(message).containsEntry("contenu", "J'ai le souffle court ce matin.")
+                .containsEntry("roleAuteur", "USAGER").containsKey("identifiant");
+        intervenante.disconnect();
+    }
+
+    @Test
+    @Timeout(30)
+    @DisplayName("US-633 : le signal individuel parvient à l'infirmière hors du dossier, jamais à un autre établissement")
+    void signalIndividuelDuMessage() throws Exception {
+        StompSession intervenante = ouvrir("inf.tremblay", "ROLE_TS_INTERVENANT");
+        StompSession ailleurs = ouvrir("inf.abitibi", "ROLE_TS_INTERVENANT", "SQ-AT");
+        var signaux = recevoir(intervenante, SIGNAUX);
+        var signauxDAilleurs = recevoir(ailleurs, SIGNAUX);
+        attendreLesSignaux(2);
+
+        poster("/api/communication/usagers/%s/messages".formatted(USAGER), entetes(USAGER, "ROLE_TS_USAGER"),
+                "{\"contenu\":\"Pouvez-vous me rappeler ?\"}");
+
+        Map<String, Object> signal = signaux.poll(10, TimeUnit.SECONDS);
+        assertThat(signal).isNotNull().containsEntry("nature", "MESSAGE").containsEntry("usager", USAGER);
+        assertThat(signal).as("le signal fait relire, il ne porte jamais le contenu").doesNotContainKey("contenu");
+        assertThat(signauxDAilleurs.poll(500, TimeUnit.MILLISECONDS))
+                .as("un autre établissement ne reçoit aucun signal de ce dossier").isNull();
+        intervenante.disconnect();
+        ailleurs.disconnect();
+    }
+
+    @Test
+    @Timeout(30)
+    @DisplayName("US-633 : la lecture par l'usager est signalée à l'infirmière — l'accusé de lecture arrive sans relevé")
+    void signalDeLecture() throws Exception {
+        Map<?, ?> envoi = poster("/api/communication/usagers/%s/messages".formatted(USAGER),
+                entetes("inf.tremblay", "ROLE_TS_INTERVENANT"), "{\"contenu\":\"Je vous rappelle à 14 h.\"}");
+        StompSession intervenante = ouvrir("inf.tremblay", "ROLE_TS_INTERVENANT");
+        var signaux = recevoir(intervenante, SIGNAUX);
+        attendreLesSignaux(1);
+
+        http.exchange("/api/communication/messages/%s/lecture".formatted(envoi.get("identifiant")), HttpMethod.POST,
+                new HttpEntity<>("{}", entetes(USAGER, "ROLE_TS_USAGER")), Void.class);
+
+        Map<String, Object> signal = signaux.poll(10, TimeUnit.SECONDS);
+        assertThat(signal).isNotNull().containsEntry("nature", "LECTURE").containsEntry("usager", USAGER);
+        intervenante.disconnect();
+    }
+
+    @Test
+    @Timeout(30)
+    @DisplayName("US-633 : l'appel sonne sur le téléphone de l'usager par son signal; son refus revient à l'infirmière")
+    @SuppressWarnings("unchecked")
+    void signalDAppelEtRefus() throws Exception {
+        String nature = null;
+        for (Object valeur : http.exchange("/api/referentiels/nature-d-appel", HttpMethod.GET,
+                new HttpEntity<>(entetes("inf.tremblay", "ROLE_TS_INTERVENANT")), List.class).getBody()) {
+            if ("SUIVI_PROGRAMME".equals(((Map<?, ?>) valeur).get("code"))) {
+                nature = String.valueOf(((Map<?, ?>) valeur).get("id"));
+            }
+        }
+        StompSession usager = ouvrir(USAGER, "ROLE_TS_USAGER");
+        StompSession intervenante = ouvrir("inf.tremblay", "ROLE_TS_INTERVENANT");
+        var chezLUsager = recevoir(usager, SIGNAUX);
+        var chezLIntervenante = recevoir(intervenante, SIGNAUX);
+        attendreLesSignaux(2);
+
+        Map<?, ?> acces = poster("/api/appels", entetes("inf.tremblay", "ROLE_TS_INTERVENANT"),
+                "{\"usager\":\"%s\",\"nature\":\"%s\",\"avecVideo\":true}".formatted(USAGER, nature));
+        String appel = String.valueOf(((Map<?, ?>) acces.get("appel")).get("identifiant"));
+
+        Map<String, Object> sonnerie = chezLUsager.poll(10, TimeUnit.SECONDS);
+        assertThat(sonnerie).isNotNull().containsEntry("nature", "APPEL");
+        assertThat((Map<String, Object>) sonnerie.get("appel")).containsEntry("identifiant", appel).containsEntry("etat", "OUVERT");
+        chezLIntervenante.clear();
+
+        assertThat(http.exchange("/api/appels/%s/refus".formatted(appel), HttpMethod.POST,
+                new HttpEntity<>("", entetes(USAGER, "ROLE_TS_USAGER")), Void.class).getStatusCode().value())
+                .isEqualTo(204);
+
+        Map<String, Object> refus = chezLIntervenante.poll(10, TimeUnit.SECONDS);
+        assertThat(refus).isNotNull().containsEntry("nature", "APPEL");
+        assertThat((Map<String, Object>) refus.get("appel")).containsEntry("identifiant", appel).containsEntry("etat", "REFUSE");
+        usager.disconnect();
+        intervenante.disconnect();
     }
 }

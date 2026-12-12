@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
@@ -7,6 +8,9 @@ import { Notifications } from '../../noyau/notifications';
 import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
 import { SignalDesCompteurs } from '../../noyau/signal-des-compteurs';
 import { ARRIERE_PLAN } from '../../noyau/session';
+import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { SignalPersonnel, VoiePersonnelle } from '../../partage/voie-personnelle';
+import { VueAppel } from '../../partage/service-appels';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_MESSAGERIE } from './libelles-service-messagerie';
 
@@ -30,7 +34,8 @@ interface ResumeDeMessagerie {
 /**
  * Ma messagerie : ce qui m'attend, tous fils confondus.
  *
- * <p>Le compte est <strong>relevé périodiquement</strong> plutôt que poussé par la voie temps réel,
+ * <p>Le compte est relevé aussitôt qu'un signal individuel l'annonce (US-633, ADR-0238), et
+ * <strong>relevé périodiquement</strong> en tout état de cause, plutôt que seulement poussé par la voie temps réel,
  * et ce choix mérite d'être expliqué : la voie montante s'abonne au fil d'<em>un</em> usager, celui
  * dont l'écran est ouvert. Un compte global, lui, doit vivre même quand aucun dossier n'est ouvert —
  * et surtout continuer de fonctionner en mode dégradé, quand un mandataire d'établissement refuse
@@ -51,8 +56,13 @@ export class ServiceMessagerie {
   private readonly notifications = inject(Notifications);
   private readonly lectures = inject(LecturesDesMessages);
   private readonly ailleurs = inject(SignalDesCompteurs);
+  private readonly voie = inject(VoiePersonnelle);
+  private readonly contexte = inject(ContexteUtilisateur);
+  /** Appels déjà annoncés : un même appel est signalé à son ouverture puis à chaque entrée. */
+  private readonly appelsAnnonces = new Set<string>();
 
   constructor() {
+    this.voie.signaux.pipe(takeUntilDestroyed()).subscribe((signal) => this.annoncerUnAppel(signal));
     // Un fil vient d'être lu : le compte de l'en-tête est relevé tout de suite, non au prochain relevé.
     effect(() => {
       if (this.lectures.consignees() > 0) {
@@ -62,6 +72,12 @@ export class ServiceMessagerie {
     // Lu dans un autre onglet, ou arrivé pendant l'absence (US-632) : relu au retour, si le relevé tourne.
     effect(() => {
       if (this.ailleurs.relances() > 0 && this.minuterie !== null) {
+        untracked(() => void this.rafraichir());
+      }
+    });
+    // Écrit ou lu dans un dossier suivi, signalé par la voie individuelle (US-633) : relu aussitôt, non à la minute.
+    effect(() => {
+      if (this.voie.arrivees() > 0 && this.minuterie !== null) {
         untracked(() => void this.rafraichir());
       }
     });
@@ -88,6 +104,7 @@ export class ServiceMessagerie {
 
   /** Démarre le relevé. Sans effet s'il tourne déjà : deux minuteries doubleraient les requêtes. */
   demarrer(): void {
+    this.voie.demarrer();
     void this.rafraichir();
     if (this.minuterie === null) {
       this.minuterie = setInterval(() => void this.rafraichir(), ServiceMessagerie.PERIODE_MS);
@@ -95,6 +112,7 @@ export class ServiceMessagerie {
   }
 
   arreter(): void {
+    this.voie.arreter();
     if (this.minuterie !== null) {
       clearInterval(this.minuterie);
       this.minuterie = null;
@@ -128,6 +146,35 @@ export class ServiceMessagerie {
       detail,
       { chemin: '/messagerie', libelle: this.t('ecran.service-messagerie.aller-le-lire') },
     );
+  }
+
+  /**
+   * Un usager appelle son équipe (nature « Demande de l'usager ») : l'avis paraît où que soit l'infirmière, et
+   * conduit au dossier, où l'appel se rejoint (US-633). Sur son écran, le dossier ne sonnait que s'il était ouvert.
+   *
+   * <p>Seuls les appels ouverts par l'usager lui-même s'annoncent ici : ceux d'une collègue ne concernent pas toute
+   * l'équipe, et les annoncer à chacune ferait de chaque appel un bruit.
+   */
+  private annoncerUnAppel(signal: SignalPersonnel): void {
+    const appel = signal.appel;
+    if (signal.nature !== 'APPEL' || !appel || !this.estAAnnoncer(appel)) {
+      return;
+    }
+    this.appelsAnnonces.add(appel.identifiant);
+    this.notifications.information(
+      this.t(appel.avecVideo ? 'ecran.service-messagerie.un-usager-vous-appelle-en-video'
+        : 'ecran.service-messagerie.un-usager-vous-appelle'),
+      appel.libelleNature,
+      { chemin: `/usagers/${appel.usager}/notes-et-formulaires`, libelle: this.t('ecran.service-messagerie.ouvrir-le-dossier-pour-repondre') },
+    );
+  }
+
+  /** Un appel que l'usager vient d'ouvrir, que je n'ai pas rejoint, annoncé une seule fois, et à l'équipe seule. */
+  private estAAnnoncer(appel: VueAppel): boolean {
+    const moi = this.contexte.utilisateur()?.identifiant ?? '';
+    const deLUsagerEnAttente = appel.etat === 'OUVERT' && appel.ouvertPar === appel.usager;
+    return deLUsagerEnAttente && !appel.participants.includes(moi) && !this.appelsAnnonces.has(appel.identifiant)
+      && !this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE');
   }
 
   async rafraichir(): Promise<void> {

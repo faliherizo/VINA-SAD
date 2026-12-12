@@ -12,6 +12,7 @@ import { peutAccomplirAuDossier } from '../noyau/actes-de-soin';
 import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../noyau/modules-offerts';
 import { ServiceTempsReel } from './service-temps-reel';
+import { VoiePersonnelle } from './voie-personnelle';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_ECHANGES } from './libelles-echanges';
 
@@ -119,7 +120,13 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
                 <span class="message__date">{{ message.envoyeA | date: 'short' }}</span>
               </div>
               <p class="message__contenu">{{ message.contenu }}</p>
-              @if (!message.lu && message.auteur !== contexte.utilisateur()?.identifiant) {
+              @if (service.deMonCote(message)) {
+                <!-- Accusé de lecture (US-633) : « lu » dit que l'autre côté du fil a lu ce message. -->
+                <p class="message__accuse">
+                  {{ t(message.lu ? 'ecran.echanges.lu-par-l-autre-cote' : 'ecran.echanges.envoye-pas-encore-lu') }}
+                </p>
+              }
+              @if (service.aLire(message)) {
                 <button
                   type="button"
                   class="ts-bouton ts-bouton--discret"
@@ -305,6 +312,12 @@ import { LIBELLES_ECHANGES } from './libelles-echanges';
     .squelette-fil {
       height: 8rem;
     }
+
+    .message__accuse {
+      margin: var(--ts-espace-1) 0 0;
+      color: var(--ts-texte-attenue);
+      font-size: var(--ts-taille-s);
+    }
   `,
 })
 export class Echanges {
@@ -332,6 +345,7 @@ export class Echanges {
   private readonly dernierUsagerCharge = signal<string | null>(null);
 
   protected readonly tempsReel = inject(ServiceTempsReel);
+  private readonly voie = inject(VoiePersonnelle);
 
   protected readonly contexte = inject(ContexteUtilisateur);
   private readonly modules = inject(ModulesOfferts);
@@ -385,10 +399,9 @@ export class Echanges {
     // disparaît sans attendre. Seul qui répond au fil le marque lu — un pilote qui le parcourt ne l'efface
     // pas pour l'équipe.
     effect(() => {
-      const lecteur = this.contexte.utilisateur()?.identifiant;
-      const aLire = this.service.messages().some((message) => !message.lu && message.auteur !== lecteur);
-      if (lecteur && aLire && this.peutEcrire()) {
-        untracked(() => void this.service.marquerCommeLus(lecteur));
+      const aLire = this.service.messages().some((message) => this.service.aLire(message));
+      if (aLire && this.peutEcrire()) {
+        untracked(() => void this.service.marquerCommeLus());
       }
     });
 
@@ -398,6 +411,14 @@ export class Echanges {
     this.tempsReel.messages.pipe(takeUntilDestroyed()).subscribe(() => {
       const usager = this.identifiantUsager();
       if (usager && this.messagerieOfferte() === true) {
+        void this.service.ouvrir(usager);
+      }
+    });
+
+    // Une lecture de l'autre côté du fil, signalée à la personne (US-633) : l'accusé de lecture paraît sans recharger.
+    this.voie.signaux.pipe(takeUntilDestroyed()).subscribe((signal) => {
+      const usager = this.identifiantUsager();
+      if (signal.nature === 'LECTURE' && signal.usager === usager && this.messagerieOfferte() === true) {
         void this.service.ouvrir(usager);
       }
     });

@@ -1,0 +1,58 @@
+# AM-M1, M4, M5, M6, M8 (US-633) : l'usagère écrit à son équipe; l'infirmière — jouée par l'API (scripts/infirmiere.js)
+# — répond; l'onglet « Messages » et l'avis montent sans attendre le relevé de trente secondes (voie individuelle,
+# ADR-0238); l'accusé « Lu par votre équipe » paraît quand l'infirmière lit. Pile réelle (RACINE), non la doublure :
+# la doublure de démonstration ne publie ni fil ni signal.
+appId: ca.vinaitsolution.telesoin
+name: AM-M messagerie avec l'infirmière
+tags: [us-633, pile-reelle]
+env:
+  IDENTIFIANT: louise.tremblay
+  MOT_DE_PASSE: Telesoin2026!
+  INFIRMIERE: inf.tremblay
+  MOT_DE_PASSE_INFIRMIERE: Telesoin2026!
+  USAGER: 11111111-1111-4111-8111-111111111111
+  TEXTE_USAGER: J'ai le souffle court ce matin.
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: sous-parcours/se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Prochaine visite"
+    timeout: 90000
+# AM-M1 : l'usagère écrit; le champ se vide, le message attend la lecture de l'équipe.
+- tapOn: "Messages"
+- tapOn: "Nouveau message"
+- inputText: ${TEXTE_USAGER}
+- tapOn: "Écrire à mon équipe"
+- tapOn: "Envoyer"
+- extendedWaitUntil:
+    visible: "Envoyé — pas encore lu"
+    timeout: 30000
+- takeScreenshot: AM-M1-envoye
+# AM-M5 : sur l'accueil, la réponse de l'infirmière fait monter l'onglet en quelques secondes.
+- tapOn: "Accueil"
+- runScript:
+    file: scripts/infirmiere.js
+    env:
+      GESTE: ecrire
+      TEXTE: Je vous appelle dans cinq minutes.
+- extendedWaitUntil:
+    visible: "Votre équipe vous a écrit\\..*"
+    timeout: 10000
+- assertVisible: "Messages, 1 en attente"
+- takeScreenshot: AM-M5-avis
+# AM-M6 : l'avis touché ouvre le fil; le message de l'équipe est lu de lui-même.
+- tapOn: "Votre équipe vous a écrit\\..*"
+- assertVisible: "Je vous appelle dans cinq minutes\\."
+- assertNotVisible: "Messages, 1 en attente"
+# AM-M8 : fil affiché, un second message de l'équipe paraît sans quitter l'écran.
+- runScript:
+    file: scripts/infirmiere.js
+    env:
+      GESTE: ecrire
+      TEXTE: Gardez votre saturomètre à portée de main.
+- extendedWaitUntil:
+    visible: "Gardez votre saturomètre à portée de main\\."
+    timeout: 10000
+- takeScreenshot: AM-M8-fil

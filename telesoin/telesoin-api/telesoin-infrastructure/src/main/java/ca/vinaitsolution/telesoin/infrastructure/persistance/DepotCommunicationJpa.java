@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,7 +80,12 @@ public class DepotCommunicationJpa implements DepotCommunication {
     public List<Conversation> conversations(ContexteAutorisation contexte, String lecteur,
                                             PorteeDeLecture portee, int limite) {
         PorteeEnRequete visible = PorteeEnRequete.de(portee);
-        return messages.resumerLesFils(contexte.etablissement().code(), lecteur, visible.limitee(),
+        Message.RoleAuteur titreDuLecteur = Message.RoleAuteur.de(contexte);
+        // Les titres de l'autre côté du fil : seuls leurs messages sont à lire pour ce lecteur (US-633).
+        List<Message.RoleAuteur> aLire = Arrays.stream(Message.RoleAuteur.values())
+                .filter(titre -> titre.estLUsagerOuSonProche() != titreDuLecteur.estLUsagerOuSonProche())
+                .toList();
+        return messages.resumerLesFils(contexte.etablissement().code(), lecteur, aLire, visible.limitee(),
                         visible.equipes(), Limit.of(limite))
                 .stream()
                 .map(resume -> {

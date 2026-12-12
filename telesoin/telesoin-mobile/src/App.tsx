@@ -11,6 +11,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -45,8 +46,11 @@ import { MonCompte } from './ecrans/MonCompte';
 import { MesConsentements } from './ecrans/MesConsentements';
 import { BarreDOnglets, Onglet, moduleAMontrer, ongletsOfferts, useDisposition } from './navigation';
 import {
-  appelAAnnoncer,
+  AccesAUnAppel,
+  AppelOuvert,
   appelsOuverts,
+  entrerDansLAppel,
+  refuserLAppel,
   chargerLesFiches,
   chargerLesMessages,
   chargerLesModulesOfferts,
@@ -72,6 +76,9 @@ import {
 } from './services/api';
 import { effacerLAppareil } from './local/etat-de-session';
 import { compterLesMessagesALire } from './local/messages-a-lire';
+import { appelQuiSonne, peutRepondreIci } from './local/appel-de-l-equipe';
+import { adresseDeLaVoie, ouvrirLaVoie, Prise } from './local/voie-personnelle';
+import { SalleDAppel } from './composants/SalleDAppel';
 import {
   AUCUNE_CONFIGURATION_GEREE,
   ConfigurationGeree,
@@ -138,7 +145,14 @@ function Application() {
     void releverMaintenant.current?.();
   }, []);
   const [fichesNonLues, setFichesNonLues] = useState(0);
-  const [appelEntrant, setAppelEntrant] = useState<string | null>(null);
+  const [appelEntrant, setAppelEntrant] = useState<AppelOuvert | null>(null);
+  /** L'appel auquel on vient de répondre : sa salle s'ouvre au-dessus de l'onglet courant (US-633). */
+  const [appelEnCours, setAppelEnCours] = useState<AccesAUnAppel | null>(null);
+  const [reponseEnCours, setReponseEnCours] = useState(false);
+  /** Appels refusés ou rejoints sur ce téléphone : le relevé qui précède la réponse du serveur ne les refait pas sonner. */
+  const appelsEcartes = useRef(new Set<string>());
+  /** Change à chaque message écrit ou lu dans le dossier, signalé par la voie individuelle : le fil se relit. */
+  const [versionDuFil, setVersionDuFil] = useState(0);
   /**
    * Message arrivé depuis le relevé précédent, tant qu'on ne l'a pas ouvert.
    *
@@ -325,9 +339,9 @@ function Application() {
       // Les appels passent par la messagerie : éteinte, aucun appel ne peut sonner.
       if (messagerieOfferte) {
         try {
-          const aAnnoncer = appelAAnnoncer(await appelsOuverts());
+          const aAnnoncer = appelQuiSonne(await appelsOuverts(), session.identifiantUtilisateur, appelsEcartes.current);
           if (vivant) {
-            setAppelEntrant(aAnnoncer ? aAnnoncer.libelleNature : null);
+            setAppelEntrant(aAnnoncer);
           }
         } catch {
           // Sans réseau, on ne prétend pas qu'aucun appel n'arrive : on garde l'état précédent.
@@ -370,6 +384,55 @@ function Application() {
       clearInterval(minuterie);
     };
   }, [session, estIntervenant, messagerieOfferte, fichesOffertes]);
+
+  /*
+   * Voie individuelle (US-633, ADR-0238) : un message écrit ou lu, un appel lancé ou clos dans le dossier déclenche le
+   * relevé aussitôt — l'appel de l'infirmière sonne dans la seconde, non à la demi-minute. Coupée, la veille demeure.
+   */
+  useEffect(() => {
+    if (!session || estIntervenant || !messagerieOfferte) {
+      return;
+    }
+    const voie = ouvrirLaVoie(adresseDeLaVoie(session.racineApi), (signal) => {
+      if (signal.usager !== session.identifiantUsager) {
+        return;
+      }
+      void releverMaintenant.current?.();
+      if (signal.nature !== 'APPEL') {
+        setVersionDuFil((version) => version + 1);
+      }
+    }, {
+      ouvrirUnePrise: (adresse) => new WebSocket(adresse) as unknown as Prise,
+      attendre: (rappel, delai) => setTimeout(rappel, delai),
+      annulerLAttente: (attente) => clearTimeout(attente as ReturnType<typeof setTimeout>),
+    });
+    return voie.fermer;
+  }, [session, estIntervenant, messagerieOfferte]);
+
+  const repondre = useCallback(async (appel: AppelOuvert) => {
+    setReponseEnCours(true);
+    try {
+      setAppelEnCours(await entrerDansLAppel(appel.identifiant));
+      appelsEcartes.current.add(appel.identifiant);
+      setAppelEntrant(null);
+    } catch {
+      // L'appel a pu être annulé entre-temps : le relevé suivant retire la sonnerie.
+      void releverMaintenant.current?.();
+    } finally {
+      setReponseEnCours(false);
+    }
+  }, []);
+
+  const refuser = useCallback((appel: AppelOuvert) => {
+    appelsEcartes.current.add(appel.identifiant);
+    setAppelEntrant(null);
+    // Un refus qui échoue (réseau) laisse l'appel finir « manqué » à son échéance : la sonnerie, elle, se tait.
+    void refuserLAppel(appel.identifiant).catch(() => undefined);
+  }, []);
+
+  const finDeLAppel = useCallback(() => setAppelEnCours(null), []);
+  // Une autre session, ou une autre personne suivie, ne garde pas la salle de la précédente.
+  useEffect(() => setAppelEnCours(null), [session]);
 
   /*
    * L'avis s'éteint dès qu'on arrive sur les messages, y compris par la barre d'onglets.
@@ -617,7 +680,7 @@ function Application() {
       libelle: 'Messages',
       icone: '💬',
       enAttente: messagesNonLus,
-      rendu: () => <Messagerie moi={session.identifiantUtilisateur} apresLecture={apresLecture}
+      rendu: () => <Messagerie moi={session.identifiantUtilisateur} apresLecture={apresLecture} version={versionDuFil} surAppel={setAppelEnCours}
         avecAssistant={moduleAMontrer(modulesOfferts, 'ia-assistance') === true} />,
     },
     {
@@ -660,19 +723,48 @@ function Application() {
     <SafeAreaView style={styles.racine}>
       <StatusBar style="auto" />
 
-      {appelEntrant ? (
-        // Annoncé, non décroché : la vidéo se prend sur le web, où la caméra et l'écran s'y
-        // prêtent. Faire sonner sans pouvoir répondre serait pire que se taire — la bannière dit
-        // donc où répondre.
+      {appelEnCours ? <SalleDAppel acces={appelEnCours} surFin={finDeLAppel} /> : null}
+
+      {appelEntrant && !appelEnCours ? (
+        /*
+         * Sonne, et se répond ici quand l'application tourne dans un navigateur (US-633). L'application installée
+         * n'embarque pas encore le module média natif : la bannière dit alors où répondre — faire sonner sans dire
+         * où décrocher serait pire que se taire. Refuser, lui, se fait partout, et l'infirmière l'apprend.
+         */
         <View
           style={styles.appel}
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
         >
-          <Text style={styles.appelTitre}>Votre équipe vous appelle</Text>
-          <Text style={styles.appelTexte}>
-            {appelEntrant} — répondez depuis votre tablette ou votre ordinateur.
+          <Text style={styles.appelTitre}>
+            {appelEntrant.avecVideo ? 'Votre équipe vous appelle en vidéo' : 'Votre équipe vous appelle'}
           </Text>
+          <Text style={styles.appelTexte}>
+            {peutRepondreIci(Platform.OS)
+              ? appelEntrant.libelleNature
+              : `${appelEntrant.libelleNature} — répondez depuis votre tablette ou votre ordinateur.`}
+          </Text>
+          <View style={styles.appelGestes}>
+            {peutRepondreIci(Platform.OS) ? (
+              <Pressable
+                style={[styles.appelBouton, styles.appelRepondre]}
+                accessibilityRole="button"
+                accessibilityState={{ busy: reponseEnCours, disabled: reponseEnCours }}
+                disabled={reponseEnCours}
+                onPress={() => void repondre(appelEntrant)}
+              >
+                <Text style={styles.appelRepondreTexte}>Répondre</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={[styles.appelBouton, styles.appelRefuser]}
+              accessibilityRole="button"
+              accessibilityLabel="Refuser l'appel"
+              onPress={() => refuser(appelEntrant)}
+            >
+              <Text style={styles.appelRefuserTexte}>Refuser</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
@@ -736,6 +828,21 @@ const styles = StyleSheet.create({
   },
   appelTitre: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texte },
   appelTexte: { fontSize: theme.tailleTexte - 2, color: theme.texte },
+  appelGestes: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.espace3, marginTop: theme.espace2 },
+  /* Cibles de 56 points (WCAG 2.5.8, portées au-delà de 44 pour une population âgée). */
+  appelBouton: {
+    minHeight: theme.cibleMinimale,
+    minWidth: 120,
+    paddingHorizontal: theme.espace4,
+    borderRadius: theme.rayon,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+  },
+  appelRepondre: { backgroundColor: theme.accent, borderColor: theme.accent },
+  appelRepondreTexte: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texteInverse },
+  appelRefuser: { backgroundColor: theme.surface, borderColor: theme.bordureControle },
+  appelRefuserTexte: { fontSize: theme.tailleTexte, fontWeight: '700', color: theme.texte },
   /* Cible pleine largeur, hauteur minimale garantie : elle se touche sans viser. */
   avis: {
     minHeight: theme.cibleMinimale,
