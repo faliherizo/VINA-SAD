@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 
 import faitsIclsc from '../donnees/faits-iclsc.json' with { type: 'json' };
 import index from '../donnees/index-patient.json' with { type: 'json' };
+import voiesDeSignature from '../donnees/signature-au-choix.json' with { type: 'json' };
 import { simulerLApi } from './api-simulee';
 import { reglerLArchivage } from './conservation-simulee';
 import { simulerVinaSign } from './vinasign-simule';
@@ -173,4 +174,50 @@ export async function archivageNonDeclare(page: Page): Promise<void> {
 /** Critère 4.8 (ADR-0126) : la signature personnelle dans VinaSign, API et écran du signataire simulés. */
 export async function signerDansVinaSign(page: Page): Promise<void> {
   await simulerVinaSign(page, { ouvertures: [], conclusions: 0, annulations: 0, preuveFraiche: false });
+}
+
+/**
+ * US-636 (ADR-0242) : les paramètres de la voie de signature, tels que le serveur les rend — seules les voies que la
+ * plateforme offre, VinaSign seulement s'il y est configuré (`donnees/signature-au-choix.json`). Une voie hors de l'offre
+ * est refusée comme le ferait le serveur.
+ */
+async function simulerLesVoiesDeSignature(page: Page, offertes: readonly string[]): Promise<void> {
+  const enVigueur: Record<string, string> = Object.fromEntries(
+    voiesDeSignature.champs.map((champ) => [champ.cle, voiesDeSignature.defaut]),
+  );
+  const historique: { cle: string; valeur: string; effectifDu: string; auteur: string; saisieA: string }[] = [];
+  const vue = () => [{
+    module: voiesDeSignature.module, libelle: voiesDeSignature.libelle,
+    champs: voiesDeSignature.champs.map((champ) => ({ cle: champ.cle, type: 'string', obligatoire: true,
+      defaut: voiesDeSignature.defaut, minimum: null, maximum: null, choix: offertes, libelle: champ.libelle })),
+    enVigueur, aVenir: [], historique,
+  }];
+  await page.route('**/api/administration/parametres**', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: vue() });
+      return;
+    }
+    const cle = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    const { valeur } = route.request().postDataJSON() as { valeur: string };
+    if (!offertes.includes(valeur)) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json', json: { title: 'Règle métier',
+        status: 422, detail: `« ${valeur} » n'est pas offert sur cette plateforme pour « ${cle} » : choisissez l'une des valeurs [${offertes.join(', ')}].` } });
+      return;
+    }
+    const fixee = { cle, valeur, effectifDu: voiesDeSignature.aujourdHui, auteur: voiesDeSignature.auteur,
+      saisieA: new Date().toISOString() };
+    enVigueur[cle] = valeur;
+    historique.unshift(fixee);
+    await route.fulfill({ json: fixee });
+  });
+}
+
+/** Critère 4.8, US-636 : VinaSign n'est pas configuré sur la plateforme; seules « plateforme » et « interne » s'offrent. */
+export async function voiesDeSignatureSansVinaSign(page: Page): Promise<void> {
+  await simulerLesVoiesDeSignature(page, voiesDeSignature.voies.sansVinaSign);
+}
+
+/** Critère 4.8, US-636 : VinaSign est configuré sur la plateforme; l'établissement peut le retenir. */
+export async function voiesDeSignatureAvecVinaSign(page: Page): Promise<void> {
+  await simulerLesVoiesDeSignature(page, voiesDeSignature.voies.avecVinaSign);
 }

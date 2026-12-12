@@ -18,6 +18,8 @@ import {
   refuserLeCiblageInconnu,
   remplirUneGrilleDeChute,
   signerDansVinaSign,
+  voiesDeSignatureAvecVinaSign,
+  voiesDeSignatureSansVinaSign,
 } from '../../librairie/fonctionnelles-01-a-04-simulees';
 import { MARQUE_DE_MENACE, PREFIXE_NON_ANALYSE } from '../../librairie/pieces-jointes-simulees';
 import { verifierAucunRecouvrementGeneral, verifierAucunTexteRecouvert } from '../../librairie/mise-en-page';
@@ -1707,6 +1709,24 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await expect(signature).toContainText(attendu(cas, 'verification'));
     await verifierLEtat(page, cas, 'signature personnelle vérifiée');
   },
+  'EF-4.8-8': async (page, cas) => {
+    await page.reload();
+    const voie = page.getByRole('combobox', { name: new RegExp(`^${echapper(valeur(cas, 'parametre'))} — en vigueur`) });
+    await expect(page.getByRole('main')).toContainText(attendu(cas, 'enVigueur'));
+    await expect(voie.locator('option')).toHaveText(attendus(cas, 'voies'));
+    await verifierLEtat(page, cas, 'voies proposées sans VinaSign');
+  },
+  'EF-4.8-9': async (page, cas) => {
+    await page.reload();
+    const formulaire = page.locator('form').filter({ hasText: `${valeur(cas, 'parametre')} — en vigueur` });
+    await formulaire.getByRole('combobox', { name: new RegExp(`^${echapper(valeur(cas, 'parametre'))} — en vigueur`) })
+      .selectOption(valeur(cas, 'voie'));
+    await bouton(formulaire, new RegExp(`^Fixer ${echapper(valeur(cas, 'parametre'))}$`)).click();
+    await expect(page.getByText(attendu(cas, 'fixe'))).toBeVisible();
+    await expect(page.getByRole('main')).toContainText(attendu(cas, 'enVigueur'));
+    await expect(page.getByRole('main')).toContainText(attendu(cas, 'historique'));
+    await verifierLEtat(page, cas, 'VinaSign retenu');
+  },
   'EF-4.8-7': async (page, cas) => {
     await bouton(page, valeur(cas, 'document')).click();
     await expect(panneauDeSignature(page)).toContainText(attendu(cas, 'ouverte'));
@@ -1843,6 +1863,8 @@ const PREPARATIONS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
   'EF-3.1-6': interrogerLIndexPatient,
   'EF-3.8-5': archivageNonDeclare,
   'EF-4.8-6': signerDansVinaSign,
+  'EF-4.8-8': voiesDeSignatureSansVinaSign,
+  'EF-4.8-9': voiesDeSignatureAvecVinaSign,
 };
 
 // ——— Cohérence : la matrice, les cas écrits et les données disent la même chose. ———
