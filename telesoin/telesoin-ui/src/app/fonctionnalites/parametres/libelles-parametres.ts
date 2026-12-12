@@ -34,4 +34,6 @@ export const LIBELLES_PARAMETRES = {
   'ecran.parametres.choix.plateforme': 'Selon la configuration de la plateforme',
   'ecran.parametres.choix.interne': 'Signature interne de Télésoin',
   'ecran.parametres.choix.vinasign': 'VinaSign',
+  'ecran.parametres.choix.redirection': 'Rediriger vers le dossier conservé',
+  'ecran.parametres.choix.vue-regroupee': 'Vue regroupée des dossiers fusionnés',
 } as const;

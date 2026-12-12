@@ -67,6 +67,25 @@ public class ConfigurationFicheUsager {
         return new ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers(doublons, usagers, horloge);
     }
 
+    /** Critère 19.7, US-637 (ADR-0243) : la présentation des dossiers fusionnés, paramètre de l'établissement. */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.usager.PresentationsDesFusions presentationsDesFusions(
+            ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement parametres) {
+        return new ca.vinaitsolution.telesoin.application.usager.PresentationDesFusionsParParametre(parametres);
+    }
+
+    /** Critère 19.7, US-637 (ADR-0243) : la redirection d'un dossier versé, ou la vue regroupée du dossier conservé. */
+    @Bean
+    public ca.vinaitsolution.telesoin.application.usager.ConsulterLaFusionDuDossier consulterLaFusionDuDossier(
+            ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers doublons, DepotUsagers usagers,
+            DepotFichesUsager fiches, ConsulterLesReferentiels referentiels,
+            ca.vinaitsolution.telesoin.application.usager.PresentationsDesFusions presentations,
+            ca.vinaitsolution.telesoin.application.chronologie.ConsulterLeDossierChronologique chronologie) {
+        return new ca.vinaitsolution.telesoin.application.usager.ConsulterLaFusionDuDossier(
+                new ca.vinaitsolution.telesoin.application.usager.ConsulterLaFusionDuDossier.Sources(doublons,
+                        usagers, fiches, referentiels), presentations, chronologie);
+    }
+
     @Bean
     public ca.vinaitsolution.telesoin.application.usager.OuvrirLeDossierEnContexte ouvrirLeDossierEnContexte(
             DepotUsagers usagers) {

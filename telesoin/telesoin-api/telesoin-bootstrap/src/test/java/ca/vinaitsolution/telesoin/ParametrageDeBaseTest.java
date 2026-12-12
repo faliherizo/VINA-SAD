@@ -234,4 +234,14 @@ class ParametrageDeBaseTest {
             assertThat(champ(plateforme, parametre).choix()).containsExactly("plateforme", "interne", "vinasign");
         }
     }
+
+    @Test
+    @DisplayName("19.7 (US-637) — un dossier fusionné mène au dossier conservé par défaut; la vue regroupée se retient "
+            + "par paramètre du module « usager »")
+    void presentationDesDossiersFusionnes() {
+        ChampDeConfiguration presentation = champ(modules.moduleUsager(), "presentationDesDossiersFusionnes");
+
+        assertThat(presentation.defaut()).isEqualTo("redirection");
+        assertThat(presentation.choix()).containsExactly("redirection", "vue-regroupee");
+    }
 }

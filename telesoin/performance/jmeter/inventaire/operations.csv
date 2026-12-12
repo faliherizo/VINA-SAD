@@ -621,6 +621,8 @@ GET,/api/registre-usagers/{identifiant}/fiche,lecture,SLO-3,fiche-usager,identif
 PUT,/api/registre-usagers/{identifiant}/fiche,ecriture,SLO-4,fiche-usager,donnee-creee-par-le-plan
 POST,/api/registre-usagers/{identifiant}/fiche/affichage-du-nam,ecriture,SLO-4,fiche-usager,donnee-creee-par-le-plan
 GET,/api/registre-usagers/{identifiant}/fiche/historique,lecture,SLO-3,fiche-usager,identifiants-recenses
+GET,/api/registre-usagers/{identifiant}/fusion,lecture,SLO-3,fusion-du-dossier,identifiants-recenses
+GET,/api/registre-usagers/{identifiant}/fusion/vue-regroupee,lecture,SLO-3,fusion-du-dossier,identifiants-recenses
 GET,/api/registre-usagers/{identifiant}/heures-autorisees,lecture,SLO-3,heures-autorisees,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/heures-autorisees,ecriture,SLO-4,heures-autorisees,creation
 GET,/api/registre-usagers/{identifiant}/mes-consentements,lecture,SLO-3,consentements-par-finalite,identifiants-recenses

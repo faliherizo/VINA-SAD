@@ -74,6 +74,13 @@ public class DepotDoublonsDUsagersJdbc implements DepotDoublonsDUsagers {
 
     @Override
     @Transactional(readOnly = true)
+    public List<DoublonDUsagers> quiNomment(ContexteAutorisation contexte, IdentifiantUsager dossier) {
+        return lire(contexte, "and (conserve_id = :dossier or verse_id = :dossier) order by signale_le, identifiant",
+                new MapSqlParameterSource("dossier", dossier.valeur()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DoublonDUsagers> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
         String filtre = aDeciderSeulement ? "and " + etat + " = 'PROPOSE' order by signale_le, identifiant "
                 : "order by signale_le desc, identifiant ";

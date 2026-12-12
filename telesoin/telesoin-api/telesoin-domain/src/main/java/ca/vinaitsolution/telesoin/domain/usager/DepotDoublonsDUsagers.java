@@ -19,6 +19,12 @@ public interface DepotDoublonsDUsagers {
     /** Les doublons qui nomment ces deux dossiers, dans un sens ou dans l'autre. */
     List<DoublonDUsagers> entre(ContexteAutorisation contexte, IdentifiantUsager un, IdentifiantUsager autre);
 
+    /**
+     * Les doublons qui nomment ce dossier, conservé ou versé, toutes décisions comprises (US-637, ADR-0243) : de quoi
+     * dire, à l'ouverture d'un dossier, s'il a été fusionné et dans lequel.
+     */
+    List<DoublonDUsagers> quiNomment(ContexteAutorisation contexte, IdentifiantUsager dossier);
+
     /** Les plus récents : à décider seulement, ou tous. */
     List<DoublonDUsagers> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite);
 }
