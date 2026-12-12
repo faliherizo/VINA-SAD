@@ -72,10 +72,11 @@ async function remplirLaNature(page: Page, cas: DonneesDuCas): Promise<void> {
 
 async function choisirLUsager(page: Page): Promise<void> {
   const champs = formulaire(page);
-  await champs.getByRole('searchbox', { name: /Usager/ }).fill(DONNEES.usager.recherche);
-  const usager = champs.getByRole('combobox', { name: 'Usager', exact: true });
-  await expect(usager.locator('option', { hasText: DONNEES.usager.nom })).toHaveCount(1);
-  await usager.selectOption({ label: DONNEES.usager.nom });
+  // US-635 : l'usager se choisit dans les suggestions de la combobox, dès trois caractères.
+  await champs.getByRole('combobox', { name: /Usager/ }).fill(DONNEES.usager.recherche);
+  const suggestion = champs.getByRole('option').filter({ hasText: DONNEES.usager.nom });
+  await expect(suggestion).toHaveCount(1);
+  await suggestion.click();
 }
 
 async function remplirLeMoment(page: Page, cas: DonneesDuCas, jour: Date): Promise<void> {
@@ -210,9 +211,8 @@ test.describe('Campagne OVH — section 5 : horaire, tâches et agenda de l’in
     await page.getByRole('button', { name: 'Ouvrir une tâche', exact: true }).click();
     const ouverture = page.getByRole('region', { name: 'Ouverture d\'une tâche' });
     await dire('usager');
-    await ouverture.getByRole('searchbox', { name: /^Usager/ }).fill(texte(donnees['usager']));
-    await ouverture.getByRole('list', { name: 'Usagers trouvés' }).getByRole('button')
-      .filter({ hasText: texte(donnees['nomUsager']) }).first().click();
+    await ouverture.getByRole('combobox', { name: /^Usager/ }).fill(texte(donnees['usager']));
+    await ouverture.getByRole('option').filter({ hasText: texte(donnees['nomUsager']) }).first().click();
     await dire('texte');
     await ouverture.getByLabel('Ce qu\'il y a à faire').fill(libelle);
     await dire('sansEcheance');
@@ -427,9 +427,9 @@ test.describe('Campagne OVH — section 5 : horaires, charges et continuité (pi
     await ouvrir(page, '/continuite', 'Continuité des suivis');
     const transfert = page.getByRole('form', { name: 'Préparer un transfert de charge' });
     await dire('part');
-    await transfert.getByLabel('Intervenant qui part').selectOption({ label: INTERVENANTE });
+    await transfert.getByLabel('Intervenant qui part').fill(INTERVENANTE);
     await dire('recoit');
-    await transfert.getByLabel('Intervenant qui reçoit').selectOption({ label: INTERVENANTE });
+    await transfert.getByLabel('Intervenant qui reçoit').fill(INTERVENANTE);
     await dire('motif');
     await transfert.getByLabel('À compter du').fill(iso(jourDe(0, 8)));
     await transfert.getByLabel('Motif', { exact: true }).selectOption({ label: texte(donnees['motif']) });
@@ -438,7 +438,7 @@ test.describe('Campagne OVH — section 5 : horaires, charges et continuité (pi
     await expect(page.getByRole('alert').filter({ hasText: /d.un intervenant à un autre|lui-même/ })).toBeVisible();
 
     await dire('collegue');
-    await transfert.getByLabel('Intervenant qui reçoit').selectOption({ label: REMPLACANTE });
+    await transfert.getByLabel('Intervenant qui reçoit').fill(REMPLACANTE);
     await dire('apercu');
     await transfert.getByRole('button', { name: 'Voir l\'aperçu' }).click();
     await expect(page.getByRole('heading', { name: new RegExp(`Aperçu : transfert en bloc de ${INTERVENANTE} à ${REMPLACANTE}`) }))
@@ -595,7 +595,7 @@ test.describe('Campagne OVH — section 5 : planifier, assigner, déplacer (pilo
       await ouvrir(page, '/continuite', 'Continuité des suivis');
       const recherche = page.getByRole('form', { name: 'Interventions à venir d\'un intervenant' });
       await dire('aVenir');
-      await recherche.getByLabel('Intervenant à remplacer').selectOption({ label: INTERVENANTE });
+      await recherche.getByLabel('Intervenant à remplacer').fill(INTERVENANTE);
       await recherche.getByLabel('Du', { exact: true }).fill(iso(jour));
       await recherche.getByLabel('Au', { exact: true }).fill(iso(jour));
       await recherche.getByRole('button', { name: 'Afficher ses interventions' }).click();
@@ -603,7 +603,7 @@ test.describe('Campagne OVH — section 5 : planifier, assigner, déplacer (pilo
       await dire('remplacants');
       await aVenir.getByRole('button', { name: `Remplaçants pour le ${iso(jour)} à ${texte(donnees['de'])}` }).first().click();
       await dire('collegue');
-      await page.getByLabel('Remplaçant', { exact: true }).selectOption({ label: REMPLACANTE });
+      await page.getByLabel('Remplaçant', { exact: true }).fill(REMPLACANTE);
       await dire('remplacer');
       await page.getByLabel('Motif', { exact: true }).first().selectOption({ label: texte(donnees['motif']) });
       await page.getByRole('button', { name: 'Remplacer', exact: true }).click();

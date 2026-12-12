@@ -84,7 +84,7 @@ interface QuestionEditable {
     @if (formulaireOuvert()) {
       <section
         id="formulaire-questionnaire"
-        class="ts-carte formulaire"
+        class="ts-carte ts-carte--d-un-tenant formulaire"
         [attr.aria-label]="t('ecran.questionnaires.creation-d-un-questionnaire')"
       >
         <h2>{{ t('ecran.questionnaires.nouveau-questionnaire') }}</h2>
@@ -788,7 +788,6 @@ interface QuestionEditable {
       display: flex;
       flex-direction: column;
       gap: var(--ts-espace-4);
-      padding: var(--ts-espace-5);
     }
 
     .formulaire h2,

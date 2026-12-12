@@ -75,7 +75,7 @@ const INTERVENANT_PILOTAGE: readonly Role[] = ['ROLE_TS_INTERVENANT', 'ROLE_TS_P
     </header>
 
     @if (formulaireOuvert()) {
-      <section id="ma-journee-nouvelle-tache" class="ts-carte formulaire" aria-labelledby="ma-journee-titre-tache">
+      <section id="ma-journee-nouvelle-tache" class="ts-carte ts-carte--d-un-tenant formulaire" aria-labelledby="ma-journee-titre-tache">
         <h2 id="ma-journee-titre-tache">{{ t('ecran.ma-journee.ouvrir-une-tache') }}</h2>
         <div class="formulaire__champs">
           <ts-selecteur-usager [(usager)]="usagerChoisi" />

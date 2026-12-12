@@ -15,7 +15,7 @@ describe('Planification d’une intervention', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<ServicePlanification>('ServicePlanification',
-      ['planifier', 'rechercherDesUsagers', 'lieuParDefaut']);
+      ['planifier', 'suggererDesUsagers', 'lieuParDefaut']);
     TestBed.configureTestingModule({ providers: [{ provide: ServicePlanification, useValue: service }] });
     fixture = TestBed.createComponent(PlanificationDUneIntervention);
     fixture.componentRef.setInput('equipes', [EQUIPE]);
@@ -55,6 +55,20 @@ describe('Planification d’une intervention', () => {
     await stabiliser();
   }
 
+  /** La combobox attend 250 ms que la frappe s'arrête avant de chercher. */
+  async function laisserPasserLaPauseDeFrappe(): Promise<void> {
+    await new Promise((fin) => setTimeout(fin, 300));
+    await stabiliser();
+  }
+
+  /** US-635 : l'usager se choisit dans les suggestions, dès trois caractères. */
+  async function choisirLUsager(saisie: string): Promise<void> {
+    await saisir('plan-usager', saisie);
+    await laisserPasserLaPauseDeFrappe();
+    champ('plan-usager-suggestion-0').click();
+    await stabiliser();
+  }
+
   async function cocher(nom: string): Promise<void> {
     page().querySelector<HTMLInputElement>(`input[name="${nom}"]`)!.click();
     await stabiliser();
@@ -76,7 +90,7 @@ describe('Planification d’une intervention', () => {
   });
 
   it('planifie une série hebdomadaire, compétence requise, lieu proposé d’après le milieu de vie', async () => {
-    service.rechercherDesUsagers.and.resolveTo([{ identifiant: 'u-1', nomAffichage: 'Tremblay, Louise' }]);
+    service.suggererDesUsagers.and.resolveTo([{ valeur: 'u-1', libelle: 'Tremblay, Louise', details: '1948-03-12' }]);
     service.lieuParDefaut.and.resolveTo({ usager: 'u-1', jour: '2026-12-01', milieu: 'RPA des Pins',
       adresse: '300, boulevard de Gaspé', depuis: '2026-01-15' });
     service.planifier.and.resolveTo({ identifiant: 'i-1', recurrence: '', regleRfc5545: null, occurrences: [] });
@@ -88,11 +102,14 @@ describe('Planification d’une intervention', () => {
     await cocher('requise-C-1');
     await cocher('requise-C-1');
     await cocher('requise-C-1');
-    await saisir('plan-recherche', 'T');
-    expect(service.rechercherDesUsagers).not.toHaveBeenCalled();
-    await saisir('plan-recherche', 'Tre');
+    await saisir('plan-usager', 'Tr');
+    await laisserPasserLaPauseDeFrappe();
+    expect(service.suggererDesUsagers).not.toHaveBeenCalled();
+    expect(champ('plan-usager-etat').textContent).toContain('au moins 3 caractères');
     await saisir('plan-jour', '2026-12-01');
-    await choisir('plan-usager', 'u-1');
+    await choisirLUsager('Tre');
+    expect(service.suggererDesUsagers).toHaveBeenCalledWith('Tre');
+    expect(champ<HTMLInputElement>('plan-usager').value).withContext('le nom se lit, non l’identifiant').toBe('Tremblay, Louise');
     expect(service.lieuParDefaut).toHaveBeenCalledWith('u-1', '2026-12-01');
     expect(champ<HTMLInputElement>('plan-lieu').value).toBe('300, boulevard de Gaspé');
     expect(champ('plan-lieu').getAttribute('aria-describedby')).toBe('aide-plan-lieu');
@@ -117,10 +134,9 @@ describe('Planification d’une intervention', () => {
   it('sans usager : rencontre sans lieu proposé; jusqu’à une date; un lieu saisi à la main reste', async () => {
     service.planifier.and.resolveTo({ identifiant: 'i-1', recurrence: '', regleRfc5545: null, occurrences: [] });
     service.lieuParDefaut.and.resolveTo({ usager: 'u-1', jour: '2026-12-01', adresse: null });
-    service.rechercherDesUsagers.and.resolveTo([{ identifiant: 'u-1', nomAffichage: 'Tremblay, Louise' }]);
-    await saisir('plan-recherche', 'Tre');
+    service.suggererDesUsagers.and.resolveTo([{ valeur: 'u-1', libelle: 'Tremblay, Louise' }]);
     await saisir('plan-lieu', 'CLSC de Gaspé');
-    await choisir('plan-usager', 'u-1');
+    await choisirLUsager('Tre');
     expect(service.lieuParDefaut).toHaveBeenCalledWith('u-1', undefined);
     expect(champ<HTMLInputElement>('plan-lieu').value).toBe('CLSC de Gaspé');
     expect(champ('aide-plan-lieu')).toBeNull();
@@ -140,16 +156,19 @@ describe('Planification d’une intervention', () => {
   });
 
   it('les refus : recherche, lieu proposé et planification laissés à l’intercepteur, saisie conservée; Fermer', async () => {
-    service.rechercherDesUsagers.and.rejectWith(new Error('refus'));
-    await saisir('plan-recherche', 'Tre');
-    expect(page().querySelectorAll('#plan-usager option').length).toBe(1);
+    service.suggererDesUsagers.and.rejectWith(new Error('refus'));
+    await saisir('plan-usager', 'Tre');
+    await laisserPasserLaPauseDeFrappe();
+    expect(page().querySelectorAll('#plan-usager-suggestions [role="option"]').length).toBe(0);
+    expect(champ('plan-usager-etat').textContent).toContain('La recherche n’a pas abouti');
 
-    service.rechercherDesUsagers.and.resolveTo([{ identifiant: 'u-1', nomAffichage: 'Tremblay, Louise' }]);
-    await saisir('plan-recherche', 'Trem');
+    service.suggererDesUsagers.and.resolveTo([{ valeur: 'u-1', libelle: 'Tremblay, Louise' }]);
     service.lieuParDefaut.and.rejectWith(new Error('refus'));
-    await choisir('plan-usager', 'u-1');
+    await choisirLUsager('Trem');
     expect(champ<HTMLInputElement>('plan-lieu').value).toBe('');
-    await choisir('plan-usager', '');
+    // Une saisie reprise après le choix ne désigne plus personne : l'usager retenu s'efface.
+    await saisir('plan-usager', 'Tremblay, Lou');
+    await saisir('plan-usager', 'Tremblay, Lo');
     expect(service.lieuParDefaut).toHaveBeenCalledTimes(1);
 
     await saisir('plan-lieu', 'En ligne');
@@ -157,6 +176,7 @@ describe('Planification d’une intervention', () => {
     page().querySelector('form')!.dispatchEvent(new Event('submit'));
     await stabiliser();
     expect(planifiees).toEqual([]);
+    expect(service.planifier.calls.mostRecent().args[0].usager).toBeNull();
     expect(champ<HTMLInputElement>('plan-lieu').value).toBe('En ligne');
 
     [...page().querySelectorAll<HTMLButtonElement>('button')].find((bouton) => bouton.textContent?.trim() === 'Fermer')!.click();

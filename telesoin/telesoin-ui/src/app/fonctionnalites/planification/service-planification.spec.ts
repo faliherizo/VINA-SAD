@@ -159,6 +159,19 @@ describe('Planification des interventions et agenda', () => {
     expect(recherche.request.params.get('nom')).toBe('Bou');
     recherche.flush({ elements: [{ identifiant: 'u1', nomAffichage: 'Boucher, Sophie' }] });
     expect((await trouves)[0].nomAffichage).toBe('Boucher, Sophie');
+
+    // US-635 : les suggestions du sélecteur, la naissance et le dossier pour distinguer deux homonymes.
+    const suggerees = service.suggererDesUsagers('Bou');
+    const suggestions = http.expectOne((r) => r.url === urlApi('/api/registre-usagers/recherche/suggestions'));
+    expect(suggestions.request.params.get('saisie')).toBe('Bou');
+    suggestions.flush([
+      { identifiant: 'u1', nomAffichage: 'Boucher, Sophie', dateDeNaissance: '1950-02-03', numeroDeDossier: 'D-7' },
+      { identifiant: 'u2', nomAffichage: 'Boucher, Paul', dateDeNaissance: null, numeroDeDossier: null },
+    ]);
+    expect(await suggerees).toEqual([
+      { valeur: 'u1', libelle: 'Boucher, Sophie', details: '1950-02-03 · D-7' },
+      { valeur: 'u2', libelle: 'Boucher, Paul', details: undefined },
+    ]);
   });
 
   it('lit le lieu par défaut d’un usager, au jour dit ou aujourd’hui (ADR-0172)', async () => {

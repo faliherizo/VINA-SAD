@@ -8,7 +8,7 @@
   ],
   "sortant": "inf.tremblay",
   "bloque": "pilote.clinique",
-  "groupeDesBloques": "Bloqués — par dérogation seulement",
+  "detailDuBloque": "bloqué",
   "intervention": "Remplaçants pour le 2026-11-25 à 09:00",
   "motifDeRemplacement": "Absence de l'intervenant",
   "alerteDerogeable": "Vous pouvez y déroger en donnant un motif",

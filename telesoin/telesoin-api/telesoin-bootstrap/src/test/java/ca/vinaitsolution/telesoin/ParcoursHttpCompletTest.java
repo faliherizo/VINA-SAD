@@ -1045,6 +1045,35 @@ class ParcoursHttpCompletTest {
                     .doesNotContain("louise.tremblay");
             assertThat(get("/api/registre-usagers/proches-connus?saisie=proche",
                     entetes("proche.essai", "ROLE_TS_PROCHE")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            // US-635 : l'usager d'une tâche se choisit dès trois caractères, dans la cohorte de la personne.
+            assertThat(get("/api/tableau-bord/cohorte/suggestions?saisie=" + USAGER.toString().substring(0, 2),
+                    intervenant()).getBody()).isEqualTo("[]");
+            assertThat(get("/api/tableau-bord/cohorte/suggestions?saisie=" + USAGER, intervenant()).getBody())
+                    .contains("\"usager\":\"" + USAGER + "\"");
+            assertThat(get("/api/tableau-bord/cohorte/suggestions?saisie=" + USAGER,
+                    entetes("louise.tremblay", "ROLE_TS_USAGER")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(get("/api/tableau-bord/cohorte/suggestions?saisie=" + USAGER,
+                    entetes("proche.essai", "ROLE_TS_PROCHE")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            // US-635 : la planification choisit l'usager dans le registre, dès trois caractères, sous sa permission.
+            assertThat(get("/api/registre-usagers/recherche/suggestions?saisie=tr", intervenant()).getBody())
+                    .isEqualTo("[]");
+            assertThat(get("/api/registre-usagers/recherche/suggestions?saisie=tremblay",
+                    entetes("louise.tremblay", "ROLE_TS_USAGER")).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(get("/api/registre-usagers/recherche/suggestions?saisie=tremblay", intervenant()).getBody())
+                    .contains(USAGER);
+            HttpHeaders ailleurs = entetes("inf.ailleurs", "ROLE_TS_INTERVENANT");
+            ailleurs.set("X-Telesoin-Etablissement", "SQ-AT");
+            assertThat(get("/api/registre-usagers/recherche/suggestions?saisie=tremblay", ailleurs).getBody())
+                    .as("un autre établissement ne lit rien du registre de celui-ci").doesNotContain(USAGER);
+            assertThat(get("/api/tableau-bord/cohorte/suggestions?saisie=" + USAGER, ailleurs).getBody())
+                    .as("ni de sa cohorte").isEqualTo("[]");
+            // US-635 : le personnel se propose aux écrans d'administration, jamais l'usager qui porte le même nom.
+            assertThat(get("/api/organisation/intervenants-connus?saisie=tremblay", pilote()).getBody())
+                    .contains("inf.tremblay").doesNotContain("louise.tremblay");
+            assertThat(get("/api/organisation/intervenants-connus?saisie=tr", pilote()).getBody()).isEqualTo("[]");
+            assertThat(get("/api/organisation/intervenants-connus?saisie=tremblay", intervenant()).getStatusCode())
+                    .as("une intervenante n'administre ni les rattachements ni les champs d'exercice")
+                    .isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"agent.inscription\"}").getStatusCode())
                     .as("Devis 2.7, 5.5 : sans motif, la réassignation est refusée par défaut")

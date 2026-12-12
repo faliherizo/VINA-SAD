@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 
 import { Notifications } from '../../noyau/notifications';
+import { ChampAutocompletion } from '../../partage/champ-autocompletion';
+import { IntervenantsConnus } from '../../partage/intervenants-connus';
 import { refusEnClair } from '../../partage/refus-en-clair';
 import {
   ChampsDuCompte,
@@ -47,7 +49,7 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
 @Component({
   selector: 'ts-regles-de-consignation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, DateRegionale, FormsModule],
+  imports: [AnnonceDuRefus, ChampAutocompletion, DateRegionale, FormsModule],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -146,11 +148,16 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
           {{ t('ecran.regles-de-consignation.le-champ-d-exercice-est-reconnu') }}
         </p>
         <form class="recherche" (ngSubmit)="chargerLeCompte()">
-          <div class="champ">
-            <label for="compte-vise">{{ t('ecran.regles-de-consignation.identifiant-du-compte') }}</label>
-            <input id="compte-vise" class="ts-champ__controle" name="compte" maxlength="128" required
-                   autocomplete="off" [(ngModel)]="compte" />
-          </div>
+          <!-- US-635 : le compte se choisit dès trois caractères, plutôt que par son identifiant exact. -->
+          <ts-champ-autocompletion
+            class="champ"
+            identifiant="compte-vise"
+            nom="compte"
+            [intitule]="t('ecran.regles-de-consignation.identifiant-du-compte')"
+            [requis]="true"
+            [rechercher]="intervenantsConnus.chercher"
+            [(valeur)]="compte"
+          />
           <button type="submit" class="ts-bouton" [disabled]="!compte.trim()">{{ t('ecran.regles-de-consignation.afficher') }}</button>
         </form>
 
@@ -330,6 +337,7 @@ export class ReglesDeConsignation implements OnInit {
   protected reference = '';
   protected motifExige = true;
   protected compte = '';
+  protected readonly intervenantsConnus = inject(IntervenantsConnus);
   protected champAAttribuer = '';
 
   /** Les champs qu'on peut encore reconnaître au compte affiché. */

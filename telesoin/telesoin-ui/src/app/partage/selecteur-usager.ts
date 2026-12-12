@@ -1,19 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  model,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
-import { Page } from './modeles-pagination';
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_SELECTEUR_USAGER } from './libelles-selecteur-usager';
-import { CARACTERES_AVANT_SUGGESTION } from './champ-autocompletion';
+import { ChampAutocompletion, Suggestion } from './champ-autocompletion';
 
 /** Un usager de la cohorte, tel qu'on le choisit. */
 export interface UsagerTrouve {
@@ -44,10 +36,15 @@ export interface UsagerTrouve {
  *   <li>tant que personne n'est choisi, la valeur reste <strong>vide</strong>. Le bouton
  *       d'ouverture s'en sert pour rester inactif, et une requête invalide ne peut plus partir.</li>
  * </ul>
+ *
+ * <p>La recherche passe par la combobox partagée (`ts-champ-autocompletion`, US-635, ADR-0239) : dès trois
+ * caractères, au clavier comme à la souris, avec le nombre de suggestions annoncé. Le serveur tient le même seuil et
+ * ne rend que dix usagers de la portée de la personne.
  */
 @Component({
   selector: 'ts-selecteur-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChampAutocompletion],
   template: `
     @if (choisi(); as usager) {
       <div class="choisi">
@@ -62,42 +59,13 @@ export interface UsagerTrouve {
         </button>
       </div>
     } @else {
-      <label class="ts-champ">
-        <span class="ts-champ__intitule">{{ intitule() ?? t('ecran.selecteur-usager.usager') }}</span>
-        <input
-          type="search"
-          class="ts-champ__controle"
-          autocomplete="off"
-          [value]="terme()"
-          (input)="chercher($any($event.target).value)"
-          (focus)="chercher(terme())"
-          [attr.aria-describedby]="'aide-recherche-usager'"
-        />
-        <span id="aide-recherche-usager" class="ts-champ__aide">
-          {{ t('ecran.selecteur-usager.cherchez-parmi-les-usagers-que-vous-suivez') }}
-        </span>
-      </label>
-
-      @if (tropCourt()) {
-        <p class="etat" role="status">{{ t('ecran.selecteur-usager.au-moins-trois-caracteres') }}</p>
-      } @else if (enRecherche()) {
-        <p class="etat" role="status">{{ t('ecran.selecteur-usager.recherche') }}</p>
-      } @else if (resultats().length === 0 && terme().length > 0) {
-        <p class="etat" role="status">{{ t('ecran.selecteur-usager.aucun-usager-suivi-ne-correspond', { terme: terme() }) }}</p>
-      } @else if (resultats().length > 0) {
-        <ul class="resultats" [attr.aria-label]="t('ecran.selecteur-usager.usagers-trouves')">
-          @for (usager of resultats(); track usager.usager) {
-            <li>
-              <button type="button" class="resultat" (click)="retenir(usager)">
-                <strong>{{ nommer(usager) }}</strong>
-                <span class="resultat__details">
-                  {{ t('ecran.selecteur-usager.jour', { codeProtocole: usager.codeProtocole, libelleEtat: usager.libelleEtat, joursDeSuivi: usager.joursDeSuivi }) }}
-                </span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
+      <ts-champ-autocompletion
+        [identifiant]="identifiant()"
+        [intitule]="intitule() ?? t('ecran.selecteur-usager.usager')"
+        [aide]="t('ecran.selecteur-usager.cherchez-parmi-les-usagers-que-vous-suivez')"
+        [rechercher]="chercher"
+        (choisie)="retenir($event)"
+      />
     }
   `,
   styles: `
@@ -123,52 +91,9 @@ export interface UsagerTrouve {
       min-width: 0;
     }
 
-    .choisi__details,
-    .resultat__details {
+    .choisi__details {
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
-    }
-
-    .resultats {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ts-espace-2);
-      max-height: 16rem;
-      overflow-y: auto;
-      margin: var(--ts-espace-2) 0 0;
-      /* La liste défile : sans marge intérieure, l'anneau de focus d'un résultat, tracé 4 px au-delà
-         du bouton, était coupé sur ses côtés (2.4.11, ADR-0146). */
-      padding: var(--ts-espace-1);
-      list-style: none;
-    }
-
-    .resultat {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      width: 100%;
-      /* Cible confortable : on choisit un usager avant d'ouvrir une tâche, souvent en marchant. */
-      min-height: 44px;
-      padding: var(--ts-espace-2) var(--ts-espace-3);
-      text-align: left;
-      background: var(--ts-surface);
-      /* Le cadre est la limite du bouton : 3:1 au moins (1.4.11, ADR-0146). */
-      border: 1px solid var(--ts-bordure-forte);
-      border-radius: var(--ts-rayon-s);
-      cursor: pointer;
-      color: inherit;
-      font: inherit;
-    }
-
-    .resultat:hover,
-    .resultat:focus-visible {
-      background: var(--ts-surface-survol);
-    }
-
-    .etat {
-      margin: var(--ts-espace-2) 0 0;
-      color: var(--ts-texte-attenue);
     }
 
     .choisi .ts-bouton {
@@ -182,43 +107,40 @@ export class SelecteurUsager {
   readonly usager = model<string>('');
 
   readonly intitule = model<string>();
+  /** Deux sélecteurs sur un même écran ne partagent pas leurs identifiants de champ, de liste et d'état. */
+  readonly identifiant = input('selecteur-usager');
 
   private readonly http = inject(HttpClient);
 
-  protected readonly terme = signal('');
-  protected readonly resultats = signal<readonly UsagerTrouve[]>([]);
   protected readonly choisi = signal<UsagerTrouve | null>(null);
-  protected readonly enRecherche = signal(false);
+  /**
+   * Les usagers déjà proposés, par identifiant : la suggestion ne porte que la valeur et les libellés. On les cumule
+   * plutôt que de remplacer : une réponse lente, que la combobox écarte, ne doit pas effacer la liste affichée.
+   */
+  private readonly trouves = new Map<string, UsagerTrouve>();
 
-  private minuterie?: ReturnType<typeof setTimeout>;
+  /** Les suggestions de la combobox : dix usagers suivis au plus, dès trois caractères (seuil tenu au serveur). */
+  protected readonly chercher = async (saisie: string): Promise<readonly Suggestion[]> => {
+    const usagers = await firstValueFrom(
+      this.http.get<readonly UsagerTrouve[]>(urlApi('/api/tableau-bord/cohorte/suggestions'), {
+        params: new HttpParams().set('saisie', saisie),
+      }),
+    );
+    usagers.forEach((usager) => this.trouves.set(usager.usager, usager));
+    return usagers.map((usager) => ({
+      valeur: usager.usager,
+      libelle: this.nommer(usager),
+      details: this.t('ecran.selecteur-usager.jour', {
+        codeProtocole: usager.codeProtocole,
+        libelleEtat: usager.libelleEtat,
+        joursDeSuivi: usager.joursDeSuivi,
+      }),
+    }));
+  };
 
-  protected chercher(terme: string): void {
-    this.terme.set(terme);
-    clearTimeout(this.minuterie);
-    const cherche = terme.trim();
-    // Une ou deux lettres désignent la moitié de la cohorte : les suggestions attendent trois caractères. Le champ
-    // vide, lui, montre le début de la cohorte.
-    if (cherche.length > 0 && cherche.length < CARACTERES_AVANT_SUGGESTION) {
-      this.resultats.set([]);
-      return;
-    }
-
-    // Une requête par frappe interrogerait la base à chaque lettre : la recherche part quand la
-    // frappe s'arrête, ce qui est aussi le moment où le terme a un sens.
-    this.minuterie = setTimeout(() => void this.interroger(cherche), 250);
-  }
-
-  /** Une ou deux lettres saisies : trop peu pour chercher. */
-  protected readonly tropCourt = computed(() => {
-    const longueur = this.terme().trim().length;
-    return longueur > 0 && longueur < CARACTERES_AVANT_SUGGESTION;
-  });
-
-  protected retenir(usager: UsagerTrouve): void {
-    this.choisi.set(usager);
-    this.usager.set(usager.usager);
-    this.resultats.set([]);
-    this.terme.set('');
+  protected retenir(suggestion: Suggestion): void {
+    this.choisi.set(this.trouves.get(suggestion.valeur) ?? null);
+    this.usager.set(suggestion.valeur);
   }
 
   protected reprendre(): void {
@@ -241,35 +163,5 @@ export class SelecteurUsager {
   /** Identifiant abrégé : trente-six caractères ne se lisent pas, huit se comparent. */
   protected abrege(identifiant: string): string {
     return identifiant.length > 13 ? `${identifiant.slice(0, 8)}…${identifiant.slice(-4)}` : identifiant;
-  }
-
-  private async interroger(terme: string): Promise<void> {
-    this.enRecherche.set(true);
-    try {
-      let parametres = new HttpParams()
-        .set('page', 0)
-        .set('taille', 10)
-        .append('etats', 'ACTIF')
-        .append('etats', 'SUSPENDU');
-
-      // Sans terme, on montre le début de la cohorte : un champ vide qui n'affiche rien oblige à
-      // deviner quoi taper, alors que l'intervenante reconnaît ses usagers dans une liste.
-      if (terme.length > 0) {
-        parametres = parametres.set('terme', terme);
-      }
-
-      const page = await firstValueFrom(
-        this.http.get<Page<UsagerTrouve>>(urlApi('/api/tableau-bord/cohorte'), {
-          params: parametres,
-        }),
-      );
-      this.resultats.set(page.elements);
-    } catch {
-      // L'intercepteur d'erreurs a déjà informé : une liste vide vaut mieux qu'une liste périmée,
-      // qui ferait ouvrir une tâche pour le mauvais usager.
-      this.resultats.set([]);
-    } finally {
-      this.enRecherche.set(false);
-    }
   }
 }

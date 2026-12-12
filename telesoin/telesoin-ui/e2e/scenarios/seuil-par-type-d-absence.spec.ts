@@ -79,7 +79,7 @@ test.describe('Seuil de durée par type d’absence (US-584)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'préparé' })).toHaveCount(1);
     await verifierLEtat(page, 'US-584 — transfert temporaire préparé');
 
-    await page.locator('#transfert-entrant').selectOption(DONNEES.recevant);
+    await page.locator('#transfert-entrant').fill(DONNEES.recevant);
     await page.locator('#transfert-motif').selectOption({ label: 'Absence de l\'intervenant' });
     await page.getByRole('button', { name: 'Voir l\'aperçu' }).click();
     const apercu = page.getByRole('form', { name: /^Aperçu/ });

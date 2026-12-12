@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,6 +39,12 @@ import java.util.stream.Collectors;
 public class ConsulterCohorte {
 
     private static final String CONSULTER = "telesurveillance.cohorte.consulter";
+
+    /** En deçà, une recherche nommerait la moitié de la cohorte : les suggestions attendent trois caractères. */
+    public static final int CARACTERES_MINIMUM = 3;
+
+    /** Un sélecteur propose, il ne liste pas : au-delà de dix, on précise la saisie plutôt que de parcourir. */
+    public static final int SUGGESTIONS_MAXIMUM = 10;
 
     private final DepotEpisodesSuivi depotEpisodes;
     private final DepotUsagers depotUsagers;
@@ -84,6 +91,24 @@ public class ConsulterCohorte {
                         Usager::nomAffichage));
 
         return page.transformer(episode -> versLigne(episode, nomsParUsager, maintenant));
+    }
+
+    /**
+     * Les usagers suivis que l'on peut rattacher à une tâche, un appareil ou un objet (US-635, ADR-0239) : la même
+     * lecture que la cohorte — même permission, même portée d'équipe, mêmes suivis en cours —, mais à partir de
+     * trois caractères et pour dix lignes au plus. Le seuil est tenu ici, et non seulement à l'écran : une adresse
+     * appelée à la main ne parcourt pas la cohorte lettre par lettre.
+     */
+    @Journalise(ActeJournalise.CONSULTER_COHORTE)
+    public List<LigneCohorte> suggerer(ContexteAutorisation contexte, String saisie) {
+        contexte.exigerPermission(CONSULTER,
+                Role.ROLE_TS_INTERVENANT, Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_INSCRIPTION);
+        String cherche = saisie == null ? "" : saisie.strip();
+        if (cherche.length() < CARACTERES_MINIMUM) {
+            return List.of();
+        }
+        CritereCohorte criteres = new CritereCohorte(cherche, CritereCohorte.enCours().etats(), null);
+        return executer(contexte, criteres, new Pagination(0, SUGGESTIONS_MAXIMUM)).elements();
     }
 
     /**

@@ -16,7 +16,8 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { Choix } from '../organisation/service-organisation';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import { LIBELLES_PLANIFICATION_D_UNE_INTERVENTION } from './libelles-planification-d-une-intervention';
-import { EquipeDePlanification, LieuParDefaut, ServicePlanification, UsagerTrouve } from './service-planification';
+import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
+import { EquipeDePlanification, LieuParDefaut, ServicePlanification } from './service-planification';
 
 type Frequence = '' | 'QUOTIDIENNE' | 'HEBDOMADAIRE';
 
@@ -40,7 +41,7 @@ const JOURS = [
 @Component({
   selector: 'ts-planification-d-une-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, FormsModule],
+  imports: [ChampAutocompletion, DateRegionale, FormsModule],
   styles: [STYLES_DES_HORAIRES, ':host { display: block; min-width: 0; }'],
   template: `
     <form class="formulaire" (ngSubmit)="planifier()" [attr.aria-label]="t('ecran.planification-d-une-intervention.titre')">
@@ -102,21 +103,18 @@ const JOURS = [
       <fieldset>
         <legend>{{ t('ecran.planification-d-une-intervention.pour-qui-et-ou') }}</legend>
         <div class="grille">
-          <div class="champ">
-            <label for="plan-recherche">{{ t('ecran.planification-d-une-intervention.usager-debut-du-nom') }}</label>
-            <input id="plan-recherche" class="ts-champ__controle" type="search" name="recherche"
-                   [(ngModel)]="recherche" (ngModelChange)="rechercher($event)" />
-          </div>
-          <div class="champ">
-            <label for="plan-usager">{{ t('ecran.planification-d-une-intervention.usager') }}</label>
-            <select id="plan-usager" class="ts-champ__controle" name="usager" [(ngModel)]="saisie.usager"
-                    (ngModelChange)="proposerLeLieu()">
-              <option value="">{{ t('ecran.planification-d-une-intervention.aucun-usager') }}</option>
-              @for (usager of usagers(); track usager.identifiant) {
-                <option [value]="usager.identifiant">{{ usager.nomAffichage }}</option>
-              }
-            </select>
-          </div>
+          <!-- US-635 : l'usager se choisit dès trois caractères; sans choix, l'intervention n'en a pas. -->
+          <ts-champ-autocompletion
+            class="champ"
+            identifiant="plan-usager"
+            nom="usager"
+            [intitule]="t('ecran.planification-d-une-intervention.usager-debut-du-nom')"
+            [aide]="t('ecran.planification-d-une-intervention.sans-usager')"
+            [afficherLeLibelle]="true"
+            [rechercher]="chercherUnUsager"
+            (valeurChange)="oublierLUsager()"
+            (choisie)="choisirLUsager($event)"
+          />
           <div class="champ">
             <label for="plan-lieu">{{ t('ecran.planification-d-une-intervention.lieu') }}</label>
             <input id="plan-lieu" class="ts-champ__controle" type="text" name="lieu" [(ngModel)]="saisie.lieu"
@@ -221,7 +219,6 @@ export class PlanificationDUneIntervention {
   readonly fermer = output<void>();
 
   protected readonly jours = JOURS;
-  protected readonly usagers = signal<readonly UsagerTrouve[]>([]);
   /** Le lieu tiré du milieu de vie de l'usager choisi, au premier jour (addenda 1, Q15; ADR-0172). */
   protected readonly lieuPropose = signal<LieuParDefaut | null>(null);
   protected saisie = {
@@ -229,7 +226,6 @@ export class PlanificationDUneIntervention {
     fenetreDebut: '09:00', fenetreFin: '11:00', dureeMinutes: 45, competences: [] as string[],
     frequence: '' as Frequence, intervalle: 1, nombre: null as number | null, jusquAu: '', jours: [] as string[],
   };
-  protected recherche = '';
 
   constructor() {
     afterNextRender(() => this.premierChamp().nativeElement.focus());
@@ -244,15 +240,21 @@ export class PlanificationDUneIntervention {
     }
   }
 
-  protected async rechercher(nom: string): Promise<void> {
-    if (nom.trim().length < 2) {
-      return;
+  /** Les suggestions du registre, liées au service pour être passées telles quelles à la combobox. */
+  protected readonly chercherUnUsager = (saisie: string): Promise<readonly Suggestion[]> =>
+    this.service.suggererDesUsagers(saisie);
+
+  /** Une saisie modifiée après un choix ne désigne plus personne : l'identifiant retenu s'efface avec elle. */
+  protected oublierLUsager(): void {
+    if (this.saisie.usager) {
+      this.saisie.usager = '';
+      void this.proposerLeLieu();
     }
-    try {
-      this.usagers.set(await this.service.rechercherDesUsagers(nom));
-    } catch {
-      this.usagers.set([]);
-    }
+  }
+
+  protected choisirLUsager(suggestion: Suggestion): void {
+    this.saisie.usager = suggestion.valeur;
+    void this.proposerLeLieu();
   }
 
   /**

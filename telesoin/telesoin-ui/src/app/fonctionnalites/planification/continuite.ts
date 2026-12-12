@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { Notifications } from '../../noyau/notifications';
+import { ChampAutocompletion, Suggestion, suggererParmi } from '../../partage/champ-autocompletion';
 import { Choix } from '../organisation/service-organisation';
 import { STYLES_DES_HORAIRES } from '../horaires/styles-horaires';
 import {
@@ -44,7 +45,7 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
 @Component({
   selector: 'ts-continuite',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, FormsModule, PropositionsDeContinuite],
+  imports: [AnnonceDuRefus, ChampAutocompletion, FormsModule, PropositionsDeContinuite],
   styles: [
     STYLES_DES_HORAIRES,
     `
@@ -104,15 +105,15 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
       </div>
       <div class="ts-carte__corps">
         <form class="barre" (ngSubmit)="chercherARemplacer()" [attr.aria-label]="t('ecran.continuite.interventions-a-venir-d-un-intervenant')">
-          <div class="champ">
-            <label for="remplacer-sortant">{{ t('ecran.continuite.intervenant-a-remplacer') }}</label>
-            <select id="remplacer-sortant" class="ts-champ__controle" name="sortant" [(ngModel)]="sortant" required>
-              <option value="">{{ t('ecran.continuite.choisir') }}</option>
-              @for (membre of membres(); track membre) {
-                <option [value]="membre">{{ membre }}</option>
-              }
-            </select>
-          </div>
+          <ts-champ-autocompletion
+            class="champ"
+            identifiant="remplacer-sortant"
+            nom="sortant"
+            [intitule]="t('ecran.continuite.intervenant-a-remplacer')"
+            [requis]="true"
+            [rechercher]="chercherUnMembre"
+            [(valeur)]="sortant"
+          />
           <div class="champ">
             <label for="remplacer-du">{{ t('ecran.continuite.du') }}</label>
             <input id="remplacer-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" />
@@ -184,25 +185,15 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               }
             </ul>
             <div class="grille">
-              <div class="champ">
-                <label for="remplacement-entrant">{{ t('ecran.continuite.remplacant') }}</label>
-                <select id="remplacement-entrant" class="ts-champ__controle" name="entrant" [(ngModel)]="entrant"
-                        required>
-                  <option value="">{{ t('ecran.continuite.choisir') }}</option>
-                  @for (remplacant of remplacants(); track remplacant.intervenant) {
-                    @if (remplacant.proposable) {
-                      <option [value]="remplacant.intervenant">{{ remplacant.intervenant }}</option>
-                    }
-                  }
-                  @if (remplacantsBloques().length) {
-                    <optgroup [label]="t('ecran.continuite.bloques-par-derogation-seulement')">
-                      @for (remplacant of remplacantsBloques(); track remplacant.intervenant) {
-                        <option [value]="remplacant.intervenant">{{ remplacant.intervenant }}</option>
-                      }
-                    </optgroup>
-                  }
-                </select>
-              </div>
+              <ts-champ-autocompletion
+                class="champ"
+                identifiant="remplacement-entrant"
+                nom="entrant"
+                [intitule]="t('ecran.continuite.remplacant')"
+                [requis]="true"
+                [rechercher]="chercherUnRemplacant"
+                [(valeur)]="entrant"
+              />
               <div class="champ">
                 <label for="remplacement-motif">{{ t('ecran.continuite.motif') }}</label>
                 <select id="remplacement-motif" class="ts-champ__controle" name="motif" [(ngModel)]="motifDeRemplacement"
@@ -390,24 +381,24 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
       <div class="ts-carte__corps">
         <form class="formulaire" (ngSubmit)="apercevoir()" [attr.aria-label]="t('ecran.continuite.preparer-un-transfert-de-charge')">
           <div class="grille">
-            <div class="champ">
-              <label for="transfert-sortant">{{ t('ecran.continuite.intervenant-qui-part') }}</label>
-              <select id="transfert-sortant" class="ts-champ__controle" name="sortant" [(ngModel)]="cedant" required>
-                <option value="">{{ t('ecran.continuite.choisir') }}</option>
-                @for (membre of membres(); track membre) {
-                  <option [value]="membre">{{ membre }}</option>
-                }
-              </select>
-            </div>
-            <div class="champ">
-              <label for="transfert-entrant">{{ t('ecran.continuite.intervenant-qui-recoit') }}</label>
-              <select id="transfert-entrant" class="ts-champ__controle" name="entrant" [(ngModel)]="recevant" required>
-                <option value="">{{ t('ecran.continuite.choisir') }}</option>
-                @for (membre of membres(); track membre) {
-                  <option [value]="membre">{{ membre }}</option>
-                }
-              </select>
-            </div>
+            <ts-champ-autocompletion
+              class="champ"
+              identifiant="transfert-sortant"
+              nom="sortant"
+              [intitule]="t('ecran.continuite.intervenant-qui-part')"
+              [requis]="true"
+              [rechercher]="chercherUnMembre"
+              [(valeur)]="cedant"
+            />
+            <ts-champ-autocompletion
+              class="champ"
+              identifiant="transfert-entrant"
+              nom="entrant"
+              [intitule]="t('ecran.continuite.intervenant-qui-recoit')"
+              [requis]="true"
+              [rechercher]="chercherUnMembre"
+              [(valeur)]="recevant"
+            />
             <div class="champ">
               <label for="transfert-date">{{ t('ecran.continuite.a-compter') }}</label>
               <input id="transfert-date" class="ts-champ__controle" type="date" name="date" [(ngModel)]="dateDEffet"
@@ -602,7 +593,26 @@ export class Continuite {
   protected readonly conflitsDeRemplacement = signal<readonly Conflit[]>([]);
   protected readonly erreurDeRemplacement = signal('');
   /** Les remplaçants bloqués : choisis, seule une dérogation motivée les fait passer (US-585). */
-  protected readonly remplacantsBloques = computed(() => this.remplacants().filter((remplacant) => !remplacant.proposable));
+
+  /** Les membres des équipes de la personne, déjà lus : la recherche ne sort pas de sa portée (ADR-0239). */
+  protected readonly chercherUnMembre = (saisie: string): Promise<readonly Suggestion[]> =>
+    Promise.resolve(suggererParmi(this.membres().map((membre) => ({ valeur: membre, libelle: membre })), saisie));
+
+  /**
+   * Les remplaçants possibles, les proposables d'abord; un remplaçant bloqué reste choisissable par dérogation, et
+   * le dit (il était rangé sous son propre groupe dans l'ancienne liste déroulante).
+   */
+  protected readonly chercherUnRemplacant = (saisie: string): Promise<readonly Suggestion[]> =>
+    Promise.resolve(suggererParmi(
+      [...this.remplacants()]
+        .sort((a, b) => Number(b.proposable) - Number(a.proposable))
+        .map((remplacant) => ({
+          valeur: remplacant.intervenant,
+          libelle: remplacant.intervenant,
+          details: this.t(remplacant.proposable ? 'ecran.continuite.proposable' : 'ecran.continuite.bloque'),
+        })),
+      saisie,
+    ));
   /** Vrai si le serveur a refusé le remplacement pour un blocage que la personne peut lever (US-585). */
   protected readonly remplacementDerogeable = signal(false);
 

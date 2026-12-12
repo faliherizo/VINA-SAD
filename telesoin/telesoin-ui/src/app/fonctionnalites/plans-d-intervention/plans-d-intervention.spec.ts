@@ -38,6 +38,7 @@ describe('Plans d’intervention', () => {
     retirerLElement(index: number): void;
     ajout(index: number): { nature: string; reference: string; libelle: string };
     ajouterLeResponsable(element: ElementSaisi, index: number): void;
+    chercherUnIntervenant(saisie: string): Promise<readonly { valeur: string; libelle: string; details?: string }[]>;
     retirerLeResponsable(element: ElementSaisi, index: number): void;
     caracteresDuType(): string;
     enregistrerLOuverture(): Promise<void>;
@@ -283,6 +284,11 @@ describe('Plans d’intervention', () => {
     expect(ecran.caracteresDuType()).toContain('partenaires');
     ecran.typeChoisi = 't1';
     expect(ecran.caracteresDuType()).toContain('profession responsable : Infirmière');
+    // US-635 : l'intervenant responsable se propose dès trois caractères, par son nom ou son identifiant.
+    expect(await ecran.chercherUnIntervenant('ju')).toEqual([]);
+    expect(await ecran.chercherUnIntervenant('TREMB')).toEqual([
+      { valeur: 'inf.tremblay', libelle: 'Julie Tremblay', details: 'inf.tremblay' },
+    ]);
 
     const element = ecran.contenu.elements[0];
     Object.assign(element, { problematique: 'Plaie', objectif: 'Cicatrisation', moyens: 'Pansement' });

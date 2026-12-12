@@ -51,7 +51,7 @@ const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS>): r
         sans lui le gabarit compile sans erreur pendant que le formulaire recharge silencieusement
         la page — le geste paraît sans effet, et rien ne dit pourquoi.
       -->
-      <form class="ts-carte formulaire" (submit)="enregistrer($event)">
+      <form class="ts-carte ts-carte--d-un-tenant formulaire" (submit)="enregistrer($event)">
         <h2 id="titre-horaire">{{ t('ecran.reglage-rappels.heures-ou-l-on-peut-deranger') }}</h2>
         <p class="explication">
           {{ t('ecran.reglage-rappels.hors-de-cette-plage-aucun-rappel') }}
@@ -128,16 +128,6 @@ const FUSEAUX = (traduire: Traduction<keyof typeof LIBELLES_REGLAGE_RAPPELS>): r
       display: flex;
       flex-direction: column;
       gap: var(--ts-espace-3);
-      /*
-       * La marge intérieure est portée ici parce que ce formulaire est une carte d'un seul tenant.
-       *
-       * « .ts-carte » n'est qu'une coquille — fond, cadre, ombre — et la marge vit normalement dans
-       * « .ts-carte__corps ». Cet écran n'ayant ni en-tête ni corps distincts, il n'héritait
-       * d'aucune marge : le titre et les champs étaient plaqués contre le trait de la carte, ce qui
-       * se lit comme deux boîtes qui se croisent. Même valeur que « __corps », pour que la carte
-       * ressemble aux autres.
-       */
-      padding: var(--ts-espace-5);
     }
 
     .explication {

@@ -62,6 +62,9 @@ class IsolementDesPartenairesArchitectureTest {
             Map.entry("ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification",
                     "imposer le second facteur à tout compte de partenaire, sans dispense (addenda no 3 Q16, ADR-0234; "
                     + "une exigence de plus, aucun accès accordé)"),
+            Map.entry("ca.vinaitsolution.telesoin.application.identite.IntervenantsConnus",
+                    "écarter les comptes de partenaire des intervenants proposés dès trois caractères (US-635, ADR-0239; "
+                    + "une exclusion, aucun accès accordé)"),
             Map.entry("ca.vinaitsolution.telesoin.AdaptateursDeLaCompositionDesRoutes",
                     "reconnaître un prestataire externe pour l'écarter des routes si l'établissement le règle (ADR-0119, aucun accès accordé)"));
 

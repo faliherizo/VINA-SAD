@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.organisation.PorteeDesEquipes;
+import ca.vinaitsolution.telesoin.domain.organisation.Equipe;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
@@ -59,6 +61,12 @@ class ConsulterCohorteTest {
                 new OuvertureEpisode(usager, CIUSSS, "MPOC-STANDARD", 1, null), OUVERTURE, "qui");
         episodes.enregistrer(episode);
         return episode;
+    }
+
+    /** Le premier chiffre de contrôle qui rend ce numéro valide : la suite a besoin de numéros distincts. */
+    private static String namValide(String sansControle) {
+        return java.util.stream.IntStream.rangeClosed(0, 9).mapToObj(chiffre -> sansControle + chiffre)
+                .filter(NumeroAssuranceMaladie::estValide).findFirst().orElseThrow();
     }
 
     private Usager inscrire(String nom, String prenom) {
@@ -193,5 +201,73 @@ class ConsulterCohorteTest {
         assertThatThrownBy(() -> consulter.executer(contexte(role), CritereCohorte.enCours(),
                 Pagination.premiere()))
                 .isInstanceOf(AccesRefuse.class);
+    }
+    @Test
+    @DisplayName("les suggestions attendent trois caractères, au serveur aussi")
+    void suggestionsDesTroisCaracteres() {
+        ouvrirUnSuivi(inscrire("Tremblay", "Louise").identifiant());
+        ContexteAutorisation intervenante = contexte(Role.ROLE_TS_INTERVENANT);
+
+        assertThat(consulter.suggerer(intervenante, "tr")).isEmpty();
+        assertThat(consulter.suggerer(intervenante, "  tr  ")).as("les blancs ne comptent pas").isEmpty();
+        assertThat(consulter.suggerer(intervenante, null)).isEmpty();
+        assertThat(consulter.suggerer(intervenante, "tre")).extracting(ConsulterCohorte.LigneCohorte::nomAffichage)
+                .containsExactly("Tremblay, Louise");
+    }
+
+    @Test
+    @DisplayName("les suggestions se bornent à dix et aux suivis en cours")
+    void suggestionsBornees() {
+        for (int rang = 0; rang < 12; rang++) {
+            ouvrirUnSuivi(inscrire("Tremblay", "Louise" + rang, namValide("TREL4853%02d1".formatted(rang + 1))).identifiant());
+        }
+        Usager close = inscrire("Tremblay", "Clos", namValide("TREC4853201"));
+        EpisodeSuivi episode = ouvrirUnSuivi(close.identifiant());
+        episode.clore(EtatSuivi.HOSPITALISATION, "note", "qui", MAINTENANT);
+        episodes.enregistrer(episode);
+
+        assertThat(consulter.suggerer(contexte(Role.ROLE_TS_INTERVENANT), "tremblay"))
+                .hasSize(ConsulterCohorte.SUGGESTIONS_MAXIMUM)
+                .extracting(ConsulterCohorte.LigneCohorte::usager)
+                .doesNotContain(close.identifiant().toString());
+    }
+
+    @Test
+    @DisplayName("les suggestions respectent la portée d'équipe : un usager d'une autre équipe n'est pas proposé")
+    void suggestionsDansLaPortee() {
+        IdentifiantEquipe est = new IdentifiantEquipe(java.util.UUID.randomUUID());
+        IdentifiantEquipe ouest = new IdentifiantEquipe(java.util.UUID.randomUUID());
+        organisation.enregistrerEquipe(Equipe.constituer(est, CIUSSS, "PS-EST", "Équipe Est", Set.of("inf.roy")));
+        organisation.enregistrerEquipe(Equipe.constituer(ouest, CIUSSS, "PS-OUEST", "Équipe Ouest", Set.of("inf.ly")));
+        Usager siens = inscrire("Tremblay", "Louise");
+        Usager dAutrui = inscrire("Tremblay", "Marc", namValide("TREM4803121"));
+        episodes.enregistrer(EpisodeSuivi.activer(
+                new OuvertureEpisode(siens.identifiant(), CIUSSS, "MPOC-STANDARD", 1, est), OUVERTURE, "qui"));
+        episodes.enregistrer(EpisodeSuivi.activer(
+                new OuvertureEpisode(dAutrui.identifiant(), CIUSSS, "MPOC-STANDARD", 1, ouest), OUVERTURE, "qui"));
+        String consulterLaCohorte = "telesurveillance.cohorte.consulter";
+        ContexteAutorisation limitee = new ContexteAutorisation("inf.roy", CIUSSS, Set.of(), Set.of())
+                .avecPermissions(Set.of(consulterLaCohorte)).avecPortee(Set.of(consulterLaCohorte));
+
+        assertThat(consulter.suggerer(limitee, "tremblay")).extracting(ConsulterCohorte.LigneCohorte::usager)
+                .containsExactly(siens.identifiant().toString());
+    }
+
+    @Test
+    @DisplayName("un autre établissement ne voit rien de la cohorte")
+    void suggestionsCloisonneesParEtablissement() {
+        ouvrirUnSuivi(inscrire("Tremblay", "Louise").identifiant());
+        ContexteAutorisation ailleurs = new ContexteAutorisation("qui", new IdentifiantEtablissement("SQ-AT"),
+                Set.of(), Set.of(Role.ROLE_TS_INTERVENANT));
+
+        assertThat(consulter.suggerer(ailleurs, "tremblay")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_EXTRACTION",
+            "ROLE_TS_ADMINISTRATION"})
+    @DisplayName("les suggestions sont refusées à qui ne suit pas de dossier")
+    void suggestionsRefusees(Role role) {
+        assertThatThrownBy(() -> consulter.suggerer(contexte(role), "tremblay")).isInstanceOf(AccesRefuse.class);
     }
 }

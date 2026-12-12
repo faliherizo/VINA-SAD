@@ -123,6 +123,15 @@ describe('Continuité des suivis', () => {
     await stabiliser();
   }
 
+  /** US-635 : les suggestions d'une combobox, après la pause de frappe de 250 ms. */
+  async function suggestions(identifiant: string, saisie: string): Promise<string[]> {
+    await saisir(`#${identifiant}`, saisie);
+    await new Promise((fin) => setTimeout(fin, 300));
+    await stabiliser();
+    return [...page().querySelectorAll(`#${identifiant}-suggestions [role="option"]`)]
+      .map((option) => option.textContent!.replace(/\s+/g, ' ').trim());
+  }
+
   async function cliquer(element: HTMLElement): Promise<void> {
     element.click();
     await stabiliser();
@@ -191,8 +200,11 @@ describe('Continuité des suivis', () => {
   describe('à l’ouverture', () => {
     it('propose les membres des équipes, une fois chacun et triés, et les seuls motifs et services actifs', async () => {
       await monter();
-      expect(textes('#remplacer-sortant option')).toEqual(['Choisir…', 'inf.roy', 'inf.tremblay', 'ts.cote']);
-      expect(textes('#transfert-entrant option')).toEqual(['Choisir…', 'inf.roy', 'inf.tremblay', 'ts.cote']);
+      // US-635 : les membres se proposent dès trois caractères, triés, une fois chacun.
+      expect(await suggestions('remplacer-sortant', 'in')).toEqual([]);
+      expect(await suggestions('remplacer-sortant', 'inf')).toEqual(['inf.roy', 'inf.tremblay']);
+      expect(await suggestions('transfert-entrant', 'cot')).toEqual(['ts.cote']);
+      expect(await suggestions('transfert-sortant', 'TREMB')).toEqual(['inf.tremblay']);
       expect(textes('#transfert-motif option')).toEqual(['Choisir…', 'Départ']);
       expect(textes('ul[aria-labelledby="titre-transferts"] .ligne__titre')).toEqual([
         'inf.tremblay → inf.roy, à compter du 2026-12-07 (en bloc)',
@@ -209,7 +221,8 @@ describe('Continuité des suivis', () => {
       planification.referentiel.and.rejectWith(new Error('panne'));
       continuite.transferts.and.rejectWith(new Error('panne'));
       await monter();
-      expect(textes('#remplacer-sortant option')).toEqual(['Choisir…']);
+      expect(await suggestions('remplacer-sortant', 'inf')).toEqual([]);
+      expect(page().querySelector('#remplacer-sortant-etat')?.textContent).toContain('Aucune suggestion');
       expect(textes('#transfert-motif option')).toEqual(['Choisir…']);
       expect(textes('ul[aria-labelledby="titre-transferts"] li')).toEqual(['Aucun transfert.']);
     });
@@ -269,9 +282,9 @@ describe('Continuité des suivis', () => {
       expect(textes(`${possibles} .proximite`)).withContext('US-598 : territoire et trajet, « lorsque l\'information est disponible »').toEqual([
         'même territoire · trajet estimé : 12 min', 'autre territoire · trajet non disponible', 'autre territoire · trajet estimé : 40 min',
       ]);
-      expect(textes('#remplacement-entrant option')).toEqual(['Choisir…', 'inf.roy', 'ts.cote', 'inf.gagnon']);
-      expect(page().querySelector('#remplacement-entrant optgroup')?.getAttribute('label'))
-        .withContext('un remplaçant bloqué ne se choisit que par dérogation').toBe('Bloqués — par dérogation seulement');
+      // Les proposables d'abord; un remplaçant bloqué ne se choisit que par dérogation, et la suggestion le dit.
+      expect(await suggestions('remplacement-entrant', 'inf')).toEqual(['inf.roy proposable', 'inf.gagnon bloqué']);
+      expect(await suggestions('remplacement-entrant', 'proposable')).toEqual(['inf.roy proposable', 'ts.cote proposable']);
     });
 
     it('sans remplaçant, le dit; des remplaçants illisibles sont dits sans ouvrir le formulaire', async () => {
@@ -612,7 +625,7 @@ describe('Continuité des suivis', () => {
     it('prépare le transfert temporaire proposé dans le formulaire, le focus sur qui reçoit', async () => {
       await afficherLesInterventions();
       await cliquer(bouton('Préparer le transfert temporaire de inf.tremblay du 2026-12-03 au 2026-12-11'));
-      expect(page().querySelector<HTMLSelectElement>('#transfert-sortant')!.value).toBe('inf.tremblay');
+      expect(page().querySelector<HTMLInputElement>('#transfert-sortant')!.value).toBe('inf.tremblay');
       expect(page().querySelector<HTMLInputElement>('#transfert-date')!.value).toBe('2026-12-03');
       expect(page().querySelector<HTMLInputElement>('#transfert-jusqu-au')!.value).toBe('2026-12-11');
       expect(document.activeElement?.id).toBe('transfert-entrant');

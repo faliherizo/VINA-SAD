@@ -18,7 +18,10 @@ async function vider(): Promise<void> {
   }
 }
 
-/** Le choix d'un usager par recherche dans sa cohorte : la valeur reste vide tant que personne n'est retenu. */
+/**
+ * Le choix d'un usager par la combobox partagée (US-635, ADR-0239) : dès trois caractères, parmi les suggestions
+ * que le serveur borne à la cohorte de la personne; la valeur reste vide tant que personne n'est retenu.
+ */
 describe('Sélecteur d’usager', () => {
   let http: HttpTestingController;
 
@@ -40,97 +43,94 @@ describe('Sélecteur d’usager', () => {
     return fixture;
   }
 
-  function page(fixture: ComponentFixture<SelecteurUsager>): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
-  }
+  const page = (fixture: ComponentFixture<SelecteurUsager>): HTMLElement => fixture.nativeElement as HTMLElement;
+  const champ = (fixture: ComponentFixture<SelecteurUsager>): HTMLInputElement =>
+    page(fixture).querySelector<HTMLInputElement>('input[role="combobox"]')!;
+  const etat = (fixture: ComponentFixture<SelecteurUsager>): string =>
+    page(fixture).querySelector('[role="status"]')!.textContent!.trim();
+  const options = (fixture: ComponentFixture<SelecteurUsager>): HTMLElement[] =>
+    [...page(fixture).querySelectorAll<HTMLElement>('[role="option"]')];
 
-  function champ(fixture: ComponentFixture<SelecteurUsager>): HTMLInputElement {
-    return page(fixture).querySelector<HTMLInputElement>('input[type="search"]')!;
-  }
-
-  function taper(fixture: ComponentFixture<SelecteurUsager>, terme: string): void {
-    champ(fixture).value = terme;
+  function taper(fixture: ComponentFixture<SelecteurUsager>, saisie: string): void {
+    champ(fixture).value = saisie;
     champ(fixture).dispatchEvent(new Event('input'));
     fixture.detectChanges();
   }
 
-  async function repondre(fixture: ComponentFixture<SelecteurUsager>, elements: UsagerTrouve[], terme?: string): Promise<void> {
-    const requete = http.expectOne((r) => r.url === urlApi('/api/tableau-bord/cohorte'));
-    expect(requete.request.params.getAll('etats')).toEqual(['ACTIF', 'SUSPENDU']);
-    expect(requete.request.params.get('page')).toBe('0');
-    expect(requete.request.params.get('taille')).toBe('10');
-    expect(requete.request.params.get('terme')).toBe(terme ?? null);
-    requete.flush({ elements, numeroPage: 0, taillePage: 10, total: elements.length });
+  async function repondre(fixture: ComponentFixture<SelecteurUsager>, saisie: string, usagers: UsagerTrouve[]): Promise<void> {
+    jasmine.clock().tick(250);
+    const requete = http.expectOne((r) => r.url === urlApi('/api/tableau-bord/cohorte/suggestions'));
+    expect(requete.request.params.get('saisie')).toBe(saisie);
+    requete.flush(usagers);
     await vider();
     fixture.detectChanges();
   }
 
-  it('au focus d’un champ vide, montre le début de la cohorte (sans terme); l’intitulé par défaut est « Usager »', async () => {
+  it('est une combobox nommée « Usager » par défaut, qui dit où elle cherche et ce qu’elle attend', () => {
     const fixture = monter();
     expect(page(fixture).querySelector('.ts-champ__intitule')?.textContent?.trim()).toBe('Usager');
-    champ(fixture).dispatchEvent(new Event('focus'));
-    jasmine.clock().tick(250);
-    fixture.detectChanges();
-    expect(page(fixture).querySelector('[role="status"]')?.textContent).toBe('Recherche…');
-    await repondre(fixture, USAGERS);
-    const lignes = [...page(fixture).querySelectorAll('ul[aria-label="Usagers trouvés"] button')];
-    // Sans nom au registre, l'identifiant abrégé; un identifiant court reste entier.
-    expect(lignes.map((b) => b.querySelector('strong')?.textContent)).toEqual(['11111111…5555', 'Usager Fictif', 'u-0000000013']);
-    expect(lignes[0].querySelector('.resultat__details')?.textContent?.trim()).toBe('IC · Actif · 12 jour(s)');
+    expect(champ(fixture).id).toBe('selecteur-usager');
+    expect(champ(fixture).getAttribute('aria-describedby')).toBe('selecteur-usager-aide selecteur-usager-etat');
+    expect(page(fixture).querySelector('#selecteur-usager-aide')?.textContent?.trim())
+      .toBe('Cherchez parmi les usagers que vous suivez, puis choisissez-en un dans la liste.');
+    expect(etat(fixture)).toBe('Saisissez au moins 3 caractères pour obtenir des suggestions.');
   });
 
-  it('attend que la frappe s’arrête : une seule requête, au terme nettoyé', async () => {
-    const fixture = monter('Usager concerné');
+  it('un intitulé et un identifiant propres à l’écran qui l’accueille', () => {
+    const fixture = TestBed.createComponent(SelecteurUsager);
+    fixture.componentRef.setInput('intitule', 'Usager concerné');
+    fixture.componentRef.setInput('identifiant', 'parc-usager');
+    fixture.detectChanges();
     expect(page(fixture).querySelector('.ts-champ__intitule')?.textContent?.trim()).toBe('Usager concerné');
-    taper(fixture, 'Fi');
-    jasmine.clock().tick(100);
-    taper(fixture, ' Fict ');
-    jasmine.clock().tick(249);
+    expect(champ(fixture).id).toBe('parc-usager');
+  });
+
+  it('une ou deux lettres ne cherchent rien', () => {
+    const fixture = monter();
+    taper(fixture, ' ab ');
+    jasmine.clock().tick(250);
     http.expectNone(() => true);
-    jasmine.clock().tick(1);
-    await repondre(fixture, [], 'Fict');
-    expect(page(fixture).querySelector('[role="status"]')?.textContent).toBe('Aucun usager suivi ne correspond à «  Fict  ».');
+    expect(etat(fixture)).toContain('au moins 3 caractères');
+  });
+
+  it('propose les usagers par leur nom, à défaut leur identifiant abrégé, avec protocole, état et jours', async () => {
+    const fixture = monter();
+    taper(fixture, ' usa ');
+    await repondre(fixture, 'usa', USAGERS);
+
+    expect(options(fixture).map((option) => option.querySelector('strong')?.textContent?.trim()))
+      .toEqual(['11111111…5555', 'Usager Fictif', 'u-0000000013']);
+    expect(options(fixture)[0].querySelector('.suggestion__details')?.textContent?.trim()).toBe('IC · Actif · 12 jour(s)');
+    expect(etat(fixture)).toContain('3 suggestion(s)');
   });
 
   it('retenir un usager fixe la valeur et montre la ligne choisie; « Changer » la vide', async () => {
     const fixture = monter();
     taper(fixture, 'usa');
-    jasmine.clock().tick(250);
-    await repondre(fixture, USAGERS, 'usa');
-    page(fixture).querySelectorAll<HTMLButtonElement>('ul button')[1].click();
+    await repondre(fixture, 'usa', USAGERS);
+    options(fixture)[1].click();
     fixture.detectChanges();
+
     expect(fixture.componentInstance.usager()).toBe('court');
     expect(page(fixture).querySelector('.choisi strong')?.textContent).toBe('Usager Fictif');
     expect(page(fixture).querySelector('.choisi__details')?.textContent?.trim()).toBe('MPOC · Suspendu · 3 jour(s) de suivi');
-    expect(page(fixture).querySelector('input')).toBeNull();
+    expect(champ(fixture)).toBeNull();
 
     page(fixture).querySelector<HTMLButtonElement>('.choisi button')!.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.usager()).toBe('');
     expect(champ(fixture).value).toBe('');
-    expect(page(fixture).querySelector('ul')).toBeNull();
   });
 
-  it('une recherche refusée vide la liste plutôt que de garder une liste périmée', async () => {
+  it('une recherche refusée le dit, plutôt que de garder une liste périmée', async () => {
     const fixture = monter();
     taper(fixture, 'abc');
-    jasmine.clock().tick(250);
-    await repondre(fixture, USAGERS, 'abc');
-    taper(fixture, 'abcd');
     jasmine.clock().tick(250);
     http.expectOne(() => true).flush('refus', { status: 500, statusText: 'Erreur' });
     await vider();
     fixture.detectChanges();
-    expect(page(fixture).querySelector('ul')).toBeNull();
-    expect(page(fixture).querySelector('[role="status"]')?.textContent).toContain('« abcd »');
-  });
 
-  it('une ou deux lettres ne cherchent rien : le champ demande trois caractères', async () => {
-    const fixture = monter();
-    taper(fixture, ' ab ');
-    jasmine.clock().tick(250);
-    http.expectNone(() => true);
-    expect(page(fixture).querySelector('[role="status"]')?.textContent).toBe('Saisissez au moins 3 caractères du nom ou du numéro.');
-    expect(page(fixture).querySelector('ul')).toBeNull();
+    expect(options(fixture)).toEqual([]);
+    expect(etat(fixture)).toContain('La recherche n’a pas abouti');
   });
 });

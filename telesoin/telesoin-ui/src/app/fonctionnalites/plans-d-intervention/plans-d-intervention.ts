@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
+import { ChampAutocompletion, Suggestion, suggererParmi } from '../../partage/champ-autocompletion';
 import { Page, pageVide } from '../../partage/modeles-pagination';
 import { Pagination } from '../../partage/pagination';
 import { PaginationServeur } from '../../partage/pagination-serveur';
@@ -87,7 +88,7 @@ export type SectionDesPlans =
 @Component({
   selector: 'ts-plans-d-intervention',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnnonceDuRefus, AvancementDeLaSignature, DateRegionale, FormsModule, LectureDesRegistres, NgTemplateOutlet, Pagination, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
+  imports: [AnnonceDuRefus, AvancementDeLaSignature, ChampAutocompletion, DateRegionale, FormsModule, LectureDesRegistres, NgTemplateOutlet, Pagination, PanneauDeSignature, PartenairesDuPlan, RegistresDuPlan, RemiseDuPlan, RouterLink],
   styles: `
     .ts-carte + .ts-carte {
       margin-top: var(--ts-espace-5);
@@ -786,9 +787,9 @@ export type SectionDesPlans =
                   <input [id]="'partenaire-' + i" class="ts-champ__controle" [name]="'partenaire-' + i" maxlength="200"
                          [(ngModel)]="ajout(i).libelle" />
                 </div>
-              } @else {
+              } @else if (ajout(i).nature === 'EQUIPE') {
                 <div class="champ">
-                  <label [for]="'responsable-' + i">{{ t(ajout(i).nature === 'EQUIPE' ? 'ecran.plans-d-intervention.equipe' : 'ecran.plans-d-intervention.intervenant') }}</label>
+                  <label [for]="'responsable-' + i">{{ t('ecran.plans-d-intervention.equipe') }}</label>
                   <select [id]="'responsable-' + i" class="ts-champ__controle" [name]="'responsable-' + i"
                           [(ngModel)]="ajout(i).reference">
                     <option value="">—</option>
@@ -797,6 +798,17 @@ export type SectionDesPlans =
                     }
                   </select>
                 </div>
+              } @else {
+                <!-- US-635 : une personne se choisit dès trois caractères, parmi les intervenants possibles déjà lus. -->
+                <ts-champ-autocompletion
+                  class="champ"
+                  [identifiant]="'responsable-' + i"
+                  [nom]="'responsable-' + i"
+                  [intitule]="t('ecran.plans-d-intervention.intervenant')"
+                  [rechercher]="chercherUnIntervenant"
+                  [valeur]="ajout(i).reference"
+                  (valeurChange)="ajout(i).reference = $event"
+                />
               }
             </div>
             <div class="actions">
@@ -1002,6 +1014,13 @@ export class PlansDIntervention {
     this.ajouts[index] ??= { nature: 'INTERVENANT', reference: '', libelle: '' };
     return this.ajouts[index];
   }
+
+  /** Les intervenants possibles déjà lus, donc déjà bornés à l'établissement (US-635, ADR-0239). */
+  protected readonly chercherUnIntervenant = (saisie: string): Promise<readonly Suggestion[]> =>
+    Promise.resolve(suggererParmi(
+      this.possibles().intervenants.map((option) => ({ valeur: option.reference, libelle: option.libelle, details: option.reference })),
+      saisie,
+    ));
 
   protected options(nature: NatureDuResponsable): readonly { reference: string; libelle: string }[] {
     return nature === 'EQUIPE' ? this.possibles().equipes : this.possibles().intervenants;

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
 import { Choix } from '../organisation/service-organisation';
+import type { Suggestion } from '../../partage/champ-autocompletion';
 import { ConsigneSignalee } from '../../partage/consignes-signalees';
 import { Traduction, livre } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_PLANIFICATION } from './libelles-service-planification';
@@ -146,6 +147,12 @@ export interface CompetencesDeLIntervenant {
 export interface UsagerTrouve {
   readonly identifiant: string;
   readonly nomAffichage: string;
+}
+
+/** Un usager proposé par le registre : ce qui le distingue d'un homonyme, sans plus. */
+interface UsagerSuggere extends UsagerTrouve {
+  readonly dateDeNaissance: string | null;
+  readonly numeroDeDossier: string | null;
 }
 
 export interface CommandeDeRecurrence {
@@ -310,6 +317,21 @@ export class ServicePlanification {
   }
 
   /** Les usagers du registre dont le nom commence ainsi. */
+  /**
+   * Les usagers du registre proposés au sélecteur de la planification (US-635, ADR-0239) : dès trois caractères du
+   * nom, dix au plus, le seuil tenu aussi au serveur. La naissance distingue deux homonymes.
+   */
+  async suggererDesUsagers(saisie: string): Promise<readonly Suggestion[]> {
+    const trouves = await firstValueFrom(this.http.get<readonly UsagerSuggere[]>(
+      urlApi('/api/registre-usagers/recherche/suggestions'), { params: new HttpParams().set('saisie', saisie) },
+    ));
+    return trouves.map((usager) => ({
+      valeur: usager.identifiant,
+      libelle: usager.nomAffichage,
+      details: [usager.dateDeNaissance, usager.numeroDeDossier].filter(Boolean).join(' · ') || undefined,
+    }));
+  }
+
   async rechercherDesUsagers(nom: string): Promise<UsagerTrouve[]> {
     const page = await firstValueFrom(this.http.get<{ elements: UsagerTrouve[] }>(
       urlApi('/api/registre-usagers/recherche'),
