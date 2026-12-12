@@ -69,4 +69,26 @@ class SecondFacteurControllerTest {
         controleur.renouvelerLesCodesDeSecours(requete);
         verify(gerer).renouvelerLesCodesDeSecours(contexte);
     }
+
+    @Test
+    @DisplayName("chaque adresse — amorce, confirmation, retraits — agit sous le compte de connexion de la session")
+    void toutesLesAdresses() {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("telesoin.session.compte", "u7kq-3mpx-9w");
+        requete.setSession(session);
+        when(fournisseur.depuis(requete)).thenReturn(contexteDe("00000643-0000-4000-8000-000000000001"));
+        ArgumentCaptor<ContexteAutorisation> contexte = ArgumentCaptor.forClass(ContexteAutorisation.class);
+
+        controleur.amorcer(requete);
+        controleur.confirmer(requete, new SecondFacteurController.DemandeConfirmation("123456"));
+        controleur.retirer(requete);
+        controleur.retirerPourAutrui(requete, "autre.compte");
+
+        verify(gerer).amorcer(contexte.capture());
+        verify(gerer).confirmer(contexte.capture(), org.mockito.ArgumentMatchers.eq("123456"));
+        verify(gerer).retirer(contexte.capture());
+        verify(gerer).retirerPourAutrui(contexte.capture(), org.mockito.ArgumentMatchers.eq("autre.compte"));
+        assertThat(contexte.getAllValues()).hasSize(4)
+                .allSatisfy(transmis -> assertThat(transmis.identifiantUtilisateur()).isEqualTo("u7kq-3mpx-9w"));
+    }
 }

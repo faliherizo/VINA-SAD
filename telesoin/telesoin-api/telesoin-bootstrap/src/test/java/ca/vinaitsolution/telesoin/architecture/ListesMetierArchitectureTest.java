@@ -422,6 +422,8 @@ class ListesMetierArchitectureTest {
                     + "un nouveau proche —, chacun avec ses propres règles d'émission (US-642, ADR-0244)"),
             Map.entry("usager/EtatDeLInvitation", "états qu'une invitation au portail reçoit du calcul, à un instant "
                     + "donné : active, échue, révoquée, consommée (US-642)"),
+            Map.entry("usager/OrigineDeLInvitation", "origines d'une invitation que le code distingue — geste du "
+                    + "personnel ou demande de l'usager —, la seconde imposant le second facteur (US-643, US-650)"),
             // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de
             // l'établissement, non cette liste.
             Map.entry("usager/PresentationDesFusions", "présentations d'un dossier fusionné que le code sait rendre — "
