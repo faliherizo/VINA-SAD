@@ -895,14 +895,17 @@ export class App implements OnInit {
   /** Passe à l'autre langue offerte; les libellés sont relus, sans recharger la page (ADR-0108). */
   protected changerDeLangue(): void {
     const langue = this.langueProposee().code;
-    // Sur l'écran de connexion, sans session : ses seuls libellés, lus sans session (ADR-0120).
-    if (!this.contexte.utilisateur() && this.navigation.adresse().split(/[?#]/)[0] === '/connexion') {
+    // Sur la connexion ou l'activation, sans session : leurs seuls libellés, lus sans session (ADR-0120).
+    if (!this.contexte.utilisateur() && ECRANS_AVANT_CONNEXION.has(this.navigation.adresse().split(/[?#]/)[0] ?? '')) {
       void this.libelles.choisirAvantConnexion(langue);
       return;
     }
     void this.libelles.choisirLaLangue(langue);
   }
 }
+
+/** Les écrans publics dont les libellés se lisent avant la connexion (préfixe « ecran.connexion. », ADR-0120). */
+const ECRANS_AVANT_CONNEXION: ReadonlySet<string> = new Set(['/connexion', '/activation']);
 
 function estLaPagePublique(adresse: string): boolean {
   const chemin = adresse.split('?')[0] ?? '';

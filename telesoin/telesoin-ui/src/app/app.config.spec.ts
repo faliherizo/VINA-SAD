@@ -27,8 +27,11 @@ describe('Assemblage de l’application', () => {
   });
 
   describe('les routes', () => {
-    /** Lus sans session, par décision écrite à leur déclaration : la vitrine, la connexion, l'accusé de clôture. */
-    const PUBLIQUES = ['', 'connexion', 'fin-de-contrat'];
+    /**
+     * Lus sans session, par décision écrite à leur déclaration : la vitrine, la connexion, l'activation du compte du
+     * portail, l'accusé de clôture.
+     */
+    const PUBLIQUES = ['', 'connexion', 'activation', 'fin-de-contrat'];
     const ecrans: Routes = routes.filter((route) => route.redirectTo === undefined);
 
     it('n’ouvrent sans session que les écrans publics énumérés', () => {

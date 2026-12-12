@@ -19602,6 +19602,89 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/activation": {
+   "post": {
+    "operationId": "activer_5",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeDActivation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueActivation"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "activation-controller"
+    ]
+   }
+  },
+  "/api/activation/second-facteur": {
+   "post": {
+    "operationId": "amorcer_1",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/Amorce"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "activation-controller"
+    ]
+   }
+  },
+  "/api/activation/second-facteur/confirmation": {
+   "post": {
+    "operationId": "confirmer_2",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeConfirmation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "activation-controller"
+    ]
+   }
+  },
   "/api/administration/clients-externes": {
    "get": {
     "operationId": "consulter_12",

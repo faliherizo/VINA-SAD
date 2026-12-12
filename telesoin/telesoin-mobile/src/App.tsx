@@ -11,6 +11,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -18,6 +19,7 @@ import {
   View,
 } from 'react-native';
 
+import { Activation } from './ecrans/Activation';
 import { ChangerMotDePasse } from './ecrans/ChangerMotDePasse';
 import { ChoisirLaPersonne } from './ecrans/ChoisirLaPersonne';
 import { Connexion } from './ecrans/Connexion';
@@ -61,6 +63,7 @@ import {
 } from './services/api';
 import { UsagerAccessible } from './services/contrats';
 import { estAccompagnant } from './local/accompagnement';
+import { jetonDuLien } from './local/activation';
 import { messagerieAMontrer } from './local/messagerie-offerte';
 import { consentementsOfferts } from './local/mes-consentements';
 import { fermerLaSession, ouvrirLaSession, restaurerLaSession, Session } from './services/session';
@@ -129,6 +132,8 @@ function Application() {
   const [session, setSession] = useState<Session | null>(null);
   const [enRestauration, setEnRestauration] = useState(true);
   const [avisDeRevocation, setAvisDeRevocation] = useState(false);
+  /* US-643 : le jeton du lien d'activation qui a ouvert l'application; gardé en mémoire seulement. */
+  const [jetonDActivation, setJetonDActivation] = useState<string | null>(null);
   const [geree, setGeree] = useState<ConfigurationGeree>(AUCUNE_CONFIGURATION_GEREE);
   const [configurationLue, setConfigurationLue] = useState(false);
   const [avisDEffacement, setAvisDEffacement] = useState(false);
@@ -527,6 +532,20 @@ function Application() {
     setSession({ ...session, identifiantUsager: personne.usager, etablissement: personne.etablissement });
   }, [session]);
 
+  /*
+   * US-643 : un lien d'activation (« vinatelesoin://activation#jeton=… », ou l'adresse web associée) ouvre l'écran
+   * d'activation, au démarrage comme application déjà ouverte.
+   */
+  useEffect(() => {
+    const retenir = (adresse: string | null) => {
+      const jeton = jetonDuLien(adresse);
+      if (jeton) setJetonDActivation(jeton);
+    };
+    void Linking.getInitialURL().then(retenir);
+    const abonnement = Linking.addEventListener('url', ({ url }) => retenir(url));
+    return () => abonnement.remove();
+  }, []);
+
   if (enRestauration) {
     return (
       <SafeAreaView style={styles.racine}>
@@ -535,6 +554,19 @@ function Application() {
           <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.attenteTexte}>Ouverture…</Text>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!session && jetonDActivation) {
+    return (
+      <SafeAreaView style={styles.racine}>
+        <StatusBar style="auto" />
+        <Activation
+          jeton={jetonDActivation}
+          racine={geree.racineApi ?? RACINE_PAR_DEFAUT}
+          onTermine={() => setJetonDActivation(null)}
+        />
       </SafeAreaView>
     );
   }

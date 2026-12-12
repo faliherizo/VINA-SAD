@@ -475,6 +475,9 @@ http GET /api/utilisation/journal/ancrages
 http GET /api/utilisation/journal/export
 http GET /api/utilisation/journal/integrite
 http GET /api/utilisation/licences
+http POST /api/activation
+http POST /api/activation/second-facteur
+http POST /api/activation/second-facteur/confirmation
 http POST /api/administration/clients-externes
 http POST /api/administration/clients-externes/{client}/revocation
 http POST /api/administration/comptes
