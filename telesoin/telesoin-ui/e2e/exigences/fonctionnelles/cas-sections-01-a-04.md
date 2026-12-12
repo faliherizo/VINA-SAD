@@ -143,6 +143,8 @@ Reste : profil HL7 réel et codes officiels des modes de réalisation, fournis �
 | EF-3.1-4 | intervenant | `/registre-usagers`, « Nouvelle fiche » | Saisir un NAM qui ne passe pas la clé, puis un NAM valide | **Refus** : « ne passe pas la clé de contrôle », création désactivée; puis activée. |
 | EF-3.1-5 | pilote | `/faits-iclsc` : une demande (Tremblay, Louise) et un identifiant (Gagnon, Paul) reçus d'I-CLSC | Écarter la demande sans motif, puis avec « Demande déjà saisie »; porter l'identifiant à la fiche | **Refus** : « Écarter » désactivé sans motif; puis « Aucun fait reçu d'I-CLSC à décider. »; parmi les décidés, « Écarté par pilote.clinique … Demande déjà saisie ». |
 | EF-3.1-6 | inscription | `/registre-usagers`, onglet « Index patient »; l'index ne répond pas à la première interrogation | Interroger l'index (Tremblay, Louise) deux fois; inscrire la personne proposée | **Refus** dit : l'index « ne répond pas »; puis deux personnes, l'écart « Prénom — index : Lise; registre : Lise-Anne »; « Fiche créée depuis l'index patient. » |
+| EF-3.1-7 | intervenant | Établissement qui a retenu la redirection (défaut, US-637, ADR-0243); le dossier de Tremblay, Rita versé dans celui de Tremblay, Rita M. | Ouvrir le dossier versé | L'adresse devient celle du dossier conservé, à la même section; la région « status » annonce « Le dossier de Tremblay, Rita (NAM TREL 4853 1216) a été fusionné dans ce dossier : vous consultez le dossier conservé. » |
+| EF-3.1-8 | intervenant | Établissement qui a retenu la vue regroupée (US-637, ADR-0243); même fusion | Ouvrir le dossier versé; lire la vue regroupée à 360, 390, 768, 1280 et 1680 px; la replier | Avis « Ce dossier a été fusionné dans le dossier de Tremblay, Rita M. … »; lien « Ouvrir le dossier conservé »; chaque élément étiqueté de son dossier source, « Identifiants sources : I-CLSC ICLSC-778 », « Lecture seule — dossier versé » ou « Dossier conservé »; axe-core et recouvrement contrôlés à chaque largeur et à chaque état. |
 
 Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocole, autorité, format), externe. La réception d'I-CLSC et l'index patient sont éprouvés par EF-3.1-5 et EF-3.1-6.
 
@@ -357,7 +359,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.5 | ✅ | EF-2.5-1 à 5 | 5 ✅ |
 | 2.6 | ✅ | EF-2.6-1, 2; EF-2.6-3, 4 (NA) | 2 ✅, 2 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
-| 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
+| 3.1 | 🟡 | EF-3.1-1 à 8 | 8 ✅ |
 | 3.2 | ✅ | EF-3.2-1 à 6 | 6 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
 | 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |

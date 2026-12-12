@@ -19,6 +19,7 @@ import { ContexteUtilisateur, Role } from '../../noyau/contexte-utilisateur';
 import { EcransOuverts } from '../../noyau/ecrans-ouverts';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { BandeauDeLUsager, LectureDeLIdentite } from './bandeau-de-l-usager';
+import { FusionDuDossier } from './fusion-du-dossier';
 import { LIBELLES_ESPACE_DU_DOSSIER } from './libelles-espace-du-dossier';
 import { ecranOffert } from './routage-de-l-espace';
 import { ServiceEspaceDuDossier } from './service-espace-du-dossier';
@@ -68,7 +69,7 @@ export function ongletDeLAdresse(adresse: string): string {
 @Component({
   selector: 'ts-espace-du-dossier',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BandeauDeLUsager],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BandeauDeLUsager, FusionDuDossier],
   template: `
     <div #bandeau>
       <ts-bandeau-de-l-usager
@@ -77,6 +78,9 @@ export function ongletDeLAdresse(adresse: string): string {
         (consignesLues)="consignes.set($event)"
       />
     </div>
+
+    <!-- Critère 19.7, US-637 (ADR-0243) : redirection d'un dossier versé, ou vue regroupée du dossier conservé. -->
+    <ts-fusion-du-dossier [usager]="identifiant()" />
 
     <nav class="onglets" [attr.aria-label]="t('ecran.espace-du-dossier.sections-du-dossier')">
       <ul>

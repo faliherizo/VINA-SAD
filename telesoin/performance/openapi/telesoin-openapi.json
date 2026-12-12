@@ -6744,6 +6744,29 @@
     },
     "type": "object"
    },
+   "PageVueElementRegroupe": {
+    "properties": {
+     "elements": {
+      "items": {
+       "$ref": "#/components/schemas/VueElementRegroupe"
+      },
+      "type": "array"
+     },
+     "numeroPage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "taillePage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "PageVueEntree": {
     "properties": {
      "elements": {
@@ -12326,6 +12349,32 @@
     },
     "type": "object"
    },
+   "VueDossierFusionne": {
+    "properties": {
+     "identifiant": {
+      "type": "string"
+     },
+     "identifiantsSources": {
+      "items": {
+       "$ref": "#/components/schemas/VueIdentifiantSource"
+      },
+      "type": "array"
+     },
+     "libelleSource": {
+      "type": "string"
+     },
+     "nam": {
+      "type": "string"
+     },
+     "nomAffichage": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueDoublon": {
     "properties": {
      "conserve": {
@@ -13014,6 +13063,20 @@
      },
      "resultatAttendu": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueElementRegroupe": {
+    "properties": {
+     "dossierSource": {
+      "$ref": "#/components/schemas/VueDossierFusionne"
+     },
+     "element": {
+      "$ref": "#/components/schemas/VueElement"
+     },
+     "enLectureSeule": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -14245,6 +14308,29 @@
     },
     "type": "object"
    },
+   "VueFusion": {
+    "properties": {
+     "conserve": {
+      "$ref": "#/components/schemas/VueDossierFusionne"
+     },
+     "demande": {
+      "type": "string"
+     },
+     "demandeEstVerse": {
+      "type": "boolean"
+     },
+     "presentation": {
+      "type": "string"
+     },
+     "verses": {
+      "items": {
+       "$ref": "#/components/schemas/VueDossierFusionne"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "VueGabarit": {
     "properties": {
      "actif": {
@@ -14587,6 +14673,17 @@
     "properties": {
      "systeme": {
       "$ref": "#/components/schemas/VueChoix"
+     },
+     "valeur": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueIdentifiantSource": {
+    "properties": {
+     "systeme": {
+      "type": "string"
      },
      "valeur": {
       "type": "string"
@@ -41176,6 +41273,88 @@
     },
     "tags": [
      "fiche-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/fusion": {
+   "get": {
+    "operationId": "fusion",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VueFusion"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "fusion-du-dossier-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/fusion/vue-regroupee": {
+   "get": {
+    "operationId": "vueRegroupee",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "taille",
+      "required": false,
+      "schema": {
+       "default": 10,
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PageVueElementRegroupe"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "fusion-du-dossier-controller"
     ]
    }
   },

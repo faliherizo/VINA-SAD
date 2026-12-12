@@ -422,6 +422,8 @@ http GET /api/registre-usagers/{identifiant}/dossier/historique
 http GET /api/registre-usagers/{identifiant}/evaluations-rsipa
 http GET /api/registre-usagers/{identifiant}/fiche
 http GET /api/registre-usagers/{identifiant}/fiche/historique
+http GET /api/registre-usagers/{identifiant}/fusion
+http GET /api/registre-usagers/{identifiant}/fusion/vue-regroupee
 http GET /api/registre-usagers/{identifiant}/heures-autorisees
 http GET /api/registre-usagers/{identifiant}/mes-consentements
 http GET /api/registre-usagers/{identifiant}/milieux-de-vie

@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 
 import faitsIclsc from '../donnees/faits-iclsc.json' with { type: 'json' };
+import fusionDesDossiers from '../donnees/fusion-des-dossiers.json' with { type: 'json' };
 import index from '../donnees/index-patient.json' with { type: 'json' };
 import voiesDeSignature from '../donnees/signature-au-choix.json' with { type: 'json' };
 import { simulerLApi } from './api-simulee';
@@ -220,4 +221,36 @@ export async function voiesDeSignatureSansVinaSign(page: Page): Promise<void> {
 /** Critère 4.8, US-636 : VinaSign est configuré sur la plateforme; l'établissement peut le retenir. */
 export async function voiesDeSignatureAvecVinaSign(page: Page): Promise<void> {
   await simulerLesVoiesDeSignature(page, voiesDeSignature.voies.avecVinaSign);
+}
+
+/**
+ * US-637 (ADR-0243) : la fusion d'un dossier telle que le serveur la rend, selon la présentation retenue par
+ * l'établissement (`donnees/fusion-des-dossiers.json`) — le dossier versé dans le dossier conservé, et la vue regroupée
+ * de leurs éléments, chacun étiqueté de son dossier source.
+ */
+async function simulerLaFusion(page: Page, presentation: 'redirection' | 'vue-regroupee'): Promise<void> {
+  const { conserve, verse } = fusionDesDossiers;
+  await page.route('**/api/registre-usagers/*/fusion', async (route) => {
+    const demande = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
+    await route.fulfill({ json: { presentation, demande, conserve, demandeEstVerse: demande === verse.identifiant,
+      verses: [verse] } });
+  });
+  await page.route('**/api/registre-usagers/*/fusion/vue-regroupee**', async (route) => {
+    const elements = fusionDesDossiers.elements.map((element) => ({
+      dossierSource: element.source === 'verse' ? verse : conserve, enLectureSeule: element.enLectureSeule,
+      element: { identifiant: element.identifiant, rubrique: 'NOTE_D_INTERVENTION', rubriqueLibelle: element.rubriqueLibelle,
+        titre: element.titre, effetA: element.effetA, consigneA: element.effetA, signalements: [], complements: [] },
+    }));
+    await route.fulfill({ json: { elements, numeroPage: 0, taillePage: 10, total: elements.length } });
+  });
+}
+
+/** Critère 19.7, US-637 : l'établissement a retenu la redirection — le défaut. */
+export async function fusionParRedirection(page: Page): Promise<void> {
+  await simulerLaFusion(page, 'redirection');
+}
+
+/** Critère 19.7, US-637 : l'établissement a retenu la vue regroupée. */
+export async function fusionEnVueRegroupee(page: Page): Promise<void> {
+  await simulerLaFusion(page, 'vue-regroupee');
 }

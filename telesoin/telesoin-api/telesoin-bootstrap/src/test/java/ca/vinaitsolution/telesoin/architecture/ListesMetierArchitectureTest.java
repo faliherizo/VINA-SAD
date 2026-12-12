@@ -418,6 +418,10 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
+            // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de
+            // l'établissement, non cette liste.
+            Map.entry("usager/PresentationDesFusions", "présentations d'un dossier fusionné que le code sait rendre — "
+                    + "redirection, vue regroupée —, retenue par le paramètre presentationDesDossiersFusionnes (US-637)"),
             Map.entry("sante/IssueDAdministration", "issues d'une administration (prévue, donnée, non donnée), chacune"
                     + " décidant des champs exigés et de l'acte soumis au champ d'exercice (ADR-0176)"),
             Map.entry("usager/Periodicite", "unités de mesure des heures autorisées (semaine, mois), chacune avec son "

@@ -228,6 +228,13 @@ public final class InterfacesEnMemoire {
         }
 
         @Override
+        public List<DoublonDUsagers> quiNomment(ContexteAutorisation contexte, IdentifiantUsager dossier) {
+            return doublons.values().stream()
+                    .filter(doublon -> doublon.etablissement().equals(contexte.etablissement()))
+                    .filter(doublon -> doublon.conserve().equals(dossier) || doublon.verse().equals(dossier)).toList();
+        }
+
+        @Override
         public List<DoublonDUsagers> recents(ContexteAutorisation contexte, boolean aDeciderSeulement, int limite) {
             return doublons.values().stream()
                     .filter(doublon -> !aDeciderSeulement || doublon.etat() == DoublonDUsagers.Etat.PROPOSE)

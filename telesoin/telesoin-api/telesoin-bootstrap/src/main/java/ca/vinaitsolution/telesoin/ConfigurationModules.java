@@ -302,7 +302,10 @@ public class ConfigurationModules {
                         "finalite-de-consentement", "moyen-de-recueil-du-consentement")
                 .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0),
                         // QR-06, US-600 (ADR-0197) : l'accès au dossier limité au territoire, éteint par défaut.
-                        ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage.champ())
+                        ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage.champ(),
+                        // Critère 19.7, US-637 (ADR-0243) : redirection vers le dossier conservé, par défaut, ou vue
+                        // regroupée des dossiers fusionnés.
+                        ca.vinaitsolution.telesoin.application.usager.PresentationDesFusionsParParametre.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

@@ -209,7 +209,13 @@
         { "id": "EF-3.1-6", "titre": "l'index patient propose, l'agent choisit; un index muet laisse l'inscription à la main", "compte": "inscription", "chemin": "/registre-usagers",
           "valeurs": {"nom": "Tremblay", "prenom": "Louise"},
           "attendus": {"ecart": "Prénom — index : Lise; registre : Lise-Anne", "cree": "Fiche créée depuis l’index patient."},
-          "refus": "ne répond pas" }
+          "refus": "ne répond pas" },
+        { "id": "EF-3.1-7", "titre": "un dossier versé mène au dossier conservé, la fusion annoncée (redirection, défaut; US-637)", "compte": "intervenant", "chemin": "/usagers/22222222-2222-4222-8222-222222222222/apercu",
+          "valeurs": { "conserve": "/usagers/11111111-1111-4111-8111-111111111111/apercu" },
+          "attendus": { "avis": "Le dossier de Tremblay, Rita (NAM TREL 4853 1216) a été fusionné dans ce dossier : vous consultez le dossier conservé." } },
+        { "id": "EF-3.1-8", "titre": "vue regroupée : le dossier versé montre les éléments réunis, étiquetés de leur source et de leurs identifiants (US-637)", "compte": "intervenant", "chemin": "/usagers/22222222-2222-4222-8222-222222222222/apercu",
+          "valeurs": { "region": "Dossiers fusionnés", "largeurs": "360, 390, 768, 1280, 1680" },
+          "attendus": { "avis": "Ce dossier a été fusionné dans le dossier de Tremblay, Rita M. (NAM LAVJ 5001 0111)", "identifiants": "Identifiants sources : I-CLSC ICLSC-778", "lectureSeule": "Lecture seule — dossier versé", "conserve": "Dossier conservé", "lien": "Ouvrir le dossier conservé de Tremblay, Rita M." } }
       ]
     },
     {
