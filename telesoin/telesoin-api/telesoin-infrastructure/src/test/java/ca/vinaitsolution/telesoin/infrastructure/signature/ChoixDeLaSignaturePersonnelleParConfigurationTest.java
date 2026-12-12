@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.VoieDeSignatureNonOfferte;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,5 +32,21 @@ class ChoixDeLaSignaturePersonnelleParConfigurationTest {
         assertThatThrownBy(() -> new ChoixDeLaSignaturePersonnelleParConfiguration(Map.of("CN", "vinasign"),
                 NiveauDeSignature.RENFORCE, Map.of(), Map.of())).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("vinasign");
+    }
+
+    @Test
+    @DisplayName("US-636 — fournisseur retenu par paramètre : le niveau et l'origine de la configuration; sans origine, "
+            + "un refus qui nomme le paramètre")
+    void chezUnFournisseurRetenuParParametre() {
+        var choix = new ChoixDeLaSignaturePersonnelleParConfiguration(Map.of(), NiveauDeSignature.RENFORCE,
+                Map.of("AT", "simple"), Map.of("vinasign", "https://signer.vinasign.ca"));
+
+        var reglage = choix.chez(new IdentifiantEtablissement("AT"), "vinasign");
+        assertThat(reglage.niveau()).isEqualTo(NiveauDeSignature.SIMPLE);
+        assertThat(reglage.origine()).isEqualTo("https://signer.vinasign.ca");
+        assertThat(choix.chez(new IdentifiantEtablissement("CN"), "vinasign").niveau())
+                .isEqualTo(NiveauDeSignature.RENFORCE);
+        assertThatThrownBy(() -> choix.chez(new IdentifiantEtablissement("CN"), "autre"))
+                .isInstanceOf(VoieDeSignatureNonOfferte.class).hasMessageContaining("signaturePersonnelleFournisseur");
     }
 }

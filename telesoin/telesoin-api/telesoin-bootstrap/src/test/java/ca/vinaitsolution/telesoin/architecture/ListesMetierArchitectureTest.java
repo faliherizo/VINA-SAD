@@ -329,6 +329,10 @@ class ListesMetierArchitectureTest {
                     + "traduits par son adaptateur"),
             Map.entry("signature/SignaturePersonnelleEnCours.Etat", "cycle de vie d'une signature personnelle "
                     + "(ADR-0126) : seuls EN_COURS et SIGNEE attendent; l'état CONCLUE suit la consignation de l'acte"),
+            // ADR-0242 : chaque usage est un point du code qui signe; la voie de chacun est un paramètre de
+            // l'établissement, non cette liste.
+            Map.entry("signature/UsageDeSignature", "usages que le code signe — sceau des actes et du manifeste, "
+                    + "signature personnelle, signature sur place —, chacun réglé par son paramètre (US-636)"),
             // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
             Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
                     + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),

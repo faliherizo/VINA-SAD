@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.signature;
 
+import ca.vinaitsolution.telesoin.application.signature.ChoixDeLaSignatureSurPlace;
 import ca.vinaitsolution.telesoin.application.signature.SignaturesPersonnelles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
@@ -23,6 +24,9 @@ import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireSurPlace;
+import ca.vinaitsolution.telesoin.domain.signature.UsageDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.VoieDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.VoieDeSignatureNonOfferte;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -33,15 +37,15 @@ import java.util.function.Supplier;
  * présent, sur une enveloppe « empreinte ». Le suivi des services rendus n'en connaît que l'empreinte, l'enveloppe et
  * le sceau.
  *
- * <p>Le fournisseur se retient par établissement dans la configuration de l'environnement
- * ({@code telesoin.signature-electronique.sur-place.par-etablissement.<code>}), le niveau exigé de l'attestation aussi
- * ({@code …sur-place.niveau}, simple par défaut : c'est l'intervenant présent qu'on atteste, pas l'usager). Un refus du
+ * <p>Le fournisseur se retient par établissement en paramètre (US-636, ADR-0242), ou dans la configuration de
+ * l'environnement ({@code telesoin.signature-electronique.sur-place.par-etablissement.<code>}), le niveau exigé de
+ * l'attestation aussi ({@code …sur-place.niveau}, simple par défaut : c'est l'intervenant présent qu'on atteste, pas l'usager). Un refus du
  * fournisseur devient un refus de la confirmation, qui dit quoi faire.
  */
 public final class SignaturesSurPlaceParLeFournisseur implements SignaturesSurPlace {
 
     private final SignaturesPersonnelles fournisseurs;
-    private final Map<String, String> parEtablissement;
+    private final ChoixDeLaSignatureSurPlace choix;
     private final Map<String, String> origines;
     private final NiveauDeSignature niveau;
 
@@ -51,21 +55,42 @@ public final class SignaturesSurPlaceParLeFournisseur implements SignaturesSurPl
      */
     public SignaturesSurPlaceParLeFournisseur(SignaturesPersonnelles fournisseurs, Map<String, String> parEtablissement,
                                               Map<String, String> origines, NiveauDeSignature niveau) {
+        this(fournisseurs, parConfiguration(parEtablissement, origines), origines, niveau);
+    }
+
+    /**
+     * @param choix    le fournisseur retenu pour l'établissement, par paramètre ou par configuration (US-636)
+     * @param origines l'origine de l'interface intégrée, par fournisseur
+     */
+    public SignaturesSurPlaceParLeFournisseur(SignaturesPersonnelles fournisseurs, ChoixDeLaSignatureSurPlace choix,
+                                              Map<String, String> origines, NiveauDeSignature niveau) {
         this.fournisseurs = fournisseurs;
-        this.parEtablissement = Map.copyOf(parEtablissement);
+        this.choix = choix;
         this.origines = Map.copyOf(origines);
         this.niveau = niveau;
+    }
+
+    /**
+     * Le fournisseur retenu par la configuration de l'environnement, par code d'établissement : un fournisseur retenu
+     * mais non configuré fait refuser le démarrage.
+     */
+    public static ChoixDeLaSignatureSurPlace parConfiguration(Map<String, String> parEtablissement,
+                                                              Map<String, String> origines) {
         parEtablissement.values().stream().filter(fournisseur -> !origines.containsKey(fournisseur)).findFirst()
                 .ifPresent(fournisseur -> {
                     throw new IllegalStateException("Signature sur place « %s » retenue, mais ce fournisseur n'est pas "
                             .formatted(fournisseur) + "configuré (ADR-0209).");
                 });
+        Map<String, String> retenus = Map.copyOf(parEtablissement);
+        return etablissement -> Optional.ofNullable(retenus.get(etablissement.code()));
     }
 
+    /** Un fournisseur retenu sans origine configurée n'est pas offert : le refus dit quoi corriger, sans autre voie. */
     @Override
     public Optional<OffreDeSignatureSurPlace> offre(IdentifiantEtablissement etablissement) {
-        return Optional.ofNullable(parEtablissement.get(etablissement.code()))
-                .map(fournisseur -> new OffreDeSignatureSurPlace(fournisseur, origines.get(fournisseur)));
+        return choix.fournisseurDe(etablissement).map(fournisseur -> new OffreDeSignatureSurPlace(fournisseur,
+                Optional.ofNullable(origines.get(fournisseur)).orElseThrow(() -> new VoieDeSignatureNonOfferte(
+                        UsageDeSignature.SUR_PLACE, new VoieDeSignature(fournisseur)))));
     }
 
     @Override

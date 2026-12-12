@@ -22,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireSurPlace;
+import ca.vinaitsolution.telesoin.domain.signature.VoieDeSignatureNonOfferte;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -192,5 +193,16 @@ class SignaturesSurPlaceParLeFournisseurTest {
         assertThatThrownBy(() -> new SignaturesSurPlaceParLeFournisseur(SignaturesPersonnelles.aucune(),
                 Map.of(ICI.code(), "vinasign"), Map.of(), NiveauDeSignature.SIMPLE))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ADR-0209");
+    }
+
+    @Test
+    @DisplayName("US-636 — retenu par paramètre sans origine configurée : refusé, jamais une autre voie")
+    void retenuParParametreSansOrigine() {
+        SignaturesSurPlaceParLeFournisseur parParametre = new SignaturesSurPlaceParLeFournisseur(
+                SignaturesPersonnelles.aucune(), etablissement -> Optional.of("vinasign"), Map.of(),
+                NiveauDeSignature.SIMPLE);
+
+        assertThatThrownBy(() -> parParametre.offre(ICI)).isInstanceOf(VoieDeSignatureNonOfferte.class)
+                .hasMessageContaining("signatureSurPlaceFournisseur");
     }
 }

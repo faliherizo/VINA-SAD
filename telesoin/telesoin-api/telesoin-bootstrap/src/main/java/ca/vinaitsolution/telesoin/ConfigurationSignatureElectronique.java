@@ -1,6 +1,16 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.application.plateforme.ValeursOffertes;
+import ca.vinaitsolution.telesoin.application.signature.ChoixDeLaSignaturePersonnelleParParametre;
+import ca.vinaitsolution.telesoin.application.signature.ChoixDeLaSignatureSurPlaceParParametre;
+import ca.vinaitsolution.telesoin.application.signature.ChoixDuFournisseurParParametre;
 import ca.vinaitsolution.telesoin.application.signature.FournisseursDeSignatureElectronique;
+import ca.vinaitsolution.telesoin.application.signature.ValeursOffertesDesVoiesDeSignature;
+import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureParParametre;
+import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureRetenues;
+import ca.vinaitsolution.telesoin.domain.signature.OffreDesVoiesDeSignature;
+import ca.vinaitsolution.telesoin.domain.signature.UsageDeSignature;
 import ca.vinaitsolution.telesoin.application.signature.RecevoirLesEvenementsDeSignature;
 import ca.vinaitsolution.telesoin.application.signature.SignaturesPersonnelles;
 import ca.vinaitsolution.telesoin.domain.signature.DepotEvenementsDeSignature;
@@ -47,11 +57,38 @@ import org.springframework.web.client.RestClient;
  * fournisseur qui scelle se choisit par configuration ({@code telesoin.signature-electronique.fournisseur}, et par
  * établissement {@code …par-etablissement.<code>}); un fournisseur nommé mais non configuré fait refuser le démarrage,
  * plutôt qu'échouer à la première signature.
+ *
+ * <p>US-636 (ADR-0242) : l'établissement retient lui-même sa voie, pour chaque usage, en paramètre (DYN-05). L'ordre
+ * de résolution : le paramètre en vigueur, puis la propriété de l'établissement, puis la propriété globale, puis la
+ * signature interne. Le paramètre ne propose que les voies que cette configuration offre.
  */
 @Configuration
 public class ConfigurationSignatureElectronique {
 
     static final String PREFIXE = "telesoin.signature-electronique";
+
+    /** Les voies offertes par cette configuration : VinaSign pour sceller s'il a son adresse, et en personne s'il a
+     * aussi l'origine de son interface du signataire. */
+    @Bean
+    public OffreDesVoiesDeSignature offreDesVoiesDeSignature(Environment environnement) {
+        Binder lecteur = Binder.get(environnement);
+        Set<String> sceau = acces(lecteur).isPresent() ? Set.of(SignatureElectroniqueVinaSign.FOURNISSEUR) : Set.of();
+        Set<String> enPersonne = origines(lecteur).keySet();
+        return OffreDesVoiesDeSignature.de(Map.of(UsageDeSignature.SCEAU, sceau,
+                UsageDeSignature.PERSONNELLE, enPersonne, UsageDeSignature.SUR_PLACE, enPersonne));
+    }
+
+    @Bean
+    public VoiesDeSignatureRetenues voiesDeSignatureRetenues(ParametresDEtablissement parametres,
+                                                             OffreDesVoiesDeSignature offre) {
+        return new VoiesDeSignatureParParametre(parametres, offre);
+    }
+
+    /** L'écran des paramètres ne propose que les voies offertes. */
+    @Bean
+    public ValeursOffertes valeursOffertes(OffreDesVoiesDeSignature offre) {
+        return new ValeursOffertesDesVoiesDeSignature(offre);
+    }
 
     @Bean
     public ScellementDesSignatures scellementDesSignatures(FournisseursDeSignatureElectronique fournisseurs,
@@ -69,20 +106,27 @@ public class ConfigurationSignatureElectronique {
      * ({@code …personnelle.par-etablissement.<code>=vinasign}). Aucun établissement nommé : rien ne change.
      */
     @Bean
-    public SignaturesPersonnelles signaturesPersonnelles(Environment environnement, Clock horloge) {
+    public SignaturesPersonnelles signaturesPersonnelles(Environment environnement, Clock horloge,
+                                                         VoiesDeSignatureRetenues voies) {
         Binder lecteur = Binder.get(environnement);
         Optional<SignaturePersonnelleVinaSign> vinaSign = vinaSignEnPersonne(lecteur, horloge);
         Map<String, String> origines = vinaSign.map(service -> Map.of(service.fournisseur(),
                 lecteur.bind(PREFIXE + ".vinasign.origine-signataire", String.class).orElse(""))).orElse(Map.of());
+        ChoixDeLaSignaturePersonnelleParConfiguration configuration = choixEnPersonne(lecteur, origines);
         return new SignaturesPersonnelles(vinaSign.<List<ServiceDeSignaturePersonnelle>>map(List::of).orElse(List.of()),
-                new ChoixDeLaSignaturePersonnelleParConfiguration(
-                        lecteur.bind(PREFIXE + ".personnelle.par-etablissement", Bindable.mapOf(String.class, String.class))
-                                .orElse(Map.of()),
-                        new NiveauDeSignature(lecteur.bind(PREFIXE + ".personnelle.niveau", String.class)
-                                .orElse(NiveauDeSignature.RENFORCE.code())),
-                        lecteur.bind(PREFIXE + ".personnelle.niveau-par-etablissement",
-                                Bindable.mapOf(String.class, String.class)).orElse(Map.of()),
-                        origines));
+                new ChoixDeLaSignaturePersonnelleParParametre(voies, configuration, configuration));
+    }
+
+    private static ChoixDeLaSignaturePersonnelleParConfiguration choixEnPersonne(Binder lecteur,
+                                                                                Map<String, String> origines) {
+        return new ChoixDeLaSignaturePersonnelleParConfiguration(
+                lecteur.bind(PREFIXE + ".personnelle.par-etablissement", Bindable.mapOf(String.class, String.class))
+                        .orElse(Map.of()),
+                new NiveauDeSignature(lecteur.bind(PREFIXE + ".personnelle.niveau", String.class)
+                        .orElse(NiveauDeSignature.RENFORCE.code())),
+                lecteur.bind(PREFIXE + ".personnelle.niveau-par-etablissement",
+                        Bindable.mapOf(String.class, String.class)).orElse(Map.of()),
+                origines);
     }
 
     /**
@@ -93,11 +137,13 @@ public class ConfigurationSignatureElectronique {
      * refuser le démarrage.
      */
     @Bean
-    public SignaturesSurPlace signaturesSurPlace(SignaturesPersonnelles personnelles, Environment environnement) {
+    public SignaturesSurPlace signaturesSurPlace(SignaturesPersonnelles personnelles, Environment environnement,
+                                                 VoiesDeSignatureRetenues voies) {
         Binder lecteur = Binder.get(environnement);
-        return new SignaturesSurPlaceParLeFournisseur(personnelles,
-                lecteur.bind(PREFIXE + ".sur-place.par-etablissement", Bindable.mapOf(String.class, String.class))
-                        .orElse(Map.of()), origines(lecteur),
+        Map<String, String> origines = origines(lecteur);
+        return new SignaturesSurPlaceParLeFournisseur(personnelles, new ChoixDeLaSignatureSurPlaceParParametre(voies,
+                SignaturesSurPlaceParLeFournisseur.parConfiguration(lecteur.bind(PREFIXE + ".sur-place.par-etablissement",
+                        Bindable.mapOf(String.class, String.class)).orElse(Map.of()), origines)), origines,
                 new NiveauDeSignature(lecteur.bind(PREFIXE + ".sur-place.niveau", String.class)
                         .orElse(NiveauDeSignature.SIMPLE.code())));
     }
@@ -161,7 +207,8 @@ public class ConfigurationSignatureElectronique {
 
     @Bean
     public FournisseursDeSignatureElectronique fournisseursDeSignatureElectronique(Environment environnement,
-                                                                                 Clock horloge) {
+                                                                                 Clock horloge,
+                                                                                 VoiesDeSignatureRetenues voies) {
         Binder lecteur = Binder.get(environnement);
         List<ServiceDeSignatureElectronique> offerts = new ArrayList<>(List.of(new SignatureAuthentifieeInterne(horloge)));
         vinaSign(lecteur, horloge).ifPresent(offerts::add);
@@ -170,8 +217,8 @@ public class ConfigurationSignatureElectronique {
         Map<String, String> parEtablissement = lecteur.bind(PREFIXE + ".par-etablissement",
                 Bindable.mapOf(String.class, String.class)).orElse(Map.of());
         exigerDesFournisseursOfferts(offerts, parDefaut, parEtablissement);
-        return new FournisseursDeSignatureElectronique(offerts,
-                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement));
+        return new FournisseursDeSignatureElectronique(offerts, new ChoixDuFournisseurParParametre(voies,
+                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement)));
     }
 
     static Optional<ServiceDeSignatureElectronique> vinaSign(Binder lecteur, Clock horloge) {

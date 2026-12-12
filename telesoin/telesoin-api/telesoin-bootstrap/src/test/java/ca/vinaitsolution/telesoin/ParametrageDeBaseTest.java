@@ -221,4 +221,17 @@ class ParametrageDeBaseTest {
 
         assertThat(configuration).contains("fournisseur: ${TELESOIN_SIGNATURE_FOURNISSEUR:interne}");
     }
+
+    @Test
+    @DisplayName("20.2, 22.1, 4.8, 7.6 (US-636) — chaque voie de signature vaut « plateforme » : l'installation décide, "
+            + "l'établissement bascule à « interne » ou « vinasign » par paramètre")
+    void voiesDeSignature() {
+        DescripteurDeModule plateforme = modules.modulePlateforme();
+
+        for (String parametre : List.of("signatureFournisseur", "signaturePersonnelleFournisseur",
+                "signatureSurPlaceFournisseur")) {
+            assertThat(champ(plateforme, parametre).defaut()).isEqualTo("plateforme");
+            assertThat(champ(plateforme, parametre).choix()).containsExactly("plateforme", "interne", "vinasign");
+        }
+    }
 }
