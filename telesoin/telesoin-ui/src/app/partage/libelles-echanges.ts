@@ -23,6 +23,8 @@ export const LIBELLES_ECHANGES = {
     "Les mises à jour en direct de ce dossier sont interrompues, car votre accès a changé. Les nouveaux messages ne s'afficheront plus d'eux-mêmes.",
   'ecran.echanges.aucun-message-pour-l-instant': "Aucun message pour l'instant.",
   'ecran.echanges.marquer-comme-lu': 'Marquer comme lu',
+  'ecran.echanges.lu-par-l-autre-cote': 'Lu',
+  'ecran.echanges.envoye-pas-encore-lu': 'Envoyé — pas encore lu',
   'ecran.echanges.message': '— message du {{envoyeA}}',
   'ecran.echanges.votre-habilitation-vous-permet-de-lire-ces':
     "Votre habilitation vous permet de lire ces échanges, non d'y écrire. La messagerie est réservée à l'équipe clinique, à l'usager et à ses proches autorisés.",

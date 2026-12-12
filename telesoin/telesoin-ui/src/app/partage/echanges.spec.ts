@@ -9,7 +9,8 @@ import { Notifications } from '../noyau/notifications';
 import { Echanges } from './echanges';
 import { RefusTempsReel, EtatTempsReel, ServiceTempsReel } from './service-temps-reel';
 import { SourceDePagination } from './pagination-serveur';
-import { ServiceCommunication, VueMessage, VueRappel } from './service-communication';
+import { ServiceCommunication, VueMessage, VueRappel, duCoteDeLUsager } from './service-communication';
+import { SignalPersonnel, VoiePersonnelle } from './voie-personnelle';
 
 /** Doublures des blocs d'appel et du pied de pagination : ils ont leurs propres essais; ici, seul compte ce qu'on leur passe. */
 @Component({ selector: 'ts-appel', template: '<p class="appel">{{ identifiantUsager() }} {{ parLEquipe() }} {{ peutAppeler() }}</p>' })
@@ -37,7 +38,12 @@ class ServiceCommunicationDouble {
   readonly enEnvoi = signal(false);
   readonly total = signal(0);
   readonly pages = jasmine.createSpyObj<SourceDePagination>('Pages', ['allerA'], { total: computed(() => this.total()) });
-  readonly nonLus = computed(() => this.messages().filter((message) => !message.lu).length);
+  /** Côté du fil de la personne connectée (« p1 ») : celui de l'équipe, sauf mention contraire. */
+  coteDeLUsager = false;
+  readonly aLire = (message: VueMessage) =>
+    !message.lu && message.auteur !== 'p1' && duCoteDeLUsager(message.roleAuteur) !== this.coteDeLUsager;
+  readonly deMonCote = (message: VueMessage) => duCoteDeLUsager(message.roleAuteur) === this.coteDeLUsager;
+  readonly nonLus = computed(() => this.messages().filter((message) => this.aLire(message)).length);
   readonly rappelsEnRetard = computed(() => this.rappels().filter((rappel) => rappel.enRetard).length);
   readonly ouvrir = jasmine.createSpy('ouvrir').and.resolveTo();
   readonly envoyer = jasmine.createSpy('envoyer').and.resolveTo(true);
@@ -65,14 +71,17 @@ describe('Échanges', () => {
   let tempsReel: TempsReelDouble;
   let offre: boolean | null;
   let notifications: jasmine.SpyObj<Notifications>;
+  let signaux: Subject<SignalPersonnel>;
 
   beforeEach(() => {
     service = new ServiceCommunicationDouble();
     tempsReel = new TempsReelDouble();
     offre = true;
     notifications = jasmine.createSpyObj<Notifications>('Notifications', ['erreur']);
+    signaux = new Subject<SignalPersonnel>();
     TestBed.configureTestingModule({
       providers: [
+        { provide: VoiePersonnelle, useValue: { signaux: signaux.asObservable() } },
         { provide: ServiceTempsReel, useValue: tempsReel },
         { provide: ModulesOfferts, useValue: { aMontrer: () => offre } },
         { provide: Notifications, useValue: notifications },
@@ -275,7 +284,7 @@ describe('Échanges', () => {
 
     service.messages.set(MESSAGES);
     fixture.detectChanges();
-    expect(service.marquerCommeLus).toHaveBeenCalledOnceWith('p1');
+    expect(service.marquerCommeLus).toHaveBeenCalledOnceWith();
   });
 
   it('le pilote clinique qui parcourt le fil ne l’efface pas pour l’équipe', () => {
@@ -308,5 +317,53 @@ describe('Échanges', () => {
     fixture = monter();
     const autre = fixture.debugElement.query((element) => element.componentInstance instanceof AppelDouble);
     expect(() => (autre.componentInstance as AppelDouble).ecrire.emit('u1')).not.toThrow();
+  });
+
+  it('accusé de lecture : sous ses propres messages et ceux de son côté, « Lu » ou « pas encore lu »', () => {
+    connecter(['ROLE_TS_INTERVENANT']);
+    const fixture = monter();
+    service.messages.set([
+      MESSAGES[0],
+      { ...MESSAGES[0], identifiant: 'm4', lu: false },
+      MESSAGES[1],
+    ]);
+    fixture.detectChanges();
+    const accuses = [...messagerie(fixture)!.querySelectorAll('li.message')]
+      .map((li) => li.querySelector('.message__accuse')?.textContent?.trim() ?? null);
+    expect(accuses).toEqual(['Lu', 'Envoyé — pas encore lu', null]);
+  });
+
+  it('l’usager voit l’accusé sous ce qu’écrit son proche, et lit ce qu’écrit l’équipe', () => {
+    connecter(['ROLE_TS_USAGER']);
+    service.coteDeLUsager = true;
+    const fixture = monter({ avecRappels: false });
+    service.messages.set([
+      { ...MESSAGES[0], lu: false },
+      { ...MESSAGES[1], identifiant: 'm5', auteur: 'proche', roleAuteur: 'PROCHE_AIDANT', lu: true },
+    ]);
+    fixture.detectChanges();
+    const fil = [...messagerie(fixture)!.querySelectorAll('li.message')];
+    expect(fil[0].querySelector('.message__accuse')).toBeNull();
+    expect(fil[1].querySelector('.message__accuse')?.textContent?.trim()).toBe('Lu');
+    expect(service.marquerCommeLus).toHaveBeenCalled();
+  });
+
+  it('une lecture signalée pour ce dossier relit le fil; ni un autre dossier, ni un autre signal', () => {
+    connecter(['ROLE_TS_INTERVENANT']);
+    monter();
+    service.ouvrir.calls.reset();
+    signaux.next({ nature: 'LECTURE', usager: 'u2', appel: null });
+    signaux.next({ nature: 'MESSAGE', usager: 'u1', appel: null });
+    expect(service.ouvrir).not.toHaveBeenCalled();
+    signaux.next({ nature: 'LECTURE', usager: 'u1', appel: null });
+    expect(service.ouvrir).toHaveBeenCalledOnceWith('u1');
+  });
+
+  it('messagerie retirée : une lecture signalée ne relit rien', () => {
+    connecter(['ROLE_TS_PROCHE']);
+    offre = false;
+    monter({ avecRappels: false });
+    signaux.next({ nature: 'LECTURE', usager: 'u1', appel: null });
+    expect(service.ouvrir).not.toHaveBeenCalled();
   });
 });

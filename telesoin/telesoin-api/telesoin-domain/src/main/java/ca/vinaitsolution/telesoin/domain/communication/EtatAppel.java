@@ -24,7 +24,15 @@ public enum EtatAppel {
     MANQUE("Manqué"),
 
     /** L'appel a été annulé avant d'aboutir. */
-    ANNULE("Annulé");
+    ANNULE("Annulé"),
+
+    /**
+     * Le correspondant a décliné l'appel (US-633).
+     *
+     * <p>Distinct de « manqué » : la personne était là et a choisi de ne pas répondre. Le compter manqué fabriquerait
+     * un signal d'injoignabilité; le compter annulé l'imputerait à l'appelant.
+     */
+    REFUSE("Refusé");
 
     private final String libelle;
 
@@ -37,15 +45,15 @@ public enum EtatAppel {
     }
 
     public boolean estTerminal() {
-        return this == TERMINE || this == MANQUE || this == ANNULE;
+        return this == TERMINE || this == MANQUE || this == ANNULE || this == REFUSE;
     }
 
     /** Transitions autorisées — toute autre est refusée par l'agrégat. */
     public boolean peutAllerVers(EtatAppel cible) {
         return switch (this) {
-            case OUVERT -> Set.of(EN_COURS, MANQUE, ANNULE).contains(cible);
+            case OUVERT -> Set.of(EN_COURS, MANQUE, ANNULE, REFUSE).contains(cible);
             case EN_COURS -> Set.of(TERMINE).contains(cible);
-            case TERMINE, MANQUE, ANNULE -> false;
+            case TERMINE, MANQUE, ANNULE, REFUSE -> false;
         };
     }
 }

@@ -162,4 +162,18 @@ class DemarrageSurSqlServerTest extends SurSqlServerReel {
         assertThat(jdbc().queryForObject("select count(*) from dbo.usager where identifiant = ?", Integer.class,
                 UUID.fromString(usager).toString())).as("sans portée, la Security Policy ne rend rien").isZero();
     }
+
+    @Test
+    @DisplayName("US-627 — un établissement inscrit reçoit les paires de base de la séparation des tâches, sur SQL Server")
+    void pairesDeBaseALInscription() throws Exception {
+        String code = "SQ-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        lire(appeler(HttpMethod.POST, "/api/exploitation/etablissements", comme(ICI, "exploitation",
+                "ROLE_TS_SUPER_ADMIN"), Map.of("code", code, "nom", "Base " + code)), HttpStatus.CREATED);
+
+        JsonNode paires = lire(appeler(HttpMethod.GET, "/api/administration/roles/incompatibilites",
+                comme(code, "admin.base", "ROLE_TS_ADMINISTRATION"), null), HttpStatus.OK);
+
+        assertThat(paires).hasSize(2).allSatisfy(paire ->
+                assertThat(paire.path("declareePar").asText()).isEqualTo("plateforme"));
+    }
 }

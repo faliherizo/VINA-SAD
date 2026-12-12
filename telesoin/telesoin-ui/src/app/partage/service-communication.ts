@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../noyau/configuration';
+import { ContexteUtilisateur } from '../noyau/contexte-utilisateur';
 import { LecturesDesMessages } from '../noyau/lectures-des-messages';
 import { Page, pageVide } from './modeles-pagination';
 import { PaginationServeur } from './pagination-serveur';
@@ -29,6 +30,10 @@ export interface VueMessage {
   readonly lu: boolean;
 }
 
+/** L'usager et son proche écrivent d'un côté du fil; l'équipe, le milieu de vie compris, de l'autre (US-633). */
+export function duCoteDeLUsager(roleAuteur: VueMessage['roleAuteur']): boolean {
+  return roleAuteur === 'USAGER' || roleAuteur === 'PROCHE_AIDANT';
+}
 
 /**
  * Rappels et messagerie d'un usager (lots D et F).
@@ -41,6 +46,7 @@ export interface VueMessage {
 export class ServiceCommunication {
   private readonly http = inject(HttpClient);
   private readonly lectures = inject(LecturesDesMessages);
+  private readonly contexte = inject(ContexteUtilisateur);
   /** Une seule consignation à la fois : le fil relu par la première ne doit pas en relancer une seconde. */
   private lectureEnCours = false;
 
@@ -59,10 +65,28 @@ export class ServiceCommunication {
   readonly total = computed(() => this.dernierePage().total);
   /** ADR-0205 — dix lignes par page, chaque page demandée au serveur. */
   readonly pages = new PaginationServeur(this.dernierePage.asReadonly(), (rang: number) => this.chargerLesMessages(rang));
-  readonly nonLus = computed(() => this.messagesCharges().filter((message) => !message.lu).length);
+  /** Ce qui reste à lire pour ce lecteur : les messages non lus de l'autre côté du fil, jamais les siens. */
+  readonly nonLus = computed(() => this.messagesCharges().filter((message) => this.aLire(message)).length);
   readonly rappelsEnRetard = computed(
     () => this.rappelsCourants().filter((rappel) => rappel.enRetard).length,
   );
+
+  /**
+   * Ce message est-il à lire pour la personne connectée ?
+   *
+   * <p>Le drapeau « lu » dit que <strong>l'autre côté</strong> a lu (US-633) : le message d'une collègue n'est pas à
+   * lire pour l'équipe, celui du proche ne l'est pas pour l'usager. Le serveur ignore d'ailleurs une telle lecture.
+   */
+  aLire(message: VueMessage): boolean {
+    const lecteur = this.contexte.utilisateur()?.identifiant;
+    return !message.lu && message.auteur !== lecteur
+      && duCoteDeLUsager(message.roleAuteur) !== this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE');
+  }
+
+  /** Message de son propre côté du fil : il porte l'accusé de lecture de l'autre côté (US-633). */
+  deMonCote(message: VueMessage): boolean {
+    return duCoteDeLUsager(message.roleAuteur) === this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE');
+  }
 
   async ouvrir(identifiantUsager: string): Promise<void> {
     this.usagerCourant.set(identifiantUsager);
@@ -106,11 +130,11 @@ export class ServiceCommunication {
 
   /**
    * Les messages reçus que le fil affiche sont lus : leur lecture est consignée d'un coup, le fil relu une fois, et
-   * la pastille de l'en-tête prévenue. Ce que le lecteur a écrit lui-même n'est jamais « non lu » pour lui.
+   * la pastille de l'en-tête prévenue. Seuls ceux de l'autre côté du fil se lisent ({@link aLire}).
    */
-  async marquerCommeLus(lecteur: string): Promise<void> {
+  async marquerCommeLus(): Promise<void> {
     const aLire = this.messagesCharges()
-      .filter((message) => !message.lu && message.auteur !== lecteur)
+      .filter((message) => this.aLire(message))
       .map((message) => message.identifiant);
     if (aLire.length === 0 || this.lectureEnCours) {
       return;

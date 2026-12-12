@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../noyau/configuration';
+import { ContexteUtilisateur, Role } from '../noyau/contexte-utilisateur';
 import { LecturesDesMessages } from '../noyau/lectures-des-messages';
 import { ServiceCommunication, VueMessage, VueRappel } from './service-communication';
 
@@ -17,13 +18,20 @@ describe('ServiceCommunication', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), ServiceCommunication] });
     http = TestBed.inject(HttpTestingController);
     service = TestBed.inject(ServiceCommunication);
+    connecter('inf.roy', 'ROLE_TS_INTERVENANT');
   });
+
+  function connecter(identifiant: string, role: Role): void {
+    TestBed.inject(ContexteUtilisateur).definir({
+      identifiant, nomAffichage: identifiant, etablissement: 'SQ-CN', nomEtablissement: 'CISSS', roles: [role],
+    });
+  }
 
   afterEach(() => http.verify());
 
   const MESSAGES = (usager = 'u-1') => urlApi(`/api/communication/usagers/${usager}/messages`);
   const RAPPELS = (usager = 'u-1') => urlApi(`/api/communication/usagers/${usager}/rappels`);
-  const message = (identifiant: string, lu = true) => ({ identifiant, lu }) as VueMessage;
+  const message = (identifiant: string, lu = true) => ({ identifiant, lu, auteur: 'louise', roleAuteur: 'USAGER' }) as VueMessage;
   const page = (elements: VueMessage[], numeroPage = 0, total = elements.length, taillePage = 20) =>
     ({ elements, numeroPage, taillePage, total });
   const lire = (adresse = MESSAGES()) =>
@@ -115,20 +123,24 @@ describe('ServiceCommunication', () => {
   });
 
   describe('lecture du fil affiché', () => {
-    const recu = (identifiant: string, auteur: string, lu = false) => ({ identifiant, auteur, lu }) as VueMessage;
+    const recu = (identifiant: string, auteur: string, lu = false, roleAuteur: VueMessage['roleAuteur'] = 'USAGER') =>
+      ({ identifiant, auteur, lu, roleAuteur }) as VueMessage;
     const LECTURE = (identifiant: string) => urlApi(`/api/communication/messages/${identifiant}/lecture`);
 
-    it('consigne la lecture des seuls messages reçus, relit le fil une fois et prévient l’en-tête', async () => {
+    it('consigne la lecture des seuls messages de l’autre côté, relit le fil une fois et prévient l’en-tête', async () => {
       const lectures = TestBed.inject(LecturesDesMessages);
-      await ouvrir(page([recu('m-1', 'louise'), recu('m-2', 'inf.roy'), recu('m-3', 'louise', true), recu('m-4', 'proche')]));
+      await ouvrir(page([recu('m-1', 'louise'), recu('m-2', 'inf.roy', false, 'INTERVENANT'), recu('m-3', 'louise', true),
+        recu('m-4', 'proche', false, 'PROCHE_AIDANT'), recu('m-5', 'inf.gagnon', false, 'INTERVENANT')]));
 
-      const lecture = service.marquerCommeLus('inf.roy');
-      expect(service.marquerCommeLus('inf.roy')).withContext('une seule consignation à la fois').toBeDefined();
+      const lecture = service.marquerCommeLus();
+      expect(service.marquerCommeLus()).withContext('une seule consignation à la fois').toBeDefined();
       http.expectOne(LECTURE('m-1')).flush(null);
       http.expectOne(LECTURE('m-4')).flush(null);
       http.expectNone(LECTURE('m-2'));
+      http.expectNone(LECTURE('m-5'));
       await tic();
-      lire().flush(page([recu('m-1', 'louise', true), recu('m-2', 'inf.roy'), recu('m-4', 'proche', true)]));
+      lire().flush(page([recu('m-1', 'louise', true), recu('m-2', 'inf.roy', false, 'INTERVENANT'),
+        recu('m-4', 'proche', true, 'PROCHE_AIDANT')]));
       await lecture;
 
       expect(lectures.consignees()).toBe(1);
@@ -137,12 +149,12 @@ describe('ServiceCommunication', () => {
 
     it('rien à lire : aucune requête; tout refusé : ni relecture ni signal', async () => {
       const lectures = TestBed.inject(LecturesDesMessages);
-      await ouvrir(page([recu('m-1', 'inf.roy'), recu('m-2', 'louise', true)]));
-      await service.marquerCommeLus('inf.roy');
+      await ouvrir(page([recu('m-1', 'inf.roy', false, 'INTERVENANT'), recu('m-2', 'louise', true)]));
+      await service.marquerCommeLus();
       http.expectNone(LECTURE('m-1'));
 
       await ouvrir(page([recu('m-3', 'louise')]));
-      const refusee = service.marquerCommeLus('inf.roy');
+      const refusee = service.marquerCommeLus();
       http.expectOne(LECTURE('m-3')).flush(null, REFUS);
       await refusee;
       expect(lectures.consignees()).toBe(0);
@@ -157,6 +169,29 @@ describe('ServiceCommunication', () => {
       lire().flush(page([message('m-1', true)]));
       await lecture;
       expect(lectures.consignees()).toBe(1);
+    });
+  });
+
+  describe('les deux côtés du fil (US-633)', () => {
+    const de = (auteur: string, roleAuteur: VueMessage['roleAuteur'], lu = false) =>
+      ({ identifiant: auteur, auteur, roleAuteur, lu }) as VueMessage;
+
+    it('pour l’infirmière, seul ce qu’écrivent l’usager et son proche est à lire; le reste porte l’accusé', () => {
+      expect(service.aLire(de('louise', 'USAGER'))).toBeTrue();
+      expect(service.aLire(de('proche', 'PROCHE_AIDANT'))).toBeTrue();
+      expect(service.aLire(de('louise', 'USAGER', true))).withContext('déjà lu').toBeFalse();
+      expect(service.aLire(de('inf.gagnon', 'INTERVENANT'))).withContext('une collègue').toBeFalse();
+      expect(service.aLire(de('milieu', 'PERSONNEL_MILIEU_VIE'))).toBeFalse();
+      expect(service.deMonCote(de('inf.gagnon', 'INTERVENANT'))).toBeTrue();
+      expect(service.deMonCote(de('louise', 'USAGER'))).toBeFalse();
+    });
+
+    it('pour l’usager, ce qu’écrit l’équipe est à lire, jamais ce qu’écrit son proche', () => {
+      connecter('louise', 'ROLE_TS_USAGER');
+      expect(service.aLire(de('inf.roy', 'INTERVENANT'))).toBeTrue();
+      expect(service.aLire(de('proche', 'PROCHE_AIDANT'))).toBeFalse();
+      expect(service.aLire(de('louise', 'USAGER'))).withContext('le sien').toBeFalse();
+      expect(service.deMonCote(de('proche', 'PROCHE_AIDANT'))).toBeTrue();
     });
   });
 });

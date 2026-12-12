@@ -1,3 +1,4 @@
+import type { NatureDAppel } from '../local/appel-de-l-equipe';
 import { ProchaineVisite } from '../local/accueil';
 import {
   AccesAccorde,
@@ -797,18 +798,54 @@ export interface AppelOuvert {
   readonly participants: readonly string[];
 }
 
-/**
- * Appel qui mérite d'être annoncé sur le téléphone.
- *
- * <p>Écarte ceux que l'on a déjà rejoints : la personne est alors en conversation sur un autre
- * appareil, et lui annoncer l'appel auquel elle participe serait au mieux inutile, au pire de
- * nature à lui faire raccrocher pour aller chercher un appel imaginaire.
- *
- * <p>Le plus récent des restants : un appel plus ancien passerait devant celui qui sonne.
- */
-export function appelAAnnoncer(ouverts: readonly AppelOuvert[]): AppelOuvert | null {
-  const moi = configuration.identifiantUtilisateur;
-  return ouverts.filter((appel) => !appel.participants.includes(moi)).at(-1) ?? null;
+/** Le relais média qu'annonce le serveur avec le jeton (ADR-0048), aux noms des champs du client. */
+export interface RelaisMedia {
+  readonly adresses: readonly string[];
+  readonly utilisateur: string;
+  readonly motDePasse: string;
+}
+
+/** L'entrée dans un appel : le jeton de cinq minutes, l'adresse du serveur média et les relais. */
+export interface AccesAUnAppel {
+  readonly appel: AppelOuvert;
+  readonly jeton: string;
+  readonly adresseServeur: string;
+  readonly peutPublier: boolean;
+  readonly relais?: readonly RelaisMedia[];
+}
+
+/** Les natures d'appel de l'établissement : l'usager n'ouvre que celles que l'attribut lui ouvre. */
+export async function naturesDAppel(): Promise<readonly NatureDAppel[]> {
+  return lire<NatureDAppel[]>('/api/referentiels/nature-d-appel');
+}
+
+/** « Appeler mon équipe » (US-633) : l'appel s'ouvre au dossier, et l'équipe est avisée où qu'elle soit. */
+export async function appelerMonEquipe(nature: string): Promise<AccesAUnAppel> {
+  const acces = await ecrire<AccesAUnAppel>('/api/appels',
+    { usager: configuration.identifiantUsager, nature, avecVideo: false });
+  if (!acces) {
+    throw new ErreurApi('Appel refusé', 502);
+  }
+  return acces;
+}
+
+/** Répondre : le serveur ajoute l'usager aux participants, et l'infirmière voit l'appel passer « en cours ». */
+export async function entrerDansLAppel(identifiantAppel: string): Promise<AccesAUnAppel> {
+  const acces = await ecrire<AccesAUnAppel>(`/api/appels/${encodeURIComponent(identifiantAppel)}/entree`, undefined);
+  if (!acces) {
+    throw new ErreurApi('Entrée refusée', 502);
+  }
+  return acces;
+}
+
+/** Refuser (US-633) : l'appel se clôt « Refusé », et l'infirmière l'apprend au lieu d'attendre seule. */
+export async function refuserLAppel(identifiantAppel: string): Promise<void> {
+  await ecrire(`/api/appels/${encodeURIComponent(identifiantAppel)}/refus`, undefined);
+}
+
+/** Raccrocher : l'appel à deux se termine pour les deux. */
+export async function terminerLAppel(identifiantAppel: string): Promise<void> {
+  await ecrire(`/api/appels/${encodeURIComponent(identifiantAppel)}/fin`, undefined);
 }
 
 /**

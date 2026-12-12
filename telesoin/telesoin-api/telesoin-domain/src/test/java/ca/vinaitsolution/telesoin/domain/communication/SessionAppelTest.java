@@ -324,6 +324,65 @@ class SessionAppelTest {
     }
 
     @Nested
+    @DisplayName("Appel refusé (US-633)")
+    class AppelsRefuses {
+
+        @Test
+        @DisplayName("le correspondant décline l'appel qui sonne : il est refusé, ni manqué ni annulé, et sans durée")
+        void refusDuCorrespondant() {
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
+            Instant refuseA = OUVERT_A.plus(Duration.ofSeconds(8));
+
+            appel.refuser(USAGER.toString(), refuseA);
+
+            assertThat(appel.etat()).isEqualTo(EtatAppel.REFUSE);
+            assertThat(appel.termineA()).contains(refuseA);
+            assertThat(appel.duree()).isEmpty();
+            assertThat(appel.estRejoignableA(refuseA)).isFalse();
+        }
+
+        @Test
+        @DisplayName("l'appelant ne refuse pas son propre appel, et un anonyme ne refuse rien")
+        void seulUnCorrespondantRefuse() {
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
+
+            assertThatThrownBy(() -> appel.refuser("inf.tremblay", OUVERT_A))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("l'appelant l'annule");
+            assertThatThrownBy(() -> appel.refuser(" ", OUVERT_A)).isInstanceOf(RegleMetierViolee.class);
+            assertThatThrownBy(() -> appel.refuser(null, OUVERT_A)).isInstanceOf(RegleMetierViolee.class);
+            assertThat(appel.etat()).isEqualTo(EtatAppel.OUVERT);
+        }
+
+        @Test
+        @DisplayName("raccrocher pendant la sonnerie annule l'appel; raccrocher une conversation la termine")
+        void raccrocherSelonLEtat() {
+            SessionAppel sonne = ouvrir(SUIVI_PROGRAMME, true);
+            sonne.raccrocher(OUVERT_A.plus(Duration.ofSeconds(6)));
+            assertThat(sonne.etat()).isEqualTo(EtatAppel.ANNULE);
+            assertThat(sonne.termineA()).contains(OUVERT_A.plus(Duration.ofSeconds(6)));
+
+            SessionAppel engage = ouvrir(SUIVI_PROGRAMME, true);
+            engage.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(5)));
+            engage.raccrocher(OUVERT_A.plus(Duration.ofMinutes(3)));
+            assertThat(engage.etat()).isEqualTo(EtatAppel.TERMINE);
+            assertThat(engage.duree()).isPresent();
+
+            assertThatThrownBy(() -> engage.raccrocher(OUVERT_A.plus(Duration.ofMinutes(4))))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
+        @DisplayName("une conversation engagée ne se refuse plus : elle se termine")
+        void conversationEngageeNeSeRefusePas() {
+            SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
+            appel.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(5)));
+
+            assertThatThrownBy(() -> appel.refuser("proche.demonstration", OUVERT_A.plus(Duration.ofSeconds(9))))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("interdite");
+        }
+    }
+
+    @Nested
     @DisplayName("États terminaux")
     class EtatsTerminaux {
 
@@ -366,6 +425,10 @@ class SessionAppelTest {
             assertThat(EtatAppel.TERMINE.estTerminal()).isTrue();
             assertThat(EtatAppel.MANQUE.estTerminal()).isTrue();
             assertThat(EtatAppel.ANNULE.estTerminal()).isTrue();
+            assertThat(EtatAppel.REFUSE.estTerminal()).isTrue();
+            assertThat(EtatAppel.OUVERT.peutAllerVers(EtatAppel.REFUSE)).isTrue();
+            assertThat(EtatAppel.EN_COURS.peutAllerVers(EtatAppel.REFUSE)).isFalse();
+            assertThat(EtatAppel.REFUSE.peutAllerVers(EtatAppel.TERMINE)).isFalse();
         }
 
         @Test

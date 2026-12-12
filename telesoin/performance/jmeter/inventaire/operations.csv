@@ -79,6 +79,7 @@ GET,/api/appels/usagers/{identifiantUsager}/ouverts,lecture,SLO-3,appel,identifi
 POST,/api/appels/{identifiant}/annulation,ecriture,SLO-4,appel,donnee-creee-par-le-plan
 POST,/api/appels/{identifiant}/entree,ecriture,SLO-4,appel,donnee-creee-par-le-plan
 POST,/api/appels/{identifiant}/fin,ecriture,SLO-4,appel,donnee-creee-par-le-plan
+POST,/api/appels/{identifiant}/refus,ecriture,SLO-4,appel,donnee-creee-par-le-plan
 POST,/api/appels/{identifiant}/sortie,ecriture,SLO-4,appel,donnee-creee-par-le-plan
 POST,/api/assistant/usagers/{identifiantUsager}/questions,ecriture,SLO-4,assistant,cible-inexistante
 GET,/api/charges/cas,lecture,SLO-3,charges,identifiants-recenses

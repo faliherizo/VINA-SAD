@@ -16,6 +16,7 @@ import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -96,7 +97,34 @@ public class EchangerDesMessages {
         return page.transformer(message -> versVue(message, noms));
     }
 
-    public void marquerLu(ContexteAutorisation contexte, UUID identifiantMessage) {
+    /**
+     * La vue du message que cette personne vient d'envoyer, pour l'annoncer au fil ouvert (US-633).
+     *
+     * <p>Écrire n'est pas consulter : un rôle peut écrire au dossier sans en lire le fil (portée des actes de soin). Relire
+     * le fil avec ses droits refusait donc l'envoi qu'on venait d'accepter, et l'aurait consigné comme une consultation.
+     * Seul son propre message lui est rendu; celui d'un autre reste à lire par {@link #fil}.
+     *
+     * @return la vue; vide si le message est introuvable ou n'est pas de cette personne
+     */
+    public Optional<VueMessage> vueDuMessageEnvoye(ContexteAutorisation contexte, UUID identifiantMessage) {
+        return depotCommunication.message(contexte, identifiantMessage)
+                .filter(message -> message.auteur().equals(contexte.identifiantUtilisateur()))
+                .map(message -> versVue(message, nomsDesAuteurs.nommer(contexte, Set.of(message.auteur()))));
+    }
+
+    /** Une lecture consignée : le fil où elle a eu lieu, et l'auteur à qui elle sert d'accusé (US-633). */
+    public record LectureConsignee(IdentifiantUsager usager, String auteur) {
+    }
+
+    /**
+     * Consigne la lecture d'un message, si ce lecteur est de l'autre côté du fil.
+     *
+     * <p>L'auteur, une collègue de l'équipe ou le proche de l'usager ne lèvent pas le drapeau : il dit que l'autre côté
+     * a lu (US-633). Leur lecture est sans effet, et non un refus — l'écran qui affiche le fil n'a pas à trier.
+     *
+     * @return la lecture consignée; vide quand le message était déjà lu ou que ce lecteur ne compte pas
+     */
+    public Optional<LectureConsignee> marquerLu(ContexteAutorisation contexte, UUID identifiantMessage) {
         avecLUsager.exigerPour(contexte);
         Message message = depotCommunication.message(contexte, identifiantMessage)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.communication.message-introuvable",
@@ -104,7 +132,11 @@ public class EchangerDesMessages {
 
         portee.exigerLAcces(contexte, message.usager(), AccesAuDossier.Action.CONSULTER);
 
+        if (message.estLu() || !message.seLitDuCoteDe(roleDe(contexte))) {
+            return Optional.empty();
+        }
         depotCommunication.enregistrerMessage(message.marquerLu(horloge.instant()));
+        return Optional.of(new LectureConsignee(message.usager(), message.auteur()));
     }
 
     /** Le rôle de l'auteur est déduit du contexte, jamais reçu du client. */

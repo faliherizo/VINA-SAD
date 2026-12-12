@@ -1,5 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +35,16 @@ public class ConnexionsTempsReel implements ApplicationListener<SessionDisconnec
     /** L'identité d'une connexion ouverte; vide pour une connexion inconnue, à refuser. */
     Optional<UtilisateurTempsReel> de(String connexion) {
         return connexion == null ? Optional.empty() : Optional.ofNullable(ouvertes.get(connexion));
+    }
+
+    /**
+     * Les personnes connectées à cette instance, une fois chacune quel que soit son nombre de connexions (US-633) :
+     * c'est parmi elles que se cherchent les destinataires d'un signal individuel (ADR-0238).
+     */
+    Collection<UtilisateurTempsReel> personnesConnectees() {
+        Map<String, UtilisateurTempsReel> parPersonne = new LinkedHashMap<>();
+        ouvertes.values().forEach(identite -> parPersonne.putIfAbsent(identite.getName(), identite));
+        return parPersonne.values();
     }
 
     @Override

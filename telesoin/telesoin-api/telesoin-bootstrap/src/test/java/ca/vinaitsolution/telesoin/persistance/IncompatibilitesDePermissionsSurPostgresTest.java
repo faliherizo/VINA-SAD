@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.identite.ExporterLaMatriceDesRoles;
+import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.domain.identite.DepotIncompatibilitesDePermissions;
 import ca.vinaitsolution.telesoin.domain.identite.IncompatibiliteDePermissions;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -31,6 +32,7 @@ class IncompatibilitesDePermissionsSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotIncompatibilitesDePermissions depot;
     @Autowired private ExporterLaMatriceDesRoles matrice;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private GererLesEtablissements registre;
 
     @Test
     @DisplayName("une règle se déclare, se lit dans son seul établissement, se lève sans s'effacer, puis se redéclare")
@@ -80,5 +82,19 @@ class IncompatibilitesDePermissionsSurPostgresTest extends SurPostgresReel {
                 .findFirst().orElseThrow();
         assertThat(roles).contains("X");
         assertThat(vue.lignes()).allSatisfy(ligne -> assertThat(ligne.getLast()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("US-627 — l'inscription d'un établissement y pose les paires de base, signées « plateforme »")
+    void pairesDeBaseALInscription() {
+        String code = "T-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+        registre.inscrire(new ContexteAutorisation("exploitation", new IdentifiantEtablissement("SQ-CN"), Set.of(),
+                EnumSet.of(Role.ROLE_TS_SUPER_ADMIN)), new GererLesEtablissements.Inscription(code, "Base " + code));
+
+        assertThat(depot.enVigueur(new IdentifiantEtablissement(code)))
+                .extracting(regle -> regle.premiere() + " / " + regle.seconde() + " / " + regle.declaration().par())
+                .containsExactlyInAnyOrder("identite.roles.administrer / rapports.donnees.extraire / plateforme",
+                        "dossier-sante.dossier.consigner / identite.comptes.gerer / plateforme");
     }
 }

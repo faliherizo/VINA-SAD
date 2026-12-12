@@ -292,6 +292,59 @@ class PasserUnAppelTest {
         }
 
         @Test
+        @DisplayName("US-633 : l'usager refuse l'appel qui sonne — « Refusé », et la vue rendue le dit aux autres")
+        void refus() {
+            String appel = ouvrirUnSuivi();
+
+            PasserUnAppel.VueAppel vue = passer.refuser(usagerLuiMeme(), appel);
+
+            assertThat(vue.etat()).isEqualTo("REFUSE");
+            assertThat(vue.libelleEtat()).isEqualTo("Refusé");
+            assertThat(etatDe(appel)).isEqualTo("REFUSE");
+            assertThat(passer.appelsOuvertsDe(usagerLuiMeme(), USAGER)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-633 : l'appelante qui raccroche pendant la sonnerie annule l'appel — le téléphone cesse de sonner")
+        void raccrocherPendantLaSonnerie() {
+            String appel = ouvrirUnSuivi();
+
+            assertThat(passer.terminer(intervenante(), appel).etat()).isEqualTo("ANNULE");
+            assertThat(passer.appelsOuvertsDe(usagerLuiMeme(), USAGER)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-633 : chaque clôture rend la vue de l'appel, pour être annoncée aux autres participants")
+        void cloturesRendentLaVue() {
+            String termine = ouvrirUnSuivi();
+            passer.rejoindre(usagerLuiMeme(), termine);
+            assertThat(passer.terminer(usagerLuiMeme(), termine).etat()).isEqualTo("TERMINE");
+
+            String quitte = ouvrirUnSuivi();
+            assertThat(passer.quitter(intervenante(), quitte).etat())
+                    .as("l'appelant qui repart d'un appel que personne n'a rejoint l'annule").isEqualTo("ANNULE");
+
+            String annule = ouvrirUnSuivi();
+            assertThat(passer.annuler(intervenante(), annule).identifiant()).isEqualTo(annule);
+        }
+
+        @Test
+        @DisplayName("US-633 : hors de la portée du dossier, nul ne termine, n'annule, ne quitte ni ne refuse l'appel")
+        void gestesHorsPortee() {
+            String appel = ouvrirUnSuivi();
+            ContexteAutorisation procheSansConsentement = contexte("proche.1", CAPITALE, Role.ROLE_TS_PROCHE);
+            ContexteAutorisation pilote = contexte("pilote.clinique", CAPITALE, Role.ROLE_TS_PILOTAGE);
+
+            for (ContexteAutorisation etranger : List.of(procheSansConsentement, pilote)) {
+                assertThatThrownBy(() -> passer.terminer(etranger, appel)).isInstanceOf(AccesRefuse.class);
+                assertThatThrownBy(() -> passer.annuler(etranger, appel)).isInstanceOf(AccesRefuse.class);
+                assertThatThrownBy(() -> passer.quitter(etranger, appel)).isInstanceOf(AccesRefuse.class);
+                assertThatThrownBy(() -> passer.refuser(etranger, appel)).isInstanceOf(AccesRefuse.class);
+            }
+            assertThat(etatDe(appel)).as("l'appel n'en est pas affecté").isEqualTo("OUVERT");
+        }
+
+        @Test
         @DisplayName("rejoindre inscrit le participant et fait passer l'appel en conversation")
         void rejoindreChangeLEtat() {
             String appel = ouvrirUnSuivi();

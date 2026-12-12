@@ -9,4 +9,7 @@ export const LIBELLES_SERVICE_MESSAGERIE = {
   'ecran.service-messagerie.nouveau-message': 'Nouveau message',
   'ecran.service-messagerie.nouveaux-messages': '{{arrivees}} nouveaux messages',
   'ecran.service-messagerie.aller-le-lire': 'Aller le lire',
+  'ecran.service-messagerie.un-usager-vous-appelle': 'Un usager appelle son équipe',
+  'ecran.service-messagerie.un-usager-vous-appelle-en-video': 'Un usager appelle son équipe en vidéo',
+  'ecran.service-messagerie.ouvrir-le-dossier-pour-repondre': 'Ouvrir le dossier pour répondre',
 } as const;

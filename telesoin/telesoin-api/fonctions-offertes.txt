@@ -500,6 +500,7 @@ http POST /api/appels
 http POST /api/appels/{identifiant}/annulation
 http POST /api/appels/{identifiant}/entree
 http POST /api/appels/{identifiant}/fin
+http POST /api/appels/{identifiant}/refus
 http POST /api/appels/{identifiant}/sortie
 http POST /api/assistant/usagers/{identifiantUsager}/questions
 http POST /api/charges/cas/attributions
