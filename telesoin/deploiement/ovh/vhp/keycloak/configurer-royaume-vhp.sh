@@ -75,36 +75,18 @@ adresse_keycloak() { # adresse du conteneur sur son réseau Docker : l'API d'adm
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$CONTENEUR" | awk '{print $1}'
 }
 
-administrer() { # $1 commande de administrer-royaume-vhp.py (portees, parcours, profil, rattacher)
+administrer() { # $1 commande de administrer-royaume-vhp.py, puis ses arguments
   local locataire=""
   [ -f "$LOCATAIRE_DEMO" ] && locataire="$(valeur_dans "$LOCATAIRE_DEMO" VHP_LOCATAIRE_DEMO)"
   KC_UTIL="$(valeur_vinasign KEYCLOAK_ADMIN)" KC_MDP="$(valeur_vinasign KEYCLOAK_ADMIN_MDP)" VHP_LOCATAIRE_DEMO="$locataire" \
-    python3 "$ADMINISTRER" "http://$(adresse_keycloak):8080" "$FICHIER" "$1"
+    python3 "$ADMINISTRER" "http://$(adresse_keycloak):8080" "$FICHIER" "$@"
 }
 
 poser_cle_publique() { # $1 clientId (BFF), $2 fichier PEM de la clé publique : authentification « JWT signé »
-  # kcadm n'envoie que du JSON, alors que upload-certificate attend un formulaire multipart (V-05) : l'appel part de
-  # l'hôte vers l'adresse du conteneur sur son réseau Docker, sans passer par nginx (qui ferme /admin). Keycloak calcule
-  # lui-même l'attribut jwt.credential.public.key et son identifiant de clé (kid).
-  local id ip; id="$(id_du_client "$1")"; ip="$(adresse_keycloak)"
-  KC_UTIL="$(valeur_vinasign KEYCLOAK_ADMIN)" KC_MDP="$(valeur_vinasign KEYCLOAK_ADMIN_MDP)" \
-  python3 - "http://$ip:8080" "$ROYAUME" "$id" "$2" <<'PY_CLE' || { echo "Clé publique de $1 refusée." >&2; exit 70; }
-import json, os, sys, urllib.parse, urllib.request, uuid
-base, royaume, ident, pem = sys.argv[1:]
-corps = urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli",
-                                "username": os.environ["KC_UTIL"], "password": os.environ["KC_MDP"]}).encode()
-jeton = json.load(urllib.request.urlopen(f"{base}/realms/master/protocol/openid-connect/token", corps))["access_token"]
-limite = uuid.uuid4().hex
-contenu = open(pem, "rb").read()
-donnees = (f"--{limite}\r\nContent-Disposition: form-data; name=\"keystoreFormat\"\r\n\r\nPublic Key PEM\r\n"
-           f"--{limite}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"cle.pem\"\r\n"
-           f"Content-Type: application/octet-stream\r\n\r\n").encode() + contenu + f"\r\n--{limite}--\r\n".encode()
-requete = urllib.request.Request(
-    f"{base}/admin/realms/{royaume}/clients/{ident}/certificates/jwt.credential/upload-certificate", donnees,
-    {"Authorization": f"Bearer {jeton}", "Content-Type": f"multipart/form-data; boundary={limite}"})
-urllib.request.urlopen(requete).read()
-PY_CLE
-  echo "Clé publique de $1 posée (JWT signé)"
+  # Le BFF signe ses assertions avec kid = empreinte RFC 7638 de sa clé (CleClientJwt) ; une clé versée en « Public Key
+  # PEM » reçoit de Keycloak un autre kid, et l'échange du code échoue (client_credentials_setup_required). La clé est
+  # donc posée en JWKS du client, avec le kid du BFF (vague 2).
+  administrer cle-jwt "$1" "$2" || { echo "Clé publique de $1 refusée." >&2; exit 70; }
 }
 
 # partialImport ne connaît pas les portées de client : leurs mappeurs se réalignent un par un sur le JSON (même nom,
@@ -147,6 +129,7 @@ fi
 administrer portees
 administrer parcours
 administrer profil
+administrer comptes
 
 for svc in absences audit document notification integration patient; do
   poser_secret "vhp-${svc}-api" "$(cat "$SECRETS/${svc}-api/vhp.plateforme.client.jeton.secret")"

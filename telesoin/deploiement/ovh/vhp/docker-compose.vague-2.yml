@@ -3,10 +3,10 @@
 #
 #   docker compose --env-file ~/vhp/.env -f docker-compose.vague-1.yml -f docker-compose.vague-2.yml up -d
 #
-# Le portail n'a pas encore de SPA déployable (vhp-front ne livre que des bibliothèques : bloquant B-03) : le BFF répond
-# sur /bff/** et relaie /bff/api/** à plateforme-api. En attendant la SPA, la racine sert une page minimale (dossier
-# portail-minimal/, monté en lecture seule) par les ressources statiques de Spring : configuration seulement, le BFF
-# n'active son contrôleur de SPA que si l'image embarque static/index.html.
+# Le portail EST portail-bff (profil portail de vhp-plateforme) : il sert la racine de l'hôte de chaque tenant, la
+# connexion (/bff/connexion/demarrer/vhp, puis /bff/connexion/rappel) et relaie /bff/api/** à plateforme-api. La SPA
+# du hub (VHP-082, à construire dans vhp-front puis copiée en static/index.html de l'image) n'existe pas encore : tant
+# qu'elle manque, la racine ne sert rien après connexion (B-03).
 # Les BFF ont leur propre empreinte (VHP_BFF_VERSION) : leur jar n'est pas celui de plateforme-api.
 # Les BFF s'authentifient à Keycloak par private_key_jwt (clé RSA générée sur l'hôte, fichier cle-privee-jwt).
 # plateforme-client exige HTTPS hors boucle locale : le BFF du portail joint plateforme-api par le relais TLS de
@@ -83,6 +83,9 @@ services:
       VHP_BFF_API_CIBLE: http://vhp-plateforme-api:8080/api
       VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
       SPRING_DATA_REDIS_HOST: vhp-redis
+      # Derrière vina_nginx (TLS terminé) : X-Forwarded-Proto fait de {baseUrl} une adresse https, sinon l'URI de
+      # redirection OIDC part en http:// et Keycloak la refuse. Tomcat ne croit que les mandataires des réseaux privés.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       VHP_PLATEFORME_CLIENT_URL: https://plateforme-api.${VHP_DOMAINE_TENANTS:?}
       # Routes des services partagés : 502 tant que la vague 3 n'est pas passée.
       VHP_BFF_ROUTES_NOTIFICATIONS_PREFIXE: /v1/notifications
@@ -91,12 +94,8 @@ services:
       VHP_BFF_ROUTES_ABSENCES_CIBLE: http://vhp-absences-api:8080/api
       VHP_BFF_ROUTES_AUDIT_PREFIXE: /v1/audit
       VHP_BFF_ROUTES_AUDIT_CIBLE: http://vhp-audit-api:8080/api
-      # Page minimale du portail (B-03), servie après connexion : toute route du BFF exige une session.
-      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/srv/portail/
     # cle-privee-jwt, vhp.plateforme.client.jeton.secret, spring.data.redis.password
-    volumes:
-      - "${VHP_SECRETS:?}/portail-bff:/mnt/secrets:ro"
-      - ./portail-minimal:/srv/portail:ro
+    volumes: ["${VHP_SECRETS:?}/portail-bff:/mnt/secrets:ro"]
     networks:
       donnees: {}
       partage:
@@ -119,6 +118,9 @@ services:
       VHP_BFF_API_CIBLE: http://vhp-plateforme-api:8080/api
       VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
       SPRING_DATA_REDIS_HOST: vhp-redis
+      # Derrière vina_nginx (TLS terminé) : X-Forwarded-Proto fait de {baseUrl} une adresse https, sinon l'URI de
+      # redirection OIDC part en http:// et Keycloak la refuse. Tomcat ne croit que les mandataires des réseaux privés.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
     # cle-privee-jwt, spring.data.redis.password
     volumes: ["${VHP_SECRETS:?}/console-bff:/mnt/secrets:ro"]
     networks:

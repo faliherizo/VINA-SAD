@@ -8,14 +8,22 @@ Appelé par configurer-royaume-vhp.sh, jamais seul. Ce que partialImport ne sait
                 donc DEMANDER les portées que plateforme-client demande d'office sans les OBTENIR (moindre privilège).
   parcours      parcours navigateur à second facteur exigé (B-06), créé s'il manque, puis choisi pour le royaume.
   profil        attribut vhp_locataire du profil utilisateur, lisible et modifiable par l'administrateur seul.
+  comptes       prénom, nom et courriel des comptes de démonstration : le profil utilisateur de Keycloak refuse les
+                parenthèses du royaume de développement (« Admin (DEV) ») et bloquerait la connexion à la page de profil.
+  cle-jwt       <clientId> <PEM> : clé publique private_key_jwt d'un BFF, en JWKS du client, avec kid = empreinte
+                RFC 7638 (celle que CleClientJwt du BFF met dans ses assertions).
   rattacher     vhp_locataire des comptes de démonstration du tenant (VHP_LOCATAIRE_DEMO, identifiant du tenant).
 
 Arguments : <url de Keycloak sur son réseau Docker> <fichier du royaume> <commande>. Identifiants d'administration par
 l'environnement (KC_UTIL, KC_MDP) : jamais en argument, jamais affichés. Toute écriture vise le royaume du fichier, et
 le script refuse un autre royaume que « vhp ».
 """
+import base64
+import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -132,6 +140,38 @@ def profil(admin, _royaume):
     print("Profil : vhp_locataire déclaré (administrateur seulement)")
 
 
+def comptes(admin, royaume):
+    for compte in (u for u in royaume["users"] if not u.get("serviceAccountClientId")):
+        trouves = admin.appel("GET", f"/users?username={q(compte['username'])}&exact=true")
+        if not trouves:
+            continue
+        utilisateur = trouves[0]
+        voulu = {k: compte[k] for k in ("firstName", "lastName", "email") if k in compte}
+        if any(utilisateur.get(k) != v for k, v in voulu.items()):
+            admin.appel("PUT", f"/users/{utilisateur['id']}", dict(utilisateur, **voulu))
+            print(f"{compte['username']} : identité réalignée")
+
+
+def b64url(octets):
+    return base64.urlsafe_b64encode(octets).rstrip(b"=").decode()
+
+
+def cle_jwt(admin, _royaume, client_id, pem):
+    texte = subprocess.run(["openssl", "rsa", "-pubin", "-in", pem, "-noout", "-text"], check=True,
+                           capture_output=True, text=True).stdout
+    module = int(re.sub(r"[\s:]", "", re.search(r"Modulus:\s*([0-9a-f:\s]+)", texte).group(1)), 16)
+    exposant = int(re.search(r"Exponent: (\d+)", texte).group(1))
+    n = b64url(module.to_bytes((module.bit_length() + 7) // 8, "big"))
+    e = b64url(exposant.to_bytes((exposant.bit_length() + 7) // 8, "big"))
+    kid = b64url(hashlib.sha256(json.dumps({"e": e, "kty": "RSA", "n": n}, separators=(",", ":")).encode()).digest())
+    jwks = json.dumps({"keys": [{"kty": "RSA", "use": "sig", "alg": "RS256", "kid": kid, "n": n, "e": e}]})
+    client = admin.appel("GET", f"/clients?clientId={q(client_id)}")[0]
+    attributs = dict(client.get("attributes") or {}, **{"use.jwks.string": "true", "jwks.string": jwks,
+                                                         "use.jwks.url": "false"})
+    admin.appel("PUT", f"/clients/{client['id']}", dict(client, attributes=attributs))
+    print(f"Clé publique de {client_id} posée en JWKS (kid {kid[:8]}…)")
+
+
 def rattacher(admin, _royaume):
     locataire = os.environ.get("VHP_LOCATAIRE_DEMO", "")
     if not locataire:
@@ -144,11 +184,12 @@ def rattacher(admin, _royaume):
         print(f"{nom} : rattaché au tenant {locataire}")
 
 
-COMMANDES = {"portees": portees, "parcours": parcours, "profil": profil, "rattacher": rattacher}
+COMMANDES = {"portees": portees, "parcours": parcours, "profil": profil, "comptes": comptes, "rattacher": rattacher,
+             "cle-jwt": cle_jwt}
 
 if __name__ == "__main__":
-    base, fichier, commande = sys.argv[1:4]
+    base, fichier, commande, *arguments = sys.argv[1:]
     royaume = json.load(open(fichier, encoding="utf-8"))
     if royaume["realm"] != ROYAUME:
         sys.exit(f"Refus : {fichier} ne décrit pas le royaume {ROYAUME}.")
-    COMMANDES[commande](Admin(base), royaume)
+    COMMANDES[commande](Admin(base), royaume, *arguments)

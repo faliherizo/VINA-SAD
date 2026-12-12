@@ -128,6 +128,10 @@ services:
       VHP_SECURITE_EMETTEUR: ${VHP_EMETTEUR:?}
       VHP_SECURITE_AUDIENCE: vhp-plateforme
       VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
+      # Le BFF relaie avec X-Forwarded-Host = hôte du tenant (RelaisApi) : sans cela, le filtre de contexte compare le
+      # tenant du jeton à « vhp-plateforme-api » et répond 403 tenant-discordant (vague 2). Tomcat ne croit que les
+      # mandataires des réseaux privés (BFF, relais vina_nginx).
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       # Pas de VHP_EVENEMENTS_SOURCE avant la vague 3 : sans courtier, le relais de la boîte d'envoi reste éteint
       # (VhpEvenementsAutoConfiguration conditionnée à vhp.evenements.source) ; les événements s'accumulent en base.
     volumes:

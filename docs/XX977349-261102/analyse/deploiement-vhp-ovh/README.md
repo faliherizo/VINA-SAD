@@ -2,9 +2,11 @@
 
 Étude du 2026-12-12. Le plan s'exécute vague par vague, après l'approbation de chacune.
 
-**État : vagues 0 et 1 exécutées le 2026-12-12, vertes** (journal, mesures et retours arrière dans
-[07-execution-vagues-0-1.md](07-execution-vagues-0-1.md)). vina-cms est resté en marche (décision du 2026-12-12) ;
-17 conteneurs hors santé sont arrêtés. La vague 2 attend l'accord de l'utilisateur, et B-14.
+**État : vagues 0, 1 et 2 exécutées le 2026-12-12, vertes** (journal, mesures et retours arrière dans
+[07-execution-vagues-0-1.md](07-execution-vagues-0-1.md) et [08-execution-vague-2.md](08-execution-vague-2.md)).
+vina-cms est resté en marche ; 17 conteneurs hors santé sont arrêtés. Portail (`portail-bff`) et console en ligne sur
+`*.demo.sante.vinaitsolution.com`, tenant `cisss-demo` créé ; B-06 et B-14 levés. Reste ≈ 2,6 Gio au-dessus de la
+réserve pour les vagues 4, 3a, 3b et la vitrine.
 
 | Document | Contenu |
 |---|---|
@@ -15,6 +17,7 @@
 | [05-bloquants.md](05-bloquants.md) | Bloquants ⛔ vérifiés, dépendances Azure, points à vérifier |
 | [06-e2e-portail-vers-sad.md](06-e2e-portail-vers-sad.md) | Essai de bout en bout portail → module SAD (plan Playwright) |
 | [07-execution-vagues-0-1.md](07-execution-vagues-0-1.md) | Exécution des vagues 0 et 1 : arrêts et commande de remise en marche, images, sondes, mesures |
+| [08-execution-vague-2.md](08-execution-vague-2.md) | Exécution de la vague 2 : portées de service, MFA, certificat, BFF, parcours de connexion, mesures |
 | [ADR-0241](../05_gouvernance/adr/ADR-0241-topologie-vhp-sur-ovh-avec-le-sad.md) | Décision de topologie, options écartées |
 | `telesoin/deploiement/ovh/vhp/` | Fichiers compose par vague, scripts de secrets, de SQL, de royaume et d'édition nginx |
 
@@ -85,10 +88,10 @@ vitrine. C'est assez pour le parcours de bout en bout **portail → module SAD**
 | # | Bloquant |
 |---|---|
 | B-01 | Mémoire insuffisante pour tout déployer |
-| B-02 | DNS à créer (`*.demo.sante`, `vinamedic`) |
-| B-03 | Pas de SPA du portail |
+| B-02 | DNS : `*.demo.sante` en place (levé) ; reste `vinamedic` |
+| B-03 | Portail = `portail-bff`, déployé ; SPA du hub VHP-082 non construite (`vhp-front`), contrat BFF ↔ `@vhp/acces` à aligner |
 | B-04 et B-05 | Télésoin ne peut pas utiliser `plateforme-client` et ne connaît pas VHP : il faut une story |
-| B-06 | Pas de parcours MFA ni d'`amr` dans le royaume `vhp` |
+| B-06 | Parcours MFA et `amr` du royaume `vhp` — **levé** le 2026-12-12 (vague 2) |
 | B-07 | VinaMedic sans palier OVH |
 | B-08 | PCI, GePS et VinaMedic ne publient pas de manifeste |
 | B-09 | Pas de droit de publication dans un registre (contourné par `docker save`/`load`) |
@@ -96,7 +99,8 @@ vitrine. C'est assez pour le parcours de bout en bout **portail → module SAD**
 | B-11 | Les conteneurs « always » reviennent au redémarrage |
 | B-12 | Arrêter `vina_cms_backend` coupe l'API du site de l'entreprise |
 | B-13 | Amonts nginx écrits en dur — **levé** le 2026-12-12 (vague 0) |
-| B-14 | Aucune portée de service `vhp.plateforme.*` dans le royaume `vhp` : les appels de service sont refusés (403) |
+| B-14 | Portées de service `vhp.plateforme.*` — **levé** le 2026-12-12 (vague 2), par rôle de portée |
+| B-15 | Royaume `vhp` sans connexion d'utilisateur possible (portées intégrées, kid, redirections) — **levé** le 2026-12-12 (vague 2) |
 
 ## Décisions attendues du responsable technique
 
