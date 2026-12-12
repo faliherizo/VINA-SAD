@@ -86,7 +86,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "plateforme-api",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "included.custom.audience": "vhp-plateforme"
@@ -108,7 +107,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "pci-api",
             "included.custom.audience": "vhp-pci",
             "access.token.claim": "true",
             "id.token.claim": "false"
@@ -193,7 +191,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "vhp-document",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "included.custom.audience": "vhp-document"
@@ -215,7 +212,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "vhp-patient",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "included.custom.audience": "vhp-patient"
@@ -237,7 +233,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "vhp-integration",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "included.custom.audience": "vhp-integration"
@@ -259,7 +254,6 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.client.audience": "vhp-sad",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "included.custom.audience": "vhp-sad"

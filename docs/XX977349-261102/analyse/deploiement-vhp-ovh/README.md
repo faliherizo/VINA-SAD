@@ -1,7 +1,10 @@
 # US-639 — Solution finale VHP sur OVH avec le SAD : étude et plan de déploiement
 
-Étude du 2026-12-12. **Rien n'a été déployé** : l'hôte OVH n'a été que lu, et les autres dépôts aussi. Le plan
-s'exécute vague par vague, après l'approbation de chacune.
+Étude du 2026-12-12. Le plan s'exécute vague par vague, après l'approbation de chacune.
+
+**État : vagues 0 et 1 exécutées le 2026-12-12, vertes** (journal, mesures et retours arrière dans
+[07-execution-vagues-0-1.md](07-execution-vagues-0-1.md)). vina-cms est resté en marche (décision du 2026-12-12) ;
+17 conteneurs hors santé sont arrêtés. La vague 2 attend l'accord de l'utilisateur, et B-14.
 
 | Document | Contenu |
 |---|---|
@@ -11,6 +14,7 @@ s'exécute vague par vague, après l'approbation de chacune.
 | [04-plan-de-vagues.md](04-plan-de-vagues.md) | Vagues 0 à 6 : commandes, compose, nginx, DNS, secrets, sondes, retour arrière |
 | [05-bloquants.md](05-bloquants.md) | Bloquants ⛔ vérifiés, dépendances Azure, points à vérifier |
 | [06-e2e-portail-vers-sad.md](06-e2e-portail-vers-sad.md) | Essai de bout en bout portail → module SAD (plan Playwright) |
+| [07-execution-vagues-0-1.md](07-execution-vagues-0-1.md) | Exécution des vagues 0 et 1 : arrêts et commande de remise en marche, images, sondes, mesures |
 | [ADR-0241](../05_gouvernance/adr/ADR-0241-topologie-vhp-sur-ovh-avec-le-sad.md) | Décision de topologie, options écartées |
 | `telesoin/deploiement/ovh/vhp/` | Fichiers compose par vague, scripts de secrets, de SQL, de royaume et d'édition nginx |
 
@@ -91,7 +95,8 @@ vitrine. C'est assez pour le parcours de bout en bout **portail → module SAD**
 | B-10 | `sante.` est servi par Transport santé, et non par la vitrine |
 | B-11 | Les conteneurs « always » reviennent au redémarrage |
 | B-12 | Arrêter `vina_cms_backend` coupe l'API du site de l'entreprise |
-| B-13 | Amonts nginx écrits en dur (levé par la vague 0) |
+| B-13 | Amonts nginx écrits en dur — **levé** le 2026-12-12 (vague 0) |
+| B-14 | Aucune portée de service `vhp.plateforme.*` dans le royaume `vhp` : les appels de service sont refusés (403) |
 
 ## Décisions attendues du responsable technique
 

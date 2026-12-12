@@ -66,12 +66,51 @@ poser_secret() { # $1 clientId, $2 valeur (lue d'un fichier, jamais affichée)
 }
 
 poser_cle_publique() { # $1 clientId (BFF), $2 fichier PEM de la clé publique : authentification « JWT signé »
-  local id; id="$(id_du_client "$1")"
-  docker cp "$2" "$CONTENEUR:/tmp/$1.pem"
-  kc create "clients/$id/certificates/jwt.credential/upload-certificate" -r "$ROYAUME" \
-    -s keystoreFormat="Public Key PEM" -f "/tmp/$1.pem" >/dev/null 2>&1 \
-    || { echo "Clé publique de $1 refusée : la poser à la console d'administration (Credentials → Signed JWT)." >&2; }
-  docker exec "$CONTENEUR" rm -f "/tmp/$1.pem"
+  # kcadm n'envoie que du JSON, alors que upload-certificate attend un formulaire multipart (V-05) : l'appel part de
+  # l'hôte vers l'adresse du conteneur sur son réseau Docker, sans passer par nginx (qui ferme /admin). Keycloak calcule
+  # lui-même l'attribut jwt.credential.public.key et son identifiant de clé (kid).
+  local id ip; id="$(id_du_client "$1")"
+  ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$CONTENEUR" | awk '{print $1}')"
+  KC_UTIL="$(valeur_vinasign KEYCLOAK_ADMIN)" KC_MDP="$(valeur_vinasign KEYCLOAK_ADMIN_MDP)" \
+  python3 - "http://$ip:8080" "$ROYAUME" "$id" "$2" <<'PY_CLE' || { echo "Clé publique de $1 refusée." >&2; exit 70; }
+import json, os, sys, urllib.parse, urllib.request, uuid
+base, royaume, ident, pem = sys.argv[1:]
+corps = urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli",
+                                "username": os.environ["KC_UTIL"], "password": os.environ["KC_MDP"]}).encode()
+jeton = json.load(urllib.request.urlopen(f"{base}/realms/master/protocol/openid-connect/token", corps))["access_token"]
+limite = uuid.uuid4().hex
+contenu = open(pem, "rb").read()
+donnees = (f"--{limite}\r\nContent-Disposition: form-data; name=\"keystoreFormat\"\r\n\r\nPublic Key PEM\r\n"
+           f"--{limite}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"cle.pem\"\r\n"
+           f"Content-Type: application/octet-stream\r\n\r\n").encode() + contenu + f"\r\n--{limite}--\r\n".encode()
+requete = urllib.request.Request(
+    f"{base}/admin/realms/{royaume}/clients/{ident}/certificates/jwt.credential/upload-certificate", donnees,
+    {"Authorization": f"Bearer {jeton}", "Content-Type": f"multipart/form-data; boundary={limite}"})
+urllib.request.urlopen(requete).read()
+PY_CLE
+  echo "Clé publique de $1 posée (JWT signé)"
+}
+
+# partialImport ne connaît pas les portées de client : leurs mappeurs se réalignent un par un sur le JSON (même nom,
+# configuration remplacée). Une portée absente du royaume est créée telle quelle.
+aligner_les_mappeurs_des_portees() {
+  local portees; portees="$(kc get client-scopes -r "$ROYAUME")"
+  python3 - "$FICHIER" "$portees" <<'PY_PORTEES' | while IFS=$'\t' read -r verbe chemin corps; do
+import json, sys
+attendu = {s["name"]: s for s in json.load(open(sys.argv[1]))["clientScopes"]}
+present = {s["name"]: s for s in json.loads(sys.argv[2])}
+for nom, portee in attendu.items():
+    if nom not in present:
+        print("create", "client-scopes", json.dumps(portee), sep="\t"); continue
+    mappeurs = {m["name"]: m for m in present[nom].get("protocolMappers", [])}
+    for m in portee.get("protocolMappers", []):
+        if m["name"] in mappeurs and mappeurs[m["name"]].get("config") != m["config"]:
+            corps = dict(mappeurs[m["name"]], config=m["config"])
+            print("update", f"client-scopes/{present[nom]['id']}/protocol-mappers/models/{corps['id']}", json.dumps(corps), sep="\t")
+PY_PORTEES
+    printf '%s' "$corps" | kc "$verbe" "$chemin" -r "$ROYAUME" -f - >/dev/null
+    echo "Portée réalignée : $chemin"
+  done
 }
 
 se_connecter
@@ -80,7 +119,8 @@ sauvegarder
 if kc get "realms/$ROYAUME" --fields realm >/dev/null 2>&1; then
   python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps({"ifResourceExists":"OVERWRITE","clients":r["clients"],"clientScopes":r["clientScopes"]}))' \
     "$FICHIER" | kc create partialImport -r "$ROYAUME" -f - >/dev/null
-  echo "Royaume $ROYAUME : clients et portées mis à jour (comptes et facteurs conservés)"
+  echo "Royaume $ROYAUME : clients mis à jour (comptes et facteurs conservés)"
+  aligner_les_mappeurs_des_portees
 else
   kc create realms -f - < "$FICHIER" >/dev/null
   echo "Royaume $ROYAUME : créé"
