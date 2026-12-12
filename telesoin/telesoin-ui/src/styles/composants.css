@@ -123,13 +123,24 @@
   padding: var(--ts-espace-5);
 }
 
+/*
+ * Carte d'un seul tenant (US-635) : un formulaire posé directement dans la carte, sans en-tête ni corps.
+ * « .ts-carte » n'est qu'une coquille — fond, cadre, ombre — et sa marge vit dans « __corps » : chaque écran qui
+ * l'oubliait plaquait ses champs et ses boutons contre le trait de la carte (accueil, prise en charge). La marge
+ * est donc portée ici, une fois, avec la même valeur que « __corps ».
+ */
+.ts-carte--d-un-tenant {
+  padding: var(--ts-espace-5);
+}
+
 /* Fenêtre compacte (ADR-0195) : les marges de la page et de la carte s'additionnaient — 82 px sur 360. */
 @media (max-width: 37.4999rem) {
   .ts-carte__entete {
     padding: var(--ts-espace-4) var(--ts-espace-4) var(--ts-espace-2);
   }
 
-  .ts-carte__corps {
+  .ts-carte__corps,
+  .ts-carte--d-un-tenant {
     padding: var(--ts-espace-4);
   }
 }
