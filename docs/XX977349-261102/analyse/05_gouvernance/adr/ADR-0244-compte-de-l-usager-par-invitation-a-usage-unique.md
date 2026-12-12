@@ -1,6 +1,6 @@
 # ADR-0244 — Compte de l'usager : invitation à usage unique, un compte par établissement, identifiant attribué
 
-- **Statut** : Proposé (étude; mise en œuvre par US-641 à US-649)
+- **Statut** : Accepté le 2026-12-12, avec la liaison d'un compte de proche aidant (mise en œuvre par US-641 à US-649)
 - **Date** : 2026-12-12
 - **Story** : US-638 (ligne « 26 nonies » de `03_roadmap_stories/05_stories_restantes.md`)
 - **Étude** : [`analyse/compte-de-l-usager.md`](../../compte-de-l-usager.md)
@@ -80,6 +80,13 @@ passe choisi par l'usager**. Le second facteur est proposé ou imposé, selon un
 L'écran d'administration cesse d'accorder `ROLE_TS_USAGER`. Le proche et le représentant ont leur propre compte, ouvert
 de la même façon, et accèdent par consentement : jamais par le compte de l'usager. Le compte suit le dossier conservé
 après une fusion et se suspend à la fin du suivi.
+
+**Liaison d'un compte de proche aidant (décision du 2026-12-12).** Le compte d'un proche aidant se lie à celui de
+l'usager par le mécanisme qui existe déjà : un consentement actif de l'usager, dont la portée couvre l'action
+(`AccesAuDossier`, ADR-0028), révocable avec effet immédiat. Deux voies : inviter un nouveau proche (même invitation
+à usage unique, compte `ROLE_TS_PROCHE` de l'établissement) ou lier un compte de proche **déjà ouvert** dans
+l'établissement, choisi par autocomplétion dès trois lettres (`ProchesConnus`, US-603, ADR-0239). La liaison ne
+partage jamais le compte de l'usager (18.6) et se consigne au journal; le proche ne voit pas les autres proches.
 
 ## Conséquences
 
