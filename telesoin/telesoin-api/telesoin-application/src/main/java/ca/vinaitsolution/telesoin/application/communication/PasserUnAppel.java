@@ -145,7 +145,7 @@ public class PasserUnAppel {
     @Journalise(ActeJournalise.TERMINER_APPEL)
     public VueAppel terminer(ContexteAutorisation contexte, String identifiantAppel) {
         SessionAppel session = chargerPourParticiper(contexte, identifiantAppel);
-        session.terminer(horloge.instant());
+        session.raccrocher(horloge.instant());
         return enregistrer(contexte, session);
     }
 

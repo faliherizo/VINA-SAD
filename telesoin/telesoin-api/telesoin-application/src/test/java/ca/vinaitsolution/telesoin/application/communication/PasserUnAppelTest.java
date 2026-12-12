@@ -305,6 +305,15 @@ class PasserUnAppelTest {
         }
 
         @Test
+        @DisplayName("US-633 : l'appelante qui raccroche pendant la sonnerie annule l'appel — le téléphone cesse de sonner")
+        void raccrocherPendantLaSonnerie() {
+            String appel = ouvrirUnSuivi();
+
+            assertThat(passer.terminer(intervenante(), appel).etat()).isEqualTo("ANNULE");
+            assertThat(passer.appelsOuvertsDe(usagerLuiMeme(), USAGER)).isEmpty();
+        }
+
+        @Test
         @DisplayName("US-633 : chaque clôture rend la vue de l'appel, pour être annoncée aux autres participants")
         void cloturesRendentLaVue() {
             String termine = ouvrirUnSuivi();

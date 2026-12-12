@@ -206,6 +206,21 @@ public final class SessionAppel {
         }
     }
 
+    /**
+     * Raccroche l'appel pour tous (US-633) : la conversation engagée se termine, l'appel qui sonne encore s'annule.
+     *
+     * <p>« Raccrocher » pendant la sonnerie demandait de <em>terminer</em> un appel ouvert, transition interdite : le
+     * refus était tu par l'écran, l'appel restait ouvert, et le téléphone de l'usager sonnait encore deux minutes
+     * avant d'être compté manqué — un faux signal d'injoignabilité, fabriqué par l'appelant qui avait renoncé.
+     */
+    public void raccrocher(Instant maintenant) {
+        if (etat == EtatAppel.OUVERT) {
+            annuler(maintenant);
+        } else {
+            terminer(maintenant);
+        }
+    }
+
     public void terminer(Instant maintenant) {
         exigerTransition(EtatAppel.TERMINE);
         etat = EtatAppel.TERMINE;

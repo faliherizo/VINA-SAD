@@ -354,6 +354,24 @@ class SessionAppelTest {
         }
 
         @Test
+        @DisplayName("raccrocher pendant la sonnerie annule l'appel; raccrocher une conversation la termine")
+        void raccrocherSelonLEtat() {
+            SessionAppel sonne = ouvrir(SUIVI_PROGRAMME, true);
+            sonne.raccrocher(OUVERT_A.plus(Duration.ofSeconds(6)));
+            assertThat(sonne.etat()).isEqualTo(EtatAppel.ANNULE);
+            assertThat(sonne.termineA()).contains(OUVERT_A.plus(Duration.ofSeconds(6)));
+
+            SessionAppel engage = ouvrir(SUIVI_PROGRAMME, true);
+            engage.rejoindre(USAGER.toString(), OUVERT_A.plus(Duration.ofSeconds(5)));
+            engage.raccrocher(OUVERT_A.plus(Duration.ofMinutes(3)));
+            assertThat(engage.etat()).isEqualTo(EtatAppel.TERMINE);
+            assertThat(engage.duree()).isPresent();
+
+            assertThatThrownBy(() -> engage.raccrocher(OUVERT_A.plus(Duration.ofMinutes(4))))
+                    .isInstanceOf(RegleMetierViolee.class);
+        }
+
+        @Test
         @DisplayName("une conversation engagée ne se refuse plus : elle se termine")
         void conversationEngageeNeSeRefusePas() {
             SessionAppel appel = ouvrir(SUIVI_PROGRAMME, true);
