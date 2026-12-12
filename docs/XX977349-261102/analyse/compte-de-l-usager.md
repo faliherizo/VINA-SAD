@@ -48,7 +48,7 @@ Le commentaire de `A/identite/GererLesComptes.java` (l. 96-98) dit : « Le compt
 l'inscription, où l'on connaît le dossier auquel il se rattache ». Rien ne le réalise. Le modèle IAM
 ([`20_modele_de_gestion_des_identites_et_des_acces.md`](05_gouvernance/20_modele_de_gestion_des_identites_et_des_acces.md)
 § 2) donne la création « Établissement », avec un « mot de passe provisoire à changer ». Ces deux textes sont à
-corriger (US-641).
+corriger (US-641) — corrigés le 2026-12-12, et l'écran d'administration refuse désormais ce rôle.
 
 ### 1.2 Ce que le compte sait faire
 

@@ -85,4 +85,19 @@ public enum Role {
     public boolean consommeUneLicenceDIntervenant() {
         return this != ROLE_TS_USAGER && this != ROLE_TS_PROCHE && this != ROLE_TS_SUPER_ADMIN;
     }
+
+    /**
+     * Ce rôle ne s'accorde-t-il qu'à l'activation d'une invitation à usage unique (ADR-0244, US-641) ?
+     *
+     * <p>Le compte d'un usager n'a de sens que rattaché à sa fiche : le domaine le reconnaît comme titulaire du dossier
+     * par l'UUID de celle-ci, non par son identifiant de connexion ({@code AccesAuDossier}). L'écran des comptes ne
+     * connaît pas la fiche; il ouvrirait un compte qui se connecte et n'atteint aucun dossier. Seule l'activation de
+     * l'invitation, émise depuis le dossier, connaît les deux.
+     *
+     * <p>Le proche aidant n'est pas concerné : son identité est son compte lui-même, et le consentement de l'usager le
+     * désigne par cet identifiant.
+     */
+    public boolean sObtientParInvitation() {
+        return this == ROLE_TS_USAGER;
+    }
 }

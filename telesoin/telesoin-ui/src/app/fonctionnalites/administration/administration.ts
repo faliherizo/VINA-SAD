@@ -16,7 +16,11 @@ import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
 import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
 
-/** Rôles qu'une administration ouvre — l'exploitation de la plateforme n'en fait pas partie. */
+/**
+ * Rôles qu'une administration ouvre. Deux n'en font pas partie, et le serveur les refuserait de toute façon :
+ * l'exploitation de la plateforme, qui traverse les établissements, et l'usager, dont le compte s'ouvre par une
+ * invitation à usage unique depuis son dossier (US-641, ADR-0244) — cet écran ne connaît pas la fiche.
+ */
 const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRATION>) => ([
   { code: 'ROLE_TS_INTERVENANT', get libelle() { return traduire('ecran.administration.intervenant-clinique'); } },
   { code: 'ROLE_TS_INSCRIPTION', get libelle() { return traduire('ecran.administration.inscription-au-suivi'); } },
@@ -97,7 +101,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
           }
         </div>
 
-        <fieldset class="roles">
+        <fieldset class="roles" aria-describedby="usager-par-invitation">
           <legend>{{ t('ecran.administration.habilitations') }}</legend>
           @for (role of rolesAccordables; track role.code) {
             <label class="role">
@@ -110,6 +114,9 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
             </label>
           }
         </fieldset>
+        <p id="usager-par-invitation" class="precision">
+          {{ t('ecran.administration.le-compte-d-un-usager-s-ouvre-par-invitation') }}
+        </p>
 
         <p class="precision">
           {{ t('ecran.administration.le-mot-de-passe-initial-est-connu-de-deux') }}

@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.domain.identite.CompteDUsagerParInvitation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
@@ -288,6 +289,53 @@ class IdentiteTest {
         }
 
         @Test
+        @DisplayName("une administration n'ouvre pas le compte d'un usager : il s'ouvre par invitation (US-641)")
+        void refuseLeCompteDUnUsager() {
+            /*
+             * L'usager est reconnu titulaire de son dossier par l'UUID de sa fiche, que cet écran ne
+             * connaît pas : le compte s'ouvrirait, se connecterait, et n'atteindrait aucun dossier
+             * (ADR-0244). Seul ou parmi d'autres rôles, le refus tient, et rien n'est enregistré.
+             */
+            assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
+                    new GererLesComptes.Creation("louise.ecran", "Louise", Set.of("ROLE_TS_USAGER"),
+                            MOT_DE_PASSE)))
+                    .isInstanceOf(CompteDUsagerParInvitation.class)
+                    .hasMessageContaining("invitation à usage unique");
+            assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
+                    new GererLesComptes.Creation("louise.melee", "Louise",
+                            Set.of("ROLE_TS_PROCHE", "role_ts_usager"), MOT_DE_PASSE)))
+                    .isInstanceOf(CompteDUsagerParInvitation.class);
+
+            assertThat(gererLesComptes.lister(administrateur()))
+                    .extracting(GererLesComptes.VueCompte::identifiant)
+                    .doesNotContain("louise.ecran", "louise.melee");
+        }
+
+        @Test
+        @DisplayName("le rôle d'exploitant reste un refus d'accès, même demandé avec celui d'usager")
+        void lExploitationPrimeSurLUsager() {
+            assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
+                    new GererLesComptes.Creation("double.refus", "Élévation",
+                            Set.of("ROLE_TS_USAGER", "ROLE_TS_SUPER_ADMIN"), MOT_DE_PASSE)))
+                    .isInstanceOf(AccesRefuse.class);
+        }
+
+        @Test
+        @DisplayName("elle ouvre le compte d'un proche aidant : son compte est son identité")
+        void accordeLeCompteDUnProche() {
+            /*
+             * Le consentement de l'usager désigne le proche par l'identifiant de son compte
+             * (AccesAuDossier) : les deux identités confondues sont ici justes.
+             */
+            var cree = gererLesComptes.creer(administrateur(), new GererLesComptes.Creation(
+                    "proche.gagnon", "Marc Gagnon", Set.of("ROLE_TS_PROCHE"), MOT_DE_PASSE));
+
+            assertThat(cree.roles()).containsExactly("ROLE_TS_PROCHE");
+            assertThat(comptes.parIdentifiantDeConnexion("proche.gagnon").orElseThrow().identifiantMetier())
+                    .isEqualTo("proche.gagnon");
+        }
+
+        @Test
         @DisplayName("elle accorde en revanche les rôles cliniques : c'est son métier")
         void accordeLesRolesCliniques() {
             /*
@@ -365,7 +413,7 @@ class IdentiteTest {
             assertThatThrownBy(() -> gererLesComptes.lister(intervenante))
                     .isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> gererLesComptes.creer(intervenante,
-                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_USAGER"),
+                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_INSCRIPTION"),
                             MOT_DE_PASSE)))
                     .isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> gererLesComptes.desactiver(intervenante, "inf.tremblay"))
@@ -396,7 +444,7 @@ class IdentiteTest {
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Rôle inconnu");
 
             assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
-                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_USAGER"), "court")))
+                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_INSCRIPTION"), "court")))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("12 caractères");
 
             assertThatThrownBy(() -> gererLesComptes.creer(administrateur(),
@@ -413,7 +461,7 @@ class IdentiteTest {
             assertThatThrownBy(() -> gererLesComptes.lister(intervenante))
                     .isInstanceOf(AccesRefuse.class);
             assertThatThrownBy(() -> gererLesComptes.creer(intervenante,
-                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_USAGER"), MOT_DE_PASSE)))
+                    new GererLesComptes.Creation("x.y", "X", Set.of("ROLE_TS_INSCRIPTION"), MOT_DE_PASSE)))
                     .isInstanceOf(AccesRefuse.class);
         }
 
