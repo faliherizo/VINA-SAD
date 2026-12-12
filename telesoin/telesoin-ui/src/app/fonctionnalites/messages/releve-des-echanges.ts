@@ -1,5 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 
+import { SignalDesCompteurs } from '../../noyau/signal-des-compteurs';
 import { ServiceEchangesSecurises } from '../echanges/service-echanges-securises';
 
 /**
@@ -16,10 +17,20 @@ export class ReleveDesEchanges {
   static readonly PERIODE_MS = 60_000;
 
   private readonly service = inject(ServiceEchangesSecurises);
+  private readonly ailleurs = inject(SignalDesCompteurs);
   private readonly compte = signal(0);
   private minuterie: ReturnType<typeof setInterval> | null = null;
 
   readonly nonLus = this.compte.asReadonly();
+
+  constructor() {
+    // Lu dans un autre onglet, ou arrivé pendant l'absence (US-632) : relu au retour, si le relevé tourne.
+    effect(() => {
+      if (this.ailleurs.relances() > 0 && this.minuterie !== null) {
+        untracked(() => void this.relever());
+      }
+    });
+  }
 
   /** Démarre le relevé; sans effet s'il tourne déjà : deux minuteries doubleraient les requêtes. */
   demarrer(): void {
@@ -38,9 +49,16 @@ export class ReleveDesEchanges {
     this.compte.set(0);
   }
 
-  /** Ce que l'écran des échanges vient de lire. */
+  /**
+   * Ce que l'écran des échanges vient de lire. Un compte qui baisse est une lecture : les autres onglets de la
+   * personne relisent le leur (US-632).
+   */
   constater(nonLus: number): void {
+    const baisse = nonLus < this.compte();
     this.compte.set(nonLus);
+    if (baisse) {
+      this.ailleurs.signaler();
+    }
   }
 
   private async relever(): Promise<void> {

@@ -425,3 +425,6 @@ databaseChangeLog:
   # types qui n'en exigeaient aucun reçoivent une version qui exige l'application d'authentification (pendant : 351).
   - include:
       file: db/changelog/350-second-facteur-obligatoire-aux-partenaires.sql
+  # US-632 : première ouverture d'une tâche par une personne, pour la pastille « Tâches » (pendant SQL Server : 371).
+  - include:
+      file: db/changelog/370-consultation-des-taches.sql

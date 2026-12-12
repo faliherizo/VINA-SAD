@@ -778,6 +778,7 @@ http POST /api/suivis/{identifiantUsager}/reactivation
 http POST /api/suivis/{identifiantUsager}/suspension
 http POST /api/supervision/alertmanager
 http POST /api/taches
+http POST /api/taches/{identifiant}/consultation
 http POST /api/taches/{identifiant}/reassignation
 http POST /api/taches/{identifiant}/transitions/{transition}
 http POST /api/terrain/positions

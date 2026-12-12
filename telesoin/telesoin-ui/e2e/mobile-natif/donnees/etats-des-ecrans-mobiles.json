@@ -57,7 +57,7 @@
       {
         "identifiant": "m-1",
         "auteur": "inf.roy",
-        "roleAuteur": "ROLE_TS_INTERVENANT",
+        "roleAuteur": "INTERVENANT",
         "libelleRoleAuteur": "Infirmière",
         "contenu": "Bonjour, comment allez-vous ?",
         "envoyeA": "2026-11-26T14:00:00Z",
@@ -66,7 +66,7 @@
       {
         "identifiant": "m-2",
         "auteur": "inf.roy",
-        "roleAuteur": "ROLE_TS_INTERVENANT",
+        "roleAuteur": "INTERVENANT",
         "libelleRoleAuteur": "Infirmière",
         "contenu": "Pensez à votre pesée.",
         "envoyeA": "2026-11-27T08:00:00Z",

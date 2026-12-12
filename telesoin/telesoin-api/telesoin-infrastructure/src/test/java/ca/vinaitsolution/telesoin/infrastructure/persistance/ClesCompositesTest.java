@@ -49,6 +49,31 @@ class ClesCompositesTest {
     }
 
     @Nested
+    @DisplayName("Consultation d'une tâche (US-632)")
+    class ConsultationDeTache {
+
+        private final java.util.UUID tache = java.util.UUID.fromString("c0000632-0000-4000-8000-000000000001");
+
+        @Test
+        void egalesSiMemeTacheEtMemePersonne() {
+            var a = new ConsultationDeTacheJpa.Cle(tache, "inf.roy");
+            var b = new ConsultationDeTacheJpa.Cle(tache, "inf.roy");
+            assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isEqualTo(a);
+            assertThat(new ConsultationDeTacheJpa.Cle()).isEqualTo(new ConsultationDeTacheJpa.Cle());
+        }
+
+        @Test
+        void differentesSiAutreTacheOuAutrePersonne() {
+            // Confondre deux personnes ferait tomber la pastille de l'une quand l'autre ouvre la tâche.
+            var a = new ConsultationDeTacheJpa.Cle(tache, "inf.roy");
+            assertThat(a).isNotEqualTo(new ConsultationDeTacheJpa.Cle(tache, "inf.cote"))
+                    .isNotEqualTo(new ConsultationDeTacheJpa.Cle(java.util.UUID.randomUUID(), "inf.roy"))
+                    .isNotEqualTo("inf.roy")
+                    .isNotEqualTo(null);
+        }
+    }
+
+    @Nested
     @DisplayName("Module d'un établissement (US-104)")
     class ModuleDuTenant {
 

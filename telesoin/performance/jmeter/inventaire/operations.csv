@@ -692,6 +692,7 @@ GET,/api/taches,lecture,SLO-3,tache,identifiants-recenses
 POST,/api/taches,ecriture,SLO-4,tache,creation
 GET,/api/taches/compteurs,lecture,SLO-3,tache,identifiants-recenses
 GET,/api/taches/porteurs,lecture,SLO-3,tache,identifiants-recenses
+POST,/api/taches/{identifiant}/consultation,ecriture,SLO-4,tache,donnee-creee-par-le-plan
 GET,/api/taches/{identifiant}/historique,lecture,SLO-3,tache,identifiants-recenses
 POST,/api/taches/{identifiant}/reassignation,ecriture,SLO-4,tache,donnee-creee-par-le-plan
 POST,/api/taches/{identifiant}/transitions/{transition},ecriture,SLO-4,tache,cible-inexistante

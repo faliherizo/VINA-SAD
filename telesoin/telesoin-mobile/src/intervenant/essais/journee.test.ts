@@ -121,21 +121,21 @@ describe('CE-04 — Repère rangé au coffre, chiffré, échu avec le paquet', (
 
 describe('CE-05 — Compteurs du serveur, chacun pour soi (5.6, 4.8, 10.1)', () => {
   const tout: PortDeLaJournee = {
-    compteursDesTaches: async (moi) => (moi === 'inf.roy' ? { ouvertes: 3, enRetard: 1 } : { ouvertes: 0, enRetard: 0 }),
+    compteursDesTaches: async (moi) => (moi === 'inf.roy' ? { ouvertes: 3, enRetard: 1, aVoir: 1 } : { ouvertes: 0, enRetard: 0, aVoir: 0 }),
     documentsATraiter: async () => [{}, {}],
     echanges: async () => ({ nonLus: 4 }),
   };
 
   it('lit les trois compteurs', async () => {
     assert.deepEqual(await lireLesCompteurs(tout, 'inf.roy'), {
-      taches: { ouvertes: 3, enRetard: 1 }, aSigner: 2, nonLus: 4,
+      taches: { ouvertes: 3, enRetard: 1, aVoir: 1 }, aSigner: 2, nonLus: 4,
     });
   });
 
   it('un compteur en panne vaut null, les autres restent', async () => {
     const panne = () => Promise.reject(new TypeError('Network request failed'));
     assert.deepEqual(await lireLesCompteurs({ ...tout, documentsATraiter: panne }, 'inf.roy'),
-      { taches: { ouvertes: 3, enRetard: 1 }, aSigner: null, nonLus: 4 });
+      { taches: { ouvertes: 3, enRetard: 1, aVoir: 1 }, aSigner: null, nonLus: 4 });
     assert.deepEqual(await lireLesCompteurs({ compteursDesTaches: panne, documentsATraiter: panne, echanges: panne }, 'inf.roy'),
       { taches: null, aSigner: null, nonLus: null });
   });
@@ -160,6 +160,8 @@ describe('CE-06 — Libellés de la journée', () => {
     assert.equal(l.visitesDetail(6, 4), "6 aujourd'hui · 4 à venir");
     assert.equal(l.tachesDetail(3, 1), '3 ouvertes · 1 en retard');
     assert.equal(l.tachesDetail(3, 0), '3 ouvertes');
+    assert.equal(l.tachesDetail(3, 1, 2), '2 à voir · 3 ouvertes · 1 en retard', 'US-632 : celles jamais ouvertes');
+    assert.equal(l.tachesDetail(3, 0, 0), '3 ouvertes');
     assert.deepEqual([0, 1, 2].map(l.aSignerDetail), ['Rien à signer', '1 document en attente', '2 documents en attente']);
     assert.deepEqual([0, 1, 2].map(l.messagesDetail), ['Aucun non lu', '1 non lu', '2 non lus']);
     assert.equal(l.prochaine('9 h'), 'Prochaine visite · 9 h');

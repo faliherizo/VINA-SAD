@@ -1,0 +1,352 @@
+/* ---------------------------------------------------------------------------
+ * VINA Télésoin — thème de connexion Keycloak (US-631, ADR-0235)
+ *
+ * Les pages de Keycloak ne chargent pas les feuilles de telesoin-ui : les jetons --ts-* utilisés ici en sont la
+ * copie conforme (telesoin-ui/src/styles/jetons.css, thème clair). Un jeton changé là-bas se recopie ici, et son
+ * contraste se recalcule (cas e2e connexion-federee-ovh.cas.md, § Contraste).
+ *
+ * Contrastes calculés (WCAG 2.2, 1.4.3 et 1.4.11), sur le blanc de la carte et sur le fond de page :
+ *   texte #14222c : 16,2:1 / 15,0:1 · texte atténué #4a5f6c : 6,7:1 / 6,2:1 · lien #0d6270 : 7,0:1 / 6,5:1
+ *   blanc sur le bouton principal #0d6270 : 7,0:1 (survol #094c57 : 9,6:1) · erreur #a3162a : 7,8:1 (sur son fond 6,4:1)
+ *   contour des champs et des boutons secondaires #718391 : 3,9:1 / 3,6:1 (≥ 3:1) · anneau de focus #0d6270 : 7,0:1
+ * ------------------------------------------------------------------------- */
+
+:root {
+  --ts-fond: #f3f6f9;
+  --ts-surface: #ffffff;
+  --ts-surface-attenuee: #edf1f5;
+  --ts-bordure: #dbe3ea;
+  --ts-bordure-forte: #718391;
+  --ts-texte: #14222c;
+  --ts-texte-attenue: #4a5f6c;
+  --ts-texte-inverse: #ffffff;
+  --ts-accent: #0d6270;
+  --ts-accent-fort: #094c57;
+  --ts-accent-doux: #ddf0f3;
+  --ts-critique: #a3162a;
+  --ts-critique-fond: #fbe3e6;
+  --ts-succes: #14634a;
+  --ts-succes-fond: #dff1ea;
+  --ts-vigilance: #8a5a00;
+  --ts-vigilance-fond: #fdf1dc;
+  --ts-information-fond: #edf1f5;
+  --ts-police: "Inter", "Inter var", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --ts-police-chiffres: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --ts-rayon-m: 10px;
+  --ts-rayon-l: 16px;
+  --ts-ombre-2: 0 2px 4px -2px rgb(16 32 44 / 6%), 0 6px 16px -4px rgb(16 32 44 / 10%);
+  --ts-halo: radial-gradient(70rem 18rem at 50% -8rem, rgb(26 163 184 / 9%), transparent 70%);
+  --ts-cible-min: 2.75rem;
+
+  /* PatternFly 5, ramené aux jetons : une seule couleur d'accent, la police du système, les contours calculés. */
+  --pf-v5-global--FontFamily--text: var(--ts-police);
+  --pf-v5-global--FontFamily--heading: var(--ts-police);
+  --pf-v5-global--Color--100: var(--ts-texte);
+  --pf-v5-global--Color--200: var(--ts-texte-attenue);
+  --pf-v5-global--primary-color--100: var(--ts-accent);
+  --pf-v5-global--primary-color--200: var(--ts-accent-fort);
+  --pf-v5-global--link--Color: var(--ts-accent);
+  --pf-v5-global--link--Color--hover: var(--ts-accent-fort);
+  --pf-v5-global--BorderColor--100: var(--ts-bordure-forte);
+  --pf-v5-global--danger-color--100: var(--ts-critique);
+  --pf-v5-global--danger-color--200: var(--ts-critique);
+  --pf-v5-c-form-control--before--BorderColor: var(--ts-bordure-forte);
+  --pf-v5-c-form-control--after--BorderBottomColor: var(--ts-bordure-forte);
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--ts-accent);
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--ts-accent);
+  --pf-v5-c-form__label-text--FontWeight: 600;
+
+  --keycloak-bg-logo-url: none;
+  --keycloak-card-top-color: var(--ts-accent);
+}
+
+.login-pf body,
+#keycloak-bg {
+  background: var(--ts-halo), var(--ts-fond);
+  color: var(--ts-texte);
+  font-family: var(--ts-police);
+}
+
+/* Une colonne qui ne dépasse jamais l'écran : 34rem au plus, toute la largeur sur un téléphone (360 px). */
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 34rem);
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  box-sizing: border-box;
+}
+
+/* En-tête : le sigle, la marque, puis l'établissement dont c'est le fournisseur d'identités. */
+#kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ts-texte) !important;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+#kc-header-wrapper::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  background: url("../img/sigle-vt.svg") center / contain no-repeat;
+}
+
+.vina-marque {
+  display: block;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+
+.vina-etablissement {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ts-texte-attenue);
+}
+
+.pf-v5-c-login__main {
+  background: var(--ts-surface);
+  border-radius: var(--ts-rayon-l);
+  box-shadow: var(--ts-ombre-2);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 4px solid var(--ts-accent);
+  row-gap: 0.75rem;
+}
+
+#kc-page-title {
+  color: var(--ts-texte);
+  font-size: 1.5rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* Cibles de 44 px (WCAG 2.5.8, porté à 44 px pour le personnel de soins) : boutons, champs, sélecteur de langue. */
+.pf-v5-c-button,
+.pf-v5-c-form-control,
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select,
+#login-select-toggle {
+  min-height: var(--ts-cible-min);
+}
+
+/*
+ * PatternFly étend le champ sous ses « utilitaires » (flèche du sélecteur de langue, icône d'erreur) : l'icône
+ * recouvre alors la fin du texte saisi. Le champ garde la première colonne, l'icône prend la seconde, côte à côte.
+ */
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.pf-v5-c-form-control > select {
+  padding-inline-end: var(--pf-v5-c-form-control--PaddingLeft);
+}
+
+/* Cases à cocher (« déconnecter les autres sessions ») : la case elle-même atteint 44 px, à la couleur d'accent. */
+.pf-v5-c-check {
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.pf-v5-c-check__input {
+  width: var(--ts-cible-min);
+  height: var(--ts-cible-min);
+  margin: 0;
+  accent-color: var(--ts-accent);
+}
+
+.pf-v5-c-check__label {
+  min-height: var(--ts-cible-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--ts-accent);
+  --pf-v5-c-button--m-primary--Color: var(--ts-texte-inverse);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--ts-accent-fort);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--ts-accent-fort);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--ts-accent-fort);
+  border-radius: var(--ts-rayon-m);
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-secondary {
+  --pf-v5-c-button--m-secondary--Color: var(--ts-accent);
+  --pf-v5-c-button--m-secondary--BorderColor: var(--ts-bordure-forte);
+  --pf-v5-c-button--m-secondary--hover--BorderColor: var(--ts-accent);
+  border-radius: var(--ts-rayon-m);
+}
+
+.pf-v5-c-button.pf-m-secondary::after {
+  border: 1px solid var(--ts-bordure-forte);
+}
+
+/* Liens isolés (« Revenir à l'application », « Essayer une autre méthode ») : une cible entière de 44 px. */
+.pf-v5-c-login__main a,
+.pf-v5-c-login__main-footer a,
+#try-another-way {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ts-cible-min);
+  color: var(--ts-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Focus toujours visible, jamais retiré : anneau d'accent à 7:1, décalé pour ne pas mordre sur le contour. */
+:focus-visible,
+.pf-v5-c-form-control:focus-within {
+  outline: 3px solid var(--ts-accent) !important;
+  outline-offset: 2px;
+}
+
+.pf-v5-c-form-control > input:focus-visible,
+.pf-v5-c-form-control > select:focus-visible {
+  outline: none !important;
+}
+
+/* Messages : la teinte accompagne l'icône et le texte, elle ne les remplace pas. */
+.pf-v5-c-alert {
+  border-radius: var(--ts-rayon-m);
+}
+
+.pf-v5-c-alert.pf-m-danger,
+.pf-v5-c-alert.pf-m-error {
+  --pf-v5-c-alert--BackgroundColor: var(--ts-critique-fond);
+  --pf-v5-c-alert__title--Color: var(--ts-critique);
+  --pf-v5-c-alert__icon--Color: var(--ts-critique);
+}
+
+.pf-v5-c-alert.pf-m-success {
+  --pf-v5-c-alert--BackgroundColor: var(--ts-succes-fond);
+  --pf-v5-c-alert__title--Color: var(--ts-succes);
+  --pf-v5-c-alert__icon--Color: var(--ts-succes);
+}
+
+.pf-v5-c-alert.pf-m-warning {
+  --pf-v5-c-alert--BackgroundColor: var(--ts-vigilance-fond);
+  --pf-v5-c-alert__title--Color: var(--ts-vigilance);
+  --pf-v5-c-alert__icon--Color: var(--ts-vigilance);
+}
+
+.pf-v5-c-alert.pf-m-info {
+  --pf-v5-c-alert--BackgroundColor: var(--ts-information-fond);
+  --pf-v5-c-alert__title--Color: var(--ts-texte);
+  --pf-v5-c-alert__icon--Color: var(--ts-accent);
+}
+
+.pf-v5-c-helper-text__item.pf-m-error,
+.kc-feedback-text.pf-m-error {
+  color: var(--ts-critique);
+}
+
+/* Enrôlement : le code QR garde sa zone calme, la clé manuelle se lit et se recopie sans déborder. */
+#kc-totp-secret-qr-code {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 0.75rem;
+  border: 1px solid var(--ts-bordure);
+  border-radius: var(--ts-rayon-m);
+  background: #ffffff;
+  padding: 0.5rem;
+}
+
+#kc-totp-secret-key {
+  display: inline-block;
+  font-family: var(--ts-police-chiffres);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  background: var(--ts-surface-attenuee);
+  color: var(--ts-texte);
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+#kc-totp-settings,
+#kc-totp-settings li {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Infobulle « Recommencer la connexion » : masquée, elle débordait encore à droite de l'écran d'un téléphone
+ * (visibility: hidden garde sa place dans la zone défilable). Retirée du rendu; le bouton garde son nom accessible.
+ */
+.kc-login-tooltip .kc-tooltip-text {
+  display: none;
+}
+
+.kc-login-tooltip:hover .kc-tooltip-text,
+.kc-login-tooltip:focus-visible .kc-tooltip-text {
+  display: block;
+  left: auto;
+  right: 0;
+  top: calc(100% + 4px);
+  opacity: 1;
+  background: var(--ts-texte);
+  color: var(--ts-texte-inverse);
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Choix du second facteur (select-authenticator.ftl) : un bouton par méthode, bordure 3,9:1 (1.4.11), texte 16,2:1 et
+   aide 6,7:1 sur blanc (5,7:1 au survol), cible bien au-delà de 44 px. */
+.vina-choix-facteur {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vina-choix-facteur__bouton {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: var(--ts-cible-min);
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ts-bordure-forte);
+  border-radius: var(--ts-rayon-m);
+  background: var(--ts-surface);
+  color: var(--ts-texte);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.vina-choix-facteur__bouton:hover {
+  border-color: var(--ts-accent);
+  background: var(--ts-accent-doux);
+}
+.vina-choix-facteur__bouton:focus-visible {
+  outline: 3px solid var(--ts-accent);
+  outline-offset: 2px;
+}
+.vina-choix-facteur__titre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vina-choix-facteur__aide {
+  color: var(--ts-texte-attenue);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}

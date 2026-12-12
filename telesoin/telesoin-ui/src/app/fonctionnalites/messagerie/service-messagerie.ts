@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { LecturesDesMessages } from '../../noyau/lectures-des-messages';
+import { SignalDesCompteurs } from '../../noyau/signal-des-compteurs';
 import { ARRIERE_PLAN } from '../../noyau/session';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_SERVICE_MESSAGERIE } from './libelles-service-messagerie';
@@ -49,11 +50,18 @@ export class ServiceMessagerie {
   private readonly http = inject(HttpClient);
   private readonly notifications = inject(Notifications);
   private readonly lectures = inject(LecturesDesMessages);
+  private readonly ailleurs = inject(SignalDesCompteurs);
 
   constructor() {
     // Un fil vient d'être lu : le compte de l'en-tête est relevé tout de suite, non au prochain relevé.
     effect(() => {
       if (this.lectures.consignees() > 0) {
+        untracked(() => void this.rafraichir());
+      }
+    });
+    // Lu dans un autre onglet, ou arrivé pendant l'absence (US-632) : relu au retour, si le relevé tourne.
+    effect(() => {
+      if (this.ailleurs.relances() > 0 && this.minuterie !== null) {
         untracked(() => void this.rafraichir());
       }
     });

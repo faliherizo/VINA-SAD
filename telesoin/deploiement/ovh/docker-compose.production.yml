@@ -38,6 +38,12 @@ services:
       TELESOIN_DOCUMENTS_S3_AUTORITE: /certificats/ca.crt
       TELESOIN_DOCUMENTS_S3_CLE: ${TELESOIN_DOCUMENTS_S3_CLE:?la clé du compte d'accès aux documents doit être définie dans .env}
       TELESOIN_DOCUMENTS_S3_SECRET: ${TELESOIN_DOCUMENTS_S3_SECRET:?le secret du compte d'accès aux documents doit être défini dans .env}
+      # Fournisseur d'identités de DÉMONSTRATION (US-631, ADR-0235) : secrets des clients « telesoin » des royaumes
+      # Télésoin du Keycloak de VinaSign, désignés à l'écran d'exploitation par « env:TELESOIN_OIDC_DEMO_* ». Tirés sur
+      # l'hôte et écrits dans le .env par deploiement/ovh/keycloak/deposer-les-royaumes.sh, jamais versionnés. Vides :
+      # la connexion fédérée de l'établissement est refusée (secret introuvable), le compte local reste ouvert.
+      TELESOIN_OIDC_DEMO_SQ_CN: ${TELESOIN_OIDC_DEMO_SQ_CN:-}
+      TELESOIN_OIDC_DEMO_SQ_AT: ${TELESOIN_OIDC_DEMO_SQ_AT:-}
   ui:
     mem_limit: 128m
     logging: *journaux

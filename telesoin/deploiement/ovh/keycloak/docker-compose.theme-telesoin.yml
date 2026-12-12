@@ -1,0 +1,17 @@
+# ---------------------------------------------------------------------------
+# Surcharge du Compose de VinaSign sur l'hôte OVH (US-631, ADR-0235) : monte le thème de connexion VINA Télésoin dans
+# vinasign-keycloak, en lecture seule. Rien d'autre ne change (image, commande, environnement, mémoire, réseaux).
+#
+# Déposée à côté de ~/projets/VinaSign/deploy/ovh/docker-compose.yml par
+#   deploiement/ovh/keycloak/deposer-les-royaumes.sh <hôte> monter-le-theme
+# qui recrée vinasign-keycloak seul (--no-deps). Le thème n'est choisi que par les royaumes « telesoin-* »
+# (« loginTheme »); les royaumes de VinaSign gardent le leur.
+#
+# Le deployer.sh de VinaSign doit inclure ce fichier s'il existe, sans quoi son prochain déploiement recréerait
+# Keycloak sans le thème : les royaumes Télésoin retomberaient alors sur le thème par défaut de Keycloak, sans
+# autre effet (branche VinaSign « telesoin-theme-keycloak », ADR-0235 § Conséquences).
+# ---------------------------------------------------------------------------
+services:
+  keycloak:
+    volumes:
+      - ${TELESOIN_THEME_KEYCLOAK:-/home/deploy/telesoin/keycloak/themes/vina-telesoin}:/opt/keycloak/themes/vina-telesoin:ro

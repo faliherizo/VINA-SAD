@@ -28,10 +28,11 @@ import { ServiceTaches } from '../fonctionnalites/taches/service-taches';
       <a class="ts-bouton ts-bouton--discret acces" routerLink="/taches" routerLinkActive="acces--actif" [attr.aria-label]="libelleTaches()">
         <svg class="ts-icone-compacte" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 12.5l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
         <span class="ts-libelle-large">{{ t('coquille.taches') }}</span>
-        @if (tachesOuvertes() > 0) {
-          <span class="acces__compte" aria-hidden="true">{{ tachesOuvertes() }}</span>
+        @if (tachesAVoir() > 0) {
+          <span class="acces__compte taches__compte" aria-hidden="true">{{ tachesAVoir() }}</span>
         }
       </a>
+      <p class="ts-lecteur-ecran" role="status">{{ libelleTaches() }}</p>
     }
     <!--
       L'indicateur de messages suit la personne partout : un message ne se découvrait autrefois qu'en ouvrant
@@ -119,10 +120,14 @@ export class AccesRapides {
 
   /** Le serveur décide : l'accès n'apparaît que si l'écran des tâches est offert. */
   protected readonly tachesOffertes = computed(() => this.navigation.estOffert('/taches'));
-  protected readonly tachesOuvertes = computed(() => this.taches.compteurs()?.ouvertes ?? 0);
+  /**
+   * Les tâches ouvertes que la personne n'a pas encore ouvertes (US-632) : la pastille tombe quand on ouvre une tâche,
+   * monte quand une autre personne en confie une. Le nombre des ouvertes, lui, se lit sur l'écran des tâches.
+   */
+  protected readonly tachesAVoir = computed(() => this.taches.compteurs()?.aVoir ?? 0);
 
   protected readonly libelleTaches = computed(() => {
-    const nombre = this.tachesOuvertes();
+    const nombre = this.tachesAVoir();
     if (nombre === 0) {
       return this.t('coquille.taches.aucune');
     }
@@ -183,10 +188,12 @@ export class AccesRapides {
     }
   });
 
-  /* Les compteurs de tâches suivent l'identité et l'offre; l'écran des tâches les relit ensuite lui-même. */
+  /* Les compteurs de tâches suivent l'identité et l'offre, relevés chaque minute comme les messages (US-632). */
   private readonly suiviDesTaches = effect(() => {
     if (this.contexte.utilisateur() && this.tachesOffertes()) {
-      void this.taches.rafraichirLesCompteurs();
+      this.taches.demarrerLeReleve();
+    } else {
+      this.taches.arreterLeReleve();
     }
   });
 }

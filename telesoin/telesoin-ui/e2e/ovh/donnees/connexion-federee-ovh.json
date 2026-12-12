@@ -1,0 +1,36 @@
+{
+  "_description": "Connexion fédérée à multifacteur sur OVH (US-631, ADR-0235; cas connexion-federee-ovh.cas.md). Aucun secret : le mot de passe des comptes Keycloak et la graine TOTP viennent de l'environnement (OVH_KEYCLOAK_MOT_DE_PASSE, OVH_KEYCLOAK_GRAINE_TOTP), lus sur l'hôte dans ~/telesoin/keycloak/secrets-de-demonstration.env.",
+  "fournisseur": "https://id.vinasign.vinaitsolution.com",
+  "retour": "https://telesoin.vinaitsolution.com/api/session/federation/retour",
+  "largeurs": [360, 390, 768, 1280, 1680],
+  "etablissements": [
+    { "code": "SQ-CN", "royaume": "telesoin-sq-cn", "libelle": "Santé Québec — Capitale-Nationale (démonstration)" },
+    { "code": "SQ-AT", "royaume": "telesoin-sq-at", "libelle": "Santé Québec — Abitibi-Témiscamingue (démonstration)" }
+  ],
+  "inscription": {
+    "etablissement": "SQ-CN",
+    "royaume": "telesoin-sq-cn",
+    "utilisateur": "inf.cote",
+    "nomAffiche": "Marie Côté, infirmière",
+    "appareil": "Téléphone de démonstration"
+  },
+  "preinscrit": {
+    "etablissement": "SQ-CN",
+    "royaume": "telesoin-sq-cn",
+    "utilisateur": "inf.tremblay",
+    "nomAffiche": "Julie Tremblay, infirmière"
+  },
+  "sansCompte": { "etablissement": "SQ-CN", "royaume": "telesoin-sq-cn", "utilisateur": "stagiaire.cn" },
+  "autreLocataire": { "etablissement": "SQ-AT", "royaume": "telesoin-sq-at", "utilisateur": "inf.tremblay" },
+  "cle": { "royaume": "telesoin-sq-cn", "utilisateur": "demo.cle", "libelleDeLaCle": "Clé de démonstration" },
+  "motDePasseFaux": "Ce-n-est-pas-le-bon-2026",
+  "codeFaux": "000000",
+  "textes": {
+    "erreurIdentifiants": "Identifiant ou mot de passe incorrect",
+    "erreurCode": "Code incorrect ou expiré",
+    "titreInscription": "Activer la vérification en deux étapes",
+    "afficherLaCle": "Afficher la clé à saisir",
+    "autreMethode": "Utiliser une autre méthode",
+    "refusTelesoin": "n’a pas abouti"
+  }
+}

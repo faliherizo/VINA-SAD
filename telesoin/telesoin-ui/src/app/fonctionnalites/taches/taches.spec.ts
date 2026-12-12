@@ -69,7 +69,8 @@ describe('Tâches de suivi', () => {
   async function monter(): Promise<void> {
     service = jasmine.createSpyObj<ServiceTaches>(
       'ServiceTaches',
-      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'chercherDesPorteurs', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard'],
+      ['rafraichir', 'transiter', 'achever', 'historique', 'reassigner', 'chercherDesPorteurs', 'ouvrir', 'filtrerParEtat', 'basculerLeRetard',
+        'consulter'],
       {
         elements,
         enChargement,
@@ -84,6 +85,7 @@ describe('Tâches de suivi', () => {
     service.chercherDesPorteurs.and.resolveTo([]);
     service.rafraichir.and.resolveTo();
     service.transiter.and.resolveTo(true);
+    service.consulter.and.resolveTo();
     TestBed.configureTestingModule({
       imports: [Taches],
       providers: [
@@ -178,7 +180,7 @@ describe('Tâches de suivi', () => {
 
       compteurs.set({ ouvertes: 4, enRetard: 1, faitesTrenteJours: 9 });
       await stabiliser();
-      expect(racine().querySelectorAll('ts-tuile-indicateur').length).toBe(3);
+      expect(racine().querySelectorAll('ts-tuile-indicateur').length).toBe(4);
 
       const filtres = [...racine().querySelectorAll<HTMLButtonElement>('.groupe button')];
       expect(filtres.map((filtre) => filtre.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false']);
@@ -387,6 +389,13 @@ describe('Tâches de suivi', () => {
       expect(textes('.historique__realisation p')[0]).toContain('— durée réelle : 15 min');
     });
 
+    it('ouvrir l’historique, c’est ouvrir la tâche : elle est consultée (US-632)', async () => {
+      service.historique.and.resolveTo({ complet: true, transitions: [] });
+      bouton('Historique').click();
+      await stabiliser();
+      expect(service.consulter).toHaveBeenCalledOnceWith(elements()[0]);
+    });
+
     it('un historique vide le dit; un échec aussi; une réponse arrivée après la fermeture est ignorée', async () => {
       service.historique.and.resolveTo({ complet: true, transitions: [] });
       bouton('Historique').click();
@@ -463,6 +472,23 @@ describe('Tâches de suivi', () => {
       await envoyer();
       expect(service.achever.calls.mostRecent().args[2].dureeEnMinutes).toBeNull();
       expect(racine().querySelector('#realisation-tache')).toBeNull();
+    });
+  });
+
+  describe('tâches à voir (US-632)', () => {
+    it('la ligne jamais ouverte le dit en toutes lettres; la tuile « À voir » donne le compte', async () => {
+      elements.set([tache({ aVoir: true } as Partial<VueTache>), tache({ identifiant: 't-2', aVoir: false } as Partial<VueTache>)]);
+      compteurs.set({ ouvertes: 2, enRetard: 0, faitesTrenteJours: 0, aVoir: 1 });
+      await monter();
+      expect(textes('tbody .ts-badge--information')).toEqual(['À voir — jamais ouverte']);
+      expect(racine().textContent).toContain('À voir');
+      expect(racine().textContent).toContain("Tâches que vous n'avez pas encore ouvertes");
+    });
+
+    it('un serveur antérieur, sans « à voir », montre zéro plutôt que rien', async () => {
+      compteurs.set({ ouvertes: 2, enRetard: 0, faitesTrenteJours: 0 });
+      await monter();
+      expect(textes('tbody .ts-badge--information')).toEqual([]);
     });
   });
 });

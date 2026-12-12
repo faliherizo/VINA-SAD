@@ -137,6 +137,41 @@ le découpage réel des tenants de Santé Québec reste à confirmer à l'implan
 | Santé Québec — Gaspésie | A | SAD-GASPESIE |
 | Santé Québec — Bas-Saint-Laurent | A ou B | SAD-BSL |
 
+### A.7 Démonstration sur OVH — le Keycloak de VinaSign (US-631, ADR-0235)
+
+L'addenda 3 (réponse 11) admet une intégration **simulée**. La démonstration
+`https://telesoin.vinaitsolution.com` la montre avec un fournisseur OpenID Connect réel, sans Entra ID : le Keycloak
+26.3 que VinaSign fait déjà tourner sur le même hôte. Il est publié à `https://id.vinasign.vinaitsolution.com`.
+Aucun second Keycloak n'a été démarré, faute de mémoire sur l'hôte.
+
+| Établissement | Émetteur déclaré dans Télésoin | Secret du client |
+|---|---|---|
+| SQ-CN | `https://id.vinasign.vinaitsolution.com/realms/telesoin-sq-cn` | `env:TELESOIN_OIDC_DEMO_SQ_CN` |
+| SQ-AT | `https://id.vinasign.vinaitsolution.com/realms/telesoin-sq-at` | `env:TELESOIN_OIDC_DEMO_SQ_AT` |
+
+Chaque royaume tient lieu du locataire de l'organisme, avec ce qu'un établissement exigerait de son propre fournisseur :
+- **client `telesoin`** : confidentiel, code d'autorisation seul, **PKCE S256 exigé**, adresse de retour exacte, portée
+  `openid` seule ; le jeton ne porte que `sub`, `preferred_username` et `amr` (18.2);
+- **second facteur exigé** : code TOTP, inscrit à la première connexion puis demandé à chaque connexion, ou clé de
+  sécurité WebAuthn. `amr` vaut `pwd`, `otp`, `mfa` et vient des étapes réellement franchies. Télésoin déclare ces
+  fournisseurs avec `mfaExigeeDuFournisseur` : un jeton sans `mfa` est refusé (18.4);
+- **sécurité** : protection contre la force brute, politique de mots de passe, sessions courtes (18.14),
+  événements de connexion et d'administration conservés 90 jours (18.13), HTTPS exigé;
+- **désactivation** : un compte désactivé dans le royaume ne peut plus s'authentifier, donc plus se connecter à
+  Télésoin (18.7);
+- **thème VINA** en français et en anglais, conforme à la WCAG 2.2 AA (cas `connexion-federee-ovh.cas.md`).
+
+Comptes de démonstration : `inf.tremblay`, `inf.cote` et `dr.gagnon` sont rattachés aux comptes Télésoin du même nom
+à leur première connexion (`preferred_username`). `stagiaire.cn` n'a pas de compte Télésoin et il est refusé.
+`inf.tremblay` du royaume SQ-AT est une autre personne et il est refusé. Le mot de passe et la graine TOTP sont tirés
+sur l'hôte et n'en sortent pas. Le compte local reste ouvert aux autres comptes de la démonstration.
+
+Ce n'est **pas** Entra ID : en production, l'établissement déclare son propre fournisseur (§ A.4). La mise en place
+et sa reprise sont décrites dans `docs/deploiement/01-ovh-vps.md` § 12.3.
+
+État au 2026-12-12 : royaumes importés et thème monté sur OVH; la route du relais nginx central vers les
+royaumes `telesoin-*`, puis la déclaration des fournisseurs dans Télésoin, restent à faire (§ 12.3).
+
 ## Partie B — Facturation des usagers, court terme et long terme
 
 ### B.1 Ce que dit le bordereau (addenda no 3)

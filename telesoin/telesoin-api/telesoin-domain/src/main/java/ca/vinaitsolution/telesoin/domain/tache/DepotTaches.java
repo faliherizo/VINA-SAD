@@ -5,7 +5,10 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Port des tâches de suivi. */
@@ -38,7 +41,21 @@ public interface DepotTaches {
     /** Une tâche déjà ouverte pour ce fait déclencheur — évite d'en créer une par évaluation. */
     Optional<Tache> ouverteFor(ContexteAutorisation contexte, UUID faitDeclencheur);
 
+    /**
+     * Les compteurs de la file; {@code aVoir} compte, parmi ses tâches ouvertes, celles que la personne du contexte
+     * n'a encore jamais ouvertes (US-632) : c'est lui que porte la pastille « Tâches », qui doit tomber quand on ouvre
+     * une tâche et monter quand une nouvelle arrive.
+     */
     CompteursTaches compteurs(ContexteAutorisation contexte, PorteeDeLecture portee);
+
+    /**
+     * Consigne que la personne du contexte a ouvert la tâche (US-632). Une seconde ouverture ne change rien : la tâche
+     * est vue une fois pour toutes, par personne — l'ouvrir sur le téléphone vaut pour le poste, et l'inverse.
+     */
+    void consignerLaConsultation(ContexteAutorisation contexte, UUID tache, Instant consulteeA);
+
+    /** Parmi ces tâches, celles que la personne du contexte a déjà ouvertes. */
+    Set<UUID> consulteesParmi(ContexteAutorisation contexte, Collection<UUID> taches);
 
     record CritereTaches(EtatTache etat, IdentifiantUsager usager, String assigneA,
                          boolean seulementEnRetard) {
@@ -48,6 +65,9 @@ public interface DepotTaches {
         }
     }
 
-    record CompteursTaches(long ouvertes, long enRetard, long faitesTrenteJours) {
+    /**
+     * @param aVoir les tâches ouvertes de la file que la personne n'a pas encore ouvertes (US-632)
+     */
+    record CompteursTaches(long ouvertes, long enRetard, long faitesTrenteJours, long aVoir) {
     }
 }

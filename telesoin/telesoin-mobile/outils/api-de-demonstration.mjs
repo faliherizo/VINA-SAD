@@ -38,7 +38,7 @@ function datesDuJour(valeur, maintenant) {
 
 function nouvelEtat() {
   return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [], navigation: null, messages: [],
-    transitions: [] };
+    transitions: [], consultees: [] };
 }
 
 let etat = nouvelEtat();
@@ -65,7 +65,8 @@ function tachesDuJour(maintenant) {
     const echeance = new Date(maintenant);
     echeance.setDate(echeance.getDate() + decalageEnJours);
     echeance.setHours(heures, minutes, 0, 0);
-    return { ...tache, echeance: echeance.toISOString() };
+    // US-632 : « à voir » tant qu'elle ne l'a pas ouverte dans cette démonstration.
+    return { ...tache, echeance: echeance.toISOString(), aVoir: !etat.consultees.includes(tache.identifiant) };
   });
 }
 
@@ -108,7 +109,7 @@ const ROUTES = {
   'GET /api/taches/compteurs': (_requete, reponse) => {
     const taches = tachesDuJour(new Date());
     return repondre(reponse, 200, { ouvertes: taches.length, enRetard: taches.filter((t) => t.enRetard).length,
-      faitesTrenteJours: 0 });
+      faitesTrenteJours: 0, aVoir: taches.filter((t) => t.aVoir).length });
   },
   'GET /api/taches': (requete, reponse) => {
     const voulu = new URL(requete.url, 'http://localhost').searchParams.get('etat');
@@ -134,9 +135,17 @@ const ROUTES = {
 
 /**
  * `GET /api/echanges/fils/{fil}`, `POST …/lecture`, `POST …/messages` : le fil de l'équipe, et ce qu'on y écrit;
- * `POST /api/taches/{id}/transitions/{code}` : le changement d'état d'une tâche, gardé pour le contrôle (US-597).
+ * `POST /api/taches/{id}/transitions/{code}` : le changement d'état d'une tâche, gardé pour le contrôle (US-597);
+ * `POST /api/taches/{id}/consultation` : la tâche ouverte, qui cesse d'être « à voir » (US-632).
  */
 function routeAParametres(methode, chemin) {
+  const consultation = chemin.match(/^\/api\/taches\/([^/]+)\/consultation$/);
+  if (methode === 'POST' && consultation) {
+    return (_requete, reponse) => {
+      etat.consultees.push(decodeURIComponent(consultation[1]));
+      return repondre(reponse, 204);
+    };
+  }
   const transition = chemin.match(/^\/api\/taches\/([^/]+)\/transitions\/([^/]+)$/);
   if (methode === 'POST' && transition) {
     return async (requete, reponse) => {

@@ -118,7 +118,7 @@ function Compteurs({ paquet, compteurs, aller, ouvrirLesSignatures }: Proprietes
     <View style={styles.grille}>
       <Compteur titre={libelles.visites} detail={ou(visites, (v) => libelles.visitesDetail(v.total, v.aVenir))}
         ouvrir={() => aller('tournee')} />
-      <Compteur titre={libelles.taches} detail={ou(compteurs?.taches, (t) => libelles.tachesDetail(t.ouvertes, t.enRetard))}
+      <Compteur titre={libelles.taches} detail={ou(compteurs?.taches, (t) => libelles.tachesDetail(t.ouvertes, t.enRetard, t.aVoir))}
         enRetard={(compteurs?.taches?.enRetard ?? 0) > 0} ouvrir={() => aller('taches-intervenante')} />
       <Compteur titre={libelles.aSigner} detail={ou(compteurs?.aSigner, libelles.aSignerDetail)}
         ouvrir={ouvrirLesSignatures} />

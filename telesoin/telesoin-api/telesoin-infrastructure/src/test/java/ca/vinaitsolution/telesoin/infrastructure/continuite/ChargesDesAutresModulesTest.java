@@ -80,7 +80,7 @@ class ChargesDesAutresModulesTest {
             return new VueTache(identifiant.toString(), usager == null ? null : usager.toString(), "Tremblay, Louise",
                     "Rappeler la fille", Instant.parse("2026-11-25T14:00:00Z"), "inf.a", null, "A_FAIRE", "À faire",
                     "MANUELLE", "Manuelle", false, null, "pilote", Instant.parse("2026-11-20T14:00:00Z"), null,
-                    List.of(), false);
+                    List.of(), false, false);
         }
 
         @Test
