@@ -88,6 +88,11 @@ l'usager par le mécanisme qui existe déjà : un consentement actif de l'usager
 l'établissement, choisi par autocomplétion dès trois lettres (`ProchesConnus`, US-603, ADR-0239). La liaison ne
 partage jamais le compte de l'usager (18.6) et se consigne au journal; le proche ne voit pas les autres proches.
 
+**Nombre de proches liés : illimité (décision du 2026-12-12).** Aucun plafond, comme aujourd'hui : un plafond fixe
+(2, le père et la mère) bloquerait des cas légitimes (beau-parent, tuteur en plus des parents, plusieurs enfants
+aidant un parent âgé). Chaque liaison reste soumise au consentement de l'usager et révocable. Des parents séparés ont
+chacun leur compte et leur consentement; aucun ne voit l'autre ni ses échanges.
+
 ## Conséquences
 
 - **Positives** : aucun secret connu d'un tiers (18.11); aucun compte dormant; aucune surface publique d'énumération;
