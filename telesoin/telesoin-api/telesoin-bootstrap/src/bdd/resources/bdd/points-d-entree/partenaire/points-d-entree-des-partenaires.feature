@@ -243,7 +243,7 @@ Fonctionnalité: Points d'entrée des partenaires, du portail et des mandats (De
 
   Scénario: CE-21 — POST /api/administration/regles-des-types-de-partenaires/{type}/versions
     Étant donné Julie a accepté l'orientation
-    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"ORIENTATIONS\"],\"secondFacteurExige\":false,\"plages\":[{\"jours\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\",\"SATURDAY\",\"SUNDAY\"],\"debut\":\"00:00\",\"fin\":\"23:59\"}],\"approbationDesServicesDeclares\":true,\"motif\":\"Orientations seulement\"}"
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"ORIENTATIONS\"],\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\",\"plages\":[{\"jours\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\",\"SATURDAY\",\"SUNDAY\"],\"debut\":\"00:00\",\"fin\":\"23:59\"}],\"approbationDesServicesDeclares\":true,\"motif\":\"Orientations seulement\"}"
     Alors les partenaires répondent 200
     Et la réponse des partenaires contient "Orientations seulement"
     Quand Julie appelle les partenaires en POST "/api/portail-partenaire/mandats/{mandat}/messages" avec "{\"texte\":\"Première visite faite.\"}"
@@ -251,11 +251,11 @@ Fonctionnalité: Points d'entrée des partenaires, du portail et des mandats (De
     Et la réponse des partenaires contient "MESSAGES"
     Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[],\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
     Alors les partenaires répondent 400
-    Quand le pilotage appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Quand le pilotage appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\",\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
     Alors les partenaires répondent 403
-    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{inconnu}/versions" avec "{\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{inconnu}/versions" avec "{\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\",\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
     Alors les partenaires répondent 404
-    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"TOUT\"],\"secondFacteurExige\":true,\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
+    Quand l'administration appelle les partenaires en POST "/api/administration/regles-des-types-de-partenaires/{type}/versions" avec "{\"fonctions\":[\"TOUT\"],\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\",\"approbationDesServicesDeclares\":true,\"motif\":\"x\"}"
     Alors les partenaires répondent 422
 
   Scénario: CE-22 — GET /api/mandats-partenaires/demandes/{demande}/historique (US-599, addenda 2 Q21)

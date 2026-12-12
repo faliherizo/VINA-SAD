@@ -417,3 +417,11 @@ databaseChangeLog:
   # changements de situation.
   - include:
       file: db/changelog/330-transfert-et-conge-temporaire.sql
+  # US-623 (addenda 3, Q19; critères 2.6 et 11.x, ADR-0233) : mode de réalisation du service rendu, transmis à I-CLSC
+  # et lu par la vue analytique (pendant SQL Server : 340).
+  - include:
+      file: db/changelog/340-mode-de-realisation.sql
+  # US-624 (critères 8.2, 8.3; addenda no 3 Q16; ADR-0234) : tout compte de partenaire exige un second facteur; les
+  # types qui n'en exigeaient aucun reçoivent une version qui exige l'application d'authentification (pendant : 351).
+  - include:
+      file: db/changelog/350-second-facteur-obligatoire-aux-partenaires.sql

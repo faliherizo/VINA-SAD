@@ -147,14 +147,14 @@ public class ConfigurationTournee {
 
     /**
      * La confirmation par l'intervenant assigné, avec le service, le lieu et les tâches saisis sur l'appareil — ceux du
-     * planifié s'il n'en dit rien (critère 7.1, US-620). La preuve saisie hors
-     * ligne dit le mécanisme (ADR-0118) : la signature se scelle et la position se compare au lieu ici, au rejeu.
+     * planifié s'il n'en dit rien (critère 7.1, US-620) —, et le mode de réalisation (addenda 3, Q19, US-623). La preuve
+     * saisie hors ligne dit le mécanisme (ADR-0118) : la signature se scelle et la position se compare au lieu ici, au rejeu.
      */
     static ConfirmationsDeTerrain confirmations(ConfirmerLesServicesRendus confirmer) {
         return (contexte, occurrence, saisie) -> confirmer.confirmer(contexte, occurrence.toString(),
                 new CommandeConstat(mecanisme(saisie.preuve()), null, saisie.statut(), saisie.service(),
                         saisie.debut(), saisie.fin(), saisie.dureeMinutes(), saisie.lieu(), saisie.taches(),
-                        saisie.motif(), saisie.precision(), preuve(saisie.preuve())));
+                        saisie.motif(), saisie.precision(), preuve(saisie.preuve()), saisie.modeDeRealisation()));
     }
 
     static ModeDeConfirmation mecanisme(PreuveDeTerrain preuve) {

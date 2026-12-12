@@ -720,6 +720,10 @@
       ],
       "type": "string"
      },
+     "modeDeRealisation": {
+      "format": "uuid",
+      "type": "string"
+     },
      "motif": {
       "format": "uuid",
       "type": "string"
@@ -4657,14 +4661,16 @@
       "minItems": 0,
       "type": "array"
      },
-     "secondFacteurExige": {
-      "type": "boolean"
+     "secondFacteur": {
+      "maxLength": 40,
+      "minLength": 1,
+      "type": "string"
      }
     },
     "required": [
      "approbationDesServicesDeclares",
      "motif",
-     "secondFacteurExige"
+     "secondFacteur"
     ],
     "type": "object"
    },
@@ -5508,6 +5514,17 @@
       "type": "string"
      },
      "texte": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "Fenetre": {
+    "properties": {
+     "au": {
+      "type": "string"
+     },
+     "du": {
       "type": "string"
      }
     },
@@ -6942,6 +6959,34 @@
     },
     "type": "object"
    },
+   "Pagination": {
+    "properties": {
+     "elements": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "numero": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pages": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "suivante": {
+      "type": "boolean"
+     },
+     "taille": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "ParametreDeModele": {
     "properties": {
      "cle": {
@@ -7564,6 +7609,42 @@
      "etape",
      "motif"
     ],
+    "type": "object"
+   },
+   "ReleveDesHoraires": {
+    "properties": {
+     "client": {
+      "type": "string"
+     },
+     "etablissement": {
+      "type": "string"
+     },
+     "fenetre": {
+      "$ref": "#/components/schemas/Fenetre"
+     },
+     "format": {
+      "type": "string"
+     },
+     "fuseau": {
+      "type": "string"
+     },
+     "page": {
+      "$ref": "#/components/schemas/Pagination"
+     },
+     "produitLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "rendezVous": {
+      "items": {
+       "$ref": "#/components/schemas/VueRendezVous"
+      },
+      "type": "array"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "Resultat": {
@@ -9309,6 +9390,17 @@
      },
      "type": {
       "$ref": "#/components/schemas/VueChoix"
+     }
+    },
+    "type": "object"
+   },
+   "VueAffectation": {
+    "properties": {
+     "intervenant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -17465,8 +17557,8 @@
       },
       "type": "array"
      },
-     "secondFacteurExige": {
-      "type": "boolean"
+     "secondFacteur": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -17553,6 +17645,69 @@
      "trajetMinutes": {
       "format": "int64",
       "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VueRendezVous": {
+    "properties": {
+     "affectations": {
+      "items": {
+       "$ref": "#/components/schemas/VueAffectation"
+      },
+      "type": "array"
+     },
+     "date": {
+      "type": "string"
+     },
+     "debut": {
+      "type": "string"
+     },
+     "dureeMinutes": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "equipe": {
+      "$ref": "#/components/schemas/VueEquipe"
+     },
+     "fin": {
+      "type": "string"
+     },
+     "horodatageDebut": {
+      "type": "string"
+     },
+     "horodatageFin": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "intervention": {
+      "type": "string"
+     },
+     "libelleStatut": {
+      "type": "string"
+     },
+     "lieu": {
+      "type": "string"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/VueChoix"
+     },
+     "service": {
+      "$ref": "#/components/schemas/VueChoix"
+     },
+     "statut": {
+      "type": "string"
+     },
+     "taches": {
+      "items": {
+       "$ref": "#/components/schemas/VueTache"
+      },
+      "type": "array"
+     },
+     "usager": {
+      "$ref": "#/components/schemas/VueUsager"
      }
     },
     "type": "object"
@@ -23602,7 +23757,7 @@
   },
   "/api/dictionnaire-des-interventions/csv": {
    "get": {
-    "operationId": "csv_2",
+    "operationId": "csv_3",
     "responses": {
      "200": {
       "description": "OK"
@@ -28883,6 +29038,211 @@
     ],
     "tags": [
      "API d'échange externe v1"
+    ]
+   }
+  },
+  "/api/externe/v1/releve/horaires": {
+   "get": {
+    "description": "Format telesoin.releve-des-horaires 1.x, décrit par GET /api/externe/v1/releve/horaires/schema. Lire les pages tant que « page.suivante » est vrai. Chaque page relevée est journalisée.",
+    "operationId": "json",
+    "parameters": [
+     {
+      "description": "Premier jour couvert (AAAA-MM-JJ); par défaut la veille",
+      "in": "query",
+      "name": "du",
+      "required": false,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Dernier jour couvert (AAAA-MM-JJ); par défaut dans 14 jours. 93 jours au plus",
+      "in": "query",
+      "name": "au",
+      "required": false,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Rang de la page, à partir de 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Rendez-vous par page, de 1 à 5000; par défaut 1000",
+      "in": "query",
+      "name": "taille",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleveDesHoraires"
+        }
+       }
+      },
+      "description": "La page demandée"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleveDesHoraires"
+        }
+       }
+      },
+      "description": "Jeton absent, invalide, expiré ou client révoqué"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleveDesHoraires"
+        }
+       }
+      },
+      "description": "Le client n'a pas le scope telesoin.horaires.relever"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleveDesHoraires"
+        }
+       }
+      },
+      "description": "Fenêtre ou page hors bornes"
+     }
+    },
+    "security": [
+     {
+      "jetonOAuth2": []
+     }
+    ],
+    "summary": "Une page du relevé des horaires, en JSON",
+    "tags": [
+     "Relevé des horaires v1"
+    ]
+   }
+  },
+  "/api/externe/v1/releve/horaires.csv": {
+   "get": {
+    "description": "UTF-8 avec marque d'ordre, séparateur « ; », RFC 4180. En-têtes X-Releve-Page, X-Releve-Pages et X-Releve-Total. Chaque page relevée est journalisée.",
+    "operationId": "csv_2",
+    "parameters": [
+     {
+      "description": "Premier jour couvert (AAAA-MM-JJ); par défaut la veille",
+      "in": "query",
+      "name": "du",
+      "required": false,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Dernier jour couvert (AAAA-MM-JJ); par défaut dans 14 jours. 93 jours au plus",
+      "in": "query",
+      "name": "au",
+      "required": false,
+      "schema": {
+       "format": "date",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Rang de la page, à partir de 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Rendez-vous par page, de 1 à 5000; par défaut 1000",
+      "in": "query",
+      "name": "taille",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "La page demandée, une ligne par rendez-vous"
+     },
+     "403": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Le client n'a pas le scope telesoin.horaires.relever"
+     }
+    },
+    "security": [
+     {
+      "jetonOAuth2": []
+     }
+    ],
+    "summary": "Une page du relevé des horaires, en CSV",
+    "tags": [
+     "Relevé des horaires v1"
+    ]
+   }
+  },
+  "/api/externe/v1/releve/horaires/schema": {
+   "get": {
+    "description": "Le contrat du format, versionné : une version 1.x n'ajoute que des champs facultatifs.",
+    "operationId": "schema",
+    "responses": {
+     "200": {
+      "content": {
+       "application/schema+json": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Le schéma publié"
+     }
+    },
+    "security": [
+     {
+      "jetonOAuth2": []
+     }
+    ],
+    "summary": "Le schéma JSON du format du relevé (JSON Schema 2020-12)",
+    "tags": [
+     "Relevé des horaires v1"
     ]
    }
   },
@@ -38582,7 +38942,7 @@
   },
   "/api/rapports/analytique/graphique/detail": {
    "post": {
-    "operationId": "detail_1",
+    "operationId": "detail",
     "requestBody": {
      "content": {
       "application/json": {
@@ -39102,7 +39462,7 @@
   },
   "/api/rapports/{code}/detail": {
    "get": {
-    "operationId": "detail",
+    "operationId": "detail_1",
     "parameters": [
      {
       "in": "path",
@@ -44798,6 +45158,10 @@
   }
  ],
  "tags": [
+  {
+   "description": "Relevé quotidien et automatisé des horaires de rendez-vous en vigueur et planifiés — affectations, dates, heures, adresse des usagers, tâches associées —, par jeton OAuth2 au scope telesoin.horaires.relever (critère 17.6, ADR-0231)",
+   "name": "Relevé des horaires v1"
+  },
   {
    "description": "Échanges de système à système avec les partenaires, par jeton OAuth2 et scopes accordés par l'établissement (critères 8.4 et 19.2, ADR-0096)",
    "name": "API d'échange externe v1"

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,6 +28,20 @@ class DepotReglesDesTypesJdbcTest {
         ReglesDuTypeDePartenaire fermees = ReglesDuTypeDePartenaire.fermees();
 
         assertThat(depot.degeler(depot.figer(fermees))).isEqualTo(fermees);
+    }
+
+    @Test
+    @DisplayName("US-624 : le second facteur se fige par son nom; une version d'avant, qui n'exigeait aucun facteur, "
+            + "se relit avec celui de la plateforme")
+    void secondFacteur() {
+        assertThat(depot.figer(ReglesDuTypeDePartenaire.fermees()))
+                .contains("\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\"").doesNotContain("secondFacteurExige");
+        assertThat(depot.degeler("{\"fonctions\":[\"MESSAGES\"],\"secondFacteurExige\":false}").secondFacteur())
+                .isEqualTo(SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION);
+        assertThat(depot.degeler("{\"secondFacteur\":\"APPLICATION_D_AUTHENTIFICATION\"}").secondFacteur())
+                .isEqualTo(SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION);
+        assertThatThrownBy(() -> depot.degeler("{\"secondFacteur\":\"AUCUN\"}"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

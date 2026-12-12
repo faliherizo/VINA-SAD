@@ -3,6 +3,9 @@ package ca.vinaitsolution.telesoin.bdd.interfacage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.bdd.EtablissementsDEssai;
+import ca.vinaitsolution.telesoin.domain.analytique.LecteurAnalytique;
+import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
+import ca.vinaitsolution.telesoin.domain.analytique.ResultatAnalytique;
 import ca.vinaitsolution.telesoin.domain.interfacage.FaitICLSC;
 import ca.vinaitsolution.telesoin.domain.interfacage.SourcesICLSC;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -13,13 +16,16 @@ import ca.vinaitsolution.telesoin.persistance.StatistiquesICLSCDEssai;
 import ca.vinaitsolution.telesoin.persistance.StatistiquesICLSCDEssai.Intervention;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Étapes de « Périmètre des statistiques transmises à I-CLSC » (US-554, CE-01 à CE-08) : la vraie base, l'adaptateur
- * {@code SourcesICLSCJdbc} tel que l'application le câble.
+ * Étapes de « Périmètre des statistiques transmises à I-CLSC » (US-554, CE-01 à CE-10) et de « Mode de réalisation
+ * transmis à I-CLSC et lu par l'analytique » (US-623, CE-01 à CE-04) : la vraie base, l'adaptateur
+ * {@code SourcesICLSCJdbc} et le lecteur analytique tels que l'application les câble.
  */
 public class EtapesDuPerimetreDesStatistiquesICLSC {
 
@@ -28,6 +34,8 @@ public class EtapesDuPerimetreDesStatistiquesICLSC {
     private final JdbcTemplate jdbc;
     private final SourcesICLSC sources;
     private final EtablissementsDEssai etablissements;
+    private final LecteurAnalytique lecteur;
+    private final Map<String, UUID> modes = new HashMap<>();
     private IdentifiantEtablissement ici;
     private StatistiquesICLSCDEssai dossier;
     private UUID louise;
@@ -35,9 +43,10 @@ public class EtapesDuPerimetreDesStatistiquesICLSC {
 
     public EtapesDuPerimetreDesStatistiquesICLSC(JdbcTemplate jdbc, SourcesICLSC sources,
                                                  CatalogueDesModules catalogue, DepotModulesDuTenant modules,
-                                                 DepotEtablissements registre) {
+                                                 DepotEtablissements registre, LecteurAnalytique lecteur) {
         this.jdbc = jdbc;
         this.sources = sources;
+        this.lecteur = lecteur;
         this.etablissements = new EtablissementsDEssai(catalogue, modules, registre);
     }
 
@@ -119,6 +128,39 @@ public class EtapesDuPerimetreDesStatistiquesICLSC {
                 .singleElement().satisfies(fait -> assertThat(fait.cle()).startsWith("SRV-VER:"));
         assertThat(faits).filteredOn(fait -> !fait.prestation().intervenant().equals(intervenant))
                 .allSatisfy(fait -> assertThat(fait.cle()).startsWith("SRV-PAR:").hasSizeLessThanOrEqualTo(80));
+    }
+
+    @Etantdonné("le mode de réalisation {string} {string} de code externe {string}")
+    public void modeAvecCodeExterne(String code, String libelle, String codeExterne) {
+        modes.put(code, dossier.modeDeRealisation(code, libelle, codeExterne));
+    }
+
+    @Etantdonné("le mode de réalisation {string} {string} sans code externe")
+    public void modeSansCodeExterne(String code, String libelle) {
+        modes.put(code, dossier.modeDeRealisation(code, libelle, null));
+    }
+
+    @Etantdonné("une intervention réalisée pour Louise par {string} en mode {string}")
+    public void enMode(String intervenant, String mode) {
+        rendu = dossier.intervention(louise, new Intervention(true, true, intervenant, "REALISE"), modes.get(mode));
+    }
+
+    @Alors("la statistique en attente porte le mode de réalisation {string}")
+    public void modeTransmis(String attendu) {
+        assertThat(sources.enAttente(ici, LIMITE)).singleElement().satisfies(fait -> {
+            assertThat(fait.objet()).isEqualTo(rendu);
+            assertThat(fait.prestation().modeDeRealisation()).isEqualTo(attendu);
+        });
+    }
+
+    @Alors("la vue analytique des services rendus dit le mode de réalisation {string}")
+    public void modeALAnalytique(String libelle) {
+        ResultatAnalytique resultat = lecteur.lire(ici, lecteur.catalogue().toutes("services_rendus"),
+                PageDeLecture.premieres(10));
+        int rang = resultat.entetes().indexOf("mode_de_realisation");
+        assertThat(rang).as("colonne documentée au catalogue").isNotNegative();
+        assertThat(resultat.lignes()).singleElement()
+                .satisfies(ligne -> assertThat(ligne.get(rang).enTexte()).isEqualTo(libelle));
     }
 
     @Alors("aucune statistique n'attend d'être transmise")

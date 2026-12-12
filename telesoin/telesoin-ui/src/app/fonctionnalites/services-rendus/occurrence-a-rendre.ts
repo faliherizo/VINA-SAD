@@ -190,6 +190,7 @@ type Geste = 'confirmer' | 'corriger';
                         {{ t('ecran.occurrence-a-rendre.de-a-min', { heure: heure(version.debut), heure2: heure(version.fin), dureeMinutes: version.dureeMinutes, lieu: version.lieu }) }}
                       </p>
                       <p class="detail">{{ t('ecran.occurrence-a-rendre.taches', { version: version.taches.length ? taches(version) : t('ecran.occurrence-a-rendre.aucune-cochee') }) }}</p>
+                      <p class="detail">{{ t('ecran.occurrence-a-rendre.mode-de-realisation-2', { mode: version.modeDeRealisation?.libelle ?? t('ecran.occurrence-a-rendre.mode-non-precise') }) }}</p>
                     }
                     @if (version.motif) {
                       <p class="detail">{{ t('ecran.occurrence-a-rendre.motif', { motif: version.motif.libelle, precision: version.precision ? ' — ' + version.precision : '' }) }}</p>
@@ -300,6 +301,17 @@ type Geste = 'confirmer' | 'corriger';
                     <label for="saisie-lieu">{{ t('ecran.occurrence-a-rendre.lieu') }}</label>
                     <input id="saisie-lieu" class="ts-champ__controle" type="text" name="lieu" maxlength="300"
                            [(ngModel)]="saisie.lieu" required />
+                  </div>
+                  <div class="champ">
+                    <label for="saisie-mode-de-realisation">{{ t('ecran.occurrence-a-rendre.mode-de-realisation') }}</label>
+                    <select id="saisie-mode-de-realisation" class="ts-champ__controle" name="modeDeRealisation"
+                            aria-describedby="aide-mode-de-realisation" [(ngModel)]="saisie.modeDeRealisation">
+                      <option value="">{{ t('ecran.occurrence-a-rendre.mode-non-precise') }}</option>
+                      @for (mode of occ.choix.modesDeRealisation ?? []; track mode.id) {
+                        <option [value]="mode.id">{{ mode.libelle }}</option>
+                      }
+                    </select>
+                    <p id="aide-mode-de-realisation" class="aide">{{ t('ecran.occurrence-a-rendre.mode-de-realisation-aide') }}</p>
                   </div>
                 </div>
                 <fieldset>
@@ -417,7 +429,7 @@ export class OccurrenceARendreEcran {
 
   protected saisie: SaisieDuConstat = {
     mode: '', provenance: '', statut: '', service: '', debut: '', fin: '', dureeMinutes: null, lieu: '', taches: [],
-    motif: '', precision: '',
+    motif: '', precision: '', modeDeRealisation: '',
   };
   protected motifCorrection = '';
   /** La preuve du mécanisme à preuve choisi (ADR-0103). */
@@ -475,8 +487,11 @@ export class OccurrenceARendreEcran {
     const service = occ.choix.services.find((choix) => choix.id === this.saisie.service)?.libelle ?? occ.service.libelle;
     const lignes = [this.t('ecran.occurrence-a-rendre.usager-2', { usager: occ.usager ?? '—' }), this.t('ecran.occurrence-a-rendre.service', { service }), this.t('ecran.occurrence-a-rendre.statut', { statut })];
     if (this.rendu()) {
+      const mode = (occ.choix.modesDeRealisation ?? []).find((choix) => choix.id === this.saisie.modeDeRealisation)?.libelle
+        ?? this.t('ecran.occurrence-a-rendre.mode-non-precise');
       lignes.push(this.t('ecran.occurrence-a-rendre.periode', { heureEnClair: heureEnClair(this.saisie.debut), heureEnClair2: heureEnClair(this.saisie.fin) }),
-        this.t('ecran.occurrence-a-rendre.lieu-2', { lieu: this.saisie.lieu || occ.lieu }));
+        this.t('ecran.occurrence-a-rendre.lieu-2', { lieu: this.saisie.lieu || occ.lieu }),
+        this.t('ecran.occurrence-a-rendre.mode-de-realisation-2', { mode }));
     }
     const motif = occ.choix.motifs.find((choix) => choix.id === this.saisie.motif);
     if (motif) {

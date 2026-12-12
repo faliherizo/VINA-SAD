@@ -99,6 +99,10 @@
           "texte": "It shows you what the establishment entrusts to you, and nothing else: your notices, the requests referred to you and your mandates."
         },
         {
+          "titre": "Activate your second factor",
+          "texte": "A second authentication factor is mandatory for every partner account. At your first sign-in, the “Activate your second factor” screen guides you through four steps: install an authenticator app on your phone, choose “Activate the second factor” and scan the QR code (or copy the key), enter the six-digit code then “Confirm”, and write down your backup codes. Nothing else opens before that: “Continue to the application” appears once the factor is active and the codes are written down. From then on, each sign-in asks for the app's code, or a backup code if you do not have your phone."
+        },
+        {
           "titre": "Reading the portal in order",
           "texte": "Under the title, a sentence states what the rules of your partner type open to you. The “Portal sections” links lead, in order, to the notices, referred requests, your mandates, visits to confirm, shared plans, your availability and shared documents — only the open sections appear — then to the “Exchanges” with the institution. Each notice says “Action required” or “Information”; its button (“View the request”, “Read the message”, “View the mandate”) takes you to what it refers to, within the page."
         },
@@ -188,7 +192,7 @@
         },
         {
           "titre": "What can be set",
-          "texte": "The portal functions opened (referrals, messages, reports, visit confirmation, declared services, availability, shared files, file submission); the record information shown — the requested service always remains readable, the name, subject, reason and due date only if you tick them; the file categories the team can open and those where submitted files are filed; the maximum length of a mandate; the maximum number of accounts per partner; the second factor; approval of declared services; the access windows, in establishment time. “No maximum length” and “No maximum number” are ticked: no limit is a choice, never an omission."
+          "texte": "The portal functions opened (referrals, messages, reports, visit confirmation, declared services, availability, shared files, file submission); the record information shown — the requested service always remains readable, the name, subject, reason and due date only if you tick them; the file categories the team can open and those where submitted files are filed; the maximum length of a mandate; the maximum number of accounts per partner; approval of declared services; the access windows, in establishment time. “No maximum length” and “No maximum number” are ticked: no limit is a choice, never an omission. The second factor required of every account is shown but cannot be set to “none”: it is mandatory for every partner account."
         },
         {
           "titre": "Publish a version",
@@ -196,7 +200,7 @@
         },
         {
           "titre": "If something goes wrong",
-          "texte": "“Operation refused”: the message states the rule — missing reason, rules identical to those in force, badly formed time, inactive file category. A partner who no longer sees a function or information must ask for it to be opened for its type. The external exchange API acts under a service account, which has no second factor: a type that requires one closes the API to its partners."
+          "texte": "“Operation refused”: the message states the rule — missing reason, rules identical to those in force, badly formed time, inactive file category. A partner who no longer sees a function or information must ask for it to be opened for its type. The external exchange API acts under a partner account: until the person holding that account has activated their second factor, the API stays closed to that partner."
         }
       ]
     }

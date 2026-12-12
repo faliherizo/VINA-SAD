@@ -328,7 +328,9 @@ interface MonCompte {
       }
     }
 
-    <ts-second-facteur />
+    <ts-second-facteur
+      [impose]="contexte.possedeUnDes('ROLE_TS_PARTENAIRE', 'ROLE_TS_ADMINISTRATION', 'ROLE_TS_SUPER_ADMIN')"
+    />
     <ts-questions-de-recuperation />
   `,
   styles: `

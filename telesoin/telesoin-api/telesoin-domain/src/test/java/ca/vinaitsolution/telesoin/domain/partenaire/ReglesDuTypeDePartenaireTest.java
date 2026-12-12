@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Règles par type de prestataire (critère 8.3)")
 class ReglesDuTypeDePartenaireTest {
 
+    private static final SecondFacteurExige TOTP = SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION;
     private static final IdentifiantEtablissement ICI = new IdentifiantEtablissement("SQ-CN");
     private static final IdentifiantValeur EESAD = new IdentifiantValeur(new UUID(141, 1));
     private static final IdentifiantValeur ORDONNANCE = new IdentifiantValeur(new UUID(141, 2));
@@ -40,7 +41,7 @@ class ReglesDuTypeDePartenaireTest {
     private static ReglesDuTypeDePartenaire ouvertes() {
         return new ReglesDuTypeDePartenaire(EnumSet.of(FonctionDuPortail.ORIENTATIONS, FonctionDuPortail.MESSAGES),
                 EnumSet.of(RenseignementDuDossier.NOM_DE_L_USAGER), Set.of(ORDONNANCE), Set.of(PHOTO), Optional.of(30),
-                false, List.of(SEMAINE), Optional.of(2), false);
+                TOTP, List.of(SEMAINE), Optional.of(2), false);
     }
 
     @Nested
@@ -57,7 +58,7 @@ class ReglesDuTypeDePartenaireTest {
             assertThat(EnumSet.allOf(RenseignementDuDossier.class)).noneMatch(fermees::montre);
             assertThat(fermees.pieceVisible(ORDONNANCE)).isFalse();
             assertThat(fermees.pieceDeposable(ORDONNANCE)).isFalse();
-            assertThat(fermees.secondFacteurExige()).isTrue();
+            assertThat(fermees.secondFacteur()).isEqualTo(TOTP);
             assertThat(fermees.approbationDesServicesDeclares()).isTrue();
             assertThatThrownBy(() -> fermees.exigerUnCompteDePlus(0)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("nombre maximal de comptes de son type (0)");
@@ -68,7 +69,7 @@ class ReglesDuTypeDePartenaireTest {
         @Test
         @DisplayName("ce qui n'est pas donné est vide, jamais nul")
         void vides() {
-            ReglesDuTypeDePartenaire vides = new ReglesDuTypeDePartenaire(null, null, null, null, null, false, null,
+            ReglesDuTypeDePartenaire vides = new ReglesDuTypeDePartenaire(null, null, null, null, null, null, null,
                     null, false);
 
             assertThat(vides.fonctions()).isEmpty();
@@ -78,8 +79,9 @@ class ReglesDuTypeDePartenaireTest {
             assertThat(vides.plages()).isEmpty();
             assertThat(vides.dureeMaximaleDuMandat()).isEmpty();
             assertThat(vides.comptesMaximum()).isEmpty();
-            assertThat(new ReglesDuTypeDePartenaire(Set.of(), Set.of(), Set.of(), Set.of(), Optional.empty(), false,
-                    List.of(), Optional.empty(), false)).isEqualTo(vides);
+            assertThat(new ReglesDuTypeDePartenaire(Set.of(), Set.of(), Set.of(), Set.of(), Optional.empty(),
+                    TOTP, List.of(), Optional.empty(), false))
+                    .isEqualTo(vides);
         }
     }
 
@@ -124,7 +126,7 @@ class ReglesDuTypeDePartenaireTest {
             Set<FonctionDuPortail> fonctions = EnumSet.of(FonctionDuPortail.MESSAGES);
             List<PlageDAcces> plages = new ArrayList<>(List.of(SEMAINE));
             ReglesDuTypeDePartenaire regles = new ReglesDuTypeDePartenaire(fonctions, Set.of(), Set.of(), Set.of(),
-                    Optional.empty(), false, plages, Optional.empty(), true);
+                    Optional.empty(), TOTP, plages, Optional.empty(), true);
 
             fonctions.add(FonctionDuPortail.DEPOT_DE_PIECES);
             plages.clear();
@@ -139,19 +141,26 @@ class ReglesDuTypeDePartenaireTest {
     class Conditions {
 
         @Test
-        @DisplayName("le second facteur exigé et absent ferme le portail; présent, il l'ouvre")
+        @DisplayName("US-624 : sans second facteur actif, le portail est fermé quel que soit le type; actif, il s'ouvre")
         void secondFacteur() {
-            ReglesDuTypeDePartenaire exige = new ReglesDuTypeDePartenaire(Set.of(FonctionDuPortail.MESSAGES), Set.of(),
-                    Set.of(), Set.of(), Optional.empty(), true, List.of(SEMAINE), Optional.empty(), true);
+            ReglesDuTypeDePartenaire regles = ouvertes();
 
-            assertThatThrownBy(() -> exige.exigerLesConditionsDAcces(MARDI_MATIN, false))
-                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("exige un second facteur");
-            assertThatCode(() -> exige.exigerLesConditionsDAcces(MARDI_MATIN, true)).doesNotThrowAnyException();
-            assertThatCode(() -> ouvertes().exigerLesConditionsDAcces(MARDI_MATIN, false)).doesNotThrowAnyException();
-            assertThat(exige.accesPermis(MARDI_MATIN, false)).isFalse();
-            assertThat(exige.accesPermis(MARDI_MATIN, true)).isTrue();
-            assertThat(exige.accesPermis(MARDI_MATIN.plusDays(4), true)).as("samedi").isFalse();
-            assertThat(ouvertes().accesPermis(MARDI_MATIN, false)).isTrue();
+            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN, false))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("Tout compte de partenaire exige un second "
+                            + "facteur");
+            assertThatCode(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN, true)).doesNotThrowAnyException();
+            assertThat(regles.accesPermis(MARDI_MATIN, false)).isFalse();
+            assertThat(regles.accesPermis(MARDI_MATIN, true)).isTrue();
+            assertThat(regles.accesPermis(MARDI_MATIN.plusDays(4), true)).as("samedi").isFalse();
+        }
+
+        @Test
+        @DisplayName("US-624 : le second facteur se règle, il ne s'écarte pas — sans valeur, c'est celui de la plateforme")
+        void secondFacteurJamaisAucun() {
+            assertThat(SecondFacteurExige.values()).containsExactly(SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION);
+            assertThat(SecondFacteurExige.parDefaut()).isEqualTo(TOTP);
+            assertThat(new ReglesDuTypeDePartenaire(null, null, null, null, null, null, null, null, false)
+                    .secondFacteur()).isEqualTo(TOTP);
         }
 
         @Test
@@ -159,16 +168,16 @@ class ReglesDuTypeDePartenaireTest {
         void plages() {
             ReglesDuTypeDePartenaire regles = ouvertes();
 
-            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(7).withMinute(59), false))
+            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(7).withMinute(59), true))
                     .isInstanceOf(AccesRefuse.class).hasMessageContaining("à cette heure");
-            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(18).withMinute(0), false))
+            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(18).withMinute(0), true))
                     .isInstanceOf(AccesRefuse.class);
-            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.plusDays(4), false))
+            assertThatThrownBy(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.plusDays(4), true))
                     .as("samedi").isInstanceOf(AccesRefuse.class);
-            assertThatCode(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(8).withMinute(0), false))
+            assertThatCode(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(8).withMinute(0), true))
                     .doesNotThrowAnyException();
             assertThatCode(() -> regles.exigerLesConditionsDAcces(MARDI_MATIN.withHour(17).withMinute(59)
-                    .withSecond(59), false)).doesNotThrowAnyException();
+                    .withSecond(59), true)).doesNotThrowAnyException();
         }
 
         @Test
@@ -194,7 +203,7 @@ class ReglesDuTypeDePartenaireTest {
             assertThatCode(() -> regles.exigerUnCompteDePlus(1)).doesNotThrowAnyException();
             assertThatThrownBy(() -> regles.exigerUnCompteDePlus(2)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("(2)");
-            assertThatCode(() -> new ReglesDuTypeDePartenaire(null, null, null, null, null, false, null,
+            assertThatCode(() -> new ReglesDuTypeDePartenaire(null, null, null, null, null, TOTP, null,
                     Optional.empty(), true).exigerUnCompteDePlus(9_999)).doesNotThrowAnyException();
         }
     }
@@ -215,19 +224,21 @@ class ReglesDuTypeDePartenaireTest {
                     .hasMessageContaining("de 0 à 10000");
             assertThatThrownBy(() -> avecComptes(10_001)).isInstanceOf(RegleMetierViolee.class);
             assertThat(avecComptes(10_000).comptesMaximum()).contains(10_000);
-            assertThatThrownBy(() -> new ReglesDuTypeDePartenaire(null, null, null, null, null, false,
+            assertThatThrownBy(() -> new ReglesDuTypeDePartenaire(null, null, null, null, null, TOTP,
                     Collections.nCopies(29, SEMAINE), null, false)).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("au plus 28 plages");
-            assertThat(new ReglesDuTypeDePartenaire(null, null, null, null, null, false,
+            assertThat(new ReglesDuTypeDePartenaire(null, null, null, null, null, TOTP,
                     Collections.nCopies(28, SEMAINE), null, false).plages()).hasSize(28);
         }
 
         private static ReglesDuTypeDePartenaire avecDuree(int jours) {
-            return new ReglesDuTypeDePartenaire(null, null, null, null, Optional.of(jours), false, null, null, false);
+            return new ReglesDuTypeDePartenaire(null, null, null, null, Optional.of(jours), TOTP, null, null,
+                    false);
         }
 
         private static ReglesDuTypeDePartenaire avecComptes(int comptes) {
-            return new ReglesDuTypeDePartenaire(null, null, null, null, null, false, null, Optional.of(comptes), false);
+            return new ReglesDuTypeDePartenaire(null, null, null, null, null, TOTP, null,
+                    Optional.of(comptes), false);
         }
     }
 

@@ -27,6 +27,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -46,6 +47,8 @@ import org.junit.jupiter.api.Test;
  */
 @DisplayName("Règles par type de prestataire, appliquées au portail (critère 8.3, ADR-0141)")
 class ReglesParTypeApplicationTest {
+
+    private static final String TOTP = "APPLICATION_D_AUTHENTIFICATION";
 
     private static final EnumSet<FonctionDuPortail> TOUTES = EnumSet.allOf(FonctionDuPortail.class);
 
@@ -69,9 +72,9 @@ class ReglesParTypeApplicationTest {
     }
 
     private static ReglesDuTypeDePartenaire avec(Set<FonctionDuPortail> fonctions, Set<RenseignementDuDossier> vus,
-                                                 boolean secondFacteur, List<PlageDAcces> plages) {
-        return new ReglesDuTypeDePartenaire(fonctions, vus, Set.of(), Set.of(), Optional.empty(), secondFacteur,
-                plages, Optional.empty(), true);
+                                                 List<PlageDAcces> plages) {
+        return new ReglesDuTypeDePartenaire(fonctions, vus, Set.of(), Set.of(), Optional.empty(),
+                SecondFacteurExige.parDefaut(), plages, Optional.empty(), true);
     }
 
     private static List<PlageDAcces> touteHeure() {
@@ -99,7 +102,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("une fonction fermée au type est refusée; le portail ne montre que les fonctions ouvertes")
         void fonctionFermee() {
             Mandat mandat = mandatDeLouise();
-            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.ORIENTATIONS), Set.of(), false, touteHeure()));
+            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.ORIENTATIONS), Set.of(), touteHeure()));
 
             VuePortail portail = monde.portail.consulter(duPartenaire(JULIE));
             assertThat(portail.fonctions()).containsExactly("ORIENTATIONS");
@@ -120,7 +123,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("sans la fonction « orientations », le partenaire n'en reçoit ni n'en lit aucune")
         void orientationsFermees() {
             OrientationDeDemande orientation = orienterLouise();
-            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.MESSAGES), Set.of(), false, touteHeure()));
+            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.MESSAGES), Set.of(), touteHeure()));
 
             assertThat(monde.portail.consulter(duPartenaire(JULIE)).orientations()).isEmpty();
             assertThatThrownBy(() -> monde.portail.repondre(duPartenaire(JULIE), orientation.identifiant().toString(),
@@ -133,7 +136,7 @@ class ReglesParTypeApplicationTest {
         @Test
         @DisplayName("sans la fonction « disponibilités », rien ne se déclare ni ne se lit au portail")
         void disponibilitesFermees() {
-            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.MESSAGES), Set.of(), false, touteHeure()));
+            monde.regler("EESAD", avec(EnumSet.of(FonctionDuPortail.MESSAGES), Set.of(), touteHeure()));
             DisponibilitesDesPartenaires disponibilites = new DisponibilitesDesPartenaires(monde.sources,
                     new ca.vinaitsolution.telesoin.domain.partenaire.DepotDisponibilitesDesPartenaires() {
                         @Override
@@ -164,7 +167,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("le nom, l'objet, le motif et l'échéance ne paraissent que si le type les ouvre")
         void renseignementsFermes() {
             orienterLouise();
-            monde.regler("EESAD", avec(TOUTES, Set.of(), false, touteHeure()));
+            monde.regler("EESAD", avec(TOUTES, Set.of(), touteHeure()));
 
             assertThat(monde.portail.consulter(duPartenaire(JULIE)).orientations()).singleElement().satisfies(vue -> {
                 assertThat(vue.nomUsager()).isEqualTo(RedactionDesPartenaires.NOM_NON_OUVERT).doesNotContain("Tremblay");
@@ -174,7 +177,7 @@ class ReglesParTypeApplicationTest {
                 assertThat(vue.service().libelle()).as("le service reste lisible").isEqualTo("Aide à domicile");
             });
             monde.regler("EESAD", avec(TOUTES, EnumSet.of(RenseignementDuDossier.NOM_DE_L_USAGER,
-                    RenseignementDuDossier.ECHEANCE), false, touteHeure()));
+                    RenseignementDuDossier.ECHEANCE), touteHeure()));
             assertThat(monde.portail.consulter(duPartenaire(JULIE)).orientations()).singleElement().satisfies(vue -> {
                 assertThat(vue.nomUsager()).contains("Tremblay");
                 assertThat(vue.echeance()).isNotNull();
@@ -187,7 +190,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("un mandat ne montre au portail que ce que le type ouvre")
         void mandatRetenu() {
             mandatDeLouise();
-            monde.regler("EESAD", avec(TOUTES, EnumSet.of(RenseignementDuDossier.OBJET_DE_LA_DEMANDE), false,
+            monde.regler("EESAD", avec(TOUTES, EnumSet.of(RenseignementDuDossier.OBJET_DE_LA_DEMANDE),
                     touteHeure()));
 
             assertThat(monde.portail.consulter(duPartenaire(JULIE)).mandats()).singleElement().satisfies(vue -> {
@@ -205,14 +208,15 @@ class ReglesParTypeApplicationTest {
     class Conditions {
 
         @Test
-        @DisplayName("le second facteur exigé et absent ferme le portail; actif, il l'ouvre")
+        @DisplayName("US-624 : sans second facteur actif, le portail est fermé quel que soit le type; actif, il l'ouvre")
         void secondFacteur() {
-            monde.regler("EESAD", avec(TOUTES, Set.of(), true, touteHeure()));
+            monde.regler("EESAD", avec(TOUTES, Set.of(), touteHeure()));
+            monde.comptesSansSecondFacteur.add(JULIE);
 
             assertThatThrownBy(() -> monde.portail.consulter(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class)
-                    .hasMessageContaining("second facteur");
+                    .hasMessageContaining("Tout compte de partenaire exige un second facteur");
             assertThat(monde.ports.mandatsDeLaPersonne(duPartenaire(JULIE))).isEmpty();
-            monde.secondsFacteursActifs.add(JULIE);
+            monde.comptesSansSecondFacteur.remove(JULIE);
             assertThat(monde.portail.consulter(duPartenaire(JULIE)).partenaire().libelle()).isEqualTo("EÉSAD de la Côte");
         }
 
@@ -220,7 +224,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("hors des plages d'accès du type, le portail est fermé (mercredi 15 h, plage du week-end)")
         void plages() {
             mandatDeLouise();
-            monde.regler("EESAD", avec(TOUTES, Set.of(), false, List.of(new PlageDAcces(
+            monde.regler("EESAD", avec(TOUTES, Set.of(), List.of(new PlageDAcces(
                     EnumSet.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), LocalTime.of(8, 0), LocalTime.of(17, 0)))));
 
             assertThatThrownBy(() -> monde.portail.consulter(duPartenaire(JULIE))).isInstanceOf(AccesRefuse.class)
@@ -252,7 +256,7 @@ class ReglesParTypeApplicationTest {
         @DisplayName("le nombre maximal de comptes du type refuse le compte de trop")
         void comptesMaximum() {
             monde.regler("EESAD", new ReglesDuTypeDePartenaire(TOUTES, Set.of(), Set.of(), Set.of(), Optional.empty(),
-                    false, touteHeure(), Optional.of(1), true));
+                    null, touteHeure(), Optional.of(1), true));
 
             assertThatThrownBy(() -> monde.rattacher(eesad, "eesad.marc")).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("(1)");
@@ -287,7 +291,7 @@ class ReglesParTypeApplicationTest {
 
         private CommandeRegles commande(String motif) {
             return new CommandeRegles(List.of("MESSAGES", "ORIENTATIONS"), List.of("NOM_DE_L_USAGER"),
-                    List.of(documents), List.of(documents), 90, true,
+                    List.of(documents), List.of(documents), 90, TOTP,
                     List.of(new CommandePlage(List.of("MONDAY", "FRIDAY"), "08:00", "17:30")), 3, false, motif);
         }
 
@@ -306,7 +310,7 @@ class ReglesParTypeApplicationTest {
             assertThat(ferme.version()).isNull();
             assertThat(ferme.regles().fonctions()).isEmpty();
             assertThat(ferme.regles().comptesMaximum()).isZero();
-            assertThat(ferme.regles().secondFacteurExige()).isTrue();
+            assertThat(ferme.regles().secondFacteur()).isEqualTo("APPLICATION_D_AUTHENTIFICATION");
             VueType eesadVu = vue.types().stream().filter(t -> t.type().identifiant().equals(type("EESAD")))
                     .findFirst().orElseThrow();
             assertThat(eesadVu.regle()).isTrue();
@@ -338,7 +342,7 @@ class ReglesParTypeApplicationTest {
             assertThatThrownBy(() -> administrer.publier(admin(), type("FERME"), commande("Encore")))
                     .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("aucune version");
 
-            administrer.publier(admin(), type("FERME"), new CommandeRegles(List.of(), null, null, null, null, true,
+            administrer.publier(admin(), type("FERME"), new CommandeRegles(List.of(), null, null, null, null, TOTP,
                     null, null, true, "Retour aux règles fermées"));
             assertThat(administrer.versions(admin(), type("FERME"))).extracting(v -> v.numero()).containsExactly(2, 1);
             assertThat(administrer.versions(admin(), type("FERME")).getFirst().regles().comptesMaximum()).isNull();
@@ -361,20 +365,23 @@ class ReglesParTypeApplicationTest {
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
                     null, null, null, null, true, "x"))).hasMessageContaining("second facteur");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
-                    null, true, null, null, null, "x"))).hasMessageContaining("approbation");
+                    null, "AUCUN", null, null, true, "x"))).as("« aucun » n'est pas une valeur")
+                    .hasMessageContaining("« AUCUN »");
+            assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
+                    null, TOTP, null, null, null, "x"))).hasMessageContaining("approbation");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(List.of("TOUT"), null,
-                    null, null, null, true, null, null, true, "x"))).hasMessageContaining("« TOUT »");
+                    null, null, null, TOTP, null, null, true, "x"))).hasMessageContaining("« TOUT »");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null,
-                    List.of(UUID.randomUUID()), null, null, true, null, null, true, "x")))
+                    List.of(UUID.randomUUID()), null, null, TOTP, null, null, true, "x")))
                     .hasMessageContaining("catégories de pièces actives");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
-                    null, true, List.of(new CommandePlage(List.of("MONDAY"), "8h", "17:00")), null, true, "x")))
+                    null, TOTP, List.of(new CommandePlage(List.of("MONDAY"), "8h", "17:00")), null, true, "x")))
                     .hasMessageContaining("HH:MM");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
-                    null, true, List.of(new CommandePlage(List.of("MONDAY"), null, "17:00")), null, true, "x")))
+                    null, TOTP, List.of(new CommandePlage(List.of("MONDAY"), null, "17:00")), null, true, "x")))
                     .hasMessageContaining("HH:MM");
             assertThatThrownBy(() -> administrer.publier(admin(), ferme, new CommandeRegles(null, null, null, null,
-                    null, true, null, null, true, " "))).hasMessageContaining("pourquoi");
+                    null, TOTP, null, null, true, " "))).hasMessageContaining("pourquoi");
         }
 
         @Test
@@ -392,7 +399,7 @@ class ReglesParTypeApplicationTest {
                     }, compte -> false)), contexte -> List.of());
 
             assertThatThrownBy(() -> concurrent.publier(admin(), type("FERME"), new CommandeRegles(null, null, null,
-                    null, null, true, null, null, true, "x"))).hasMessageContaining("rechargez");
+                    null, null, TOTP, null, null, true, "x"))).hasMessageContaining("rechargez");
         }
     }
 }

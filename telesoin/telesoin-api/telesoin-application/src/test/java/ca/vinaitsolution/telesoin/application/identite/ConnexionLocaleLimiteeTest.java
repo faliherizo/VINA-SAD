@@ -44,6 +44,7 @@ class ConnexionLocaleLimiteeTest {
         ouvrir("inf.tremblay", Role.ROLE_TS_INTERVENANT);
         ouvrir("adm.roy", Role.ROLE_TS_ADMINISTRATION);
         ouvrir("usager.gagnon", Role.ROLE_TS_USAGER);
+        ouvrir("eesad.julie", Role.ROLE_TS_PARTENAIRE);
         ouvrirUneSession = memoire.ouvrirUneSession(Clock.fixed(MAINTENANT, ZoneOffset.UTC));
     }
 
@@ -142,6 +143,23 @@ class ConnexionLocaleLimiteeTest {
             memoire.secondFacteurImpose = false;
             OuvrirUneSession session = memoire.ouvrirUneSession(Clock.fixed(MAINTENANT, ZoneOffset.UTC));
             assertThat(session.executer(new OuvrirUneSession.Identifiants("adm.roy", MOT_DE_PASSE)).session().cadre()
+                    .secondFacteurAEnroler()).isFalse();
+        }
+
+        @Test
+        @DisplayName("US-624 (Q16) : au partenaire externe sans facteur, la session ne sert qu'à l'enrôler")
+        void partenaireSansFacteur() {
+            assertThat(entrer("eesad.julie", MOT_DE_PASSE).session().cadre().secondFacteurAEnroler()).isTrue();
+        }
+
+        @Test
+        @DisplayName("US-624 (Q16) : le partenaire qui a son facteur passe par la seconde étape, sans session avant")
+        void partenaireAvecFacteur() {
+            memoire.facteurs.enregistrer(AuthentificationEnMemoire.facteurActif("eesad.julie", MAINTENANT));
+            OuvrirUneSession.PremiereEtape etape = entrer("eesad.julie", MOT_DE_PASSE);
+            assertThat(etape.secondFacteurExige()).isTrue();
+            assertThat(etape.session()).isNull();
+            assertThat(ouvrirUneSession.acheverAvecLeSecondFacteur("eesad.julie", codeDe(MAINTENANT, 0), false).cadre()
                     .secondFacteurAEnroler()).isFalse();
         }
 

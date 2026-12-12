@@ -431,7 +431,7 @@ public class ConfigurationModules {
                         // Lot E5 (critères 5.6 et 3.5, ADR-0051) : suivre les interventions et leur état dérivé.
                         "interventions.suivre")
                 .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
-                        ReferentielsDesServicesRendus.TACHE)
+                        ReferentielsDesServicesRendus.TACHE, ReferentielsDesServicesRendus.MODE_DE_REALISATION)
                 .avecParametres(parametres.toArray(ChampDeConfiguration[]::new));
     }
 

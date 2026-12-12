@@ -47,6 +47,10 @@ class ListesMetierArchitectureTest {
                     + " ouvre; une fonction ajoutée au référentiel ne serait offerte par aucun code"),
             Map.entry("partenaire/RenseignementDuDossier", "renseignements que la rédaction du portail sait retenir;"
                     + " une catégorie ajoutée au référentiel ne serait rédigée par aucun code"),
+            // ADR-0234 (addenda no 3, Q16) : le second facteur exigé des comptes de partenaires; chaque valeur est un
+            // facteur que le code sait vérifier, et « aucun » n'en est pas une.
+            Map.entry("partenaire/SecondFacteurExige", "seconds facteurs que l'authentification sait vérifier; un facteur"
+                    + " ajouté au référentiel ne serait vérifié par aucun code"),
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),
@@ -399,6 +403,8 @@ class ListesMetierArchitectureTest {
                     + "facture : lui ou un autre, que la règle de conciliation lit (ADR-0216)"),
             Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
                     + "intervention du plan (ADR-0069)"),
+            Map.entry("planification/StatutAuReleve", "prévu, déplacé, suspendu ou annulé : se déduit de l'occurrence,"
+                    + " valeurs figées du format publié du relevé des horaires (17.6, ADR-0231)"),
             Map.entry("planification/AnomaliesDePlanification.Nature", "natures d'anomalie que le calcul détecte : non "
                     + "assignée, chevauchement, impossible à placer (ADR-0072)"),
             Map.entry("route/RouteExecutee.Ponctualite", "ponctualités qu'une étape exécutée reçoit du calcul : à "

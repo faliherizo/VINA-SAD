@@ -71,6 +71,9 @@ public final class PortailDEssai {
                 "ROLE_TS_ADMINISTRATION").content(ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.corps(jdbc, code)), 200);
         executer(comme(post("/api/partenaires/" + partenaire + "/comptes"), ADMINISTRATION,
                 "ROLE_TS_ADMINISTRATION").content("{\"compte\":\"" + compte + "\"}"), 201);
+        // US-624 (ADR-0234) : le compte emprunté par le client externe a son second facteur, sans quoi le jeton
+        // n'ouvre rien.
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, compte);
         String usager = usager();
         UUID demande = UUID.randomUUID();
         jdbc.update("insert into demande_service (identifiant, etablissement, usager_id, service_valeur_id, "

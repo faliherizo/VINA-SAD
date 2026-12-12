@@ -140,6 +140,17 @@ describe('Preuves de confirmation sur l’appareil (ADR-0103)', () => {
     assert.deepEqual(commande.taches, ['bain']);
   });
 
+  it('US-623 (Q19) : le récapitulatif et la commande en ligne portent le mode de réalisation', () => {
+    const listes = { modes: [{ id: 'visio', libelle: 'En visioconférence', nature: null, precisionExigee: false }] };
+    assert.equal(recapitulatif(null, 'Réalisé', { ...CONSTAT, modeDeRealisation: 'visio' }, listes),
+      'Usager : —\nStatut : Réalisé\nPériode : de 2026-11-20 09:00 à 2026-11-20 09:45 (45 min)\n'
+      + 'Mode de réalisation : En visioconférence');
+    assert.ok(!recapitulatif(null, 'Réalisé', { ...CONSTAT, modeDeRealisation: null }, listes).includes('Mode'));
+    assert.equal(commandeEnLigne('PAR_L_INTERVENANT', { ...CONSTAT, modeDeRealisation: 'visio' }, null)
+      .modeDeRealisation, 'visio');
+    assert.equal(commandeEnLigne('PAR_L_INTERVENANT', CONSTAT, null).modeDeRealisation, null);
+  });
+
   it('confirme en ligne : la commande porte le constat, le mécanisme et sa preuve', async () => {
     const serveur = new ServeurEnMemoire();
     const resultat = await confirmerEnLigne(serveur, 'o1', 'SIGNATURE_DE_L_USAGER',

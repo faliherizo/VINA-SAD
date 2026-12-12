@@ -98,6 +98,9 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
     @Autowired private ca.vinaitsolution.telesoin.domain.identite.DepotSecondsFacteurs facteurs;
     @Autowired private ca.vinaitsolution.telesoin.domain.identite.CalculTotp calcul;
     @Autowired private ca.vinaitsolution.telesoin.domain.identite.GenerateurDeSecret generateur;
+    @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+    private org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping adresses;
 
     private IdentifiantEtablissement etablissement;
     private String intervenant;
@@ -236,6 +239,75 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         MvcResult fin = mvc.perform(depuis(get("/api/session/federation/retour?" + retour.getRawQuery()))
                 .session((MockHttpSession) depart.getRequest().getSession(false))).andReturn();
         assertThat(fin.getResponse().getRedirectedUrl()).isEqualTo("/connexion?federation=ok");
+    }
+
+    @Test
+    @DisplayName("US-624 (Q16) — le partenaire sans second facteur est conduit à l'enrôler : aucune autre adresse ne "
+            + "lui répond, puis l'enrôlement achevé ouvre sa session")
+    void partenaireConduitALEnrolement() throws Exception {
+        String partenaire = compte(etablissement, Role.ROLE_TS_PARTENAIRE);
+
+        MvcResult connexion = parMotDePasse(partenaire, MOT_DE_PASSE);
+        assertThat(connexion.getResponse().getStatus()).isEqualTo(200);
+        assertThat(JSON.readTree(connexion.getResponse().getContentAsString()).get("secondFacteurAEnroler").asBoolean())
+                .isTrue();
+        MockHttpSession session = sessionDe(connexion);
+
+        java.util.List<String> ouvertes = new java.util.ArrayList<>();
+        int eprouvees = 0;
+        for (var entree : adresses.getHandlerMethods().keySet()) {
+            for (String motif : entree.getPatternValues()) {
+                if (horsDeLaSession(motif) || permisPendantLEnrolement(motif)) {
+                    continue;
+                }
+                var methodes = entree.getMethodsCondition().getMethods();
+                for (var methode : methodes.isEmpty() ? Set.of(org.springframework.web.bind.annotation.RequestMethod.GET)
+                        : methodes) {
+                    String adresse = motif.replaceAll("\\{[^}]+}", UUID.randomUUID().toString())
+                            .replace("**", "x");
+                    var reponse = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .request(org.springframework.http.HttpMethod.valueOf(methode.name()), adresse)
+                            .session(session).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                            .andReturn().getResponse();
+                    eprouvees++;
+                    if (reponse.getStatus() != 403
+                            || !"second-facteur-a-enroler".equals(reponse.getHeader("X-Telesoin-Session"))) {
+                        ouvertes.add(methode + " " + motif + " -> " + reponse.getStatus());
+                    }
+                }
+            }
+        }
+        assertThat(eprouvees).as("toutes les adresses de l'application").isGreaterThan(300);
+        assertThat(ouvertes).as("aucune adresse hors de l'enrôlement ne répond au partenaire sans second facteur")
+                .isEmpty();
+
+        // L'enrôlement guidé : amorcer, confirmer le code de l'application; la session cesse d'être limitée.
+        JsonNode amorce = JSON.readTree(mvc.perform(post("/api/second-facteur").session(session)).andReturn()
+                .getResponse().getContentAsString());
+        String code = calcul.codePour(amorce.get("secret").asText(), HORLOGE.instant().getEpochSecond() / 30);
+        assertThat(mvc.perform(post("/api/second-facteur/confirmation").session(session)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"%s\"}".formatted(code)))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+        var portail = mvc.perform(get("/api/portail-partenaire").session(session)).andReturn().getResponse();
+        assertThat(portail.getHeader("X-Telesoin-Session")).isNull();
+        // Imposé, le facteur ne se retire pas de soi-même.
+        assertThat(mvc.perform(delete("/api/second-facteur").session(session)).andReturn().getResponse().getStatus())
+                .isEqualTo(403);
+        // La connexion suivante passe par le second facteur.
+        assertThat(JSON.readTree(parMotDePasse(partenaire, MOT_DE_PASSE).getResponse().getContentAsString())
+                .get("secondFacteurExige").asBoolean()).isTrue();
+    }
+
+    /** Les adresses des chaînes à jeton (API externe, métriques, alertes) : elles n'acceptent aucune session. */
+    private static boolean horsDeLaSession(String motif) {
+        return motif.startsWith("/api/externe/") || motif.startsWith("/actuator/") || motif.contains("alertmanager");
+    }
+
+    /** Ce que la session limitée à l'enrôlement peut encore atteindre (FiltreProtectionDesActions). */
+    private static boolean permisPendantLEnrolement(String motif) {
+        return java.util.List.of("/api/session", "/api/second-facteur", "/api/mon-compte", "/api/mon-compte/langue",
+                "/api/interface/libelles", "/api/navigation", "/api/navigation/modules").contains(motif)
+                || motif.startsWith("/api/session/") || motif.startsWith("/api/second-facteur/");
     }
 
     @Test

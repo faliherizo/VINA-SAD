@@ -44,10 +44,13 @@ public class ReglesDesTypesDePartenairesController {
                                @NotBlank @Size(max = 5) String debut, @NotBlank @Size(max = 5) String fin) {
     }
 
-    /** Les règles saisies : une durée ou un nombre de comptes absent veut dire « sans limite ». */
+    /**
+     * Les règles saisies : une durée ou un nombre de comptes absent veut dire « sans limite ». Le second facteur nomme
+     * celui que le type exige ({@code APPLICATION_D_AUTHENTIFICATION}); « aucun » n'existe pas (ADR-0234).
+     */
     public record DemandeRegles(@Size(max = 20) List<String> fonctions, @Size(max = 20) List<String> renseignements,
                                 @Size(max = 200) List<UUID> piecesVisibles, @Size(max = 200) List<UUID> piecesDeposables,
-                                @Min(1) @Max(3650) Integer dureeMaximaleDuMandat, @NotNull Boolean secondFacteurExige,
+                                @Min(1) @Max(3650) Integer dureeMaximaleDuMandat, @NotBlank @Size(max = 40) String secondFacteur,
                                 @Valid @Size(max = 28) List<DemandePlage> plages,
                                 @Min(0) @Max(10_000) Integer comptesMaximum,
                                 @NotNull Boolean approbationDesServicesDeclares, @NotBlank @Size(max = 500) String motif) {
@@ -68,7 +71,7 @@ public class ReglesDesTypesDePartenairesController {
                                      @Valid @RequestBody DemandeRegles demande) {
         return administrer.publier(fournisseurContexte.depuis(requete), type, new CommandeRegles(demande.fonctions(),
                 demande.renseignements(), demande.piecesVisibles(), demande.piecesDeposables(),
-                demande.dureeMaximaleDuMandat(), demande.secondFacteurExige(),
+                demande.dureeMaximaleDuMandat(), demande.secondFacteur(),
                 demande.plages() == null ? null : demande.plages().stream()
                         .map(plage -> new CommandePlage(plage.jours(), plage.debut(), plage.fin())).toList(),
                 demande.comptesMaximum(), demande.approbationDesServicesDeclares(), demande.motif()));

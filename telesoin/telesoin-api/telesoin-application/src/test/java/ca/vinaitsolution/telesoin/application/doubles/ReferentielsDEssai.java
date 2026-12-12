@@ -229,7 +229,13 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                     .avec(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE, "true")),
             TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.TACHE, "services-rendus")
                     .valeurs(SemenceDeValeur.de("PANSEMENT", "Pansement"),
-                            SemenceDeValeur.de("PRISE_DE_SIGNES_VITAUX", "Prise des signes vitaux")));
+                            SemenceDeValeur.de("PRISE_DE_SIGNES_VITAUX", "Prise des signes vitaux")),
+            // Addenda 3, Q19 (ADR-0233) : mêmes codes que la semence de production.
+            TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.MODE_DE_REALISATION, "services-rendus")
+                    .valeurs(SemenceDeValeur.de("PRESENCE_A_DOMICILE", "En présence, au domicile de l'usager"),
+                            SemenceDeValeur.de("PRESENCE_HORS_DOMICILE", "En présence, hors du domicile"),
+                            SemenceDeValeur.de("TELEPHONE", "Par téléphone"),
+                            SemenceDeValeur.de("VISIOCONFERENCE", "En visioconférence")));
 
     /* Charges de cas (ADR-0045) : mêmes codes et même attribut que la semence de production. */
     private static final TypeDeReferentiel ROLES_AUPRES_DE_L_USAGER = TypeDeReferentiel
@@ -297,7 +303,7 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                         .avecReferentiels(ReferentielsDesFormulaires.CONTEXTE_D_INTERVENTION),
                 DescripteurDeModule.declarer("services-rendus", "1", Set.of(), Set.of("servicerendu"), false)
                         .avecReferentiels(ReferentielsDesServicesRendus.STATUT, ReferentielsDesServicesRendus.MOTIF,
-                                ReferentielsDesServicesRendus.TACHE),
+                                ReferentielsDesServicesRendus.TACHE, ReferentielsDesServicesRendus.MODE_DE_REALISATION),
                 DescripteurDeModule.declarer("charges", "1", Set.of(), Set.of("charge"), false)
                         .avecReferentiels(ReferentielsDesCharges.ROLE),
                 DescripteurDeModule.declarer("partenaires", "1", Set.of(), Set.of("partenaire"), false)

@@ -115,6 +115,8 @@ export interface ChoixDeSaisie {
   readonly taches: readonly Valeur[];
   readonly services: readonly Valeur[];
   readonly naturesAJustifier: readonly Nature[];
+  /** Addenda 3, Q19 (US-623) : les modes de réalisation actifs; absents d'un serveur antérieur. */
+  readonly modesDeRealisation?: readonly Valeur[];
 }
 
 export interface Decision {
@@ -145,6 +147,8 @@ export interface Version {
   readonly decision: Decision | null;
   /** La preuve du mécanisme, s'il en produit une (ADR-0103). */
   readonly preuve?: Preuve | null;
+  /** Addenda 3, Q19 (US-623) : le mode de réalisation; nul s'il n'est pas précisé. */
+  readonly modeDeRealisation?: Valeur | null;
 }
 
 export interface ServiceRendu {
@@ -261,6 +265,8 @@ export interface CommandeConstat {
   readonly precision: string | null;
   /** La preuve du mécanisme employé (ADR-0103). */
   readonly preuve?: CommandePreuve | null;
+  /** Addenda 3, Q19 (US-623) : le mode de réalisation d'un service rendu; nul, il reste non précisé. */
+  readonly modeDeRealisation?: string | null;
 }
 
 export const LIBELLES_DES_MECANISMES = (traduire: Traduction<keyof typeof LIBELLES_SERVICE_SERVICES_RENDUS> = livre(LIBELLES_SERVICE_SERVICES_RENDUS)): Readonly<Record<Mecanisme, string>> => ({
@@ -393,6 +399,8 @@ export interface SaisieDuConstat {
   taches: string[];
   motif: string;
   precision: string;
+  /** Addenda 3, Q19 (US-623) : identifiant du mode de réalisation; vide, il reste non précisé. */
+  modeDeRealisation: string;
 }
 
 /** Les mécanismes par lesquels on propose une correction : ceux sans preuve. */
@@ -405,13 +413,13 @@ export function saisieInitiale(occurrence: OccurrenceARendre): SaisieDuConstat {
   return {
     mode: occurrence.mecanismes[0] ?? '', provenance: '', statut: '', service: occurrence.service.id,
     debut: occurrence.debut.slice(0, 16), fin: occurrence.fin.slice(0, 16), dureeMinutes: null,
-    lieu: occurrence.lieu, taches: [], motif: '', precision: '',
+    lieu: occurrence.lieu, taches: [], motif: '', precision: '', modeDeRealisation: '',
   };
 }
 
 /**
  * La commande envoyée au serveur : un service qui n'a pas eu lieu ne porte ni période, ni durée, ni lieu,
- * ni tâche — le serveur les refuserait.
+ * ni tâche, ni mode de réalisation — le serveur les refuserait.
  */
 export function commandeDepuis(saisie: SaisieDuConstat, nature: Nature | null): CommandeConstat {
   const rendu = aEteRendu(nature);
@@ -428,5 +436,6 @@ export function commandeDepuis(saisie: SaisieDuConstat, nature: Nature | null): 
     taches: rendu ? [...saisie.taches] : [],
     motif: saisie.motif || null,
     precision: saisie.motif ? texteOuRien(saisie.precision) : null,
+    modeDeRealisation: rendu ? saisie.modeDeRealisation || null : null,
   };
 }

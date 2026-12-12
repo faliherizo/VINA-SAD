@@ -55,7 +55,7 @@ final class AdaptateursDeLaReconciliation {
                 CommandeConstat constat = new CommandeConstat(mode,
                         mode == ModeDeConfirmation.SAISIE_ADMINISTRATIVE ? provenance : null, saisie.statut(), null,
                         saisie.debut(), saisie.fin(), saisie.dureeMinutes(), null, List.of(), saisie.motif(),
-                        saisie.precision());
+                        saisie.precision(), null, saisie.modeDeRealisation());
                 if (vue.serviceRendu() == null) {
                     confirmer.confirmer(contexte, occurrence.toString(), constat);
                 } else {

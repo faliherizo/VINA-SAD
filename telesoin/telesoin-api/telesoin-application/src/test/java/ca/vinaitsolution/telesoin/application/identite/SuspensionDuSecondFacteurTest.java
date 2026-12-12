@@ -50,6 +50,13 @@ class SuspensionDuSecondFacteurTest {
             "exploitation", null, SQ_CN, "Exploitation", Set.of(Role.ROLE_TS_SUPER_ADMIN), "empreinte", false),
             MAINTENANT);
 
+    private static final CompteUtilisateur PARTENAIRE = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
+            "partenaire.eesad", null, SQ_CN, "Partenaire", Set.of(Role.ROLE_TS_PARTENAIRE), "empreinte", false),
+            MAINTENANT);
+
+    private static final CompteUtilisateur INTERVENANTE = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
+            "inf.tremblay", null, SQ_CN, "Julie", Set.of(Role.ROLE_TS_INTERVENANT), "empreinte", false), MAINTENANT);
+
     private static ReglesDeConnexion regles(SuspensionDuSecondFacteur suspension) {
         return new ReglesDeConnexion(etablissement -> PolitiqueDAuthentification.PAR_DEFAUT, AUCUN_ACCES_LOCAL, true,
                 suspension);
@@ -73,6 +80,19 @@ class SuspensionDuSecondFacteurTest {
         assertThat(suspendues.imposeLeSecondFacteur(EXPLOITATION, MAINTENANT)).isFalse();
         assertThat(suspendues.imposeLeSecondFacteur(EXPLOITATION, echeance.minusSeconds(1))).isFalse();
         assertThat(suspendues.imposeLeSecondFacteur(EXPLOITATION, echeance)).isTrue();
+    }
+
+    @Test
+    @DisplayName("US-624 (Q16) : aucune suspension ne dispense le partenaire externe d'enrôler son second facteur")
+    void partenaireJamaisDispense() {
+        ReglesDeConnexion suspendues = regles(SuspensionDuSecondFacteur.jusqua(MAINTENANT.plus(Duration.ofDays(7)),
+                MAINTENANT));
+
+        assertThat(suspendues.imposeLeSecondFacteur(PARTENAIRE, MAINTENANT)).isTrue();
+        assertThat(regles(SuspensionDuSecondFacteur.AUCUNE).imposeLeSecondFacteur(PARTENAIRE, MAINTENANT)).isTrue();
+        assertThat(regles(SuspensionDuSecondFacteur.AUCUNE).imposeLeSecondFacteur(INTERVENANTE, MAINTENANT)).isFalse();
+        assertThat(new ReglesDeConnexion(etablissement -> PolitiqueDAuthentification.PAR_DEFAUT, AUCUN_ACCES_LOCAL,
+                false).imposeLeSecondFacteur(PARTENAIRE, MAINTENANT)).as("profil d'essai seulement").isFalse();
     }
 
     @Test

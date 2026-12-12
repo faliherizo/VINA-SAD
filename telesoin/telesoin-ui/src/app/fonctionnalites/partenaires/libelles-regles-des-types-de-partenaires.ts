@@ -47,7 +47,11 @@ export const LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES = {
   'ecran.regles-des-types-de-partenaires.duree.sans-limite': 'Aucune durée maximale',
   'ecran.regles-des-types-de-partenaires.comptes': 'Nombre maximal de comptes par partenaire',
   'ecran.regles-des-types-de-partenaires.comptes.sans-limite': 'Aucun nombre maximal',
-  'ecran.regles-des-types-de-partenaires.second-facteur': 'Exiger un second facteur pour ouvrir le portail',
+  'ecran.regles-des-types-de-partenaires.second-facteur': 'Second facteur exigé de chaque compte',
+  'ecran.regles-des-types-de-partenaires.second-facteur.application-d-authentification':
+    'Application d’authentification (code à six chiffres)',
+  'ecran.regles-des-types-de-partenaires.second-facteur.obligatoire':
+    'Obligatoire pour tout compte de partenaire : il se règle par type, il ne s’écarte pas. Un compte sans second facteur l’active à sa connexion.',
   'ecran.regles-des-types-de-partenaires.approbation':
     'Les services déclarés attendent la reconnaissance de l’équipe',
   'ecran.regles-des-types-de-partenaires.approbation.precision':

@@ -18,6 +18,13 @@ public final class ReferentielsDesServicesRendus {
     /** Tâches réalisées au cours d'un service (critère 7.1). */
     public static final String TACHE = "tache-realisee";
 
+    /**
+     * Modes de réalisation d'un service rendu (addenda 3, Q19; critères 2.6 et 11.x; ADR-0233) : en présence à
+     * domicile, par téléphone, en visioconférence… Le code n'en lit aucun code de valeur : le code externe de la
+     * valeur — à défaut son code — est le code du cadre normatif I-CLSC transmis avec la statistique.
+     */
+    public static final String MODE_DE_REALISATION = "mode-de-realisation";
+
     /** Attribut du statut : sa {@link NatureDeRealisation}. */
     public static final String ATTRIBUT_NATURE = "nature";
 

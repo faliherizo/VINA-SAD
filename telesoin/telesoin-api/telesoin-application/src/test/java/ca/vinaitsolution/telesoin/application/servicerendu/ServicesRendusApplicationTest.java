@@ -233,6 +233,44 @@ class ServicesRendusApplicationTest {
         }
 
         @Test
+        @DisplayName("US-623 (Q19) : le mode de réalisation se choisit parmi les actifs et se relit à la version")
+        void modeDeRealisation() {
+            String id = visite.identifiant().toString();
+            VueOccurrence avant = confirmer.consulter(infA, id);
+            assertThat(avant.choix().modesDeRealisation()).extracting(VuesDesServicesRendus.VueValeur::libelle)
+                    .containsExactly("En présence, au domicile de l'usager", "En présence, hors du domicile",
+                            "Par téléphone", "En visioconférence");
+            CommandeConstat base = realise(ModeDeConfirmation.PAR_L_INTERVENANT, null);
+            UUID visio = valeur(ReferentielsDesServicesRendus.MODE_DE_REALISATION, "VISIOCONFERENCE");
+
+            assertThatThrownBy(() -> confirmer.confirmer(infA, id, avecMode(base,
+                    valeur(ReferentielsDesServicesRendus.TACHE, "PANSEMENT")))).hasMessageContaining("Aucune valeur");
+            CommandeConstat refusAvecMode = avecMode(new CommandeConstat(ModeDeConfirmation.PAR_L_INTERVENANT, null,
+                    valeur(ReferentielsDesServicesRendus.STATUT, "REFUSE"), null, null, null, null, null, null,
+                    valeur(ReferentielsDesServicesRendus.MOTIF, "USAGER_ABSENT"), null), visio);
+            assertThatThrownBy(() -> confirmer.confirmer(infA, id, refusAvecMode))
+                    .hasMessageContaining("n'a pas eu lieu");
+
+            var version = confirmer.confirmer(infA, id, avecMode(base, visio)).serviceRendu().versions().getFirst();
+            assertThat(version.modeDeRealisation().libelle()).isEqualTo("En visioconférence");
+            assertThat(version.modeDeRealisation().id()).isEqualTo(visio.toString());
+        }
+
+        @Test
+        @DisplayName("US-623 (Q19) : sans mode dit, la version le laisse non précisé")
+        void modeNonPrecise() {
+            var version = confirmer.confirmer(infA, visite.identifiant().toString(),
+                    realise(ModeDeConfirmation.PAR_L_INTERVENANT, null)).serviceRendu().versions().getFirst();
+            assertThat(version.modeDeRealisation()).isNull();
+        }
+
+        private CommandeConstat avecMode(CommandeConstat commande, UUID mode) {
+            return new CommandeConstat(commande.mode(), commande.provenance(), commande.statut(), commande.service(),
+                    commande.debut(), commande.fin(), commande.dureeMinutes(), commande.lieu(), commande.taches(),
+                    commande.motif(), commande.precision(), commande.preuve(), mode);
+        }
+
+        @Test
         @DisplayName("l'administration saisit a posteriori, d'après une pièce qu'elle cite, un autre service")
         void saisieAdministrative() {
             CommandeConstat aide = new CommandeConstat(ModeDeConfirmation.SAISIE_ADMINISTRATIVE, "Feuille de route",

@@ -17,3 +17,4 @@
 | CE-06 | Identifiant déjà reçu pour une autre saisie | Synchronisation | Lot refusé entier, rien rejoué | Identifiant non ambigu |
 | CE-07 | Confirmation hors ligne qui dit le service, le lieu et deux tâches réalisées (US-620, critère 7.1) | Synchronisation | Appliquée; le service, le lieu et les tâches parviennent tels quels aux services rendus | Parité avec l'écran web |
 | CE-08 | Confirmation hors ligne sans service, lieu ni tâches | Synchronisation | Appliquée; service et lieu absents (ceux du planifié), aucune tâche | Le planifié par défaut |
+| CE-09 | Confirmation hors ligne qui dit le mode de réalisation « En visioconférence » (US-623, addenda 3 Q19) | Synchronisation | Appliquée; le mode parvient tel quel aux services rendus | Mode de réalisation, hors ligne compris |

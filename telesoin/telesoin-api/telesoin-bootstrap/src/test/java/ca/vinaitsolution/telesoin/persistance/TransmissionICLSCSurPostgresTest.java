@@ -276,7 +276,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         assertThat(RECUS_PAR_MIRTH).singleElement().satisfies(message -> assertThat(message)
                 .startsWith("MSH|^~\\&|TELESOIN|" + ici.code() + "|ICLSC|MIRTH|").contains("DFT^P03^DFT_P03")
                 .contains("\rPID|1||ICLSC-" + suffixe + "^^^ICLSC^PI\r").contains("|" + rendu + "\r")
-                .contains("\rZIC|1|DIRECTE|INTERVENTION|REALISE\r"));
+                .contains("\rZIC|1|DIRECTE|INTERVENTION|REALISE|NON_PRECISE\r"));
         assertThat(transmettre.executer(ici)).isEqualTo(new TransmettreAICLSC.Bilan(0, 0, 0));
 
         mirthRepond = false;
@@ -293,7 +293,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
                     .map(chemin -> fichier(chemin.getFileName().toString())).filter(texte -> texte.contains(lot))
                     .findFirst().orElseThrow();
             assertThat(contenu).startsWith("FHS|^~\\&|TELESOIN|" + ici.code() + "|ICLSC|MIRTH|")
-                    .contains("\rZIC|1|INDIRECTE|INTERVENTION|REALISE\r").endsWith("\rBTS|1\rFTS|1\r");
+                    .contains("\rZIC|1|INDIRECTE|INTERVENTION|REALISE|NON_PRECISE\r").endsWith("\rBTS|1\rFTS|1\r");
         }
         assertThat(jdbc.queryForObject("select count(*) from fait_de_lot_iclsc where etablissement = ?", Long.class,
                 ici.code())).isEqualTo(2);

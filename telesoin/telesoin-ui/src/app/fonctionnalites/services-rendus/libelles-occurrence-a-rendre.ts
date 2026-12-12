@@ -77,4 +77,9 @@ export const LIBELLES_OCCURRENCE_A_RENDRE = {
     'Correction soumise : elle attend son approbation.',
   'ecran.occurrence-a-rendre.correction-approuvee': 'Correction approuvée.',
   'ecran.occurrence-a-rendre.correction-refusee': 'Correction refusée.',
+  'ecran.occurrence-a-rendre.mode-de-realisation': 'Mode de réalisation',
+  'ecran.occurrence-a-rendre.mode-non-precise': 'Non précisé',
+  'ecran.occurrence-a-rendre.mode-de-realisation-2': 'Mode de réalisation : {{mode}}',
+  'ecran.occurrence-a-rendre.mode-de-realisation-aide':
+    'Comment le service a réellement eu lieu (en présence, par téléphone, en visioconférence…) : il part à I-CLSC avec la statistique.',
 } as const;

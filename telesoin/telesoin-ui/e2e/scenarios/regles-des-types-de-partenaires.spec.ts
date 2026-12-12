@@ -15,8 +15,9 @@ import {
 
 /**
  * US-535 — Devis 8.3 (ADR-0141) : l'administration règle, par type de prestataire, les fonctions du portail, les
- * renseignements et catégories de pièces vus, la durée d'un mandat, le second facteur, les plages d'accès, les comptes
- * et l'approbation des services déclarés, puis publie une version motivée; le portail n'offre que ce que le type ouvre.
+ * renseignements et catégories de pièces vus, la durée d'un mandat, les plages d'accès, les comptes et l'approbation
+ * des services déclarés, puis publie une version motivée; le portail n'offre que ce que le type ouvre. Le second facteur
+ * se lit sans se décocher : il est obligatoire pour tout compte de partenaire (US-624, ADR-0234).
  * Cas : `regles-des-types-de-partenaires.cas.md`.
  */
 
@@ -77,7 +78,11 @@ test.describe('Règles par type de prestataire (critère 8.3, US-535)', () => {
     await page.getByRole('checkbox', { name: 'Aucune durée maximale' }).uncheck();
     await page.getByLabel('Durée maximale d’un mandat (jours)').fill(donnees.publicationDeLaRi.duree);
     await page.getByLabel('Nombre maximal de comptes par partenaire').fill(donnees.publicationDeLaRi.comptes);
-    await page.getByRole('checkbox', { name: 'Exiger un second facteur pour ouvrir le portail' }).uncheck();
+    const facteur = page.getByRole('group', { name: 'Second facteur exigé de chaque compte' });
+    await expect(facteur).toContainText('Application d’authentification (code à six chiffres)');
+    await expect(facteur).toContainText('il ne s’écarte pas');
+    await expect(facteur.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: /second facteur/i })).toHaveCount(0);
     await page.getByRole('button', { name: 'Ajouter une plage' }).click();
     await expect(page.getByRole('group', { name: 'Plage 1' })).toBeVisible();
     await page.getByLabel('Motif du changement').fill(donnees.publicationDeLaRi.motif);
@@ -92,7 +97,7 @@ test.describe('Règles par type de prestataire (critère 8.3, US-535)', () => {
       piecesVisibles: [donnees.categoriesDePieces[1]!.identifiant],
       piecesDeposables: [],
       dureeMaximaleDuMandat: 180,
-      secondFacteurExige: false,
+      secondFacteur: donnees.secondsFacteurs[0],
       plages: [{ jours: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'], debut: '00:00', fin: '23:59' }],
       comptesMaximum: 2,
       approbationDesServicesDeclares: true,

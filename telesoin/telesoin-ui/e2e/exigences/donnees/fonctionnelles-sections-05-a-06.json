@@ -20,7 +20,7 @@
     {
       "id": "5.4",
       "titre": "Changements de situation",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "5.5",
@@ -65,49 +65,49 @@
     {
       "id": "6.1",
       "titre": "Routes optimisées",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.2",
       "titre": "Modifier, verrouiller, relancer",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.3",
       "titre": "Carte, séquence, distances",
-      "statut": "partielle",
+      "statut": "implementee",
       "sansRefus": "consultation seule : aucune saisie à refuser, l’accès est éprouvé en 6.1"
     },
     {
       "id": "6.4",
       "titre": "Horaire et renseignements transmis",
-      "statut": "partielle",
+      "statut": "implementee",
       "sansRefus": "consultation de ses propres données : aucune saisie à refuser"
     },
     {
       "id": "6.5",
       "titre": "Réaffectation rapide",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.6",
       "titre": "Route planifiée et exécutée",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.7",
       "titre": "Anomalies signalées",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.8",
       "titre": "Hors ligne sécurisé",
-      "statut": "partielle"
+      "statut": "implementee"
     },
     {
       "id": "6.9",
       "titre": "Synchronisation et conflits",
-      "statut": "partielle"
+      "statut": "implementee"
     }
   ],
   "applicationMobile": {

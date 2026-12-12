@@ -320,6 +320,19 @@ class TourneeTest {
             assertThat(avec.taches()).containsExactly(bain);
             assertThat(sans.services()).isEmpty();
             assertThat(sans.taches()).isEmpty();
+            assertThat(avec.modes()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("US-623 (Q19) : les modes de réalisation voyagent avec les listes, vides plutôt qu'absents")
+        void modesDeRealisation() {
+            ListesDeSaisie.Choix visio = new ListesDeSaisie.Choix("m1", "Visioconférence", null, false);
+            ListesDeSaisie avec = new ListesDeSaisie(List.of(), List.of(), List.of(), List.of(), List.of(),
+                    List.of(visio));
+            ListesDeSaisie sans = new ListesDeSaisie(List.of(), List.of(), List.of(), List.of(), List.of(), null);
+
+            assertThat(avec.modes()).containsExactly(visio);
+            assertThat(sans.modes()).isEmpty();
         }
     }
 }

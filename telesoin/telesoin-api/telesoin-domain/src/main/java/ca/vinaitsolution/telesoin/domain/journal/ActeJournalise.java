@@ -198,6 +198,12 @@ public enum ActeJournalise {
     APPELER_L_API_EXTERNE("Appel de l'API d'échange externe par un système partenaire", false),
 
     /*
+     * Relevé quotidien des horaires (critère 17.6, addenda no 3; ADR-0231) : une page des rendez-vous de
+     * l'établissement relevée par un système de l'organisme, avec son client, sa fenêtre et son volume.
+     */
+    RELEVER_LES_HORAIRES("Relevé des horaires par un système de l'organisme", false),
+
+    /*
      * Rattachements (critère 1.3 du Devis). Non cliniques : ils répartissent la charge sans rien écrire
      * au dossier; la trace dit qui a déplacé un usager ou un intervenant d'un territoire à un autre.
      */

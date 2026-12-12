@@ -108,6 +108,9 @@ public class ConfigurationApiExterne {
                 .hasAuthority(autorite(ScopeDEchange.SERVICES_DECLARER))
                 .requestMatchers(HttpMethod.POST, V1 + "/mandats/*/pieces-deposees")
                 .hasAuthority(autorite(ScopeDEchange.PIECES_DEPOSER))
+                .requestMatchers(HttpMethod.GET, V1 + "/releve/horaires", V1 + "/releve/horaires.csv",
+                        V1 + "/releve/horaires/schema")
+                .hasAuthority(autorite(ScopeDEchange.HORAIRES_RELEVER))
                 .anyRequest().denyAll();
     }
 }

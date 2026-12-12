@@ -109,15 +109,16 @@ complète (matrice). L'interface anglaise est éprouvée par EF-1.2-5.
 | EF-2.5-4 | usager | — | Ouvrir `/listes-d-attente` | **Refus** : l'écran ne s'ouvre pas. |
 | EF-2.5-5 | pilote | `/rapports/cibles` (vue « Cibles de Santé Québec », US-579), aucune cible fixée (addenda no 1, réponse 33; ADR-0175) | Déclarer une cible de « -1 » usager, puis de 1 usager en attente pour l'établissement, source « Entente de gestion 2026-2027 » | « 2 usager(s) · 3 demande(s), dont 1 inscrite(s) en liste », « À fixer par l'établissement »; **refus** : « Une cible est un nombre positif ou nul, à une décimale au plus. »; puis « Cible déclarée. », écart « 1 usager(s) au-dessus de la cible », « Cible non atteinte »; la version est « En vigueur ». |
 
-### 2.6 — Transmission à I-CLSC · 🟡
+### 2.6 — Transmission à I-CLSC · ✅
 
 | Cas | Compte | Préconditions | Actions | Résultat attendu |
 |---|---|---|---|---|
 | EF-2.6-1 | pilote | `/interfaces` | Lire le tableau de suivi | Le flux `iclsc` est listé, direction « Sortant », source TELESOIN : la transmission est suivie comme les flux entrants. |
 | EF-2.6-2 | intervenant | — | Ouvrir `/interfaces` | **Refus** : le suivi des interfaces ne s'ouvre pas. |
 | EF-2.6-3 | — | — | Dépôt nocturne des lots TSI1 par SFTP | **NA** : traitement serveur sans écran, prouvé par `TransmissionICLSCSurPostgresTest`; l'essai contre I-CLSC réel est externe (QR-24). |
+| EF-2.6-4 | — | — | Mode de réalisation de chaque intervention dans la statistique (addenda 3, Q19, US-623) | **NA** à cet écran : choisi à la confirmation (EF-7.1-5), transmis au champ 5 du segment `ZIC`, prouvé par `TransmissionICLSCSurPostgresTest` et la BDD `mode-de-realisation-iclsc.feature`; codes officiels saisis au code externe à l'implantation. |
 
-Reste : format, transport et nomenclature réels d'I-CLSC (QR-24); essai contre l'environnement d'I-CLSC.
+Reste : profil HL7 réel et codes officiels des modes de réalisation, fournis à l'implantation (addenda 3 : démonstration simulée recevable; mode de réalisation livré par US-623, ADR-0233).
 
 ### 2.7 — Continuité des suivis lors d'un changement d'intervenant · ✅
 
@@ -352,7 +353,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.3 | ✅ | EF-2.3-1 à 4 | 4 ✅ |
 | 2.4 | ✅ | EF-2.4-1 à 4 | 4 ✅ |
 | 2.5 | ✅ | EF-2.5-1 à 5 | 5 ✅ |
-| 2.6 | 🟡 | EF-2.6-1, 2; EF-2.6-3 (NA) | 2 ✅, 1 NA |
+| 2.6 | ✅ | EF-2.6-1, 2; EF-2.6-3, 4 (NA) | 2 ✅, 2 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 6 | 6 ✅ |
 | 3.2 | ✅ | EF-3.2-1 à 6 | 6 ✅ |
@@ -373,4 +374,4 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 4.9 | 🟡 | EF-4.9-1 à 4 | 4 ✅ |
 | 4.10 | ✅ | EF-4.10-1 à 3 | 3 ✅ |
 | 4.11 | ✅ | EF-4.11-1 à 3 | 3 ✅ |
-| **Total** | 19 ✅ · 10 🟡 | **115 cas**, dont 5 NA | **110 ✅ · 5 NA** |
+| **Total** | 20 ✅ · 9 🟡 | **116 cas**, dont 6 NA | **110 ✅ · 6 NA** |

@@ -695,6 +695,24 @@ public class ConfigurationReferentiels {
     }
 
     /**
+     * Modes de réalisation d'un service rendu (addenda 3, Q19; critères 2.6 et 11.x; ADR-0233) : comment
+     * l'intervention a réellement eu lieu, pour que les statistiques transmises à I-CLSC le disent. Quatre semences
+     * génériques, aux mots de la question de l'organisme; leur <strong>code externe est laissé vide</strong> : le
+     * code du cadre normatif I-CLSC de chaque valeur est saisi par l'établissement à l'implantation (addenda 3, Q9 et
+     * Q10 — nomenclatures fournies après l'adjudication), et d'ici là la statistique porte le code de la valeur.
+     */
+    @Bean
+    public TypeDeReferentiel modeDeRealisation() {
+        return TypeDeReferentiel.declarer(ReferentielsDesServicesRendus.MODE_DE_REALISATION, "services-rendus")
+                .valeurs(de("PRESENCE_A_DOMICILE", "En présence, au domicile de l'usager")
+                                .enAnglais("In person, at the client's home"),
+                        de("PRESENCE_HORS_DOMICILE", "En présence, hors du domicile")
+                                .enAnglais("In person, away from home"),
+                        de("TELEPHONE", "Par téléphone").enAnglais("By phone"),
+                        de("VISIOCONFERENCE", "En visioconférence").enAnglais("By videoconference"));
+    }
+
+    /**
      * Tâches réalisées au cours d'un service (critère 7.1, ADR-0043). Aucune semence : les tâches d'un
      * service (soins, aide, accompagnement) sont celles de l'organisme, à saisir par lui.
      */

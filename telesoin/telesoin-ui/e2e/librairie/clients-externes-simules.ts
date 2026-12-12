@@ -17,6 +17,10 @@ const SCOPES = [
   { code: 'telesoin.mandats.echanger', libelle: 'Écrire à l’établissement sur un mandat en cours' },
   { code: 'telesoin.services.declarer', libelle: 'Déclarer les services rendus sous mandat' },
   { code: 'telesoin.pieces.deposer', libelle: 'Déposer une pièce sur un mandat en cours (en quarantaine)' },
+  {
+    code: 'telesoin.horaires.relever',
+    libelle: 'Relever les horaires de rendez-vous en vigueur et planifiés (affectations, dates, heures, adresses, tâches)',
+  },
 ] as const;
 
 interface Client {

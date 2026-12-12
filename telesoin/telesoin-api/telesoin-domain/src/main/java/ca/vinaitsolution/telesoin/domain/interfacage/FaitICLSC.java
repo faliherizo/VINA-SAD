@@ -35,11 +35,25 @@ public record FaitICLSC(String cle, Nature nature, String identifiantICLSC, UUID
 
     /**
      * La prestation : son type, l'intervenant assigné qui l'a rendue, l'issue consignée (réalisée, partiellement
-     * réalisée — ou, pour une correction, ce qu'elle devient) et la durée réalisée, en minutes (zéro sans réalisation).
+     * réalisée — ou, pour une correction, ce qu'elle devient), la durée réalisée, en minutes (zéro sans réalisation),
+     * et — addenda 3, Q19 (ADR-0233) — le mode de réalisation selon le cadre normatif : le code externe de la valeur du
+     * référentiel « mode-de-realisation », à défaut son code, ou {@link #MODE_NON_PRECISE} si le service rendu ne le
+     * dit pas.
      */
-    public record Prestation(TypeDIntervention type, String intervenant, String issue, int dureeMinutes) {
+    public record Prestation(TypeDIntervention type, String intervenant, String issue, int dureeMinutes,
+                             String modeDeRealisation) {
+
+        /** Le mode d'un service rendu qui ne le dit pas : tout service rendu avant l'addenda 3. */
+        public static final String MODE_NON_PRECISE = "NON_PRECISE";
+
+        /** Une prestation dont le mode de réalisation n'est pas précisé. */
+        public Prestation(TypeDIntervention type, String intervenant, String issue, int dureeMinutes) {
+            this(type, intervenant, issue, dureeMinutes, MODE_NON_PRECISE);
+        }
 
         public Prestation {
+            modeDeRealisation = modeDeRealisation == null || modeDeRealisation.isBlank() ? MODE_NON_PRECISE
+                    : modeDeRealisation.strip();
             if (type == null || intervenant == null || intervenant.isBlank() || issue == null || issue.isBlank()) {
                 throw new RegleMetierViolee("refus.domaine.interfacage.statistique-sans-intervenant-assigne",
                         "Une statistique I-CLSC nomme le type d'intervention, l'intervenant assigné et l'issue.");

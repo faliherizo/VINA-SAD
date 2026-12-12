@@ -207,6 +207,8 @@ class PartenairesSurPostgresTest extends SurPostgresReel {
                 .content(JSON.writeValueAsString(fiche(ici, "Autre EÉSAD")))).get("partenaire").get("identifiant").asText();
         mvc.perform(comme(post("/api/partenaires/" + autre + "/comptes"), ici, ADMINISTRATION, "ROLE_TS_ADMINISTRATION")
                 .content("{\"compte\":\"essai.autre\"}")).andExpect(status().isCreated());
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, "essai.julie");
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, "essai.autre");
 
         // 2.4 : l'équipe oriente la demande vers l'EÉSAD; Julie l'accepte.
         JsonNode orientee = lire(comme(post("/api/demandes/" + contexte.demande() + "/orientations"), ici, INTERVENANTE,
@@ -304,6 +306,7 @@ class PartenairesSurPostgresTest extends SurPostgresReel {
         mvc.perform(comme(post("/api/partenaires/" + partenaire + "/comptes"), ici, ADMINISTRATION,
                 "ROLE_TS_ADMINISTRATION").content(JSON.writeValueAsString(Map.of("compte", compte))))
                 .andExpect(status().isCreated());
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, compte);
         return partenaire;
     }
 

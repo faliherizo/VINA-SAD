@@ -939,7 +939,7 @@ class PartenairesApplicationTest {
             String id = mandatDeLouise().identifiant().toString();
             monde.regler("EESAD", new ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire(
                     java.util.EnumSet.allOf(ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail.class),
-                    java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), Optional.empty(), false,
+                    java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), Optional.empty(), null,
                     MondeDesPartenaires.reglesOuvertes(java.util.Set.of()).plages(), Optional.empty(), false));
 
             assertThat(services.declarer(duPartenaire(JULIE), id, new ServicesDeclaresParLesPartenaires.CommandeService(

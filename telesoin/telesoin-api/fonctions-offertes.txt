@@ -250,6 +250,9 @@ http GET /api/exploitation/vue-d-ensemble
 http GET /api/exploitation/vue-d-ensemble/export
 http GET /api/externe/v1/pieces-deposees
 http GET /api/externe/v1/portail
+http GET /api/externe/v1/releve/horaires
+http GET /api/externe/v1/releve/horaires.csv
+http GET /api/externe/v1/releve/horaires/schema
 http GET /api/externe/v1/services-declares
 http GET /api/extraction/dictionnaire
 http GET /api/extraction/{nomDuJeu}.csv
