@@ -1,21 +1,17 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
-
 import ca.vinaitsolution.telesoin.domain.intervention.AddendaDeNote;
 import ca.vinaitsolution.telesoin.domain.intervention.DepotInterventions;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
-import java.util.Collection;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import ca.vinaitsolution.telesoin.domain.intervention.NoteIntervention;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,51 +19,33 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Adaptateur des notes d'intervention. Ajout seul : aucune méthode de mise à jour n'existe. */
+/**
+ * Adaptateur JPA des notes d'intervention et de leurs addenda (critères 4.5 et 4.6, Liquibase 085; ADR-0229). Ajout
+ * seul : aucune méthode de mise à jour n'existe, et la base refuse toute réécriture.
+ */
 @Repository
 public class DepotInterventionsJpa implements DepotInterventions {
 
     private final Repositories.NoteInterventionRepository notes;
-    private final NamedParameterJdbcTemplate jdbc;
-    private final DialecteSql dialecte;
+    private final AddendaDeNotesRepository addenda;
 
-    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes, NamedParameterJdbcTemplate jdbc,
-            DialecteSql dialecte) {
-        this.dialecte = dialecte;
+    public DepotInterventionsJpa(Repositories.NoteInterventionRepository notes, AddendaDeNotesRepository addenda) {
         this.notes = notes;
-        this.jdbc = jdbc;
+        this.addenda = addenda;
     }
 
     /** Addenda (Devis 4.6, Liquibase 085) : une ligne nouvelle, jamais réécrite — la base le garantit. */
     @Override
     @Transactional
-    public void ajouterAddenda(AddendaDeNote addenda) {
-        jdbc.update("insert into note_intervention_addenda (identifiant, etablissement, usager_id, note_id, texte, "
-                        + "auteur, consigne_a) values (:identifiant, :etablissement, :usager, :note, :texte, :auteur, :le)",
-                new MapSqlParameterSource("identifiant", addenda.identifiant())
-                        .addValue("etablissement", addenda.etablissement().code())
-                        .addValue("usager", addenda.usager().valeur())
-                        .addValue("note", addenda.note())
-                        .addValue("texte", addenda.texte())
-                        .addValue("auteur", addenda.auteur())
-                        .addValue("le", InstantsEnBase.versBase(addenda.consigneA())));
+    public void ajouterAddenda(AddendaDeNote ajoute) {
+        addenda.save(AddendaDeNoteJpa.de(ajoute));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AddendaDeNote> addendaDe(ContexteAutorisation contexte, Collection<UUID> notesVisees) {
-        if (notesVisees.isEmpty()) {
-            return List.of();
-        }
-        return jdbc.query("select * from note_intervention_addenda where etablissement = :etablissement "
-                        + "and note_id in (:notes) order by consigne_a, identifiant",
-                new MapSqlParameterSource("etablissement", contexte.etablissement().code())
-                        .addValue("notes", notesVisees),
-                (ligne, rang) -> new AddendaDeNote(dialecte.lireUuid(ligne, "identifiant"),
-                        dialecte.lireUuid(ligne, "note_id"),
-                        new IdentifiantUsager(dialecte.lireUuid(ligne, "usager_id")),
-                        new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("texte"),
-                        ligne.getString("auteur"), InstantsEnBase.lire(ligne, "consigne_a")));
+        return addenda.findByEtablissementAndNoteIdInOrderByConsigneAAscIdentifiantAsc(contexte.etablissement().code(),
+                ClauseInJamaisVide.ouAucune(notesVisees)).stream().map(AddendaDeNoteJpa::versDomaine).toList();
     }
 
     @Override
