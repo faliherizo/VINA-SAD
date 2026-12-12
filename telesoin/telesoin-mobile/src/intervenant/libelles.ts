@@ -50,6 +50,9 @@ export const libelles = {
   servicePlanifie: (service: string | null) => (service ? `Service planifié : ${service}` : 'Service planifié'),
   lieu: 'Lieu de la prestation (vide : celui du planifié)',
   tachesRealisees: 'Tâches réalisées',
+  /** Addenda 3, Q19 (US-623) : comment le service a réellement eu lieu, transmis à I-CLSC. */
+  modeDeRealisation: 'Mode de réalisation',
+  modeNonPrecise: 'Non précisé',
   debut: 'Début (AAAA-MM-JJTHH:MM)',
   fin: 'Fin (AAAA-MM-JJTHH:MM)',
   confirmer: 'Mettre la confirmation en file',

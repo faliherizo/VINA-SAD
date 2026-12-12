@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
  *       code du service (FT1-7), la durée en minutes (FT1-10), l'intervenant assigné (FT1-20) et le service rendu
  *       (FT1-23), commun à l'intervention et à ses corrections : I-CLSC rapproche ainsi une correction de ce qu'elle
  *       corrige; la clé de la version en FT1-2;</li>
- *   <li>segment local : directe ou indirecte, intervention ou correction, et l'issue consignée.</li>
+ *   <li>segment local : directe ou indirecte, intervention ou correction, l'issue consignée et — addenda 3, Q19
+ *       (ADR-0233) — le mode de réalisation selon le cadre normatif (champ 5).</li>
  * </ul>
  */
 public final class MessageStatistiqueICLSC {
@@ -75,6 +76,6 @@ public final class MessageStatistiqueICLSC {
 
     private static String zed(FaitICLSC fait, GabaritHl7ICLSC gabarit) {
         return String.join("|", gabarit.segmentZ(), "1", fait.prestation().type().name(), fait.nature().name(),
-                D.echapper(fait.prestation().issue()));
+                D.echapper(fait.prestation().issue()), D.echapper(fait.prestation().modeDeRealisation()));
     }
 }

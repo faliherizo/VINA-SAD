@@ -27,8 +27,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * La saisie d'un constat, traduite pour le domaine (critères 7.1 à 7.3) : chaque valeur choisie est une
- * valeur active des référentiels de l'établissement; la nature vient du statut, l'exigence d'une précision
+ * La saisie d'un constat, traduite pour le domaine (critères 7.1 à 7.3) : chaque valeur choisie — le mode de
+ * réalisation compris (addenda 3, Q19; ADR-0233) — est une valeur active des référentiels de l'établissement; la nature vient du statut, l'exigence d'une précision
  * du motif. Les heures locales se lisent au fuseau de l'établissement.
  */
 final class ConstatsSaisis {
@@ -71,7 +71,7 @@ final class ConstatsSaisis {
                                               CommandeConstat commande, NatureDeRealisation nature) {
         List<UUID> taches = commande.taches() == null ? List.of() : commande.taches();
         boolean saisie = commande.debut() != null || commande.fin() != null || commande.dureeMinutes() != null
-                || !taches.isEmpty();
+                || !taches.isEmpty() || commande.modeDeRealisation() != null;
         if (!nature.aEteRendu()) {
             if (saisie) {
                 throw new RegleMetierViolee("refus.application.servicerendu.service-eu-lieu-porte-ni-periode-ni-duree-ni",
@@ -88,7 +88,13 @@ final class ConstatsSaisis {
         Set<IdentifiantValeur> realisees = taches.stream()
                 .map(tache -> active(contexte, ReferentielsDesServicesRendus.TACHE, tache).id())
                 .collect(Collectors.toSet());
-        return Optional.of(new Realisation(periode, duree, lieu, realisees));
+        return Optional.of(new Realisation(periode, duree, lieu, realisees, mode(contexte, commande)));
+    }
+
+    /** Le mode de réalisation dit (addenda 3, Q19) : une valeur active de l'établissement, ou non précisé. */
+    private Optional<IdentifiantValeur> mode(ContexteAutorisation contexte, CommandeConstat commande) {
+        return Optional.ofNullable(commande.modeDeRealisation())
+                .map(mode -> active(contexte, ReferentielsDesServicesRendus.MODE_DE_REALISATION, mode).id());
     }
 
     private Optional<Justification> justification(ContexteAutorisation contexte, CommandeConstat commande) {

@@ -720,6 +720,10 @@
       ],
       "type": "string"
      },
+     "modeDeRealisation": {
+      "format": "uuid",
+      "type": "string"
+     },
      "motif": {
       "format": "uuid",
       "type": "string"

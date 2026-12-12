@@ -123,6 +123,35 @@ public interface ContratDuDepotDesServicesRendus extends BaseDuContratJpa {
     }
 
     @Test
+    @DisplayName("US-623 (Q19) : le mode de réalisation se relit tel que confirmé, et sa correction aussi")
+    default void modeDeRealisation() {
+        Referentiels r = referentiels(etablissementNeuf());
+        IdentifiantValeur visio = valeurDeReferentiel(r.etablissement(), "mode-de-realisation", null);
+        IdentifiantValeur telephone = valeurDeReferentiel(r.etablissement(), "mode-de-realisation", null);
+        ServiceRendu.Entete entete = new ServiceRendu.Entete(UUID.randomUUID(), r.etablissement(), UUID.randomUUID(),
+                UUID.randomUUID(), new IdentifiantEquipe(UUID.randomUUID()), Optional.empty());
+        ServiceRendu service = ServiceRendu.confirmer(entete, new VersionDuServiceRendu(UUID.randomUUID(), 1,
+                realiseEn(r, visio), new Signature("inf.roy", DEBUT.plusSeconds(4_000),
+                ModeDeConfirmation.PAR_L_INTERVENANT, Optional.empty()), Optional.empty()));
+        depot().confirmer(service);
+        VersionDuServiceRendu correction = service.proposer(UUID.randomUUID(), realiseEn(r, telephone),
+                new Signature("inf.roy", DEBUT.plusSeconds(9_000), ModeDeConfirmation.PAR_L_INTERVENANT,
+                        Optional.empty()), "Fait par téléphone");
+        depot().ajouter(service, correction);
+
+        ServiceRendu lu = depot().parIdentifiant(dans(r.etablissement()), service.identifiant()).orElseThrow();
+        assertMemeService(lu, service);
+        assertThat(lu.versions()).extracting(version -> version.constat().realisation().orElseThrow().mode())
+                .containsExactly(Optional.of(visio), Optional.of(telephone));
+    }
+
+    private static ConstatDuService realiseEn(Referentiels r, IdentifiantValeur mode) {
+        return new ConstatDuService(new Statut(r.statutRealise(), NatureDeRealisation.REALISE), r.service(),
+                Optional.of(new Realisation(new Intervalle(DEBUT, DEBUT.plusSeconds(3_600)), Duration.ofMinutes(45),
+                        "Domicile", Set.of(), Optional.of(mode))), Optional.empty());
+    }
+
+    @Test
     @DisplayName("chaque mécanisme à preuve se relit à l'identique; un service peut n'avoir pas d'usager")
     default void preuves() {
         Referentiels r = referentiels(etablissementNeuf());

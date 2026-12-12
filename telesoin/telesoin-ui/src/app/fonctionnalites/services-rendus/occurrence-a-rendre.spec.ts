@@ -72,6 +72,8 @@ describe('Service rendu d’une occurrence', () => {
         taches: [{ id: 't1', libelle: 'Bain' }, { id: 't2', libelle: 'Repas' }],
         services: [{ id: 's1', libelle: 'Aide à domicile' }],
         naturesAJustifier: ['NON_REALISE'],
+        modesDeRealisation: [{ id: 'md1', libelle: 'En présence, au domicile de l’usager' },
+          { id: 'md2', libelle: 'En visioconférence' }],
       },
       ...autres,
     };
@@ -185,6 +187,44 @@ describe('Service rendu d’une occurrence', () => {
     expect(modifications).toEqual(['Service confirmé.']);
     expect(racine().querySelector('#titre-saisie')).toBeNull();
     expect(racine().querySelector('.version')!.textContent).toContain('Bain');
+  });
+
+  it('US-623 : le mode de réalisation se choisit, part avec le constat et se relit à la version', async () => {
+    await ouvrirAvec(occurrence(), true);
+    await choisir('#saisie-statut', 'r');
+    const liste = racine().querySelector<HTMLSelectElement>('#saisie-mode-de-realisation')!;
+    expect(racine().querySelector('label[for="saisie-mode-de-realisation"]')!.textContent).toContain('Mode de réalisation');
+    expect(liste.getAttribute('aria-describedby')).toBe('aide-mode-de-realisation');
+    expect(racine().querySelector('#aide-mode-de-realisation')!.textContent).toContain('I-CLSC');
+    expect(Array.from(liste.options).map((option) => option.textContent!.trim()))
+      .toEqual(['Non précisé', 'En présence, au domicile de l’usager', 'En visioconférence']);
+    await choisir('#saisie-mode-de-realisation', 'md2');
+    const recapitulatif = (o: OccurrenceARendre): string =>
+      (fixture.componentInstance as unknown as { recapitulatif(o: OccurrenceARendre): string }).recapitulatif(o);
+    expect(recapitulatif(occurrence())).toContain('Mode de réalisation : En visioconférence');
+    expect(recapitulatif(occurrence({ choix: { ...occurrence().choix, modesDeRealisation: undefined } })))
+      .toContain('Mode de réalisation : Non précisé');
+    soumettre();
+
+    const requete = http.expectOne(URL);
+    expect(requete.request.body).toEqual(jasmine.objectContaining({ statut: 'r', modeDeRealisation: 'md2' }));
+    requete.flush(occurrence({ serviceRendu: rendu({ versions: [
+      version({ modeDeRealisation: { id: 'md2', libelle: 'En visioconférence' } }),
+      version({ numero: 2, situation: 'EN_ATTENTE', modeDeRealisation: null })] }), ecarts: [] }));
+    await stabiliser();
+    const versions = racine().querySelectorAll('.version');
+    expect(versions[0].textContent).toContain('Mode de réalisation : En visioconférence');
+    expect(versions[1].textContent).toContain('Mode de réalisation : Non précisé');
+  });
+
+  it('US-623 : un service non réalisé ne propose ni n’envoie de mode; un serveur antérieur n’en offre aucun', async () => {
+    const { modesDeRealisation: _sansModes, ...choixSansModes } = occurrence().choix;
+    await ouvrirAvec(occurrence({ choix: choixSansModes }), true);
+    await choisir('#saisie-statut', 'r');
+    expect(Array.from(racine().querySelector<HTMLSelectElement>('#saisie-mode-de-realisation')!.options)
+      .map((option) => option.value)).toEqual(['']);
+    await choisir('#saisie-statut', 'n');
+    expect(racine().querySelector('#saisie-mode-de-realisation')).toBeNull();
   });
 
   it('un service non réalisé exige son motif, puis sa précision; la saisie administrative, sa provenance', async () => {

@@ -98,6 +98,23 @@ public final class StatistiquesICLSCDEssai {
 
     /** Une intervention planifiée, son occurrence, son intervenant assigné et son service rendu (version 1). */
     public UUID intervention(UUID usager, Intervention intervention) {
+        return intervention(usager, intervention, null);
+    }
+
+    /**
+     * Un mode de réalisation de l'établissement (addenda 3, Q19; ADR-0233), avec son code externe — le code du cadre
+     * normatif I-CLSC — s'il en a un.
+     */
+    public UUID modeDeRealisation(String code, String libelle, String codeExterne) {
+        UUID mode = valeur("mode-de-realisation", code);
+        jdbc.update("update valeur_referentiel set code_externe = ? where id = ?", codeExterne, mode);
+        jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', ?)", mode,
+                libelle);
+        return mode;
+    }
+
+    /** Comme {@link #intervention(UUID, Intervention)}, rendue selon le mode de réalisation dit (nul : non précisé). */
+    public UUID intervention(UUID usager, Intervention intervention, UUID modeDeRealisation) {
         UUID planifiee = UUID.randomUUID();
         UUID equipe = UUID.randomUUID();
         UUID service = intervention.sad() ? serviceSad : serviceHorsSad;
@@ -120,7 +137,7 @@ public final class StatistiquesICLSCDEssai {
         UUID rendu = UUID.randomUUID();
         jdbc.update("insert into service_rendu (identifiant, etablissement, usager_id, equipe_id, occurrence_id, "
                 + "intervention_id) values (?, ?, ?, ?, ?, ?)", rendu, ici.code(), usager, equipe, occurrence, planifiee);
-        version(rendu, usager, 1, intervention.nature(), service);
+        version(rendu, usager, 1, intervention.nature(), service, modeDeRealisation);
         return rendu;
     }
 
@@ -145,7 +162,7 @@ public final class StatistiquesICLSCDEssai {
         UUID usager = jdbc.queryForObject("select usager_id from service_rendu where identifiant = ?", UUID.class, rendu);
         UUID service = jdbc.queryForObject("select service_valeur_id from service_rendu_version where service_rendu_id "
                 + "= ? and numero = 1", UUID.class, rendu);
-        UUID version = version(rendu, usager, numero, nature, service);
+        UUID version = version(rendu, usager, numero, nature, service, null);
         if (approuvee != null) {
             jdbc.update("insert into decision_correction_service (identifiant, version_id, etablissement, usager_id, "
                     + "approuvee, decidee_par, decidee_a, motif) values (?, ?, ?, ?, ?, 'chef.equipe', ?, ?)",
@@ -155,17 +172,19 @@ public final class StatistiquesICLSCDEssai {
         return version;
     }
 
-    private UUID version(UUID rendu, UUID usager, int numero, String nature, UUID service) {
+    private UUID version(UUID rendu, UUID usager, int numero, String nature, UUID service, UUID mode) {
         UUID version = UUID.randomUUID();
         boolean realisee = "REALISE".equals(nature) || "PARTIELLEMENT_REALISE".equals(nature);
         LocalDateTime debut = LocalDateTime.ofInstant(JOUR, ZoneOffset.UTC).plusMinutes(numero);
         jdbc.update("insert into service_rendu_version (identifiant, service_rendu_id, etablissement, usager_id, "
                 + "numero, statut_valeur_id, nature, service_valeur_id, debut, fin, duree_minutes, lieu, auteur, "
-                + "signee_a, mecanisme, motif_correction) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'inf.roy', ?, "
-                + "'PAR_L_INTERVENANT', ?)", version, rendu, ici.code(), usager, numero, autre, nature, service,
+                + "signee_a, mecanisme, motif_correction, mode_realisation_valeur_id) values (?, ?, ?, ?, ?, ?, ?, ?, "
+                + "?, ?, ?, ?, 'inf.roy', ?, 'PAR_L_INTERVENANT', ?, ?)", version, rendu, ici.code(), usager, numero,
+                autre, nature, service,
                 realisee ? Timestamp.valueOf(debut) : null, realisee ? Timestamp.valueOf(debut.plusMinutes(40 + numero))
                         : null, realisee ? 40 + numero : null, realisee ? "Domicile" : null,
-                Timestamp.from(JOUR.plusSeconds(3600L * numero)), numero == 1 ? null : "Durée corrigée");
+                Timestamp.from(JOUR.plusSeconds(3600L * numero)), numero == 1 ? null : "Durée corrigée",
+                realisee ? mode : null);
         return version;
     }
 

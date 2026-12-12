@@ -36,6 +36,7 @@ public final class SaisieRejouable {
     private static final String SERVICE = "service";
     private static final String LIEU = "lieu";
     private static final String TACHES = "taches";
+    private static final String MODE_DE_REALISATION = "modeDeRealisation";
 
     private SaisieRejouable() {
     }
@@ -65,6 +66,7 @@ public final class SaisieRejouable {
         champs.put(LIEU, confirmation.lieu());
         champs.put(TACHES, confirmation.taches().isEmpty() ? null
                 : confirmation.taches().stream().map(UUID::toString).collect(Collectors.joining(",")));
+        champs.put(MODE_DE_REALISATION, confirmation.modeDeRealisation());
         PreuveDeTerrain preuve = confirmation.preuve();
         if (preuve != null && preuve.signature() != null) {
             champs.put(SIGNATAIRE, preuve.signature().signataire());
@@ -135,7 +137,8 @@ public final class SaisieRejouable {
         return new SaisieDeConfirmation(lu(champs, "statut", UUID::fromString), lu(champs, "debut", LocalDateTime::parse),
                 lu(champs, "fin", LocalDateTime::parse), lu(champs, "dureeMinutes", Integer::valueOf),
                 lu(champs, "motif", UUID::fromString), champs.get("precision"), preuve(champs),
-                lu(champs, SERVICE, UUID::fromString), champs.get(LIEU), taches(champs.get(TACHES)));
+                lu(champs, SERVICE, UUID::fromString), champs.get(LIEU), taches(champs.get(TACHES)),
+                lu(champs, MODE_DE_REALISATION, UUID::fromString));
     }
 
     private static List<UUID> taches(String taches) {

@@ -27,8 +27,8 @@ import java.util.UUID;
 import org.hibernate.annotations.Immutable;
 
 /**
- * Une version d'un service rendu (critères 7.1 à 7.5, Liquibase 089) : la confirmation, puis chaque correction, en
- * ajout seul. Ses tâches réalisées et sa preuve sont des lignes à part.
+ * Une version d'un service rendu (critères 7.1 à 7.5, Liquibase 089; mode de réalisation, Liquibase 340) : la
+ * confirmation, puis chaque correction, en ajout seul. Ses tâches réalisées et sa preuve sont des lignes à part.
  */
 @Entity
 @Immutable
@@ -72,6 +72,10 @@ public class VersionDuServiceRenduJpa extends EntiteAIdentifiantAttribue<UUID> {
 
     @Column(name = "lieu", length = 300)
     private String lieu;
+
+    /** Addenda 3, Q19 (Liquibase 340, ADR-0233) : nul pour un service non rendu, ou rendu sans mode précisé. */
+    @Column(name = "mode_realisation_valeur_id")
+    private UUID modeRealisationValeurId;
 
     @Column(name = "motif_valeur_id")
     private UUID motifValeurId;
@@ -120,6 +124,7 @@ public class VersionDuServiceRenduJpa extends EntiteAIdentifiantAttribue<UUID> {
             fin = rendu.periode().fin();
             dureeMinutes = (int) rendu.duree().toMinutes();
             lieu = rendu.lieu();
+            modeRealisationValeurId = rendu.mode().map(IdentifiantValeur::valeur).orElse(null);
         });
         constat.justification().ifPresent(justification -> {
             motifValeurId = justification.motif().valeur();
@@ -141,7 +146,8 @@ public class VersionDuServiceRenduJpa extends EntiteAIdentifiantAttribue<UUID> {
     /** La version que cette ligne range, avec les tâches et la preuve lues à part. */
     VersionDuServiceRendu versDomaine(Set<IdentifiantValeur> taches, Optional<PreuveDeConfirmation> preuve) {
         Optional<Realisation> rendu = Optional.ofNullable(debut).map(commence -> new Realisation(
-                new Intervalle(commence, fin), Duration.ofMinutes(dureeMinutes), lieu, taches));
+                new Intervalle(commence, fin), Duration.ofMinutes(dureeMinutes), lieu, taches,
+                Optional.ofNullable(modeRealisationValeurId).map(IdentifiantValeur::new)));
         Optional<Justification> justification = Optional.ofNullable(motifValeurId)
                 .map(motif -> new Justification(new IdentifiantValeur(motif), Optional.ofNullable(precisionMotif)));
         ConstatDuService constat = new ConstatDuService(new Statut(new IdentifiantValeur(statutValeurId), nature),

@@ -110,17 +110,19 @@ describe('Services rendus, corrections et écarts', () => {
     const saisie: SaisieDuConstat = {
       mode: 'SAISIE_ADMINISTRATIVE', provenance: '  Feuille de route ', statut: 's', service: 'svc',
       debut: '2026-11-24T09:00', fin: '2026-11-24T09:45', dureeMinutes: 40, lieu: ' Domicile ', taches: ['t'],
-      motif: 'm', precision: ' ',
+      motif: 'm', precision: ' ', modeDeRealisation: 'visio',
     };
     expect(commandeDepuis(saisie, 'PARTIELLEMENT_REALISE')).toEqual({
       mode: 'SAISIE_ADMINISTRATIVE', provenance: 'Feuille de route', statut: 's', service: 'svc',
       debut: '2026-11-24T09:00', fin: '2026-11-24T09:45', dureeMinutes: 40, lieu: 'Domicile', taches: ['t'],
-      motif: 'm', precision: null,
+      motif: 'm', precision: null, modeDeRealisation: 'visio',
     });
     expect(commandeDepuis({ ...saisie, mode: 'PAR_L_INTERVENANT', service: '', motif: '' }, 'REFUSE')).toEqual({
       mode: 'PAR_L_INTERVENANT', provenance: null, statut: 's', service: null, debut: null, fin: null,
-      dureeMinutes: null, lieu: null, taches: [], motif: null, precision: null,
+      dureeMinutes: null, lieu: null, taches: [], motif: null, precision: null, modeDeRealisation: null,
     });
+    expect(commandeDepuis({ ...saisie, modeDeRealisation: '' }, 'REALISE').modeDeRealisation)
+      .withContext('US-623 : vide, le mode reste non précisé').toBeNull();
     const sansDuree = commandeDepuis({ ...saisie, debut: '', fin: '', dureeMinutes: null }, 'REALISE');
     expect(sansDuree.dureeMinutes).toBeNull();
     expect(sansDuree.debut).toBeNull();
@@ -135,7 +137,7 @@ describe('Services rendus, corrections et écarts', () => {
     } as unknown as OccurrenceARendre;
     expect(saisieInitiale(occurrence)).toEqual(jasmine.objectContaining({
       mode: 'SAISIE_ADMINISTRATIVE', service: 'svc', debut: '2026-11-24T09:00', fin: '2026-11-24T09:45',
-      lieu: 'Domicile', taches: [],
+      lieu: 'Domicile', taches: [], modeDeRealisation: '',
     }));
     expect(saisieInitiale({ ...occurrence, mecanismes: [] }).mode).toBe('');
   });

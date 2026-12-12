@@ -82,6 +82,8 @@ export interface CommandeConstatEnLigne {
   readonly taches: readonly string[];
   readonly motif: string | null;
   readonly precision: string | null;
+  /** Addenda 3, Q19 (US-623) : le mode de réalisation; `null`, non précisé. */
+  readonly modeDeRealisation: string | null;
   readonly preuve: PreuveEnvoyee | null;
 }
 
@@ -231,10 +233,11 @@ export function preuveDepuis(mode: MecanismeMobile, saisie: SaisieDeLaPreuve): {
 
 /**
  * Le récapitulatif lu par l'usager avant de signer. Critère 7.1 (US-620) : le service, le lieu et les tâches saisis y
- * figurent en clair, d'après les listes emportées; un service ou un lieu non saisi est celui du planifié.
+ * figurent en clair, d'après les listes emportées; un service ou un lieu non saisi est celui du planifié. Addenda 3,
+ * Q19 (US-623) : le mode de réalisation aussi, s'il est dit.
  */
 export function recapitulatif(usager: string | null, statut: string, constat: ContenuDeConfirmation,
-  listes?: Pick<ListesDeSaisie, 'services' | 'taches'> | null): string {
+  listes?: Pick<ListesDeSaisie, 'services' | 'taches' | 'modes'> | null): string {
   const lignes = [`Usager : ${usager ?? '—'}`, `Statut : ${statut}`];
   if (constat.service) {
     lignes.push(`Service : ${libelleDe(listes?.services, constat.service)}`);
@@ -249,6 +252,9 @@ export function recapitulatif(usager: string | null, statut: string, constat: Co
   if (constat.taches && constat.taches.length > 0) {
     lignes.push(`Tâches réalisées : ${constat.taches.map((tache) => libelleDe(listes?.taches, tache)).join(', ')}`);
   }
+  if (constat.modeDeRealisation) {
+    lignes.push(`Mode de réalisation : ${libelleDe(listes?.modes, constat.modeDeRealisation)}`);
+  }
   return lignes.join('\n');
 }
 
@@ -261,7 +267,7 @@ export function commandeEnLigne(mode: MecanismeMobile, constat: ContenuDeConfirm
   : CommandeConstatEnLigne {
   return { mode, provenance: null, statut: constat.statut, service: constat.service ?? null, debut: constat.debut,
     fin: constat.fin, dureeMinutes: constat.dureeMinutes, lieu: constat.lieu ?? null, taches: [...(constat.taches ?? [])],
-    motif: constat.motif, precision: constat.precision, preuve };
+    motif: constat.motif, precision: constat.precision, modeDeRealisation: constat.modeDeRealisation ?? null, preuve };
 }
 
 /**

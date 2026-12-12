@@ -179,7 +179,8 @@ final class AdaptateursDeLaTournee {
 
     /**
      * Statuts et motifs actifs des services rendus, types de note que la personne peut consigner, et — critère 7.1
-     * (US-620) — services offerts et tâches réalisées actifs, les mêmes que propose l'écran web.
+     * (US-620) — services offerts et tâches réalisées actifs, les mêmes que propose l'écran web, et — addenda 3, Q19
+     * (US-623) — les modes de réalisation actifs.
      */
     static ListesDeTerrain listes(ConsulterLesReferentiels referentiels, DocumenterUneIntervention documenter) {
         return contexte -> new ListesDeSaisie(
@@ -197,7 +198,8 @@ final class AdaptateursDeLaTournee {
                         .map(type -> new ListesDeSaisie.Choix(type.identifiant(), type.libelle(), null, false))
                         .toList(),
                 simples(referentiels, contexte, ReferentielsDeLOrganisation.SERVICE_OFFERT),
-                simples(referentiels, contexte, ReferentielsDesServicesRendus.TACHE));
+                simples(referentiels, contexte, ReferentielsDesServicesRendus.TACHE),
+                simples(referentiels, contexte, ReferentielsDesServicesRendus.MODE_DE_REALISATION));
     }
 
     private static List<ListesDeSaisie.Choix> simples(ConsulterLesReferentiels referentiels,

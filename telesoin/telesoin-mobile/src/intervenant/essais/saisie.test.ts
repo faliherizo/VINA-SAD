@@ -62,7 +62,7 @@ describe('Confirmation hors ligne', () => {
   it('confirme un service réalisé avec sa période et sa durée, sans motif', () => {
     assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, motif: 'absent', precision: 'x' }), {
       contenu: { statut: 'realise', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
-        motif: null, precision: null, service: null, lieu: null, taches: [] },
+        motif: null, precision: null, service: null, lieu: null, taches: [], modeDeRealisation: null },
     });
   });
 
@@ -81,7 +81,7 @@ describe('Confirmation hors ligne', () => {
     assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, statut: 'non', debut: '', fin: '', motif: 'absent',
       precision: '  ' }), {
       contenu: { statut: 'non', debut: null, fin: null, dureeMinutes: null, motif: 'absent', precision: null,
-        service: null, lieu: null, taches: [] },
+        service: null, lieu: null, taches: [], modeDeRealisation: null },
     });
   });
 
@@ -96,8 +96,48 @@ describe('Confirmation hors ligne', () => {
     assert.deepEqual(construireConfirmation(LISTES, partiel), { erreur: refus.precision });
     assert.deepEqual(construireConfirmation(LISTES, { ...partiel, precision: ' Douleur, visite écourtée ' }), {
       contenu: { statut: 'partiel', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
-        motif: 'autre', precision: 'Douleur, visite écourtée', service: null, lieu: null, taches: [] },
+        motif: 'autre', precision: 'Douleur, visite écourtée', service: null, lieu: null, taches: [], modeDeRealisation: null },
     });
+  });
+});
+
+describe('Mode de réalisation de la confirmation (addenda 3, Q19, US-623)', () => {
+  const AVEC_MODES: ListesDeSaisie = {
+    ...LISTES,
+    modes: [
+      { id: 'domicile', libelle: 'En présence, au domicile de l’usager', nature: null, precisionExigee: false },
+      { id: 'visio', libelle: 'En visioconférence', nature: null, precisionExigee: false },
+    ],
+  };
+
+  it('envoie le mode choisi d’un service rendu', () => {
+    const construite = construireConfirmation(AVEC_MODES, { ...ENTREE, modeDeRealisation: 'visio' });
+    assert.ok('contenu' in construite);
+    assert.equal(construite.contenu.modeDeRealisation, 'visio');
+  });
+
+  it('sans mode choisi, il part non précisé', () => {
+    const construite = construireConfirmation(AVEC_MODES, { ...ENTREE, modeDeRealisation: null });
+    assert.ok('contenu' in construite);
+    assert.equal(construite.contenu.modeDeRealisation, null);
+  });
+
+  it('refuse un mode hors de la liste emportée, ou tout mode sans liste (serveur antérieur)', () => {
+    assert.deepEqual(construireConfirmation(AVEC_MODES, { ...ENTREE, modeDeRealisation: 'inconnu' }),
+      { erreur: refus.mode });
+    assert.deepEqual(construireConfirmation(LISTES, { ...ENTREE, modeDeRealisation: 'visio' }), { erreur: refus.mode });
+  });
+
+  it('un service non rendu ne porte pas de mode, même choisi', () => {
+    const construite = construireConfirmation(AVEC_MODES, { ...ENTREE, statut: 'non', motif: 'absent',
+      modeDeRealisation: 'visio' });
+    assert.ok('contenu' in construite);
+    assert.equal(construite.contenu.modeDeRealisation, null);
+  });
+
+  it('les libellés de l’écran nomment le mode et l’option non précisée', () => {
+    assert.equal(libelles.modeDeRealisation, 'Mode de réalisation');
+    assert.equal(libelles.modeNonPrecise, 'Non précisé');
   });
 });
 
@@ -116,7 +156,8 @@ describe('Service, lieu et tâches de la confirmation (critère 7.1, US-620)', (
       taches: ['repas', 'retiree', 'bain', 'repas'] });
     assert.deepEqual(construite, {
       contenu: { statut: 'realise', debut: '2026-11-20T09:00', fin: '2026-11-20T10:15', dureeMinutes: 75,
-        motif: null, precision: null, service: 'aide', lieu: 'Chez sa fille', taches: ['bain', 'repas'] },
+        motif: null, precision: null, service: 'aide', lieu: 'Chez sa fille', taches: ['bain', 'repas'],
+        modeDeRealisation: null },
     });
   });
 

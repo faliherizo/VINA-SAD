@@ -134,7 +134,9 @@ final class LectureDesServicesRendus {
                 constat.justification().flatMap(motif -> motif.precision()).orElse(null),
                 version.signature().auteur(), version.signature().le(), version.signature().mode().name(),
                 version.signature().provenance().orElse(null), version.motifDeCorrection().orElse(null), decision,
-                version.signature().preuve().map(this::preuve).orElse(null));
+                version.signature().preuve().map(this::preuve).orElse(null),
+                rendu == null ? null : rendu.mode()
+                        .map(mode -> valeur(ReferentielsDesServicesRendus.MODE_DE_REALISATION, mode)).orElse(null));
     }
 
     /** La preuve à l'écran (ADR-0103) : la partie de son mécanisme, les autres vides. */
@@ -170,7 +172,7 @@ final class LectureDesServicesRendus {
                                 valeur.attributVrai(ReferentielsDesServicesRendus.ATTRIBUT_PRECISION_EXIGEE))).toList(),
                 vues(ReferentielsDesServicesRendus.TACHE), vues(ReferentielsDeLOrganisation.SERVICE_OFFERT),
                 Arrays.stream(NatureDeRealisation.values()).filter(regles.justification()::exige).map(Enum::name)
-                        .toList());
+                        .toList(), vues(ReferentielsDesServicesRendus.MODE_DE_REALISATION));
     }
 
     private List<VueValeur> vues(String type) {

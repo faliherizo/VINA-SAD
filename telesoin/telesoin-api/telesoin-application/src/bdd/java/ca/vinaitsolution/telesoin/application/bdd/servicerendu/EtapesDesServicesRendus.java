@@ -40,8 +40,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Étapes de « Confirmer et corriger un service rendu selon ses droits » (US-422, CE-01 à CE-05), sur les
- * cas d'utilisation avec des doublures en mémoire. Aujourd'hui : mardi 2 mars 2027, 10 h à Toronto.
+ * Étapes de « Confirmer et corriger un service rendu selon ses droits » (US-422, CE-01 à CE-05) et de « Mode de
+ * réalisation consigné au service rendu » (US-623, CE-01 à CE-04), sur les cas d'utilisation avec des doublures en mémoire. Aujourd'hui : mardi 2 mars 2027, 10 h à Toronto.
  */
 public class EtapesDesServicesRendus {
 
@@ -137,6 +137,56 @@ public class EtapesDesServicesRendus {
                 new CommandeConstat(ModeDeConfirmation.PAR_L_INTERVENANT, null,
                         valeur(ReferentielsDesServicesRendus.STATUT, "NON_REALISE"), null, null, null, null, null, null,
                         valeur(ReferentielsDesServicesRendus.MOTIF, "USAGER_ABSENT"), null), "Usager absent"));
+    }
+
+    private CommandeConstat enMode(CommandeConstat commande, String mode) {
+        return new CommandeConstat(commande.mode(), commande.provenance(), commande.statut(), commande.service(),
+                commande.debut(), commande.fin(), commande.dureeMinutes(), commande.lieu(), commande.taches(),
+                commande.motif(), commande.precision(), commande.preuve(),
+                valeur(ReferentielsDesServicesRendus.MODE_DE_REALISATION, mode));
+    }
+
+    @Quand("{string} confirme la visite réalisée en mode {string}")
+    public void confirmerEnMode(String intervenant, String mode) {
+        tenter(() -> vue = confirmer.confirmer(intervenante(intervenant), visite.identifiant().toString(),
+                enMode(realisee(ModeDeConfirmation.PAR_L_INTERVENANT), mode)));
+    }
+
+    @Quand("{string} confirme la visite refusée par l'usager en mode {string}")
+    public void refuseeEnMode(String intervenant, String mode) {
+        tenter(() -> vue = confirmer.confirmer(intervenante(intervenant), visite.identifiant().toString(),
+                enMode(new CommandeConstat(ModeDeConfirmation.PAR_L_INTERVENANT, null,
+                        valeur(ReferentielsDesServicesRendus.STATUT, "REFUSE"), null, null, null, null, null, null,
+                        valeur(ReferentielsDesServicesRendus.MOTIF, "USAGER_ABSENT"), null), mode)));
+    }
+
+    @Etantdonné("{string} a confirmé la visite réalisée en mode {string}")
+    public void aConfirmeEnMode(String intervenant, String mode) {
+        service = confirmer.confirmer(intervenante(intervenant), visite.identifiant().toString(),
+                enMode(realisee(ModeDeConfirmation.PAR_L_INTERVENANT), mode)).serviceRendu().identifiant();
+    }
+
+    @Etantdonné("{string} propose de corriger le mode en {string}")
+    public void corrigerLeMode(String intervenant, String mode) {
+        corriger.proposer(intervenante(intervenant), service, new CorrigerLesServicesRendus.CommandeCorrection(
+                enMode(realisee(ModeDeConfirmation.PAR_L_INTERVENANT), mode), "Rendu par téléphone en fait"));
+    }
+
+    @Alors("le service rendu dit le mode de réalisation {string}")
+    public void modeDit(String libelle) {
+        assertThat(vue.serviceRendu().versions().getFirst().modeDeRealisation().libelle()).isEqualTo(libelle);
+    }
+
+    @Alors("le mode de réalisation du service rendu n'est pas précisé")
+    public void modeNonPrecise() {
+        assertThat(vue.serviceRendu().versions().getFirst().modeDeRealisation()).isNull();
+    }
+
+    @Alors("la correction est en vigueur, en mode {string}")
+    public void correctionEnMode(String libelle) {
+        assertThat(vue.serviceRendu().versions()).extracting(v -> v.situation())
+                .containsExactly("REMPLACEE", "EN_VIGUEUR");
+        assertThat(vue.serviceRendu().versions().get(1).modeDeRealisation().libelle()).isEqualTo(libelle);
     }
 
     @Quand("le pilotage approuve la correction")
