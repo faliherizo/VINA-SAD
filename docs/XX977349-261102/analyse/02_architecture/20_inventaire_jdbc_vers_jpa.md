@@ -69,7 +69,7 @@ ses adaptateurs JDBC et son fichier de liste blanche, et s'arrête vert.
 |---|---|---:|---:|---|
 | h-0 | Pilote (fait) | 3 | 344 | — |
 | h-1 | Demandes, services rendus et médication, travaux planifiés (fait) | 10 | 1315 | fait : `DepotDemandesJdbc.ouAucune` déplacée dans l'aide neutre `ClauseInJamaisVide` (h-6 débloqué) |
-| h-2 | Documentation clinique (notes, plans, gabarits, saisies) | 11 | 1503 | — |
+| h-2 | Documentation clinique (notes, plans, gabarits, saisies) (fait) | 11 | 1503 | fait : les vues étroites des plans de h-1 réconciliées avec les entités complètes |
 | h-3 | Dossier usager, fiche et signature électronique | 13 | 1508 | `DepotFichesUsagerJdbc` tient `DepotHistoriqueDeLaFicheJdbc` : les deux ensemble |
 | h-4 | Horaires, compétences, affectations et continuité | 11 | 1300 | `DepotAbsencesJdbc` → `DepotExceptionsDHoraireJdbc` → `DepotHorairesTypesJdbc` (aides statiques) : dans le lot |
 | h-5 | Planification des interventions, routes et terrain | 8 | 1242 | lot lourd (≈ 1 300 lignes, `DepotInterventionsPlanifieesJdbc` 540) : 8 classes seulement |
@@ -137,17 +137,17 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 | `DepotDemandesJdbc` | persistance | 247 | JPA | Demandes et listes d'attente | h-1 ✅ | `demande_service` `demande_evenement` `attribut_referentiel` | CRUD + historique en ajout seul (rang max+1) + file paginée triée par attribut de référentiel. |
 | `DepotListesDAttenteJdbc` | persistance | 175 | JPA | Demandes et listes d'attente | h-0 | `liste_attente_inscription` `liste_attente_priorite` `attribut_referentiel` | CRUD + historique des priorités en ajout seul + liste paginée triée. |
 | `DepotOrientationsJdbc` | persistance | 172 | JPA | Demandes et listes d'attente | h-1 ✅ | `demande_orientation` `demande_orientation_commentaire` | CRUD avec réponse par update conditionnel + commentaires en ajout seul. |
-| `BrouillonsATerminerJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 | `note_brouillon` `formulaire_saisie` `usager` `gabarit_de_note` | Liste projetée « mes brouillons » (deux requêtes, sous-requêtes corrélées) : projections JPQL. |
-| `DepotCiblagesDesTypesDePlanJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 | `type_de_plan_ciblage` `type_de_plan_ciblage_code` | Ajout seul; le plus récent par not exists. |
-| `DepotCorrectionsDeFichesJdbc` | persistance | 59 | JPA | Documentation clinique | h-2 | `fiche_correction` | Ajout seul + liste. |
-| `DepotGabaritsDePlanJdbc` | persistance | 188 | JPA | Documentation clinique | h-2 | `gabarit_de_plan` `gabarit_de_plan_activation` | Ajout seul, structure en JSON, activation en vigueur par max(numero). |
-| `DepotInterventionsJpa` | persistance | 135 | JPA | Documentation clinique | h-2 | `note_intervention` `(JPA)` `note_intervention_addenda` `(JDBC)` | Déjà en JPA pour les notes; reste le JDBC des addenda en ajout seul (insert + liste). |
-| `DepotNotesProgressivesJdbc` | persistance | 227 | JPA | Documentation clinique | h-2 | `note_brouillon` `gabarit_de_note` | CRUD brouillons + versions de gabarits (max(version) corrélé). |
-| `DepotPlansDInterventionJdbc` | persistance | 306 | JPA | Documentation clinique | h-2 | `plan_intervention` `plan_intervention_version` `plan_intervention_inscription` `plan_intervention_element` | Versions en ajout seul avec filles + dernière version par max(numero). |
-| `DepotReglesDeConsignationJdbc` | persistance | 112 | JPA | Documentation clinique | h-2 | `regle_de_consignation` `regle_de_consignation_champ` | Ajout seul; la plus récente par not exists. |
-| `DepotRetraitsDeGabaritsJdbc` | persistance | 69 | JPA | Documentation clinique | h-2 | `gabarit_de_note_retrait` | Ajout seul + listes. |
-| `DepotRetraitsDeVersionsJdbc` | persistance | 68 | JPA | Documentation clinique | h-2 | `questionnaire_retrait` | Ajout seul + liste et comptage. |
-| `DepotSaisiesEnCoursJdbc` | persistance | 139 | JPA | Documentation clinique | h-2 | `formulaire_saisie` | CRUD (update tant que non close) + listes, JSON en colonne. |
+| `BrouillonsATerminerJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 ✅ | `note_brouillon` `formulaire_saisie` `usager` `gabarit_de_note` | Liste projetée « mes brouillons » (deux requêtes, sous-requêtes corrélées) : projections JPQL. |
+| `DepotCiblagesDesTypesDePlanJdbc` | persistance | 100 | JPA | Documentation clinique | h-2 ✅ | `type_de_plan_ciblage` `type_de_plan_ciblage_code` | Ajout seul; le plus récent par not exists. |
+| `DepotCorrectionsDeFichesJdbc` | persistance | 59 | JPA | Documentation clinique | h-2 ✅ | `fiche_correction` | Ajout seul + liste. |
+| `DepotGabaritsDePlanJdbc` | persistance | 188 | JPA | Documentation clinique | h-2 ✅ | `gabarit_de_plan` `gabarit_de_plan_activation` | Ajout seul, structure en JSON, activation en vigueur par max(numero). |
+| `DepotInterventionsJpa` | persistance | 135 | JPA | Documentation clinique | h-2 ✅ | `note_intervention` `(JPA)` `note_intervention_addenda` `(JDBC)` | Déjà en JPA pour les notes; reste le JDBC des addenda en ajout seul (insert + liste). |
+| `DepotNotesProgressivesJdbc` | persistance | 227 | JPA | Documentation clinique | h-2 ✅ | `note_brouillon` `gabarit_de_note` | CRUD brouillons + versions de gabarits (max(version) corrélé). |
+| `DepotPlansDInterventionJdbc` | persistance | 306 | JPA | Documentation clinique | h-2 ✅ | `plan_intervention` `plan_intervention_version` `plan_intervention_inscription` `plan_intervention_element` | Versions en ajout seul avec filles + dernière version par max(numero). |
+| `DepotReglesDeConsignationJdbc` | persistance | 112 | JPA | Documentation clinique | h-2 ✅ | `regle_de_consignation` `regle_de_consignation_champ` | Ajout seul; la plus récente par not exists. |
+| `DepotRetraitsDeGabaritsJdbc` | persistance | 69 | JPA | Documentation clinique | h-2 ✅ | `gabarit_de_note_retrait` | Ajout seul + listes. |
+| `DepotRetraitsDeVersionsJdbc` | persistance | 68 | JPA | Documentation clinique | h-2 ✅ | `questionnaire_retrait` | Ajout seul + liste et comptage. |
+| `DepotSaisiesEnCoursJdbc` | persistance | 139 | JPA | Documentation clinique | h-2 ✅ | `formulaire_saisie` | CRUD (update tant que non close) + listes, JSON en colonne. |
 | `DepotConsignesDeSecuriteJdbc` | persistance | 127 | JPA | Dossier usager / fiche | h-3 | `consigne_securite` | Ajout + retrait par update conditionnel. |
 | `DepotDeclarationsDeConsentementJdbc` | persistance | 80 | JPA | Dossier usager / fiche | h-3 | `consentement_finalite` | Ajout seul + liste ordonnée. |
 | `DepotFichesUsagerJdbc` | persistance | 313 | JPA | Dossier usager / fiche | h-3 | `fiche_usager` `fiche_usager_adresse` `fiche_usager_personne_ressource` `fiche_usager_identifiant_source` | Agrégat avec verrou optimiste (version) et listes filles remplacées, liste paginée : entité @Version + collections. |
@@ -284,7 +284,7 @@ h-12 après arbitrage, « reste SQL » pour la couche sécurité.
 |---|---|
 | h-0 | ✅ 2026-12-11, branche `us-609-h0-cadre-jpa` : ADR-0229, cet inventaire, cadre de contrat, 3 dépôts pilotes, garde d'architecture |
 | h-1 | ✅ 2026-12-11, branche `us-609-h1-jpa-demandes` : les 10 classes portées (demandes et événements, orientations et commentaires, lectures étroites des demandes et des plans, administrations et observations de la médication, services rendus avec versions, tâches, preuves et décisions, fenêtres et avis de travaux), adaptateurs JDBC et `h-1.txt` supprimés; six suites de contrat sur PostgreSQL et SQL Server; aide neutre `ClauseInJamaisVide`; `ViolationDUnicite` traduit un refus d'index unique sur les deux SGBD; changeset SQL Server `311` : index uniques filtrés du suivi de la médication (la 303 refusait la deuxième valeur nulle). Les adaptateurs de travaux passent du paquet `infrastructure.travaux` à `infrastructure.persistance` (balayage JPA inchangé). Les plans ne sont lus que par deux vues étroites (`PlanDInterventionCiteJpa`, `EntreeEnVigueurDePlanJpa`), sans empiéter sur h-2 |
-| h-2 | à faire |
+| h-2 | ✅ 2026-12-11, branche `us-609-h2-jpa-documentation-clinique` : les 11 classes portées (mes brouillons, ciblages des types de plan, corrections de fiches, gabarits de plan et leurs activations, addenda des notes, brouillons et gabarits de notes, plans d'intervention avec versions, éléments, responsables et inscriptions, règles de consignation, retraits de gabarits et de versions, saisies en cours), adaptateurs JDBC et `h-2.txt` supprimés, aucune requête native; quatre suites de contrat (notes progressives, formulaires en cours, plans et ciblages, règles de consignation) et le contrat commun des gabarits de plan joués sur PostgreSQL et SQL Server. Les vues étroites de h-1 (`PlanDInterventionCiteJpa`, `EntreeEnVigueurDePlanJpa`) cèdent la place aux entités complètes `PlanDInterventionJpa` et `VersionDuPlanJpa` (une entité par table); `PlansCitesRepository` les lit. Aucun changeset : le schéma existant se valide tel quel sur les deux SGBD (312–319 restent libres) |
 | h-3 | à faire |
 | h-4 | à faire |
 | h-5 | à faire |
