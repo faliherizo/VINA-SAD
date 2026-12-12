@@ -1,0 +1,586 @@
+{
+  "realm": "vhp",
+  "displayName": "Vina Health Platform (DÉVELOPPEMENT LOCAL)",
+  "enabled": true,
+  "organizationsEnabled": true,
+  "sslRequired": "all",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and notUsername() and notEmail()",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "attributes": {
+    "vhp.environnement": "demonstration-ovh"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "vhp-superadmin",
+        "description": "Opérateur Vina : console plateforme (DEV)"
+      },
+      {
+        "name": "vhp-admin-tenant",
+        "description": "Administrateur d'un tenant (DEV)"
+      },
+      {
+        "name": "vhp-utilisateur",
+        "description": "Utilisateur clinique d'un tenant (DEV)"
+      }
+    ]
+  },
+  "organizations": [
+    {
+      "name": "vina-operateurs",
+      "alias": "vina-operateurs",
+      "enabled": true,
+      "description": "Opérateurs Vina (superadmins) — DEV",
+      "domains": [
+        {
+          "name": "vina.dev.local",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "cisss-demo",
+      "alias": "cisss-demo",
+      "enabled": true,
+      "description": "Tenant de démonstration synthétique — DEV",
+      "domains": [
+        {
+          "name": "cisss-demo.dev.local",
+          "verified": true
+        }
+      ],
+      "attributes": {
+        "locataire": [
+          "cisss-demo"
+        ]
+      }
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "vhp-audience-plateforme",
+      "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-plateforme-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "plateforme-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "included.custom.audience": "vhp-plateforme"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-pci",
+      "description": "Ajoute l'audience vhp-pci (pci-api) aux jetons de pci-bff.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-pci-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "pci-api",
+            "included.custom.audience": "vhp-pci",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-notification",
+      "description": "Ajoute l'audience vhp-notification (notification-api) aux jetons du portail, qui la relaie.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-notification-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "vhp-notification",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-absences",
+      "description": "Ajoute l'audience vhp-absences (absences-api) aux jetons du portail, qui la relaie.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-absences-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "vhp-absences",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-audit",
+      "description": "Ajoute l'audience vhp-audit (audit-api) aux jetons du portail, qui la relaie.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-audit-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "vhp-audit",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-document",
+      "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience vhp-document",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "vhp-document",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "included.custom.audience": "vhp-document"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-patient",
+      "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience vhp-patient",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "vhp-patient",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "included.custom.audience": "vhp-patient"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-integration",
+      "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience vhp-integration",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "vhp-integration",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "included.custom.audience": "vhp-integration"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhp-audience-sad",
+      "description": "Ajoute l'audience vhp-plateforme (plateforme-api) aux jetons du portail et de la console.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience vhp-sad",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "vhp-sad",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "included.custom.audience": "vhp-sad"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "plateforme-api",
+      "name": "API plateforme (audience seulement, aucun flux)",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "portail-bff",
+      "name": "BFF du portail",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "rootUrl": "https://cisss-demo.demo.sante.vinaitsolution.com",
+      "redirectUris": [
+        "https://*.demo.sante.vinaitsolution.com/bff/connexion/rappel"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://*.demo.sante.vinaitsolution.com/*",
+        "backchannel.logout.url": "https://cisss-demo.demo.sante.vinaitsolution.com/bff/deconnexion/back-channel",
+        "backchannel.logout.session.required": "true",
+        "use.refresh.tokens": "true"
+      },
+      "defaultClientScopes": [
+        "openid",
+        "profile",
+        "email",
+        "roles",
+        "organization",
+        "vhp-audience-plateforme",
+        "vhp-audience-notification",
+        "vhp-audience-absences",
+        "vhp-audience-audit"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "baseUrl": "/"
+    },
+    {
+      "clientId": "console-bff",
+      "name": "BFF de la console plateforme",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "rootUrl": "https://console.demo.sante.vinaitsolution.com",
+      "redirectUris": [
+        "https://console.demo.sante.vinaitsolution.com/bff/connexion/rappel"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://console.demo.sante.vinaitsolution.com/*",
+        "backchannel.logout.url": "https://console.demo.sante.vinaitsolution.com/bff/deconnexion/back-channel",
+        "backchannel.logout.session.required": "true"
+      },
+      "defaultClientScopes": [
+        "openid",
+        "profile",
+        "email",
+        "roles",
+        "organization",
+        "vhp-audience-plateforme"
+      ],
+      "baseUrl": "/"
+    },
+    {
+      "clientId": "vhp-absences-api",
+      "name": "vhp-absences-api",
+      "description": "Compte de service du module ABSENCES vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-audit-api",
+      "name": "vhp-audit-api",
+      "description": "Compte de service du module AUDIT vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-notification-api",
+      "name": "vhp-notification-api",
+      "description": "Compte de service du module NOTIFICATION vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-document-api",
+      "name": "vhp-document-api",
+      "description": "Compte de service du module DOCUMENT vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-patient-api",
+      "name": "vhp-patient-api",
+      "description": "Compte de service du module PATIENT vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-integration-api",
+      "name": "vhp-integration-api",
+      "description": "Compte de service du module INTEGRATION vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-sad-api",
+      "name": "vhp-sad-api",
+      "description": "Compte de service du module SAD vers plateforme-api (client credentials, VHP-ADR-022) ; secret posé par configurer-royaume-vhp.sh",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-portail-bff",
+      "name": "vhp-portail-bff",
+      "description": "Compte de service du BFF du portail vers plateforme-api",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "vhp-audience-plateforme"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "vhp-sad-web",
+      "name": "Télésoin (module SAD)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "https://telesoin.vinaitsolution.com/api/session/federation/retour"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://telesoin.vinaitsolution.com/*"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "organization",
+        "vhp-audience-sad"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "superadmin",
+      "email": "superadmin@vina.dev.local",
+      "firstName": "Super",
+      "lastName": "Admin (DEV)",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "vhp-superadmin"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    },
+    {
+      "username": "admin-tenant",
+      "email": "admin-tenant@cisss-demo.dev.local",
+      "firstName": "Admin",
+      "lastName": "Tenant (DEV)",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "vhp-admin-tenant"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    },
+    {
+      "username": "utilisateur",
+      "email": "utilisateur@cisss-demo.dev.local",
+      "firstName": "Utilisateur",
+      "lastName": "Clinique (DEV)",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "vhp-utilisateur"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    }
+  ]
+}

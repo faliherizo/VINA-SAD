@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 4 : Télésoin branché comme module SAD de VHP (US-639, ADR-0241)
+#
+# Surcharge du projet compose « telesoin » (et non du projet « vhp ») : elle s'ajoute, en dernier, à la commande de
+# deploiement/pipeline/ovh.mjs (compose()). Elle est lue depuis ~/vhp/courante (déposé avec le dossier vhp/) : la
+# livraison de Télésoin ne copie dans ~/telesoin/courante que les fichiers qu'elle connaît (livraison.mjs).
+#
+#   docker compose -p telesoin --project-directory ~/telesoin/courante \
+#     --env-file ~/telesoin/.env --env-file ~/telesoin/.env.livraison \
+#     -f ~/telesoin/courante/docker-compose.yml \
+#     -f ~/telesoin/courante/deploiement/ovh/docker-compose.production.yml \
+#     -f ~/telesoin/courante/deploiement/ovh/docker-compose.livraison.yml \
+#     -f ~/vhp/courante/docker-compose.vague-4-telesoin.yml \
+#     --profile auto-heberge up -d api
+#
+# ÉBAUCHE : les variables TELESOIN_VHP_* n'existent pas encore dans telesoin-api. Elles sont celles que l'adaptateur
+# « plateforme VHP » proposé par l'ADR-0241 (écart G-1) lira. plateforme-client (Java 25, Spring Boot 4.1) ne se
+# charge pas dans telesoin-api (Java 21, Spring Boot 3.5) : l'adaptateur parle le contrat HTTP /api/v1/service/**.
+# Sans TELESOIN_VHP_PLATEFORME_URL, l'adaptateur reste éteint et Télésoin fonctionne comme aujourd'hui.
+# ---------------------------------------------------------------------------
+services:
+  api:
+    environment:
+      # Relais TLS interne de vina_nginx (alias réseau sur vhp_partage) : HTTPS de bout en bout, certificat public.
+      TELESOIN_VHP_PLATEFORME_URL: https://plateforme-api.${VHP_DOMAINE_TENANTS:?domaine des tenants VHP absent}
+      TELESOIN_VHP_EMETTEUR: ${VHP_EMETTEUR:?émetteur du royaume vhp absent}
+      # Compte de service du module SAD : vhp.plateforme.manifestes associe déjà vhp-sad-api au module SAD.
+      TELESOIN_VHP_CLIENT: vhp-sad-api
+      TELESOIN_VHP_CLIENT_SECRET: ${TELESOIN_VHP_CLIENT_SECRET:?secret du client vhp-sad-api absent de ~/telesoin/.env}
+      TELESOIN_VHP_MODULE: SAD
+      # Fédération de l'établissement « VHP » vers le royaume vhp (même mécanisme que l'ADR-0235) : référence
+      # env:TELESOIN_OIDC_DEMO_VHP dans la déclaration du fournisseur, saisie à l'écran d'exploitation.
+      TELESOIN_OIDC_DEMO_VHP: ${TELESOIN_OIDC_DEMO_VHP:?secret du client vhp-sad-web absent de ~/telesoin/.env}
+    networks: [interne, partage, vhp]
+
+networks:
+  vhp:
+    name: vhp_partage
+    external: true

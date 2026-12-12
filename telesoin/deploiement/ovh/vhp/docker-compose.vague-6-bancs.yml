@@ -1,0 +1,135 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 6 : bancs et passerelles (index patient, poussée, banc HL7, banc d'objets) et vitrine
+# (US-639, ADR-0241). Projet « vhp-bancs », réseau vhp_partage pour joindre les services VHP.
+#
+#   docker compose -p vhp-bancs --env-file ~/vhp/.env -f docker-compose.vague-6-bancs.yml up -d
+#   docker compose -p vhp-bancs --env-file ~/vhp/.env -f docker-compose.vague-6-bancs.yml run --rm banc-objets catalogue
+#
+# Aucun port publié : MLLP (2575) et SFTP (2222) restent internes ; seule la vitrine est relayée par vina_nginx.
+# Les trois services Java tournent sur Java 21 / Spring Boot 3.5 (images construites par leur Dockerfile multi-étapes).
+# ---------------------------------------------------------------------------
+name: vhp-bancs
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+x-jvm21: &jvm21 >-
+  -XX:MaxRAMPercentage=50 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m
+  -XX:ReservedCodeCacheSize=64m -XX:+ExitOnOutOfMemoryError
+
+x-java: &java
+  restart: unless-stopped
+  logging: *journaux
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 1
+
+services:
+  # Une instance PostgreSQL, deux bases (index patient, poussée) : 60 Mio au lieu de deux fois.
+  base:
+    image: postgres:17-alpine
+    container_name: vhp-bancs-base
+    restart: unless-stopped
+    logging: *journaux
+    env_file: ["${VHP_SECRETS:?}/bancs-base.env"]   # POSTGRES_PASSWORD + mots de passe des deux comptes
+    volumes:
+      - donnees-bancs:/var/lib/postgresql/data
+      - ./sql/bancs-initdb.sh:/docker-entrypoint-initdb.d/10-bancs.sh:ro
+    mem_limit: 256m
+    memswap_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      retries: 10
+    networks: [interne]
+
+  index-patient:
+    <<: *java
+    image: vina/index-patient:${VIP_VERSION:?}
+    container_name: vhp-index-patient
+    entrypoint: ["java", "-jar", "/opt/vip/vina-index-patient.jar"]
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm21
+      VIP_BD_URL: jdbc:postgresql://vhp-bancs-base:5432/vina_index_patient
+      VIP_BD_UTILISATEUR: vina_index_patient
+      VIP_CONTEXTES: ${VIP_CONTEXTES:?}
+    env_file: ["${VHP_SECRETS:?}/index-patient.env"]   # VIP_BD_MOT_DE_PASSE, VIP_JETON_ADMINISTRATION
+    depends_on:
+      base: { condition: service_healthy }
+    networks:
+      interne: {}
+      vhp:
+        aliases: [vhp-index-patient]
+
+  poussee:
+    <<: *java
+    image: vina/poussee:${VINA_POUSSEE_VERSION:?}
+    container_name: vhp-poussee
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm21
+      SPRING_PROFILES_ACTIVE: banc
+      VINA_POUSSEE_BD_URL: jdbc:postgresql://vhp-bancs-base:5432/vina_poussee
+      VINA_POUSSEE_BD_UTILISATEUR: vina_poussee
+      VINA_POUSSEE_ENVOIS_REELS: "false"
+    env_file: ["${VHP_SECRETS:?}/poussee.env"]   # VINA_POUSSEE_BD_MOT_DE_PASSE, VINA_POUSSEE_BANC_JETON
+    depends_on:
+      base: { condition: service_healthy }
+    networks:
+      interne: {}
+      vhp:
+        aliases: [vhp-poussee]
+
+  banc-hl7:
+    <<: *java
+    image: vina/banc-hl7:${VBH_VERSION:?}
+    container_name: vhp-banc-hl7
+    entrypoint: ["java", "-jar", "/opt/vbh/vina-banc-hl7.jar"]
+    command: ["servir"]
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm21
+      VBH_SFTP_ACTIF: "false"
+    env_file: ["${VHP_SECRETS:?}/banc-hl7.env"]   # VBH_JETON_API
+    networks:
+      vhp:
+        aliases: [vhp-banc-hl7]
+
+  # Outil en ligne de commande, sans service résident : lancé à la demande (« run --rm »).
+  banc-objets:
+    image: vina/banc-objets:${VBO_VERSION:?}
+    profiles: [outil]
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 128m
+    networks: [vhp]
+
+  vitrine:
+    image: vhp/vitrine:${VHP_VITRINE_VERSION:?}
+    container_name: vhp-vitrine
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 64m
+    memswap_limit: 64m
+    networks:
+      vhp:
+        aliases: [vhp-vitrine]
+
+volumes:
+  donnees-bancs:
+
+networks:
+  interne:
+    internal: true
+  vhp:
+    name: vhp_partage
+    external: true
