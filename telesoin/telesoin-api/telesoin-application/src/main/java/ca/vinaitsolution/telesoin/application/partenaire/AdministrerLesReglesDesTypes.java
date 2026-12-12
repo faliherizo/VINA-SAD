@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
@@ -59,11 +60,12 @@ public class AdministrerLesReglesDesTypes {
     }
 
     /**
-     * Les règles saisies. Une durée ou un nombre de comptes absent veut dire « sans limite »; les deux réponses
-     * booléennes sont obligatoires.
+     * Les règles saisies. Une durée ou un nombre de comptes absent veut dire « sans limite »; le second facteur exigé
+     * (une valeur de {@link SecondFacteurExige}, jamais « aucun », ADR-0234) et l'approbation des services déclarés
+     * sont obligatoires.
      */
     public record CommandeRegles(List<String> fonctions, List<String> renseignements, List<UUID> piecesVisibles,
-                                 List<UUID> piecesDeposables, Integer dureeMaximaleDuMandat, Boolean secondFacteurExige,
+                                 List<UUID> piecesDeposables, Integer dureeMaximaleDuMandat, String secondFacteur,
                                  List<CommandePlage> plages, Integer comptesMaximum,
                                  Boolean approbationDesServicesDeclares, String motif) {
     }
@@ -72,7 +74,7 @@ public class AdministrerLesReglesDesTypes {
     }
 
     public record VueRegles(List<String> fonctions, List<String> renseignements, List<VueChoix> piecesVisibles,
-                            List<VueChoix> piecesDeposables, Integer dureeMaximaleDuMandat, boolean secondFacteurExige,
+                            List<VueChoix> piecesDeposables, Integer dureeMaximaleDuMandat, String secondFacteur,
                             List<VuePlage> plages, Integer comptesMaximum, boolean approbationDesServicesDeclares) {
     }
 
@@ -144,9 +146,10 @@ public class AdministrerLesReglesDesTypes {
     }
 
     private ReglesDuTypeDePartenaire regles(ContexteAutorisation contexte, CommandeRegles commande) {
-        if (commande.secondFacteurExige() == null || commande.approbationDesServicesDeclares() == null) {
+        if (commande.secondFacteur() == null || commande.approbationDesServicesDeclares() == null) {
             throw new RegleMetierViolee("refus.application.partenaire.regles-du-type-reponses-obligatoires",
-                    "Dites si le type exige un second facteur et si ses services déclarés demandent une approbation.");
+                    "Nommez le second facteur exigé du type (APPLICATION_D_AUTHENTIFICATION) et dites si ses services "
+                    + "déclarés demandent une approbation.");
         }
         Set<UUID> actives = categories.categories(contexte).stream().map(Categorie::identifiant).map(UUID::fromString)
                 .collect(Collectors.toSet());
@@ -154,7 +157,8 @@ public class AdministrerLesReglesDesTypes {
                 noms(commande.renseignements(), RenseignementDuDossier.class),
                 categoriesActives(commande.piecesVisibles(), actives),
                 categoriesActives(commande.piecesDeposables(), actives),
-                Optional.ofNullable(commande.dureeMaximaleDuMandat()), commande.secondFacteurExige(),
+                Optional.ofNullable(commande.dureeMaximaleDuMandat()),
+                nom(commande.secondFacteur(), SecondFacteurExige.class),
                 Optional.ofNullable(commande.plages()).orElse(List.of()).stream().map(AdministrerLesReglesDesTypes::plage)
                         .toList(),
                 Optional.ofNullable(commande.comptesMaximum()), commande.approbationDesServicesDeclares());
@@ -229,7 +233,7 @@ public class AdministrerLesReglesDesTypes {
         return new VueRegles(regles.fonctions().stream().sorted().map(Enum::name).toList(),
                 regles.renseignements().stream().sorted().map(Enum::name).toList(),
                 choix(regles.piecesVisibles(), libelles), choix(regles.piecesDeposables(), libelles),
-                regles.dureeMaximaleDuMandat().orElse(null), regles.secondFacteurExige(),
+                regles.dureeMaximaleDuMandat().orElse(null), regles.secondFacteur().name(),
                 regles.plages().stream().map(plage -> new VuePlage(plage.jours().stream().sorted().map(Enum::name)
                         .toList(), plage.debut().toString(), plage.fin().toString())).toList(),
                 regles.comptesMaximum().orElse(null), regles.approbationDesServicesDeclares());

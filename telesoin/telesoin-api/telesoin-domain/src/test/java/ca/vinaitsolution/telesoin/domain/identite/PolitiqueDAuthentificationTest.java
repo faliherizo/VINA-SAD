@@ -70,6 +70,15 @@ class PolitiqueDAuthentificationTest {
     }
 
     @Test
+    @DisplayName("US-624 (Q16) : le second facteur est imposé au partenaire externe, sans dispense possible")
+    void secondFacteurImposeAuPartenaire() {
+        assertThat(PolitiqueDAuthentification.imposeLeSecondFacteur(Set.of(Role.ROLE_TS_PARTENAIRE), false)).isTrue();
+        assertThat(PolitiqueDAuthentification.imposeSansDispense(Set.of(Role.ROLE_TS_PARTENAIRE))).isTrue();
+        assertThat(PolitiqueDAuthentification.imposeSansDispense(Set.of(Role.ROLE_TS_ADMINISTRATION))).isFalse();
+        assertThat(PolitiqueDAuthentification.imposeSansDispense(Set.of())).isFalse();
+    }
+
+    @Test
     @DisplayName("refuse des seuils absents ou des durées nulles ou négatives")
     void durees() {
         assertThatThrownBy(() -> new PolitiqueDAuthentification(false, null, MINUTE, MINUTE, MINUTE))

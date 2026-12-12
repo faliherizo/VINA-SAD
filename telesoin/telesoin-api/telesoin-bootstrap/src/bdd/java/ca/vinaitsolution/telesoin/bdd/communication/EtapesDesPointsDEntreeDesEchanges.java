@@ -214,6 +214,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
         executer(comme(post("/api/partenaires/" + partenaire + "/comptes"), administration, ici)
                 .content("{\"compte\":\"" + compte + "\"}"));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, compte);
     }
 
     /** La première valeur active d'un référentiel; sa lecture la sème pour l'établissement neuf. */

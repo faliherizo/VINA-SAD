@@ -4657,14 +4657,16 @@
       "minItems": 0,
       "type": "array"
      },
-     "secondFacteurExige": {
-      "type": "boolean"
+     "secondFacteur": {
+      "maxLength": 40,
+      "minLength": 1,
+      "type": "string"
      }
     },
     "required": [
      "approbationDesServicesDeclares",
      "motif",
-     "secondFacteurExige"
+     "secondFacteur"
     ],
     "type": "object"
    },
@@ -17465,8 +17467,8 @@
       },
       "type": "array"
      },
-     "secondFacteurExige": {
-      "type": "boolean"
+     "secondFacteur": {
+      "type": "string"
      }
     },
     "type": "object"

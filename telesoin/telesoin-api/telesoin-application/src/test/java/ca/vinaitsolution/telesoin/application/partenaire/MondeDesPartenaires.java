@@ -36,6 +36,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
@@ -82,8 +83,12 @@ public final class MondeDesPartenaires {
     public final ReferentielsDEssai referentiels = new ReferentielsDEssai();
     /** Les règles par type : l'EÉSAD ouvre tout, la RPA tout sauf la confirmation; « FERME » n'est pas réglé. */
     public final ReglesDesTypesEnMemoire reglesDesTypes = new ReglesDesTypesEnMemoire();
-    /** Les comptes qui ont un second facteur actif. */
-    public final Set<String> secondsFacteursActifs = new java.util.HashSet<>();
+    /**
+     * Les comptes qui n'ont pas encore de second facteur actif. Tout compte de partenaire en a un par défaut : la
+     * connexion l'impose avant toute autre chose (US-624, ADR-0234); un essai y ajoute le compte dont il éprouve le
+     * refus.
+     */
+    public final Set<String> comptesSansSecondFacteur = new java.util.HashSet<>();
     public final PartenairesEnMemoire.Partenaires partenaires = new PartenairesEnMemoire.Partenaires();
     public final PartenairesEnMemoire.Mandats mandats = new PartenairesEnMemoire.Mandats();
     public final DemandesEnMemoire.Demandes demandes = new DemandesEnMemoire.Demandes();
@@ -127,7 +132,8 @@ public final class MondeDesPartenaires {
                         (etablissement, usager, traitement) -> consentementsEnVigueur.verifier(etablissement, usager,
                                 traitement)),
                 referentiels.consultation(), calendrier, () -> new UUID(0xAB, compteur.incrementAndGet()),
-                new SourcesDesPartenaires.ReglesParType(reglesDesTypes, secondsFacteursActifs::contains));
+                new SourcesDesPartenaires.ReglesParType(reglesDesTypes,
+                        compte -> !comptesSansSecondFacteur.contains(compte)));
         regler("EESAD", reglesOuvertes(EnumSet.allOf(FonctionDuPortail.class)));
         regler("RPA", reglesOuvertes(EnumSet.complementOf(EnumSet.of(FonctionDuPortail.CONFIRMATION_DES_SERVICES))));
         repertoire = new GererLeRepertoireDesPartenaires(sources);
@@ -140,12 +146,13 @@ public final class MondeDesPartenaires {
     }
 
     /**
-     * Des règles qui ouvrent ces fonctions et tous les renseignements, toute heure, sans second facteur ni limite, les
-     * services déclarés soumis à approbation : ce que le portail offrait avant les règles par type.
+     * Des règles qui ouvrent ces fonctions et tous les renseignements, toute heure, sans limite, le second facteur de
+     * la plateforme, les services déclarés soumis à approbation.
      */
     public static ReglesDuTypeDePartenaire reglesOuvertes(Set<FonctionDuPortail> fonctions) {
         return new ReglesDuTypeDePartenaire(fonctions, EnumSet.allOf(RenseignementDuDossier.class),
-                Set.of(CATEGORIE_VISIBLE), Set.of(CATEGORIE_DEPOSABLE), Optional.empty(), false,
+                Set.of(CATEGORIE_VISIBLE), Set.of(CATEGORIE_DEPOSABLE), Optional.empty(),
+                SecondFacteurExige.parDefaut(),
                 List.of(new PlageDAcces(EnumSet.allOf(DayOfWeek.class), LocalTime.MIDNIGHT, LocalTime.of(23, 59))),
                 Optional.empty(), true);
     }
@@ -153,21 +160,21 @@ public final class MondeDesPartenaires {
     /** Les mêmes règles, sans aucune catégorie de pièces visible. */
     public static ReglesDuTypeDePartenaire sansPiecesVisibles(ReglesDuTypeDePartenaire r) {
         return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), Set.of(), r.piecesDeposables(),
-                r.dureeMaximaleDuMandat(), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.dureeMaximaleDuMandat(), r.secondFacteur(), r.plages(), r.comptesMaximum(),
                 r.approbationDesServicesDeclares());
     }
 
     /** Les mêmes règles, sans aucune catégorie où verser un dépôt. */
     public static ReglesDuTypeDePartenaire sansPiecesDeposables(ReglesDuTypeDePartenaire r) {
         return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), r.piecesVisibles(), Set.of(),
-                r.dureeMaximaleDuMandat(), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.dureeMaximaleDuMandat(), r.secondFacteur(), r.plages(), r.comptesMaximum(),
                 r.approbationDesServicesDeclares());
     }
 
     /** Les mêmes règles, avec une durée maximale de mandat. */
     public static ReglesDuTypeDePartenaire avecDuree(ReglesDuTypeDePartenaire r, int jours) {
         return new ReglesDuTypeDePartenaire(r.fonctions(), r.renseignements(), r.piecesVisibles(),
-                r.piecesDeposables(), Optional.of(jours), r.secondFacteurExige(), r.plages(), r.comptesMaximum(),
+                r.piecesDeposables(), Optional.of(jours), r.secondFacteur(), r.plages(), r.comptesMaximum(),
                 r.approbationDesServicesDeclares());
     }
 

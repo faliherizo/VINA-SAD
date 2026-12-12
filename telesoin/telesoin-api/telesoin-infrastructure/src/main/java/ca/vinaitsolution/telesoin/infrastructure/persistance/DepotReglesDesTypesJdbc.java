@@ -7,9 +7,11 @@ import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
@@ -54,9 +56,17 @@ public class DepotReglesDesTypesJdbc implements DepotReglesDesTypes {
     record PlageFigee(List<String> jours, String debut, String fin) {
     }
 
-    /** Les règles telles que le JSON les fige : listes triées, limites nulles quand il n'y en a pas. */
+    /**
+     * Les règles telles que le JSON les fige : listes triées, limites nulles quand il n'y en a pas.
+     *
+     * <p>Les versions publiées avant US-624 portent {@code secondFacteurExige} (vrai ou faux) et aucun
+     * {@code secondFacteur} : elles se relisent avec le facteur de la plateforme, puisque tout compte de partenaire en
+     * exige un désormais (ADR-0234). Leur texte reste tel qu'il a été publié; la migration 350 a publié par-dessus
+     * une version qui le dit pour chaque type qui n'en exigeait aucun.
+     */
+    @JsonIgnoreProperties("secondFacteurExige")
     record ReglesFigees(List<String> fonctions, List<String> renseignements, List<String> piecesVisibles,
-                        List<String> piecesDeposables, Integer dureeMaximaleDuMandat, boolean secondFacteurExige,
+                        List<String> piecesDeposables, Integer dureeMaximaleDuMandat, String secondFacteur,
                         List<PlageFigee> plages, Integer comptesMaximum, boolean approbationDesServicesDeclares) {
     }
 
@@ -105,7 +115,7 @@ public class DepotReglesDesTypesJdbc implements DepotReglesDesTypes {
         try {
             return json.writeValueAsString(new ReglesFigees(noms(regles.fonctions()), noms(regles.renseignements()),
                     ids(regles.piecesVisibles()), ids(regles.piecesDeposables()),
-                    regles.dureeMaximaleDuMandat().orElse(null), regles.secondFacteurExige(),
+                    regles.dureeMaximaleDuMandat().orElse(null), regles.secondFacteur().name(),
                     regles.plages().stream().map(plage -> new PlageFigee(noms(plage.jours()), plage.debut().toString(),
                             plage.fin().toString())).toList(),
                     regles.comptesMaximum().orElse(null), regles.approbationDesServicesDeclares()));
@@ -121,7 +131,8 @@ public class DepotReglesDesTypesJdbc implements DepotReglesDesTypes {
                     enums(figees.fonctions(), FonctionDuPortail.class),
                     enums(figees.renseignements(), RenseignementDuDossier.class),
                     valeurs(figees.piecesVisibles()), valeurs(figees.piecesDeposables()),
-                    Optional.ofNullable(figees.dureeMaximaleDuMandat()), figees.secondFacteurExige(),
+                    Optional.ofNullable(figees.dureeMaximaleDuMandat()),
+                    Optional.ofNullable(figees.secondFacteur()).map(SecondFacteurExige::valueOf).orElse(null),
                     Optional.ofNullable(figees.plages()).orElse(List.of()).stream()
                             .map(plage -> new PlageDAcces(enums(plage.jours(), DayOfWeek.class),
                                     LocalTime.parse(plage.debut()), LocalTime.parse(plage.fin()))).toList(),

@@ -220,7 +220,7 @@ class PlansPartagesApplicationTest {
             ReglesDuTypeDePartenaire ouvertes = MondeDesPartenaires.reglesOuvertes(EnumSet.allOf(FonctionDuPortail.class));
             monde.regler("EESAD", new ReglesDuTypeDePartenaire(ouvertes.fonctions(),
                     EnumSet.complementOf(EnumSet.of(RenseignementDuDossier.PLAN_COMPLET)), ouvertes.piecesVisibles(),
-                    ouvertes.piecesDeposables(), Optional.empty(), false, ouvertes.plages(), Optional.empty(), true));
+                    ouvertes.piecesDeposables(), Optional.empty(), null, ouvertes.plages(), Optional.empty(), true));
 
             assertThatThrownBy(() -> accorder(vue, "PLAN_COMPLET")).isInstanceOf(RegleMetierViolee.class)
                     .hasMessageContaining("« plan complet » ne lui est pas permise");

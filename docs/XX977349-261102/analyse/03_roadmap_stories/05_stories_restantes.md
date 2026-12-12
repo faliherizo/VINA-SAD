@@ -17,7 +17,7 @@
 | Travaux du 2026-12-08 et 2026-12-09 | Espace de super-administration (ADR-0204), porteurs des tâches (ADR-0203), pagination des tableaux (ADR-0198) | ✅ | ADR correspondants |
 
 La matrice du Devis compte, après l'addenda no 3 (2026-12-11), **1 critère absent (❌)** — 17.6, ajouté par l'addenda,
-US-622 — et **83 critères partiels (🟡)**. Sept de ces 83 seulement appellent du code (US-621, US-623 à US-626); les
+US-622 — et **82 critères partiels (🟡)**, 8.3 étant rétabli ✅ par US-624. Six de ces 82 seulement appellent du code (US-621, US-623, US-625, US-626); les
 autres attendent un engagement, l'hébergement Azure, une décision de l'organisme ou un appareil réel : le § 4 les
 classe un par un.
 
@@ -52,7 +52,7 @@ classe un par un.
 | 20 | **US-621** | **Messages ADT A02, A21, A22** (critère 19.9 réécrit par l'addenda no 3) : transfert, départ en congé temporaire et retour, incidence sur la prestation (5.4) | [addenda 3](../questions/reponses_addenda_3.md) § 5, ADR-0157 | ⏳ priorité dépôt |
 | 21 | **US-622** | **Relevé quotidien des horaires** (critère 17.6 ajouté) : portée OAuth, point d'entrée, JSON documenté et CSV, client de relevé chez l'organisme | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
 | 22 | **US-623** | **Mode de réalisation des interventions** (Q19) : présentiel, visioconférence, téléphone… selon le cadre normatif I-CLSC, au service rendu, au fait I-CLSC et aux rapports | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
-| 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
+| 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) : tout compte partenaire exige le second facteur à la connexion, sans dispense; la règle par type ne peut plus l'écarter (aucune valeur « aucun »); enrôlement guidé et incontournable à la première connexion; migration des « aucun » existants vers le facteur par défaut | [addenda 3](../questions/reponses_addenda_3.md) § 5, [ADR-0234](../05_gouvernance/adr/ADR-0234-second-facteur-obligatoire-des-partenaires.md) | ✅ 2026-12-11, sur branche `us-624-second-facteur-partenaires` (Liquibase 350/351; 8.3 ✅) |
 | 24 | **US-625** | **Protection d'application Intune sur appareil personnel** (Q21) : Intune App SDK iOS et Android | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ (essai réel ⛔ locataire Intune) |
 | 25 | **US-626** | **Signature de l'usager sur place dans l'application mobile** (critère 7.6) : session intégrée VinaSign comme sur le web (ADR-0209), au lieu du seul tracé | § 4, ADR-0126 | ⏳ (fusion VinaSign ⛔) |
 | 26 | **US-627** | **Paramétrage de base conforme** : valeurs par défaut documentées et modifiables pour les 15 critères du § 5.1 (journaux, conservation, soutien, anonymisation, IAM, fusion, remise et signature) | § 5 | ⏳ avant le dépôt |
@@ -82,29 +82,28 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | Engagements à signer, soutien humain | 13.1, 13.10, 14.1 à 14.8, 15.1 à 15.6, 16.1, 16.2, 17.3, 17.4, 19.1, 20.1, 20.5, 20.6, 21.1 à 21.7, 22.1 à 22.3 | Dossier prêt à signer (24), coordonnées, ligne sans frais |
 | Outils de l'organisme | 11.3 (Power BI), 23.3 (Microsoft 365) | Démonstration sur ses outils |
 
-## 4. Les 83 critères partiels (🟡) — ce qui leur manque
+## 4. Les 82 critères partiels (🟡) — ce qui leur manque
 
 > Ajouté le 2026-12-11, après l'addenda no 3, en réponse à la question « les 83 🟡 sont-ils des fonctionnalités ? ».
-> **Non, pour l'essentiel.** Sept seulement appellent du code (🛠️), dont trois en partie seulement. Les autres attendent un engagement à signer,
+> **Non, pour l'essentiel.** Six seulement appellent du code (🛠️), dont trois en partie seulement (8.3 est sorti de la liste, ✅ par US-624, ADR-0234). Les autres attendent un engagement à signer,
 > l'hébergement Azure, une décision ou une donnée de l'organisme, un appareil réel ou un service humain du
 > fournisseur. Source : colonne « Reste » de la matrice [10](../01_analyse/10_exigences_du_devis.md), résumée.
 
 | Nature du reste | Critères | Qui agit, et quand |
 |---|---:|---|
-| 🛠️ Logiciel — story | 7 | Nous, avant le dépôt (US-621, US-623, US-624) ou après (US-625, US-626) |
+| 🛠️ Logiciel — story | 6 | Nous, avant le dépôt (US-621, US-623) ou après (US-625, US-626) |
 | 📄 Document ou engagement du fournisseur | 14 | Nous : rédiger ou signer pour le dépôt (dossier [24](../05_gouvernance/24_dossier_a_signer.md)) |
 | 👥 Service humain du fournisseur | 4 | Nous : organiser le soutien (ligne, astreinte, contacts 24/7) |
 | ☁️ Hébergement Azure (après l'adjudication) | 21 | Nous, à l'ouverture de l'abonnement Azure, après l'adjudication |
 | 🏛️ Décision ou donnée de l'organisme | 30 | L'organisme, à l'implantation (mécanisme livré, réglable) |
 | 📱 Appareil réel ou poste de l'organisme | 7 | Nous, avec des appareils réels; Intune de l'organisme pour l'inscription |
-| **Total** | **83** | |
+| **Total** | **82** | |
 
 | Critère | Grille | Intitulé (début) | Nature | Ce qui manque |
 |---|---|---|---|---|
 | 1.2 | Fonctionnelle | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être … | 🏛️ Décision ou donnée de l'organisme | Relecture par une personne de langue anglaise des traductions; terminologie « patient » à valider (ADR-0122) |
 | 2.6 | Fonctionnelle | La SOLUTION transmet à I-CLSC, les dates d'ouverture, les statuts, assignations, … | 🛠️ Logiciel | **US-623** : mode de réalisation (présentiel, visio…) dans la statistique I-CLSC (addenda 3, Q19) |
 | 7.6 | Fonctionnelle | La SOLUTION permet plusieurs mécanismes de confirmation du service selon les profils … | 🛠️ Logiciel | **US-626** : signature de l'usager dans l'**application mobile** (web livré); fusion de la branche VinaSign ⛔; essai sur appareil réel |
-| 8.3 | Fonctionnelle | La SOLUTION permet de gèrer différents types de prestataires du continuum SAD, dont les … | 🛠️ Logiciel | **US-624** : second facteur imposé à tout compte de partenaire (addenda 3, Q16) |
 | 9.1 | Fonctionnelle | La SOLUTION assure que les services facturés concordent avec les services autorisés et … | 🏛️ Décision ou donnée de l'organisme | Format réel des factures et grilles tarifaires de l'organisme |
 | 13.1 | TI | Le SOUMISSIONNAIRE doit s'assurer que la SOLUTION et les services offerts dans le cadre … | 📄 Document ou engagement du fournisseur | Déclaration à signer (S-01); validation juridique des références |
 | 13.2 | TI | Le SOUMISSIONNAIRE doit assurer, pendant toute la durée du contrat, l'exploitation … | 📄 Document ou engagement du fournisseur | Engagement d'exploitation à signer (S-02, S-03); conditions de l'abonnement Azure |

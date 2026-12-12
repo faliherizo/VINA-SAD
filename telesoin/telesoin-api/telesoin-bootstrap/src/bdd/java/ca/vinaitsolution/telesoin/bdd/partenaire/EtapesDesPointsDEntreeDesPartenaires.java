@@ -230,6 +230,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
         executer(comme(post(remplacer("/api/partenaires/" + partenaire + "/comptes")), acteurs.get("l'administration"))
                 .content("{\"compte\":\"" + compte + "\"}"));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
+        ca.vinaitsolution.telesoin.ReglesOuvertesDEssai.secondFacteurActif(jdbc, compte);
     }
 
     private UUID usager() throws Exception {

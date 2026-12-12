@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.FonctionDuPortail;
 import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.RenseignementDuDossier;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import java.io.IOException;
@@ -34,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Règles par type de prestataire sur PostgreSQL (critère 8.3; ADR-0141, Liquibase 191 et 192) : versions figées en
  * JSON, relues telles qu'elles ont été publiées, en ajout seul et cloisonnées; reprise des deux anciens attributs.
  */
-@DisplayName("Règles par type de prestataire sur PostgreSQL (critère 8.3; Liquibase 191-192)")
+@DisplayName("Règles par type de prestataire sur PostgreSQL (critère 8.3; Liquibase 191-192, 350)")
 class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private DepotReglesDesTypes regles;
@@ -56,7 +57,8 @@ class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
         Instant le = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         ReglesDuTypeDePartenaire ouvertes = new ReglesDuTypeDePartenaire(
                 EnumSet.of(FonctionDuPortail.MESSAGES, FonctionDuPortail.ORIENTATIONS),
-                EnumSet.of(RenseignementDuDossier.ECHEANCE), Set.of(categorie), Set.of(), Optional.of(90), true,
+                EnumSet.of(RenseignementDuDossier.ECHEANCE), Set.of(categorie), Set.of(), Optional.of(90),
+                SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION,
                 List.of(new PlageDAcces(EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), LocalTime.of(8, 0),
                         LocalTime.of(17, 30))), Optional.of(3), false);
         VersionDesReglesDuType premiere = VersionDesReglesDuType.premiere(ici, type, ReglesDuTypeDePartenaire.fermees(),
@@ -111,7 +113,10 @@ class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
         assertThat(toutes.piecesVisibles()).extracting(IdentifiantValeur::valeur)
                 .containsExactlyInAnyOrderElementsOf(actives).doesNotContain(inactive);
         assertThat(toutes.piecesDeposables()).isEqualTo(toutes.piecesVisibles());
-        assertThat(toutes.secondFacteurExige()).isFalse();
+        assertThat(jdbc.queryForObject("select regles::jsonb ->> 'secondFacteurExige' from regles_type_partenaire "
+                + "where type_valeur_id = ? and version = 1", String.class, ouvert)).as("192 tel quel").isEqualTo("false");
+        assertThat(toutes.secondFacteur()).as("relue avec le facteur de la plateforme (ADR-0234)")
+                .isEqualTo(SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION);
         assertThat(toutes.dureeMaximaleDuMandat()).isEmpty();
         assertThat(toutes.comptesMaximum()).isEmpty();
         assertThat(toutes.approbationDesServicesDeclares()).isTrue();
@@ -128,6 +133,54 @@ class ReglesDesTypesSurPostgresTest extends SurPostgresReel {
         assertThat(fermee.signature().par()).isEqualTo("plateforme");
         assertThat(jdbc.queryForObject("select count(*) from attribut_referentiel where valeur_id in (?, ?, ?)",
                 Integer.class, ouvert, sansConfirmation, ferme)).as("attributs retirés").isZero();
+    }
+
+    @Test
+    @DisplayName("350 (US-624) : le type qui n'exigeait aucun second facteur reçoit une version qui l'exige; rien ne se "
+            + "réécrit")
+    void secondFacteurObligatoire() throws IOException {
+        IdentifiantEtablissement ici = nouvelEtablissement();
+        UUID sansFacteur = valeur(ici, "type-de-partenaire", "SANS-FACTEUR", true);
+        UUID avecFacteur = valeur(ici, "type-de-partenaire", "AVEC-FACTEUR", true);
+        UUID nouveau = valeur(ici, "type-de-partenaire", "NOUVEAU", true);
+        jdbc.update("insert into regles_type_partenaire (etablissement, type_valeur_id, version, regles, motif, "
+                + "signe_par, signe_le) values (?, ?, 1, '{\"fonctions\":[\"MESSAGES\"],\"secondFacteurExige\":true}', "
+                + "'v1', 'admin', now()), (?, ?, 1, '{\"fonctions\":[\"MESSAGES\"],\"secondFacteurExige\":true}', "
+                + "'v1', 'admin', now()), (?, ?, 2, '{\"fonctions\":[\"ORIENTATIONS\"],\"comptesMaximum\":4,"
+                + "\"secondFacteurExige\":false}', 'v2', 'admin', now()), (?, ?, 1, '{\"fonctions\":[],"
+                + "\"secondFacteurExige\":true}', 'v1', 'admin', now())", ici.code(), sansFacteur, ici.code(),
+                avecFacteur, ici.code(), sansFacteur, ici.code(), nouveau);
+        jdbc.update("insert into regles_type_partenaire (etablissement, type_valeur_id, version, regles, motif, "
+                + "signe_par, signe_le) values (?, ?, 2, '{\"fonctions\":[],\"secondFacteur\":"
+                + "\"APPLICATION_D_AUTHENTIFICATION\"}', 'v2', 'admin', now())", ici.code(), nouveau);
+
+        jdbc.execute(secondFacteurObligatoireLimiteA(ici));
+        jdbc.execute(secondFacteurObligatoireLimiteA(ici));
+
+        ContexteAutorisation contexte = new ContexteAutorisation("admin", ici, Set.of(), Set.of());
+        VersionDesReglesDuType migree = regles.enVigueur(contexte, new IdentifiantValeur(sansFacteur)).orElseThrow();
+        assertThat(migree.numero()).isEqualTo(3);
+        assertThat(migree.signature().par()).isEqualTo("plateforme");
+        assertThat(migree.signature().motif()).contains("Q16").contains("ADR-0234");
+        assertThat(migree.regles().secondFacteur()).isEqualTo(SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION);
+        assertThat(migree.regles().fonctions()).as("le reste inchangé").containsExactly(FonctionDuPortail.ORIENTATIONS);
+        assertThat(migree.regles().comptesMaximum()).contains(4);
+        assertThat(jdbc.queryForObject("select regles from regles_type_partenaire where type_valeur_id = ? and "
+                + "version = 3", String.class, sansFacteur)).contains("\"secondFacteur\": \"APPLICATION_D_AUTHENTIFICATION\"")
+                .doesNotContain("secondFacteurExige");
+        assertThat(jdbc.queryForObject("select regles from regles_type_partenaire where type_valeur_id = ? and "
+                + "version = 2", String.class, sansFacteur)).as("la version publiée reste telle quelle")
+                .contains("\"secondFacteurExige\":false");
+        assertThat(regles.versions(contexte, new IdentifiantValeur(avecFacteur))).as("exigeait déjà").hasSize(1);
+        assertThat(regles.versions(contexte, new IdentifiantValeur(nouveau))).as("déjà au nouveau format").hasSize(2);
+    }
+
+    /** Le changement 350 tel que Liquibase l'exécute, borné à cet établissement. */
+    private static String secondFacteurObligatoireLimiteA(IdentifiantEtablissement ici) throws IOException {
+        String fichier = Files.readString(Path.of("src", "main", "resources", "db", "changelog",
+                "350-second-facteur-obligatoire-aux-partenaires.sql"), StandardCharsets.UTF_8);
+        String insertion = fichier.substring(fichier.indexOf("insert into"), fichier.indexOf("comment on column"));
+        return insertion.replace("where r.version =", "where r.etablissement = '" + ici.code() + "' and r.version =");
     }
 
     /** Le changement 192 tel que Liquibase l'exécute, borné à cet établissement pour ne pas toucher aux autres essais. */

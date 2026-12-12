@@ -47,6 +47,10 @@ class ListesMetierArchitectureTest {
                     + " ouvre; une fonction ajoutée au référentiel ne serait offerte par aucun code"),
             Map.entry("partenaire/RenseignementDuDossier", "renseignements que la rédaction du portail sait retenir;"
                     + " une catégorie ajoutée au référentiel ne serait rédigée par aucun code"),
+            // ADR-0234 (addenda no 3, Q16) : le second facteur exigé des comptes de partenaires; chaque valeur est un
+            // facteur que le code sait vérifier, et « aucun » n'en est pas une.
+            Map.entry("partenaire/SecondFacteurExige", "seconds facteurs que l'authentification sait vérifier; un facteur"
+                    + " ajouté au référentiel ne serait vérifié par aucun code"),
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),

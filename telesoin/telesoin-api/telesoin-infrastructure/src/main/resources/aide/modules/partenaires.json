@@ -99,6 +99,10 @@
           "texte": "Il vous montre ce que l'établissement vous confie, et rien d'autre : vos avis, les demandes qui vous sont orientées et vos mandats."
         },
         {
+          "titre": "Activer votre second facteur",
+          "texte": "Un second facteur d'authentification est obligatoire pour tout compte de partenaire. À votre première connexion, l'écran « Activez votre second facteur » vous guide en quatre étapes : installer une application d'authentification sur votre téléphone, choisir « Activer le second facteur » et scanner le code QR (ou recopier la clé), saisir le code à six chiffres puis « Confirmer », et noter vos codes de secours. Rien d'autre ne s'ouvre avant : « Continuer vers l'application » paraît une fois le facteur actif et les codes notés. Ensuite, chaque connexion demande le code de l'application, ou un code de secours si vous n'avez pas votre téléphone."
+        },
+        {
           "titre": "Lire le portail dans l'ordre",
           "texte": "Sous le titre, une phrase dit ce que les règles de votre type de partenaire vous ouvrent. Les liens « Sections du portail » mènent, dans l'ordre, aux avis, aux demandes orientées, à vos mandats, aux visites à confirmer, aux plans partagés, à vos disponibilités et aux documents partagés — seules les sections ouvertes paraissent —, puis aux « Échanges » avec l'établissement. Chaque avis dit « Action requise » ou « Information »; son bouton (« Voir la demande », « Lire le message », « Voir le mandat ») vous mène à ce qu'il désigne, dans la page."
         },
@@ -188,7 +192,7 @@
         },
         {
           "titre": "Ce qui se règle",
-          "texte": "Les fonctions du portail ouvertes (orientations, messages, signalements, confirmation des visites, services déclarés, disponibilités, pièces partagées, dépôt de pièces); les renseignements du dossier montrés — le service demandé reste toujours lisible, le nom, l'objet, le motif et l'échéance seulement si vous les cochez; les catégories de pièces que l'équipe peut ouvrir et celles où les dépôts se versent; la durée maximale d'un mandat; le nombre maximal de comptes par partenaire; le second facteur; l'approbation des services déclarés; les plages horaires d'accès, à l'heure de l'établissement. « Aucune durée maximale » et « Aucun nombre maximal » se cochent : sans limite est un choix, jamais un oubli."
+          "texte": "Les fonctions du portail ouvertes (orientations, messages, signalements, confirmation des visites, services déclarés, disponibilités, pièces partagées, dépôt de pièces); les renseignements du dossier montrés — le service demandé reste toujours lisible, le nom, l'objet, le motif et l'échéance seulement si vous les cochez; les catégories de pièces que l'équipe peut ouvrir et celles où les dépôts se versent; la durée maximale d'un mandat; le nombre maximal de comptes par partenaire; l'approbation des services déclarés; les plages horaires d'accès, à l'heure de l'établissement. « Aucune durée maximale » et « Aucun nombre maximal » se cochent : sans limite est un choix, jamais un oubli. Le second facteur exigé de chaque compte se lit sans se régler à « aucun » : il est obligatoire pour tout compte de partenaire."
         },
         {
           "titre": "Publier une version",
@@ -196,7 +200,7 @@
         },
         {
           "titre": "En cas de difficulté",
-          "texte": "« Opération refusée » : le message dit la règle — motif absent, règles identiques à celles en vigueur, heure mal formée, catégorie de pièces inactive. Un partenaire qui ne voit plus une fonction ou un renseignement doit en demander l'ouverture pour son type. L'API d'échange externe agit sous un compte de service, qui n'a pas de second facteur : un type qui l'exige ferme l'API à ses partenaires."
+          "texte": "« Opération refusée » : le message dit la règle — motif absent, règles identiques à celles en vigueur, heure mal formée, catégorie de pièces inactive. Un partenaire qui ne voit plus une fonction ou un renseignement doit en demander l'ouverture pour son type. L'API d'échange externe agit sous un compte de partenaire : tant que la personne de ce compte n'a pas activé son second facteur, l'API reste fermée à ce partenaire."
         }
       ]
     }

@@ -54,7 +54,7 @@ class HistoriqueDesEchangesTest {
     }
 
     private static ReglesDuTypeDePartenaire regles(Set<FonctionDuPortail> fonctions, Optional<Integer> duree) {
-        return new ReglesDuTypeDePartenaire(fonctions, null, null, null, duree, false, null, null, false);
+        return new ReglesDuTypeDePartenaire(fonctions, null, null, null, duree, null, null, null, false);
     }
 
     /** Un mandat terminé, avec un fait de chaque sorte, dans le désordre où les dépôts les rendent. */

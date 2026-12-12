@@ -41,6 +41,12 @@ public record PolitiqueDAuthentification(boolean connexionInstitutionnelleObliga
     /** Comptes à privilèges : le second facteur leur est imposé (devis 18.5, 18.9). */
     private static final Set<Role> PRIVILEGIES = EnumSet.of(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_SUPER_ADMIN);
 
+    /**
+     * Comptes gérés dans la solution pour des organisations externes, hors du service d'identités de l'établissement :
+     * l'authentification multifacteur leur est obligatoire, sans dispense (addenda no 3, Q16; ADR-0234).
+     */
+    private static final Set<Role> PARTENAIRES_EXTERNES = EnumSet.of(Role.ROLE_TS_PARTENAIRE);
+
     public static final PolitiqueDAuthentification PAR_DEFAUT = new PolitiqueDAuthentification(false,
             SeuilsDeVerrouillage.PAR_DEFAUT, Duration.ofMinutes(30), Duration.ofMinutes(15), Duration.ofMinutes(240));
 
@@ -75,10 +81,20 @@ public record PolitiqueDAuthentification(boolean connexionInstitutionnelleObliga
     /**
      * Le second facteur est-il imposé à ce compte ?
      *
-     * <p>À tout compte privilégié, et à tout compte autorisé à contourner la connexion
-     * institutionnelle : c'est précisément le compte que l'annuaire ne protège pas.
+     * <p>À tout compte privilégié, à tout compte autorisé à contourner la connexion
+     * institutionnelle — c'est précisément le compte que l'annuaire ne protège pas —, et à tout compte de
+     * partenaire externe, que l'annuaire ne connaît pas du tout.
      */
     public static boolean imposeLeSecondFacteur(Set<Role> roles, boolean accesLocalEnVigueur) {
-        return accesLocalEnVigueur || roles.stream().anyMatch(PRIVILEGIES::contains);
+        return accesLocalEnVigueur || roles.stream().anyMatch(PRIVILEGIES::contains) || imposeSansDispense(roles);
+    }
+
+    /**
+     * Le second facteur est-il imposé à ce compte sans qu'aucune suspension de l'exploitation puisse l'en dispenser ?
+     * C'est le cas du partenaire externe (Q16) : son portail exige de toute façon un facteur actif, une session
+     * ouverte sans lui ne servirait à rien d'autre qu'à l'enrôler.
+     */
+    public static boolean imposeSansDispense(Set<Role> roles) {
+        return roles.stream().anyMatch(PARTENAIRES_EXTERNES::contains);
     }
 }

@@ -2,6 +2,7 @@
   "fonctions": ["ORIENTATIONS", "MESSAGES", "SIGNALEMENTS", "CONFIRMATION_DES_SERVICES", "SERVICES_DECLARES",
     "DISPONIBILITES", "PIECES_PARTAGEES", "DEPOT_DE_PIECES"],
   "renseignements": ["NOM_DE_L_USAGER", "OBJET_DE_LA_DEMANDE", "MOTIF_DE_L_ORIENTATION", "ECHEANCE"],
+  "secondsFacteurs": ["APPLICATION_D_AUTHENTIFICATION"],
   "categoriesDePieces": [
     { "identifiant": "c0000141-0000-4000-8000-000000000001", "libelle": "Ordonnance" },
     { "identifiant": "c0000141-0000-4000-8000-000000000002", "libelle": "Rapport de visite" }
@@ -27,7 +28,7 @@
             { "identifiant": "c0000141-0000-4000-8000-000000000002", "libelle": "Rapport de visite" }
           ],
           "dureeMaximaleDuMandat": null,
-          "secondFacteurExige": false,
+          "secondFacteur": "APPLICATION_D_AUTHENTIFICATION",
           "plages": [
             { "jours": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "debut": "00:00", "fin": "23:59" }
           ],
@@ -48,7 +49,7 @@
     "piecesVisibles": [],
     "piecesDeposables": [],
     "dureeMaximaleDuMandat": null,
-    "secondFacteurExige": true,
+    "secondFacteur": "APPLICATION_D_AUTHENTIFICATION",
     "plages": [],
     "comptesMaximum": 0,
     "approbationDesServicesDeclares": true

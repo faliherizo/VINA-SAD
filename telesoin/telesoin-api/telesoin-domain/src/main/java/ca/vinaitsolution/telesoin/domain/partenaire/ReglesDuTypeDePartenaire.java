@@ -25,14 +25,16 @@ import java.util.Set;
  * @param piecesVisibles              les catégories de pièces jointes que l'équipe peut ouvrir et que le partenaire lit
  * @param piecesDeposables            les catégories où une pièce déposée par le partenaire peut être versée au dossier
  * @param dureeMaximaleDuMandat       en jours depuis la confiance du mandat; vide : sans limite, par choix explicite
- * @param secondFacteurExige          vrai si le compte doit avoir un second facteur actif pour ouvrir le portail
+ * @param secondFacteur               le second facteur que ses comptes doivent avoir actif; jamais « aucun » (Q16 de
+ *                                    l'addenda no 3, ADR-0234); vide : {@linkplain SecondFacteurExige#parDefaut() celui
+ *                                    de la plateforme}
  * @param plages                      les plages horaires d'accès, à l'heure de l'établissement; aucune : aucune heure
  * @param comptesMaximum              les comptes actifs rattachés à un même partenaire; vide : sans limite
  * @param approbationDesServicesDeclares vrai si l'équipe reconnaît ou conteste chaque service déclaré
  */
 public record ReglesDuTypeDePartenaire(Set<FonctionDuPortail> fonctions, Set<RenseignementDuDossier> renseignements,
                                        Set<IdentifiantValeur> piecesVisibles, Set<IdentifiantValeur> piecesDeposables,
-                                       Optional<Integer> dureeMaximaleDuMandat, boolean secondFacteurExige,
+                                       Optional<Integer> dureeMaximaleDuMandat, SecondFacteurExige secondFacteur,
                                        List<PlageDAcces> plages, Optional<Integer> comptesMaximum,
                                        boolean approbationDesServicesDeclares) {
 
@@ -48,6 +50,7 @@ public record ReglesDuTypeDePartenaire(Set<FonctionDuPortail> fonctions, Set<Ren
         piecesDeposables = piecesDeposables == null ? Set.of() : Set.copyOf(piecesDeposables);
         dureeMaximaleDuMandat = dureeMaximaleDuMandat == null ? Optional.empty() : dureeMaximaleDuMandat;
         comptesMaximum = comptesMaximum == null ? Optional.empty() : comptesMaximum;
+        secondFacteur = secondFacteur == null ? SecondFacteurExige.parDefaut() : secondFacteur;
         plages = plages == null ? List.of() : List.copyOf(plages);
         if (dureeMaximaleDuMandat.filter(jours -> jours < 1 || jours > DUREE_MAXIMALE_EN_JOURS).isPresent()) {
             throw new RegleMetierViolee("refus.domaine.partenaire.duree-maximale-mandat-entre-bornes",
@@ -67,8 +70,8 @@ public record ReglesDuTypeDePartenaire(Set<FonctionDuPortail> fonctions, Set<Ren
 
     /** Les règles d'un type que l'établissement n'a pas encore réglé : tout fermé, second facteur exigé. */
     public static ReglesDuTypeDePartenaire fermees() {
-        return new ReglesDuTypeDePartenaire(Set.of(), Set.of(), Set.of(), Set.of(), Optional.empty(), true, List.of(),
-                Optional.of(0), true);
+        return new ReglesDuTypeDePartenaire(Set.of(), Set.of(), Set.of(), Set.of(), Optional.empty(),
+                SecondFacteurExige.parDefaut(), List.of(), Optional.of(0), true);
     }
 
     /** Vrai si le type ouvre au moins une fonction : ses partenaires ont un portail. */
@@ -103,22 +106,22 @@ public record ReglesDuTypeDePartenaire(Set<FonctionDuPortail> fonctions, Set<Ren
 
     /** Vrai si les conditions d'accès du type sont remplies : ce que {@link #exigerLesConditionsDAcces} vérifie. */
     public boolean accesPermis(LocalDateTime heureLocale, boolean secondFacteurActif) {
-        return (!secondFacteurExige || secondFacteurActif)
-                && plages.stream().anyMatch(plage -> plage.couvre(heureLocale));
+        return secondFacteurActif && plages.stream().anyMatch(plage -> plage.couvre(heureLocale));
     }
 
     /**
-     * Refuse l'ouverture du portail hors des conditions du type : second facteur exigé et absent, ou heure hors de
-     * toute plage d'accès.
+     * Refuse l'ouverture du portail hors des conditions d'accès : second facteur absent — tout compte de partenaire
+     * en exige un, quel que soit son type (Q16 de l'addenda no 3, ADR-0234) —, ou heure hors de toute plage d'accès
+     * du type.
      *
      * @param heureLocale        l'instant présent, à l'heure de l'établissement
      * @param secondFacteurActif vrai si le compte a un second facteur actif
      */
     public void exigerLesConditionsDAcces(LocalDateTime heureLocale, boolean secondFacteurActif) {
-        if (secondFacteurExige && !secondFacteurActif) {
-            throw new AccesRefuse("refus.domaine.partenaire.second-facteur-exige-par-le-type",
-                    "Votre type de partenaire exige un second facteur : activez-le dans votre profil, puis "
-                    + "reconnectez-vous.");
+        if (!secondFacteurActif) {
+            throw new AccesRefuse("refus.domaine.partenaire.second-facteur-obligatoire-aux-partenaires",
+                    "Tout compte de partenaire exige un second facteur : reconnectez-vous et activez-le à l'écran "
+                    + "qui vous est présenté.");
         }
         if (plages.stream().noneMatch(plage -> plage.couvre(heureLocale))) {
             throw new AccesRefuse("refus.domaine.partenaire.hors-des-plages-d-acces",
