@@ -13,6 +13,9 @@ import ca.vinaitsolution.telesoin.application.modele.InscrireSelonUnModele;
 import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferentiels;
 import ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
+import ca.vinaitsolution.telesoin.application.plateforme.ValeursOffertes;
+import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureParParametre;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignatureElectroniqueVinaSign;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLaChargeDesTerritoires;
 import ca.vinaitsolution.telesoin.domain.conservation.CategorieDeConservation;
@@ -133,7 +136,7 @@ public class ConfigurationModules {
                         "billetterie.demander", "billetterie.suivre", "billetterie.traiter",
                         // ADR-0204 : l'établissement active et désactive ses propres modules.
                         "modules.activer")
-                .avecParametres(avecLesCanauxDesNotifications(
+                .avecParametres(avecLesVoiesDeSignature(avecLesCanauxDesNotifications(
                         ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne
                         // descend pas sous trois passages de l'ordonnanceur (5 min) : plus courte, une
@@ -148,7 +151,17 @@ public class ConfigurationModules {
                         ChampDeConfiguration.entier("soutienDureeMaximaleHeures", 1, 72, 8),
                         // DYN-05 — calendrier de l'établissement : dates d'effet des paramètres et
                         // bornes du journal. Le défaut est celui de la plateforme (telesoin.fuseau-horaire).
-                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto")));
+                        ChampDeConfiguration.fuseau("fuseauHoraire", "America/Toronto"))));
+    }
+
+    /**
+     * US-636 (ADR-0242) : la voie de signature de chaque usage — sceau des actes et du manifeste d'export, signature
+     * personnelle, signature sur place —, « plateforme » par défaut : la configuration décide. Ajoutée aux autres.
+     */
+    private static ChampDeConfiguration[] avecLesVoiesDeSignature(ChampDeConfiguration... autres) {
+        return java.util.stream.Stream.concat(java.util.Arrays.stream(autres),
+                VoiesDeSignatureParParametre.champs(SignatureElectroniqueVinaSign.FOURNISSEUR).stream())
+                .toArray(ChampDeConfiguration[]::new);
     }
 
     /**
@@ -732,9 +745,9 @@ public class ConfigurationModules {
     @Bean
     public GererLesParametres gererLesParametres(ParametresDEtablissement parametres, DepotParametres depot,
                                                  CatalogueDesModules catalogue, GardeDesModules garde,
-                                                 TraductionDesLibelles traduction) {
-        return new GererLesParametres(parametres, depot, new GererLesParametres.Declarations(catalogue, traduction),
-                garde);
+                                                 TraductionDesLibelles traduction, ValeursOffertes offertes) {
+        return new GererLesParametres(parametres, depot,
+                new GererLesParametres.Declarations(catalogue, traduction, offertes), garde);
     }
 
     /* Critère 1.2 (ADR-0087) : un fichier de libellés incohérent empêche le démarrage. */

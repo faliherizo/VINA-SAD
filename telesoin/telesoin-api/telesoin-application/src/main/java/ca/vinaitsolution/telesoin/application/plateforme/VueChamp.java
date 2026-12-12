@@ -25,6 +25,11 @@ public record VueChamp(String cle, String type, boolean obligatoire, String defa
                 champ.maximum(), champ.choix(), libelle.apply(champ.cle()));
     }
 
+    /** Le même champ, réduit aux choix que la plateforme offre (US-636, ADR-0242). */
+    public VueChamp offrant(List<String> offerts) {
+        return new VueChamp(cle, type, obligatoire, defaut, minimum, maximum, List.copyOf(offerts), libelle);
+    }
+
     /** Les champs du schéma, chacun nommé par sa clé. */
     public static List<VueChamp> de(SchemaDeConfiguration schema) {
         return de(schema, Function.identity());

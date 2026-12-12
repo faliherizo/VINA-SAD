@@ -30,9 +30,16 @@ public class GererLesParametres {
 
     /**
      * Ce que déclarent les modules déployés, et de quoi le nommer : l'écran présente chaque module et chaque paramètre
-     * par son libellé, jamais par sa clé technique (« archivageDureeMois »).
+     * par son libellé, jamais par sa clé technique (« archivageDureeMois »). Un choix que la plateforme n'offre pas ne
+     * se montre ni ne se fixe (US-636, ADR-0242).
      */
-    public record Declarations(CatalogueDesModules catalogue, TraductionDesLibelles traduction) {
+    public record Declarations(CatalogueDesModules catalogue, TraductionDesLibelles traduction,
+                               ValeursOffertes offertes) {
+
+        /** Toutes les valeurs déclarées sont offertes. */
+        public Declarations(CatalogueDesModules catalogue, TraductionDesLibelles traduction) {
+            this(catalogue, traduction, ValeursOffertes.toutes());
+        }
     }
 
     public GererLesParametres(ParametresDEtablissement parametres, DepotParametres depot, Declarations declarations,
@@ -70,6 +77,8 @@ public class GererLesParametres {
         garde.exigerActif(contexte, new ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule(module));
         ValeurDeParametre fixee = courants.fixer(cle, valeur, du, parametres.aujourdHui(contexte.etablissement()),
                 contexte.identifiantUtilisateur(), parametres.maintenant());
+        declarations.offertes().exigerOfferte(courants.module(), courants.schema().champ(cle).orElseThrow(),
+                fixee.valeur());
         depot.ajouter(contexte.etablissement(), fixee);
         return vue(fixee);
     }
@@ -77,10 +86,17 @@ public class GererLesParametres {
     private VueModule versVue(ParametresDuModule module, LocalDate aujourdHui, DescripteurDeModule descripteur) {
         String cle = descripteur.cle().valeur();
         return new VueModule(cle, libelle(descripteur.cleLibelle(), cle),
-                VueChamp.de(module.schema(), parametre -> libelle("parametre." + parametre + ".libelle", parametre)),
+                champsOfferts(module),
                 module.enVigueurLe(aujourdHui).valeurs(),
                 module.aVenir(aujourdHui).stream().map(GererLesParametres::vue).toList(),
                 module.historique().stream().map(GererLesParametres::vue).toList().reversed());
+    }
+
+    /** Les champs du module, nommés par leur libellé, chacun réduit aux choix que la plateforme offre. */
+    private List<VueChamp> champsOfferts(ParametresDuModule module) {
+        return VueChamp.de(module.schema(), parametre -> libelle("parametre." + parametre + ".libelle", parametre))
+                .stream().map(champ -> champ.offrant(declarations.offertes().parmi(module.module(),
+                        module.schema().champ(champ.cle()).orElseThrow()))).toList();
     }
 
     /** Le libellé de la clé; à défaut, la clé elle-même — un module livré sans libellé reste administrable. */

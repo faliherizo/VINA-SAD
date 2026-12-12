@@ -1,0 +1,17 @@
+{
+  "source": "US-636 (ADR-0242) — la voie de signature, interne ou VinaSign, au choix de l'établissement par paramètre",
+  "module": "plateforme",
+  "libelle": "Plateforme",
+  "champs": [
+    { "cle": "signatureFournisseur", "libelle": "Signature des actes et du manifeste d'export" },
+    { "cle": "signaturePersonnelleFournisseur", "libelle": "Signature personnelle des documents" },
+    { "cle": "signatureSurPlaceFournisseur", "libelle": "Signature de l'usager sur place" }
+  ],
+  "defaut": "plateforme",
+  "voies": {
+    "sansVinaSign": ["plateforme", "interne"],
+    "avecVinaSign": ["plateforme", "interne", "vinasign"]
+  },
+  "aujourdHui": "2026-12-12",
+  "auteur": "admin.capitale"
+}

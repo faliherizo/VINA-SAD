@@ -31,4 +31,7 @@ export const LIBELLES_PARAMETRES = {
   'ecran.parametres.choix.entrepot-de-la-plateforme': 'Entrepôt de documents de la plateforme',
   'ecran.parametres.choix.entrepot-d-archives-dedie': "Entrepôt d'archives dédié",
   'ecran.parametres.choix.remise-hors-plateforme': 'Remise hors de la plateforme',
+  'ecran.parametres.choix.plateforme': 'Selon la configuration de la plateforme',
+  'ecran.parametres.choix.interne': 'Signature interne de Télésoin',
+  'ecran.parametres.choix.vinasign': 'VinaSign',
 } as const;

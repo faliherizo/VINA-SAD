@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.signature.SignatureAuthentifieeInterne;
+import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureRetenues;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
 import java.security.KeyPairGenerator;
 import java.time.Clock;
@@ -19,6 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @DisplayName("Devis 4.8 — composition du sceau électronique : fournisseur choisi par configuration (ADR-0093)")
 class ConfigurationSignatureElectroniqueTest {
 
+    private static final VoiesDeSignatureRetenues SELON = VoiesDeSignatureRetenues.selonLaPlateforme();
+
     private final ConfigurationSignatureElectronique configuration = new ConfigurationSignatureElectronique();
 
     private static String pem() throws Exception {
@@ -32,8 +35,9 @@ class ConfigurationSignatureElectroniqueTest {
     @DisplayName("sans configuration : la signature authentifiée interne, seule offerte")
     void parDefaut() {
         assertThat(configuration.scellementDesSignatures(configuration.fournisseursDeSignatureElectronique(
-                new MockEnvironment(), Clock.systemUTC()), null, new TransactionTemplate(),
-                configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC()), null)).isNotNull();
+                new MockEnvironment(), Clock.systemUTC(), SELON), null, new TransactionTemplate(),
+                configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC(), SELON), null))
+                .isNotNull();
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(new MockEnvironment()), Clock.systemUTC()))
                 .isEmpty();
     }
@@ -51,7 +55,7 @@ class ConfigurationSignatureElectroniqueTest {
 
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(environnement), Clock.systemUTC()))
                 .map(ServiceDeSignatureElectronique::fournisseur).contains("vinasign");
-        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC())
+        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(), SELON)
                 .pour(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")).fournisseur())
                 .isEqualTo("vinasign");
     }
@@ -61,7 +65,8 @@ class ConfigurationSignatureElectroniqueTest {
     void nommeNonConfigure() {
         MockEnvironment environnement = new MockEnvironment()
                 .withProperty("telesoin.signature-electronique.fournisseur", "vinasign");
-        assertThatThrownBy(() -> configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC()))
+        assertThatThrownBy(() -> configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(),
+                SELON))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("[vinasign]");
         List<ServiceDeSignatureElectronique> interne = List.of(new SignatureAuthentifieeInterne(Clock.systemUTC()));
         assertThatThrownBy(() -> ConfigurationSignatureElectronique.exigerDesFournisseursOfferts(interne, "interne",
@@ -71,7 +76,7 @@ class ConfigurationSignatureElectroniqueTest {
     @Test
     @DisplayName("ADR-0126 — sans configuration : aucune signature personnelle exigée, aucun webhook reçu")
     void personnelleParDefaut() {
-        var personnelles = configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC());
+        var personnelles = configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC(), SELON);
 
         assertThat(personnelles.reglage(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")))
                 .isEmpty();
@@ -94,7 +99,7 @@ class ConfigurationSignatureElectroniqueTest {
                 .withProperty("telesoin.signature-electronique.personnelle.par-etablissement.AT", "vinasign")
                 .withProperty("telesoin.signature-electronique.personnelle.niveau-par-etablissement.AT", "simple");
 
-        var personnelles = configuration.signaturesPersonnelles(environnement, Clock.systemUTC());
+        var personnelles = configuration.signaturesPersonnelles(environnement, Clock.systemUTC(), SELON);
         var capitale = personnelles.reglage(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN"))
                 .orElseThrow();
 
@@ -113,7 +118,8 @@ class ConfigurationSignatureElectroniqueTest {
     @DisplayName("ADR-0209 — sans configuration : aucune signature sur place offerte, aucune origine")
     void surPlaceParDefaut() {
         var surPlace = configuration.signaturesSurPlace(
-                configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC()), new MockEnvironment());
+                configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC(), SELON),
+                new MockEnvironment(), SELON);
 
         assertThat(surPlace.offre(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")))
                 .isEmpty();
@@ -135,7 +141,7 @@ class ConfigurationSignatureElectroniqueTest {
                 .withProperty("telesoin.signature-electronique.sur-place.par-etablissement.CN", "vinasign");
 
         var surPlace = configuration.signaturesSurPlace(
-                configuration.signaturesPersonnelles(environnement, Clock.systemUTC()), environnement);
+                configuration.signaturesPersonnelles(environnement, Clock.systemUTC(), SELON), environnement, SELON);
         var offre = surPlace.offre(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN"))
                 .orElseThrow();
 
@@ -150,9 +156,9 @@ class ConfigurationSignatureElectroniqueTest {
     void surPlaceSansFournisseur() {
         MockEnvironment environnement = new MockEnvironment()
                 .withProperty("telesoin.signature-electronique.sur-place.par-etablissement.CN", "vinasign");
-        var personnelles = configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC());
+        var personnelles = configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC(), SELON);
 
-        assertThatThrownBy(() -> configuration.signaturesSurPlace(personnelles, environnement))
+        assertThatThrownBy(() -> configuration.signaturesSurPlace(personnelles, environnement, SELON))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("vinasign");
     }
 
@@ -162,7 +168,7 @@ class ConfigurationSignatureElectroniqueTest {
         MockEnvironment environnement = new MockEnvironment()
                 .withProperty("telesoin.signature-electronique.personnelle.par-etablissement.CN", "vinasign");
 
-        assertThatThrownBy(() -> configuration.signaturesPersonnelles(environnement, Clock.systemUTC()))
+        assertThatThrownBy(() -> configuration.signaturesPersonnelles(environnement, Clock.systemUTC(), SELON))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("vinasign");
     }
 }

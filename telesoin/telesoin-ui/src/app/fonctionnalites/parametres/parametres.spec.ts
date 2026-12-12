@@ -151,4 +151,45 @@ describe('Écran des paramètres', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent).toBe('conservation');
     });
   });
+
+  describe('US-636 — la voie de signature, interne ou VinaSign, au choix de l’établissement', () => {
+    const sceau = { cle: 'signatureFournisseur', type: 'string', obligatoire: true, defaut: 'plateforme',
+      choix: ['plateforme', 'interne'], libelle: "Signature des actes et du manifeste d'export" };
+    const personnelle = { ...sceau, cle: 'signaturePersonnelleFournisseur', choix: ['plateforme', 'interne', 'vinasign'],
+      libelle: 'Signature personnelle des documents' };
+    const plateforme = { module: 'plateforme', libelle: 'Plateforme', champs: [sceau, personnelle],
+      enVigueur: { signatureFournisseur: 'plateforme', signaturePersonnelleFournisseur: 'vinasign' }, aVenir: [], historique: [] };
+
+    beforeEach(async () => {
+      ecran['charger']();
+      await charger([plateforme]);
+    });
+
+    it('dit chaque voie en mots, et ne propose que celles que le serveur offre', () => {
+      const page = fixture.nativeElement as HTMLElement;
+      expect(texte()).toContain("Signature des actes et du manifeste d'export — en vigueur : Selon la configuration de la plateforme");
+      expect(texte()).toContain('Signature personnelle des documents — en vigueur : VinaSign');
+      expect(texte()).toContain('Par défaut : Selon la configuration de la plateforme.');
+      const listes = Array.from(page.querySelectorAll('select'));
+      expect(Array.from(listes[0].options).map((option) => option.textContent?.trim()))
+        .toEqual(['— Choisissez —', 'Selon la configuration de la plateforme', 'Signature interne de Télésoin']);
+      expect(Array.from(listes[1].options).map((option) => option.textContent?.trim()))
+        .toEqual(['— Choisissez —', 'Selon la configuration de la plateforme', 'Signature interne de Télésoin', 'VinaSign']);
+    });
+
+    it('fixe VinaSign, et l’avis le dit en mots', async () => {
+      const succes = spyOn(TestBed.inject(Notifications), 'succes');
+      const liste = (fixture.nativeElement as HTMLElement).querySelectorAll('select')[1];
+      liste.value = 'vinasign';
+      liste.dispatchEvent(new Event('change'));
+      const fixe = ecran['fixer']('plateforme' as never, personnelle as never) as Promise<void>;
+      const requete = http.expectOne((r) => r.method === 'PUT');
+      expect(requete.request.url).toBe(`${racine}/plateforme/signaturePersonnelleFournisseur`);
+      expect(requete.request.body).toEqual({ valeur: 'vinasign', effectifDu: null });
+      requete.flush({});
+      await charger([plateforme]);
+      await fixe;
+      expect(succes).toHaveBeenCalledWith('Paramètre fixé', 'Signature personnelle des documents vaut VinaSign.');
+    });
+  });
 });
