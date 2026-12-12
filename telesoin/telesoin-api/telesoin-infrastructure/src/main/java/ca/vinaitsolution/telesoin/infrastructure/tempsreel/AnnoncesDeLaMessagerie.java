@@ -3,7 +3,6 @@ package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 import ca.vinaitsolution.telesoin.application.communication.EchangerDesMessages;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -31,13 +30,11 @@ public class AnnoncesDeLaMessagerie {
     /**
      * Diffuse au fil du dossier le message enregistré, puis signale l'arrivée aux personnes concernées.
      *
-     * <p>Le fil est relu plutôt que le message reconstruit : la vue diffusée est exactement celle que rendra le
-     * prochain chargement de page.
+     * <p>La vue est celle du message relu en base, telle que la rendra le prochain chargement de page; elle ne demande
+     * pas à l'auteur de pouvoir lire le fil, seulement d'y avoir écrit.
      */
     public void messageEnregistre(ContexteAutorisation auteur, IdentifiantUsager usager, UUID identifiant) {
-        echangerDesMessages.fil(auteur, usager, Pagination.premiere()).elements().stream()
-                .filter(vue -> vue.identifiant().equals(identifiant.toString()))
-                .findFirst()
+        echangerDesMessages.vueDuMessageEnvoye(auteur, identifiant)
                 .ifPresent(vue -> diffuseur.diffuserUnMessage(usager.toString(), vue));
         signaux.messageEcrit(usager);
     }

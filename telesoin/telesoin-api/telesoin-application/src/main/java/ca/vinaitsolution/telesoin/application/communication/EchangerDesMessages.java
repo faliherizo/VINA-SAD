@@ -97,6 +97,21 @@ public class EchangerDesMessages {
         return page.transformer(message -> versVue(message, noms));
     }
 
+    /**
+     * La vue du message que cette personne vient d'envoyer, pour l'annoncer au fil ouvert (US-633).
+     *
+     * <p>Écrire n'est pas consulter : un rôle peut écrire au dossier sans en lire le fil (portée des actes de soin). Relire
+     * le fil avec ses droits refusait donc l'envoi qu'on venait d'accepter, et l'aurait consigné comme une consultation.
+     * Seul son propre message lui est rendu; celui d'un autre reste à lire par {@link #fil}.
+     *
+     * @return la vue; vide si le message est introuvable ou n'est pas de cette personne
+     */
+    public Optional<VueMessage> vueDuMessageEnvoye(ContexteAutorisation contexte, UUID identifiantMessage) {
+        return depotCommunication.message(contexte, identifiantMessage)
+                .filter(message -> message.auteur().equals(contexte.identifiantUtilisateur()))
+                .map(message -> versVue(message, nomsDesAuteurs.nommer(contexte, Set.of(message.auteur()))));
+    }
+
     /** Une lecture consignée : le fil où elle a eu lieu, et l'auteur à qui elle sert d'accusé (US-633). */
     public record LectureConsignee(IdentifiantUsager usager, String auteur) {
     }

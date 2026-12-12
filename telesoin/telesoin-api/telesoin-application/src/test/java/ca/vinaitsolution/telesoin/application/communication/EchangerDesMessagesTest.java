@@ -196,6 +196,25 @@ class EchangerDesMessagesTest {
     }
 
     @Test
+    @DisplayName("la vue du message envoyé est rendue à son auteur seul, sans relire le fil (US-633)")
+    void vueDuMessageEnvoye() {
+        ouvrirUnEpisode();
+        UUID identifiant = echanger.envoyer(intervenante(), USAGER, "Je passe à 14 h.");
+        nomsDemandes.clear();
+
+        assertThat(echanger.vueDuMessageEnvoye(intervenante(), identifiant)).hasValueSatisfying(vue -> {
+            assertThat(vue.identifiant()).isEqualTo(identifiant.toString());
+            assertThat(vue.contenu()).isEqualTo("Je passe à 14 h.");
+            assertThat(vue.nomAuteur()).isEqualTo("Marie Tremblay");
+            assertThat(vue.lu()).isFalse();
+        });
+        assertThat(nomsDemandes).as("seul l'auteur est nommé").containsExactly(Set.of("inf.tremblay"));
+        assertThat(echanger.vueDuMessageEnvoye(usagerLuiMeme(), identifiant))
+                .as("le message d'un autre se lit par le fil, avec ses règles").isEmpty();
+        assertThat(echanger.vueDuMessageEnvoye(intervenante(), UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     @DisplayName("un pilote clinique lit le fil mais n'y écrit pas")
     void lePiloteLitSansEcrire() {
         ouvrirUnEpisode();

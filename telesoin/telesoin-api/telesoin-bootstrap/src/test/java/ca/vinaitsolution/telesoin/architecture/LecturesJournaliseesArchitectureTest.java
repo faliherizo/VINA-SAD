@@ -204,6 +204,12 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("EchangesDInterfaceAuJournal.contenu", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.rechercher", ECHANGES_D_INTERFACE),
             Map.entry("EchangesDInterfaceAuJournal.bilan", ECHANGES_D_INTERFACE),
+            Map.entry("EchangerDesMessages.vueDuMessageEnvoye", "rend à son auteur, pour la diffusion au fil ouvert, "
+                    + "le seul message qu'il vient d'écrire; l'envoi est journalisé (ENVOYER_UN_MESSAGE) et aucun "
+                    + "message d'autrui n'est rendu (US-633)"),
+            Map.entry("NomsDesAuteursParLesDepots.nommer", "nomme les auteurs d'un fil déjà lu sous journal (fil), ou "
+                    + "l'auteur seul du message qu'il vient d'envoyer (vueDuMessageEnvoye, ci-dessus) : aucun "
+                    + "renseignement de santé, seulement des noms de personnes (US-633)"),
             Map.entry("MessagerieAvecLUsager.exigerPour", "garde d'une fonctionnalité retirable (US-567) : elle ne lit "
                     + "ni n'écrit rien du dossier; le cas d'utilisation qui l'appelle journalise sa lecture"),
             Map.entry("VoletsDuTelesuivi.recentes", VOLET_DE_LA_CHRONOLOGIE),
