@@ -63,6 +63,11 @@ import ca.vinaitsolution.telesoin.domain.usager.ConsignesEnVigueur;
 import ca.vinaitsolution.telesoin.domain.usager.ConsignesExigeantDeuxIntervenants;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.MilieuxDeVieEnVigueur;
+import ca.vinaitsolution.telesoin.application.planification.ReglagesDuReleve;
+import ca.vinaitsolution.telesoin.application.planification.ReleverLesHoraires;
+import ca.vinaitsolution.telesoin.domain.planification.HorairesPlanifies;
+import ca.vinaitsolution.telesoin.domain.planification.TachesAssociees;
+import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -260,6 +265,20 @@ public class ConfigurationPlanification {
     @Bean
     public ConsulterMesProchainesVisites consulterMesProchainesVisites(DepotProfils profils) {
         return new ConsulterMesProchainesVisites(sources, profils);
+    }
+
+    /**
+     * Le relevé quotidien des horaires par un système de l'organisme (critère 17.6, addenda no 3; ADR-0230) : la
+     * fenêtre et la page par défaut sont des réglages de la plateforme ({@code telesoin.releve.*}).
+     */
+    @Bean
+    public ReleverLesHoraires releverLesHoraires(HorairesPlanifies horaires, TachesAssociees taches,
+                                                 DepotFichesUsager fiches,
+                                                 @Value("${telesoin.releve.jours-avant:1}") int joursAvant,
+                                                 @Value("${telesoin.releve.jours-apres:14}") int joursApres,
+                                                 @Value("${telesoin.releve.taille:1000}") int taille) {
+        return new ReleverLesHoraires(sources, new ReleverLesHoraires.SourcesDuReleve(horaires, taches, fiches,
+                new ReglagesDuReleve(joursAvant, joursApres, taille)));
     }
 
     /** Les interventions planifiées de l'usager dans la chronologie et l'historique de son dossier (ADR-0042). */

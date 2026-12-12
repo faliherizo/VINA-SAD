@@ -399,6 +399,8 @@ class ListesMetierArchitectureTest {
                     + "facture : lui ou un autre, que la règle de conciliation lit (ADR-0216)"),
             Map.entry("route/ApplicationDuPlan.RaisonDeMaintien", "raisons, au code, de ne pas réaffecter une "
                     + "intervention du plan (ADR-0069)"),
+            Map.entry("planification/StatutAuReleve", "prévu, déplacé, suspendu ou annulé : se déduit de l'occurrence,"
+                    + " valeurs figées du format publié du relevé des horaires (17.6, ADR-0230)"),
             Map.entry("planification/AnomaliesDePlanification.Nature", "natures d'anomalie que le calcul détecte : non "
                     + "assignée, chevauchement, impossible à placer (ADR-0072)"),
             Map.entry("route/RouteExecutee.Ponctualite", "ponctualités qu'une étape exécutée reçoit du calcul : à "

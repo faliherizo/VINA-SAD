@@ -280,6 +280,9 @@ POST,/api/externe/v1/orientations/{orientation}/commentaires,ecriture,SLO-4,API 
 POST,/api/externe/v1/orientations/{orientation}/reponse,ecriture,SLO-4,API d'échange externe v1,cible-inexistante
 GET,/api/externe/v1/pieces-deposees,lecture,SLO-3,API d'échange externe v1,identifiants-recenses
 GET,/api/externe/v1/portail,lecture,SLO-3,API d'échange externe v1,identifiants-recenses
+GET,/api/externe/v1/releve/horaires,lecture,SLO-3,Relevé des horaires v1,identifiants-recenses
+GET,/api/externe/v1/releve/horaires.csv,export,SLO-13,Relevé des horaires v1,identifiants-recenses
+GET,/api/externe/v1/releve/horaires/schema,lecture,SLO-3,Relevé des horaires v1,identifiants-recenses
 GET,/api/externe/v1/services-declares,lecture,SLO-3,API d'échange externe v1,identifiants-recenses
 GET,/api/extraction/dictionnaire,lecture,SLO-3,extraction,identifiants-recenses
 GET,/api/extraction/{nomDuJeu}.csv,export,SLO-13,extraction,identifiants-recenses

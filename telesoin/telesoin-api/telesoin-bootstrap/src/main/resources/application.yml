@@ -173,6 +173,13 @@ telesoin:
       adresse-fenetre-minutes: 5
       identifiant-tentatives: 10
       identifiant-fenetre-minutes: 15
+  releve:
+    # Critère 17.6 (addenda no 3; ADR-0230) : relevé quotidien des horaires par un système de l'organisme
+    # (GET /api/externe/v1/releve/horaires, scope telesoin.horaires.relever). Fenêtre par défaut : de la veille à
+    # aujourd'hui + jours-apres (93 jours au plus); taille de page par défaut (5000 au plus).
+    jours-avant: ${TELESOIN_RELEVE_JOURS_AVANT:1}
+    jours-apres: ${TELESOIN_RELEVE_JOURS_APRES:14}
+    taille: ${TELESOIN_RELEVE_TAILLE:1000}
   api-externe:
     # Critères 8.4 et 19.2 (ADR-0096) : émetteur des jetons OAuth2 de l'API d'échange externe (/api/externe/**).
     # Vide : l'API externe refuse tout jeton. Le bac à sable (Keycloak, royaume « telesoin-bac-a-sable ») s'y branche
