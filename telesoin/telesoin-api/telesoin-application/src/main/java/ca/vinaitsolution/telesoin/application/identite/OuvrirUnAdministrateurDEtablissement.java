@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.application.journal.EtablissementVise;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantIndisponible;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -90,10 +91,9 @@ public class OuvrirUnAdministrateurDEtablissement {
     }
 
     private void exigerLibre(String identifiant) {
+        // Le même refus neutre qu'à l'écran des comptes (US-648) : une seule règle, une seule réponse.
         if (comptes.identifiantDeConnexionPris(identifiant)) {
-            throw new RegleMetierViolee("refus.application.identite.identifiant-deja-pris-2",
-                    "L'identifiant « {{identifiant}} » est déjà pris.",
-                    ParametreDeRefus.texte("identifiant", String.valueOf(identifiant)));
+            throw new IdentifiantIndisponible();
         }
     }
 }

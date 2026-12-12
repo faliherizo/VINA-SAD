@@ -214,6 +214,24 @@ l'établissement B apprendrait que ce courriel existe dans un autre établisseme
 le système** (§ 3.1). Le même défaut touche déjà les comptes créés par l'administration, mais il ne révèle que
 l'existence d'un identifiant choisi par un administrateur. À signaler, sans le corriger ici.
 
+**Levé par US-648 (2026-12-12)** : la création refuse un identifiant pris par un refus **neutre** typé
+(`IdentifiantIndisponible`, « Identifiant indisponible : choisissez-en un autre. », fr-CA/en-CA), le même octet pour
+octet que le doublon soit dans l'établissement ou dans un autre, sans écho de la valeur, à l'écran des comptes comme
+chez l'exploitant (`OuvrirUnAdministrateurDEtablissement`); une seule lecture d'unicité, la même pour tous les cas. La
+passe a aussi trouvé et corrigé un **oracle de délai à la connexion** : l'empreinte leurre d'un compte inconnu était
+figée à BCrypt 10 tours contre 12 pour les comptes réels (~78 ms contre ~274 ms); elle est désormais calculée par le
+port, au coût des comptes réels (`EmpreinteMotDePasse.eprouverAVide`). L'activation (US-643) répondait déjà de même au
+jeton inconnu et au code faux. Essais : `telesoin-pentest/tests/11-enumeration.test.mjs`, contrats HTTP sur PostgreSQL
+et SQL Server.
+
+**Suite proposée, non faite (structurel)** : l'unicité **globale** demeure. Un administrateur apprend toujours qu'un
+identifiant n'est pas disponible — sans savoir s'il l'est ici ou ailleurs, ce qui suffit à l'anti-énumération entre
+établissements tant que les identifiants choisis à l'écran restent des noms d'utilisateur et non des courriels ou des
+numéros. Une unicité **par établissement** (clé composée `(etablissement, identifiant)`) supprimerait le signal, mais
+exigerait de connaître l'établissement avant l'authentification (sous-domaine ou sélection à la connexion), de revoir
+la clé primaire de `compte_utilisateur` sur PostgreSQL et SQL Server, les liaisons institutionnelles et le registre
+des tentatives : à décider par un ADR, hors de cette story.
+
 **Avec l'identité gouvernementale** (§ 5) : une seule identité pour la personne, et une **liaison par établissement**
 (`LiaisonInstitutionnelle(etablissement, iss+sub, compte)`, ADR-0158), créée à l'activation dans chaque
 établissement. Une personne, un identifiant gouvernemental, deux comptes cloisonnés.
@@ -254,7 +272,7 @@ bouton « Se connecter avec l'identité gouvernementale » distinct du bouton in
 | E7 | La fin du suivi et le décès ne touchent pas le compte | Moyenne |
 | E8 | La fusion ne réoriente pas le compte de l'usager | Moyenne (dès que E1 est levé) |
 | E9 | Inaptitude, représentation légale et âge : libellés sans règle d'accès | Haute |
-| E10 | « Identifiant déjà pris » révèle un identifiant d'un autre établissement | Faible à moyenne |
+| E10 | « Identifiant déjà pris » révèle un identifiant d'un autre établissement | Faible à moyenne — ✅ levé par US-648 (refus neutre; unicité par établissement : suite proposée, § 4) |
 | E11 | Fédération : une configuration par établissement, aucun public citoyen | ⛔ (SQIN) |
 
 ### 6.2 Stories proposées (ordre de traitement)

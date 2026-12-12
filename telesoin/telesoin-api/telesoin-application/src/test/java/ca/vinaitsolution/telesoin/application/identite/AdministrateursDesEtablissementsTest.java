@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.application.identite.ListerLesAdministrateursD
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUnAdministrateurDEtablissement.Ouverture;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
+import ca.vinaitsolution.telesoin.domain.identite.IdentifiantIndisponible;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -143,15 +144,15 @@ class AdministrateursDesEtablissementsTest {
         }
 
         @Test
-        @DisplayName("refuse un identifiant déjà pris, sur toute la plateforme")
+        @DisplayName("refuse un identifiant déjà pris, sur toute la plateforme, par le refus neutre (US-648)")
         void identifiantUnique() {
             ContexteAutorisation exploitant = exploitant();
             ouvrir.executer(exploitant, "SQ-GIM", new Ouverture("admin.gim", "Un", MOT_DE_PASSE));
             Ouverture doublon = new Ouverture("ADMIN.GIM", "Deux", MOT_DE_PASSE);
 
             assertThatThrownBy(() -> ouvrir.executer(exploitant, "SQ-GIM", doublon))
-                    .isInstanceOf(RegleMetierViolee.class)
-                    .hasMessageContaining("déjà pris");
+                    .isInstanceOf(IdentifiantIndisponible.class)
+                    .hasMessageNotContainingAny("admin.gim", "ADMIN.GIM");
             assertThat(comptes.parIdentifiantDeConnexion("admin.gim").orElseThrow().nomAffichage())
                     .isEqualTo("Un");
         }

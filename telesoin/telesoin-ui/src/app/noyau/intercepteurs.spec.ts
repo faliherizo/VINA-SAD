@@ -107,6 +107,26 @@ describe('Intercepteurs HTTP', () => {
         .toBe('Cette personne a refusé l’aide automatisée sur son dossier.');
     });
 
+    it('US-648 : relaie le refus neutre d’un identifiant indisponible, en français comme en anglais, sans la valeur saisie', () => {
+      // L'identifiant est unique sur toute la plateforme : le refus ne dit pas s'il est pris ici ou ailleurs, et l'écran
+      // n'ajoute rien qui le dirait — ni la valeur saisie, ni un libellé « déjà pris » de son cru.
+      const refus: readonly [string, string][] = [
+        ['Identifiant indisponible : choisissez-en un autre.', 'fr'],
+        ['Identifier unavailable: choose another one.', 'en'],
+      ];
+      for (const [detail, langue] of refus) {
+        http.post('/api/administration/comptes', { identifiant: 'inf.abitibi' }).subscribe({ error: () => undefined });
+        serveur.expectOne('/api/administration/comptes').flush(
+          { status: 422, detail, langue },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
+
+        expect(erreurAffichee()?.titre).toBe('Opération refusée');
+        expect(erreurAffichee()?.detail).toBe(detail);
+        expect(JSON.stringify(erreurAffichee())).not.toContain('inf.abitibi');
+      }
+    });
+
     it('nomme la panne réseau autrement qu’un refus', () => {
       /*
        * Le statut 0 n'est pas une réponse du serveur : c'est l'absence de réponse. Le présenter
