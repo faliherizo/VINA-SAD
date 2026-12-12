@@ -1,0 +1,58 @@
+{
+  "_description": "Comptes de démonstration des royaumes Télésoin du Keycloak de VinaSign (US-631, ADR-0235). AUCUN SECRET ICI : le mot de passe et la graine TOTP sont tirés au hasard à la première importation, sur l'hôte, dans ~/telesoin/keycloak/secrets-de-demonstration.env (0600). L'identifiant (sub) est fixé : réimporter un compte ne rompt pas sa liaison institutionnelle avec Télésoin (iss + sub, ADR-0158). « facteur » : « totp-preinscrit » reçoit la graine commune de démonstration; « a-inscrire » n'a aucun second facteur et l'inscrit à sa première connexion (action requise CONFIGURE_TOTP).",
+  "royaumes": {
+    "telesoin-sq-cn": [
+      {
+        "id": "7e1e5011-0c00-4000-8000-00000000c101",
+        "username": "inf.tremblay",
+        "firstName": "Julie",
+        "lastName": "Tremblay",
+        "facteur": "totp-preinscrit",
+        "role": "Compte Télésoin inf.tremblay (SQ-CN) : rattaché à la première connexion fédérée"
+      },
+      {
+        "id": "7e1e5011-0c00-4000-8000-00000000c102",
+        "username": "inf.cote",
+        "firstName": "Marie",
+        "lastName": "Côté",
+        "facteur": "a-inscrire",
+        "role": "Compte Télésoin inf.cote (SQ-CN) : inscrit son code TOTP à la première connexion (e2e KC-02)"
+      },
+      {
+        "id": "7e1e5011-0c00-4000-8000-00000000c103",
+        "username": "dr.gagnon",
+        "firstName": "Louis",
+        "lastName": "Gagnon",
+        "facteur": "totp-preinscrit",
+        "role": "Compte Télésoin dr.gagnon (SQ-CN), pour la démonstration en direct"
+      },
+      {
+        "id": "7e1e5011-0c00-4000-8000-00000000c104",
+        "username": "stagiaire.cn",
+        "firstName": "Sam",
+        "lastName": "Stagiaire",
+        "facteur": "totp-preinscrit",
+        "role": "Présent dans l'annuaire, AUCUN compte Télésoin : refusé, aucun compte créé (e2e KC-04)"
+      },
+      {
+        "id": "7e1e5011-0c00-4000-8000-00000000c105",
+        "username": "demo.cle",
+        "firstName": "Dominique",
+        "lastName": "Clé",
+        "facteur": "totp-preinscrit",
+        "actions": ["webauthn-register"],
+        "role": "Inscrit une clé de sécurité WebAuthn, puis l'utilise au lieu du code (e2e KC-05); aucun compte Télésoin"
+      }
+    ],
+    "telesoin-sq-at": [
+      {
+        "id": "7e1e5011-0a70-4000-8000-00000000a701",
+        "username": "inf.tremblay",
+        "firstName": "Jeanne",
+        "lastName": "Tremblay",
+        "facteur": "totp-preinscrit",
+        "role": "Même identifiant qu'à la Capitale-Nationale, autre personne : refusée par Télésoin (e2e KC-04)"
+      }
+    ]
+  }
+}
