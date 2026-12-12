@@ -1,0 +1,31 @@
+{
+  "_description": "US-635 (b) : bouton « Optimiser les routes » — succès sur la doublure de planification (librairie/routes-simulees.ts), puis service cartographique indisponible (503 « routes-indisponibles », ADR-0062). Données fictives.",
+  "ecran": "/routes",
+  "titre": "Routes de l'équipe",
+  "optimiser": "Optimiser les routes",
+  "relancer": "Relancer l’optimisation",
+  "succes": {
+    "version": "Version 1 — Optimisation",
+    "route": "Route de inf.tremblay"
+  },
+  "indisponible": {
+    "reponse": {
+      "type": "about:blank",
+      "title": "Planification des routes indisponible",
+      "status": 503,
+      "code": "routes-indisponibles",
+      "detail": "Le service cartographique ne répond pas : la planification automatique des routes est indisponible pour le moment. Les visites restent planifiables et assignables à la main."
+    },
+    "message": "Le service cartographique ne répond pas",
+    "action": "à la main dans l'agenda",
+    "lien": "Planifier à la main dans l'agenda",
+    "adresse": "/agenda"
+  },
+  "largeurs": [
+    { "nom": "Samsung S21", "largeur": 360, "hauteur": 800 },
+    { "nom": "téléphone", "largeur": 390, "hauteur": 844 },
+    { "nom": "tablette", "largeur": 768, "hauteur": 1024 },
+    { "nom": "portable", "largeur": 1280, "hauteur": 800 },
+    { "nom": "grand écran", "largeur": 1680, "hauteur": 1050 }
+  ]
+}

@@ -1,9 +1,11 @@
 import { DateRegionale, NombreRegional } from '../../noyau/formats-regionaux';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { ConsigneSignalee, ConsignesSignalees } from '../../partage/consignes-signalees';
 import { Notifications } from '../../noyau/notifications';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
@@ -140,7 +142,7 @@ const MARGE = 24;
 @Component({
   selector: 'ts-routes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DateRegionale, NombreRegional, RouteExecutee],
+  imports: [AnomaliesDePlanification, CarteDesRoutes, ConsignesSignalees, DateRegionale, NombreRegional, RouteExecutee, RouterLink],
   template: `
     <h1>{{ t('ecran.routes.routes-de-l-equipe') }}</h1>
     <p class="introduction">
@@ -175,6 +177,17 @@ const MARGE = 24;
           </button>
         </div>
       </form>
+      @if (refusDOptimisation(); as refus) {
+        <!-- US-635 : le refus reste à l'écran, reçoit le focus, et dit quoi faire; le plan affiché reste utilisable. -->
+        <div id="routes-refus" class="ts-carte__corps" tabindex="-1">
+          <div class="ts-avis ts-avis--avertissement" role="alert">
+            <p class="refus">{{ refus }}</p>
+            @if (moteurIndisponible()) {
+              <a class="ts-bouton" routerLink="/agenda">{{ t('ecran.routes.planifier-a-la-main-dans-l-agenda') }}</a>
+            }
+          </div>
+        </div>
+      }
     </section>
 
     @if (plan(); as p) {
@@ -434,6 +447,8 @@ const MARGE = 24;
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
+    .refus { margin: 0 0 var(--ts-espace-2); }
+    .refus:last-child { margin-bottom: 0; }
     /* Le seul schéma, enfant direct : « .carte svg » étirait aussi les échantillons de la légende, qui débordaient. */
     .carte > svg { width: 100%; height: auto; max-height: 24rem; }
     .defilement { overflow-x: auto; }
@@ -487,6 +502,9 @@ export class Routes implements OnInit {
   protected readonly plan = signal<VuePlan | null>(null);
   protected readonly lu = signal(false);
   protected readonly enCours = signal(false);
+  /** Le refus de la dernière optimisation, dit sur l'écran (US-635); vide après une optimisation réussie. */
+  protected readonly refusDOptimisation = signal<string | null>(null);
+  protected readonly moteurIndisponible = signal(false);
   protected readonly motifs = signal<readonly Choix[]>([]);
   protected readonly motifDApplication = signal('');
   protected readonly precision = signal('');
@@ -558,21 +576,36 @@ export class Routes implements OnInit {
     }
   }
 
+  /**
+   * Lance l'optimisation. Son refus n'est pas annoncé par l'intercepteur mais dit sur l'écran, près du bouton, avec
+   * le focus (US-635) : un service cartographique absent laisse le plan affiché tel quel et renvoie à l'agenda.
+   */
   protected async optimiser(): Promise<void> {
     this.enCours.set(true);
+    this.refusDOptimisation.set(null);
     try {
       const plan = await firstValueFrom(this.http.post<VuePlan>(
         urlApi(`/api/planification/equipes/${encodeURIComponent(this.equipe())}/routes/optimisation`),
-        { jour: this.jour(), motif: this.motif().trim() || null }));
+        { jour: this.jour(), motif: this.motif().trim() || null }, { context: new HttpContext().set(SANS_ANNONCE, true) }));
       this.plan.set(plan);
       this.motif.set('');
       this.notifications.succes(this.t('ecran.routes.routes'), this.t('ecran.routes.version-du-plan', { version: plan.version, origine: plan.origine.toLowerCase() }));
-    } catch {
-      // Le refus du serveur (moteur indisponible, équipe hors portée) est affiché par l'intercepteur.
+    } catch (erreur) {
+      this.direLeRefus(erreur);
     } finally {
       this.enCours.set(false);
       this.lu.set(true);
     }
+  }
+
+  private direLeRefus(erreur: unknown): void {
+    const reponse = erreur instanceof HttpErrorResponse ? erreur : null;
+    const indisponible = reponse?.status === 503;
+    const detail: unknown = reponse?.error?.detail;
+    this.moteurIndisponible.set(indisponible);
+    this.refusDOptimisation.set(indisponible ? this.t('ecran.routes.optimisation-indisponible')
+      : typeof detail === 'string' && detail ? detail : this.t('ecran.routes.optimisation-refusee'));
+    setTimeout(() => document.getElementById('routes-refus')?.focus());
   }
 
   /**

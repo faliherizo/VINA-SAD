@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { Notifications } from '../../noyau/notifications';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Routes, VueBilanDeReprise, VuePlan } from './routes';
@@ -37,7 +39,7 @@ describe('Routes de l’équipe', () => {
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Routes);
     fixture.detectChanges();
@@ -313,13 +315,56 @@ describe('Routes de l’équipe', () => {
 
   it('une optimisation ou un verrou refusés ne figent pas l’écran', async () => {
     bouton('Optimiser les routes').click();
-    http.expectOne(`${routes}/optimisation`).flush({}, { status: 500, statusText: 'Moteur indisponible' });
+    const refusee = http.expectOne(`${routes}/optimisation`);
+    expect(refusee.request.context.get(SANS_ANNONCE)).withContext('l’écran dit le refus, pas l’intercepteur').toBeTrue();
+    refusee.flush({}, { status: 500, statusText: 'Erreur' });
     await stabiliser();
     expect(bouton('Optimiser les routes').disabled).toBeFalse();
+    expect(racine().querySelector('[role="alert"]')!.textContent).toContain('L\'optimisation n\'a pas pu être faite.');
+    expect(racine().querySelector('#routes-refus a')).withContext('aucun renvoi à l’agenda pour un autre refus').toBeNull();
     const ecran = fixture.componentInstance as unknown as Record<string, (...a: unknown[]) => Promise<void>>;
     void ecran['verrouiller'].call(fixture.componentInstance, 'o-1', 'inf.a');
     http.expectOne(`${routes}/verrous`).flush({}, { status: 422, statusText: 'Refus' });
     await stabiliser();
+  });
+
+  it('US-635 : un refus rédigé par le serveur est dit tel quel; une optimisation réussie efface le refus', async () => {
+    bouton('Optimiser les routes').click();
+    http.expectOne(`${routes}/optimisation`).flush({ detail: 'Équipe hors de votre portée.' }, { status: 403, statusText: 'Refus' });
+    await stabiliser();
+    expect(racine().querySelector('[role="alert"]')!.textContent!.trim()).toBe('Équipe hors de votre portée.');
+
+    bouton('Optimiser les routes').click();
+    fixture.detectChanges();
+    expect(racine().querySelector('[role="alert"]')).withContext('le refus précédent s’efface à la relance').toBeNull();
+    http.expectOne(`${routes}/optimisation`).flush(plan);
+    await stabiliser();
+    expect(racine().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('US-635 : service cartographique indisponible — message actionnable, focus, plan affiché conservé', async () => {
+    document.body.appendChild(racine());
+    bouton('Lire le plan').click();
+    http.expectOne((r) => r.url === routes).flush(plan);
+    await stabiliser();
+
+    bouton('Relancer').click();
+    http.expectOne(`${routes}/optimisation`).flush(
+      { code: 'routes-indisponibles', detail: 'Le service cartographique ne répond pas.' },
+      { status: 503, statusText: 'Indisponible' });
+    await stabiliser();
+    await stabiliser();
+
+    const alerte = racine().querySelector<HTMLElement>('[role="alert"]')!;
+    expect(alerte.textContent).toContain('Le service cartographique ne répond pas');
+    expect(alerte.textContent).toContain('à la main dans l\'agenda');
+    const lien = racine().querySelector<HTMLAnchorElement>('#routes-refus a')!;
+    expect(lien.textContent!.trim()).toBe('Planifier à la main dans l\'agenda');
+    expect(lien.getAttribute('href')).toBe('/agenda');
+    expect(document.activeElement).withContext('le focus va au message').toBe(racine().querySelector('#routes-refus'));
+    expect(racine().textContent).withContext('le plan non optimisé reste lisible').toContain('Version 1 — Optimisation');
+    expect(bouton('Relancer').disabled).toBeFalse();
+    racine().remove();
   });
 
   it('dit qu’un tracé a été reconstitué, et quand; un tracé d’origine ne le dit pas (ADR-0144)', async () => {
@@ -339,7 +384,7 @@ describe('Routes de l’équipe', () => {
 
 describe('Routes de l’équipe — sans équipe', () => {
   it('une liste d’équipes illisible laisse le choix vide', async () => {
-    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Routes);
     fixture.detectChanges();
@@ -377,7 +422,7 @@ describe('Routes de l’équipe — reprise des tracés manquants', () => {
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [Routes], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     TestBed.inject(ContexteUtilisateur).definir({ identifiant: 'exploitation', nomAffichage: 'Exploitation',
       etablissement: 'SQ-CN', nomEtablissement: 'CISSS', roles: [],
       permissions: ['planification.traces.reconstituer', 'planification.interventions.planifier'] });
