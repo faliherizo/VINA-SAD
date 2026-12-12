@@ -43,7 +43,17 @@ while IFS= read -r fichier; do
   # dont le dossier reste celui du projet : elle se valide ainsi, telle que le serveur l'emploie.
   # Une surcharge à la racine se déclare par la ligne « # surcharge de : docker-compose.yml » (banc HL7, par exemple) :
   # le nom seul ne la distingue pas d'une composition autonome comme docker-compose.relais.yml.
-  if [[ "$fichier" == "$RACINE"/deploiement/*/docker-compose.*.yml ]] \
+  # Une surcharge d'une composition d'un autre projet (« # surcharge externe de : … », le Keycloak de VinaSign par
+  # exemple) se valide sur une base minimale : chacun de ses services y reçoit une image d'essai. On en vérifie la
+  # forme; la composition de l'autre projet se valide dans son propre dépôt.
+  if grep -q '^# surcharge externe de : ' "$fichier"; then
+    base="$(mktemp)"
+    trap 'rm -f "$base"' EXIT
+    awk '/^services:/ { dans = 1; print "services:"; next } /^[^ #]/ { dans = 0 }
+         dans && /^  [A-Za-z0-9_.-]+:[[:space:]]*$/ { print $0; print "    image: registre.invalid/base-externe@'"$EMPREINTE_DE_VALIDATION"'" }' \
+        "$fichier" > "$base"
+    fichiers=(-f "$base" -f "$fichier")
+  elif [[ "$fichier" == "$RACINE"/deploiement/*/docker-compose.*.yml ]] \
       || grep -qx '# surcharge de : docker-compose.yml' "$fichier"; then
     dossier="$RACINE"
     fichiers=(-f "$RACINE/docker-compose.yml" -f "$fichier")

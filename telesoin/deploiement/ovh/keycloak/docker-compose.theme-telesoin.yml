@@ -1,3 +1,4 @@
+# surcharge externe de : ~/projets/VinaSign/deploy/ovh/docker-compose.yml
 # ---------------------------------------------------------------------------
 # Surcharge du Compose de VinaSign sur l'hôte OVH (US-631, ADR-0235) : monte le thème de connexion VINA Télésoin dans
 # vinasign-keycloak, en lecture seule. Rien d'autre ne change (image, commande, environnement, mémoire, réseaux).
