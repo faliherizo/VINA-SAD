@@ -189,7 +189,7 @@
       ]
     },
     {
-      "id": "3.1", "titre": "Index patient et prévention des doublons", "statut": "partielle",
+      "id": "3.1", "titre": "Index patient et prévention des doublons", "statut": "implementee",
       "reste": "Essai contre l'index régional et contre I-CLSC réels (QR-24 : protocole, autorité, format).",
       "cas": [
         { "id": "EF-3.1-1", "titre": "une fusion exige un motif", "compte": "pilote", "chemin": "/doublons-d-usagers",
@@ -309,7 +309,7 @@
       ]
     },
     {
-      "id": "3.7", "titre": "Pièces jointes au dossier", "statut": "partielle",
+      "id": "3.7", "titre": "Pièces jointes au dossier", "statut": "implementee",
       "reste": "Compte de stockage réel (QR-19); durées de conservation par catégorie à fixer par l'établissement (Q-16.19, mécanisme livré, ADR-0138); antivirus retenu par l'organisme (ClamAV éprouvé en conteneur, D-11, ADR-0094).",
       "cas": [
         { "id": "EF-3.7-1", "titre": "un format non permis est refusé", "compte": "intervenant", "chemin": "/usagers/11111111-1111-4111-8111-111111111111/documents",
@@ -331,7 +331,7 @@
       ]
     },
     {
-      "id": "3.8", "titre": "Export complet du dossier", "statut": "partielle",
+      "id": "3.8", "titre": "Export complet du dossier", "statut": "implementee",
       "reste": "Format d'archivage à confirmer (question 3.8 : PDF/A, FHIR, CDA); valeurs de durée et de lieu d'archivage à déclarer par l'établissement (Q-16.19, réglables depuis ADR-0138); entrepôt d'archives réel (ADR-0133).",
       "cas": [
         { "id": "EF-3.8-1", "titre": "l'archive du dossier se télécharge avec son empreinte", "compte": "pilote", "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/documents",
@@ -352,7 +352,7 @@
       ]
     },
     {
-      "id": "4.1", "titre": "Documentation selon le champ d'exercice", "statut": "partielle",
+      "id": "4.1", "titre": "Documentation selon le champ d'exercice", "statut": "implementee",
       "reste": "Confirmation de l'organisme (D-02) : quels éléments sont des « observations » et quel partage des champs d'exercice il retient; rien n'est semé.",
       "cas": [
         { "id": "EF-4.1-1", "titre": "une règle de consignation vérifie le catalogue", "compte": "administration", "chemin": "/regles-de-consignation",
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "id": "4.2", "titre": "Plans requis au SAD", "statut": "partielle",
+      "id": "4.2", "titre": "Plans requis au SAD", "statut": "implementee",
       "reste": "Confirmation par l'organisme que les gabarits de départ reproduisent ses formats normés (point ambigu 4.2); inscriptions en registre absentes de la lecture mobile hors ligne.",
       "cas": [
         { "id": "EF-4.2-1", "titre": "un plan se lit avec ses versions et sa chronologie", "compte": "intervenant", "chemin": "/plans-d-intervention",
@@ -451,7 +451,7 @@
       ]
     },
     {
-      "id": "4.5", "titre": "Saisie progressive et brouillon", "statut": "partielle",
+      "id": "4.5", "titre": "Saisie progressive et brouillon", "statut": "implementee",
       "reste": "Démonstration sur appareil réel (Keychain, Keystore).",
       "cas": [
         { "id": "EF-4.5-1", "titre": "le brouillon de note s'enregistre et se reprend après rechargement", "compte": "intervenant", "chemin": "/usagers/44444444-4444-4444-8444-444444444444/notes-et-formulaires",
@@ -494,7 +494,7 @@
       ]
     },
     {
-      "id": "4.8", "titre": "Signature, approbation, cosignature", "statut": "partielle",
+      "id": "4.8", "titre": "Signature, approbation, cosignature", "statut": "implementee",
       "reste": "Niveau de signature LCCJTI non décidé (sceau VinaSign : cachet de plateforme horodaté); démonstration de l'écran sur la pile réelle.",
       "cas": [
         { "id": "EF-4.8-1", "titre": "l'autrice signe la version de plan", "compte": "intervenant", "chemin": "/plans-d-intervention",
@@ -523,7 +523,7 @@
       ]
     },
     {
-      "id": "4.9", "titre": "Outils selon la profession et le contexte", "statut": "partielle",
+      "id": "4.9", "titre": "Outils selon la profession et le contexte", "statut": "implementee",
       "reste": "Validation par l'organisme de la profession déclarée au profil.",
       "cas": [
         { "id": "EF-4.9-1", "titre": "les types de plan non proposés disent pourquoi", "compte": "intervenant", "chemin": "/plans-d-intervention",

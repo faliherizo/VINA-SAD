@@ -171,7 +171,7 @@
     {
       "id": "2.6",
       "titre": "Transmission à I-CLSC",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Suivi des interfaces »",
       "verifications": [
         {
@@ -209,7 +209,7 @@
     {
       "id": "3.1",
       "titre": "Index patient et doublons",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Doublons d'usagers »",
       "verifications": [
         {
@@ -315,7 +315,7 @@
     {
       "id": "3.7",
       "titre": "Pièces jointes",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Dossier de santé »",
       "verifications": [
         {
@@ -330,7 +330,7 @@
     {
       "id": "3.8",
       "titre": "Export complet du dossier",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Données de l'établissement »",
       "verifications": [
         {
@@ -349,7 +349,7 @@
     {
       "id": "4.1",
       "titre": "Documentation par catégorie d'intervenants",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Dossier de santé »",
       "verifications": [
         {
@@ -364,7 +364,7 @@
     {
       "id": "4.2",
       "titre": "Plans (PTI, PSI…)",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Plans d'intervention »",
       "verifications": [
         {
@@ -415,7 +415,7 @@
     {
       "id": "4.5",
       "titre": "Saisie progressive, brouillon",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Dossier de santé »",
       "verifications": [
         {
@@ -460,7 +460,7 @@
     {
       "id": "4.8",
       "titre": "Signature, approbation, cosignature",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Documents à cosigner ou à approuver », « Règles de signature »",
       "verifications": [
         {
@@ -484,7 +484,7 @@
     {
       "id": "4.9",
       "titre": "Outils par profession",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Règles de consignation »",
       "verifications": [
         {
@@ -590,7 +590,7 @@
     {
       "id": "5.4",
       "titre": "Changements de situation",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Changements de situation »",
       "verifications": [
         {
@@ -737,7 +737,7 @@
     {
       "id": "6.1",
       "titre": "Routes optimisées",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Routes de l'équipe »",
       "verifications": [
         {
@@ -756,7 +756,7 @@
     {
       "id": "6.2",
       "titre": "Modifier, verrouiller, relancer",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Routes de l'équipe », « Anomalies de planification »",
       "verifications": [
         {
@@ -772,7 +772,7 @@
     {
       "id": "6.3",
       "titre": "Carte des routes",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Routes de l'équipe »",
       "verifications": [
         {
@@ -785,7 +785,7 @@
     {
       "id": "6.4",
       "titre": "Horaire et route transmis à l'intervenant",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Mon horaire »",
       "verifications": [
         {
@@ -798,7 +798,7 @@
     {
       "id": "6.5",
       "titre": "Réaffectation rapide",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Routes de l'équipe »",
       "verifications": [
         {
@@ -811,7 +811,7 @@
     {
       "id": "6.6",
       "titre": "Route exécutée",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Routes de l'équipe »",
       "verifications": [
         {
@@ -824,7 +824,7 @@
     {
       "id": "6.7",
       "titre": "Anomalies signalées",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Anomalies de planification »",
       "verifications": [
         {
@@ -840,7 +840,7 @@
     {
       "id": "6.8",
       "titre": "Hors ligne sécurisé",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Mon horaire » (l'application mobile porte le hors-ligne)",
       "verifications": [
         {
@@ -853,7 +853,7 @@
     {
       "id": "6.9",
       "titre": "Synchronisation au retour du réseau",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Mon horaire »",
       "verifications": [
         {
@@ -972,7 +972,7 @@
     {
       "id": "8.2",
       "titre": "Portail partenaire",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Portail partenaire »",
       "verifications": [
         {
@@ -991,7 +991,7 @@
     {
       "id": "8.3",
       "titre": "Types de prestataires, isolement",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Portail partenaire »",
       "verifications": [
         {
@@ -1010,7 +1010,7 @@
     {
       "id": "8.4",
       "titre": "Échanges bidirectionnels",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "Deux écrans",
       "verifications": [
         {
@@ -1028,7 +1028,7 @@
     {
       "id": "8.5",
       "titre": "Confirmation par le partenaire",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Portail partenaire »",
       "verifications": [
         {
@@ -1124,7 +1124,7 @@
     {
       "id": "11.3",
       "titre": "Dictionnaire de données",
-      "statut": "partielle",
+      "statut": "implementee",
       "critere": "« Dictionnaire de données »",
       "verifications": [
         {
