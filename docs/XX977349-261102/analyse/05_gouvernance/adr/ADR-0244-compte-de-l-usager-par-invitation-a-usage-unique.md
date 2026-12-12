@@ -93,6 +93,23 @@ partage jamais le compte de l'usager (18.6) et se consigne au journal; le proche
 aidant un parent âgé). Chaque liaison reste soumise au consentement de l'usager et révocable. Des parents séparés ont
 chacun leur compte et leur consentement; aucun ne voit l'autre ni ses échanges.
 
+**Accord explicite et demande d'accès par l'usager (décision du 2026-12-12).** L'invitation exige toujours l'**accord
+explicite** de l'usager à la finalité « portail » : le silence ne suffit pas, l'accès au portail ouvrant la lecture de
+renseignements de santé à distance. Cet accord se donne de deux façons :
+
+1. **Par le personnel** : l'intervenante consigne l'accord, puis invite (US-642).
+2. **Par l'usager lui-même** : un formulaire public « Demander l'accès au portail » (nom, date de naissance, courriel,
+   case d'accord explicite). La réponse est **toujours la même**, qu'une fiche corresponde ou non (anti-énumération),
+   avec frein des tentatives et défi anti-robot. La demande n'ouvre **aucun compte** et n'envoie rien d'elle-même : elle
+   entre dans une file de l'établissement. Si nom et date de naissance concordent avec une seule fiche **et** que le
+   courriel saisi est celui déjà inscrit à la fiche, l'accord est consigné (source « demande de l'usager ») et
+   l'invitation part par courriel à cette adresse; sinon, la demande attend qu'une intervenante la rapproche ou la
+   rejette. Le lien du courriel ne suffit pas : l'activation (US-643) redemande la date de naissance et impose
+   l'enrôlement du second facteur pour un compte venu d'une demande, faute de code remis en personne.
+
+Écarté : l'ouverture d'un compte dès le formulaire (création non vérifiée, énumération), et l'envoi à un courriel non
+inscrit à la fiche (prise de contrôle par un tiers qui connaît le nom et la date de naissance).
+
 ## Conséquences
 
 - **Positives** : aucun secret connu d'un tiers (18.11); aucun compte dormant; aucune surface publique d'énumération;
