@@ -10,3 +10,6 @@ dist/
 out-tsc/
 .angular/
 *.log
+
+# Relevés des horaires déposés par docker-compose.releve.yml (US-622) : données, jamais versionnées.
+releves/

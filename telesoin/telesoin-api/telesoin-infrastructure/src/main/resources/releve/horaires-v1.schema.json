@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telesoin.vinaitsolution.ca/schemas/releve-des-horaires/v1.json",
+  "title": "Relevé des horaires Télésoin, version 1",
+  "description": "Une page du relevé quotidien des horaires de rendez-vous en vigueur et planifiés d'un établissement (critère 17.6 du Devis, addenda no 3; ADR-0231). Les dates et les heures sont au calendrier de l'établissement (champ « fuseau »); chaque période l'est aussi en horodatage ISO 8601 avec décalage. Une valeur absente est écrite null. Un consommateur doit ignorer un champ qu'il ne connaît pas : une version 1.x n'ajoute que des champs facultatifs; une rupture passe à 2.0.",
+  "type": "object",
+  "required": ["format", "version", "etablissement", "client", "produitLe", "fuseau", "fenetre", "page", "rendezVous"],
+  "properties": {
+    "format": { "const": "telesoin.releve-des-horaires", "description": "Le nom du format." },
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "La version du format : 1.x." },
+    "etablissement": { "type": "string", "minLength": 1, "description": "Le code de l'établissement relevé." },
+    "client": { "type": "string", "minLength": 1, "description": "Le client de l'API externe qui a relevé, tel que l'émetteur de jetons le nomme." },
+    "produitLe": { "type": "string", "format": "date-time", "description": "L'instant du relevé, en UTC." },
+    "fuseau": { "type": "string", "minLength": 1, "description": "Le fuseau IANA de l'établissement (ex. America/Toronto)." },
+    "fenetre": {
+      "type": "object",
+      "required": ["du", "au"],
+      "properties": {
+        "du": { "type": "string", "format": "date", "description": "Premier jour couvert, inclus." },
+        "au": { "type": "string", "format": "date", "description": "Dernier jour couvert, inclus." }
+      },
+      "additionalProperties": true
+    },
+    "page": {
+      "type": "object",
+      "required": ["numero", "taille", "elements", "total", "pages"],
+      "properties": {
+        "numero": { "type": "integer", "minimum": 0, "description": "Rang de la page, à partir de 0." },
+        "taille": { "type": "integer", "minimum": 1, "maximum": 5000, "description": "Rendez-vous par page demandés." },
+        "elements": { "type": "integer", "minimum": 0, "description": "Rendez-vous de cette page." },
+        "total": { "type": "integer", "minimum": 0, "description": "Rendez-vous de la fenêtre entière." },
+        "pages": { "type": "integer", "minimum": 1, "description": "Pages à lire pour les avoir tous." },
+        "suivante": { "type": "boolean", "description": "Vrai s'il reste une page après celle-ci." }
+      },
+      "additionalProperties": true
+    },
+    "rendezVous": { "type": "array", "items": { "$ref": "#/$defs/rendezVous" } }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "texteOuNul": { "type": ["string", "null"] },
+    "choix": {
+      "type": "object",
+      "required": ["code", "libelle"],
+      "properties": {
+        "code": { "type": "string", "description": "Code stable de la valeur de référentiel." },
+        "libelle": { "$ref": "#/$defs/texteOuNul", "description": "Libellé français; null si la valeur a été retirée du référentiel." }
+      },
+      "additionalProperties": true
+    },
+    "rendezVous": {
+      "type": "object",
+      "required": ["identifiant", "intervention", "date", "debut", "fin", "horodatageDebut", "horodatageFin", "dureeMinutes", "statut", "libelleStatut", "equipe", "affectations", "usager", "lieu", "service", "mode", "taches"],
+      "properties": {
+        "identifiant": { "type": "string", "format": "uuid", "description": "Identifiant du rendez-vous (occurrence); stable d'un relevé à l'autre." },
+        "intervention": { "type": "string", "format": "uuid", "description": "Identifiant de la série planifiée dont il fait partie." },
+        "date": { "type": "string", "format": "date", "description": "Jour du rendez-vous." },
+        "debut": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$", "description": "Heure de début prévue (HH:MM)." },
+        "fin": { "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$", "description": "Heure de fin prévue (HH:MM)." },
+        "horodatageDebut": { "type": "string", "format": "date-time" },
+        "horodatageFin": { "type": "string", "format": "date-time" },
+        "dureeMinutes": { "type": "integer", "minimum": 1 },
+        "statut": { "enum": ["PREVU", "DEPLACE", "SUSPENDU", "ANNULE"], "description": "PREVU : à l'heure prévue; DEPLACE : déplacé depuis la planification; SUSPENDU : en attente avec les services de l'usager; ANNULE : n'aura pas lieu." },
+        "libelleStatut": { "type": "string" },
+        "equipe": {
+          "type": "object",
+          "required": ["identifiant", "libelle"],
+          "properties": { "identifiant": { "type": "string", "format": "uuid" }, "libelle": { "type": "string" } },
+          "additionalProperties": true
+        },
+        "affectations": {
+          "type": "array",
+          "description": "Intervenants affectés, dans l'ordre de leur assignation, sans ceux qu'on a remplacés. Vide tant que personne n'est affecté.",
+          "items": {
+            "type": "object",
+            "required": ["intervenant", "nom"],
+            "properties": {
+              "intervenant": { "type": "string", "description": "Identifiant de l'intervenant." },
+              "nom": { "$ref": "#/$defs/texteOuNul", "description": "Nom affiché de l'intervenant." }
+            },
+            "additionalProperties": true
+          }
+        },
+        "usager": {
+          "description": "L'usager visité; null pour une rencontre sans usager.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["identifiant", "nom", "prenom", "adresse"],
+              "properties": {
+                "identifiant": { "type": "string", "format": "uuid" },
+                "nom": { "$ref": "#/$defs/texteOuNul" },
+                "prenom": { "$ref": "#/$defs/texteOuNul" },
+                "adresse": {
+                  "description": "Lieu de prestation de la fiche, ou à défaut sa première adresse; null si la fiche n'en a aucune.",
+                  "oneOf": [
+                    { "type": "null" },
+                    {
+                      "type": "object",
+                      "required": ["enClair", "adresseCivique", "complement", "municipalite", "province", "codePostal", "indications"],
+                      "properties": {
+                        "enClair": { "type": "string", "description": "L'adresse en une ligne." },
+                        "adresseCivique": { "type": "string" },
+                        "complement": { "$ref": "#/$defs/texteOuNul" },
+                        "municipalite": { "type": "string" },
+                        "province": { "$ref": "#/$defs/texteOuNul" },
+                        "codePostal": { "$ref": "#/$defs/texteOuNul" },
+                        "indications": { "$ref": "#/$defs/texteOuNul", "description": "Indications d'accès : entrée, stationnement, code de porte." }
+                      },
+                      "additionalProperties": true
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": true
+            }
+          ]
+        },
+        "lieu": { "type": "string", "description": "Lieu de l'intervention, tel que planifié (adresse, point de service, « au téléphone »)." },
+        "service": { "$ref": "#/$defs/choix" },
+        "mode": { "$ref": "#/$defs/choix" },
+        "taches": {
+          "type": "array",
+          "description": "Tâches de suivi encore ouvertes de l'usager, par échéance.",
+          "items": {
+            "type": "object",
+            "required": ["identifiant", "libelle", "echeance", "etat", "assigneeA"],
+            "properties": {
+              "identifiant": { "type": "string", "format": "uuid" },
+              "libelle": { "type": "string" },
+              "echeance": { "type": "string", "format": "date-time" },
+              "etat": { "enum": ["A_FAIRE", "EN_COURS"] },
+              "assigneeA": { "$ref": "#/$defs/texteOuNul", "description": "Intervenant qui porte la tâche; null si c'est l'équipe." }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -14,4 +14,5 @@ public interface ScopesExiges {
     String MANDATS_ECHANGER = "hasAuthority('SCOPE_telesoin.mandats.echanger')";
     String SERVICES_DECLARER = "hasAuthority('SCOPE_telesoin.services.declarer')";
     String PIECES_DEPOSER = "hasAuthority('SCOPE_telesoin.pieces.deposer')";
+    String HORAIRES_RELEVER = "hasAuthority('SCOPE_telesoin.horaires.relever')";
 }

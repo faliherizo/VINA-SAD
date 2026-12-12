@@ -67,20 +67,27 @@ class ApiExterneDesPartenairesControllerTest {
     }
 
     @Test
-    @DisplayName("chaque point d'entrée exige l'un des scopes du domaine, et chaque scope ouvre au moins une adresse")
+    @DisplayName("chaque point d'entrée exige l'un des scopes du domaine, et chaque scope ouvre au moins une adresse, relevé compris")
     void scopes() throws IllegalAccessException {
-        List<String> exiges = Arrays.stream(ApiExterneDesPartenairesController.class.getDeclaredMethods())
-                .filter(methode -> methode.isAnnotationPresent(GetMapping.class)
-                        || methode.isAnnotationPresent(PostMapping.class))
-                .map(ApiExterneDesPartenairesControllerTest::exigence).toList();
+        List<String> exiges = exigences(ApiExterneDesPartenairesController.class);
+        List<String> duReleve = exigences(ApiExterneDuReleveController.class);
         List<String> attendues = Arrays.stream(ScopeDEchange.values())
                 .map(scope -> "hasAuthority('SCOPE_" + scope.code() + "')").toList();
 
         assertThat(exiges).hasSize(8).allSatisfy(exigence -> assertThat(attendues).contains(exigence));
-        assertThat(exiges).containsAll(attendues);
+        assertThat(duReleve).as("relevé des horaires (17.6, ADR-0231)").hasSize(3)
+                .containsOnly(ScopesExiges.HORAIRES_RELEVER);
+        assertThat(java.util.stream.Stream.concat(exiges.stream(), duReleve.stream())).containsAll(attendues);
         for (Field constante : ScopesExiges.class.getFields()) {
             assertThat(attendues).contains((String) constante.get(null));
         }
+    }
+
+    private static List<String> exigences(Class<?> facade) {
+        return Arrays.stream(facade.getDeclaredMethods())
+                .filter(methode -> methode.isAnnotationPresent(GetMapping.class)
+                        || methode.isAnnotationPresent(PostMapping.class))
+                .map(ApiExterneDesPartenairesControllerTest::exigence).toList();
     }
 
     @Test

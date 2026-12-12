@@ -17,7 +17,13 @@ public enum ScopeDEchange {
     DEMANDES_REPONDRE("telesoin.demandes.repondre", "Accepter, refuser et commenter les demandes orientées"),
     MANDATS_ECHANGER("telesoin.mandats.echanger", "Écrire à l'établissement sur un mandat en cours"),
     SERVICES_DECLARER("telesoin.services.declarer", "Déclarer les services rendus sous mandat"),
-    PIECES_DEPOSER("telesoin.pieces.deposer", "Déposer une pièce sur un mandat en cours (en quarantaine)");
+    PIECES_DEPOSER("telesoin.pieces.deposer", "Déposer une pièce sur un mandat en cours (en quarantaine)"),
+    /*
+     * Critère 17.6 (addenda no 3; ADR-0231) : un système de l'organisme relève chaque jour les horaires de
+     * l'établissement entier. Ce scope n'ouvre rien d'autre, et rien d'autre ne l'ouvre.
+     */
+    HORAIRES_RELEVER("telesoin.horaires.relever", "Relever les horaires de rendez-vous en vigueur et planifiés "
+            + "(affectations, dates, heures, adresses, tâches)");
 
     private final String code;
     private final String libelle;
