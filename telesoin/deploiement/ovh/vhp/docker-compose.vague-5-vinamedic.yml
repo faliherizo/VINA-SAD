@@ -1,0 +1,100 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 5 : VinaMedic (US-639, ADR-0241). GePS, PCI et Transport santé tournent déjà sur l'hôte :
+# cette vague ne les recrée pas (voir 04-plan-de-vagues.md, vague 5).
+#
+# ÉBAUCHE : VinaMedic n'a pas de palier OVH (seul docker-compose.yml de développement, profil « local » à secrets
+# publics). Ce fichier fixe la forme (limites, réseaux, noms) ; les valeurs propres à VinaMedic (profil de démo,
+# royaume, CSP) sont à confirmer dans le dépôt VinaMedic avant la vague (bloquant B-07).
+#
+#   docker compose -p vinamedic --env-file ~/vinamedic/.env -f docker-compose.vague-5-vinamedic.yml up -d
+# ---------------------------------------------------------------------------
+name: vinamedic
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+services:
+  base:
+    image: postgres:17-alpine            # déjà présente sur l'hôte (pci-dev-postgres-1)
+    container_name: vinamedic-base
+    restart: unless-stopped
+    logging: *journaux
+    env_file: ["${VINAMEDIC_SECRETS:?}/base.env"]       # POSTGRES_PASSWORD, POSTGRES_USER, POSTGRES_DB
+    volumes: [donnees-base:/var/lib/postgresql/data]
+    mem_limit: 384m
+    memswap_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      retries: 10
+    networks: [interne]
+
+  # Keycloak 26.8.2 dédié : le royaume vinamedic-demo vient d'un Keycloak 26.8 et la SPA relaie /oidc à son propre
+  # fournisseur (KC_HTTP_RELATIVE_PATH=/oidc). Partager celui de VinaSign (26.3) imposerait une importation à rebours
+  # de version ; celui de PCI (26.8.2) un nom d'hôte figé sur pci.vinaitsolution.com (ADR-0241, option écartée).
+  identite-oidc:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: vinamedic-identite-oidc
+    restart: unless-stopped
+    logging: *journaux
+    command: ["start", "--import-realm", "--http-enabled=true", "--proxy-headers=xforwarded", "--health-enabled=true"]
+    environment:
+      KC_HTTP_RELATIVE_PATH: /oidc
+      KC_HOSTNAME: https://${VINAMEDIC_HOTE:?}/oidc
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://vinamedic-base:5432/keycloak
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60
+    env_file: ["${VINAMEDIC_SECRETS:?}/keycloak.env"]  # KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD, KC_DB_USERNAME/PASSWORD
+    volumes:
+      - ./keycloak/vinamedic-demo-realm.json:/opt/keycloak/data/import/vinamedic-demo-realm.json:ro
+    depends_on:
+      base: { condition: service_healthy }
+    mem_limit: 640m
+    memswap_limit: 640m
+    networks: [interne]
+
+  api:
+    image: vinamedic/api:${VINAMEDIC_VERSION:?}
+    container_name: vinamedic-api
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=192m -XX:+ExitOnOutOfMemoryError
+      SPRING_PROFILES_ACTIVE: ${VINAMEDIC_PROFILS:?}
+      VINAMEDIC_DB_URL: jdbc:postgresql://vinamedic-base:5432/vinamedic
+      VINAMEDIC_OIDC_EMETTEURS: https://${VINAMEDIC_HOTE:?}/oidc/realms/vinamedic-demo
+      VINAMEDIC_OIDC_AMONT: http://vinamedic-identite-oidc:8080/oidc
+    env_file: ["${VINAMEDIC_SECRETS:?}/api.env"]       # mot de passe de base, clés
+    depends_on:
+      base: { condition: service_healthy }
+    mem_limit: 640m
+    memswap_limit: 640m
+    cpus: 1
+    networks: [interne]
+
+  web:
+    image: vinamedic/web:${VINAMEDIC_VERSION:?}
+    container_name: vinamedic-web
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    environment:
+      VINAMEDIC_API_AMONT: http://vinamedic-api:8091
+      VINAMEDIC_OIDC_AMONT: http://vinamedic-identite-oidc:8080
+      VINAMEDIC_CSP_CONNEXION: https://${VINAMEDIC_HOTE:?}
+    mem_limit: 128m
+    memswap_limit: 128m
+    networks: [interne, partage]
+
+volumes:
+  donnees-base:
+
+networks:
+  interne:
+    internal: true
+  # Rejoint par vina_nginx : docker network connect vinamedic_partage vina_nginx
+  partage: {}

@@ -1,0 +1,120 @@
+# ---------------------------------------------------------------------------
+# VHP sur OVH — vague 2 : sessions (Redis), BFF du portail des tenants et BFF de la console (US-639, ADR-0241)
+#
+#   docker compose --env-file ~/vhp/.env -f docker-compose.vague-1.yml -f docker-compose.vague-2.yml up -d
+#
+# Le portail n'a pas encore de SPA déployable (vhp-front ne livre que des bibliothèques : bloquant B-03) : le BFF répond
+# sur /bff/** et relaie /bff/api/** à plateforme-api ; la page racine attend la SPA.
+# Les BFF s'authentifient à Keycloak par private_key_jwt (clé RSA générée sur l'hôte, fichier cle-privee-jwt).
+# plateforme-client exige HTTPS hors boucle locale : le BFF du portail joint plateforme-api par le relais TLS de
+# vina_nginx (alias réseau plateforme-api.<domaine des tenants> sur vhp_partage, ADR-0241 § relais interne).
+# ---------------------------------------------------------------------------
+name: vhp
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+x-jvm: &jvm >-
+  -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=15 -XX:+UseSerialGC -Xss512k
+  -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:MaxDirectMemorySize=64m
+  -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp
+
+x-sonde-spring: &sonde-spring
+  test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+  interval: 15s
+  timeout: 5s
+  retries: 20
+  start_period: 120s
+
+x-bff: &bff
+  restart: unless-stopped
+  logging: *journaux
+  security_opt: [no-new-privileges:true]
+  user: "${VHP_UID:?}:${VHP_GID:?}"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  entrypoint: ["java", "-jar", "/app/plateforme-bff.jar"]
+  depends_on:
+    redis: { condition: service_healthy }
+    plateforme-api: { condition: service_healthy }
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 1
+  healthcheck: *sonde-spring
+
+services:
+  redis:
+    image: ${VHP_IMAGE_REDIS:?}
+    container_name: vhp-redis
+    restart: unless-stopped
+    logging: *journaux
+    security_opt: [no-new-privileges:true]
+    # Sessions seulement, sans persistance : un redémarrage déconnecte, comme en dev (vhp-deploiement/dev).
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --maxmemory 48mb --maxmemory-policy volatile-lru --requirepass \"$$REDIS_MOT_DE_PASSE\""]
+    env_file: ["${VHP_SECRETS:?}/redis.env"]      # REDIS_MOT_DE_PASSE
+    mem_limit: 64m
+    memswap_limit: 64m
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_MOT_DE_PASSE\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [donnees]
+
+  portail-bff:
+    <<: *bff
+    image: vhp/portail-bff:${VHP_PLATEFORME_VERSION:?}
+    container_name: vhp-portail-bff
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm
+      SERVER_PORT: "8080"
+      MANAGEMENT_SERVER_PORT: "8081"
+      VHP_MODULE: VHP
+      VHP_ROLE: bff
+      VHP_SECRETS_REPERTOIRE: /mnt/secrets
+      VHP_BFF_MODULE: PORTAIL
+      VHP_BFF_EMETTEUR: ${VHP_EMETTEUR:?}
+      VHP_BFF_CLIENT_ID: portail-bff
+      VHP_BFF_API_CIBLE: http://vhp-plateforme-api:8080/api
+      VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
+      SPRING_DATA_REDIS_HOST: vhp-redis
+      VHP_PLATEFORME_CLIENT_URL: https://plateforme-api.${VHP_DOMAINE_TENANTS:?}
+      # Routes des services partagés : 502 tant que la vague 3 n'est pas passée.
+      VHP_BFF_ROUTES_NOTIFICATIONS_PREFIXE: /v1/notifications
+      VHP_BFF_ROUTES_NOTIFICATIONS_CIBLE: http://vhp-notification-api:8080/api
+      VHP_BFF_ROUTES_ABSENCES_PREFIXE: /v1/absences
+      VHP_BFF_ROUTES_ABSENCES_CIBLE: http://vhp-absences-api:8080/api
+      VHP_BFF_ROUTES_AUDIT_PREFIXE: /v1/audit
+      VHP_BFF_ROUTES_AUDIT_CIBLE: http://vhp-audit-api:8080/api
+    # cle-privee-jwt, vhp.plateforme.client.jeton.secret, spring.data.redis.password
+    volumes: ["${VHP_SECRETS:?}/portail-bff:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-portail-bff]
+
+  console-bff:
+    <<: *bff
+    image: vhp/console-bff:${VHP_PLATEFORME_VERSION:?}
+    container_name: vhp-console-bff
+    environment:
+      JAVA_TOOL_OPTIONS: *jvm
+      SERVER_PORT: "8080"
+      MANAGEMENT_SERVER_PORT: "8081"
+      VHP_MODULE: VHP
+      VHP_ROLE: bff
+      VHP_SECRETS_REPERTOIRE: /mnt/secrets
+      VHP_BFF_MODULE: CONSOLE
+      VHP_BFF_EMETTEUR: ${VHP_EMETTEUR:?}
+      VHP_BFF_CLIENT_ID: console-bff
+      VHP_BFF_API_CIBLE: http://vhp-plateforme-api:8080/api
+      VHP_SECURITE_DOMAINE: ${VHP_DOMAINE_TENANTS:?}
+      SPRING_DATA_REDIS_HOST: vhp-redis
+    # cle-privee-jwt, spring.data.redis.password
+    volumes: ["${VHP_SECRETS:?}/console-bff:/mnt/secrets:ro"]
+    networks:
+      donnees: {}
+      partage:
+        aliases: [vhp-console-bff]
