@@ -1,7 +1,7 @@
 # Modèle de gestion des identités et des accès (IAM)
 
 > Livrable documentaire du Devis, critère **18.6** (identifiant unique par utilisateur; comptes partagés interdits
-> sauf exception documentée assortie de mesures d'imputabilité, soumissionnaire compris). Révision 2026-11-25.
+> sauf exception documentée assortie de mesures d'imputabilité, soumissionnaire compris). Révision 2026-12-12 (US-641).
 > **Rédigé à partir du code et des ADR seulement** : ce qui relève d'une décision de l'organisme ou de l'hébergeur est
 > marqué « à fixer » ou « à confirmer ». Aucune personne n'est nommée; aucun engagement n'est signé ici.
 
@@ -33,7 +33,8 @@
 |---|---|---|---|---|
 | Personnel de l'établissement | `ROLE_TS_INTERVENANT`, `ROLE_TS_INSCRIPTION`, `ROLE_TS_PILOTAGE`, `ROLE_TS_PARC`, `ROLE_TS_EXTRACTION` (et rôles de l'établissement, ADR-0007) | Administration de l'établissement | Fédération OIDC de l'établissement (ADR-0025); local seulement par accès local autorisé | Journal de l'établissement |
 | Administration de l'établissement | `ROLE_TS_ADMINISTRATION` | Exploitation (premier administrateur), puis l'établissement | Fédération ou local; second facteur imposé, ou MFA attestée (`amr`); réauthentification avant une action d'administration | Journal de l'établissement |
-| Usager, proche, milieu de vie | `ROLE_TS_USAGER`, `ROLE_TS_PROCHE`, `ROLE_TS_MILIEU_VIE` | Établissement | Local; mot de passe provisoire à changer, politique paramétrable | Journal de l'établissement |
+| Usager | `ROLE_TS_USAGER` | **Uniquement par l'activation d'une invitation à usage unique** émise depuis son dossier par le personnel autorisé (ADR-0244, US-642 et US-643). L'écran d'administration des comptes **refuse** ce rôle (US-641, `CompteDUsagerParInvitation`) : il ne connaît pas la fiche, et le compte se connecterait sans atteindre aucun dossier. Identité métier = UUID de la fiche; un compte par établissement | Local; mot de passe **choisi par l'usager** à l'activation, aucun mot de passe provisoire; second facteur proposé ou imposé selon l'établissement | Journal de l'établissement |
+| Proche aidant, milieu de vie | `ROLE_TS_PROCHE`, `ROLE_TS_MILIEU_VIE` | Administration de l'établissement (le compte est l'identité de la personne); accès au dossier par le consentement de l'usager (ADR-0028). Un nouveau proche pourra aussi recevoir l'invitation à usage unique (ADR-0244) | Local; mot de passe provisoire à changer, politique paramétrable | Journal de l'établissement |
 | Partenaire du réseau | `ROLE_TS_PARTENAIRE` | Établissement (invitation au portail) | Local ou fédération | Journal de l'établissement |
 | Exploitation de la plateforme (soumissionnaire) | `ROLE_TS_SUPER_ADMIN` | Amorcé depuis l'environnement au premier démarrage (ADR-0053), puis par l'exploitation | Local, **second facteur imposé** | Journal de la plateforme; acte sur un établissement versé à son journal |
 | Clients de l'API d'échange externe | Jeton OAuth2 lié au certificat client (ADR-0096) | Établissement | mTLS + jeton | Journal d'appels externes |

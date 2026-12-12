@@ -19,6 +19,8 @@ export const LIBELLES_ADMINISTRATION = {
   'ecran.administration.habilitations': 'Habilitations',
   'ecran.administration.le-mot-de-passe-initial-est-connu-de-deux':
     "Le mot de passe initial est connu de deux personnes : la plateforme exige qu'il soit changé à la première connexion.",
+  'ecran.administration.le-compte-d-un-usager-s-ouvre-par-invitation':
+    "Le compte d'un usager ne s'ouvre pas ici : il s'ouvre par une invitation à usage unique, depuis son dossier, qui le rattache à sa fiche.",
   'ecran.administration.ouvrir-le-compte': 'Ouvrir le compte',
   'ecran.administration.comptes-existants': 'Comptes existants',
   'ecran.administration.actif': '{{actifs}} actif(s)',

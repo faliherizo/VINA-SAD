@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.identite.CompteDUsagerParInvitation;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
@@ -92,9 +93,10 @@ public class GererLesComptes {
 
         CompteUtilisateur compte = CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(
                 creation.identifiant(),
-                // Un compte créé à l'écran est celui d'un professionnel : ses deux identités se
-                // confondent. Le compte d'un usager, lui, est ouvert à l'inscription, où l'on
-                // connaît le dossier auquel il se rattache.
+                // Un compte créé à l'écran est celui d'une personne dont le compte est l'identité
+                // (personnel, proche aidant, partenaire) : ses deux identités se confondent. Le
+                // compte d'un usager, reconnu par l'UUID de sa fiche, ne s'ouvre pas ici mais à
+                // l'activation de son invitation (ADR-0244) : rolesAccordables le refuse.
                 creation.identifiant(),
                 // L'établissement vient du contexte, jamais de la demande.
                 contexte.etablissement(),
@@ -204,6 +206,9 @@ public class GererLesComptes {
      * {@code ROLE_TS_SUPER_ADMIN}, s'y connecterait, et disposerait du registre de <em>tous</em> les
      * établissements. Le cloisonnement ne tiendrait plus à une règle mais à la discrétion de chaque
      * administrateur local — c'est-à-dire à rien.
+     *
+     * <p>Elle n'accorde pas non plus le rôle d'usager (US-641, ADR-0244) : ce compte-là n'a de sens que rattaché à la
+     * fiche, que cet écran ne connaît pas. Il s'ouvrirait, se connecterait, et n'atteindrait aucun dossier.
      */
     private static Set<Role> rolesAccordables(ContexteAutorisation contexte, Set<String> codes) {
         Set<Role> demandes = rolesDepuis(codes);
@@ -212,6 +217,9 @@ public class GererLesComptes {
             throw new AccesRefuse(
                     "refus.application.identite.administration-etablissement-accorde-role", "L'administration d'un établissement n'accorde pas le rôle d'exploitant de la "
                             + "plateforme : il traverse les établissements, elle non.");
+        }
+        if (demandes.stream().anyMatch(Role::sObtientParInvitation)) {
+            throw new CompteDUsagerParInvitation();
         }
         return demandes;
     }
