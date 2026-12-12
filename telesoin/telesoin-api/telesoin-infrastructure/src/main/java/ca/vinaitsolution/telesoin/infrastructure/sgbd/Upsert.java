@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * Une insertion qui tient compte d'une ligne déjà présente : « upsert » (US-609-e, ADR-0226). L'adaptateur décrit
  * l'écriture une fois — table, colonnes et leurs paramètres, clé du conflit, geste sur conflit — et chaque dialecte la
  * rédige dans la langue de son SGBD ({@link DialecteSql#upsert}) : {@code insert … on conflict} sur PostgreSQL,
- * {@code merge … with (holdlock)} sur SQL Server. L'adaptateur ne porte donc plus deux textes par instruction.
+ * {@code merge … with (updlock, holdlock)} sur SQL Server. L'adaptateur ne porte donc plus deux textes par instruction.
  *
  * <p>La description n'admet que des noms (table, colonnes, contrainte) et des paramètres liés ({@code ?},
  * {@code :nom}) ou des entiers écrits dans le code : aucune valeur reçue ne peut se glisser dans le texte SQL par ce

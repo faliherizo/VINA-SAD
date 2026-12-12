@@ -25,7 +25,7 @@ class UpsertTest {
     void ignorerSurUneCle() {
         assertThat(POSTGRES.upsert(IGNORER)).isEqualTo("insert into lieu_localise (etablissement, adresse, "
                 + "latitude) values (:etab, :adresse, :lat) on conflict (etablissement, adresse) do nothing");
-        assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (holdlock) as cible using (select "
+        assertThat(SQL_SERVER.upsert(IGNORER)).isEqualTo("merge lieu_localise with (updlock, holdlock) as cible using (select "
                 + ":etab as etablissement, :adresse as adresse, :lat as latitude) as source on "
                 + "(cible.etablissement = source.etablissement and cible.adresse = source.adresse) "
                 + "when not matched then insert (etablissement, adresse, latitude) "
@@ -42,7 +42,7 @@ class UpsertTest {
         assertThat(POSTGRES.upsert(jeton)).isEqualTo("insert into jeton_d_appareil (etablissement, jeton, "
                 + "utilisateur, plateforme) values (?, ?, ?, ?) on conflict (etablissement, jeton) do update set "
                 + "utilisateur = excluded.utilisateur, plateforme = excluded.plateforme");
-        assertThat(SQL_SERVER.upsert(jeton)).isEqualTo("merge jeton_d_appareil with (holdlock) as cible using (select "
+        assertThat(SQL_SERVER.upsert(jeton)).isEqualTo("merge jeton_d_appareil with (updlock, holdlock) as cible using (select "
                 + "? as etablissement, ? as jeton, ? as utilisateur, ? as plateforme) as source on "
                 + "(cible.etablissement = source.etablissement and cible.jeton = source.jeton) when matched then "
                 + "update set utilisateur = source.utilisateur, plateforme = source.plateforme when not matched then "
@@ -59,7 +59,7 @@ class UpsertTest {
         assertThat(POSTGRES.upsert(compteur)).isEqualTo("insert into compteur_de_billets (annee, dernier) "
                 + "values (?, 1) on conflict (annee) do update set dernier = compteur_de_billets.dernier + 1 "
                 + "returning dernier");
-        assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (holdlock) as cible using "
+        assertThat(SQL_SERVER.upsert(compteur)).isEqualTo("merge compteur_de_billets with (updlock, holdlock) as cible using "
                 + "(select ? as annee, 1 as dernier) as source on (cible.annee = source.annee) when matched then "
                 + "update set dernier = cible.dernier + 1 when not matched then insert (annee, dernier) values "
                 + "(source.annee, source.dernier) output inserted.dernier;");
