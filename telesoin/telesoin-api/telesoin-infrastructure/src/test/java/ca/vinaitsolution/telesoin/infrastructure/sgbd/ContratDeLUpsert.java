@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -133,6 +135,19 @@ public interface ContratDeLUpsert {
     }
 
     @Test
+    @DisplayName("contrat upsert : une clé trop longue pour sa colonne est refusée, jamais confondue avec son préfixe")
+    default void cleTropLongue() {
+        String cle = cle();
+        ecrire(IGNORER_SUR_LA_CLE, UUID.randomUUID(), cle, "premier", true);
+
+        assertThatThrownBy(() -> ecrire(IGNORER_SUR_LA_CLE, UUID.randomUUID(), cle + "x", "plus long", true))
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> ecrire(REMPLACER, UUID.randomUUID(), cle + "x", "plus long", false))
+                .isInstanceOf(DataAccessException.class);
+        assertThat(libelles(cle)).containsExactly("premier");
+    }
+
+    @Test
     @DisplayName("contrat upsert : en lot, chaque écriture compte sa ligne (1 insérée ou remplacée, 0 ignorée)")
     default void enLot() {
         String cle = cle();
@@ -213,6 +228,7 @@ public interface ContratDeLUpsert {
                 cle);
     }
 
+    /** Quarante caractères : la largeur exacte de la colonne {@code cle}. */
     private static String cle() {
         return "cle-" + UUID.randomUUID();
     }

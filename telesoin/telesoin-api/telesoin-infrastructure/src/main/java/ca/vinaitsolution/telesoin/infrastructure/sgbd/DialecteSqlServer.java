@@ -13,7 +13,8 @@ import java.util.stream.IntStream;
  * donc dans les deux sens par sa forme textuelle canonique, que SQL Server convertit sans perte (vérifié par
  * {@code ContratDuDialecteSql} sur SQL Server réel). {@code getObject(…, UUID.class)}, partout dans les adaptateurs
  * PostgreSQL, n'est pas un appel portable. Bornes en {@code offset … rows fetch next … rows only} (norme SQL:2008),
- * derrière un {@code order by} obligatoire. Upserts en {@code merge … with (updlock, holdlock)} (US-609-e).
+ * derrière un {@code order by} obligatoire. Upserts en {@code merge … with (updlock, holdlock)} (US-609-e), clés
+ * converties au type de leur colonne (ADR-0246).
  */
 public final class DialecteSqlServer implements DialecteSql {
 
@@ -105,38 +106,69 @@ public final class DialecteSqlServer implements DialecteSql {
     }
 
     /**
-     * {@code merge … with (holdlock)} : sans le verrou de plage, deux écritures simultanées de la même clé passeraient
-     * toutes deux la branche « absente » et la seconde heurterait la clé unique — constaté sur SQL Server réel pour les
-     * sessions (ADR-0224). Le {@code merge} lit la cible sous verrous de mise à jour, incompatibles entre eux : les
-     * écritures concurrentes d'une clé se suivent au lieu de s'interbloquer. Un conflit sur plusieurs clés (le
-     * {@code on conflict} sans cible de PostgreSQL) se compare clé par clé, en {@code or}. Avec ce {@code or}, SQL Server
-     * lit plusieurs index et, sous {@code holdlock} seul, peut y poser des verrous de plage partagés : deux sessions
-     * qui veulent ensuite insérer s'attendent alors l'une l'autre (interblocage 1205, constaté en CI sur
-     * {@code surChaqueCleSousConcurrence}). {@code updlock} rend ces verrous de plage incompatibles entre eux : les
-     * écritures concurrentes se suivent.
+     * {@code merge … with (updlock, holdlock)} : sans le verrou de plage, deux écritures simultanées de la même clé
+     * passeraient toutes deux la branche « absente » et la seconde heurterait la clé unique — constaté sur SQL Server
+     * réel pour les sessions (ADR-0224). Sous {@code updlock}, les verrous de plage posés par la lecture de la cible
+     * sont incompatibles entre eux : les écritures concurrentes d'une clé se suivent.
+     *
+     * <p>Encore faut-il que cette lecture ne pose qu'<em>un</em> verrou : celui de la clé cherchée, par une recherche
+     * ponctuelle dans l'index unique. Le pilote Microsoft envoie chaque chaîne en {@code nvarchar}; comparée à une
+     * colonne {@code varchar}, c'est la colonne que SQL Server convertit (préséance des types), et la recherche devient
+     * un parcours de l'index — un verrou de plage sur chaque clé lue, pris dans l'ordre de l'index pendant que d'autres
+     * écritures y insèrent. Deux écritures de la même clé neuve s'y croisent alors sur deux clés voisines : interblocage
+     * 1205, constaté en CI sur {@code ignorerSousConcurrence} et reproduit en poste (757 interblocages sur 1000 tours
+     * sous le classement de la base, {@code French_100_CS_AS_SC_UTF8}; graphe : deux {@code RangeS-U} croisés sur
+     * {@code uq_essai_upsert_cle}, ADR-0246). Le dialecte ignore le type des colonnes; il le fait donc dire par la
+     * table : {@code isnull(gabarit.colonne, valeur)} prend le type de la colonne, d'une jointure {@code on 1 = 0} que
+     * l'optimiseur retire sans la lire. La valeur est convertie, pas la colonne : la recherche redevient ponctuelle
+     * (0 interblocage sur 1000 tours par variante, validation automatique comme transaction englobante). {@code isnull} tronquerait
+     * sans bruit une valeur trop longue pour la colonne : la clé typée doit donc encore égaler la valeur reçue, faute
+     * de quoi la ligne passe à l'insertion, qui refuse la troncature comme avant. Chaque paramètre reste écrit une
+     * seule fois. Un conflit sur plusieurs clés (le {@code on conflict} sans cible de PostgreSQL) se compare clé par
+     * clé, en {@code or}.
      */
     @Override
     public String upsert(Upsert upsert) {
-        List<String> colonnes = upsert.colonnes();
         StringBuilder sql = new StringBuilder("merge ").append(upsert.table())
-                .append(" with (updlock, holdlock) as cible using (select ")
-                .append(IntStream.range(0, colonnes.size())
-                        .mapToObj(rang -> upsert.valeurs().get(rang) + " as " + colonnes.get(rang))
-                        .collect(Collectors.joining(", ")))
-                .append(") as source on ").append(upsert.cles().stream()
-                        .map(cle -> cle.stream().map(colonne -> "cible." + colonne + " = source." + colonne)
-                                .collect(Collectors.joining(" and ", "(", ")")))
-                        .collect(Collectors.joining(" or ")));
+                .append(" with (updlock, holdlock) as cible using ").append(source(upsert)).append(" on ")
+                .append(upsert.cles().stream().map(DialecteSqlServer::comparaison).collect(Collectors.joining(" or ")));
         if (!upsert.affectations().isEmpty()) {
             sql.append(" when matched then update set ").append(upsert.affectations().stream()
                     .map(affectation -> affectation.colonne() + " = " + (affectation.incrementee()
                             ? "cible." + affectation.colonne() + " + 1" : "source." + affectation.colonne()))
                     .collect(Collectors.joining(", ")));
         }
+        List<String> colonnes = upsert.colonnes();
         sql.append(" when not matched then insert (").append(String.join(", ", colonnes)).append(") values (")
                 .append(colonnes.stream().map(colonne -> "source." + colonne).collect(Collectors.joining(", ")))
                 .append(')');
         upsert.renvoyee().ifPresent(colonne -> sql.append(" output inserted.").append(colonne));
         return sql.append(';').toString();
+    }
+
+    /**
+     * Les valeurs reçues telles quelles (pour l'insertion et le remplacement), plus chaque colonne de clé convertie au
+     * type de la table, sous un nom qu'aucune colonne validée ne peut porter ({@code [typee.colonne]}).
+     */
+    private static String source(Upsert upsert) {
+        List<String> colonnes = upsert.colonnes();
+        String recues = IntStream.range(0, colonnes.size())
+                .mapToObj(rang -> upsert.valeurs().get(rang) + " as " + colonnes.get(rang))
+                .collect(Collectors.joining(", "));
+        String typees = upsert.cles().stream().flatMap(List::stream).distinct()
+                .map(colonne -> "isnull(gabarit." + colonne + ", recue." + colonne + ") as " + typee(colonne))
+                .collect(Collectors.joining(", "));
+        return "(select " + colonnes.stream().map(colonne -> "recue." + colonne).collect(Collectors.joining(", "))
+                + ", " + typees + " from (select " + recues + ") as recue left join " + upsert.table()
+                + " as gabarit on 1 = 0) as source";
+    }
+
+    private static String comparaison(List<String> cle) {
+        return cle.stream().map(colonne -> "cible." + colonne + " = source." + typee(colonne) + " and source."
+                + typee(colonne) + " = source." + colonne).collect(Collectors.joining(" and ", "(", ")"));
+    }
+
+    private static String typee(String colonne) {
+        return "[typee." + colonne + "]";
     }
 }

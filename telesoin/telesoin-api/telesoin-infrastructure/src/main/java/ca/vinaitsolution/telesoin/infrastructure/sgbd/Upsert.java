@@ -14,6 +14,12 @@ import java.util.regex.Pattern;
  * rédige dans la langue de son SGBD ({@link DialecteSql#upsert}) : {@code insert … on conflict} sur PostgreSQL,
  * {@code merge … with (updlock, holdlock)} sur SQL Server. L'adaptateur ne porte donc plus deux textes par instruction.
  *
+ * <p>La description ne connaît pas le type des colonnes, et n'a pas à le connaître : sur SQL Server, le dialecte
+ * convertit chaque valeur de clé au type de sa colonne dans le texte même, pour que l'écriture cherche la clé par une
+ * recherche ponctuelle au lieu de parcourir l'index — un parcours sous verrous de plage interbloquait deux écritures
+ * simultanées de la même clé (erreur 1205, ADR-0246). Chaque paramètre reste écrit une seule fois : les appelants lient
+ * leurs paramètres comme avant.
+ *
  * <p>La description n'admet que des noms (table, colonnes, contrainte) et des paramètres liés ({@code ?},
  * {@code :nom}) ou des entiers écrits dans le code : aucune valeur reçue ne peut se glisser dans le texte SQL par ce
  * chemin. La signature rend l'invalide impossible : un conflit « sur n'importe quelle clé » ne peut que s'ignorer,
