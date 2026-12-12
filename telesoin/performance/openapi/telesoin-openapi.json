@@ -3842,6 +3842,35 @@
     ],
     "type": "object"
    },
+   "DemandeInvitation": {
+    "properties": {
+     "consultation": {
+      "type": "boolean"
+     },
+     "nature": {
+      "enum": [
+       "USAGER",
+       "PROCHE"
+      ],
+      "type": "string"
+     },
+     "nomDuProche": {
+      "maxLength": 128,
+      "minLength": 0,
+      "type": "string"
+     },
+     "notifications": {
+      "type": "boolean"
+     },
+     "saisie": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "nature"
+    ],
+    "type": "object"
+   },
    "DemandeJustification": {
     "properties": {
      "jour": {
@@ -4667,7 +4696,7 @@
      },
      "secondFacteur": {
       "maxLength": 40,
-      "minLength": 1,
+      "minLength": 0,
       "type": "string"
      }
     },
@@ -5748,6 +5777,20 @@
     },
     "type": "object"
    },
+   "InvitationRemise": {
+    "properties": {
+     "codeDeRemise": {
+      "type": "string"
+     },
+     "invitation": {
+      "$ref": "#/components/schemas/VueInvitation"
+     },
+     "lienDActivation": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "JetonAccesMedia": {
     "properties": {
      "adresseServeur": {
@@ -5787,6 +5830,14 @@
       "type": "string"
      },
      "nom": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "Liaison": {
+    "properties": {
+     "consentement": {
       "type": "string"
      }
     },
@@ -14996,6 +15047,48 @@
     },
     "type": "object"
    },
+   "VueInvitation": {
+    "properties": {
+     "echeance": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "emiseA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "emisePar": {
+      "type": "string"
+     },
+     "etat": {
+      "enum": [
+       "ACTIVE",
+       "ECHUE",
+       "REVOQUEE",
+       "CONSOMMEE"
+      ],
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "nature": {
+      "enum": [
+       "USAGER",
+       "PROCHE"
+      ],
+      "type": "string"
+     },
+     "nomDuProche": {
+      "type": "string"
+     },
+     "revoqueeA": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueInviteDAppelDeFil": {
     "properties": {
      "compte": {
@@ -19511,7 +19604,7 @@
  "paths": {
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "responses": {
      "200": {
       "content": {
@@ -19559,7 +19652,7 @@
   },
   "/api/administration/clients-externes/{client}/revocation": {
    "post": {
-    "operationId": "revoquer_2",
+    "operationId": "revoquer_3",
     "parameters": [
      {
       "in": "path",
@@ -19775,7 +19868,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_30",
+    "operationId": "consulter_31",
     "parameters": [
      {
       "in": "path",
@@ -20770,7 +20863,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_29",
+    "operationId": "consulter_30",
     "responses": {
      "200": {
       "content": {
@@ -21436,7 +21529,7 @@
   },
   "/api/administration/soutien/acces/{acces}/revocation": {
    "post": {
-    "operationId": "revoquer_1",
+    "operationId": "revoquer_2",
     "parameters": [
      {
       "in": "path",
@@ -21540,7 +21633,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "parameters": [
      {
       "in": "path",
@@ -23446,7 +23539,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "parameters": [
      {
       "in": "path",
@@ -23872,7 +23965,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "responses": {
      "200": {
       "content": {
@@ -25819,7 +25912,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "parameters": [
      {
       "in": "path",
@@ -27360,7 +27453,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "path",
@@ -27493,7 +27586,7 @@
   },
   "/api/exploitation/etablissements/{code}/lecture-analytique/{nom}/revocation": {
    "post": {
-    "operationId": "revoquer",
+    "operationId": "revoquer_1",
     "parameters": [
      {
       "in": "path",
@@ -27865,7 +27958,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "path",
@@ -28759,7 +28852,7 @@
   "/api/exploitation/vue-d-ensemble": {
    "get": {
     "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "query",
@@ -29156,7 +29249,7 @@
   },
   "/api/externe/v1/portail": {
    "get": {
-    "operationId": "portail",
+    "operationId": "portail_1",
     "responses": {
      "200": {
       "content": {
@@ -33334,7 +33427,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "header",
@@ -34867,7 +34960,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "path",
@@ -37111,7 +37204,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "responses": {
      "200": {
       "content": {
@@ -39255,7 +39348,7 @@
   },
   "/api/rapports/cibles": {
    "get": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "responses": {
      "200": {
       "content": {
@@ -40619,7 +40712,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -40650,7 +40743,7 @@
   },
   "/api/registre-usagers/{identifiant}/consentements-par-finalite": {
    "get": {
-    "operationId": "consulter_8",
+    "operationId": "consulter_9",
     "parameters": [
      {
       "in": "path",
@@ -41112,7 +41205,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -41360,7 +41453,7 @@
   },
   "/api/registre-usagers/{identifiant}/heures-autorisees": {
    "get": {
-    "operationId": "consulter_7",
+    "operationId": "consulter_8",
     "parameters": [
      {
       "in": "path",
@@ -41503,7 +41596,7 @@
   },
   "/api/registre-usagers/{identifiant}/milieux-de-vie": {
    "get": {
-    "operationId": "consulter_6",
+    "operationId": "consulter_7",
     "parameters": [
      {
       "in": "path",
@@ -41568,6 +41661,185 @@
     },
     "tags": [
      "milieu-de-vie-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail": {
+   "get": {
+    "operationId": "portail",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuePortail"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/invitations": {
+   "post": {
+    "operationId": "inviter",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeInvitation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitationRemise"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revocation": {
+   "post": {
+    "operationId": "revoquer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "invitation",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/proches": {
+   "post": {
+    "operationId": "lier",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandeLiaison"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/Liaison"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/proches/{consentement}": {
+   "delete": {
+    "operationId": "delier",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "consentement",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
     ]
    }
   },
@@ -42665,7 +42937,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -43173,7 +43445,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -43324,7 +43596,7 @@
   },
   "/api/suivis/consentements/{identifiantConsentement}": {
    "delete": {
-    "operationId": "revoquer_3",
+    "operationId": "revoquer_4",
     "parameters": [
      {
       "in": "path",
@@ -43533,7 +43805,7 @@
   },
   "/api/suivis/{identifiantUsager}/prise-en-charge": {
    "get": {
-    "operationId": "consulter_5",
+    "operationId": "consulter_6",
     "parameters": [
      {
       "in": "path",
@@ -44096,7 +44368,7 @@
   },
   "/api/taches/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_31",
+    "operationId": "consulter_5",
     "parameters": [
      {
       "in": "path",
@@ -44252,7 +44524,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -44424,7 +44696,7 @@
   },
   "/api/travaux-annonces": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "responses": {
      "200": {
       "content": {
@@ -45158,7 +45430,7 @@
   },
   "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "path",
@@ -45333,7 +45605,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "query",
@@ -45501,12 +45773,12 @@
  ],
  "tags": [
   {
-   "description": "Relevé quotidien et automatisé des horaires de rendez-vous en vigueur et planifiés — affectations, dates, heures, adresse des usagers, tâches associées —, par jeton OAuth2 au scope telesoin.horaires.relever (critère 17.6, ADR-0231)",
-   "name": "Relevé des horaires v1"
-  },
-  {
    "description": "Échanges de système à système avec les partenaires, par jeton OAuth2 et scopes accordés par l'établissement (critères 8.4 et 19.2, ADR-0096)",
    "name": "API d'échange externe v1"
+  },
+  {
+   "description": "Relevé quotidien et automatisé des horaires de rendez-vous en vigueur et planifiés — affectations, dates, heures, adresse des usagers, tâches associées —, par jeton OAuth2 au scope telesoin.horaires.relever (critère 17.6, ADR-0231)",
+   "name": "Relevé des horaires v1"
   }
  ]
 }

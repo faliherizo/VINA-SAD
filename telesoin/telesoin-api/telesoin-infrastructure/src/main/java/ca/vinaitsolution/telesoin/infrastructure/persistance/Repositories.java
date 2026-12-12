@@ -1254,4 +1254,13 @@ public final class Repositories {
         List<ProvenanceQuestionnaireJpa> findByCleEtablissementOrderByCleCodeAsc(
                 String etablissement);
     }
+
+    /** Les invitations au portail (US-642, ADR-0244). */
+    public interface InvitationAuPortailDeLUsagerRepository extends JpaRepository<InvitationAuPortailDeLUsagerJpa, UUID> {
+
+        Optional<InvitationAuPortailDeLUsagerJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+
+        List<InvitationAuPortailDeLUsagerJpa> findByEtablissementAndUsagerIdOrderByEmiseADescIdentifiantDesc(
+                String etablissement, UUID usagerId);
+    }
 }

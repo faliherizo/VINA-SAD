@@ -999,6 +999,69 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'évaluations du RSIPA à la fiche');
   },
 
+  'EF-3.2-8': async (page, cas) => {
+    // US-642 (ADR-0244) : l'invitation au portail, son code montré une seule fois, puis sa révocation.
+    const carte = page.getByRole('region', { name: valeur(cas, 'region') });
+    const annonce = carte.getByRole('status').first();
+    await expect(carte).toContainText(attendu(cas, 'aucune'));
+    await verifierLEtat(page, cas, 'aucune invitation');
+    await bouton(carte, 'Inviter au portail').click();
+    await expect(annonce).toHaveText(attendu(cas, 'emise'));
+    await expect(carte.getByText(attendu(cas, 'code'), { exact: true })).toBeVisible();
+    await expect(carte).toContainText(attendu(cas, 'active'));
+    await expect(bouton(carte, 'Inviter au portail')).toHaveCount(0);
+    for (const largeur of valeur(cas, 'largeurs').split(',').map(Number)) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await verifierLEtat(page, cas, `code de remise à ${largeur} px`);
+    }
+    await bouton(carte, "J'ai remis le code").click();
+    await expect(annonce).toHaveText(attendu(cas, 'retire'));
+    await expect(page.getByText(attendu(cas, 'code'))).toHaveCount(0);
+    await bouton(carte, "Révoquer l'invitation").click();
+    await expect(carte).toContainText(attendu(cas, 'question'));
+    await verifierLEtat(page, cas, 'révocation à confirmer');
+    await bouton(carte, 'Oui, révoquer').click();
+    await expect(annonce).toHaveText(attendu(cas, 'revoquee'));
+    await expect(carte.locator('.ts-badge').first()).toHaveText(attendu(cas, 'etatRevoquee'));
+    await expect(bouton(carte, 'Inviter au portail')).toBeVisible();
+    await verifierLEtat(page, cas, 'invitation révoquée');
+  },
+
+  'EF-3.2-9': async (page, cas) => {
+    // US-642 (ADR-0244) : proches aidants liés par le consentement de l'usager, invités, déliés; nombre illimité.
+    const carte = page.getByRole('region', { name: valeur(cas, 'region') });
+    const annonce = carte.getByRole('status').first();
+    const liste = carte.getByRole('list', { name: 'Proches aidants liés' });
+    await expect(liste).toContainText(attendu(cas, 'deja'));
+    await bouton(carte, 'Lier un proche déjà inscrit').click();
+    await bouton(carte, 'Lier ce proche').click();
+    await expect(carte.getByRole('alert')).toHaveText(refus(cas));
+    await verifierLEtat(page, cas, 'liaison sans proche choisi');
+    await carte.getByRole('combobox', { name: 'Proche aidant' }).pressSequentially(valeur(cas, 'saisie'));
+    await carte.getByRole('option', { name: new RegExp(valeur(cas, 'proche')) }).click();
+    await verifierLEtat(page, cas, 'proche choisi');
+    await bouton(carte, 'Lier ce proche').click();
+    await expect(annonce).toHaveText(attendu(cas, 'lie'));
+    await expect(liste.getByRole('listitem').last()).toContainText(attendu(cas, 'portee'));
+    await bouton(carte, 'Inviter un nouveau proche').click();
+    await carte.getByLabel('Nom du proche').fill(valeur(cas, 'nouveau'));
+    await verifierLEtat(page, cas, 'invitation de proche remplie');
+    await bouton(carte, "Émettre l'invitation").click();
+    await expect(carte).toContainText(attendu(cas, 'pourNouveau'));
+    await expect(carte.getByText(attendu(cas, 'code'), { exact: true })).toBeVisible();
+    await expect(carte.getByRole('list', { name: 'Invitations des proches' })).toContainText(valeur(cas, 'nouveau'));
+    await bouton(carte, "J'ai remis le code").click();
+    await bouton(carte, `Délier ${attendu(cas, 'deja')}`).click();
+    await verifierLEtat(page, cas, 'déliaison à confirmer');
+    await bouton(carte, 'Oui, délier').click();
+    await expect(annonce).toHaveText(attendu(cas, 'delie'));
+    await expect(liste).not.toContainText(attendu(cas, 'deja'));
+    for (const largeur of valeur(cas, 'largeurs').split(',').map(Number)) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await verifierLEtat(page, cas, `proches à ${largeur} px`);
+    }
+  },
+
   // 3.3 — Recherche
   'EF-3.3-1': async (page, cas) => {
     await ouvrirLaRechercheDetaillee(page, cas);

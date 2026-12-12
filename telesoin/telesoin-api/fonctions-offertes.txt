@@ -125,6 +125,7 @@ http DELETE /api/questions-de-recuperation
 http DELETE /api/rapports/analytique/enregistres/{identifiant}
 http DELETE /api/rapports/analytique/tableaux-de-bord/{identifiant}
 http DELETE /api/rapports/vues/{identifiant}
+http DELETE /api/registre-usagers/{identifiant}/portail/proches/{consentement}
 http DELETE /api/second-facteur
 http DELETE /api/second-facteur/comptes/{identifiantCompte}
 http DELETE /api/session
@@ -427,6 +428,7 @@ http GET /api/registre-usagers/{identifiant}/fusion/vue-regroupee
 http GET /api/registre-usagers/{identifiant}/heures-autorisees
 http GET /api/registre-usagers/{identifiant}/mes-consentements
 http GET /api/registre-usagers/{identifiant}/milieux-de-vie
+http GET /api/registre-usagers/{identifiant}/portail
 http GET /api/sante/volets-permis
 http GET /api/second-facteur
 http GET /api/services-rendus/corrections
@@ -750,6 +752,9 @@ http POST /api/registre-usagers/{identifiant}/fiche/affichage-du-nam
 http POST /api/registre-usagers/{identifiant}/heures-autorisees
 http POST /api/registre-usagers/{identifiant}/mes-consentements
 http POST /api/registre-usagers/{identifiant}/milieux-de-vie
+http POST /api/registre-usagers/{identifiant}/portail/invitations
+http POST /api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revocation
+http POST /api/registre-usagers/{identifiant}/portail/proches
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation

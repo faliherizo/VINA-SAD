@@ -10,6 +10,7 @@ import { EvaluationsRsipa } from './evaluations-rsipa';
 import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
 import { NamDeLaFiche } from './nam-de-la-fiche';
+import { PortailDeLUsager } from './portail-de-l-usager';
 import {
   CategorieDeConsigne,
   ConsigneDeSecurite,
@@ -58,13 +59,15 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
     MilieuDeVie,
     HeuresAutorisees,
     EvaluationsRsipa,
+    PortailDeLUsager,
     ChampAutocompletion,
   ],
   styles: `
     .ts-carte + .ts-carte,
     ts-milieu-de-vie + .ts-carte,
     ts-heures-autorisees + .ts-carte,
-    ts-evaluations-rsipa + .ts-carte {
+    ts-evaluations-rsipa + .ts-carte,
+    ts-portail-de-l-usager + .ts-carte {
       margin-top: var(--ts-espace-5);
     }
 
@@ -74,7 +77,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
      */
     ts-milieu-de-vie,
     ts-heures-autorisees,
-    ts-evaluations-rsipa {
+    ts-evaluations-rsipa,
+    ts-portail-de-l-usager {
       display: block;
       margin-top: var(--ts-espace-5);
     }
@@ -517,6 +521,10 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 
       <ts-evaluations-rsipa [usager]="identifiant()" />
 
+      @if (peutInviterAuPortail()) {
+        <ts-portail-de-l-usager [usager]="identifiant()" />
+      }
+
       <section class="ts-carte" aria-labelledby="titre-consignes">
         <div class="ts-carte__entete">
           <h2 id="titre-consignes">{{ t('ecran.fiche-usager.consignes-de-securite') }}</h2>
@@ -632,6 +640,10 @@ export class FicheUsager {
 
   protected readonly peutModifier = computed(() =>
     this.contexte.possedeLaPermission('usager.fiches.modifier', 'ROLE_TS_INTERVENANT', 'ROLE_TS_INSCRIPTION'),
+  );
+  /** Recopie l'appel exigerPermission des cas d'utilisation du portail (US-642, ADR-0244). */
+  protected readonly peutInviterAuPortail = computed(() =>
+    this.contexte.possedeLaPermission('usager.comptes.inviter', 'ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT'),
   );
   protected readonly peutGererLesConsignes = computed(() =>
     this.contexte.possedeLaPermission('usager.consignes.gerer', 'ROLE_TS_INTERVENANT', 'ROLE_TS_PILOTAGE'),

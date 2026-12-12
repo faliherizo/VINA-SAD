@@ -292,7 +292,9 @@ public class ConfigurationModules {
                         // Lot J3 (critère 19.7, ADR-0065) : la file des doublons d'usagers.
                         "doublons.gerer",
                         // Addenda 1, Q13 (ADR-0177) : l'import des évaluations du RSIPA d'un fichier CSV.
-                        "rsipa.importer")
+                        "rsipa.importer",
+                        // US-642 (ADR-0244) : inviter l'usager ou un proche au portail, et lier un compte de proche.
+                        "comptes.inviter")
                 .avecReferentiels("type-de-beneficiaire", ReferentielsDeLaFiche.LANGUE,
                         ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                         ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
@@ -305,7 +307,9 @@ public class ConfigurationModules {
                         ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage.champ(),
                         // Critère 19.7, US-637 (ADR-0243) : redirection vers le dossier conservé, par défaut, ou vue
                         // regroupée des dossiers fusionnés.
-                        ca.vinaitsolution.telesoin.application.usager.PresentationDesFusionsParParametre.champ())
+                        ca.vinaitsolution.telesoin.application.usager.PresentationDesFusionsParParametre.champ(),
+                        // US-642 (ADR-0244) : la durée de vie d'une invitation au portail, 72 h par défaut.
+                        ca.vinaitsolution.telesoin.application.usager.DureeDesInvitationsParParametre.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

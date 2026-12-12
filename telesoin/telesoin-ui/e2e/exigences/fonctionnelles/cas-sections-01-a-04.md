@@ -159,6 +159,8 @@ Reste : essai contre l'index régional et contre I-CLSC réels (QR-24 : protocol
 | EF-3.2-5 | intervenant | Fiche `{fiche}`, à domicile au 12, rue de la Mer, Gaspé depuis le 2026-01-05 (addenda no 1, réponse 15; ADR-0172) | Déclarer un milieu sans type, puis « Résidence privée pour aînés (RPA) » chez « Résidence des Pins » depuis le 2026-11-02 | « Domicile » et son adresse au milieu de vie; **refus** : « Choisissez le type de milieu »; l'adresse de la ressource est proposée; « Milieu de vie déclaré : Résidence privée pour aînés (RPA) — Résidence des Pins. »; à l'historique, la RPA en vigueur et le domicile clos. |
 | EF-3.2-6 | intervenant | Dossier de santé `{sante}` (addenda no 1, réponse 40; ADR-0176) | Consigner un suivi « Refus de la personne » sans intervention; puis réaction « Urticaire au tronc », intervention, réaction versée au volet (Tiotropium, Médicament, Modérée) et tâche « Réévaluer la peau demain » | **Refus** : « … appellent une intervention : dites ce qui a été fait. »; puis « Suivi de la médication consigné. », « Écart », « Réaction versée au volet allergique. », « Tâche de suivi ouverte. » |
 | EF-3.2-7 | intervenant | Fiche `{fiche}`, une évaluation du RSIPA versée depuis « export-rsipa-2025-05.csv », ligne 7 (addenda no 1, réponse 13; ADR-0177) | Lire la carte « Évaluations du RSIPA » | « Profil ISO-SMAF 4 », « Plus récente », provenance « RSIPA — fichier « export-rsipa-2025-05.csv », ligne 7, gabarit d’hypothèse du format »; rien ne s'y saisit. |
+| EF-3.2-8 | intervenant | Fiche `{fiche}`, aucune invitation (US-642, ADR-0244) | « Inviter au portail »; lire le code; « J'ai remis le code »; « Révoquer l'invitation », confirmer | « Aucune invitation n'a été émise pour l'usager. »; région « status » : « Invitation émise. Remettez le code : il ne sera plus affiché. »; code « K7MQ 3PXW » et lien d'activation montrés une fois, état « Active, en attente de l’activation », « Inviter au portail » retiré; puis « Code retiré de l'écran. », le code n'est plus nulle part; confirmation « Révoquer l'invitation de l'usager ? » dans le flux, puis « Invitation révoquée. », état « Révoquée ». axe-core et recouvrement à chaque état, et le code à 360, 390, 768, 1280 et 1680 px. |
+| EF-3.2-9 | intervenant | Fiche `{fiche}`, Julie Boucher déjà liée; comptes de proche Marc Boucher et Marie Boulet (US-642, ADR-0244) | Lier sans choisir; saisir « bouc », choisir Marc Boucher, lier; inviter « Hélène Côté »; délier Julie Boucher | **Refus** : « Choisissez un proche parmi les suggestions. »; puis « Marc Boucher est lié au dossier. », sa portée « Peut : consulter le dossier, recevoir les avis »; « Pour Hélène Côté » et le code « K7MQ 3PXW », l'invitation listée et révocable; « Julie Boucher n’est plus lié au dossier. ». axe-core et recouvrement à chaque état et à chaque largeur de référence. |
 
 ### 3.3 — Recherche multicritère · ✅
 
@@ -360,7 +362,7 @@ déjà compté ainsi le 2026-11-24. 5 cas non applicables sont sautés.
 | 2.6 | ✅ | EF-2.6-1, 2; EF-2.6-3, 4 (NA) | 2 ✅, 2 NA |
 | 2.7 | ✅ | EF-2.7-1 à 4 | 4 ✅ |
 | 3.1 | 🟡 | EF-3.1-1 à 8 | 8 ✅ |
-| 3.2 | ✅ | EF-3.2-1 à 6 | 6 ✅ |
+| 3.2 | ✅ | EF-3.2-1 à 9 | 9 ✅ |
 | 3.3 | ✅ | EF-3.3-1 à 4 | 4 ✅ |
 | 3.4 | ✅ | EF-3.4-1 à 3 | 3 ✅ |
 | 3.5 | ✅ | EF-3.5-1 à 4 | 4 ✅ |

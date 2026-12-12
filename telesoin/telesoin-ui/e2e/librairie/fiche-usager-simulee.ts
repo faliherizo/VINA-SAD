@@ -1,6 +1,7 @@
 import { Page, Route } from '@playwright/test';
 
 import referentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
+import portail from '../donnees/portail-de-l-usager.json' with { type: 'json' };
 
 /**
  * Doublure de la fiche usager SAD (lot B1, critères 3.2 à 3.5, ADR-0026) : fiche synthèse, historique,
@@ -220,6 +221,7 @@ export async function simulerLaFicheUsager(page: Page): Promise<void> {
 
   await simulerLeMilieuDeVie(page);
   await simulerLesHeuresAutorisees(page);
+  await simulerLePortailDeLUsager(page);
 }
 
 /** La RPA du répertoire des partenaires que la doublure propose (ADR-0172). */
@@ -367,5 +369,87 @@ async function simulerLesHeuresAutorisees(page: Page): Promise<void> {
       reference: saisie['reference'] ?? null, remplace: saisie['remplace'] ?? null, inscritePar: 'inf.tremblay',
       inscriteLe: new Date().toISOString() });
     await route.fulfill({ status: 201, json: vue() });
+  });
+}
+
+interface InvitationSimulee {
+  identifiant: string;
+  nature: 'USAGER' | 'PROCHE';
+  etat: 'ACTIVE' | 'ECHUE' | 'REVOQUEE' | 'CONSOMMEE';
+  emiseA: string;
+  echeance: string;
+  emisePar: string;
+  revoqueeA: string | null;
+  nomDuProche: string | null;
+}
+
+/**
+ * L'accès au portail à la fiche (US-642, ADR-0244 — `donnees/portail-de-l-usager.json`), selon les règles du serveur
+ * qui se voient à l'écran : une seule invitation active de l'usager; le code de remise rendu une fois, à l'émission;
+ * un proche lié par le consentement de l'usager, délié par sa révocation; les comptes de proche proposés dès trois
+ * lettres. Seule la fiche {@link USAGER_DE_LA_FICHE} a des proches liés.
+ */
+async function simulerLePortailDeLUsager(page: Page): Promise<void> {
+  const invitations: InvitationSimulee[] = [];
+  let proches = [...portail.prochesLies];
+  const refus = (detail: string) => ({ status: 422, contentType: 'application/problem+json',
+    json: { title: 'Règle métier', status: 422, detail } });
+  const vue = (usager: string) => ({
+    invitationDeLUsager: invitations.filter((une) => une.nature === 'USAGER').at(-1) ?? null,
+    invitationsDeProches: invitations.filter((une) => une.nature === 'PROCHE').reverse(),
+    prochesLies: usager === USAGER_DE_LA_FICHE ? proches : [],
+  });
+
+  await page.route('**/api/registre-usagers/proches-connus**', async (route) => {
+    const saisie = (new URL(route.request().url()).searchParams.get('saisie') ?? '').toLowerCase();
+    await route.fulfill({ json: saisie.length < 3 ? [] : portail.prochesConnus
+      .filter((proche) => `${proche.nom} ${proche.identifiant}`.toLowerCase().includes(saisie)) });
+  });
+
+  await page.route('**/api/registre-usagers/*/portail', async (route) => {
+    await route.fulfill({ json: vue(decodeURIComponent(new URL(route.request().url()).pathname.split('/')[3] ?? '')) });
+  });
+
+  await page.route('**/api/registre-usagers/*/portail/invitations', async (route) => {
+    const corps = (route.request().postDataJSON() ?? {}) as Record<string, string>;
+    const nature = corps['nature'] === 'PROCHE' ? 'PROCHE' : 'USAGER';
+    if (nature === 'USAGER' && invitations.some((une) => une.nature === 'USAGER' && une.etat === 'ACTIVE')) {
+      await route.fulfill(refus(portail.refusDejaActive));
+      return;
+    }
+    const emiseA = new Date();
+    const invitation: InvitationSimulee = { identifiant: `16420000-0000-4000-8000-00000000000${invitations.length + 1}`,
+      nature, etat: 'ACTIVE', emiseA: emiseA.toISOString(),
+      echeance: new Date(emiseA.getTime() + portail.dureeEnHeures * 3_600_000).toISOString(), emisePar: portail.emisePar,
+      revoqueeA: null, nomDuProche: nature === 'PROCHE' ? corps['nomDuProche'] : null };
+    invitations.push(invitation);
+    await route.fulfill({ status: 201, json: { invitation, codeDeRemise: portail.codeDeRemise,
+      lienDActivation: portail.lienDActivation } });
+  });
+
+  await page.route('**/api/registre-usagers/*/portail/invitations/*/revocation', async (route) => {
+    const identifiant = new URL(route.request().url()).pathname.split('/').at(-2);
+    const invitation = invitations.find((une) => une.identifiant === identifiant);
+    if (invitation) {
+      invitation.etat = 'REVOQUEE';
+      invitation.revoqueeA = new Date().toISOString();
+    }
+    await route.fulfill({ status: 204 });
+  });
+
+  await page.route('**/api/registre-usagers/*/portail/proches**', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      const consentement = new URL(route.request().url()).pathname.split('/').at(-1);
+      proches = proches.filter((proche) => proche.consentement !== consentement);
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    const corps = (route.request().postDataJSON() ?? {}) as Record<string, string | boolean>;
+    const compte = portail.prochesConnus.find((proche) => proche.identifiant === corps['identifiant']);
+    const consentement = `c6420000-0000-4000-8000-00000000010${proches.length}`;
+    proches = [...proches, { consentement, identifiant: String(corps['identifiant']), nom: compte?.nom ?? '',
+      consultation: corps['consultation'] === true, saisie: corps['saisie'] === true,
+      notifications: corps['notifications'] === true, accordeA: new Date().toISOString() }];
+    await route.fulfill({ status: 201, json: { consentement } });
   });
 }

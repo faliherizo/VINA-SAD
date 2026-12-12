@@ -244,4 +244,15 @@ class ParametrageDeBaseTest {
         assertThat(presentation.defaut()).isEqualTo("redirection");
         assertThat(presentation.choix()).containsExactly("redirection", "vue-regroupee");
     }
+
+    @Test
+    @DisplayName("DYN-05 (US-642) — l'invitation au portail de l'usager vaut 72 h par défaut, d'une heure à une "
+            + "semaine, par paramètre du module « usager »")
+    void dureeDeLInvitationAuPortail() {
+        ChampDeConfiguration duree = champ(modules.moduleUsager(), "dureeDeLInvitationAuPortailEnHeures");
+
+        assertThat(duree.defaut()).isEqualTo("72");
+        assertThat(duree.minimum()).isEqualTo(1L);
+        assertThat(duree.maximum()).isEqualTo(168L);
+    }
 }

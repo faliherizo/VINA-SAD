@@ -78,6 +78,9 @@ databaseChangeLog:
   # Première ouverture d'une tâche par une personne (US-632), pendant de la 370.
   - include:
       file: db/sqlserver/371-consultation-des-taches.sql
+  # Invitation à usage unique au portail (US-642, ADR-0244), pendant de la 372.
+  - include:
+      file: db/sqlserver/373-invitation-au-portail-de-l-usager.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

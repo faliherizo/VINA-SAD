@@ -97,6 +97,8 @@ public class ConfigurationRoles {
      */
     private static final String FICHES_CONSULTER = "usager.fiches.consulter";
     private static final String FICHES_MODIFIER = "usager.fiches.modifier";
+    /* US-642 (ADR-0244) : inviter l'usager ou un proche au portail, pour qui tient la fiche. */
+    private static final String INVITER_AU_PORTAIL = "usager.comptes.inviter";
     private static final String CONSIGNES_CONSULTER = "usager.consignes.consulter";
     private static final String CONSIGNES_GERER = "usager.consignes.gerer";
     /*
@@ -267,8 +269,8 @@ public class ConfigurationRoles {
                         POINTS_DE_SERVICE, APPAIRER, APPAREILS_CONSULTER, PARC_CONSULTER, PARC_SUIVRE,
                         PARC_COMPTER, CATALOGUE, "ia-assistance.assistant.interroger", "ia-assistance.syntheses.produire",
                         "questionnaires.formulaires.remplir", QUESTIONNAIRES_CONSULTER, VOLUMETRIE, CONSOLE,
-                        FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER, CONSIGNES_GERER, PLANS_CONSULTER,
-                        PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER,
+                        FICHES_CONSULTER, FICHES_MODIFIER, INVITER_AU_PORTAIL, CONSIGNES_CONSULTER, CONSIGNES_GERER,
+                        PLANS_CONSULTER, PLANS_REDIGER, SIGNATURES_SIGNER, CHRONOLOGIE, PIECES_CONSULTER, PIECES_DEPOSER,
                         DEMANDER_DU_SOUTIEN)),
                 de(ROLE_TS_INSCRIPTION, "Inscription", true, avec(MON_HORAIRE, PROFIL, ECHANGES, USAGERS_CONSULTER,
                         "usager.usagers.inscrire", "usager.doublons.gerer",
@@ -276,7 +278,7 @@ public class ConfigurationRoles {
                         // registre et voient déjà les NAM qu'un essai montre.
                         "usager.rsipa.importer",
                         DEMANDES_CONSULTER, DEMANDES_RECEVOIR, LISTES_CONSULTER,
-                        FICHES_CONSULTER, FICHES_MODIFIER, CONSIGNES_CONSULTER,
+                        FICHES_CONSULTER, FICHES_MODIFIER, INVITER_AU_PORTAIL, CONSIGNES_CONSULTER,
                         CONSENTEMENTS_GERER, CONSENTEMENTS_CONSULTER, "telesurveillance.cohorte.consulter",
                         TACHES_CONSULTER, TACHES_GERER, TACHES_COMPTER, SUIVIS_GERER, "telesurveillance.suivis.inscrire",
                         ALLERGIES, CONSENTEMENT_AIDE, ORGANISATION_CONSULTER, POINTS_DE_SERVICE, RAPPELS_CONSULTER,
