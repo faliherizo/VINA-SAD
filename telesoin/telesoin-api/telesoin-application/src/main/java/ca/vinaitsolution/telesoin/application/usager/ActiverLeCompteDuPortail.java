@@ -32,6 +32,10 @@ import java.util.UUID;
  * l'invitation ({@link OuvrirLeCompteInvite}), en un seul tout ({@link UniteDeLActivation}). Le second facteur y est
  * imposé si l'établissement le veut, ou si l'invitation vient d'une demande de l'usager, faute de code remis en
  * personne; sinon il est proposé.
+ *
+ * <p>L'invitation est lue verrouillée dans l'unité
+ * ({@link DepotInvitationsAuPortailDeLUsager#verrouilleePourLActivation}) : deux activations simultanées du même lien
+ * se suivent, la seconde est refusée comme les autres, et aucun essai faux compté ne se perd.
  */
 public class ActiverLeCompteDuPortail {
 
@@ -84,7 +88,7 @@ public class ActiverLeCompteDuPortail {
     }
 
     private Optional<CompteActive> tenter(EmpreinteDeSecret jeton, PreuveDeRemise preuve, String motDePasse) {
-        Optional<InvitationAuPortailDeLUsager> trouvee = sources.invitations().parEmpreinteDuJeton(jeton);
+        Optional<InvitationAuPortailDeLUsager> trouvee = sources.invitations().verrouilleePourLActivation(jeton);
         if (trouvee.isEmpty()) {
             preuve.code().correspondA(LEURRE, new UUID(0, 0));
             regles.journal().compteInconnu(jeton.hexadecimal(), VOIE);

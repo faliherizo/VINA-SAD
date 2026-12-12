@@ -42,7 +42,7 @@ public final class InvitationsAuPortailDeLUsagerEnMemoire implements DepotInvita
     }
 
     @Override
-    public Optional<InvitationAuPortailDeLUsager> parEmpreinteDuJeton(EmpreinteDeSecret jeton) {
+    public Optional<InvitationAuPortailDeLUsager> verrouilleePourLActivation(EmpreinteDeSecret jeton) {
         return contenu.stream().filter(invitation -> invitation.secrets().jeton().equals(jeton)).findFirst()
                 .map(InvitationsAuPortailDeLUsagerEnMemoire::copie);
     }

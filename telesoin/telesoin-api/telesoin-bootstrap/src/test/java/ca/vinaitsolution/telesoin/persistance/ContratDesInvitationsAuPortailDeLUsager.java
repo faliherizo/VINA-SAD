@@ -151,7 +151,7 @@ public interface ContratDesInvitationsAuPortailDeLUsager extends BaseDuContratJp
         depot().enregistrer(emise.invitation());
         EmpreinteDeSecret jeton = emise.jeton().empreinte();
 
-        InvitationAuPortailDeLUsager trouvee = aLActivation(() -> depotDesInvitations().parEmpreinteDuJeton(jeton))
+        InvitationAuPortailDeLUsager trouvee = aLActivation(() -> depotDesInvitations().verrouilleePourLActivation(jeton))
                 .orElseThrow();
         trouvee.tenterLActivation(new PreuveDeRemise(new CodeDeRemise("AAAAAAAA"), LocalDate.EPOCH),
                 LocalDate.of(1948, 5, 31), quand);
@@ -165,9 +165,9 @@ public interface ContratDesInvitationsAuPortailDeLUsager extends BaseDuContratJp
         assertThat(relue.activation()).isEqualTo(new InvitationAuPortailDeLUsager.Activation(
                 OrigineDeLInvitation.DEMANDE_DE_L_USAGER, 1, compte.valeur(), true));
         assertThat(relue.etatA(quand)).isEqualTo(EtatDeLInvitation.CONSOMMEE);
-        assertThat(aLActivation(() -> depotDesInvitations().parEmpreinteDuJeton(EmpreinteDeSecret.de("inconnu"))))
+        assertThat(aLActivation(() -> depotDesInvitations().verrouilleePourLActivation(EmpreinteDeSecret.de("inconnu"))))
                 .isEmpty();
-        assertThat(sous(ailleurs, () -> depotDesInvitations().parEmpreinteDuJeton(jeton))).isEmpty();
+        assertThat(sous(ailleurs, () -> depotDesInvitations().verrouilleePourLActivation(jeton))).isEmpty();
         assertThat(sous(ailleurs, () -> depotDesInvitations().ayantOuvertLeCompte(compte.valeur()))).isEmpty();
     }
 

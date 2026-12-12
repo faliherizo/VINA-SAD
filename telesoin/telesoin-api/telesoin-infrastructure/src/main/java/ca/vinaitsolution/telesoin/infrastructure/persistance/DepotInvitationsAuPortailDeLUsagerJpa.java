@@ -48,11 +48,22 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
                 .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine).toList();
     }
 
-    /** Hors cloisonnement : appelée sous le contournement de l'authentification, le jeton désignant l'établissement. */
+    /**
+     * Hors cloisonnement : appelée sous le contournement de l'authentification, le jeton désignant l'établissement.
+     *
+     * <p>Verrou pessimiste plutôt qu'une mise à jour conditionnelle ({@code … where etat actif}) : l'activation
+     * décide de bien plus que la consommation — preuve, essai faux compté, révocation au cinquième, ouverture du
+     * compte —, et ces règles vivent dans l'agrégat. Une mise à jour conditionnelle protégerait la seule consommation
+     * et obligerait à redire en SQL le compteur et la révocation; le verrou sérialise toute la décision d'une même
+     * invitation et laisse l'agrégat seul juge. Il est portable par JPA ({@code PESSIMISTIC_WRITE} :
+     * {@code select … for update} sur PostgreSQL, {@code with (updlock, holdlock, rowlock)} sur SQL Server) et ne
+     * retient qu'une ligne, le temps d'une activation. Propagation par défaut : dans l'unité de l'activation, le
+     * verrou dure jusqu'à sa validation ou son annulation.
+     */
     @Override
-    @Transactional(readOnly = true)
-    public Optional<InvitationAuPortailDeLUsager> parEmpreinteDuJeton(EmpreinteDeSecret jeton) {
-        return repository.findByEmpreinteDuJeton(jeton.hexadecimal())
+    @Transactional
+    public Optional<InvitationAuPortailDeLUsager> verrouilleePourLActivation(EmpreinteDeSecret jeton) {
+        return repository.verrouillerParEmpreinteDuJeton(jeton.hexadecimal())
                 .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine);
     }
 

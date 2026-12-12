@@ -13,7 +13,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +35,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * code de remise et la date de naissance, sans session ni en-tête d'identité; le compte ouvert l'est dans
  * l'établissement de l'invitation seul, sous un identifiant attribué, et se connecte; tout refus est identique en statut
  * et en corps; cinq essais faux révoquent; l'échue, la révoquée et la consommée sont refusées; le second facteur
- * s'enrôle sous le compte de connexion. Le frein, levé par le profil d'essai, s'éprouve dans
+ * s'enrôle sous le compte de connexion; huit activations simultanées d'un même lien n'ouvrent qu'un compte, et des
+ * essais faux simultanés sont tous comptés. Le frein, levé par le profil d'essai, s'éprouve dans
  * {@code ReglesDAuthentificationSurPostgresTest}.
  */
 public interface ContratDeLActivation {
@@ -146,6 +153,34 @@ public interface ContratDeLActivation {
         return identifiants;
     }
 
+    /**
+     * Ces appels lancés ensemble, derrière une barrière de départ : chacun sur son fil, comme autant de navigateurs.
+     * Le pool de connexions d'essai est plus petit que le nombre de fils; seule la tenante du verrou en a besoin.
+     */
+    private List<MockHttpServletResponse> simultanement(int fois, Callable<MockHttpServletRequestBuilder> requete)
+            throws Exception {
+        ExecutorService fils = Executors.newFixedThreadPool(fois);
+        try {
+            CountDownLatch depart = new CountDownLatch(1);
+            List<Future<MockHttpServletResponse>> envois = new ArrayList<>();
+            for (int fil = 0; fil < fois; fil++) {
+                MockHttpServletRequestBuilder prete = requete.call();
+                envois.add(fils.submit(() -> {
+                    depart.await();
+                    return appeler(prete);
+                }));
+            }
+            depart.countDown();
+            List<MockHttpServletResponse> reponses = new ArrayList<>();
+            for (Future<MockHttpServletResponse> envoi : envois) {
+                reponses.add(envoi.get(2, TimeUnit.MINUTES));
+            }
+            return reponses;
+        } finally {
+            fils.shutdownNow();
+        }
+    }
+
     private MockHttpServletRequestBuilder connexion(String identifiant) throws Exception {
         return post("/api/session").contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(Map.of("identifiant", identifiant, "motDePasse", MOT_DE_PASSE)))
@@ -258,5 +293,51 @@ public interface ContratDeLActivation {
         assertThat(secours).isNotEmpty();
         lire(post("/api/activation/second-facteur").session(session), 403);
         assertThat(lire(connexion(identifiant), 200).get("secondFacteurExige").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("huit activations simultanées du même lien, toutes valides : une seule réussit, un seul compte "
+            + "s'ouvre, les sept autres reçoivent le refus indifférencié")
+    default void activationsSimultanees() throws Exception {
+        String rita = inscrire();
+        Recue recue = inviterLUsager(rita);
+        List<String> avant = comptesDe(etablissement());
+        MockHttpServletResponse refusDeReference = appeler(activation(recue, "AAAAAAAA", "1948-05-30", adresse()));
+
+        List<MockHttpServletResponse> reponses = simultanement(8,
+                () -> activation(recue, recue.code(), NAISSANCE, adresse()));
+
+        List<MockHttpServletResponse> reussies = reponses.stream().filter(reponse -> reponse.getStatus() == 200)
+                .toList();
+        assertThat(reussies).hasSize(1);
+        String identifiant = JSON.readTree(reussies.get(0).getContentAsString(StandardCharsets.UTF_8))
+                .get("identifiant").asText();
+        List<String> ouverts = new ArrayList<>(comptesDe(etablissement()));
+        ouverts.removeAll(avant);
+        assertThat(ouverts).containsExactly(identifiant);
+        List<MockHttpServletResponse> refusees = reponses.stream().filter(reponse -> reponse.getStatus() != 200)
+                .toList();
+        assertThat(refusees).hasSize(7);
+        for (MockHttpServletResponse refus : refusees) {
+            assertThat(refus.getStatus()).isEqualTo(refusDeReference.getStatus());
+            assertThat(refus.getContentAsString(StandardCharsets.UTF_8))
+                    .isEqualTo(refusDeReference.getContentAsString(StandardCharsets.UTF_8));
+        }
+        assertThat(etatDeLInvitationDeLUsager(rita)).isEqualTo("CONSOMMEE");
+    }
+
+    @Test
+    @DisplayName("quatre essais faux simultanés sont tous comptés : le cinquième, seul, révoque l'invitation")
+    default void essaisFauxSimultanes() throws Exception {
+        String rita = inscrire();
+        Recue recue = inviterLUsager(rita);
+
+        List<MockHttpServletResponse> reponses = simultanement(4,
+                () -> activation(recue, "AAAAAAAA", NAISSANCE, adresse()));
+
+        assertThat(reponses).extracting(MockHttpServletResponse::getStatus).containsOnly(403);
+        assertThat(etatDeLInvitationDeLUsager(rita)).isEqualTo("ACTIVE");
+        lire(activation(recue, "AAAAAAAA", NAISSANCE, adresse()), 403);
+        assertThat(etatDeLInvitationDeLUsager(rita)).isEqualTo("REVOQUEE");
     }
 }
