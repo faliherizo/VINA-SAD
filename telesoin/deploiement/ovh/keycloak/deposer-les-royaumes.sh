@@ -31,6 +31,8 @@ shift 2
 
 ICI="$(cd "$(dirname "$0")" && pwd)"
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 "$HOTE")
+# Le tilde est voulu littéral : c'est le shell de l'hôte distant qui le développe, dans son propre répertoire personnel.
+# shellcheck disable=SC2088
 DEPOT_DISTANT='~/telesoin/keycloak/depot'
 TELESOIN="${TELESOIN_ADRESSE:-https://telesoin.vinaitsolution.com}"
 EMETTEUR="${TELESOIN_EMETTEUR_DEMO:-https://id.vinasign.vinaitsolution.com}"
@@ -47,8 +49,8 @@ sur_l_hote() {
 }
 
 declarer() {
-    : "${TELESOIN_EXPLOITATION_MOT_DE_PASSE:?mot de passe du compte d'exploitation de la démonstration, par l'environnement}"
-    local temoins entree jeton
+    : "${TELESOIN_EXPLOITATION_MOT_DE_PASSE:?mot de passe du compte d’exploitation de la démonstration, par l’environnement}"
+    local temoins entree
     temoins="$(mktemp -d)"
     trap 'rm -rf "$temoins"' RETURN
     curl -sS -o /dev/null -c "$temoins/jar" -b "$temoins/jar" "$TELESOIN/api/session" || true
