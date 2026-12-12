@@ -241,3 +241,23 @@ documents à signer (type réel, taille), sécurité de l'ICP (`vinasign-icp`).
 - **ZAP actif authentifié** : écrit, démarré, interrompu (hôte saturé) — aucun résultat.
 - Couverture JaCoCo par classe mesurée pour `GardeDesAdressesSortantes` seulement; les autres classes de production touchées (`GestionnaireErreurs`, `RefusDeSession`, `RefusDuPareFeuApplicatif`, `TexteSansCaractereNul`, `ConfigurationFederation`) ont leurs essais unitaires, non mesurés ici.
 - Flux **HL7/MLLP** et **SFTP I-CLSC** : couverts par leurs essais existants (taille, trames, échappement), non par le balayage HTTP.
+
+## 7. Projet `telesoin-pentest` — filet HTTP vif, interface et mobile (US-640, ADR-0245)
+
+Le présent document couvre le harnais **Java** (ADR-0145), qui balaie l'API sur PostgreSQL réel dans la JVM. Le
+projet **`telesoin/telesoin-pentest/`** (US-640, 2026-12-12) le **prolonge sans le remplacer**, sur trois axes que
+la JVM ne traverse pas :
+
+- une cible **HTTP vive** — la vraie pile derrière le relais nginx (`http://localhost:4200`, profil `prod`), qui
+  éprouve les en-têtes et la CSP **tels qu'ils arrivent au navigateur** ;
+- l'**interface Angular** livrée (contrôle statique : puits XSS, CSP servie, cartes source de production, secrets
+  en stockage) ;
+- l'**application mobile** Expo (coffre chiffré, clé au trousseau, aucun secret en clair, liens profonds).
+
+Tests assertifs `node:test` : chacun **échoue si la vulnérabilité existe**. La **matrice d'autorisation** joue les
+**737** opérations de la description OpenAPI (US-637) sous **onze profils** (anonyme + dix rôles incarnés par les
+comptes de démonstration), l'attente d'accès étant tirée **ligne à ligne** de `ConfigurationSecurite`. Rejoué en CI
+à deux niveaux (statique en porte, dynamique en tâche dédiée ; `.github/workflows/pentest.yml`). Passe du
+2026-12-12 : **0 critique/élevé/moyen**, deux constats informatifs (doublon d'en-têtes sur `/api/**`, épinglage
+mobile absent — déjà R-5). Détail et rejeu : `telesoin/telesoin-pentest/RAPPORT-TESTS-INTRUSION-2026-12-12.md` et
+`PLAN-TESTS-INTRUSION.md`.
