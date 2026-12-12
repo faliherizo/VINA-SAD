@@ -16,6 +16,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.TestExecutionListeners;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.MSSQLServerContainer;
 
@@ -35,6 +36,8 @@ import org.testcontainers.containers.MSSQLServerContainer;
 @EssaiDIntegration
 @Tag(SurSqlServerReel.MARQUE)
 @EnabledIf("dockerDisponible")
+@TestExecutionListeners(listeners = ContexteDuConteneurEnService.class,
+        mergeMode = TestExecutionListeners.MergeMode.MERGE_WITH_DEFAULTS)
 public abstract class SurSqlServerReel {
 
     /** Marque JUnit des essais sur SQL Server : la tranche « sqlserver » de la chaîne d'intégration (ADR-0228). */
@@ -51,6 +54,14 @@ public abstract class SurSqlServerReel {
     private static MSSQLServerContainer<?> sqlServer;
     private static HikariDataSource source;
     private static javax.sql.DataSource application;
+    /** Rang du conteneur en service : augmente à chaque recréation, pour périmer les contextes Spring branchés sur l'ancien. */
+    private static int generation;
+
+    /** Rang du conteneur en service, après l'avoir recréé s'il a été arrêté. */
+    static synchronized int generationEnService() {
+        source();
+        return generation;
+    }
 
     public static boolean dockerDisponible() {
         return DockerClientFactory.instance().isDockerAvailable();
@@ -92,6 +103,7 @@ public abstract class SurSqlServerReel {
         if (source == null) {
             sqlServer = new MSSQLServerContainer<>(IMAGE).acceptLicense();
             sqlServer.start();
+            generation++;
             creerLaBase();
             HikariConfig reglages = new HikariConfig();
             reglages.setJdbcUrl(sqlServer.getJdbcUrl() + ";databaseName=telesoin;encrypt=false");
