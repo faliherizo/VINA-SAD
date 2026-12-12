@@ -21,7 +21,7 @@ describe('Écran des règles par type de prestataire', () => {
     piecesVisibles: [],
     piecesDeposables: [],
     dureeMaximaleDuMandat: null,
-    secondFacteurExige: true,
+    secondFacteur: 'APPLICATION_D_AUTHENTIFICATION',
     plages: [],
     comptesMaximum: 0,
     approbationDesServicesDeclares: true,
@@ -32,7 +32,7 @@ describe('Écran des règles par type de prestataire', () => {
     piecesVisibles: [ORDONNANCE],
     piecesDeposables: [],
     dureeMaximaleDuMandat: 90,
-    secondFacteurExige: false,
+    secondFacteur: 'APPLICATION_D_AUTHENTIFICATION',
     plages: [{ jours: ['MONDAY', 'FRIDAY'], debut: '08:00', fin: '17:00' }],
     comptesMaximum: null,
     approbationDesServicesDeclares: true,
@@ -134,7 +134,6 @@ describe('Écran des règles par type de prestataire', () => {
     saisir('#regle-duree', '30');
     cocher('Aucun nombre maximal', false);
     saisir('#regle-comptes', '4');
-    cocher('Exiger un second facteur pour ouvrir le portail', true);
     cocher('Les services déclarés attendent la reconnaissance de l’équipe', false);
     cocher('Mardi', true);
     cocher('Lundi', false);
@@ -156,7 +155,7 @@ describe('Écran des règles par type de prestataire', () => {
       piecesVisibles: [],
       piecesDeposables: [PHOTO.identifiant],
       dureeMaximaleDuMandat: 30,
-      secondFacteurExige: true,
+      secondFacteur: 'APPLICATION_D_AUTHENTIFICATION',
       plages: [{ jours: ['TUESDAY', 'FRIDAY'], debut: '08:00', fin: '18:30' }],
       comptesMaximum: 4,
       approbationDesServicesDeclares: false,
@@ -240,6 +239,23 @@ describe('Écran des règles par type de prestataire', () => {
     expect(page().querySelectorAll('option').length).toBe(0);
   });
 
+  it('US-624 : le second facteur est obligatoire, nommé, et aucune case ne permet de l’écarter', async () => {
+    await demarrer(vue([eesad]));
+
+    const groupe = page().querySelector('.second-facteur') as HTMLElement;
+    expect(groupe.getAttribute('role')).toBe('group');
+    expect(groupe.textContent).toContain('Application d’authentification (code à six chiffres)');
+    expect(groupe.textContent).toContain('il ne s’écarte pas');
+    expect(groupe.querySelector('input')).toBeNull();
+    expect(texte()).not.toContain('Exiger un second facteur');
+  });
+
+  it('un facteur que l’écran ne connaît pas encore se lit sous son code', async () => {
+    await demarrer(vue([{ ...eesad, regles: { ...ouvertes, secondFacteur: 'CLE_MATERIELLE' } }]));
+
+    expect((page().querySelector('.second-facteur__valeur') as HTMLElement).textContent?.trim()).toBe('CLE_MATERIELLE');
+  });
+
   it('reprend des règles en vigueur en saisie, motif vide', () => {
     expect(saisieDe(ouvertes)).toEqual({
       fonctions: ['ORIENTATIONS', 'MESSAGES'],
@@ -248,7 +264,7 @@ describe('Écran des règles par type de prestataire', () => {
       piecesDeposables: [],
       duree: 90,
       comptes: null,
-      secondFacteurExige: false,
+      secondFacteur: 'APPLICATION_D_AUTHENTIFICATION',
       approbationDesServicesDeclares: true,
       plages: ouvertes.plages,
       motif: '',

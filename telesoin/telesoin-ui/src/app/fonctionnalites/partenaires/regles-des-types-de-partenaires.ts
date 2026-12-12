@@ -25,7 +25,8 @@ export interface Regles {
   readonly piecesVisibles: readonly Choix[];
   readonly piecesDeposables: readonly Choix[];
   readonly dureeMaximaleDuMandat: number | null;
-  readonly secondFacteurExige: boolean;
+  /** Le second facteur que le type exige de chaque compte : jamais « aucun » (addenda no 3, Q16; ADR-0234). */
+  readonly secondFacteur: string;
   readonly plages: readonly Plage[];
   readonly comptesMaximum: number | null;
   readonly approbationDesServicesDeclares: boolean;
@@ -62,7 +63,7 @@ export interface Saisie {
   readonly piecesDeposables: readonly string[];
   readonly duree: number | null;
   readonly comptes: number | null;
-  readonly secondFacteurExige: boolean;
+  readonly secondFacteur: string;
   readonly approbationDesServicesDeclares: boolean;
   readonly plages: readonly Plage[];
   readonly motif: string;
@@ -88,7 +89,7 @@ export function saisieDe(regles: Regles): Saisie {
     piecesDeposables: regles.piecesDeposables.map((choix) => choix.identifiant),
     duree: regles.dureeMaximaleDuMandat,
     comptes: regles.comptesMaximum,
-    secondFacteurExige: regles.secondFacteurExige,
+    secondFacteur: regles.secondFacteur,
     approbationDesServicesDeclares: regles.approbationDesServicesDeclares,
     plages: regles.plages,
     motif: '',
@@ -223,11 +224,16 @@ export function saisieDe(regles: Regles): Saisie {
                     </label>
                   </div>
                 </div>
-                <label class="case">
-                  <input type="checkbox" [checked]="s.secondFacteurExige"
-                         (change)="basculer('secondFacteurExige', $any($event.target).checked)" />
-                  <span>{{ t('ecran.regles-des-types-de-partenaires.second-facteur') }}</span>
-                </label>
+                <!--
+                  Addenda no 3, Q16 (ADR-0234) : tout compte de partenaire exige un second facteur. Le type nomme
+                  lequel; il n'y a pas de case pour l'écarter, et une seule valeur existe aujourd'hui.
+                -->
+                <div class="second-facteur" role="group" aria-labelledby="regle-second-facteur"
+                     aria-describedby="regle-second-facteur-aide">
+                  <p id="regle-second-facteur" class="ts-champ__intitule">{{ t('ecran.regles-des-types-de-partenaires.second-facteur') }}</p>
+                  <p class="second-facteur__valeur">{{ libelleDuSecondFacteur(s.secondFacteur) }}</p>
+                  <p id="regle-second-facteur-aide" class="attenue">{{ t('ecran.regles-des-types-de-partenaires.second-facteur.obligatoire') }}</p>
+                </div>
                 <label class="case">
                   <input type="checkbox" aria-describedby="regle-approbation-aide" [checked]="s.approbationDesServicesDeclares"
                          (change)="basculer('approbationDesServicesDeclares', $any($event.target).checked)" />
@@ -336,6 +342,18 @@ export function saisieDe(regles: Regles): Saisie {
       border-radius: var(--ts-rayon-s);
       padding: var(--ts-espace-2) var(--ts-espace-3);
       min-width: 0;
+    }
+
+    .second-facteur {
+      margin-top: var(--ts-espace-2);
+    }
+
+    .second-facteur p {
+      margin: 0;
+    }
+
+    .second-facteur__valeur {
+      font-weight: 600;
     }
 
     .case {
@@ -472,7 +490,13 @@ export class ReglesDesTypesDePartenaires implements OnInit {
     this.modifier((s) => ({ ...s, [champ]: sans ? null : champ === 'duree' ? 1 : 0 }));
   }
 
-  protected basculer(champ: 'secondFacteurExige' | 'approbationDesServicesDeclares', coche: boolean): void {
+  /** Le libellé du second facteur exigé; une valeur que l'écran ne connaît pas encore se lit sous son code. */
+  protected libelleDuSecondFacteur(code: string): string {
+    const cle = `ecran.regles-des-types-de-partenaires.second-facteur.${suffixe(code)}`;
+    return cle in LIBELLES_REGLES_DES_TYPES_DE_PARTENAIRES ? this.t(cle as Cle) : code;
+  }
+
+  protected basculer(champ: 'approbationDesServicesDeclares', coche: boolean): void {
     this.modifier((s) => ({ ...s, [champ]: coche }));
   }
 
@@ -513,7 +537,7 @@ export class ReglesDesTypesDePartenaires implements OnInit {
             piecesVisibles: s.piecesVisibles,
             piecesDeposables: s.piecesDeposables,
             dureeMaximaleDuMandat: s.duree,
-            secondFacteurExige: s.secondFacteurExige,
+            secondFacteur: s.secondFacteur,
             plages: s.plages,
             comptesMaximum: s.comptes,
             approbationDesServicesDeclares: s.approbationDesServicesDeclares,

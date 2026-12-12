@@ -1,0 +1,16 @@
+{
+  "titre": "Activez votre second facteur",
+  "obligationDuPartenaire": "Votre compte de partenaire est géré par l'établissement",
+  "etapes": [
+    "Installez sur votre téléphone une application d'authentification",
+    "Choisissez « Activer le second facteur »",
+    "Saisissez le code à six chiffres",
+    "Notez vos codes de secours en lieu sûr"
+  ],
+  "attente": "Le bouton pour continuer apparaît une fois le second facteur actif",
+  "codeRefuse": "000000",
+  "codeAccepte": "123456",
+  "refus": "Ce code ne correspond pas. Vérifiez l’heure de votre appareil, puis reprenez le code affiché.",
+  "codesDeSecours": ["ABCDE-FGHJK", "KLMNP-QRSTU", "VWXYZ-23456", "78999-ABCDE"],
+  "cibleMinimale": 44
+}

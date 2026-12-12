@@ -17,8 +17,8 @@
 | Travaux du 2026-12-08 et 2026-12-09 | Espace de super-administration (ADR-0204), porteurs des tâches (ADR-0203), pagination des tableaux (ADR-0198) | ✅ | ADR correspondants |
 
 La matrice du Devis compte, après l'addenda no 3 (2026-12-11), **1 critère absent (❌)** — 17.6, ajouté par l'addenda,
-US-622 — et **81 critères partiels (🟡)** (19.9 ✅ avec US-621, 2.6 ✅ avec US-623). Quatre de ces 81 seulement appellent du code
-(US-624 à US-626); les
+US-622 — et **80 critères partiels (🟡)** (19.9 ✅ avec US-621, 2.6 ✅ avec US-623, 8.3 rétabli ✅ par US-624). Trois de ces 80 seulement
+appellent du code (US-625, US-626); les
 autres attendent un engagement, l'hébergement Azure, une décision de l'organisme ou un appareil réel : le § 4 les
 classe un par un.
 
@@ -53,7 +53,7 @@ classe un par un.
 | 20 | **US-621** | **Messages ADT A02, A21, A22** (critère 19.9 réécrit par l'addenda no 3) : transfert, départ en congé temporaire et retour, incidence sur la prestation (5.4) | [addenda 3](../questions/reponses_addenda_3.md) § 5, ADR-0063, [ADR-0232](../05_gouvernance/adr/ADR-0232-transfert-et-conge-temporaire-par-adt.md) | ✅ 2026-12-11, sur branche `us-621-adt-a02-a21-a22` (Liquibase 330 PostgreSQL, 331 SQL Server) : A02 lu comme une admission sur le lieu d'arrivée, sans seconde alerte pour un changement d'unité d'un séjour déjà signalé; A21 « Départ en congé temporaire » (propose la suspension), A22 « Retour de congé temporaire » (propose la reprise); annulations A12, A52, A53 (règle de US-465); 19.9 passe ✅. Essais : domaine 5 nouveaux (`TransfertEtCongeTemporaireTest`), application 4 nouveaux (`SituationsEtSuiviTest`, 13/13), BDD CE-01 à CE-09 (interfaçage 44/44), PostgreSQL `TransfertEtCongeSurPostgresTest` (MLLP réel) et voisins 8/8, SQL Server `NaturesDeSituationSurSqlServerTest` et parité 3/3, architecture 70/70, parcours HTTP H2 78/78. Reste : scénarios A02/A21/A22 du banc VINA HL7 (`vina-banc-hl7`) |
 | 21 | **US-622** | **Relevé quotidien des horaires** (critère 17.6 ajouté) : portée OAuth, point d'entrée, JSON documenté et CSV, client de relevé chez l'organisme | [addenda 3](../questions/reponses_addenda_3.md) § 5, [ADR-0231](../05_gouvernance/adr/ADR-0231-releve-quotidien-des-horaires.md) | ✅ 2026-12-11, sur branche `us-622-releve-des-horaires` (sans migration) : scope `telesoin.horaires.relever`, `GET /api/externe/v1/releve/horaires` (JSON `telesoin.releve-des-horaires` 1.0, JSON Schema publié), `.csv` et `/schema`, paginés, refus par défaut, cloisonnés, journalisés (`RELEVER_LES_HORAIRES`); lectures Spring Data JPA (ADR-0229); client `telesoin/outils/releve-des-horaires/` (Node sans dépendance, conteneur, `docker-compose.releve.yml`, client `releve-des-horaires` au Keycloak de bac à sable); guide [26](../05_gouvernance/26_releve_quotidien_des_horaires.md); 17.6 passe ✅. Essais : domaine 4 234 et application 2 905 réussis (classes du relevé à 100 % lignes et branches), BDD d'application 7 scénarios / 43 étapes, BDD HTTP sur PostgreSQL 9 scénarios (CE-01 à CE-10), contrat JPA 6/6 sur PostgreSQL et 6/6 sur SQL Server, `ApiExterneSurKeycloakTest` 5/5 (jeton réel), infrastructure 12 ciblés (classes du relevé à 100 %), client 66/66 (100 % des lignes par fichier), e2e 3 cas sur Chrome (axe-core, 360 à 1680 px, clair et sombre) et `clients-externes.spec.ts` 3/3, `ParcoursHttpCompletTest` 89/89, `*HttpTest` 82/82, `JournalUtilisationTest` 6/6, architecture 73/73, `CategoriesDesEssaisTest` 4/4, `PlanDInventaireCouvreChaqueOperationTest` 2/2; aucune adresse orpheline. |
 | 22 | **US-623** | **Mode de réalisation des interventions** (Q19) : présentiel, visioconférence, téléphone… selon le cadre normatif I-CLSC, au service rendu, au fait I-CLSC et aux rapports | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ✅ 2026-12-11, sur branche `us-623-mode-de-realisation` ([ADR-0233](../05_gouvernance/adr/ADR-0233-mode-de-realisation-des-interventions.md), Liquibase 340 PostgreSQL et SQL Server) : référentiel administrable `mode-de-realisation` (4 valeurs semées, code I-CLSC au code externe, **codes officiels à saisir à l'implantation**), choisi à la confirmation web et mobile (hors ligne compris, rejoué par synchronisation et réconciliation), « non précisé » pour l'existant sans réécriture, champ 5 du segment `ZIC` (`NON_PRECISE` par défaut), colonne `mode_de_realisation` de la vue `analytique.services_rendus` (extractions, rapports, tableaux de bord, OData); domaine 4208 et application 2897 essais unitaires, BDD application 18 scénarios (US-623 CE-01 à CE-04, US-407 CE-09) et points d'entrée 14 scénarios sur PostgreSQL réel, architecture 77, PostgreSQL 56, H2 177, SQL Server 23 (contrat du dépôt, parité, gardes), Karma 23, mobile 718 (≥ 96 % par fichier), aucun échec; classes touchées ≥ 96 % de lignes (domaine 100 % lignes et branches); 2.6 passe ✅. |
-| 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ priorité dépôt |
+| 23 | **US-624** | **Second facteur obligatoire des comptes partenaires** (Q16) : tout compte partenaire exige le second facteur à la connexion, sans dispense; la règle par type ne peut plus l'écarter (aucune valeur « aucun »); enrôlement guidé et incontournable à la première connexion; migration des « aucun » existants vers le facteur par défaut | [addenda 3](../questions/reponses_addenda_3.md) § 5, [ADR-0234](../05_gouvernance/adr/ADR-0234-second-facteur-obligatoire-des-partenaires.md) | ✅ 2026-12-11, sur branche `us-624-second-facteur-partenaires` (Liquibase 350/351; 8.3 ✅) |
 | 24 | **US-625** | **Protection d'application Intune sur appareil personnel** (Q21) : Intune App SDK iOS et Android | [addenda 3](../questions/reponses_addenda_3.md) § 5 | ⏳ (essai réel ⛔ locataire Intune) |
 | 25 | **US-626** | **Signature de l'usager sur place dans l'application mobile** (critère 7.6) : session intégrée VinaSign comme sur le web (ADR-0209), au lieu du seul tracé | § 4, ADR-0126 | ⏳ (fusion VinaSign ⛔) |
 | 26 | **US-627** | **Paramétrage de base conforme** : valeurs par défaut documentées et modifiables pour les 15 critères du § 5.1 (journaux, conservation, soutien, anonymisation, IAM, fusion, remise et signature) | § 5 | ⏳ avant le dépôt |
@@ -86,29 +86,28 @@ appareil de l'organisme. Le détail est dans la matrice [10](../01_analyse/10_ex
 | Engagements à signer, soutien humain | 13.1, 13.10, 14.1 à 14.8, 15.1 à 15.6, 16.1, 16.2, 17.3, 17.4, 19.1, 20.1, 20.5, 20.6, 21.1 à 21.7, 22.1 à 22.3 | Dossier prêt à signer (24), coordonnées, ligne sans frais |
 | Outils de l'organisme | 11.3 (Power BI), 23.3 (Microsoft 365) | Démonstration sur ses outils |
 
-## 4. Les 81 critères partiels (🟡) — ce qui leur manque
+## 4. Les 80 critères partiels (🟡) — ce qui leur manque
 
 > Ajouté le 2026-12-11, après l'addenda no 3, en réponse à la question « les 83 🟡 sont-ils des fonctionnalités ? ».
-> **Non, pour l'essentiel.** Quatre seulement appellent du code (🛠️), dont deux en partie seulement (19.9 et 2.6 sont passés ✅
-> avec US-621 et US-623 le 2026-12-11, et 19.8 n'attend plus que l'organisme). Les autres attendent un engagement à signer,
+> **Non, pour l'essentiel.** Trois seulement appellent du code (🛠️), dont deux en partie seulement (19.9, 2.6 et 8.3 sont passés ✅
+> avec US-621, US-623 et US-624 le 2026-12-11, et 19.8 n'attend plus que l'organisme). Les autres attendent un engagement à signer,
 > l'hébergement Azure, une décision ou une donnée de l'organisme, un appareil réel ou un service humain du
 > fournisseur. Source : colonne « Reste » de la matrice [10](../01_analyse/10_exigences_du_devis.md), résumée.
 
 | Nature du reste | Critères | Qui agit, et quand |
 |---|---:|---|
-| 🛠️ Logiciel — story | 4 | Nous, avant le dépôt (US-624) ou après (US-625, US-626) |
+| 🛠️ Logiciel — story | 3 | Nous, après le dépôt (US-625, US-626) |
 | 📄 Document ou engagement du fournisseur | 14 | Nous : rédiger ou signer pour le dépôt (dossier [24](../05_gouvernance/24_dossier_a_signer.md)) |
 | 👥 Service humain du fournisseur | 4 | Nous : organiser le soutien (ligne, astreinte, contacts 24/7) |
 | ☁️ Hébergement Azure (après l'adjudication) | 21 | Nous, à l'ouverture de l'abonnement Azure, après l'adjudication |
 | 🏛️ Décision ou donnée de l'organisme | 31 | L'organisme, à l'implantation (mécanisme livré, réglable) |
 | 📱 Appareil réel ou poste de l'organisme | 7 | Nous, avec des appareils réels; Intune de l'organisme pour l'inscription |
-| **Total** | **81** | |
+| **Total** | **80** | |
 
 | Critère | Grille | Intitulé (début) | Nature | Ce qui manque |
 |---|---|---|---|---|
 | 1.2 | Fonctionnelle | Les libellés, listes de valeurs, règles, formulaires et paramètres locaux peuvent être … | 🏛️ Décision ou donnée de l'organisme | Relecture par une personne de langue anglaise des traductions; terminologie « patient » à valider (ADR-0122) |
 | 7.6 | Fonctionnelle | La SOLUTION permet plusieurs mécanismes de confirmation du service selon les profils … | 🛠️ Logiciel | **US-626** : signature de l'usager dans l'**application mobile** (web livré); fusion de la branche VinaSign ⛔; essai sur appareil réel |
-| 8.3 | Fonctionnelle | La SOLUTION permet de gèrer différents types de prestataires du continuum SAD, dont les … | 🛠️ Logiciel | **US-624** : second facteur imposé à tout compte de partenaire (addenda 3, Q16) |
 | 9.1 | Fonctionnelle | La SOLUTION assure que les services facturés concordent avec les services autorisés et … | 🏛️ Décision ou donnée de l'organisme | Format réel des factures et grilles tarifaires de l'organisme |
 | 13.1 | TI | Le SOUMISSIONNAIRE doit s'assurer que la SOLUTION et les services offerts dans le cadre … | 📄 Document ou engagement du fournisseur | Déclaration à signer (S-01); validation juridique des références |
 | 13.2 | TI | Le SOUMISSIONNAIRE doit assurer, pendant toute la durée du contrat, l'exploitation … | 📄 Document ou engagement du fournisseur | Engagement d'exploitation à signer (S-02, S-03); conditions de l'abonnement Azure |

@@ -72,6 +72,9 @@ databaseChangeLog:
   # US-623 (addenda 3, Q19; ADR-0233) : mode de réalisation du service rendu et vue analytique (PostgreSQL : 340).
   - include:
       file: db/sqlserver/340-mode-de-realisation.sql
+  # Second facteur obligatoire des partenaires (US-624, addenda no 3 Q16, ADR-0234; pendant PostgreSQL : 350).
+  - include:
+      file: db/sqlserver/351-second-facteur-obligatoire-aux-partenaires.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

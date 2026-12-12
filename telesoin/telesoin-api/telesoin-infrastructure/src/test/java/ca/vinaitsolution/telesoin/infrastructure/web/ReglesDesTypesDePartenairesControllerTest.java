@@ -41,18 +41,19 @@ class ReglesDesTypesDePartenairesControllerTest {
         when(administrer.consulter(contexte)).thenReturn(vue);
         when(administrer.versions(contexte, "t-1")).thenReturn(versions);
         when(administrer.publier(contexte, "t-1", new CommandeRegles(List.of("MESSAGES"), List.of("ECHEANCE"),
-                List.of(categorie), List.of(), 30, true, List.of(new CommandePlage(List.of("MONDAY"), "08:00",
+                List.of(categorie), List.of(), 30, "APPLICATION_D_AUTHENTIFICATION", List.of(new CommandePlage(List.of("MONDAY"), "08:00",
                 "17:00")), 2, false, "Entente"))).thenReturn(vue);
-        when(administrer.publier(contexte, "t-2", new CommandeRegles(null, null, null, null, null, false, null, null,
+        when(administrer.publier(contexte, "t-2", new CommandeRegles(null, null, null, null, null, "APPLICATION_D_AUTHENTIFICATION", null, null,
                 true, "Fermer"))).thenReturn(vue);
 
         assertThat(controleur.consulter(requete)).isSameAs(vue);
         assertThat(controleur.versions(requete, "t-1")).isSameAs(versions);
         assertThat(controleur.publier(requete, "t-1", new ReglesDesTypesDePartenairesController.DemandeRegles(
-                List.of("MESSAGES"), List.of("ECHEANCE"), List.of(categorie), List.of(), 30, true,
+                List.of("MESSAGES"), List.of("ECHEANCE"), List.of(categorie), List.of(), 30,
+                "APPLICATION_D_AUTHENTIFICATION",
                 List.of(new ReglesDesTypesDePartenairesController.DemandePlage(List.of("MONDAY"), "08:00", "17:00")),
                 2, false, "Entente"))).isSameAs(vue);
         assertThat(controleur.publier(requete, "t-2", new ReglesDesTypesDePartenairesController.DemandeRegles(
-                null, null, null, null, null, false, null, null, true, "Fermer"))).isSameAs(vue);
+                null, null, null, null, null, "APPLICATION_D_AUTHENTIFICATION", null, null, true, "Fermer"))).isSameAs(vue);
     }
 }

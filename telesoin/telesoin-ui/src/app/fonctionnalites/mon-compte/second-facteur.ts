@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, signal } from '@angular/core';
 
 import { codeQrDe } from './code-qr';
 import { ServiceSecondFacteur } from './service-second-facteur';
@@ -98,14 +98,16 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
               >
                 {{ t('ecran.second-facteur.renouveler-mes-codes-de-secours') }}
               </button>
-              <button
-                type="button"
-                class="ts-bouton ts-bouton--danger"
-                [disabled]="service.enCours()"
-                (click)="service.retirer()"
-              >
-                {{ t('ecran.second-facteur.retirer-le-second-facteur') }}
-              </button>
+              @if (!impose()) {
+                <button
+                  type="button"
+                  class="ts-bouton ts-bouton--danger"
+                  [disabled]="service.enCours()"
+                  (click)="service.retirer()"
+                >
+                  {{ t('ecran.second-facteur.retirer-le-second-facteur') }}
+                </button>
+              }
             </div>
           }
         }
@@ -192,6 +194,12 @@ import { AnnonceDuRefus } from '../../noyau/annonce-du-refus';
 export class SecondFacteur implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_SECOND_FACTEUR);
   protected readonly service = inject(ServiceSecondFacteur);
+
+  /**
+   * Vrai si le second facteur est imposé au compte (devis 18.5; partenaire externe, addenda no 3 Q16, ADR-0234) : le
+   * serveur refuse alors de le retirer, et l'écran ne propose pas un geste voué au refus.
+   */
+  readonly impose = input(false);
 
   private readonly codeSaisi = signal('');
   protected readonly code = this.codeSaisi.asReadonly();

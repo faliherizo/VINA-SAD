@@ -6,7 +6,8 @@ import { identiteDuScenario } from './connexion';
 /**
  * Doublure de l'administration des règles par type de prestataire (critère 8.3, ADR-0141), avec un état propre à la
  * page que la publication modifie — comme le serveur : version suivante, signée et motivée; refus d'un motif absent,
- * de règles inchangées et d'une heure mal formée. Un type sans version a les règles fermées.
+ * de règles inchangées, d'une heure mal formée et d'un second facteur absent ou inconnu (aucun type ne l'écarte,
+ * US-624, ADR-0234). Un type sans version a les règles fermées.
  */
 
 interface Choix {
@@ -20,7 +21,7 @@ interface Regles {
   piecesVisibles: Choix[];
   piecesDeposables: Choix[];
   dureeMaximaleDuMandat: number | null;
-  secondFacteurExige: boolean;
+  secondFacteur: string;
   plages: { jours: string[]; debut: string; fin: string }[];
   comptesMaximum: number | null;
   approbationDesServicesDeclares: boolean;
@@ -48,7 +49,7 @@ function regles(corps: Record<string, unknown>): Regles {
     piecesVisibles: choix(corps['piecesVisibles'] as string[]),
     piecesDeposables: choix(corps['piecesDeposables'] as string[]),
     dureeMaximaleDuMandat: corps['dureeMaximaleDuMandat'] as number | null,
-    secondFacteurExige: corps['secondFacteurExige'] === true,
+    secondFacteur: String(corps['secondFacteur'] ?? ''),
     plages: corps['plages'] as Regles['plages'],
     comptesMaximum: corps['comptesMaximum'] as number | null,
     approbationDesServicesDeclares: corps['approbationDesServicesDeclares'] === true,
@@ -96,6 +97,10 @@ export async function simulerLesReglesDesTypes(page: Page): Promise<void> {
     const plages = (corps['plages'] as { debut: string; fin: string }[]) ?? [];
     if (plages.some((plage) => !/^\d{2}:\d{2}$/.test(plage.debut) || !/^\d{2}:\d{2}$/.test(plage.fin))) {
       await probleme(route, 422, 'Une plage d’accès donne ses heures au format HH:MM.');
+      return;
+    }
+    if (!donnees.secondsFacteurs.includes(String(corps['secondFacteur'] ?? ''))) {
+      await probleme(route, 422, 'Nommez le second facteur exigé du type (APPLICATION_D_AUTHENTIFICATION).');
       return;
     }
     const nouvelles = regles(corps);

@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.partenaire.Mandat;
 import ca.vinaitsolution.telesoin.domain.partenaire.PlageDAcces;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
+import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -28,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Étapes de « Règles et accès propres à chaque type de prestataire » (US-534, CE-01 à CE-09), sur les cas
+ * Étapes de « Règles et accès propres à chaque type de prestataire » (US-534, CE-01 à CE-09; US-624, CE-03 à CE-07), sur les cas
  * d'utilisation et des doubles en mémoire (ADR-0141).
  */
 public class EtapesDesReglesParType {
@@ -42,6 +43,7 @@ public class EtapesDesReglesParType {
     private Mandat mandat;
     private RuntimeException refus;
     private List<?> orientations;
+    private VueType typeConsulte;
 
     private void tenter(Runnable geste) {
         try {
@@ -60,10 +62,10 @@ public class EtapesDesReglesParType {
         return monde.valeur(ReferentielsDesPartenaires.TYPE, "FERME").toString();
     }
 
-    private void reglerLEesad(Set<FonctionDuPortail> fonctions, boolean secondFacteur, List<PlageDAcces> plages,
-                              Optional<Integer> duree, Optional<Integer> comptes) {
+    private void reglerLEesad(Set<FonctionDuPortail> fonctions, List<PlageDAcces> plages, Optional<Integer> duree,
+                              Optional<Integer> comptes) {
         monde.regler("EESAD", new ReglesDuTypeDePartenaire(fonctions, Set.of(), Set.of(), Set.of(), duree,
-                secondFacteur, plages, comptes, true));
+                SecondFacteurExige.parDefaut(), plages, comptes, true));
     }
 
     private static List<PlageDAcces> touteHeure() {
@@ -80,7 +82,7 @@ public class EtapesDesReglesParType {
         tenter(() -> monde.rattacher(partenaire, "ri.paul"));
     }
 
-    @Etantdonné("Julie au portail de l'EÉSAD, sans second facteur")
+    @Etantdonné("Julie au portail de l'EÉSAD")
     public void julieAuPortail() {
         partenaire = monde.partenaireAvecEntente("EÉSAD de la Côte", "EESAD");
         monde.rattacher(partenaire, MondeDesPartenaires.JULIE);
@@ -103,34 +105,44 @@ public class EtapesDesReglesParType {
 
     @Etantdonné("des règles de l'EÉSAD qui n'ouvrent que les orientations")
     public void seulementLesOrientations() {
-        reglerLEesad(EnumSet.of(FonctionDuPortail.ORIENTATIONS), false, touteHeure(), Optional.empty(),
+        reglerLEesad(EnumSet.of(FonctionDuPortail.ORIENTATIONS), touteHeure(), Optional.empty(),
                 Optional.empty());
     }
 
     @Etantdonné("des règles de l'EÉSAD qui ne montrent aucun renseignement du dossier")
     public void aucunRenseignement() {
-        reglerLEesad(TOUTES, false, touteHeure(), Optional.empty(), Optional.empty());
+        reglerLEesad(TOUTES, touteHeure(), Optional.empty(), Optional.empty());
     }
 
-    @Etantdonné("des règles de l'EÉSAD qui exigent un second facteur")
-    public void secondFacteur() {
-        reglerLEesad(TOUTES, true, touteHeure(), Optional.empty(), Optional.empty());
+    @Etantdonné("des règles de l'EÉSAD qui ouvrent toutes les fonctions")
+    public void toutesLesFonctions() {
+        reglerLEesad(TOUTES, touteHeure(), Optional.empty(), Optional.empty());
+    }
+
+    @Etantdonné("Julie n'a pas de second facteur actif")
+    public void julieSansSecondFacteur() {
+        monde.comptesSansSecondFacteur.add(MondeDesPartenaires.JULIE);
+    }
+
+    @Etantdonné("Julie active son second facteur")
+    public void julieActiveSonSecondFacteur() {
+        monde.comptesSansSecondFacteur.remove(MondeDesPartenaires.JULIE);
     }
 
     @Etantdonné("des règles de l'EÉSAD qui n'ouvrent le portail que le week-end")
     public void weekEnd() {
-        reglerLEesad(TOUTES, false, List.of(new PlageDAcces(EnumSet.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
+        reglerLEesad(TOUTES, List.of(new PlageDAcces(EnumSet.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
                 LocalTime.MIDNIGHT, LocalTime.of(23, 59))), Optional.empty(), Optional.empty());
     }
 
     @Etantdonné("des règles de l'EÉSAD qui limitent un mandat à {int} jours")
     public void dureeMaximale(int jours) {
-        reglerLEesad(TOUTES, false, touteHeure(), Optional.of(jours), Optional.empty());
+        reglerLEesad(TOUTES, touteHeure(), Optional.of(jours), Optional.empty());
     }
 
     @Etantdonné("des règles de l'EÉSAD qui n'admettent qu'un compte")
     public void unSeulCompte() {
-        reglerLEesad(TOUTES, false, touteHeure(), Optional.empty(), Optional.of(1));
+        reglerLEesad(TOUTES, touteHeure(), Optional.empty(), Optional.of(1));
     }
 
     @Etantdonné("{int} jours passés depuis l'acceptation")
@@ -161,8 +173,45 @@ public class EtapesDesReglesParType {
     }
 
     private static CommandeRegles commande(String motif) {
-        return new CommandeRegles(List.of("ORIENTATIONS"), List.of(), List.of(), List.of(), 90, true, List.of(), 2,
-                true, motif);
+        return commande(motif, SecondFacteurExige.APPLICATION_D_AUTHENTIFICATION.name());
+    }
+
+    private static CommandeRegles commande(String motif, String secondFacteur) {
+        return new CommandeRegles(List.of("ORIENTATIONS"), List.of(), List.of(), List.of(), 90, secondFacteur,
+                List.of(), 2, true, motif);
+    }
+
+    @Quand("l'administration publie pour le type non réglé des règles dont le second facteur est {string}")
+    public void publierAvecLeSecondFacteur(String secondFacteur) {
+        tenter(() -> administrer.publier(admin(), typeNonRegle(), commande("Sans second facteur", secondFacteur)));
+    }
+
+    @Quand("l'administration publie pour le type non réglé des règles sans nommer le second facteur")
+    public void publierSansSecondFacteur() {
+        tenter(() -> administrer.publier(admin(), typeNonRegle(), commande("Sans second facteur", null)));
+    }
+
+    @Quand("l'administration consulte les règles du type non réglé")
+    public void consulterLeTypeNonRegle() {
+        typeConsulte = administrer.consulter(admin()).types().stream()
+                .filter(t -> t.type().identifiant().equals(typeNonRegle())).findFirst().orElseThrow();
+    }
+
+    @Alors("ce type exige le second facteur {string}")
+    public void exigeLeSecondFacteur(String secondFacteur) {
+        assertThat(typeConsulte.regle()).isFalse();
+        assertThat(typeConsulte.regles().secondFacteur()).isEqualTo(secondFacteur);
+    }
+
+    @Alors("le type non réglé n'a aucune version de ses règles")
+    public void aucuneVersion() {
+        assertThat(administrer.versions(admin(), typeNonRegle())).isEmpty();
+    }
+
+    @Alors("le portail de Julie s'ouvre")
+    public void portailOuvert() {
+        assertThat(refus).isNull();
+        assertThat(orientations).isNotNull();
     }
 
     @Quand("le pilotage consulte les règles par type")

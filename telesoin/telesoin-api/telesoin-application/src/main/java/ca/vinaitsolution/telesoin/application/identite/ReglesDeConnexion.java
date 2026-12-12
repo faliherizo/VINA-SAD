@@ -52,11 +52,17 @@ public class ReglesDeConnexion {
 
     /**
      * Le second facteur est-il imposé à ce compte, en cet instant ? Une suspension en cours n'en dispense que
-     * l'enrôlement : un facteur déjà actif continue de se vérifier à la connexion.
+     * l'enrôlement : un facteur déjà actif continue de se vérifier à la connexion. Elle ne dispense jamais le
+     * partenaire externe (addenda no 3, Q16; ADR-0234).
      */
     public boolean imposeLeSecondFacteur(CompteUtilisateur compte, Instant maintenant) {
-        return secondFacteurImpose
-                && !suspension.estEnCoursA(maintenant)
+        if (!secondFacteurImpose) {
+            return false;
+        }
+        if (PolitiqueDAuthentification.imposeSansDispense(compte.roles())) {
+            return true;
+        }
+        return !suspension.estEnCoursA(maintenant)
                 && PolitiqueDAuthentification.imposeLeSecondFacteur(compte.roles(), accesLocalEnVigueur(compte, maintenant));
     }
 }

@@ -21,14 +21,15 @@ Fonctionnalité: Règles et accès propres à chaque type de prestataire (Devis 
     Quand Julie consulte son portail réglé
     Alors l'orientation y paraît sans le nom, l'objet ni le motif, avec son service
 
-  Scénario: CE-04 — le second facteur exigé par le type ferme le portail sans lui
-    Étant donné Julie au portail de l'EÉSAD, sans second facteur
-    Et des règles de l'EÉSAD qui exigent un second facteur
+  Scénario: CE-04 — sans second facteur actif, le portail est fermé, quel que soit le type (US-624)
+    Étant donné Julie au portail de l'EÉSAD
+    Et des règles de l'EÉSAD qui ouvrent toutes les fonctions
+    Et Julie n'a pas de second facteur actif
     Quand Julie consulte son portail réglé
     Alors côté règles, l'accès est refusé en nommant "exige un second facteur"
 
   Scénario: CE-05 — hors des plages d'accès du type, le portail est fermé
-    Étant donné Julie au portail de l'EÉSAD, sans second facteur
+    Étant donné Julie au portail de l'EÉSAD
     Et des règles de l'EÉSAD qui n'ouvrent le portail que le week-end
     Quand Julie consulte son portail réglé
     Alors côté règles, l'accès est refusé en nommant "à cette heure"
@@ -41,7 +42,7 @@ Fonctionnalité: Règles et accès propres à chaque type de prestataire (Devis 
     Alors côté règles, le geste est refusé par "durée maximale"
 
   Scénario: CE-07 — le nombre maximal de comptes du type refuse le compte de trop
-    Étant donné Julie au portail de l'EÉSAD, sans second facteur
+    Étant donné Julie au portail de l'EÉSAD
     Et des règles de l'EÉSAD qui n'admettent qu'un compte
     Quand l'administration rattache un second compte à l'EÉSAD
     Alors côté règles, le geste est refusé par "nombre maximal de comptes de son type (1)"

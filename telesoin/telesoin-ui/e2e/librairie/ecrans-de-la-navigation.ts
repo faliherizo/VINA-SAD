@@ -89,7 +89,8 @@ export const ECRANS: readonly Ecran[] = [
     nom: 'Second facteur requis',
     compte: 'intervenant' as const,
     chemin: '/second-facteur-requis',
-    pret: '.continuer',
+    // « Continuer » n'apparaît qu'une fois le facteur actif (US-624) : l'écran est prêt quand ses étapes le sont.
+    pret: '.etapes',
     rangees: [],
   },
   {
