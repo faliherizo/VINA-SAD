@@ -275,3 +275,29 @@ details:not([open]) > *:not(summary) {
    */
   display: none !important;
 }
+
+/*
+ * Impression du code de remise au portail (US-642, ADR-0244) : pendant l'impression, le document porte la classe
+ * « ts-impression-du-code » et seule la lettre s'imprime — ni la fiche, ni le menu, ni rien du dossier. Hors
+ * impression, la lettre reste masquée : l'écran montre déjà le code.
+ */
+@media print {
+  body.ts-impression-du-code * {
+    visibility: hidden;
+  }
+
+  body.ts-impression-du-code .ts-a-imprimer,
+  body.ts-impression-du-code .ts-a-imprimer * {
+    visibility: visible;
+  }
+
+  body.ts-impression-du-code .ts-a-imprimer {
+    display: block !important;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 2rem;
+    color: #000;
+    background: #fff;
+  }
+}

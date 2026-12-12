@@ -94,6 +94,7 @@ class AdministrationDuTenantTest {
             "usager.consentements.consulter", "usager.fiches.consulter", "usager.fiches.modifier",
             "usager.consignes.consulter", "usager.consignes.gerer", "usager.chronologie.consulter",
             "usager.dossier.exporter", "usager.doublons.gerer", "usager.rsipa.importer",
+            "usager.comptes.inviter",
             "questionnaires.questionnaires.repondre", "questionnaires.formulaires.remplir",
             "questionnaires.domicile.consulter",
             "education.fiches.remettre", "education.domicile.consulter", "espace-usager.espace.consulter",

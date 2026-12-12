@@ -428,3 +428,6 @@ databaseChangeLog:
   # US-632 : première ouverture d'une tâche par une personne, pour la pastille « Tâches » (pendant SQL Server : 371).
   - include:
       file: db/changelog/370-consultation-des-taches.sql
+  # US-642 (ADR-0244) : invitation à usage unique au portail, de l'usager ou d'un proche aidant (pendant SQL Server : 373).
+  - include:
+      file: db/changelog/372-invitation-au-portail-de-l-usager.sql

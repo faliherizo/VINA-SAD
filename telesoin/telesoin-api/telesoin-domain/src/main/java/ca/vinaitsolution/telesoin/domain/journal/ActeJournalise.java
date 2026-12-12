@@ -864,7 +864,17 @@ public enum ActeJournalise {
     ANNULER_DES_TRAVAUX("Fenêtre de travaux planifiés annulée et annulation annoncée", false),
     /* Devis 14.1 et 14.8 (ADR-0192) : la liste des jours fériés du contrat, tenue par l'exploitation. */
     INSCRIRE_UN_JOUR_FERIE("Jour férié du contrat inscrit par l'exploitation", false),
-    RETIRER_UN_JOUR_FERIE("Jour férié du contrat retiré par l'exploitation", false);
+    RETIRER_UN_JOUR_FERIE("Jour férié du contrat retiré par l'exploitation", false),
+    /*
+     * US-642 (ADR-0244) : l'invitation au portail de l'usager ou d'un proche, sa révocation, et la liaison d'un compte
+     * de proche aidant au dossier par le consentement de l'usager. Ni jeton ni code au journal. Non cliniques : ouvrir
+     * un accès n'est pas un acte de soin.
+     */
+    INVITER_AU_PORTAIL("Invitation au portail émise pour l'usager ou l'un de ses proches", false),
+    REVOQUER_L_INVITATION("Invitation au portail révoquée", false),
+    CONSULTER_LE_PORTAIL_DE_L_USAGER("Consultation des accès au portail d'un usager et de ses proches liés", false),
+    LIER_UN_PROCHE("Compte de proche aidant lié au dossier par le consentement de l'usager", false),
+    DELIER_UN_PROCHE("Compte de proche aidant délié du dossier, consentement révoqué", false);
 
     private final String libelle;
     private final boolean clinique;

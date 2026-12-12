@@ -1,0 +1,16 @@
+{
+  "source": "US-642 (ADR-0244) — invitation au portail de l'usager et liaison des proches aidants, à la fiche",
+  "codeDeRemise": "K7MQ3PXW",
+  "lienDActivation": "/activation#jeton=Zm9vYmFyYmF6cXV4MTIzNA",
+  "dureeEnHeures": 72,
+  "emisePar": "inf.tremblay",
+  "refusDejaActive": "Une invitation au portail est déjà active pour cet usager : révoquez-la avant d'en émettre une autre.",
+  "prochesConnus": [
+    { "identifiant": "marc.boucher", "nom": "Marc Boucher" },
+    { "identifiant": "marie.boulet", "nom": "Marie Boulet" }
+  ],
+  "prochesLies": [
+    { "consentement": "c6420000-0000-4000-8000-000000000001", "identifiant": "julie.boucher", "nom": "Julie Boucher",
+      "consultation": true, "saisie": false, "notifications": true, "accordeA": "2026-11-20T15:00:00Z" }
+  ]
+}

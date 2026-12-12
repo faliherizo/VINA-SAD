@@ -1,0 +1,39 @@
+package ca.vinaitsolution.telesoin.application.usager;
+
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
+import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+
+/**
+ * Les deux gardes communes aux gestes du portail de l'usager (US-642, ADR-0244) : la permission d'inviter, tenue par
+ * les rôles de départ d'inscription et d'intervenant, et une fiche lisible dans l'établissement. Le refus vient avant
+ * toute lecture : il ne dit rien de la fiche.
+ */
+final class AccesAuPortail {
+
+    /** Inviter au portail, et tenir les accès de l'usager et de ses proches. */
+    static final String INVITER = "usager.comptes.inviter";
+
+    /** Lier un proche recueille le consentement de l'usager : la permission des consentements s'y ajoute. */
+    static final String GERER_LES_CONSENTEMENTS = "usager.consentements.gerer";
+
+    private AccesAuPortail() {
+    }
+
+    static void exigerLaPermission(ContexteAutorisation contexte) {
+        contexte.exigerPermission(INVITER, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+    }
+
+    static void exigerLesPermissionsDeLiaison(ContexteAutorisation contexte) {
+        exigerLaPermission(contexte);
+        contexte.exigerPermission(GERER_LES_CONSENTEMENTS, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+    }
+
+    static void exigerLaFiche(DepotUsagers usagers, ContexteAutorisation contexte, IdentifiantUsager usager) {
+        if (usagers.parIdentifiant(contexte, usager).isEmpty()) {
+            throw new RessourceIntrouvable("refus.application.usager.usager-introuvable", "Usager introuvable.");
+        }
+    }
+}

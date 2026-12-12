@@ -1,0 +1,181 @@
+package ca.vinaitsolution.telesoin.persistance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * US-642 (ADR-0244) — contrat joué sur chaque SGBD, par la voie HTTP : l'invitation au portail exige l'accord de
+ * l'usager à la finalité « portail », ne rend son code qu'une fois, n'en garde rien de lisible, se révoque; un compte
+ * de proche se lie et se délie; refus par défaut à l'usager, au proche, à l'administration et aux autres
+ * établissements.
+ */
+public interface ContratDuPortailDeLUsager {
+
+    ObjectMapper JSON = new ObjectMapper();
+
+    MockMvc mvc();
+
+    /** Un établissement de la base essayée, où l'essai inscrit sa fiche. */
+    String etablissement();
+
+    /** Un autre établissement de la même base. */
+    String autreEtablissement();
+
+    private MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete, String etablissement,
+                                                String role) {
+        return requete.header("X-Telesoin-Utilisateur", "essai.642." + role.toLowerCase())
+                .header("X-Telesoin-Etablissement", etablissement).header("X-Telesoin-Roles", role)
+                .header("Accept-Language", "fr-CA").contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private MockHttpServletResponse appeler(MockHttpServletRequestBuilder requete) throws Exception {
+        return mvc().perform(requete).andReturn().getResponse();
+    }
+
+    private JsonNode lire(MockHttpServletRequestBuilder requete, int attendu) throws Exception {
+        MockHttpServletResponse reponse = appeler(requete);
+        String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(reponse.getStatus()).as(corps).isEqualTo(attendu);
+        return corps.isEmpty() ? JSON.nullNode() : JSON.readTree(corps);
+    }
+
+    private MockHttpServletRequestBuilder infirmiere(MockHttpServletRequestBuilder requete) {
+        return comme(requete, etablissement(), "ROLE_TS_INTERVENANT");
+    }
+
+    private static String nam() {
+        String debut = "PORT%02d%02d%02d".formatted(ThreadLocalRandom.current().nextInt(50, 100),
+                ThreadLocalRandom.current().nextInt(1, 13), ThreadLocalRandom.current().nextInt(1, 29));
+        return IntStream.rangeClosed(0, 99).mapToObj(fin -> debut + "%02d".formatted(fin))
+                .filter(NumeroAssuranceMaladie::estValide).findFirst().orElseThrow();
+    }
+
+    private String inscrire() throws Exception {
+        return lire(comme(post("/api/registre-usagers"), etablissement(), "ROLE_TS_INSCRIPTION")
+                .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Rita",
+                        "dateDeNaissance", "1948-05-31"))), 201).get("identifiant").asText();
+    }
+
+    private String valeur(String type, String code) throws Exception {
+        for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), etablissement(), "ROLE_TS_PILOTAGE"),
+                200)) {
+            if (valeur.get("code").asText().equals(code)) {
+                return valeur.get("id").asText();
+            }
+        }
+        throw new AssertionError("valeur absente : " + type + "/" + code);
+    }
+
+    private void accorderLePortail(String usager) throws Exception {
+        lire(infirmiere(post("/api/registre-usagers/" + usager + "/consentements-par-finalite"))
+                .content(JSON.writeValueAsString(Map.of("finalite", valeur("finalite-de-consentement", "PORTAIL"),
+                        "nature", "ACCORD", "moyen", valeur("moyen-de-recueil-du-consentement", "VERBAL_EN_PERSONNE"),
+                        "versionDuTexte", "PORTAIL v1"))), 201);
+    }
+
+    private MockHttpServletRequestBuilder inviterLUsager(String usager) throws Exception {
+        return infirmiere(post("/api/registre-usagers/" + usager + "/portail/invitations"))
+                .content(JSON.writeValueAsString(Map.of("nature", "USAGER")));
+    }
+
+    @Test
+    @DisplayName("sans accord au portail, refus; avec, le code et le lien partent une fois, rien de lisible n'est gardé")
+    default void invitationDeLUsager() throws Exception {
+        String rita = inscrire();
+        assertThat(lire(inviterLUsager(rita), 422).get("detail").asText()).contains("consignez son accord");
+        accorderLePortail(rita);
+
+        JsonNode remise = lire(inviterLUsager(rita), 201);
+        String code = remise.get("codeDeRemise").asText();
+        String jeton = remise.get("lienDActivation").asText().substring("/activation#jeton=".length());
+
+        assertThat(code).matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}");
+        assertThat(remise.get("invitation").get("etat").asText()).isEqualTo("ACTIVE");
+        assertThat(lire(inviterLUsager(rita), 422).get("detail").asText()).contains("révoquez-la");
+        String portail = appeler(infirmiere(get("/api/registre-usagers/" + rita + "/portail")))
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(portail).contains("\"etat\":\"ACTIVE\"").doesNotContain(code, jeton, "empreinte");
+    }
+
+    @Test
+    @DisplayName("révoquée, l'invitation se lit comme telle, ne se révoque pas deux fois, et une nouvelle peut partir")
+    default void revocation() throws Exception {
+        String rita = inscrire();
+        accorderLePortail(rita);
+        String invitation = lire(inviterLUsager(rita), 201).get("invitation").get("identifiant").asText();
+        String revoquer = "/api/registre-usagers/" + rita + "/portail/invitations/" + invitation + "/revocation";
+
+        lire(infirmiere(post(revoquer)), 204);
+
+        assertThat(lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200)
+                .get("invitationDeLUsager").get("etat").asText()).isEqualTo("REVOQUEE");
+        lire(infirmiere(post(revoquer)), 422);
+        lire(infirmiere(post("/api/registre-usagers/" + rita + "/portail/invitations/" + UUID.randomUUID()
+                + "/revocation")), 404);
+        lire(inviterLUsager(rita), 201);
+    }
+
+    @Test
+    @DisplayName("un compte de proche se lie par consentement, se délie, et un nouveau proche s'invite")
+    default void proches() throws Exception {
+        String rita = inscrire();
+        String proche = "proche.642." + UUID.randomUUID().toString().substring(0, 8);
+        lire(comme(post("/api/administration/comptes"), etablissement(), "ROLE_TS_ADMINISTRATION")
+                .content(JSON.writeValueAsString(Map.of("identifiant", proche, "nomAffichage", "Marc Boucher",
+                        "roles", List.of("ROLE_TS_PROCHE"), "motDePasseInitial", "MotDePasseAssezLong642!"))), 201);
+        String base = "/api/registre-usagers/" + rita + "/portail";
+
+        String consentement = lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of(
+                "identifiant", proche, "consultation", true, "saisie", false, "notifications", true))), 201)
+                .get("consentement").asText();
+        JsonNode lie = lire(infirmiere(get(base)), 200).get("prochesLies");
+        assertThat(lie).hasSize(1);
+        assertThat(lie.get(0).get("nom").asText()).isEqualTo("Marc Boucher");
+        lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of("identifiant", proche,
+                "consultation", true))), 422);
+        lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of("identifiant",
+                "inconnu.642", "consultation", true))), 422);
+
+        lire(infirmiere(delete(base + "/proches/" + consentement)), 204);
+        assertThat(lire(infirmiere(get(base)), 200).get("prochesLies")).isEmpty();
+
+        JsonNode invite = lire(infirmiere(post(base + "/invitations")).content(JSON.writeValueAsString(Map.of(
+                "nature", "PROCHE", "nomDuProche", "Hélène Côté", "consultation", true))), 201);
+        assertThat(invite.get("invitation").get("nature").asText()).isEqualTo("PROCHE");
+        assertThat(lire(infirmiere(get(base)), 200).get("invitationsDeProches")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("refus par défaut : usager, proche, administration et pilotage refusés; autre établissement : 404")
+    default void refusParDefaut() throws Exception {
+        String rita = inscrire();
+        String base = "/api/registre-usagers/" + rita + "/portail";
+        for (String role : List.of("ROLE_TS_USAGER", "ROLE_TS_PROCHE", "ROLE_TS_ADMINISTRATION", "ROLE_TS_PILOTAGE")) {
+            assertThat(appeler(comme(get(base), etablissement(), role)).getStatus()).as(role).isEqualTo(403);
+            assertThat(appeler(comme(post(base + "/invitations"), etablissement(), role)
+                    .content("{\"nature\":\"USAGER\"}")).getStatus()).as(role).isEqualTo(403);
+        }
+        assertThat(appeler(comme(get(base), autreEtablissement(), "ROLE_TS_INTERVENANT")).getStatus())
+                .isEqualTo(404);
+        assertThat(appeler(comme(post(base + "/invitations"), autreEtablissement(), "ROLE_TS_INTERVENANT")
+                .content("{\"nature\":\"USAGER\"}")).getStatus()).isEqualTo(404);
+    }
+}

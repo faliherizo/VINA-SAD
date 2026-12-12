@@ -11,6 +11,7 @@ import { FicheUsager } from './fiche-usager';
 import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
 import { NamDeLaFiche } from './nam-de-la-fiche';
+import { PortailDeLUsager } from './portail-de-l-usager';
 import { FicheUsager as Fiche, ListesDeLaFiche, ServiceFicheUsager } from './service-fiche-usager';
 
 @Component({ selector: 'ts-milieu-de-vie', template: '<p class="milieu">{{ adresseDePrestation() }}</p>' })
@@ -26,6 +27,11 @@ class HeuresFactices {
 
 @Component({ selector: 'ts-evaluations-rsipa', template: '' })
 class EvaluationsFactices {
+  readonly usager = input('');
+}
+
+@Component({ selector: 'ts-portail-de-l-usager', template: '<p class="portail">{{ usager() }}</p>' })
+class PortailFactice {
   readonly usager = input('');
 }
 
@@ -161,8 +167,8 @@ describe('FicheUsager — onglet Fiche', () => {
       ],
     });
     TestBed.overrideComponent(FicheUsager, {
-      remove: { imports: [MilieuDeVie, HeuresAutorisees, EvaluationsRsipa, NamDeLaFiche] },
-      add: { imports: [MilieuFactice, HeuresFactices, EvaluationsFactices, NamFactice] },
+      remove: { imports: [MilieuDeVie, HeuresAutorisees, EvaluationsRsipa, NamDeLaFiche, PortailDeLUsager] },
+      add: { imports: [MilieuFactice, HeuresFactices, EvaluationsFactices, NamFactice, PortailFactice] },
     });
   });
 
@@ -181,6 +187,15 @@ describe('FicheUsager — onglet Fiche', () => {
     expect(racine().querySelector('a[href="/usagers/u-1/chronologie"]')).toBeNull();
     expect(racine().querySelector('ts-export-du-dossier')).withContext('l’export est à l’onglet Documents').toBeNull();
     expect(texte()).not.toContain('Allergies');
+  });
+
+  it('montre l’accès au portail à qui peut inviter (US-642), et à personne d’autre', async () => {
+    await ouvrir();
+    expect(racine().querySelector('.portail')).withContext('sans usager.comptes.inviter').toBeNull();
+
+    permissions.add('usager.comptes.inviter');
+    await ouvrir();
+    expect(racine().querySelector('.portail')?.textContent).toBe('u-1');
   });
 
   it('lit la fiche SAD : langue, préférences, adresses, personnes-ressources, identifiants, lieu de prestation', async () => {

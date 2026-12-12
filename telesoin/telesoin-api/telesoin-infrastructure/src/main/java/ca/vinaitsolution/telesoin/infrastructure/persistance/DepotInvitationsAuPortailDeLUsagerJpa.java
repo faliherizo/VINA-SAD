@@ -1,0 +1,90 @@
+package ca.vinaitsolution.telesoin.infrastructure.persistance;
+
+import ca.vinaitsolution.telesoin.domain.consentement.PorteeConsentement;
+import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
+import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
+import ca.vinaitsolution.telesoin.domain.usager.InvitationAuPortailDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.ProcheInvite;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Adaptateur JPA des invitations au portail (US-642, ADR-0244), cloisonné par établissement. */
+@Repository
+public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAuPortailDeLUsager {
+
+    private final Repositories.InvitationAuPortailDeLUsagerRepository repository;
+
+    public DepotInvitationsAuPortailDeLUsagerJpa(Repositories.InvitationAuPortailDeLUsagerRepository repository) {
+        this.repository = repository;
+    }
+
+    @Override
+    @Transactional
+    public void enregistrer(InvitationAuPortailDeLUsager invitation) {
+        repository.save(versLigne(invitation));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<InvitationAuPortailDeLUsager> parIdentifiant(ContexteAutorisation contexte, UUID identifiant) {
+        return repository.findByIdentifiantAndEtablissement(identifiant, contexte.etablissement().code())
+                .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<InvitationAuPortailDeLUsager> deLaFiche(ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return repository.findByEtablissementAndUsagerIdOrderByEmiseADescIdentifiantDesc(
+                contexte.etablissement().code(), usager.valeur()).stream()
+                .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine).toList();
+    }
+
+    private static InvitationAuPortailDeLUsagerJpa versLigne(InvitationAuPortailDeLUsager invitation) {
+        InvitationAuPortailDeLUsagerJpa ligne = new InvitationAuPortailDeLUsagerJpa();
+        ligne.setIdentifiant(invitation.identifiant());
+        ligne.setEtablissement(invitation.etablissement().code());
+        ligne.setUsagerId(invitation.usager().valeur());
+        ligne.setNature(invitation.nature().name());
+        invitation.proche().ifPresent(proche -> versLigne(proche, ligne));
+        ligne.setEmpreinteDuJeton(invitation.secrets().jeton().hexadecimal());
+        ligne.setEmpreinteDuCode(invitation.secrets().code().hexadecimal());
+        InvitationAuPortailDeLUsager.Cycle cycle = invitation.cycle();
+        ligne.setEmiseA(cycle.emiseA());
+        ligne.setEcheance(cycle.echeance());
+        ligne.setEmisePar(cycle.emisePar());
+        ligne.setRevoqueeA(cycle.revoqueeA());
+        ligne.setRevoqueePar(cycle.revoqueePar());
+        ligne.setConsommeeA(cycle.consommeeA());
+        return ligne;
+    }
+
+    private static void versLigne(ProcheInvite proche, InvitationAuPortailDeLUsagerJpa ligne) {
+        ligne.setNomDuProche(proche.nom());
+        ligne.setConsultation(proche.portee().consultationMesures());
+        ligne.setSaisie(proche.portee().saisieMesures());
+        ligne.setNotifications(proche.portee().receptionNotifications());
+        ligne.setTypeBeneficiaireId(proche.type().valeur());
+    }
+
+    private static InvitationAuPortailDeLUsager versDomaine(InvitationAuPortailDeLUsagerJpa ligne) {
+        Optional<ProcheInvite> proche = NatureDInvitation.valueOf(ligne.getNature()) == NatureDInvitation.PROCHE
+                ? Optional.of(new ProcheInvite(ligne.getNomDuProche(), new PorteeConsentement(ligne.getConsultation(),
+                        ligne.getSaisie(), ligne.getNotifications()), new IdentifiantValeur(ligne.getTypeBeneficiaireId())))
+                : Optional.empty();
+        return InvitationAuPortailDeLUsager.reconstituer(ligne.getIdentifiant(),
+                new InvitationAuPortailDeLUsager.Destination(new IdentifiantUsager(ligne.getUsagerId()),
+                        new IdentifiantEtablissement(ligne.getEtablissement()), proche),
+                new InvitationAuPortailDeLUsager.Secrets(new EmpreinteDeSecret(ligne.getEmpreinteDuJeton()),
+                        new EmpreinteDeSecret(ligne.getEmpreinteDuCode())),
+                new InvitationAuPortailDeLUsager.Cycle(ligne.getEmiseA(), ligne.getEcheance(), ligne.getEmisePar(),
+                        ligne.getRevoqueeA(), ligne.getRevoqueePar(), ligne.getConsommeeA()));
+    }
+}

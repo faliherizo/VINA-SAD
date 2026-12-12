@@ -254,6 +254,26 @@
             "carte": "Évaluations du RSIPA", "profil": "Profil ISO-SMAF 4", "plusRecente": "Plus récente",
             "provenance": "Provenance : RSIPA — fichier « export-rsipa-2025-05.csv », ligne 7, gabarit d’hypothèse du format"
           }
+        },
+        {
+          "id": "EF-3.2-8", "titre": "inviter l'usager au portail : code de remise montré une seule fois, puis invitation révoquée (US-642)", "compte": "intervenant",
+          "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+          "valeurs": { "region": "Accès au portail", "largeurs": "360, 390, 768, 1280, 1680" },
+          "attendus": {
+            "aucune": "Aucune invitation n'a été émise pour l'usager.", "emise": "Invitation émise. Remettez le code : il ne sera plus affiché.",
+            "code": "K7MQ 3PXW", "active": "Active, en attente de l’activation", "retire": "Code retiré de l'écran.",
+            "question": "Révoquer l'invitation de l'usager ?", "revoquee": "Invitation révoquée.", "etatRevoquee": "Révoquée"
+          }
+        },
+        {
+          "id": "EF-3.2-9", "titre": "lier un proche déjà inscrit choisi dès trois lettres, inviter un nouveau proche, délier (US-642)", "compte": "intervenant",
+          "chemin": "/usagers/9629ae7d-c43e-47d5-bb40-74b3af9d01a8/fiche",
+          "valeurs": { "region": "Accès au portail", "saisie": "bouc", "proche": "Marc Boucher", "nouveau": "Hélène Côté", "largeurs": "360, 390, 768, 1280, 1680" },
+          "attendus": {
+            "deja": "Julie Boucher", "lie": "Marc Boucher est lié au dossier.", "pourNouveau": "Pour Hélène Côté",
+            "code": "K7MQ 3PXW", "delie": "Julie Boucher n’est plus lié au dossier.", "portee": "Peut : consulter le dossier, recevoir les avis"
+          },
+          "refus": "Choisissez un proche parmi les suggestions."
         }
       ]
     },

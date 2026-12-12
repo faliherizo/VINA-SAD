@@ -629,6 +629,11 @@ GET,/api/registre-usagers/{identifiant}/mes-consentements,lecture,SLO-3,consente
 POST,/api/registre-usagers/{identifiant}/mes-consentements,ecriture,SLO-4,consentements-par-finalite,creation
 GET,/api/registre-usagers/{identifiant}/milieux-de-vie,lecture,SLO-3,milieu-de-vie,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/milieux-de-vie,ecriture,SLO-4,milieu-de-vie,creation
+GET,/api/registre-usagers/{identifiant}/portail,lecture,SLO-3,portail-de-l-usager,identifiants-recenses
+POST,/api/registre-usagers/{identifiant}/portail/invitations,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revocation,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/portail/proches,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
+DELETE,/api/registre-usagers/{identifiant}/portail/proches/{consentement},ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 PUT,/api/registre-usagers/{identifiant}/rattachement,ecriture,SLO-4,rattachements-des-usagers,donnee-creee-par-le-plan
 GET,/api/sante/volets-permis,lecture,SLO-3,volets-permis,identifiants-recenses
 GET,/api/second-facteur,authentification,SLO-14,second-facteur,identifiants-recenses

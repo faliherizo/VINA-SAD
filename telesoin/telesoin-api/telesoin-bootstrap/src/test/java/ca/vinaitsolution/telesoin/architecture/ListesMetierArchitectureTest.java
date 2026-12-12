@@ -418,6 +418,10 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/DoublonDUsagers.Origine", "origines d'un doublon que le code reconnaît : messages A40, A24 "
                     + "ou rapprochement (ADR-0065)"),
             Map.entry("usager/DoublonDUsagers.Etat", "états d'un doublon que ses gestes produisent (ADR-0065)"),
+            Map.entry("usager/NatureDInvitation", "destinataires qu'une invitation au portail sait viser — l'usager ou "
+                    + "un nouveau proche —, chacun avec ses propres règles d'émission (US-642, ADR-0244)"),
+            Map.entry("usager/EtatDeLInvitation", "états qu'une invitation au portail reçoit du calcul, à un instant "
+                    + "donné : active, échue, révoquée, consommée (US-642)"),
             // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de
             // l'établissement, non cette liste.
             Map.entry("usager/PresentationDesFusions", "présentations d'un dossier fusionné que le code sait rendre — "
