@@ -40,14 +40,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # Même raison que la porte ci-dessous (ADR-0257) : la nomenclature part en même temps que la construction; avec
+      # la seule clé exacte de setup-java, un pom ou une version-du-cache-ci changés font tout retélécharger de Maven
+      # Central, dont les 429 tenaient l'étape jusqu'au délai de 20 minutes (2026-12-13, exécution 49126703980).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
-          cache-dependency-path: |
-            telesoin/telesoin-api/**/pom.xml
-            telesoin/telesoin-api/.mvn/version-du-cache-ci
+      - name: Dépôt Maven préchauffé par la construction
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('telesoin/telesoin-api/**/pom.xml', 'telesoin/telesoin-api/.mvn/version-du-cache-ci') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
