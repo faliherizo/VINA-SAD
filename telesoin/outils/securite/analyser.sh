@@ -49,6 +49,10 @@ ZAP_DUREE_MAX_MIN="${ZAP_DUREE_MAX_MIN:-20}"
 ZAP_API_ACTIF="${ZAP_API_ACTIF:-1}"
 # Démarrage de l'API (migrations Liquibase comprises) : plus de 10 minutes observées sur l'hôte partagé.
 API_DELAI_S="${API_DELAI_S:-1200}"
+# Dépôt Maven local lu, sans écriture, par la construction de l'image de l'API (contexte nommé
+# depot-maven-du-poste du Dockerfile, ADR-0257). Vide par défaut : sur le poste, ~/.m2 pèse plusieurs Go à
+# transférer au démon Docker. La CI le renseigne : Maven Central y répond 429 aux exécuteurs partagés.
+DEPOT_MAVEN_IMAGES="${DEPOT_MAVEN_IMAGES:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -163,9 +167,14 @@ etat_de_la_base_nvd() {
 }
 
 analyser_images() {
-  local application
+  local application contexte_maven=()
+  if [[ -n "$DEPOT_MAVEN_IMAGES" && -d "$DEPOT_MAVEN_IMAGES" ]]; then
+    contexte_maven=(--build-context "depot-maven-du-poste=$DEPOT_MAVEN_IMAGES")
+  fi
   for application in api ui; do
-    if docker build -q -t "telesoin-$application:analyse" "$RACINE/telesoin-$application" >>"$JOURNAL" 2>&1 \
+    local options=()
+    [[ "$application" == api ]] && options=(${contexte_maven[@]+"${contexte_maven[@]}"})
+    if docker build -q ${options[@]+"${options[@]}"} -t "telesoin-$application:analyse" "$RACINE/telesoin-$application" >>"$JOURNAL" 2>&1 \
        && trivy image --quiet --scanners vuln --format json "telesoin-$application:analyse" > "$SORTIE/trivy-image-$application.json" 2>>"$JOURNAL" \
        && trivy image --quiet --format cyclonedx "telesoin-$application:analyse" > "$SORTIE/image-$application.cdx.json" 2>>"$JOURNAL"; then
       noter_etape "image-$application" ok "image construite, analysée et inventoriée (CycloneDX)"
