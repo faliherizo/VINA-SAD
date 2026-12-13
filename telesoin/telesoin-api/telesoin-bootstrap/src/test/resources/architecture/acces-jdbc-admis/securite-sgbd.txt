@@ -7,7 +7,7 @@ AgregateurAnalytiqueJdbc         # Agrégats sur les vues du schéma analytique 
 AmorceDeLaTeteDeChaineJdbc       # Tête de la chaîne d'empreintes du journal d'utilisation (preuve d'intégrité) amorcée par upsert ne-rien-faire sur la connexion et sous la restriction d'établissement de DepotJournalJpa.
 CodesDesAutresEtablissements     # Cloisonnement : lit sous le contournement VERIFICATION_D_UNICITE les seuls codes partagés avec d'autres établissements (aucune ligne), faute d'équivalent SQL Server aux fonctions PostgreSQL hors RLS (ADR-0230).
 CompteurParFenetreJdbc           # Compteur atomique sous concurrence : upsert incrémenter-et-renvoyer (on conflict … returning / merge with holdlock … output), l'incrément atomique est le contrat.
-ConfigurationHauteDisponibilite  # Câble CompteurParFenetreJdbc et EchecsDuFluxJdbc, mais déclare aussi le JdbcTemplateLockProvider de ShedLock (schéma tiers d'une bibliothèque) qui reste en JDBC.
+ConfigurationHauteDisponibilite  # Câble CompteurParFenetreJdbc et EchecsDuFluxJpa, mais déclare aussi le JdbcTemplateLockProvider de ShedLock (schéma tiers d'une bibliothèque) qui reste en JDBC.
 EffacementParSgbd                # Destruction : table des effacements par SGBD d'EffaceurDeDonneesJdbc (annonce de destruction, catalogue des clés étrangères, lot avec empreinte), ADR-0230.
 EffacementSurPostgres            # Destruction sur PostgreSQL : set_config local à la transaction et delete … returning avec empreinte sha256, pour franchir l'ajout seul (ADR-0230).
 EffacementSurSqlServer           # Destruction sur SQL Server : SESSION_CONTEXT, bilan for json + empreinte puis suppression table par table dans l'ordre des clés (ADR-0230).

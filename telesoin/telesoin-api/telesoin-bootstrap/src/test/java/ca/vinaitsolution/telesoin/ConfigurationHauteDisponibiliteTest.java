@@ -14,7 +14,8 @@ import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoi
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJpa;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessionsDuConteneur;
@@ -67,7 +68,7 @@ class ConfigurationHauteDisponibiliteTest {
     @Test
     @DisplayName("les échecs du flux analytique sont partagés ou propres à l'instance, selon la configuration (ADR-0210)")
     void echecsDuFlux() {
-        assertThat(configuration.echecsDuFluxPartages(mock(JdbcTemplate.class))).isInstanceOf(EchecsDuFluxJdbc.class);
+        assertThat(configuration.echecsDuFluxPartages(mock(EchecsDuFluxRepository.class))).isInstanceOf(EchecsDuFluxJpa.class);
         assertThat(configuration.echecsDuFluxDeLInstance()).isInstanceOf(EchecsDuFluxEnMemoire.class);
     }
 

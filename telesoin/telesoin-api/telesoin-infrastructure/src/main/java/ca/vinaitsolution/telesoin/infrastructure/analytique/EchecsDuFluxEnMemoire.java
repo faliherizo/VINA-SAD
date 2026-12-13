@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Échecs du flux analytique retenus par l'instance (ADR-0210) : le poste de développement et les essais
  * ({@code telesoin.debit.compteur=instance}). Derrière un répartiteur, chaque instance compterait pour elle seule;
- * la production retient les échecs en base ({@code EchecsDuFluxJdbc}).
+ * la production retient les échecs en base ({@code EchecsDuFluxJpa}).
  */
 public class EchecsDuFluxEnMemoire implements EchecsDuFlux {
 

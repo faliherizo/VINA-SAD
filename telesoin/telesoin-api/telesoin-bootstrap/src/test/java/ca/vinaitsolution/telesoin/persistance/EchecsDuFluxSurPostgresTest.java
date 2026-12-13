@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.persistance;
 
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,6 +13,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class EchecsDuFluxSurPostgresTest extends SurPostgresReel implements ContratDesEchecsDuFluxPartages {
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private EchecsDuFluxRepository echecs;
+
+    @Override
+    public EchecsDuFluxRepository depotDesEchecs() {
+        return echecs;
+    }
 
     @Override
     public JdbcTemplate jdbc() {

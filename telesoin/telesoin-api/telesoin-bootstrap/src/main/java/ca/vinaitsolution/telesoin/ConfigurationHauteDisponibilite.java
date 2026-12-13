@@ -11,7 +11,8 @@ import ca.vinaitsolution.telesoin.infrastructure.analytique.EchecsDuFluxEnMemoir
 import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJpa;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.ValiditeDesSessions;
@@ -131,8 +132,8 @@ public class ConfigurationHauteDisponibilite {
     /** Échecs du flux analytique retenus pour toutes les instances (critère 11.3, Devis 17.5; ADR-0210). */
     @Bean
     @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
-    public EchecsDuFlux echecsDuFluxPartages(JdbcTemplate jdbc) {
-        return new EchecsDuFluxJdbc(jdbc);
+    public EchecsDuFlux echecsDuFluxPartages(EchecsDuFluxRepository echecs) {
+        return new EchecsDuFluxJpa(echecs);
     }
 
     @Bean

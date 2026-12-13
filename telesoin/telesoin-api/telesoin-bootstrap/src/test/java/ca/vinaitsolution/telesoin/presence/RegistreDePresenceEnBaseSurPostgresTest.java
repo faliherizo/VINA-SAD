@@ -1,6 +1,6 @@
 package ca.vinaitsolution.telesoin.presence;
 
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.PresencesTempsReelRepository;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RegistreDePresenceEnBase;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
 import java.time.Clock;
@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class RegistreDePresenceEnBaseSurPostgresTest extends SurPostgresReel implements ContratDuRegistreDePresencePartage {
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private DialecteSql dialecte;
+    @Autowired private PresencesTempsReelRepository presences;
 
     private RegistreDePresenceEnBase registre;
 
@@ -26,8 +26,8 @@ class RegistreDePresenceEnBaseSurPostgresTest extends SurPostgresReel implements
     }
 
     @Override
-    public DialecteSql dialecte() {
-        return dialecte;
+    public PresencesTempsReelRepository presences() {
+        return presences;
     }
 
     @Override
