@@ -128,7 +128,10 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
             "/api/questions-de-recuperation",
             // Son propre profil, et le nom et la profession des personnes de son établissement (auteur d'un message,
             // d'une note) : lus dans l'établissement de la session seulement (DepotProfils, par établissement).
-            "/api/profils");
+            "/api/profils",
+            // US-634 (ADR-0251) : retirer le jeton de sonnerie de son propre téléphone à la déconnexion — le dépôt ne
+            // touche que les jetons du compte appelant (établissement, compte, jeton); l'inscription reste habilitée.
+            "/api/appels/appareils-de-sonnerie/retrait");
 
     /**
      * Pannes tolérées, et pourquoi. L'index patient retient un usager en chiffrant son identité : sans coffre de clés
