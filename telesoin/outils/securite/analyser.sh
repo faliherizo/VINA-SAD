@@ -183,10 +183,10 @@ arreter_pile() {
 
 demarrer_api() {
   # $1 : true pour lire la description OpenAPI (réservée à un rôle d'intégration), false pour le balayage.
-  # Frein des tentatives relevé, comme au profil d'essai : la règle 40018 (injection SQL par conditions booléennes)
-  # compare deux réponses; quand le frein bascule de 403 à 429 entre elles, ZAP conclut à une injection sur
-  # POST /api/activation, dont le code et la date ne touchent jamais le SQL (faux positif du 2026-12-12). Le frein
-  # reste éprouvé par ReglesDAuthentificationSurPostgresTest et telesoin-pentest (US-640, US-648).
+  # Frein des tentatives relevé, comme au profil d'essai : les règles actives de ZAP comparent des réponses entre
+  # elles, et un frein qui bascule de 403 à 429 au fil du balayage fausse la comparaison. Le frein reste éprouvé par
+  # ReglesDAuthentificationSurPostgresTest et telesoin-pentest (US-640, US-648). (L'alerte 40018 du 2026-12-12 sur
+  # POST /api/activation venait d'ailleurs : la description lui prêtait le corps d'un homonyme — NomsDeSchemasQualifies.)
   docker rm -f "$RESEAU-api" >/dev/null 2>&1 || true
   docker run -d --name "$RESEAU-api" --network "$RESEAU" --network-alias api -p "127.0.0.1:$PORT_API:8080" \
     -e SPRING_PROFILES_ACTIVE=dev telesoin-api:analyse --telesoin.securite.entetes-de-developpement="$1" \
