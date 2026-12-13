@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -9,6 +10,8 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import org.springdoc.core.properties.SpringDocConfigProperties;
+import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -47,6 +50,17 @@ public class ConfigurationOpenApi {
                         Jeton porteur d'Alertmanager (TELESOIN_ALERTMANAGER_JETON), propre au seul récepteur \
                         « POST /api/supervision/alertmanager » : ni session ni jeton d'anti-rejeu. Distinct du \
                         jeton du collecteur de métriques. Sans jeton configuré, l'adresse reste fermée (401).""");
+    }
+
+    /**
+     * Remplace le résolveur de modèles de springdoc par un résolveur identique, à ceci près qu'il nomme chaque type
+     * imbriqué par son type englobant ({@link NomsDeSchemasQualifies}) : sans quoi les corps homonymes de deux
+     * contrôleurs se confondent dans la description.
+     */
+    @Bean
+    public ModelResolver resolveurDeModeles(ObjectMapperProvider fournisseur, SpringDocConfigProperties proprietes) {
+        return new ModelResolver(fournisseur.jsonMapper(), new NomsDeSchemasQualifies())
+                .openapi31(proprietes.isOpenapi31());
     }
 
     @Bean

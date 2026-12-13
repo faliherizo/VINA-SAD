@@ -48,6 +48,26 @@ class DescriptionOpenApiReserveeTest {
                 .andExpect(jsonPath("$.openapi").exists());
     }
 
+    /**
+     * Les corps homonymes de deux contrôleurs se confondaient en un seul schéma : la description attribuait à
+     * l'activation du compte le corps d'un gabarit de plan, et l'analyse ZAP du 2026-12-12 envoyait ce corps-là.
+     * Engendrer la description ici éprouve aussi la garde : deux types qui réclameraient le même nom la feraient
+     * échouer, en les nommant.
+     */
+    @Test
+    @DisplayName("chaque corps garde son propre schéma, nommé par son contrôleur")
+    void corpsHomonymesDistincts() throws Exception {
+        mockMvc.perform(en("/api/openapi", "ROLE_TS_PILOTAGE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/activation'].post.requestBody.content['application/json']"
+                        + ".schema['$ref']").value("#/components/schemas/ActivationController.DemandeDActivation"))
+                .andExpect(jsonPath("$.components.schemas['ActivationController.DemandeDActivation'].required")
+                        .value(org.hamcrest.Matchers.containsInAnyOrder(
+                                "jeton", "code", "dateDeNaissance", "motDePasse")))
+                .andExpect(jsonPath("$.components.schemas['GabaritsDePlanController.DemandeDActivation']"
+                        + ".properties.version").exists());
+    }
+
     @Test
     @DisplayName("refusée à un intervenant et à l'anonyme")
     void refuseeAuxAutres() throws Exception {
