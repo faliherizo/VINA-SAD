@@ -130,6 +130,14 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [{ conteneur: '.choix', enfants: '.champ' }],
   },
   {
+    // US-630 (ADR-0250) — facturation des usagers, totaux du mois par établissement.
+    nom: 'Facturation des usagers (exploitation)',
+    compte: 'exploitation' as const,
+    chemin: '/exploitation/facturation-des-usagers',
+    pret: 'tbody tr',
+    rangees: [{ conteneur: '.totaux', enfants: 'div' }],
+  },
+  {
     nom: "Comptes de l'établissement",
     compte: 'administration' as const,
     chemin: '/administration',
@@ -247,6 +255,14 @@ export const ECRANS: readonly Ecran[] = [
     chemin: '/super-administration',
     pret: 'li.module',
     rangees: [{ conteneur: '.espace', enfants: ':scope > .ts-carte:not(.modules-carte)' }],
+  },
+  {
+    // US-630 (ADR-0250) — relevés mensuels de facturation des usagers, détail sous pseudonyme.
+    nom: 'Facturation des usagers',
+    compte: 'administration' as const,
+    chemin: '/facturation-des-usagers',
+    pret: 'tbody tr',
+    rangees: [{ conteneur: '.totaux', enfants: 'div' }],
   },
   {
     // Critère 16.7 — accès de soutien vus par l'établissement (ADR-0037).

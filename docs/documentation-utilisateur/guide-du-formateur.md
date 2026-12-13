@@ -992,6 +992,24 @@ Qu'il est bien apparié au dossier de la bonne personne, que la passerelle est b
 - **Tableau de coordination** — Choisissez l'« Équipe » et la « Période » (cette semaine ou ce mois-ci) : la charge, le décompte et les anomalies se relisent. Le tableau de charge donne, par intervenant, les heures planifiées, réalisées, l'écart et les heures directes, avec la ligne des non assignées. Les boutons du « Décompte par état » filtrent la liste des interventions de cet état; un second clic retire le filtre. « Régler » ouvre l'agenda pour assigner ou déplacer l'intervention.
 - **En cas de difficulté** — Une carte qui ne peut être lue le dit à sa place, avec le motif, et offre « Réessayer »; les autres restent utilisables. Une carte que vos accès ne permettent pas n'est pas affichée. Un brouillon d'un usager que vous ne suivez plus n'apparaît pas dans « À terminer ».
 
+### Écran « Facturation des usagers » — web, `/facturation-des-usagers`
+
+- **Ouvert à** : Administration des comptes
+- **À quoi sert l'écran** — Le relevé mensuel de votre établissement : usagers actifs, nouveaux et terminés, usagers facturables au court terme (item 12) et au long terme (item 11), montant du mois et cumul de l'année du contrat contre le volume du bordereau.
+- **Choisir le mois** — Champ « Mois du relevé », puis « Afficher le relevé ». Un mois non clos est « Provisoire » : il change tant que des suivis s'ouvrent ou se ferment. Un mois clos est figé, et son empreinte est vérifiée à chaque lecture.
+- **Lire le détail** — Le « Détail sous pseudonyme » liste chaque usager facturable une seule fois, au long terme s'il a eu les deux types dans le mois. Le pseudonyme est propre à l'établissement : l'exploitation de la plateforme ne le reçoit jamais.
+- **Exporter** — « Exporter en CSV », « en PDF » ou « en JSON » enregistre le relevé et son détail; chaque export est journalisé.
+- **En cas de difficulté** — « Relevé indisponible » : le contrat ou la grille de prix n'est pas encore saisi, ou le mois sort de la période du contrat. Adressez-vous au soutien de la plateforme.
+
+### Écran « Facturation des usagers (exploitation) » — web, `/exploitation/facturation-des-usagers`
+
+- **Ouvert à** : Exploitation de la plateforme
+- **À quoi sert l'écran** — Les totaux du mois, établissement par établissement : situation, usagers facturables, montant net et consommation du volume du bordereau. L'exploitation ne voit jamais un usager, même sous pseudonyme.
+- **Saisir la grille de prix** — « Ouvrir » un établissement, puis « Grille de prix du contrat » : choisissez le modèle de licence, ajoutez les années du contrat et saisissez les coûts unitaires annuels du bordereau signé. Chaque enregistrement crée une nouvelle version; les mois clos gardent la leur.
+- **Clore le mois** — Un mois écoulé se clôt par « Clore le mois », puis « Clore et figer ». Le relevé est alors figé par une empreinte SHA-256 et ne se clôt qu'une fois.
+- **Émettre un avoir** — Sur un mois clos, « Émettre un avoir » demande un montant et un motif. Les avoirs s'ajoutent sans jamais modifier le relevé, et leur total ne peut dépasser le montant du mois.
+- **Exporter** — « Exporter en CSV », « en PDF » ou « en JSON » enregistre les totaux du relevé, sans détail d'usager.
+
 ### Dépannage : Comment me retrouver dans l'interface ?
 
 La barre du haut porte ce qu'on cherche de partout : « Rechercher un usager » (nom, prénom et nom, date de naissance, NAM ou numéro de dossier; raccourci Ctrl+K, ou Commande+K sur Mac — les flèches choisissent, Entrée ouvre la fiche, Échap referme), vos « Tâches » et vos « Messages » avec leur nombre, la langue, et votre nom, qui ouvre le panneau du compte : profil, mode d'emploi de l'écran, nouveautés, thème et déconnexion. À gauche, le rail range les écrans par ce qu'on vient y faire — Ma journée (ou Coordination, ou Accueil), Demandes, Usagers, Agenda et tournées, Services rendus, Partenaires, Indicateurs — et, en bas, Administration. Chaque rubrique ouvre une page qui liste ses écrans; celle où vous êtes déplie ses écrans dans le rail, et le fil d'Ariane, au-dessus du titre, permet d'y remonter. N'y figurent que les écrans que votre établissement et vos accès vous offrent. Sur un écran de moins de 1024 pixels, le rail se replie derrière le bouton « Menu »; sur téléphone, « Rechercher » ouvre la recherche à la place de la page.

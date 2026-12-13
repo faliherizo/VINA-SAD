@@ -22,6 +22,7 @@ import { simulerLesPiecesJointes } from './pieces-jointes-simulees';
 import { simulerLesInterfaces } from './interfaces-simulees';
 import { simulerLaFacturation } from './facturation-simulee';
 import { simulerLesDemandesDAcces } from './demandes-d-acces-simulees';
+import { simulerLaFacturationDesUsagers } from './facturation-des-usagers-simulee';
 import { simulerLesDoublons } from './doublons-simules';
 import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
@@ -770,7 +771,7 @@ const ECRANS_WEB: readonly string[] = [
   '/questionnaires', '/parc', '/objets-connectes', '/integration', '/console-objets',
   '/utilisation', '/rapports', '/extraction', '/administration', '/journal', '/parametres', '/cycles-de-vie', '/donnees', '/gouvernance-ia', '/evenements-de-securite', '/roles', '/referentiels', '/exploitation',
   '/exploitation/modules', '/exploitation/modeles-de-parametrage', '/exploitation/evenements-de-securite',
-  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/vue-d-ensemble', '/exploitation/billetterie', '/demandes-de-soutien',
+  '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/vue-d-ensemble', '/exploitation/facturation-des-usagers', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
   '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/demandes-d-acces-au-portail', '/imports-rsipa', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
@@ -779,7 +780,7 @@ const ECRANS_WEB: readonly string[] = [
   '/soutien', '/exploitation/soutien',
   '/signatures', '/signatures/regles', '/parametrage/types-de-plan',
   '/exploitation/notes-de-version', '/exploitation/travaux-planifies', '/exploitation/jours-feries', '/regles-de-consignation', '/libelles-de-l-interface', '/clients-externes', '/regles-des-types-de-partenaires', '/import-de-demarrage',
-  '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord', '/super-administration',
+  '/constructeur-de-rapports', '/exploitation/lecture-analytique', '/tableaux-de-bord', '/super-administration', '/facturation-des-usagers',
 ];
 const ONGLETS_MOBILES: readonly string[] = ['taches', 'questionnaires', 'messages', 'sante', 'fiches', 'compte'];
 
@@ -2920,6 +2921,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLesDoublons(page);
   // US-650 (ADR-0244) : file des demandes d'accès au portail faites par les usagers.
   await simulerLesDemandesDAcces(page);
+  // US-630 (ADR-0250) : facturation des usagers court et long terme, établissement et exploitation.
+  await simulerLaFacturationDesUsagers(page);
   // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
   await simulerLesServicesRendus(page);
   // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.

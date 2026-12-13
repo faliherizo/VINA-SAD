@@ -446,3 +446,6 @@ databaseChangeLog:
   # US-629 (ADR-0249) : fédération Entra ID — certificat, locataire, groupes proposant des rôles (pendant SQL Server : 385).
   - include:
       file: db/changelog/384-federation-entra-id.sql
+  # US-630 (ADR-0250) : facturation des usagers court et long terme — grilles, types de suivi, relevés clos, avoirs (pendant SQL Server : 387).
+  - include:
+      file: db/changelog/386-facturation-des-usagers.sql

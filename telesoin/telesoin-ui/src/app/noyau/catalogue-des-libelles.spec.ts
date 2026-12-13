@@ -75,6 +75,11 @@ import { LIBELLES_SUPER_ADMINISTRATION } from '../fonctionnalites/super-administ
 import { LIBELLES_NOTES_DE_VERSION } from '../fonctionnalites/exploitation/libelles-notes-de-version';
 import { LIBELLES_TRAVAUX_PLANIFIES } from '../fonctionnalites/exploitation/libelles-travaux-planifies';
 import { LIBELLES_JOURS_FERIES } from '../fonctionnalites/exploitation/libelles-jours-feries';
+import { LIBELLES_FACTURATION_DES_USAGERS } from '../fonctionnalites/facturation-des-usagers/libelles-facturation-des-usagers';
+import { LIBELLES_FACTURATION_DES_USAGERS_EXPLOITATION } from '../fonctionnalites/facturation-des-usagers/libelles-facturation-des-usagers-exploitation';
+import { LIBELLES_GRILLE_DE_PRIX } from '../fonctionnalites/facturation-des-usagers/libelles-grille-de-prix';
+import { LIBELLES_RELEVE_MENSUEL } from '../fonctionnalites/facturation-des-usagers/libelles-releve-mensuel';
+import { LIBELLES_TYPE_DE_SUIVI } from '../fonctionnalites/dossier-usager/libelles-type-de-suivi';
 import { LIBELLES_REGLAGES_MODULE } from '../fonctionnalites/exploitation/libelles-reglages-module';
 import { LIBELLES_EXTRACTION } from '../fonctionnalites/extraction/libelles-extraction';
 import { LIBELLES_SERVICE_EXTRACTION } from '../fonctionnalites/extraction/libelles-service-extraction';
@@ -318,6 +323,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_DOSSIER_USAGER,
     LIBELLES_FORMULAIRES_CLINIQUES,
     LIBELLES_GESTION_DU_SUIVI,
+    LIBELLES_TYPE_DE_SUIVI,
     LIBELLES_SERVICE_DOSSIER,
     LIBELLES_ESPACE_USAGER,
     LIBELLES_MA_SANTE,
@@ -342,6 +348,10 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_INCIDENTS_EXPLOITATION,
     LIBELLES_TENTATIVES_COMPTE_INCONNU,
     LIBELLES_JOURS_FERIES,
+    LIBELLES_FACTURATION_DES_USAGERS,
+    LIBELLES_FACTURATION_DES_USAGERS_EXPLOITATION,
+    LIBELLES_GRILLE_DE_PRIX,
+    LIBELLES_RELEVE_MENSUEL,
     LIBELLES_LECTURE_ANALYTIQUE,
     LIBELLES_MODULES_ETABLISSEMENT,
     LIBELLES_SUPER_ADMINISTRATION,

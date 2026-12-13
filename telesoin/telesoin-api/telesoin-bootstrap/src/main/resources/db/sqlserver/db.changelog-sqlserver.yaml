@@ -96,6 +96,9 @@ databaseChangeLog:
   # US-629 (ADR-0249) : fédération Entra ID — certificat, locataire, groupes proposant des rôles (pendant PostgreSQL : 384).
   - include:
       file: db/sqlserver/385-federation-entra-id.sql
+  # US-630 (ADR-0250) : facturation des usagers court et long terme (pendant PostgreSQL : 386).
+  - include:
+      file: db/sqlserver/387-facturation-des-usagers.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

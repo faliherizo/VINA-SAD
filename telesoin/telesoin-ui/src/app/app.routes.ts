@@ -706,6 +706,16 @@ const declarees: Routes = [
       ),
   },
   {
+    // US-630 (ADR-0250) — relevés mensuels de facturation des usagers de l'établissement, détail sous pseudonyme.
+    path: 'facturation-des-usagers',
+    title: 'Facturation des usagers — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/facturation-des-usagers/facturation-des-usagers').then(
+        (module) => module.FacturationDesUsagers,
+      ),
+  },
+  {
     // Contrat technique d'intégration : protocoles, formats, adresses, charges utiles.
     // Comptes de son établissement. Le cloisonnement tient au serveur, qui prend l'établissement
     // dans le contexte de session et jamais dans la demande.
@@ -960,6 +970,17 @@ const declarees: Routes = [
     canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/exploitation/journal-exploitation').then((module) => module.JournalExploitation),
+  },
+  {
+    // US-630 (ADR-0250) — facturation des usagers court et long terme : totaux par établissement, grille de prix,
+    // clôture figée par empreinte, avoirs et exports. Aucun usager, même sous pseudonyme.
+    path: 'exploitation/facturation-des-usagers',
+    title: 'Facturation des usagers (exploitation) — VINA TÉLÉSOIN',
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/facturation-des-usagers/facturation-des-usagers-exploitation').then(
+        (module) => module.FacturationDesUsagersExploitation,
+      ),
   },
   {
     // Devis 13.8, 13.2 — vue d'ensemble des établissements pour l'exploitation, filtres et export (ADR-0190).

@@ -268,6 +268,14 @@ GET,/api/exploitation/etablissements/{code}/soutien/{acces}/configuration,lectur
 GET,/api/exploitation/etablissements/{code}/soutien/{acces}/journal,lecture,SLO-3,acces-de-soutien,identifiants-recenses
 POST,/api/exploitation/etablissements/{code}/suspension,ecriture,SLO-4,etablissement,cible-inexistante
 GET,/api/exploitation/evenements-de-securite,lecture,SLO-3,evenements-de-securite,identifiants-recenses
+GET,/api/exploitation/facturation-des-usagers/etablissements/{code}/grille,lecture,SLO-3,facturation-des-usagers-exploitation,identifiants-recenses
+PUT,/api/exploitation/facturation-des-usagers/etablissements/{code}/grille,ecriture,SLO-4,facturation-des-usagers-exploitation,cible-inexistante
+GET,/api/exploitation/facturation-des-usagers/etablissements/{code}/releves,lecture,SLO-3,facturation-des-usagers-exploitation,identifiants-recenses
+GET,/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois},lecture,SLO-3,facturation-des-usagers-exploitation,identifiants-recenses
+POST,/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/avoirs,ecriture,SLO-4,facturation-des-usagers-exploitation,cible-inexistante
+POST,/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/cloture,ecriture,SLO-4,facturation-des-usagers-exploitation,cible-inexistante
+GET,/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/export,export,SLO-13,facturation-des-usagers-exploitation,identifiants-recenses
+GET,/api/exploitation/facturation-des-usagers/tableau-de-bord,lecture,SLO-3,facturation-des-usagers-exploitation,identifiants-recenses
 GET,/api/exploitation/incidents,lecture,SLO-3,incidents-d-exploitation,identifiants-recenses
 GET,/api/exploitation/journal,lecture,SLO-3,journal-de-l-exploitation,identifiants-recenses
 GET,/api/exploitation/jours-feries,lecture,SLO-3,jours-feries,identifiants-recenses
@@ -306,6 +314,10 @@ GET,/api/extraction/{nomDuJeu}.csv,export,SLO-13,extraction,identifiants-recense
 GET,/api/extraction/{nomDuJeu}.json,export,SLO-13,extraction,identifiants-recenses
 GET,/api/extraction/{nomDuJeu}.pdf,export,SLO-13,extraction,identifiants-recenses
 GET,/api/extraction/{nomDuJeu}.xlsx,export,SLO-13,extraction,identifiants-recenses
+GET,/api/facturation-des-usagers/releves,lecture,SLO-3,facturation-des-usagers,identifiants-recenses
+GET,/api/facturation-des-usagers/releves/{mois},lecture,SLO-3,facturation-des-usagers,identifiants-recenses
+GET,/api/facturation-des-usagers/releves/{mois}/export,export,SLO-13,facturation-des-usagers,identifiants-recenses
+GET,/api/facturation-des-usagers/releves/{mois}/lignes,lecture,SLO-3,facturation-des-usagers,identifiants-recenses
 GET,/api/facturation/factures,lecture,SLO-3,factures-des-prestataires,identifiants-recenses
 POST,/api/facturation/factures,ecriture,SLO-4,factures-des-prestataires,creation
 GET,/api/facturation/factures/{facture},lecture,SLO-3,factures-des-prestataires,identifiants-recenses
@@ -714,6 +726,8 @@ GET,/api/suivis/{identifiantUsager}/prise-en-charge,lecture,SLO-3,prise-en-charg
 POST,/api/suivis/{identifiantUsager}/prise-en-charge,ecriture,SLO-4,prise-en-charge,creation
 POST,/api/suivis/{identifiantUsager}/reactivation,ecriture,SLO-4,suivi,cible-inexistante
 POST,/api/suivis/{identifiantUsager}/suspension,ecriture,SLO-4,suivi,cible-inexistante
+GET,/api/suivis/{identifiantUsager}/type-de-suivi,lecture,SLO-3,type-de-suivi,identifiants-recenses
+PUT,/api/suivis/{identifiantUsager}/type-de-suivi,ecriture,SLO-4,type-de-suivi,cible-inexistante
 POST,/api/supervision/alertmanager,public,SLO-15,recepteur-alertmanager,creation
 GET,/api/tableau-bord/alertes,lecture,SLO-3,tableau-bord,identifiants-recenses
 GET,/api/tableau-bord/cohorte,lecture,SLO-3,tableau-bord,identifiants-recenses

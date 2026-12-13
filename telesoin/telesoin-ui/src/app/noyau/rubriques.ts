@@ -135,6 +135,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/interfaces',
       // ADR-0204 : l'espace de super-administration de l'établissement, en tête de ce qu'administre l'établissement.
       '/super-administration',
+      '/facturation-des-usagers',
       '/administration',
       '/roles',
       '/journal',
@@ -157,6 +158,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/soutien',
       '/exploitation',
       '/exploitation/vue-d-ensemble',
+      '/exploitation/facturation-des-usagers',
       '/exploitation/modeles-de-parametrage',
       '/exploitation/modules',
       '/exploitation/notes-de-version',

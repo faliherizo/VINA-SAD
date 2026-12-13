@@ -907,7 +907,21 @@ public enum ActeJournalise {
     REINITIALISER_LE_SECOND_FACTEUR_DE_L_USAGER(
             "Second facteur du compte de l'usager réinitialisé après vérification de son identité", false),
     SUSPENDRE_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager suspendu, avec motif", false),
-    REACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager réactivé, sa suspension levée", false);
+    REACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager réactivé, sa suspension levée", false),
+    /*
+     * US-630 (ADR-0250) : la facturation des usagers. La grille de prix, la clôture d'un mois, ses avoirs et ses exports
+     * relèvent de l'exploitation de la plateforme, sous l'établissement visé; la consultation du détail pseudonymisé, de
+     * l'administration de l'établissement. Le type de suivi d'un épisode se déclare dans la prise en charge. Non
+     * cliniques : ils ne disent rien des soins.
+     */
+    DEFINIR_LA_GRILLE_DE_PRIX("Grille de prix de la facturation des usagers saisie, en nouvelle version", false),
+    CLORE_UN_RELEVE_MENSUEL("Relevé mensuel de facturation clos et figé par son empreinte", false),
+    EMETTRE_UN_AVOIR("Avoir émis sur un relevé mensuel de facturation clos", false),
+    CONSULTER_LA_FACTURATION_DES_USAGERS("Consultation du relevé de facturation des usagers de l'établissement",
+            false),
+    EXPORTER_UN_RELEVE_MENSUEL("Relevé mensuel de facturation exporté (CSV, PDF ou JSON)", false),
+    DECLARER_LE_TYPE_DE_SUIVI("Type de suivi court ou long terme d'un épisode déclaré ou changé", false),
+    CONSULTER_LE_TYPE_DE_SUIVI("Consultation du type de suivi court ou long terme d'un épisode", false);
 
     private final String libelle;
     private final boolean clinique;

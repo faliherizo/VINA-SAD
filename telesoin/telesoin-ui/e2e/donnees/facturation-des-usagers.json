@@ -1,0 +1,248 @@
+{
+  "_note": "Données fictives (US-630) : les prix sont des valeurs d'essai, jamais ceux d'un contrat signé.",
+  "releve": {
+    "totaux": {
+      "etablissement": "SQ-CN",
+      "mois": "2027-03",
+      "modele": "USAGERS",
+      "anneeDuContrat": 1,
+      "versionDeLaGrille": 1,
+      "effectifs": {
+        "actifsAuDebut": 11,
+        "nouveaux": 2,
+        "termines": 1,
+        "actifsALaFin": 12,
+        "facturablesCourtTerme": 3,
+        "facturablesLongTerme": 10,
+        "basculesEnLongTerme": 1
+      },
+      "courtTerme": {
+        "type": "COURT_TERME",
+        "facturables": 3,
+        "coutUnitaireAnnuel": "60.00",
+        "montant": "15.00",
+        "cumulUsagersMois": 9,
+        "volumeAnnuel": 40,
+        "consommation": 1,
+        "ecartAuProrata": -1,
+        "alerte": false
+      },
+      "longTerme": {
+        "type": "LONG_TERME",
+        "facturables": 10,
+        "coutUnitaireAnnuel": "120.00",
+        "montant": "100.00",
+        "cumulUsagersMois": 30,
+        "volumeAnnuel": 20,
+        "consommation": 12,
+        "ecartAuProrata": 15,
+        "alerte": true
+      },
+      "montantTotal": "115.00"
+    },
+    "etat": "PROVISOIRE",
+    "cloture": null,
+    "avoirs": [],
+    "totalDesAvoirs": "0.00",
+    "montantNet": "115.00"
+  },
+  "cloture": {
+    "empreinte": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "closLe": "2027-04-02T15:00:00Z",
+    "closPar": "exploitant.vina",
+    "versionDuSel": 1,
+    "integre": true
+  },
+  "historique": [
+    {
+      "mois": "2027-02",
+      "montantTotal": "105.00",
+      "totalDesAvoirs": "0.00",
+      "montantNet": "105.00",
+      "facturablesCourtTerme": 2,
+      "facturablesLongTerme": 10,
+      "empreinte": "9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a",
+      "closLe": "2027-03-02T15:00:00Z"
+    }
+  ],
+  "lignes": [
+    {
+      "pseudonyme": "000000005e1a0000",
+      "type": "COURT_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0001",
+      "type": "COURT_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0002",
+      "type": "COURT_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0003",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": true
+    },
+    {
+      "pseudonyme": "000000005e1a0004",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0005",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0006",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0007",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0008",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a0009",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a000a",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a000b",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    },
+    {
+      "pseudonyme": "000000005e1a000c",
+      "type": "LONG_TERME",
+      "basculeEnLongTerme": false
+    }
+  ],
+  "tableau": {
+    "mois": "2027-03",
+    "etablissements": [
+      {
+        "etablissement": "SQ-CN",
+        "nom": "Capitale-Nationale",
+        "situation": "PROVISOIRE",
+        "modele": "USAGERS",
+        "facturablesCourtTerme": 3,
+        "facturablesLongTerme": 10,
+        "montantTotal": "115.00",
+        "montantNet": "115.00",
+        "consommationCourtTerme": 1,
+        "consommationLongTerme": 12,
+        "alerte": true
+      },
+      {
+        "etablissement": "SQ-AT",
+        "nom": "Abitibi-Témiscamingue",
+        "situation": "SANS_GRILLE",
+        "modele": null,
+        "facturablesCourtTerme": 0,
+        "facturablesLongTerme": 0,
+        "montantTotal": null,
+        "montantNet": null,
+        "consommationCourtTerme": null,
+        "consommationLongTerme": null,
+        "alerte": false
+      }
+    ],
+    "montantTotal": "115.00",
+    "montantNet": "115.00",
+    "tendance": [
+      {
+        "mois": "2027-02",
+        "montantNet": "105.00"
+      }
+    ]
+  },
+  "grille": {
+    "etablissement": "SQ-CN",
+    "enVigueur": {
+      "version": 1,
+      "modele": "USAGERS",
+      "seuilDAlerte": 80,
+      "saisieLe": "2027-01-04T15:00:00Z",
+      "saisiePar": "exploitant.vina",
+      "prix": [
+        {
+          "item": 11,
+          "annee": 1,
+          "coutUnitaireAnnuel": "120.00",
+          "volume": 20
+        },
+        {
+          "item": 12,
+          "annee": 1,
+          "coutUnitaireAnnuel": "60.00",
+          "volume": 40
+        }
+      ]
+    },
+    "versions": [
+      {
+        "version": 1,
+        "modele": "USAGERS",
+        "seuilDAlerte": 80,
+        "saisieLe": "2027-01-04T15:00:00Z",
+        "saisiePar": "exploitant.vina",
+        "prix": [
+          {
+            "item": 11,
+            "annee": 1,
+            "coutUnitaireAnnuel": "120.00",
+            "volume": 20
+          },
+          {
+            "item": 12,
+            "annee": 1,
+            "coutUnitaireAnnuel": "60.00",
+            "volume": 40
+          }
+        ]
+      }
+    ]
+  },
+  "avoir": {
+    "montant": "5.00",
+    "motif": "Usager hospitalisé tout le mois, facturé par erreur."
+  },
+  "refusAvoir": {
+    "title": "Règle métier",
+    "status": 422,
+    "detail": "Les avoirs du mois dépasseraient son montant."
+  },
+  "refusCloture": {
+    "title": "Règle métier",
+    "status": 422,
+    "detail": "Le mois 2027-04 n'est pas écoulé : il se clôt à partir du 1er du mois suivant."
+  },
+  "typeDeSuivi": {
+    "episode": "e0000000-0000-4000-8000-000000000630",
+    "debut": "2027-01-05",
+    "type": "LONG_TERME",
+    "declare": false,
+    "finPrevue": null,
+    "historique": []
+  },
+  "declaration": {
+    "finPrevue": "2027-03-01",
+    "type": "COURT_TERME",
+    "motif": "Suivi post-opératoire de six semaines."
+  }
+}

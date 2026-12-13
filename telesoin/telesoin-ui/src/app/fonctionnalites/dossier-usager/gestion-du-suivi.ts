@@ -19,6 +19,7 @@ import { Notifications } from '../../noyau/notifications';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_GESTION_DU_SUIVI } from './libelles-gestion-du-suivi';
 import { TransfertDeSuivi } from './transfert-de-suivi';
+import { TypeDeSuivi } from './type-de-suivi';
 import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/saisie-dans-le-flux';
 
 /** Une ligne du parc, telle qu'elle est posée chez l'usager. */
@@ -54,7 +55,7 @@ interface AlerteDuDossier {
 @Component({
   selector: 'ts-gestion-du-suivi',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DateRegionale, TransfertDeSuivi, SaisieDansLeFlux],
+  imports: [DateRegionale, TransfertDeSuivi, SaisieDansLeFlux, TypeDeSuivi],
   styles: `
     .grille {
       display: grid;
@@ -220,6 +221,9 @@ interface AlerteDuDossier {
               (annule)="geste.set(null)"
             />
           }
+        }
+        @if (peutConduire()) {
+          <ts-type-de-suivi [usager]="identifiant()" />
         }
         <ts-transfert-de-suivi [usager]="identifiant()" (transfere)="annonce.set($event); suiviModifie.emit()" />
       </div>

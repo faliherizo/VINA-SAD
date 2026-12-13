@@ -224,6 +224,12 @@ Elle sera énoncée dans la note de prix du dépôt, puis appliquée par le code
 
 ### B.4 Ce qui reste à faire — US-630
 
+> **État (2026-12-13) : réalisé**, branche `us-630-facturation-ct-lt`, ADR-0250. Les six points ci-dessous sont
+> livrés : grille de prix versionnée (écran « Facturation des usagers (exploitation) »), type de suivi CT/LT sur
+> l'épisode (dossier de l'usager), relevé mensuel, clôture figée par empreinte SHA-256, avoirs en ajout seul,
+> exports CSV/PDF/JSON, détail sous pseudonyme réservé à l'établissement (« Facturation des usagers »). Reste
+> externe ⛔ : les coûts unitaires du bordereau signé, à saisir dans la grille; aucun prix n'est fixé par le code.
+
 1. **Modèle de licence du contrat**, `UTILISATEURS` ou `USAGERS`, avec la grille de prix par année
    pour les items 5 à 12, saisie dans l'espace de l'administrateur de la plateforme.
 2. **Type de suivi** court terme ou long terme sur l'épisode, déduit de sa durée prévue et

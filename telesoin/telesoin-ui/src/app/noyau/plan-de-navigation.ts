@@ -411,6 +411,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Modules offerts, demandes de soutien P1 à P4 et comptes',
       },
       {
+        // US-630 (ADR-0250).
+        libelle: 'Facturation des usagers',
+        chemin: '/facturation-des-usagers',
+        roles: ['ROLE_TS_ADMINISTRATION'],
+        precision: 'Relevés mensuels court et long terme, détail sous pseudonyme',
+      },
+      {
         libelle: "Comptes de l'établissement",
         chemin: '/administration',
         roles: ['ROLE_TS_ADMINISTRATION'],
@@ -547,6 +554,13 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         chemin: '/exploitation/vue-d-ensemble',
         roles: ['ROLE_TS_SUPER_ADMIN'],
         precision: 'État, licences, modules, administrateurs et dernier incident de chacun',
+      },
+      {
+        // US-630 (ADR-0250).
+        libelle: 'Facturation des usagers (exploitation)',
+        chemin: '/exploitation/facturation-des-usagers',
+        roles: ['ROLE_TS_SUPER_ADMIN'],
+        precision: 'Totaux du mois, grille de prix, clôture, avoirs et exports',
       },
       {
         libelle: 'Modèles de paramétrage',

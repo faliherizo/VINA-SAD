@@ -361,6 +361,10 @@ public class ConfigurationSecurite {
                         // ADR-0204 : les modules de son propre établissement; la permission
                         // (plateforme.modules.activer) se vérifie dans le cas d'utilisation.
                         .requestMatchers("/api/etablissement/**").authenticated()
+                        // US-630 (ADR-0250) : les relevés de facturation de son établissement; la permission
+                        // (plateforme.facturation-des-usagers.consulter) se vérifie dans le cas d'utilisation, qui
+                        // refuse aussi le superadmin.
+                        .requestMatchers("/api/facturation-des-usagers/**").authenticated()
                         // Critère 1.2 (ADR-0087) : les libellés de l'interface de son établissement, pour tous.
                         .requestMatchers("/api/interface/libelles").authenticated()
                         // DYN-07 : la saisie d'un formulaire décide par permission dans le cas
