@@ -26,6 +26,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType;
 
 /**
  * Une intervention planifiée (critères 5.2, 5.3, 5.8; Liquibase 086), en ajout seul : elle ne change plus une fois
@@ -65,10 +67,13 @@ public class InterventionPlanifieeJpa extends EntiteAIdentifiantAttribue<UUID> {
     @Column(name = "duree_minutes", nullable = false)
     private int dureeMinutes;
 
+    // Heure murale liée telle quelle (ADR-0252) : sans cela, hibernate.jdbc.time_zone la décale du fuseau de la JVM.
     @Column(name = "fenetre_debut", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime fenetreDebut;
 
     @Column(name = "fenetre_fin", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime fenetreFin;
 
     @Column(name = "premier_jour", nullable = false)

@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalTime;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType;
 
 /**
  * Réglage des rappels, une ligne par établissement.
@@ -21,10 +23,13 @@ public class ReglageDesRappelsJpa {
     @Column(name = "etablissement", nullable = false, updatable = false, length = 32)
     private String etablissement;
 
+    // Heure murale liée telle quelle (ADR-0252) : sans cela, hibernate.jdbc.time_zone la décale du fuseau de la JVM.
     @Column(name = "debut_journee", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime debutJournee;
 
     @Column(name = "fin_journee", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime finJournee;
 
     @Column(name = "avance_minutes", nullable = false)
