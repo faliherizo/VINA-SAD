@@ -16,10 +16,23 @@ public interface TracesReconstitueesRepository extends JpaRepository<TraceRecons
     }
 
     /**
-     * Consigne l'issue de la route, sauf si une reprise concurrente l'a déjà consignée : la première fait foi
-     * ({@code on conflict do nothing} sur PostgreSQL; refus de la clé compté zéro sur SQL Server).
+     * Consigne l'issue de la route, sauf si une reprise concurrente l'a déjà consignée : la première fait foi. Une issue
+     * consignée est lue par sa clé, pas réinsérée, pour que SQL Server ne refuse aucune clé (chaque refus y écrit une
+     * ligne {@code ERROR} au journal); seules deux reprises simultanées passent la lecture ensemble, et
+     * {@link #inserer} les départage.
      *
      * @return 1 si l'issue est consignée, 0 si elle l'était déjà
+     */
+    default int consigner(UUID version, String intervenant, Consignation consignation, Instant le) {
+        return existsById(new TraceReconstitueeJpa.Cle(version, intervenant)) ? 0
+                : inserer(version, intervenant, consignation, le);
+    }
+
+    /**
+     * Insère l'issue, sauf si une reprise simultanée vient de la consigner ({@code on conflict do nothing} sur
+     * PostgreSQL; refus de la clé compté zéro sur SQL Server, avec sa ligne {@code ERROR} au journal).
+     *
+     * @return 1 si l'issue est insérée, 0 si elle l'était déjà
      */
     @Modifying
     @Query("""
@@ -28,6 +41,6 @@ public interface TracesReconstitueesRepository extends JpaRepository<TraceRecons
                     :#{#consignation.trace()}, :#{#consignation.passages()}, :le)
             on conflict do nothing
             """)
-    int consigner(@Param("version") UUID version, @Param("intervenant") String intervenant,
-                  @Param("consignation") Consignation consignation, @Param("le") Instant le);
+    int inserer(@Param("version") UUID version, @Param("intervenant") String intervenant,
+                @Param("consignation") Consignation consignation, @Param("le") Instant le);
 }

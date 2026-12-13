@@ -215,6 +215,8 @@ public interface ContratDesRoutesEtDuTerrain extends PlanificationEtTerrainDuCon
         assertThat(executes().ajouter(dans(ici), "inf.roy", JOUR, List.of(troisieme, premiere))).isEqualTo(2);
         assertThat(PlanificationEtTerrainDuContratJpa.ensemble(() -> executes().ajouter(dans(ici), "inf.roy", JOUR,
                 List.of(premiere, arrondie)))).as("une seule écriture comptée").containsOnly(0, 1).containsOnlyOnce(1);
+        assertThat(executes().ajouter(dans(ici), "inf.roy", JOUR, List.of(premiere, arrondie, troisieme)))
+                .as("le lot renvoyé ensuite").isZero();
         assertThat(executes().de(dans(ici), "inf.roy", JOUR)).containsExactly(premiere,
                 new PositionDeTrace(a(2), new Coordonnees(46.81235, -71.20813)), troisieme);
         assertThat(executes().de(dans(ici), "aux.cote", JOUR)).isEmpty();

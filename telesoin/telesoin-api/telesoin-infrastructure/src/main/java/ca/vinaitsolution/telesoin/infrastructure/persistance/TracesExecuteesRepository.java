@@ -23,10 +23,22 @@ public interface TracesExecuteesRepository
 
     /**
      * Ajoute la position, sauf si l'intervenant en a déjà une au même instant : un lot renvoyé ne double rien, même
-     * reçu deux fois en même temps ({@code on conflict do nothing} sur PostgreSQL; refus de la clé compté zéro sur SQL
-     * Server).
+     * reçu deux fois en même temps. Une position connue est lue par sa clé, pas réinsérée, pour que SQL Server ne
+     * refuse aucune clé (chaque refus y écrit une ligne {@code ERROR} au journal); seuls deux lots simultanés passent
+     * la lecture ensemble, et {@link #inserer} les départage.
      *
      * @return 1 si la position est ajoutée, 0 si elle l'était déjà
+     */
+    default int ajouter(String etablissement, String intervenant, LocalDate jour, Releve releve) {
+        return existsById(new PositionDeRouteExecuteeJpa.Cle(etablissement, intervenant, releve.le())) ? 0
+                : inserer(etablissement, intervenant, jour, releve);
+    }
+
+    /**
+     * Insère la position, sauf si un lot simultané vient de l'ajouter ({@code on conflict do nothing} sur PostgreSQL;
+     * refus de la clé compté zéro sur SQL Server, avec sa ligne {@code ERROR} au journal).
+     *
+     * @return 1 si la position est insérée, 0 si elle l'était déjà
      */
     @Modifying
     @Query("""
@@ -35,7 +47,7 @@ public interface TracesExecuteesRepository
                     :#{#releve.longitude()})
             on conflict do nothing
             """)
-    int ajouter(@Param("etablissement") String etablissement, @Param("intervenant") String intervenant,
+    int inserer(@Param("etablissement") String etablissement, @Param("intervenant") String intervenant,
                 @Param("jour") LocalDate jour, @Param("releve") Releve releve);
 
     /** Efface les positions des jours antérieurs à celui-ci, dans l'établissement : purge des jours échus (ADR-0207). */
