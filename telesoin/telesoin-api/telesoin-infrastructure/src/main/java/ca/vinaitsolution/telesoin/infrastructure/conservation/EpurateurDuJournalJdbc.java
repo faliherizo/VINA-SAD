@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.journal.RegistreDesAncres;
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.RetenueDuJournalRepository;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.Sgbd;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.SqlParSgbd;
@@ -63,20 +64,26 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
     private final Clock horloge;
     private final Supplier<UUID> identifiants;
     private final DialecteSql dialecte;
+    private final RetenueDuJournalRepository retenue;
 
+    /**
+     * Le premier rang retenu par un gel se lit en JPQL ({@link RetenueDuJournalRepository}, US-609-h11), la même lecture
+     * que celle du relevé des faits de conservation : la connexion de la transaction d'épuration la sert aussi.
+     */
     @Autowired
     public EpurateurDuJournalJdbc(JdbcClient jdbc, PlatformTransactionManager transactions, Clock horloge,
-                                  DialecteSql dialecte) {
-        this(jdbc, transactions, horloge, UUID::randomUUID, dialecte);
+                                  DialecteSql dialecte, RetenueDuJournalRepository retenue) {
+        this(jdbc, transactions, horloge, UUID::randomUUID, dialecte, retenue);
     }
 
     EpurateurDuJournalJdbc(JdbcClient jdbc, PlatformTransactionManager transactions, Clock horloge,
-                           Supplier<UUID> identifiants, DialecteSql dialecte) {
+                           Supplier<UUID> identifiants, DialecteSql dialecte, RetenueDuJournalRepository retenue) {
         this.jdbc = jdbc;
         this.transaction = new TransactionTemplate(transactions);
         this.horloge = horloge;
         this.identifiants = identifiants;
         this.dialecte = dialecte;
+        this.retenue = retenue;
     }
 
     @Override
@@ -95,7 +102,7 @@ public class EpurateurDuJournalJdbc implements EpurateurDuJournal, RegistreDesAn
             LocalDateTime seuil = Horodatages.versBase(avant);
             TeteDeChaine precedente = ancre(approbation.etablissement());
             long rang = Math.max(precedente.rang(), Math.min(dernierRangAnterieur(etablissement, seuil),
-                    RetenueDuJournal.premierRang(jdbc, dialecte, approbation.etablissement(), geles) - 1));
+                    retenue.premierRang(etablissement, geles) - 1));
             Empreinte empreinte = rang == precedente.rang() ? precedente.empreinte()
                     : new Empreinte(jdbc.sql("select empreinte from journal_utilisation where etablissement = ? and rang = ?")
                             .params(etablissement, rang).query(String.class).single());

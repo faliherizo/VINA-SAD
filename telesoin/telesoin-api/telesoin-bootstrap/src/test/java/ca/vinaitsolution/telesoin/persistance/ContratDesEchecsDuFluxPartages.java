@@ -6,7 +6,8 @@ import ca.vinaitsolution.telesoin.application.analytique.EchecsDuFlux;
 import ca.vinaitsolution.telesoin.application.analytique.TentativesDuFlux;
 import ca.vinaitsolution.telesoin.infrastructure.analytique.ContratDesEchecsDuFlux;
 import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJpa;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,9 +27,11 @@ public interface ContratDesEchecsDuFluxPartages extends ContratDesEchecsDuFlux {
 
     JdbcTemplate jdbc();
 
+    EchecsDuFluxRepository depotDesEchecs();
+
     @Override
     default EchecsDuFlux echecs() {
-        return new EchecsDuFluxJdbc(jdbc());
+        return new EchecsDuFluxJpa(depotDesEchecs());
     }
 
     @Test

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.communication.RegistreDePresence;
 import ca.vinaitsolution.telesoin.infrastructure.securite.HorlogeReglable;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.PresencesTempsReelRepository;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.RegistreDePresenceEnBase;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,7 +41,7 @@ interface ContratDuRegistreDePresencePartage extends ContratDuRegistreDePresence
 
     JdbcTemplate jdbc();
 
-    DialecteSql dialecte();
+    PresencesTempsReelRepository presences();
 
     /** Le registre du contrat commun, tenu par la classe d'essai (une interface ne garde pas d'état). */
     RegistreDePresenceEnBase registrePartage();
@@ -62,7 +62,7 @@ interface ContratDuRegistreDePresencePartage extends ContratDuRegistreDePresence
     }
 
     default RegistreDePresenceEnBase instance(Clock horloge) {
-        return new RegistreDePresenceEnBase(jdbc(), dialecte(), horloge,
+        return new RegistreDePresenceEnBase(presences(), horloge,
                 new RegistreDePresenceEnBase.Reglage(UUID.randomUUID().toString(), VALIDITE));
     }
 

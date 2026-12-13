@@ -61,6 +61,15 @@ class AucuneSuppressionPhysiqueArchitectureTest {
     private static final String ANOMALIES_OUBLIEES = "Devis 6.7 (ADR-0117) : une anomalie relevée par la veille s'oublie "
             + "dès que son intervention a commencé; état technique de la veille (empreinte, rang), sans usager ni donnée "
             + "clinique";
+    /*
+     * US-609-h11 : la présence partagée et le frein du flux analytique, écrits hier en SQL (JDBC), sont aujourd'hui
+     * des requêtes JPQL; même double admission, au dépôt qui les écrit et à l'adaptateur qui les appelle.
+     */
+    private static final String PRESENCE_OUBLIEE = "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance "
+            + "arrêtée au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé";
+    private static final String ECHECS_OUBLIES = "Devis 17.5 (ADR-0210) : échecs du frein du flux analytique, partagés "
+            + "entre les instances, oubliés hors de leur fenêtre de quinze minutes ou après un succès; compteur "
+            + "technique sous une empreinte du compte, sans usager ni donnée clinique";
     private static final String POSITIONS_OUBLIEES = "Devis 6.6 (ADR-0207) : positions de la tournée d'un intervenant "
             + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : minimisation d'une "
             + "donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur l'établissement du contexte";
@@ -103,6 +112,11 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "clinique; l'acte est journalisé (GERER_LES_COMPETENCES)"),
             Map.entry("DepotAnomaliesReleveesJpa.oublierJusquA", ANOMALIES_OUBLIEES),
             Map.entry("DepotTracesExecuteesJpa.oublierAvant", POSITIONS_OUBLIEES),
+            Map.entry("RegistreDePresenceEnBase.fermer", PRESENCE_OUBLIEE),
+            Map.entry("RegistreDePresenceEnBase.renouveler", PRESENCE_OUBLIEE),
+            Map.entry("RegistreDePresenceEnBase.oublierCetteInstance", PRESENCE_OUBLIEE),
+            Map.entry("EchecsDuFluxJpa.noter", ECHECS_OUBLIES),
+            Map.entry("EchecsDuFluxJpa.effacer", ECHECS_OUBLIES),
             Map.entry("DepotNotesDeVersionJpa.reecrireLesElements", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de "
                     + "note de version remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de "
                     + "toucher aux éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
@@ -134,12 +148,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
                     + "première vérification"),
             Map.entry("AnomaliesReleveesRepository", ANOMALIES_OUBLIEES),
-            Map.entry("RegistreDePresenceEnBase", "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance arrêtée "
-                    + "au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé"),
+            Map.entry("PresencesTempsReelRepository", PRESENCE_OUBLIEE),
             Map.entry("TracesExecuteesRepository", POSITIONS_OUBLIEES),
-            Map.entry("EchecsDuFluxJdbc", "Devis 17.5 (ADR-0210) : échecs du frein du flux analytique, partagés entre "
-                    + "les instances, oubliés hors de leur fenêtre de quinze minutes ou après un succès; compteur "
-                    + "technique sous une empreinte du compte, sans usager ni donnée clinique"),
+            Map.entry("EchecsDuFluxRepository", ECHECS_OUBLIES),
             Map.entry("DemandesDAccesAuPortailRepository", "US-650 (ADR-0244) : demande d'accès au portail échue, oubliée au "
                     + "délai de l'établissement (DYN-05, 30 j); saisie publique non vérifiée, jamais versée au dossier, "
                     + "ancrée sur l'établissement; l'épuration est journalisée (EPURER_LES_DEMANDES_D_ACCES)"),
