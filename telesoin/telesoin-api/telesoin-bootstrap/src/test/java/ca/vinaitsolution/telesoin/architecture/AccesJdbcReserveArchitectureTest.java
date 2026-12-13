@@ -130,7 +130,11 @@ class AccesJdbcReserveArchitectureTest {
         Map<String, Long> parClasse = admissions.stream()
                 .collect(Collectors.groupingBy(Admission::classe, TreeMap::new, Collectors.counting()));
 
-        assertThat(admissions).as("la liste blanche est lue").hasSizeGreaterThan(100);
+        /*
+         * La liste raccourcit à chaque lot porté : un plancher fixe finirait par refuser un lot achevé. Une liste vide,
+         * elle, ne peut qu'être mal lue, puisque la couche sécurité (securite-sgbd.txt) y reste en permanence.
+         */
+        assertThat(admissions).as("la liste blanche est lue").isNotEmpty();
         assertThat(admissions).filteredOn(admission -> admission.motif().isBlank()).as("entrées sans motif").isEmpty();
         assertThat(parClasse).as("classes admises deux fois").allSatisfy((classe, fois) -> assertThat(fois).isOne());
     }
