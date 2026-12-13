@@ -102,6 +102,9 @@ databaseChangeLog:
   # US-634 (ADR-0251) : appareils inscrits à la sonnerie des appels (pendant PostgreSQL : 390).
   - include:
       file: db/sqlserver/391-appareils-de-sonnerie.sql
+  # US-609-h-4 (ADR-0229) : remplacement unique des heures autorisées hors valeurs nulles (PostgreSQL : 214, inchangée).
+  - include:
+      file: db/sqlserver/393-remplacement-unique-des-heures-autorisees.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

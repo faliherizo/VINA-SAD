@@ -39,8 +39,10 @@ class HeuresAutoriseesHorsICLSCArchitectureTest {
     private static final Map<String, String> ADMISES = Map.of(
             "ca.vinaitsolution.telesoin.application.usager.GererLesHeuresAutorisees",
             "le cas d'utilisation du dossier : lire et inscrire, sous les droits de la fiche",
-            "ca.vinaitsolution.telesoin.infrastructure.persistance.DepotAutorisationsDHeuresJdbc",
+            "ca.vinaitsolution.telesoin.infrastructure.persistance.DepotAutorisationsDHeuresJpa",
             "l'adaptateur de la table heures_autorisees",
+            "ca.vinaitsolution.telesoin.infrastructure.persistance.AutorisationDHeuresJpa",
+            "la ligne de la table heures_autorisees, traduite de et vers le modèle",
             "ca.vinaitsolution.telesoin.ConfigurationFicheUsager",
             "la racine de composition du dossier");
 

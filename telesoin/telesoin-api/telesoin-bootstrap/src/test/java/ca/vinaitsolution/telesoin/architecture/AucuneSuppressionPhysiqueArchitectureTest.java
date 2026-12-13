@@ -83,7 +83,13 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DepotAppareilsDeSonnerieJpa.retirer", "US-634 (ADR-0251) : jeton de sonnerie d'un téléphone "
                     + "que la voie dit périmé — donnée technique, non clinique"),
             Map.entry("DepotAppareilsDeSonnerieJpa.retirerDe", "US-634 (ADR-0251) : jeton de sonnerie retiré par son "
-                    + "titulaire à la déconnexion — donnée technique, non clinique"));
+                    + "titulaire à la déconnexion — donnée technique, non clinique"),
+            Map.entry("DepotRattachementsDesUsagersJpa.remplacerLesProgrammes", "programmes d'un usager remplacés en "
+                    + "bloc : rattachement administratif, non clinique, sans rien d'écrit au dossier; l'acte est "
+                    + "journalisé (RATTACHER_UN_USAGER)"),
+            Map.entry("DepotCompetencesDesIntervenantsJpa.retirer", "compétence retirée à un intervenant par "
+                    + "la gestion de la planification (ADR-0040) : qualification administrative, sans usager ni donnée "
+                    + "clinique; l'acte est journalisé (GERER_LES_COMPETENCES)"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -102,9 +108,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
     private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.ofEntries(
             Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
                     + "première vérification"),
-            Map.entry("DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
-                    + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
-                    + "(RATTACHER_UN_USAGER)"),
             Map.entry("DepotNotesDeVersionJdbc", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de note de version "
                     + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
                     + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
@@ -131,9 +134,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
                     + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
-            Map.entry("DepotCompetencesDesIntervenantsJdbc", "compétence retirée à un intervenant par la gestion de la "
-                    + "planification (ADR-0040) : qualification administrative, sans usager ni donnée clinique; "
-                    + "l'acte est journalisé (GERER_LES_COMPETENCES)"),
             Map.entry("JoursFeriesJdbc", "jours fériés du contrat retirés par l'exploitation avant d'arriver "
                     + "(ADR-0192) : calendrier de la plateforme, sans usager ni établissement; le retrait est journalisé"),
             Map.entry("DepotContactsJdbc", "contacts de l'organisme (fonction, nom, courriel, téléphone) remplacés "
