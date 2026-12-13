@@ -105,14 +105,19 @@ public class ComptesALaFusion {
                 .map(fiche -> courriel.aviserDeLaSuspension(contexte.etablissement(), fiche)).orElse(false);
     }
 
+    /*
+     * La suspension se lève d'abord : le compte ne se réactive que si plus aucune ne le tient (US-645) — un décès
+     * signalé pendant la fusion le garde fermé quand celle-ci est annulée.
+     */
     private String lever(ContexteAutorisation contexte, SuspensionDeCompte suspension, Instant le) {
+        sources.suspensions().enregistrer(suspension.lever(le));
         sources.comptes().parIdentifiantDeConnexion(suspension.compte())
                 .filter(compte -> compte.etablissement().equals(contexte.etablissement()))
+                .filter(compte -> sources.suspensions().enVigueurDuCompte(contexte, compte.identifiant()).isEmpty())
                 .ifPresent(compte -> {
                     compte.reactiver();
                     sources.comptes().enregistrer(compte);
                 });
-        sources.suspensions().enregistrer(suspension.lever(le));
         return suspension.compte();
     }
 

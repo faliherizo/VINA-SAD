@@ -283,5 +283,5 @@ Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le
   gestes; l'écran de connexion offre « Mot de passe oublié ? ». Essais : domaine, application, BDD CE-01 à 07,
   contrats des lectures et HTTP sur PostgreSQL et SQL Server, Karma, e2e.
 - **Reste** : la réémission et la réinitialisation du second facteur ne visent que le compte de l'usager, non celui
-  d'un proche (à traiter avec US-646); la levée des suspensions de fusion (US-647) réactive encore le compte sans
-  regarder les autres suspensions en vigueur.
+  d'un proche (à traiter avec US-646). La levée des suspensions de fusion (US-647) suit désormais la même règle : le
+  compte ne se réactive que si aucune autre suspension (un décès, par exemple) ne le tient encore.

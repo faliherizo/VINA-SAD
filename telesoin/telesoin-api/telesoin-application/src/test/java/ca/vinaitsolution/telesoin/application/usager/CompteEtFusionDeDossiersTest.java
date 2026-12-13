@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.identite.AvisAuCompte;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.MotifDeSuspension;
 import ca.vinaitsolution.telesoin.domain.identite.NatureDAvisAuCompte;
+import ca.vinaitsolution.telesoin.domain.identite.SuspensionDeCompte;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -232,6 +233,24 @@ class CompteEtFusionDeDossiersTest {
             assertThat(avisDe("rita-conserve")).containsExactly(NatureDAvisAuCompte.AUTRE_COMPTE_SUSPENDU,
                     NatureDAvisAuCompte.FUSION_ANNULEE);
             assertThat(seuls.constate(inscription(), doublon)).hasToString("RETABLI");
+        }
+
+        @Test
+        @DisplayName("l'annulation lève sa suspension mais ne rouvre pas un compte qu'un décès tient encore")
+        void annulationApresUnDeces() {
+            compte("rita-conserve", conserve);
+            compte("rita-verse", verse);
+            UUID doublon = signaler(conserve, verse);
+            file.fusionner(inscription(), doublon, "Même personne");
+            CompteUtilisateur verseSuspendu = comptes.parIdentifiantDeConnexion("rita-verse").orElseThrow();
+            suspensions.enregistrer(SuspensionDeCompte.commencer(UUID.randomUUID(), verseSuspendu,
+                    MotifDeSuspension.DECES, UUID.randomUUID(), MAINTENANT));
+
+            file.annuler(inscription(), doublon, "Deux personnes");
+
+            assertThat(estActif("rita-verse")).isFalse();
+            assertThat(suspensions.contenu).filteredOn(SuspensionDeCompte::estEnVigueur).singleElement()
+                    .satisfies(suspension -> assertThat(suspension.motif()).isEqualTo(MotifDeSuspension.DECES));
         }
 
         @Test
