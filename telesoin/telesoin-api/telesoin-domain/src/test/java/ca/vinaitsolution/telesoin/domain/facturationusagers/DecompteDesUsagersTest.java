@@ -103,6 +103,16 @@ class DecompteDesUsagersTest {
     }
 
     @Test
+    @DisplayName("un suivi clos avant le mois n'est ni actif, ni nouveau, ni terminé, ni facturable")
+    void closAvantLeMois() {
+        DecompteDesUsagers.Decompte decompte = DecompteDesUsagers.du(MARS,
+                List.of(suivi(1, 1, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 2, 20))), Map.of());
+
+        assertThat(decompte.effectifs()).isEqualTo(new EffectifsDuMois(0, 0, 0, 0, 0, 0, 0));
+        assertThat(decompte.facturables()).isEmpty();
+    }
+
+    @Test
     @DisplayName("un usager compte une fois; suivi en court et en long terme le même mois, il compte en long terme")
     void doublons() {
         List<SuiviDuMois> suivis = List.of(
