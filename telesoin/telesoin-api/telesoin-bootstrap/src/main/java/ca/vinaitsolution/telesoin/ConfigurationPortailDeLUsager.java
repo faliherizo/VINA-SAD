@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.application.usager.DureeDesInvitationsParParam
 import ca.vinaitsolution.telesoin.application.usager.DureesDesInvitations;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
+import ca.vinaitsolution.telesoin.application.usager.RemettreLInvitation;
 import ca.vinaitsolution.telesoin.application.usager.RevoquerLInvitationAuPortail;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
@@ -58,13 +59,15 @@ public class ConfigurationPortailDeLUsager {
         return new ConsentementAuPortailParFinalite(referentiels, declarations);
     }
 
+    /** US-644 : la remise par les canaux choisis vient de {@link ConfigurationRemiseDesInvitations}. */
     @Bean
+    @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public InviterAuPortail inviterAuPortail(DepotInvitationsAuPortailDeLUsager invitations, DepotUsagers usagers,
                                              DepotComptes comptes, ConsulterLesReferentiels referentiels,
                                              ConsentementAuPortail consentement, DureesDesInvitations durees,
-                                             AleaDesInvitations alea, Clock horloge) {
+                                             AleaDesInvitations alea, Clock horloge, RemettreLInvitation remettre) {
         return new InviterAuPortail(new InviterAuPortail.Sources(invitations, usagers, comptes, referentiels),
-                new InviterAuPortail.Regles(consentement, durees, alea, horloge));
+                new InviterAuPortail.Regles(consentement, durees, alea, horloge), remettre);
     }
 
     @Bean

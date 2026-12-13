@@ -134,6 +134,23 @@ function lignesDeLaFile(page: Page): Locator {
   return page.getByRole('table', { name: /^Demandes — / }).locator('tbody').getByRole('row');
 }
 
+/**
+ * La vue d'impression de la lettre (US-644) : le média « print » et la classe que pose « Imprimer la lettre » le temps
+ * de l'impression; seule la lettre est visible, lisible et conforme. Le vrai dialogue d'impression n'est pas ouvert.
+ */
+async function verifierLaLettreImprimee(page: Page, cas: Cas): Promise<void> {
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => document.body.classList.add('ts-impression-du-code'));
+  const lettre = page.locator('[data-lettre]');
+  await expect(lettre).toBeVisible();
+  await expect(lettre.getByRole('heading', { level: 1 })).toHaveText(attendu(cas, 'lettre'));
+  await expect(lettre).toContainText(attendu(cas, 'etapeLien'));
+  await expect(lettre).toContainText(attendu(cas, 'code'));
+  await verifierLEtat(page, cas, 'lettre à l’impression');
+  await page.evaluate(() => document.body.classList.remove('ts-impression-du-code'));
+  await page.emulateMedia({ media: 'screen' });
+}
+
 function messages(page: Page): Locator {
   return page.getByRole('region', { name: 'Messages' });
 }
@@ -1000,23 +1017,28 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
   },
 
   'EF-3.2-8': async (page, cas) => {
-    // US-642 (ADR-0244) : l'invitation au portail, son code montré une seule fois, puis sa révocation.
+    // US-642, US-644 (ADR-0244) : l'invitation remise à l'écran — code et code QR montrés une seule fois —, puis révoquée.
     const carte = page.getByRole('region', { name: valeur(cas, 'region') });
     const annonce = carte.getByRole('status').first();
     await expect(carte).toContainText(attendu(cas, 'aucune'));
     await verifierLEtat(page, cas, 'aucune invitation');
     await bouton(carte, 'Inviter au portail').click();
+    await expect(carte.getByRole('form', { name: valeur(cas, 'formulaire') })).toBeVisible();
+    await verifierLEtat(page, cas, 'choix de la remise ouvert');
+    await bouton(carte, "Émettre l'invitation").click();
     await expect(annonce).toHaveText(attendu(cas, 'emise'));
-    await expect(carte.getByText(attendu(cas, 'code'), { exact: true })).toBeVisible();
+    await expect(carte.locator('[data-code]')).toHaveText(attendu(cas, 'code'));
+    await expect(carte.getByRole('img', { name: attendu(cas, 'qr') })).toBeVisible();
     await expect(carte).toContainText(attendu(cas, 'active'));
     await expect(bouton(carte, 'Inviter au portail')).toHaveCount(0);
     for (const largeur of valeur(cas, 'largeurs').split(',').map(Number)) {
       await page.setViewportSize({ width: largeur, height: 900 });
-      await verifierLEtat(page, cas, `code de remise à ${largeur} px`);
+      await verifierLEtat(page, cas, `code et code QR à ${largeur} px`);
     }
-    await bouton(carte, "J'ai remis le code").click();
+    await bouton(carte, "J'ai remis l'invitation").click();
     await expect(annonce).toHaveText(attendu(cas, 'retire'));
     await expect(page.getByText(attendu(cas, 'code'))).toHaveCount(0);
+    await expect(page.locator('img[data-qr]')).toHaveCount(0);
     await bouton(carte, "Révoquer l'invitation").click();
     await expect(carte).toContainText(attendu(cas, 'question'));
     await verifierLEtat(page, cas, 'révocation à confirmer');
@@ -1048,9 +1070,9 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     await verifierLEtat(page, cas, 'invitation de proche remplie');
     await bouton(carte, "Émettre l'invitation").click();
     await expect(carte).toContainText(attendu(cas, 'pourNouveau'));
-    await expect(carte.getByText(attendu(cas, 'code'), { exact: true })).toBeVisible();
+    await expect(carte.locator('[data-code]')).toHaveText(attendu(cas, 'code'));
     await expect(carte.getByRole('list', { name: 'Invitations des proches' })).toContainText(valeur(cas, 'nouveau'));
-    await bouton(carte, "J'ai remis le code").click();
+    await bouton(carte, "J'ai remis l'invitation").click();
     await bouton(carte, `Délier ${attendu(cas, 'deja')}`).click();
     await verifierLEtat(page, cas, 'déliaison à confirmer');
     await bouton(carte, 'Oui, délier').click();
@@ -1060,6 +1082,36 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
       await page.setViewportSize({ width: largeur, height: 900 });
       await verifierLEtat(page, cas, `proches à ${largeur} px`);
     }
+  },
+
+  'EF-3.2-10': async (page, cas) => {
+    // US-644 (ADR-0244) : la remise à distance part aux coordonnées de la fiche, le code jamais par le canal du lien.
+    const carte = page.getByRole('region', { name: valeur(cas, 'region') });
+    const annonce = carte.getByRole('status').first();
+    await bouton(carte, 'Inviter au portail').click();
+    await carte.getByRole('radio', { name: valeur(cas, 'lienTexto'), exact: true }).check();
+    await bouton(carte, "Émettre l'invitation").click();
+    await expect(messages(page)).toContainText(refus(cas));
+    await expect(carte.locator('[data-code]')).toHaveCount(0);
+    await verifierLEtat(page, cas, 'texto refusé, formulaire gardé');
+    await carte.getByRole('radio', { name: valeur(cas, 'lienCourriel'), exact: true }).check();
+    await expect(carte).toContainText(attendu(cas, 'aideCode'));
+    await carte.getByRole('radio', { name: valeur(cas, 'codeLettre'), exact: true }).check();
+    await carte.getByRole('radio', { name: valeur(cas, 'langue'), exact: true }).check();
+    await verifierLEtat(page, cas, 'lien par courriel, code par lettre');
+    await bouton(carte, "Émettre l'invitation").click();
+    await expect(carte.locator('[data-envoye="lien"]')).toHaveText(attendu(cas, 'envoye'));
+    await expect(carte).toContainText(attendu(cas, 'consigne'));
+    await expect(carte.locator('[data-code]')).toHaveText(attendu(cas, 'code'));
+    await expect(carte.locator('img[data-qr]')).toHaveCount(0);
+    for (const largeur of valeur(cas, 'largeurs').split(',').map(Number)) {
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await verifierLEtat(page, cas, `lien parti, code à remettre à ${largeur} px`);
+    }
+    await verifierLaLettreImprimee(page, cas);
+    await bouton(carte, "J'ai remis l'invitation").click();
+    await expect(annonce).toHaveText(attendu(cas, 'retire'));
+    await expect(page.locator('[data-lettre]')).toHaveCount(0);
   },
 
   // 3.3 — Recherche

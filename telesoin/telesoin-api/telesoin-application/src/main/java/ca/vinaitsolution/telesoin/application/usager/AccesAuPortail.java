@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
+import ca.vinaitsolution.telesoin.domain.usager.Usager;
 
 /**
  * Les deux gardes communes aux gestes du portail de l'usager (US-642, ADR-0244) : la permission d'inviter, tenue par
@@ -31,9 +32,8 @@ final class AccesAuPortail {
         contexte.exigerPermission(GERER_LES_CONSENTEMENTS, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
     }
 
-    static void exigerLaFiche(DepotUsagers usagers, ContexteAutorisation contexte, IdentifiantUsager usager) {
-        if (usagers.parIdentifiant(contexte, usager).isEmpty()) {
-            throw new RessourceIntrouvable("refus.application.usager.usager-introuvable", "Usager introuvable.");
-        }
+    static Usager exigerLaFiche(DepotUsagers usagers, ContexteAutorisation contexte, IdentifiantUsager usager) {
+        return usagers.parIdentifiant(contexte, usager).orElseThrow(() -> new RessourceIntrouvable(
+                "refus.application.usager.usager-introuvable", "Usager introuvable."));
     }
 }

@@ -16,13 +16,16 @@ import { FormsModule } from '@angular/forms';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { DateRegionale } from '../../noyau/formats-regionaux';
-import { libellesDeLEcran } from '../../noyau/libelles';
+import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
 import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
 import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
+import { ChoixDeLaRemise } from './choix-de-la-remise';
 import { LIBELLES_PORTAIL_DE_L_USAGER } from './libelles-portail-de-l-usager';
+import { RemiseDeLInvitation } from './remise-de-l-invitation';
 import { ServiceFicheUsager } from './service-fiche-usager';
 import {
+  DemandeDeRemise,
   EtatDInvitation,
   InvitationAuPortail,
   InvitationRemise,
@@ -31,9 +34,6 @@ import {
   ServicePortailDeLUsager,
   VuePortail,
 } from './service-portail-de-l-usager';
-
-/** La classe que porte le document pendant l'impression du code : seule la lettre s'imprime (styles/base.css). */
-export const CLASSE_D_IMPRESSION = 'ts-impression-du-code';
 
 /** Un code remis, et à qui : il ne vit que dans ce signal, le temps de le remettre. */
 interface CodeAffiche {
@@ -46,9 +46,15 @@ type Confirmation =
   | { readonly geste: 'revoquer'; readonly invitation: InvitationAuPortail; readonly qui: string }
   | { readonly geste: 'delier'; readonly proche: ProcheLie };
 
-type Formulaire = 'lier' | 'inviter-proche';
+type FormulaireDeProche = 'lier' | 'inviter-proche';
+type Formulaire = FormulaireDeProche | 'inviter-usager';
 
 const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, notifications: true };
+
+/** Le bouton qui a ouvert chaque formulaire, où le focus revient à sa fermeture. */
+const RETOUR_DU_FORMULAIRE: Readonly<Record<Formulaire, string>> = {
+  'lier': '#portail-lier', 'inviter-proche': '#portail-inviter-proche', 'inviter-usager': '#portail-inviter',
+};
 
 /**
  * L'accès au portail, à la fiche de l'usager (US-642, ADR-0244) : inviter l'usager, révoquer son invitation, lier le
@@ -61,7 +67,8 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
 @Component({
   selector: 'ts-portail-de-l-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChampAutocompletion, DateRegionale, FormsModule, NgTemplateOutlet, Pagination],
+  imports: [ChampAutocompletion, ChoixDeLaRemise, DateRegionale, FormsModule, NgTemplateOutlet, Pagination,
+    RemiseDeLInvitation],
   styles: `
     :host {
       display: block;
@@ -162,23 +169,6 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
       margin: 0;
     }
 
-    .code {
-      margin: 0;
-      font-family: var(--ts-police-chasse-fixe, ui-monospace, monospace);
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      color: var(--ts-texte);
-      overflow-wrap: anywhere;
-    }
-
-    .lien {
-      font-family: var(--ts-police-chasse-fixe, ui-monospace, monospace);
-      font-size: var(--ts-taille-s);
-      overflow-wrap: anywhere;
-      word-break: break-all;
-    }
-
     fieldset {
       margin: 0;
       padding: var(--ts-espace-3);
@@ -219,9 +209,6 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
       margin: 0 0 var(--ts-espace-3);
     }
 
-    .a-imprimer {
-      display: none;
-    }
   `,
   template: `
     <section class="ts-carte" aria-labelledby="titre-portail">
@@ -236,38 +223,8 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
           <p class="vide">{{ t('ecran.portail-de-l-usager.indisponible') }}</p>
         } @else if (vue(); as portail) {
           @if (code(); as affiche) {
-            <div class="encadre" role="region" aria-labelledby="titre-code">
-              <h3 id="titre-code" tabindex="-1">{{ t('ecran.portail-de-l-usager.titre-code') }}</h3>
-              <p>{{ t('ecran.portail-de-l-usager.code-pour', { qui: affiche.qui }) }}</p>
-              <p class="aide">{{ t('ecran.portail-de-l-usager.consigne-code') }}</p>
-              <dl class="proprietes">
-                <div>
-                  <dt>{{ t('ecran.portail-de-l-usager.code') }}</dt>
-                  <dd><p class="code" data-code>{{ enGroupes(affiche.remise.codeDeRemise) }}</p></dd>
-                </div>
-                <div>
-                  <dt>{{ t('ecran.portail-de-l-usager.lien') }}</dt>
-                  <dd class="lien">{{ lienComplet(affiche.remise.lienDActivation) }}</dd>
-                </div>
-              </dl>
-              <p class="ligne__meta">
-                {{ t('ecran.portail-de-l-usager.echeance-code', { le: (affiche.remise.invitation.echeance | date: 'medium') }) }}
-              </p>
-              <div class="actions">
-                <button type="button" class="ts-bouton" (click)="copier()">{{ t('ecran.portail-de-l-usager.copier') }}</button>
-                <button type="button" class="ts-bouton" (click)="imprimer()">{{ t('ecran.portail-de-l-usager.imprimer') }}</button>
-                <button type="button" class="ts-bouton ts-bouton--principal" (click)="retirerLeCode()">
-                  {{ t('ecran.portail-de-l-usager.code-remis') }}
-                </button>
-              </div>
-              <div class="a-imprimer ts-a-imprimer">
-                <h1>{{ t('ecran.portail-de-l-usager.impression-titre') }}</h1>
-                <p>{{ t('ecran.portail-de-l-usager.impression-consigne') }}</p>
-                <p>{{ t('ecran.portail-de-l-usager.lien') }} : {{ lienComplet(affiche.remise.lienDActivation) }}</p>
-                <p>{{ t('ecran.portail-de-l-usager.code') }} : {{ enGroupes(affiche.remise.codeDeRemise) }}</p>
-                <p>{{ t('ecran.portail-de-l-usager.echeance-code', { le: (affiche.remise.invitation.echeance | date: 'medium') }) }}</p>
-              </div>
-            </div>
+            <ts-remise-de-l-invitation [remise]="affiche.remise" [qui]="affiche.qui" (retiree)="retirerLeCode()"
+                                       (annonce)="annoncer($event)" />
           }
 
           <h3 id="titre-invitation-usager">{{ t('ecran.portail-de-l-usager.titre-usager') }}</h3>
@@ -291,6 +248,17 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
           }
           @if (aConfirmerPour(portail.invitationDeLUsager)) {
             <ng-container [ngTemplateOutlet]="confirmer" />
+          } @else if (formulaire() === 'inviter-usager') {
+            <form class="encadre" novalidate (ngSubmit)="inviterLUsager()" aria-labelledby="titre-formulaire-usager">
+              <h3 id="titre-formulaire-usager" tabindex="-1">{{ t('ecran.portail-de-l-usager.titre-inviter-usager') }}</h3>
+              <ts-choix-de-la-remise identifiant="remise-usager" [(remise)]="remiseDeLUsager" />
+              <div class="actions">
+                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours()">
+                  {{ t('ecran.portail-de-l-usager.emettre-invitation') }}
+                </button>
+                <button type="button" class="ts-bouton" (click)="fermerLeFormulaire()">{{ t('ecran.portail-de-l-usager.annuler') }}</button>
+              </div>
+            </form>
           } @else {
             <div class="actions">
               @if (portail.invitationDeLUsager?.etat === 'ACTIVE') {
@@ -300,7 +268,7 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
                 </button>
               } @else {
                 <button id="portail-inviter" type="button" class="ts-bouton ts-bouton--principal"
-                        aria-describedby="aide-portail-inviter" [disabled]="enCours()" (click)="inviterLUsager()">
+                        aria-describedby="aide-portail-inviter" [disabled]="enCours()" (click)="ouvrir('inviter-usager')">
                   {{ t('ecran.portail-de-l-usager.inviter') }}
                 </button>
               }
@@ -339,7 +307,7 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
             <ng-container [ngTemplateOutlet]="confirmer" />
           }
 
-          @if (formulaire(); as ouvert) {
+          @if (formulaireDeProche(); as ouvert) {
             <form class="encadre" novalidate (ngSubmit)="soumettre(ouvert)"
                   [attr.aria-labelledby]="'titre-formulaire-proche'"
                   [attr.aria-describedby]="erreur() ? 'erreur-formulaire-proche' : null">
@@ -382,6 +350,10 @@ const PORTEE_PAR_DEFAUT: PorteeDuProche = { consultation: true, saisie: false, n
                   {{ t('ecran.portail-de-l-usager.notifications') }}
                 </label>
               </fieldset>
+              @if (ouvert === 'inviter-proche') {
+                <ts-choix-de-la-remise identifiant="remise-proche" [enMainPropreSeulement]="true"
+                                       [(remise)]="remiseDuProche" />
+              }
               @if (erreur(); as message) {
                 <p id="erreur-formulaire-proche" class="erreur" role="alert">{{ message }}</p>
               }
@@ -457,6 +429,7 @@ export class PortailDeLUsager {
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injecteur = inject(Injector);
   private readonly dates = new DateRegionale();
+  private readonly libelles = inject(LibellesDeLInterface);
 
   /** Identifiant de l'usager. */
   readonly usager = input.required<string>();
@@ -470,6 +443,9 @@ export class PortailDeLUsager {
   protected readonly annonce = signal('');
   protected readonly enCours = signal(false);
 
+  /** La remise proposée à l'ouverture : à l'écran, messages dans la langue de l'interface (US-644). */
+  protected remiseDeLUsager: DemandeDeRemise = this.remiseParDefaut();
+  protected remiseDuProche: DemandeDeRemise = this.remiseParDefaut();
   protected procheSaisi = '';
   protected nomDuProche = '';
   protected portee: PorteeDuProche = { ...PORTEE_PAR_DEFAUT };
@@ -477,6 +453,12 @@ export class PortailDeLUsager {
 
   protected readonly pagesDesProches = new PaginationLocale(() => this.vue()?.prochesLies);
   protected readonly pagesDesInvitations = new PaginationLocale(() => this.vue()?.invitationsDeProches);
+
+  /** Le formulaire ouvert sous les proches : la liaison ou l'invitation d'un proche, jamais celle de l'usager. */
+  protected readonly formulaireDeProche = computed((): FormulaireDeProche | null => {
+    const ouvert = this.formulaire();
+    return ouvert === 'inviter-usager' ? null : ouvert;
+  });
 
   /** La confirmation qui vise une invitation de proche se montre sous leur liste, non sous celle de l'usager. */
   protected readonly aConfirmerPourUnProche = computed(() => {
@@ -532,15 +514,6 @@ export class PortailDeLUsager {
       .join(', ');
   }
 
-  /** Huit caractères se lisent mieux en deux groupes de quatre, au téléphone comme sur une lettre. */
-  protected enGroupes(code: string): string {
-    return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
-  }
-
-  protected lienComplet(lien: string): string {
-    return lien.startsWith('/') ? `${globalThis.location.origin}${lien}` : lien;
-  }
-
   protected question(attente: Confirmation): string {
     return attente.geste === 'delier'
       ? this.t('ecran.portail-de-l-usager.confirmer-delier', { nom: attente.proche.nom })
@@ -549,7 +522,8 @@ export class PortailDeLUsager {
 
   protected async inviterLUsager(): Promise<void> {
     await this.agir(async () => {
-      const remise = await this.service.inviterLUsager(this.usager());
+      const remise = await this.service.inviterLUsager(this.usager(), this.remiseDeLUsager);
+      this.formulaire.set(null);
       this.montrerLeCode(remise, this.t('ecran.portail-de-l-usager.l-usager'));
     });
   }
@@ -591,14 +565,16 @@ export class PortailDeLUsager {
     this.procheChoisi = null;
     this.nomDuProche = '';
     this.portee = { ...PORTEE_PAR_DEFAUT };
-    this.focaliser('#titre-formulaire-proche');
+    this.remiseDeLUsager = this.remiseParDefaut();
+    this.remiseDuProche = this.remiseParDefaut();
+    this.focaliser(formulaire === 'inviter-usager' ? '#titre-formulaire-usager' : '#titre-formulaire-proche');
   }
 
   protected fermerLeFormulaire(): void {
     const ferme = this.formulaire();
     this.formulaire.set(null);
     this.erreur.set(null);
-    this.focaliser(ferme === 'lier' ? '#portail-lier' : '#portail-inviter-proche');
+    this.focaliser(RETOUR_DU_FORMULAIRE[ferme ?? 'lier']);
   }
 
   protected retenirLeProche(proche: Suggestion): void {
@@ -606,7 +582,7 @@ export class PortailDeLUsager {
     this.erreur.set(null);
   }
 
-  protected async soumettre(formulaire: Formulaire): Promise<void> {
+  protected async soumettre(formulaire: FormulaireDeProche): Promise<void> {
     const manque = this.manque(formulaire);
     this.erreur.set(manque);
     if (manque) {
@@ -617,35 +593,11 @@ export class PortailDeLUsager {
         await this.lierLeProche(this.procheChoisi!);
       } else {
         const nom = this.nomDuProche.trim();
-        const remise = await this.service.inviterUnProche(this.usager(), nom, { ...this.portee });
+        const remise = await this.service.inviterUnProche(this.usager(), nom, { ...this.portee }, this.remiseDuProche);
         this.formulaire.set(null);
         this.montrerLeCode(remise, nom);
       }
     });
-  }
-
-  protected async copier(): Promise<void> {
-    const affiche = this.code();
-    if (!affiche) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(affiche.remise.codeDeRemise);
-      this.annoncer(this.t('ecran.portail-de-l-usager.code-copie'));
-    } catch {
-      this.annoncer(this.t('ecran.portail-de-l-usager.copie-impossible'));
-    }
-  }
-
-  /** Seule la lettre s'imprime : le document porte la classe d'impression le temps de l'impression. */
-  protected imprimer(): void {
-    const corps = this.hote.nativeElement.ownerDocument.body;
-    corps.classList.add(CLASSE_D_IMPRESSION);
-    try {
-      globalThis.print();
-    } finally {
-      corps.classList.remove(CLASSE_D_IMPRESSION);
-    }
   }
 
   protected retirerLeCode(): void {
@@ -654,7 +606,7 @@ export class PortailDeLUsager {
     this.focaliser('#titre-portail');
   }
 
-  private manque(formulaire: Formulaire): string | null {
+  private manque(formulaire: FormulaireDeProche): string | null {
     if (formulaire === 'lier' && (!this.procheChoisi || this.procheChoisi.libelle !== this.procheSaisi)) {
       return this.t('ecran.portail-de-l-usager.choisir-un-proche');
     }
@@ -692,7 +644,7 @@ export class PortailDeLUsager {
     }
   }
 
-  private annoncer(message: string): void {
+  protected annoncer(message: string): void {
     this.annonce.set(message);
   }
 
@@ -708,6 +660,12 @@ export class PortailDeLUsager {
       // L'intercepteur l'a dit; la carte le redit sans rien montrer d'autre.
       this.indisponible.set(true);
     }
+  }
+
+  /** À l'écran, messages dans la langue de l'interface : le personnel choisit autrement au besoin. */
+  private remiseParDefaut(): DemandeDeRemise {
+    return { canalDuLien: 'EN_PERSONNE', canalDuCode: 'EN_PERSONNE',
+      langue: this.libelles.langueServie() === 'en' ? 'en-CA' : 'fr-CA' };
   }
 
   private focaliser(selecteur: string): void {

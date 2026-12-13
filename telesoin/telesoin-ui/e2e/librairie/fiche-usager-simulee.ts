@@ -413,8 +413,15 @@ async function simulerLePortailDeLUsager(page: Page): Promise<void> {
   await page.route('**/api/registre-usagers/*/portail/invitations', async (route) => {
     const corps = (route.request().postDataJSON() ?? {}) as Record<string, string>;
     const nature = corps['nature'] === 'PROCHE' ? 'PROCHE' : 'USAGER';
+    const lien = corps['canalDuLien'] ?? 'EN_PERSONNE';
+    const code = corps['canalDuCode'] ?? 'EN_PERSONNE';
     if (nature === 'USAGER' && invitations.some((une) => une.nature === 'USAGER' && une.etat === 'ACTIVE')) {
       await route.fulfill(refus(portail.refusDejaActive));
+      return;
+    }
+    // US-644 : la démonstration n'a pas de fournisseur de textos; le serveur refuse avant d'émettre quoi que ce soit.
+    if (lien === 'TEXTO' || code === 'TEXTO') {
+      await route.fulfill(refus(portail.refusTextoIndisponible));
       return;
     }
     const emiseA = new Date();
@@ -424,7 +431,7 @@ async function simulerLePortailDeLUsager(page: Page): Promise<void> {
       revoqueeA: null, nomDuProche: nature === 'PROCHE' ? corps['nomDuProche'] : null };
     invitations.push(invitation);
     await route.fulfill({ status: 201, json: { invitation, codeDeRemise: portail.codeDeRemise,
-      lienDActivation: portail.lienDActivation } });
+      lienDActivation: lien === 'COURRIEL' ? null : portail.lienDActivation, remise: { lien, code } } });
   });
 
   await page.route('**/api/registre-usagers/*/portail/invitations/*/revocation', async (route) => {

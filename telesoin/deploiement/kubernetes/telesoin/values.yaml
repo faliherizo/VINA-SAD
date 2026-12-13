@@ -127,6 +127,9 @@ api:
     TELESOIN_MEDIA_ADRESSE: ""
     TELESOIN_ORIGINES_APPLICATION: ""
     TELESOIN_FEDERATION_RETOUR: ""
+    # Origine publique du lien d'activation envoyé par courriel ou par texto (US-644) : vide, ces deux canaux de remise
+    # sont refusés et seules la lettre et la remise à l'écran restent offertes.
+    TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE: ""
     TELESOIN_RELAIS_ADRESSES: ""
     # Seul le déploiement sur Azure exige le coffre de clés et l'entrepôt des documents (ADR-0161 note 1) : sans
     # leur adresse, l'API refuse de démarrer et nomme la propriété qui manque.

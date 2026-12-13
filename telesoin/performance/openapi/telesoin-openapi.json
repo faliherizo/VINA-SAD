@@ -3844,8 +3844,30 @@
    },
    "DemandeInvitation": {
     "properties": {
+     "canalDuCode": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "canalDuLien": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
      "consultation": {
       "type": "boolean"
+     },
+     "langue": {
+      "pattern": "(?i)(fr|en)(-CA)?",
+      "type": "string"
      },
      "nature": {
       "enum": [
@@ -5787,6 +5809,9 @@
      },
      "lienDActivation": {
       "type": "string"
+     },
+     "remise": {
+      "$ref": "#/components/schemas/RemiseDeLInvitation"
      }
     },
     "type": "object"
@@ -7731,6 +7756,29 @@
       "type": "array"
      },
      "version": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RemiseDeLInvitation": {
+    "properties": {
+     "code": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "lien": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
       "type": "string"
      }
     },

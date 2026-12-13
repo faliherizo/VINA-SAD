@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CLASSE_D_IMPRESSION, PortailDeLUsager } from './portail-de-l-usager';
+import { PortailDeLUsager } from './portail-de-l-usager';
 import { ServiceFicheUsager } from './service-fiche-usager';
 import {
   InvitationAuPortail,
@@ -29,8 +29,11 @@ function proche(rang: number, valeurs: Partial<ProcheLie> = {}): ProcheLie {
 const VIDE: VuePortail = { invitationDeLUsager: null, invitationsDeProches: [], prochesLies: [] };
 
 function remise(valeurs: Partial<InvitationAuPortail> = {}): InvitationRemise {
-  return { invitation: invitation(valeurs), codeDeRemise: 'K7MQ3PXW', lienDActivation: '/activation#jeton=abc' };
+  return { invitation: invitation(valeurs), codeDeRemise: 'K7MQ3PXW', lienDActivation: '/activation#jeton=abc',
+    remise: { lien: 'EN_PERSONNE', code: 'EN_PERSONNE' } };
 }
+
+const A_L_ECRAN = { canalDuLien: 'EN_PERSONNE', canalDuCode: 'EN_PERSONNE', langue: 'fr-CA' } as const;
 
 const attendre = (ms: number): Promise<void> => new Promise((fin) => setTimeout(fin, ms));
 
@@ -121,18 +124,37 @@ describe('Accès au portail de l’usager', () => {
     expect(bouton('Inviter au portail')).toBeUndefined();
   });
 
-  it('invite l’usager : le code s’affiche une fois, groupé, copiable et imprimable, puis disparaît', async () => {
+  async function inviterParLeFormulaire(): Promise<void> {
+    await cliquer('Inviter au portail');
+    await soumettre();
+  }
+
+  function choisir(nom: string, valeur: string): void {
+    const radio = racine().querySelector<HTMLInputElement>(`input[name="${nom}"][value="${valeur}"]`)!;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('invite l’usager à l’écran : le code et le code QR s’affichent une fois, puis disparaissent', async () => {
     await monter(VIDE);
     service.inviterLUsager.and.resolveTo(remise());
     service.lire.and.resolveTo({ ...VIDE, invitationDeLUsager: invitation({}) });
 
     await cliquer('Inviter au portail');
+    expect(texte()).toContain("Remettre l'invitation à l'usager");
+    expect(racine().querySelector<HTMLInputElement>('input[name="remise-usager-lien"][value="EN_PERSONNE"]')!.checked)
+      .toBeTrue();
+    await soumettre();
+    await attendre(50);
+    await stable();
 
-    expect(service.inviterLUsager).toHaveBeenCalledOnceWith('u-1');
+    expect(service.inviterLUsager).toHaveBeenCalledOnceWith('u-1', A_L_ECRAN);
     expect(racine().querySelector('[data-code]')?.textContent).toBe('K7MQ 3PXW');
+    expect(racine().querySelector('img[data-qr]')).not.toBeNull();
     expect(texte()).toContain('/activation#jeton=abc');
-    expect(texte()).toContain("Pour l'usager");
-    expect(annonce()).toBe('Invitation émise. Remettez le code : il ne sera plus affiché.');
+    expect(texte()).toContain("Invitation émise pour l'usager");
+    expect(annonce()).toBe('Invitation émise. Ce qui reste à remettre ne sera plus affiché.');
     expect(texte()).toContain('Active, en attente de l’activation');
     expect(bouton('Inviter au portail')).withContext('une seule invitation active').toBeUndefined();
     expect(JSON.stringify(localStorage) + JSON.stringify(sessionStorage)).not.toContain('K7MQ3PXW');
@@ -142,24 +164,50 @@ describe('Accès au portail de l’usager', () => {
     expect(presse).toHaveBeenCalledOnceWith('K7MQ3PXW');
     expect(annonce()).toBe('Code copié.');
 
-    let classeALImpression = false;
-    spyOn(window, 'print').and.callFake(() => {
-      classeALImpression = document.body.classList.contains(CLASSE_D_IMPRESSION);
-    });
-    await cliquer('Imprimer');
-    expect(classeALImpression).toBeTrue();
-    expect(document.body.classList).not.toContain(CLASSE_D_IMPRESSION);
-
-    await cliquer("J'ai remis le code");
+    await cliquer("J'ai remis l'invitation");
     expect(racine().querySelector('[data-code]')).toBeNull();
+    expect(racine().querySelector('img[data-qr]')).toBeNull();
     expect(texte()).not.toContain('K7MQ');
     expect(annonce()).toBe("Code retiré de l'écran.");
+  });
+
+  it('invite l’usager par courriel, code par texto : rien n’est montré, l’écran dit ce qui est parti', async () => {
+    await monter(VIDE);
+    service.inviterLUsager.and.resolveTo({ ...remise(), codeDeRemise: null, lienDActivation: null,
+      remise: { lien: 'COURRIEL', code: 'TEXTO' } });
+
+    await cliquer('Inviter au portail');
+    choisir('remise-usager-lien', 'COURRIEL');
+    expect(texte()).toContain('Comment le code de remise sera-t-il remis ?');
+    expect(racine().querySelector('input[name="remise-usager-code"][value="COURRIEL"]')).toBeNull();
+    choisir('remise-usager-code', 'TEXTO');
+    choisir('remise-usager-langue', 'en-CA');
+    await soumettre();
+
+    expect(service.inviterLUsager).toHaveBeenCalledOnceWith('u-1',
+      { canalDuLien: 'COURRIEL', canalDuCode: 'TEXTO', langue: 'en-CA' });
+    expect(racine().querySelector('[data-code]')).toBeNull();
+    expect(racine().querySelector('[data-envoye="lien"]')?.textContent).toContain('parti par courriel');
+    expect(racine().querySelector('[data-envoye="code"]')?.textContent).toContain('parti par texto');
+    await cliquer('Fermer');
+    expect(racine().querySelector('ts-remise-de-l-invitation')).toBeNull();
+  });
+
+  it('annuler le formulaire d’invitation n’émet rien et rend le focus au bouton', async () => {
+    await monter(VIDE);
+    await cliquer('Inviter au portail');
+
+    await cliquer('Annuler');
+
+    expect(service.inviterLUsager).not.toHaveBeenCalled();
+    expect(racine().querySelector('form')).toBeNull();
+    expect(bouton('Inviter au portail')).toBeDefined();
   });
 
   it('une copie refusée par le navigateur dit de recopier le code', async () => {
     await monter(VIDE);
     service.inviterLUsager.and.resolveTo(remise());
-    await cliquer('Inviter au portail');
+    await inviterParLeFormulaire();
     spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('refus'));
 
     await cliquer('Copier le code');
@@ -167,14 +215,14 @@ describe('Accès au portail de l’usager', () => {
     expect(annonce()).toBe("Le code n'a pas pu être copié : recopiez-le à la main.");
   });
 
-  it('une invitation refusée par le serveur ne montre aucun code', async () => {
+  it('une invitation refusée par le serveur ne montre aucun code, et garde le formulaire ouvert', async () => {
     await monter(VIDE);
     service.inviterLUsager.and.rejectWith(new Error('422'));
 
-    await cliquer('Inviter au portail');
+    await inviterParLeFormulaire();
 
     expect(racine().querySelector('[data-code]')).toBeNull();
-    expect(bouton('Inviter au portail')?.disabled).toBeFalse();
+    expect(bouton("Émettre l'invitation")?.disabled).toBeFalse();
   });
 
   it('révoque l’invitation active après confirmation dans le flux; annuler ne fait rien', async () => {
@@ -292,8 +340,8 @@ describe('Accès au portail de l’usager', () => {
     await soumettre();
 
     expect(service.inviterUnProche).toHaveBeenCalledOnceWith('u-1', 'Julie Roy',
-      { consultation: true, saisie: false, notifications: true });
-    expect(texte()).toContain('Pour Julie Roy');
+      { consultation: true, saisie: false, notifications: true }, A_L_ECRAN);
+    expect(texte()).toContain('Invitation émise pour Julie Roy');
     expect(racine().querySelector('[data-code]')?.textContent).toBe('K7MQ 3PXW');
 
     service.revoquer.and.resolveTo();
@@ -303,10 +351,28 @@ describe('Accès au portail de l’usager', () => {
     expect(service.revoquer).toHaveBeenCalledOnceWith('u-1', 'i-p');
   });
 
+  it('un proche ne se voit offrir que la remise en main propre', async () => {
+    await monter(VIDE);
+    await cliquer('Inviter un nouveau proche');
+
+    const offerts = [...racine().querySelectorAll<HTMLInputElement>('input[name="remise-proche-lien"]')]
+      .map((radio) => radio.value);
+    expect(offerts).toEqual(['EN_PERSONNE', 'LETTRE']);
+    saisir('#portail-nom-du-proche', 'Julie Roy');
+    choisir('remise-proche-lien', 'LETTRE');
+    service.inviterUnProche.and.resolveTo({ ...remise(), remise: { lien: 'LETTRE', code: 'LETTRE' } });
+    await soumettre();
+
+    expect(service.inviterUnProche).toHaveBeenCalledOnceWith('u-1', 'Julie Roy',
+      { consultation: true, saisie: false, notifications: true },
+      { canalDuLien: 'LETTRE', canalDuCode: 'LETTRE', langue: 'fr-CA' });
+    expect(texte()).toContain('Imprimez la lettre');
+  });
+
   it('quitter l’écran efface le code affiché', async () => {
     await monter(VIDE);
     service.inviterLUsager.and.resolveTo(remise());
-    await cliquer('Inviter au portail');
+    await inviterParLeFormulaire();
     expect(racine().querySelector('[data-code]')).not.toBeNull();
 
     const composant = fixture.componentInstance as unknown as { code: () => unknown };
