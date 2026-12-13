@@ -110,6 +110,12 @@ export const PLAN_DE_NAVIGATION: readonly GroupeDeNavigation[] = [
         precision: 'Fusionner, écarter ou annuler une fusion de deux dossiers',
       },
       {
+        libelle: 'Demandes d’accès au portail',
+        chemin: '/demandes-d-acces-au-portail',
+        roles: ['ROLE_TS_INSCRIPTION', 'ROLE_TS_INTERVENANT'],
+        precision: 'Rapprocher d’une fiche, accepter ou rejeter les demandes faites par les usagers',
+      },
+      {
         libelle: 'Évaluations du RSIPA',
         chemin: '/imports-rsipa',
         roles: ['ROLE_TS_INSCRIPTION'],

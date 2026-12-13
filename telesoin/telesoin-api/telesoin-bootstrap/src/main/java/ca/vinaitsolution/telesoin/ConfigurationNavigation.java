@@ -72,6 +72,9 @@ public class ConfigurationNavigation {
                 // Lot J3 (critère 19.7, ADR-0065) : doublons d'usagers à fusionner, écarter ou défusionner.
                 web("/doublons-d-usagers", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_PILOTAGE)
                         .ouvertPar("usager.doublons.gerer"),
+                // US-650 (ADR-0244) : file des demandes d'accès au portail faites par les usagers — rapprocher, accepter, rejeter.
+                web("/demandes-d-acces-au-portail", "usager", ROLE_TS_INSCRIPTION, ROLE_TS_INTERVENANT)
+                        .ouvertPar("usager.comptes.inviter"),
                 // Addenda 1, Q13 (ADR-0177) : évaluations du RSIPA lues d'un fichier CSV, essayées puis versées.
                 web("/imports-rsipa", "usager", ROLE_TS_INSCRIPTION).ouvertPar("usager.rsipa.importer"),
                 web("/interpretations", TELESURVEILLANCE, ROLE_TS_INTERVENANT, ROLE_TS_PILOTAGE)

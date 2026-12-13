@@ -92,6 +92,13 @@ describe('Connexion', () => {
     expect(contenu).toContain('Se connecter avec Entra ID du CIUSSS');
   });
 
+  it('US-650 : l’usager sans compte trouve la demande d’accès au portail', async () => {
+    await monter({}, []);
+    const lien = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.demande-d-acces a')!;
+    expect(lien.textContent).toContain('Demander l’accès au portail');
+    expect(lien.getAttribute('href')).toBe('/demande-d-acces');
+  });
+
   it('sans fournisseur, seul le formulaire du compte local paraît', async () => {
     await monter({}, []);
     expect(texte()).not.toContain('Connexion institutionnelle');

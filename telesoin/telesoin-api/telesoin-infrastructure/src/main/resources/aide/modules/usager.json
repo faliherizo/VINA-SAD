@@ -186,6 +186,30 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/demandes-d-acces-au-portail",
+      "titre": "Demandes d'accès au portail",
+      "pourQui": "Personne à l'inscription, intervenante",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Traiter les demandes d'accès au portail que les usagers ont faites eux-mêmes, au formulaire public « Demander l'accès au portail ». Une demande dont le nom, la date de naissance et le courriel concordent avec une seule fiche est acceptée d'office; les autres attendent ici. La file ne montre que ce que la personne a saisi, et une demande non traitée en est retirée à l'échéance fixée par l'établissement (30 jours par défaut)."
+        },
+        {
+          "titre": "Rapprocher et accepter",
+          "texte": "Vérifiez d'abord l'identité de la personne (par exemple en la rappelant au numéro de sa fiche). « Rapprocher et accepter », cherchez sa fiche dès trois lettres, puis « Accepter et inviter » : l'accord de l'usager à la finalité « portail » est consigné, et le lien d'activation part au courriel inscrit à la fiche, jamais à celui saisi. Aucun code de remise : l'activation impose le second facteur."
+        },
+        {
+          "titre": "Rejeter",
+          "texte": "« Rejeter », écrivez le motif, puis « Rejeter la demande ». Rien n'est envoyé au demandeur. Chaque lecture de la file, acceptation et rejet est consigné au journal."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "Une fiche sans courriel : vérifiez l'adresse auprès de la personne, inscrivez-la à sa fiche, puis acceptez de nouveau. Un compte déjà ouvert ou une invitation encore active se gèrent à la fiche, dans la section du portail de l'usager."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/imports-rsipa",
       "titre": "Évaluations du RSIPA",
       "pourQui": "Personne à l'inscription",

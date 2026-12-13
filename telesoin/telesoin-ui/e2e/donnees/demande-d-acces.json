@@ -1,0 +1,29 @@
+{
+  "etablissements": [
+    { "code": "SQ-CN", "nom": "CISSS de démonstration" },
+    { "code": "SQ-NORD", "nom": "CISSS du Nord (démonstration)" }
+  ],
+  "defi": { "defi": "1765580400000.8f3a2c1d9e7b6a5f4c3d2e1f0a9b8c7d.0f1e2d3c", "difficulte": 4 },
+  "saisie": {
+    "etablissement": "SQ-NORD", "prenom": "Rita", "nom": "Tremblay", "dateDeNaissance": "1948-05-31",
+    "courriel": "rita.tremblay@exemple.invalid"
+  },
+  "recue": { "statut": "RECUE" },
+  "refusDeSaisie": { "title": "Requête invalide", "status": 400, "detail": "La demande ne peut pas être lue." },
+  "francais": {
+    "titre": "Demander l'accès au portail",
+    "erreurs": "La demande n’est pas complète : corrigez les champs signalés.",
+    "erreurAccord": "Cochez la case d’accord : sans votre accord explicite, aucun accès au portail ne peut être ouvert.",
+    "erreurCourriel": "Saisissez une adresse courriel complète, par exemple nom@exemple.ca.",
+    "recueTitre": "Demande reçue",
+    "recue": "Si les renseignements concordent avec votre dossier, vous recevrez un courriel à l’adresse inscrite à votre dossier.",
+    "frein": "Trop de demandes depuis cet appareil.",
+    "injoignable": "Le service ne répond pas pour le moment."
+  },
+  "anglais": {
+    "titre": "Request access to the portal",
+    "prenom": "First name",
+    "accord": "I agree to access my health information remotely through the VINA Télésoin portal.",
+    "envoyer": "Send my request"
+  }
+}

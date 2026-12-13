@@ -186,6 +186,8 @@ import { LIBELLES_RATTACHEMENTS } from '../fonctionnalites/rattachements/libelle
 import { LIBELLES_SERVICE_RATTACHEMENTS } from '../fonctionnalites/rattachements/libelles-service-rattachements';
 import { LIBELLES_REFERENTIELS } from '../fonctionnalites/referentiels/libelles-referentiels';
 import { LIBELLES_DOUBLONS_D_USAGERS } from '../fonctionnalites/registre/libelles-doublons-d-usagers';
+import { LIBELLES_DEMANDE_D_ACCES } from '../fonctionnalites/demande-d-acces/libelles-demande-d-acces';
+import { LIBELLES_DEMANDES_D_ACCES_AU_PORTAIL } from '../fonctionnalites/demandes-d-acces/libelles-demandes-d-acces-au-portail';
 import { LIBELLES_LANCEMENT_CONTEXTUEL } from '../fonctionnalites/registre/libelles-lancement-contextuel';
 import { LIBELLES_FAITS_ICLSC } from '../fonctionnalites/interfaces/libelles-faits-iclsc';
 import { LIBELLES_GRILLE_TARIFAIRE } from '../fonctionnalites/facturation/libelles-grille-tarifaire';
@@ -455,6 +457,8 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_SERVICE_RATTACHEMENTS,
     LIBELLES_REFERENTIELS,
     LIBELLES_DOUBLONS_D_USAGERS,
+    LIBELLES_DEMANDE_D_ACCES,
+    LIBELLES_DEMANDES_D_ACCES_AU_PORTAIL,
     LIBELLES_LANCEMENT_CONTEXTUEL,
     LIBELLES_FAITS_ICLSC,
     LIBELLES_GRILLE_TARIFAIRE,

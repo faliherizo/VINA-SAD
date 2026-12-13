@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { SANS_ANNONCE } from '../../noyau/sans-annonce';
-import { LienDActivation, ServiceActivation, jetonDuFragment, motifDEchec } from './service-activation';
+import { LienDActivation, ServiceActivation, demandeDuFragment, jetonDuFragment, motifDEchec } from './service-activation';
 
 /** US-643 — le jeton pris au fragment, les trois adresses publiques, et ce que dit chaque échec. */
 describe('Activation du compte : service', () => {
@@ -30,6 +30,19 @@ describe('Activation du compte : service', () => {
       expect(TestBed.inject(LienDActivation).prendreLeJeton()).toBe(JETON);
       expect(location.hash).toBe('');
       expect(location.pathname + location.search).toBe(depart);
+    });
+
+    it('US-650 : le lien d’une demande de l’usager se dit sans code, et seulement lui', () => {
+      expect(demandeDuFragment(`#jeton=${JETON}&demande=1`)).toBeTrue();
+      expect(demandeDuFragment(`#jeton=${JETON}`)).toBeFalse();
+      expect(demandeDuFragment(`#jeton=${JETON}&demande=oui`)).toBeFalse();
+
+      const depart = location.pathname + location.search;
+      history.replaceState(history.state, '', `${depart}#jeton=${JETON}&demande=1`);
+      const lien = TestBed.inject(LienDActivation);
+      expect(lien.prendreLeJeton()).toBe(JETON);
+      expect(lien.sansCode).toBeTrue();
+      expect(location.hash).toBe('');
     });
 
     it('sans fragment, l’adresse reste telle quelle', () => {

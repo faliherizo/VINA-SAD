@@ -1,0 +1,23 @@
+{
+  "demandes": [
+    {
+      "identifiant": "da000000-0000-4000-8000-000000000001", "prenom": "Rita", "nom": "Tremblay",
+      "dateDeNaissance": "1948-05-31", "courriel": "rita.t@exemple.invalid", "recueA": "2026-12-10T14:05:00Z",
+      "echeance": "2027-01-09T14:05:00Z", "etat": "EN_ATTENTE"
+    },
+    {
+      "identifiant": "da000000-0000-4000-8000-000000000002", "prenom": "Gérald", "nom": "Côté",
+      "dateDeNaissance": "1941-11-02", "courriel": "gerald.cote@exemple.invalid", "recueA": "2026-12-11T09:40:00Z",
+      "echeance": "2027-01-10T09:40:00Z", "etat": "EN_ATTENTE"
+    }
+  ],
+  "fiches": [
+    { "identifiant": "u0000000-0000-4000-8000-000000000650", "nomAffichage": "Rita Tremblay", "namFormate": "TRER 4805 3112", "dateDeNaissance": "1948-05-31" },
+    { "identifiant": "u0000000-0000-4000-8000-000000000651", "nomAffichage": "Rita Tremblay-Roy", "namFormate": "TRER 5002 0118", "dateDeNaissance": "1950-02-01" }
+  ],
+  "motif": "Identité non confirmée au rappel : la personne ne connaît pas l'établissement.",
+  "refusSansCourriel": {
+    "title": "Règle métier", "status": 422,
+    "detail": "La fiche n'a pas de courriel : inscrivez-le à la fiche avant d'accepter la demande."
+  }
+}

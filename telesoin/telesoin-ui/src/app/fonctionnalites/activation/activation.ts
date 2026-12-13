@@ -39,8 +39,11 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
         @if (jeton === null) {
           <p class="echec" role="alert">{{ t('ecran.connexion.activation.lien-absent') }}</p>
         } @else if (etape() === 'saisie') {
-          <p class="explication">{{ t('ecran.connexion.activation.introduction') }}</p>
+          <p class="explication">
+            {{ t(sansCode ? 'ecran.connexion.activation.introduction-sans-code' : 'ecran.connexion.activation.introduction') }}
+          </p>
           <form class="formulaire" (submit)="$event.preventDefault(); activer()">
+            @if (!sansCode) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="activation-code">{{ t('ecran.connexion.activation.code-de-remise') }}</label>
               <input id="activation-code" name="code" class="ts-champ__controle" maxlength="32" autocomplete="off"
@@ -48,6 +51,7 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
                      [value]="code()" (input)="code.set(valeur($event))" />
               <p class="ts-champ__aide" id="activation-code-aide">{{ t('ecran.connexion.activation.code-de-remise.aide') }}</p>
             </div>
+            }
 
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="activation-naissance">{{ t('ecran.connexion.activation.date-de-naissance') }}</label>
@@ -281,7 +285,10 @@ export class Activation implements OnInit {
   private readonly libelles = inject(LibellesDeLInterface);
   private readonly service = inject(ServiceActivation);
   private readonly routeur = inject(Router);
-  protected readonly jeton = inject(LienDActivation).prendreLeJeton();
+  private readonly lien = inject(LienDActivation);
+  protected readonly jeton = this.lien.prendreLeJeton();
+  /** US-650 : un lien venu d'une demande de l'usager n'a pas de code de remise; le second facteur le remplace. */
+  protected readonly sansCode = this.lien.sansCode === true;
   protected readonly minimum = LONGUEUR_MINIMALE;
 
   protected readonly etape = signal<Etape>('saisie');
@@ -300,7 +307,7 @@ export class Activation implements OnInit {
   protected readonly assezLong = computed(() => this.motDePasse().length >= LONGUEUR_MINIMALE);
   protected readonly concordant = computed(() => this.motDePasse().length > 0 && this.motDePasse() === this.confirmation());
   protected readonly complet = computed(
-    () => this.code().trim().length > 0 && this.dateDeNaissance().length > 0 && this.assezLong() && this.concordant(),
+    () => (this.sansCode || this.code().trim().length > 0) && this.dateDeNaissance().length > 0 && this.assezLong() && this.concordant(),
   );
   protected readonly impose = computed(() => this.compte()?.secondFacteur === 'IMPOSE');
   protected readonly titre = computed(() => {
@@ -321,7 +328,7 @@ export class Activation implements OnInit {
     await this.tenter(async () => {
       const compte = await this.service.activer({
         jeton: this.jeton ?? '',
-        code: this.code().trim(),
+        code: this.sansCode ? '' : this.code().trim(),
         dateDeNaissance: this.dateDeNaissance(),
         motDePasse: this.motDePasse(),
       });

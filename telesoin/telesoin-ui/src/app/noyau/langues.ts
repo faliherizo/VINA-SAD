@@ -66,6 +66,8 @@ export const ECRANS_TRADUITS: ReadonlyMap<string, string> = new Map([
   ['/suivi-des-interventions', 'fonctionnalites/services-rendus/suivi-des-interventions.ts'],
   ['/factures-des-prestataires', 'fonctionnalites/facturation/factures-des-prestataires.ts'],
   ['/activation', 'fonctionnalites/activation/activation.ts'],
+  ['/demande-d-acces', 'fonctionnalites/demande-d-acces/demande-d-acces.ts'],
+  ['/demandes-d-acces-au-portail', 'fonctionnalites/demandes-d-acces/demandes-d-acces-au-portail.ts'],
   ['/agenda', 'fonctionnalites/planification/agenda.ts'],
   ['/changements-de-situation', 'fonctionnalites/interfaces/changements-de-situation.ts'],
   ['/faits-iclsc', 'fonctionnalites/interfaces/faits-iclsc.ts'],
