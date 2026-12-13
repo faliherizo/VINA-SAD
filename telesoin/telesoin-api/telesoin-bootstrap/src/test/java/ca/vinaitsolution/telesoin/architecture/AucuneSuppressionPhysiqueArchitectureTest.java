@@ -54,6 +54,17 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             .withImportOption(new SansArchivesDEssai())
             .importPackages("ca.vinaitsolution.telesoin");
 
+    /*
+     * US-609-h5 : motifs des deux suppressions de la planification et des routes, écrites hier en SQL (JDBC) et
+     * aujourd'hui en JPQL; chacune admise deux fois, au dépôt Spring Data qui l'écrit et à l'adaptateur qui l'appelle.
+     */
+    private static final String ANOMALIES_OUBLIEES = "Devis 6.7 (ADR-0117) : une anomalie relevée par la veille s'oublie "
+            + "dès que son intervention a commencé; état technique de la veille (empreinte, rang), sans usager ni donnée "
+            + "clinique";
+    private static final String POSITIONS_OUBLIEES = "Devis 6.6 (ADR-0207) : positions de la tournée d'un intervenant "
+            + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : minimisation d'une "
+            + "donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur l'établissement du contexte";
+
     /** Appelant (classe.méthode) d'une suppression → pourquoi ce n'est pas une donnée clinique. */
     private static final Map<String, String> SUPPRESSIONS_ADMISES = Map.ofEntries(
             Map.entry("DepotSecondsFacteursJpa.retirer",
@@ -89,7 +100,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "journalisé (RATTACHER_UN_USAGER)"),
             Map.entry("DepotCompetencesDesIntervenantsJpa.retirer", "compétence retirée à un intervenant par "
                     + "la gestion de la planification (ADR-0040) : qualification administrative, sans usager ni donnée "
-                    + "clinique; l'acte est journalisé (GERER_LES_COMPETENCES)"));
+                    + "clinique; l'acte est journalisé (GERER_LES_COMPETENCES)"),
+            Map.entry("DepotAnomaliesReleveesJpa.oublierJusquA", ANOMALIES_OUBLIEES),
+            Map.entry("DepotTracesExecuteesJpa.oublierAvant", POSITIONS_OUBLIEES));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -112,15 +125,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
                     + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
                     + "(REDIGER_UNE_NOTE_DE_VERSION)"),
-            Map.entry("AnomaliesReleveesJdbc", "Devis 6.7 (ADR-0117) : une anomalie relevée par la veille s'oublie dès que "
-                    + "son intervention a commencé; état technique de la veille (empreinte, rang), sans usager ni "
-                    + "donnée clinique"),
+            Map.entry("AnomaliesReleveesRepository", ANOMALIES_OUBLIEES),
             Map.entry("RegistreDePresenceEnBase", "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance arrêtée "
                     + "au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé"),
-            Map.entry("DepotTracesExecuteesJdbc", "Devis 6.6 (ADR-0207) : positions de la tournée d'un intervenant "
-                    + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : "
-                    + "minimisation d'une donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur "
-                    + "l'établissement du contexte"),
+            Map.entry("TracesExecuteesRepository", POSITIONS_OUBLIEES),
             Map.entry("EchecsDuFluxJdbc", "Devis 17.5 (ADR-0210) : échecs du frein du flux analytique, partagés entre "
                     + "les instances, oubliés hors de leur fenêtre de quinze minutes ou après un succès; compteur "
                     + "technique sous une empreinte du compte, sans usager ni donnée clinique"),

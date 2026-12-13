@@ -1,9 +1,0 @@
-# Accès JDBC admis jusqu'au lot US-609-h-4 (ADR-0229, inventaire 20) : classes ordinaires, à porter en JPA.
-# Le lot qui les porte supprime ce fichier; une ligne restée après le portage fait échouer
-# AccesJdbcReserveArchitectureTest.
-#
-# h-4 a porté les dix autres classes du lot. AnomaliesReleveesJdbc reste en JDBC le temps que le correctif de l'upsert
-# à plusieurs clés sur SQL Server (DialecteSqlServer, Upsert, ADR-0246) soit fusionné : son appel à l'upsert est gardé
-# tel quel, et son portage revient au lot qui suivra ce correctif.
-
-AnomaliesReleveesJdbc                # Planification et tournées : Upsert d'une ligne ordinaire sous ShedLock, liste, suppression.
