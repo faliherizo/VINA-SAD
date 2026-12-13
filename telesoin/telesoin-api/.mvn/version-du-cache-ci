@@ -1,4 +1,4 @@
 # Version du cache Maven de la CI : la clé de actions/setup-java hache ce fichier avec les pom.xml.
 # Un cache retrouvé n'est jamais resauvegardé : changer cette valeur force une sauvegarde neuve, après que le job
 # de construction a résolu les fournisseurs de Surefire et les plugins des profils (voir son étape de préchauffage).
-2026-12-13-1
+2026-12-13-2

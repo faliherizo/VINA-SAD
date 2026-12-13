@@ -1,6 +1,8 @@
 target/
 */target/
 .mvn/
+# Sauf les réglages du résolveur (réessais sur 429 de Maven Central), lus aussi dans l'image.
+!.mvn/maven.config
 *.iml
 .idea/
 .vscode/

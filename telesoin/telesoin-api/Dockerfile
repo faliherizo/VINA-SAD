@@ -6,12 +6,15 @@
 # ni cache de compilation — seulement un JRE et l'exécutable.
 # ---------------------------------------------------------------------------
 
+# Dépôt Maven fourni par l'appelant, en lecture seule : vide par défaut. La porte de sécurité de la CI le remplace par
+# le dépôt du poste d'exécution (docker build --build-context depot-maven-du-poste=…, ADR-0257), pour ne pas
+# retélécharger de Maven Central, qui répond 429 aux exécuteurs partagés, ce que le cache de Maven vient d'y ranger.
+FROM scratch AS depot-maven-du-poste
+
 FROM maven:3.9-eclipse-temurin-21 AS construction
 
 WORKDIR /construction
 
-# Les descripteurs d'abord : la couche de dépendances n'est reconstruite que
-# lorsqu'un pom change, jamais à chaque modification de code.
 COPY pom.xml .
 COPY telesoin-domain/pom.xml telesoin-domain/
 COPY telesoin-application/pom.xml telesoin-application/
@@ -20,21 +23,25 @@ COPY telesoin-bootstrap/pom.xml telesoin-bootstrap/
 # Module d'agrégation de couverture : sans logique ni source, mais déclaré dans le
 # réacteur — son descripteur doit exister, sinon Maven refuse de lire le projet.
 COPY telesoin-couverture/pom.xml telesoin-couverture/
-
-# -pl … -am : seule la chaîne menant à l'exécutable est résolue. L'agrégation de
-# couverture relève de l'intégration continue, pas de la construction d'image.
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q -pl telesoin-bootstrap -am dependency:go-offline
+# Les réessais du résolveur sur 429 et 5xx (voir .mvn/LISEZMOI.md) valent aussi dans l'image.
+COPY .mvn/maven.config .mvn/
 
 COPY telesoin-domain/src telesoin-domain/src
 COPY telesoin-application/src telesoin-application/src
 COPY telesoin-infrastructure/src telesoin-infrastructure/src
 COPY telesoin-bootstrap/src telesoin-bootstrap/src
 
-# Les tests sont exécutés par l'intégration continue, pas au moment de construire
-# l'image : la construction d'image doit rester reproductible et rapide.
+# Une seule résolution, celle de l'empaquetage (ADR-0257). L'ancienne étape « dependency:go-offline » ne gardait rien
+# dans la couche (les dépendances vont au cache monté) et demandait deux fois plus d'artefacts à Maven Central (2 250
+# contre 1 062 mesurés le 2026-12-13) : elle tombait la première sur ses 429.
+# -pl … -am : seule la chaîne menant à l'exécutable est construite. L'agrégation de couverture relève de l'intégration
+# continue, pas de la construction d'image. Les tests aussi : la construction d'image doit rester reproductible et
+# rapide.
+# maven.repo.local.tail : le dépôt de l'appelant est consulté avant le réseau, sans y écrire (Maven 3.9). Vide, il ne
+# change rien; fourni, il ne change pas le résultat : les versions sont fixées par les pom, les octets identiques.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q -pl telesoin-bootstrap -am package -DskipTests
+    --mount=type=bind,from=depot-maven-du-poste,target=/depot-maven-du-poste \
+    mvn -B -q -Dmaven.repo.local.tail=/depot-maven-du-poste -pl telesoin-bootstrap -am package -DskipTests
 
 # ---------------------------------------------------------------------------
 
