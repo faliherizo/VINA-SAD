@@ -62,8 +62,9 @@ class DescriptionOpenApiReserveeTest {
                 .andExpect(jsonPath("$.paths['/api/activation'].post.requestBody.content['application/json']"
                         + ".schema['$ref']").value("#/components/schemas/ActivationController.DemandeDActivation"))
                 .andExpect(jsonPath("$.components.schemas['ActivationController.DemandeDActivation'].required")
-                        .value(org.hamcrest.Matchers.containsInAnyOrder(
-                                "jeton", "code", "dateDeNaissance", "motDePasse")))
+                        .value(org.hamcrest.Matchers.containsInAnyOrder("jeton", "dateDeNaissance", "motDePasse")))
+                .andExpect(jsonPath("$.components.schemas['ActivationController.DemandeDActivation'].properties.code")
+                        .exists())
                 .andExpect(jsonPath("$.components.schemas['GabaritsDePlanController.DemandeDActivation']"
                         + ".properties.version").exists());
     }

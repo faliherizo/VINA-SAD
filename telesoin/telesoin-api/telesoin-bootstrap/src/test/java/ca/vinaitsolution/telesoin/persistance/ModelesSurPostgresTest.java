@@ -85,8 +85,9 @@ class ModelesSurPostgresTest extends SurPostgresReel {
                 // puis le milieu de vie (US-558, ADR-0172) : 6 milieux;
                 // puis l'adhésion à la médication (US-561, ADR-0176) : 5 adhésions;
                 // puis le système source RSIPA (US-557, ADR-0177) : 1;
-                // enfin les modes de réalisation (US-623, ADR-0233) : 4.
-                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(207)));
+                // puis les modes de réalisation (US-623, ADR-0233) : 4;
+                // enfin le moyen de recueil « demande d'accès au portail » (US-650, Liquibase 378) : 1.
+                .andExpect(jsonPath("$[?(@.code == '" + code + "')].valeurs[*]", org.hamcrest.Matchers.hasSize(208)));
 
         String application = "/api/exploitation/etablissements/" + cible.code() + "/modeles-de-parametrage/" + code
                 + "/application";
