@@ -142,7 +142,7 @@ class EcrituresIdempotentesDesInterfacesEtEchangesTest {
     @DisplayName("les vues lues seulement en jointure gardent le constructeur protégé sans argument que JPA exige")
     void vuesDeJointureInstanciables() throws ReflectiveOperationException {
         for (Class<?> vue : new Class<?>[] {ArchivageDeFilDEchangeJpa.class, FinDeParticipationAUnFilJpa.class,
-                MessageDInterfaceCiteJpa.class}) {
+                MessageDInterfaceJpa.class}) {
             assertThat(Modifier.isProtected(vue.getDeclaredConstructor().getModifiers())).as(vue.getSimpleName())
                     .isTrue();
             assertThat(vue.getDeclaredConstructor().newInstance()).isInstanceOf(vue);

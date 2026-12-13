@@ -3,7 +3,7 @@
 - **Exigence** : Devis 9.1 — les services facturés concordent avec les services **autorisés et réalisés**; revue
   finale du 2026-12-10, écart 9.1 (un service rendu par le CLSC faisait concorder la ligne du prestataire).
 - **Objets essayés** : `RapprochementDeFacture`, `FaitsDuPrestataire.Realise` et `FaitsDuPrestataire.RenduPar`
-  (domaine, facturation); `FaitsDeFacturationJdbc` (qui a rendu le service, lu de la base).
+  (domaine, facturation); `FaitsDeFacturationJpa` (qui a rendu le service, lu de la base).
 - **Fonctionnalité** : `src/bdd/resources/bdd/domaine/facturation/conciliation-par-prestataire.feature`.
 - **Autres preuves** : `FacturationTest` › conciliation par prestataire; `FacturationSurPostgresTest` › une visite du
   CLSC ne concorde plus; Karma `factures-des-prestataires.spec.ts` (libellé traduit de l'écart).

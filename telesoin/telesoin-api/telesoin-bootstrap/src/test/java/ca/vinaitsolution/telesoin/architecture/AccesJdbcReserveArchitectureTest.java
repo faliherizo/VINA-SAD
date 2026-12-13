@@ -28,8 +28,8 @@ import org.springframework.data.jpa.repository.Query;
  * ({@code JdbcTemplate}, {@code NamedParameterJdbcTemplate}, {@code JdbcClient}…) est réservé aux classes énumérées.
  *
  * <p>La liste blanche est dans {@code src/test/resources/architecture/acces-jdbc-admis/}, un fichier par motif :
- * {@code securite-sgbd.txt}, la couche de sécurité de la base, qui reste en SQL par SGBD; {@code a-arbitrer.txt}, les
- * classes dont le sort attend une décision; un fichier par lot de portage ({@code h-1.txt}…), que le lot supprime.
+ * {@code securite-sgbd.txt}, la couche de sécurité de la base, qui reste en SQL par SGBD; un fichier par lot de
+ * portage ({@code h-1.txt}…) ou d'arbitrage ({@code a-arbitrer.txt}), que le lot supprime une fois vidé.
  * Un fichier par lot : deux lots menés en parallèle ne touchent pas les mêmes lignes. Chaque ligne nomme une classe
  * et son motif, après {@code #}.
  *

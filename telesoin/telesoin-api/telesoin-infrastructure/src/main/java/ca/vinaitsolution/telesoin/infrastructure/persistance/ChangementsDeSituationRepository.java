@@ -21,7 +21,7 @@ public interface ChangementsDeSituationRepository extends JpaRepository<Changeme
                        c, m.typeDeMessage, d, a, p)
               from ChangementDeSituationJpa c
               left join DecisionSurChangementJpa d on d.changement = c.identifiant
-              left join MessageDInterfaceCiteJpa m on m.identifiant = c.message
+              left join MessageDInterfaceJpa m on m.identifiant = c.message
               left join AnnulationDeChangementJpa a on a.changement = c.identifiant
               left join PriseEnActeDAnnulationJpa p on p.changement = c.identifiant
              where c.etablissement = :etablissement

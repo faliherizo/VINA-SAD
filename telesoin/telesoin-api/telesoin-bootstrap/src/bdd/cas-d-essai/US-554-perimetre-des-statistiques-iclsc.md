@@ -6,7 +6,7 @@
   assignés au dossier en produisent ». Addenda 2 — Q25 : « lorsqu'un RDV multi-intervenant comprend des tâches
   communes associées à plusieurs intervenants, les données transmises par la SOLUTION doivent refléter les actes
   réalisés et les durées par chacun des intervenants » (US-596).
-- **Objet essayé** : `SourcesICLSCJdbc` (ADR-0170), adaptateur du port `SourcesICLSC`, sur la vraie base PostgreSQL
+- **Objet essayé** : `SourcesICLSCJpa` (ADR-0170), adaptateur du port `SourcesICLSC`, sur la vraie base PostgreSQL
   du conteneur partagé, migrations comprises.
 - **Fonctionnalité** : `src/bdd/resources/bdd/points-d-entree/interfacage/perimetre-des-statistiques-iclsc.feature`.
 - **Données** : un établissement neuf par scénario; Louise porte l'identifiant I-CLSC « ICLSC-77 »; l'intervenant

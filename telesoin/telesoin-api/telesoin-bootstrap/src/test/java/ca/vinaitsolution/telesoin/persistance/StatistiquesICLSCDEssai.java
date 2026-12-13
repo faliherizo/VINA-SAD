@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * occurrences, leurs intervenants assignés, leurs services rendus et leurs corrections.
  *
  * <p>Les lignes sont écrites directement, sans passer par les cas d'utilisation : ce que l'on essaie ici, c'est la
- * lecture des statistiques ({@code SourcesICLSCJdbc}), non la saisie, qui a ses propres essais.
+ * lecture des statistiques ({@code SourcesICLSCJpa}), non la saisie, qui a ses propres essais.
  */
 public final class StatistiquesICLSCDEssai {
 

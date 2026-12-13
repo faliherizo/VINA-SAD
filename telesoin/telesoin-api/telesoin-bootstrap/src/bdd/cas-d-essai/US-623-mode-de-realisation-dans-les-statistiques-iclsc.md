@@ -4,7 +4,7 @@
   réalisation** de chaque intervention **selon le cadre normatif** (p. ex. présentiel ou visioconférence). Addenda 3,
   Q9 et Q10 : les nomenclatures provinciales (cadre normatif I-CLSC) sont respectées; les codes sont fournis à
   l'implantation.
-- **Objets essayés** : `SourcesICLSCJdbc` (ADR-0170, ADR-0233), adaptateur du port `SourcesICLSC`, et la vue
+- **Objets essayés** : `SourcesICLSCJpa` (ADR-0170, ADR-0233), adaptateur du port `SourcesICLSC`, et la vue
   `analytique.services_rendus` (Liquibase 340) lue par `LecteurAnalytique` — celui des extractions, du constructeur
   de rapports, des tableaux de bord et du flux OData —, sur la vraie base PostgreSQL du conteneur partagé.
 - **Fonctionnalité** : `src/bdd/resources/bdd/points-d-entree/interfacage/mode-de-realisation-iclsc.feature`.
