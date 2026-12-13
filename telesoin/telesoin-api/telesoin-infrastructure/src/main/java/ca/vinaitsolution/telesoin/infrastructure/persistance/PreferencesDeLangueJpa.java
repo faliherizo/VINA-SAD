@@ -6,11 +6,10 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import java.util.Optional;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * La langue de l'interface retenue au profil (critère 1.2, ADR-0120), dans la colonne
+ * La langue de l'interface retenue au profil (critère 1.2, ADR-0120; ADR-0229), dans la colonne
  * {@code compte_utilisateur.langue_preferee} (Liquibase 162).
  *
  * <p>Une colonne du compte plutôt qu'une table : la préférence naît, se lit et se détruit avec lui, sans
@@ -18,32 +17,26 @@ import org.springframework.stereotype.Repository;
  * la vérification des sessions (index {@code idx_compte_identite_metier}).
  */
 @Repository
-public class PreferencesDeLangueJdbc implements DepotPreferencesDeLangue {
+public class PreferencesDeLangueJpa implements DepotPreferencesDeLangue {
 
-    private final JdbcClient jdbc;
+    private final PreferencesDeLangueRepository preferences;
     private final CloisonnementDeLaBase cloisonnement;
 
-    public PreferencesDeLangueJdbc(JdbcClient jdbc, CloisonnementDeLaBase cloisonnement) {
-        this.jdbc = jdbc;
+    public PreferencesDeLangueJpa(PreferencesDeLangueRepository preferences, CloisonnementDeLaBase cloisonnement) {
+        this.preferences = preferences;
         this.cloisonnement = cloisonnement;
     }
 
     @Override
     public Optional<LangueDeLibelle> preferee(IdentifiantEtablissement etablissement, String personne) {
-        return cloisonnement.restreindreA(etablissement, () -> jdbc.sql("""
-                        select langue_preferee from compte_utilisateur
-                        where etablissement = ? and identifiant_metier = ? and langue_preferee is not null""")
-                .params(etablissement.code(), personne)
-                .query(String.class).optional().map(LangueDeLibelle::new));
+        return cloisonnement.restreindreA(etablissement,
+                () -> preferences.preferee(etablissement.code(), personne).map(LangueDeLibelle::new));
     }
 
     @Override
     public void retenir(IdentifiantEtablissement etablissement, String personne, LangueDeLibelle langue) {
-        int modifies = cloisonnement.restreindreA(etablissement, () -> jdbc.sql("""
-                        update compte_utilisateur set langue_preferee = ?
-                        where etablissement = ? and identifiant_metier = ?""")
-                .params(langue.code(), etablissement.code(), personne)
-                .update());
+        int modifies = cloisonnement.restreindreA(etablissement,
+                () -> preferences.retenir(etablissement.code(), personne, langue.code()));
         if (modifies == 0) {
             throw new RessourceIntrouvable("refus.infrastructure.persistance.aucun-compte-porte-identite-etablissement",
                     "Aucun compte ne porte cette identité dans l'établissement.");

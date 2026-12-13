@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ca.vinaitsolution.telesoin.domain.libelle.DepotPreferencesDeLangue;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.PreferencesDeLangueJdbc;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class PreferenceDeLangueSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private PreferencesDeLangueJdbc depot;
+    @Autowired private DepotPreferencesDeLangue depot;
 
     private static MockHttpServletRequestBuilder de(MockHttpServletRequestBuilder requete, String personne) {
         return requete.header("X-Telesoin-Utilisateur", personne)

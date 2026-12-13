@@ -11,7 +11,6 @@ import ca.vinaitsolution.telesoin.domain.identite.VersionDeRole;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +18,6 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,14 +30,13 @@ public class DepotRolesDEtablissementJpa implements DepotRolesDEtablissement, De
 
     private final Repositories.RoleEtablissementRepository roles;
     private final Repositories.AttributionRoleRepository attributions;
-    private final HistoriqueDesRolesJdbc historique;
+    private final HistoriqueDesRolesJpa historique;
 
-    public DepotRolesDEtablissementJpa(Repositories.RoleEtablissementRepository roles,
-                                       Repositories.AttributionRoleRepository attributions, JdbcClient jdbc,
-                                       DialecteSql dialecte) {
+    DepotRolesDEtablissementJpa(Repositories.RoleEtablissementRepository roles,
+                                Repositories.AttributionRoleRepository attributions, HistoriqueDesRolesJpa historique) {
         this.roles = roles;
         this.attributions = attributions;
-        this.historique = new HistoriqueDesRolesJdbc(jdbc, new JsonFige(), UUID::randomUUID, dialecte);
+        this.historique = historique;
     }
 
     @Override

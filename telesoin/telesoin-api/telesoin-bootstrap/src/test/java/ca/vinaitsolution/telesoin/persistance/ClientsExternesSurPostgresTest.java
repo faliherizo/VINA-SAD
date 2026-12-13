@@ -25,7 +25,7 @@ class ClientsExternesSurPostgresTest extends SurPostgresReel {
     @Autowired private CloisonnementDeLaBase cloisonnement;
 
     @Nested
-    @DisplayName("Contrat du port, sur l'adaptateur JDBC")
+    @DisplayName("Contrat du port, sur l'adaptateur JPA")
     class Contrat extends ContratDuDepotDesClientsExternes {
 
         @Override
