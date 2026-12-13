@@ -74,7 +74,10 @@ class EtatEnMemoireDesInstancesArchitectureTest {
             Map.entry(PAQUET + "securite.externe.DecodeurDesJetonsExternes", "décodeur construit à la première "
                     + "demande à partir des réglages, identiques sur chaque instance"),
             Map.entry(PAQUET + "cloisonnement.SourceDeDonneesCloisonnee", "nature de la base constatée à la "
-                    + "première connexion, identique pour chaque instance"));
+                    + "première connexion, identique pour chaque instance"),
+            Map.entry(PAQUET + "web.NomsDeSchemasQualifies", "noms de schémas OpenAPI attribués aux classes livrées "
+                    + "dans l'archive, identiques sur chaque instance; sert seulement à refuser deux homonymes "
+                    + "(ADR-0247)"));
 
     /** Tâche planifiée → pourquoi elle tourne sur chaque instance, sans verrou. */
     static final Map<String, String> PROPRES_A_L_INSTANCE = Map.of(
