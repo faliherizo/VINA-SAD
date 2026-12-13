@@ -1485,12 +1485,36 @@
     ],
     "type": "object"
    },
+   "ConfigurerLaFederation.VueEssai": {
+    "properties": {
+     "etablissement": {
+      "type": "string"
+     },
+     "reussi": {
+      "type": "boolean"
+     },
+     "verifications": {
+      "items": {
+       "$ref": "#/components/schemas/ConfigurerLaFederation.VueVerification"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "ConfigurerLaFederation.VueFederation": {
     "properties": {
      "active": {
       "type": "boolean"
      },
      "approbationDesAttributs": {
+      "type": "string"
+     },
+     "certificatBientotEchu": {
+      "type": "boolean"
+     },
+     "certificatExpireLe": {
+      "format": "date-time",
       "type": "string"
      },
      "configure": {
@@ -1506,6 +1530,15 @@
       "type": "string"
      },
      "libelle": {
+      "type": "string"
+     },
+     "lireLesGroupes": {
+      "type": "boolean"
+     },
+     "locataire": {
+      "type": "string"
+     },
+     "methodeDuClient": {
       "type": "string"
      },
      "mfaExigeeDuFournisseur": {
@@ -1531,6 +1564,20 @@
       "type": "string"
      },
      "secretDisponible": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "ConfigurerLaFederation.VueVerification": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "reussie": {
       "type": "boolean"
      }
     },
@@ -3470,6 +3517,9 @@
    },
    "ConsulterLePortailDeLUsager.VuePortail": {
     "properties": {
+     "compte": {
+      "$ref": "#/components/schemas/LireLeCompteDuPortail.VueCompteDuPortail"
+     },
      "invitationDeLUsager": {
       "$ref": "#/components/schemas/VueInvitation"
      },
@@ -4508,6 +4558,30 @@
      "etats",
      "transitions"
     ],
+    "type": "object"
+   },
+   "DeciderDesRolesProposes.VueProposition": {
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "groupe": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "libelleDuRole": {
+      "type": "string"
+     },
+     "proposeeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "DeclarerLeTypeDeSuivi.VueDeDeclaration": {
@@ -9481,6 +9555,48 @@
     },
     "type": "object"
    },
+   "GererLesCorrespondancesDeGroupes.Declaration": {
+    "properties": {
+     "groupe": {
+      "type": "string"
+     },
+     "libelleDuGroupe": {
+      "type": "string"
+     },
+     "role": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "GererLesCorrespondancesDeGroupes.VueCorrespondance": {
+    "properties": {
+     "declareeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "declareePar": {
+      "type": "string"
+     },
+     "groupe": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "libelleDuGroupe": {
+      "type": "string"
+     },
+     "libelleDuRole": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "GererLesCyclesDeVie.VueObjet": {
     "properties": {
      "cle": {
@@ -11094,6 +11210,15 @@
       "minLength": 1,
       "type": "string"
      },
+     "lireLesGroupes": {
+      "type": "boolean"
+     },
+     "locataire": {
+      "type": "string"
+     },
+     "methodeDuClient": {
+      "type": "string"
+     },
      "mfaExigeeDuFournisseur": {
       "type": "boolean"
      },
@@ -11795,6 +11920,38 @@
    "LibellesDeLInterfaceController.DemandeDeLibelle": {
     "properties": {
      "valeur": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "LireLeCompteDuPortail.VueCompteDuPortail": {
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "questionsDefinies": {
+      "type": "boolean"
+     },
+     "secondFacteurConfigure": {
+      "type": "boolean"
+     },
+     "suspension": {
+      "$ref": "#/components/schemas/LireLeCompteDuPortail.VueSuspension"
+     }
+    },
+    "type": "object"
+   },
+   "LireLeCompteDuPortail.VueSuspension": {
+    "properties": {
+     "depuis": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "motif": {
       "type": "string"
      }
     },
@@ -14825,6 +14982,61 @@
     ],
     "type": "object"
    },
+   "PortailDeLUsagerController.DemandeReemission": {
+    "properties": {
+     "canalDuCode": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "canalDuLien": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "langue": {
+      "pattern": "(?i)(fr|en)(-CA)?",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "PortailDeLUsagerController.DemandeReinitialisation": {
+    "properties": {
+     "pieceVerifiee": {
+      "type": "boolean"
+     },
+     "reponses": {
+      "items": {
+       "maxLength": 256,
+       "minLength": 0,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 0,
+      "type": "array"
+     },
+     "verification": {
+      "enum": [
+       "EN_PERSONNE",
+       "QUESTIONS_VERIFIEES"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "verification"
+    ],
+    "type": "object"
+   },
    "PortailDeLUsagerController.Liaison": {
     "properties": {
      "consentement": {
@@ -16833,6 +17045,17 @@
      "motif",
      "secondFacteur"
     ],
+    "type": "object"
+   },
+   "ReinitialiserLeSecondFacteurDeLUsager.Enonces": {
+    "properties": {
+     "enonces": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
     "type": "object"
    },
    "ReleveDesHoraires": {
@@ -26883,7 +27106,7 @@
   },
   "/api/activation/second-facteur/confirmation": {
    "post": {
-    "operationId": "confirmer_2",
+    "operationId": "confirmer_3",
     "requestBody": {
      "content": {
       "application/json": {
@@ -28315,6 +28538,81 @@
     ]
    }
   },
+  "/api/administration/roles/groupes-du-fournisseur": {
+   "get": {
+    "operationId": "correspondances",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/GererLesCorrespondancesDeGroupes.VueCorrespondance"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
+    ]
+   },
+   "post": {
+    "operationId": "declarer_9",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GererLesCorrespondancesDeGroupes.Declaration"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/GererLesCorrespondancesDeGroupes.VueCorrespondance"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
+    ]
+   }
+  },
+  "/api/administration/roles/groupes-du-fournisseur/{id}/retrait": {
+   "post": {
+    "operationId": "retirer_11",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
+    ]
+   }
+  },
   "/api/administration/roles/incompatibilites": {
    "get": {
     "operationId": "lister_15",
@@ -28423,6 +28721,77 @@
     },
     "tags": [
      "roles-controller"
+    ]
+   }
+  },
+  "/api/administration/roles/propositions": {
+   "get": {
+    "operationId": "propositions_1",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DeciderDesRolesProposes.VueProposition"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
+    ]
+   }
+  },
+  "/api/administration/roles/propositions/{id}/confirmation": {
+   "post": {
+    "operationId": "confirmer_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
+    ]
+   }
+  },
+  "/api/administration/roles/propositions/{id}/refus": {
+   "post": {
+    "operationId": "refuser_5",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "groupes-du-fournisseur-controller"
     ]
    }
   },
@@ -33822,7 +34191,7 @@
   },
   "/api/exploitation/etablissements/{code}/acces-locaux/{compte}": {
    "delete": {
-    "operationId": "retirer_13",
+    "operationId": "retirer_14",
     "parameters": [
      {
       "in": "path",
@@ -34935,6 +35304,36 @@
        "*/*": {
         "schema": {
          "$ref": "#/components/schemas/ConfigurerLaFederation.VueFederation"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "identites-des-etablissements-controller"
+    ]
+   }
+  },
+  "/api/exploitation/etablissements/{code}/federation/essai": {
+   "get": {
+    "operationId": "essayerLaFederation",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ConfigurerLaFederation.VueEssai"
         }
        }
       },
@@ -36173,7 +36572,7 @@
   },
   "/api/exploitation/jours-feries/{jour}": {
    "delete": {
-    "operationId": "retirer_12",
+    "operationId": "retirer_13",
     "parameters": [
      {
       "in": "path",
@@ -43774,7 +44173,7 @@
   },
   "/api/planification/intervenants/{intervenant}/competences/{competence}": {
    "delete": {
-    "operationId": "retirer_11",
+    "operationId": "retirer_12",
     "parameters": [
      {
       "in": "path",
@@ -49705,6 +50104,71 @@
     ]
    }
   },
+  "/api/registre-usagers/{identifiant}/portail/compte/questions": {
+   "get": {
+    "operationId": "questions",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ReinitialiserLeSecondFacteurDeLUsager.Enonces"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/compte/second-facteur/reinitialisation": {
+   "post": {
+    "operationId": "reinitialiserLeSecondFacteur",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeReinitialisation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
   "/api/registre-usagers/{identifiant}/portail/invitations": {
    "post": {
     "operationId": "inviter",
@@ -49724,6 +50188,47 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeInvitation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/InviterAuPortail.InvitationRemise"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/invitations/reemission": {
+   "post": {
+    "operationId": "reemettre",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeReemission"
        }
       }
      },
