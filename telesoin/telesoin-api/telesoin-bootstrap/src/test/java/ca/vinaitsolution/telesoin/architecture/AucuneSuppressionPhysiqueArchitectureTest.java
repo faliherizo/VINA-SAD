@@ -111,7 +111,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "(ADR-0192) : calendrier de la plateforme, sans usager ni établissement; le retrait est journalisé"),
             Map.entry("DepotContactsJpa.enregistrer", "contacts de l'organisme (fonction, nom, courriel, téléphone) "
                     + "remplacés en bloc par l'exploitation (US-548, ADR-0148) : renseignements administratifs, sans "
-                    + "usager ni donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"));
+                    + "usager ni donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"),
+            Map.entry("DepotJetonsDAppareilJpa.retirer", "jeton d'appareil mobile que la passerelle de notifications "
+                    + "dit périmé (ADR-0095) : adresse technique d'un appareil, sans usager ni donnée clinique; le "
+                    + "retrait est consigné au journal des livraisons"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -147,9 +150,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
                     + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
-            Map.entry("DepotJetonsDAppareilJdbc", "jeton d'appareil mobile que la passerelle de notifications dit "
-                    + "périmé (ADR-0095) : adresse technique d'un appareil, sans usager ni donnée clinique; le "
-                    + "retrait est consigné au journal des livraisons"),
             Map.entry("DepotVuesEnregistreesJdbc", "vue de rapport supprimée par son auteur, et ses filtres réécrits en bloc : "
                     + "paramètres d'affichage, sans résultat ni donnée d'usager (ADR-0034); l'acte est journalisé "
                     + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)"),

@@ -114,8 +114,10 @@ class DepotsDInterfaceSurPostgresTest extends SurPostgresReel {
         changements.prendreActe(pris);
         assertThat(changements.recents(contexte, true, 10)).isEmpty();
         assertThat(changements.parIdentifiant(contexte, pris.identifiant())).contains(pris);
+        // Sous JPA (US-609-h9), le refus d'unicité remonte en DataIntegrityViolationException, parente de
+        // DuplicateKeyException : même réponse 409, aucun appelant ne distingue la sous-classe.
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> changements.annuler(annule))
-                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     private static ChangementDeSituation nouveau(IdentifiantEtablissement ici, IdentifiantUsager usager,
