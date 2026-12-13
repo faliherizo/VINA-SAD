@@ -15,9 +15,17 @@ import java.time.Instant;
  *
  * @param compte identifiant de connexion du compte lié
  * @param lieeA  instant de la première connexion institutionnelle qui a établi le lien
+ * @param locataire {@code tid} attesté à la liaison, ou {@code null} : conservé pour rapprocher, jamais pour identifier
+ * @param objet     {@code oid} attesté à la liaison, ou {@code null} : idem (ADR-0249)
  */
 public record LiaisonInstitutionnelle(IdentifiantEtablissement etablissement, SujetInstitutionnel sujet, String compte,
-                                      Instant lieeA) {
+                                      Instant lieeA, String locataire, String objet) {
+
+    /** Sans attribut de locataire. */
+    public LiaisonInstitutionnelle(IdentifiantEtablissement etablissement, SujetInstitutionnel sujet, String compte,
+                                   Instant lieeA) {
+        this(etablissement, sujet, compte, lieeA, null, null);
+    }
 
     public LiaisonInstitutionnelle {
         if (etablissement == null || sujet == null || compte == null || compte.isBlank() || lieeA == null) {

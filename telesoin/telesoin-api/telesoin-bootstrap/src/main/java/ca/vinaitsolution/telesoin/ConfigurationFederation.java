@@ -1,25 +1,38 @@
 package ca.vinaitsolution.telesoin;
 
+import ca.vinaitsolution.telesoin.application.identite.ChargementDesRoles;
 import ca.vinaitsolution.telesoin.application.identite.CompteurDeTentatives;
 import ca.vinaitsolution.telesoin.application.identite.ConfigurerLaFederation;
+import ca.vinaitsolution.telesoin.application.identite.DeciderDesRolesProposes;
+import ca.vinaitsolution.telesoin.application.identite.GererLesCorrespondancesDeGroupes;
+import ca.vinaitsolution.telesoin.application.identite.GererLesRoles;
 import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
 import ca.vinaitsolution.telesoin.application.identite.GererLesAccesLocaux;
 import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres;
+import ca.vinaitsolution.telesoin.application.identite.ProposerDesRolesParGroupes;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
 import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
 import ca.vinaitsolution.telesoin.application.identite.SuspensionDuSecondFacteur;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
+import ca.vinaitsolution.telesoin.domain.identite.CertificatsDuClient;
 import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
 import ca.vinaitsolution.telesoin.domain.identite.DepotAccesLocaux;
+import ca.vinaitsolution.telesoin.domain.identite.DepotAttributionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.DepotCorrespondancesDeGroupes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotPropositionsDeRoles;
+import ca.vinaitsolution.telesoin.domain.identite.EssaiDuFournisseur;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
+import ca.vinaitsolution.telesoin.infrastructure.securite.AssertionDuClient;
+import ca.vinaitsolution.telesoin.infrastructure.securite.CertificatsDuClientParLeCoffre;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CoffreParVariablesDEnvironnement;
+import ca.vinaitsolution.telesoin.infrastructure.securite.EssaiDuFournisseurOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.GardeDesAdressesSortantes;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
@@ -58,17 +71,42 @@ public class ConfigurationFederation {
         return new CoffreParVariablesDEnvironnement(System::getenv);
     }
 
+    /**
+     * Découverte et clefs des fournisseurs, partagées par la connexion et l'essai de l'écran d'exploitation.
+     *
+     * <p>L'émetteur est saisi à l'écran d'exploitation : sans garde, le serveur joindrait toute adresse de son réseau
+     * (SSRF, TI-SSRF-01 à 03; ADR-0145). Les réseaux internes ne s'ouvrent qu'en développement et en essai.
+     */
+    @Bean
+    public MetadonneesOidc metadonneesOidc(ObjectMapper lecteur, Clock horloge,
+                                           @Value("${telesoin.federation.reseaux-internes-permis:false}")
+                                           boolean reseauxInternesPermis) {
+        return new MetadonneesOidc(GardeDesAdressesSortantes.client(DELAI_MAXIMAL, reseauxInternesPermis), lecteur,
+                horloge);
+    }
+
     @Bean
     public ProtocoleDeFederation protocoleDeFederation(ObjectMapper lecteur, CoffreDeSecrets coffre, Clock horloge,
+                                                       MetadonneesOidc metadonnees, GenerateurDEtat generateurDEtat,
                                                        @Value("${telesoin.federation.retour}") String retour,
                                                        @Value("${telesoin.federation.reseaux-internes-permis:false}")
                                                        boolean reseauxInternesPermis) {
-        // L'émetteur est saisi à l'écran d'exploitation : sans garde, le serveur joindrait toute adresse de son
-        // réseau (SSRF, TI-SSRF-01 à 03; ADR-0145). Les réseaux internes ne s'ouvrent qu'en développement et en essai.
         RestClient client = GardeDesAdressesSortantes.client(DELAI_MAXIMAL, reseauxInternesPermis);
-        MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         return new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
-                new ValidationDuJetonDIdentite(metadonnees, horloge), coffre), retour);
+                new ValidationDuJetonDIdentite(metadonnees, horloge), coffre,
+                new AssertionDuClient(horloge, generateurDEtat)), retour);
+    }
+
+    /** ADR-0249 : échéance du certificat du client, lue au coffre. */
+    @Bean
+    public CertificatsDuClient certificatsDuClient(CoffreDeSecrets coffre) {
+        return new CertificatsDuClientParLeCoffre(coffre);
+    }
+
+    /** ADR-0249 : essai de connexion d'un fournisseur, à l'écran d'exploitation. */
+    @Bean
+    public EssaiDuFournisseur essaiDuFournisseur(MetadonneesOidc metadonnees, CoffreDeSecrets coffre, Clock horloge) {
+        return new EssaiDuFournisseurOidc(metadonnees, coffre, horloge);
     }
 
     /**
@@ -117,19 +155,45 @@ public class ConfigurationFederation {
                                                              ProtocoleDeFederation protocole,
                                                              GenerateurDEtat generateurDEtat,
                                                              DepotLiaisonsInstitutionnelles liaisons,
+                                                             ProposerDesRolesParGroupes proposer,
                                                              DepotComptes comptes,
                                                              OuvrirUneSession ouvrirUneSession,
                                                              ReglesDeConnexion regles,
                                                              JournalDesAuthentifications journal, Clock horloge) {
         return new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
-                generateurDEtat, liaisons), comptes, ouvrirUneSession, new OuvrirUneSession.Encadrement(regles, journal, horloge));
+                generateurDEtat, liaisons, proposer), comptes, ouvrirUneSession,
+                new OuvrirUneSession.Encadrement(regles, journal, horloge));
+    }
+
+    /** ADR-0249 : à la première connexion, les groupes du jeton proposent des rôles; rien n'est attribué. */
+    @Bean
+    public ProposerDesRolesParGroupes proposerDesRolesParGroupes(DepotCorrespondancesDeGroupes correspondances,
+                                                                 DepotPropositionsDeRoles propositions,
+                                                                 DepotAttributionsDeRoles attributions,
+                                                                 ChargementDesRoles roles) {
+        return new ProposerDesRolesParGroupes(correspondances, propositions, attributions, roles::nouvelIdentifiant);
+    }
+
+    @Bean
+    public GererLesCorrespondancesDeGroupes gererLesCorrespondancesDeGroupes(ChargementDesRoles roles,
+                                                                             DepotCorrespondancesDeGroupes depot) {
+        return new GererLesCorrespondancesDeGroupes(roles, depot);
+    }
+
+    @Bean
+    public DeciderDesRolesProposes deciderDesRolesProposes(ChargementDesRoles roles,
+                                                           DepotPropositionsDeRoles propositions,
+                                                           GererLesRoles gererLesRoles) {
+        return new DeciderDesRolesProposes(roles, propositions, gererLesRoles);
     }
 
     @Bean
     public ConfigurerLaFederation configurerLaFederation(DepotConfigurationsDeFederation configurations,
                                                          DepotEtablissements etablissements, CoffreDeSecrets coffre,
+                                                         CertificatsDuClient certificats, EssaiDuFournisseur essai,
                                                          Clock horloge) {
-        return new ConfigurerLaFederation(configurations, etablissements, coffre, horloge);
+        return new ConfigurerLaFederation(configurations, etablissements,
+                new ConfigurerLaFederation.Verifications(coffre, certificats, essai), horloge);
     }
 
     @Bean

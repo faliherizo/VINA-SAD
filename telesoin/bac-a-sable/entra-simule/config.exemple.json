@@ -1,0 +1,53 @@
+{
+  "_commentaire": "VINA Annuaire simulé (forme Entra ID v2.0) — CE N'EST PAS ENTRA ID. Locataires, comptes et groupes FICTIFS; identifiants GUID illustratifs; secret de bac à sable, non confidentiel. Le certificat du client « telesoin » est généré à l'essai (node generer-certificat.mjs), jamais versionné.",
+  "locataires": [
+    {
+      "tid": "5a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d",
+      "nom": "Locataire simulé A — Santé Québec (Capitale-Nationale et Abitibi-Témiscamingue)",
+      "utilisateurs": [
+        { "oid": "11111111-1111-4111-8111-111111111111", "preferred_username": "inf.tremblay", "name": "Julie Tremblay", "groups": ["a1a1a1a1-0000-4000-8000-000000000001"], "amr": ["pwd", "mfa"] },
+        { "oid": "22222222-2222-4222-8222-222222222222", "preferred_username": "inf.cote", "name": "Marc Côté", "groups": ["a1a1a1a1-0000-4000-8000-000000000001"], "amr": ["pwd", "mfa"] },
+        { "oid": "33333333-3333-4333-8333-333333333333", "preferred_username": "dr.gagnon", "name": "Dre Sophie Gagnon", "groups": ["a1a1a1a1-0000-4000-8000-000000000002"], "amr": ["pwd", "mfa"] },
+        { "oid": "44444444-4444-4444-8444-444444444444", "preferred_username": "stagiaire", "name": "Stagiaire sans compte Télésoin", "groups": [], "amr": ["pwd"] },
+        { "oid": "55555555-5555-4555-8555-555555555555", "preferred_username": "inf.ailleurs", "name": "Jeton d'un autre locataire (essai)", "groups": [], "amr": ["pwd", "mfa"], "autreLocataire": "99999999-9999-4999-8999-999999999999" }
+      ],
+      "groupes": [
+        { "id": "a1a1a1a1-0000-4000-8000-000000000001", "nom": "SAD — Infirmières" },
+        { "id": "a1a1a1a1-0000-4000-8000-000000000002", "nom": "SAD — Médecins" }
+      ],
+      "clients": [
+        {
+          "client_id": "telesoin",
+          "nom": "Télésoin (démonstration)",
+          "redirect_uris": ["http://localhost:8080/api/session/federation/retour", "http://localhost:4310/api/session/federation/retour"],
+          "certificat": "certificats/client.cert.pem",
+          "groupMembershipClaims": true
+        },
+        {
+          "client_id": "telesoin-secret",
+          "nom": "Télésoin (démonstration, secret partagé)",
+          "redirect_uris": ["http://localhost:8080/api/session/federation/retour", "http://localhost:4310/api/session/federation/retour"],
+          "secret": "bac-a-sable-secret-annuaire-vina-non-confidentiel",
+          "groupMembershipClaims": false
+        }
+      ]
+    },
+    {
+      "tid": "6b0c1d2e-3f4a-4b5c-9d6e-8f9a0b1c2d3e",
+      "nom": "Locataire simulé B — Santé Québec (Bas-Saint-Laurent)",
+      "utilisateurs": [
+        { "oid": "66666666-6666-4666-8666-666666666666", "preferred_username": "inf.tremblay", "name": "Jean Tremblay (autre personne, même UPN)", "groups": [], "amr": ["pwd", "mfa"] }
+      ],
+      "groupes": [],
+      "clients": [
+        {
+          "client_id": "telesoin",
+          "nom": "Télésoin (démonstration)",
+          "redirect_uris": ["http://localhost:8080/api/session/federation/retour", "http://localhost:4310/api/session/federation/retour"],
+          "secret": "bac-a-sable-secret-annuaire-vina-b-non-confidentiel",
+          "groupMembershipClaims": false
+        }
+      ]
+    }
+  ]
+}

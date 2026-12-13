@@ -38,9 +38,11 @@ import org.springframework.web.client.RestClientResponseException;
  * groupe et l'établissement ne viennent jamais du jeton.
  *
  * <p><strong>Ce qu'il ne fait pas.</strong> Ni SAML 2.0, ni provisionnement SCIM, ni déconnexion
- * par canal arrière : voir ADR-0025. L'authentification du client se fait par secret
- * ({@code client_secret_post}); par certificat ({@code private_key_jwt}), elle reste à ajouter si
- * l'organisme l'exige.
+ * par canal arrière : voir ADR-0025.
+ *
+ * <p><strong>Authentification du client (ADR-0249).</strong> Par secret partagé ({@code client_secret_post}), ou par
+ * certificat ({@code private_key_jwt}, RFC 7523) : une assertion signée de la clef privée gardée au coffre, que
+ * Microsoft recommande en production. Le choix est une donnée de la configuration de l'établissement.
  */
 public class FederationOidc implements ProtocoleDeFederation {
 
@@ -49,11 +51,13 @@ public class FederationOidc implements ProtocoleDeFederation {
     private final MetadonneesOidc metadonnees;
     private final ValidationDuJetonDIdentite validation;
     private final CoffreDeSecrets coffre;
+    private final AssertionDuClient assertion;
     private final String adresseDeRetour;
 
     /** Les collaborateurs du protocole, réunis pour garder la signature lisible. */
     public record Collaborateurs(RestClient client, ObjectMapper lecteur, MetadonneesOidc metadonnees,
-                                 ValidationDuJetonDIdentite validation, CoffreDeSecrets coffre) {
+                                 ValidationDuJetonDIdentite validation, CoffreDeSecrets coffre,
+                                 AssertionDuClient assertion) {
     }
 
     /**
@@ -66,6 +70,7 @@ public class FederationOidc implements ProtocoleDeFederation {
         this.metadonnees = collaborateurs.metadonnees();
         this.validation = collaborateurs.validation();
         this.coffre = collaborateurs.coffre();
+        this.assertion = collaborateurs.assertion();
         this.adresseDeRetour = adresseDeRetour;
     }
 
@@ -104,7 +109,13 @@ public class FederationOidc implements ProtocoleDeFederation {
         formulaire.add("code", code);
         formulaire.add("redirect_uri", adresseDeRetour);
         formulaire.add("client_id", configuration.identifiantClient());
-        formulaire.add("client_secret", secret);
+        if (configuration.parCertificat()) {
+            formulaire.add("client_assertion_type", AssertionDuClient.TYPE);
+            formulaire.add("client_assertion", assertion.signer(CertificatDuClient.lire(secret),
+                    configuration.identifiantClient(), points.jeton()));
+        } else {
+            formulaire.add("client_secret", secret);
+        }
         // Le vérificateur n'a jamais quitté le serveur : un code intercepté ne s'échange pas sans lui.
         formulaire.add("code_verifier", demande.verificateur());
         String jeton = jetonDIdentite(echanger(points, formulaire));

@@ -43,6 +43,12 @@ import java.util.function.UnaryOperator;
  *
  * <p>Les essais l'altèrent pour éprouver chaque refus : signature d'une clef étrangère, émetteur ou
  * audience erronés, jeton expiré, nonce d'une autre demande, rotation des clefs.
+ *
+ * <p><strong>À la forme d'Entra ID v2.0 (ADR-0249)</strong>, s'il est construit avec un locataire : chemins
+ * {@code /<tid>/v2.0}, {@code /<tid>/oauth2/v2.0/...}, {@code /<tid>/discovery/v2.0/keys}; jetons portant {@code ver},
+ * {@code tid}, {@code oid} et {@code groups}; authentification du client par assertion signée
+ * ({@code private_key_jwt}) vérifiée contre le certificat inscrit — signature, émetteur et sujet, audience, échéance,
+ * empreinte, usage unique. Ce n'est pas Entra ID : seulement la forme publique de ses échanges.
  */
 public final class FournisseurOidcSimule implements AutoCloseable {
 
@@ -61,25 +67,82 @@ public final class FournisseurOidcSimule implements AutoCloseable {
     private volatile UnaryOperator<JWTClaimsSet.Builder> alteration = UnaryOperator.identity();
     private volatile RSAKey clefDeSignature;
     private volatile Map<String, String> derniereAutorisation = Map.of();
+    private final String locataire;
+    private volatile String tidAtteste;
+    private volatile List<String> groupes = List.of();
+    private volatile java.security.cert.X509Certificate certificatDuClient;
+    private final java.util.Set<String> assertionsVues = ConcurrentHashMap.newKeySet();
+    private volatile Map<String, String> dernierEchange = Map.of();
 
     /** Ce que le fournisseur retient d'une autorisation, jusqu'à l'échange du code. */
     private record Autorisation(String client, String retour, String nonce, String defi) {
     }
 
     public FournisseurOidcSimule(Clock horloge) {
+        this(horloge, null);
+    }
+
+    /**
+     * @param locataire {@code null} pour un fournisseur à la Keycloak ({@code /realms/essai}); sinon le {@code tid}
+     *                  d'un locataire à la forme d'Entra ID v2.0
+     */
+    public FournisseurOidcSimule(Clock horloge, String locataire) {
         this.horloge = horloge;
+        this.locataire = locataire;
+        this.tidAtteste = locataire;
         this.clef = nouvelleClef("clef-1");
         try {
             serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException impossible) {
             throw new UncheckedIOException(impossible);
         }
-        emetteur = "http://127.0.0.1:" + serveur.getAddress().getPort() + "/realms/essai";
-        serveur.createContext("/realms/essai/.well-known/openid-configuration", this::decouverte);
-        serveur.createContext("/realms/essai/clefs", this::clefs);
-        serveur.createContext("/realms/essai/autoriser", this::autoriser);
-        serveur.createContext("/realms/essai/jeton", this::jeton);
+        String racine = "http://127.0.0.1:" + serveur.getAddress().getPort();
+        if (locataire == null) {
+            emetteur = racine + "/realms/essai";
+            serveur.createContext("/realms/essai/.well-known/openid-configuration", this::decouverte);
+            serveur.createContext("/realms/essai/clefs", this::clefs);
+            serveur.createContext("/realms/essai/autoriser", this::autoriser);
+            serveur.createContext("/realms/essai/jeton", this::jeton);
+        } else {
+            emetteur = racine + "/" + locataire + "/v2.0";
+            serveur.createContext("/" + locataire + "/v2.0/.well-known/openid-configuration", this::decouverte);
+            serveur.createContext("/" + locataire + "/discovery/v2.0/keys", this::clefs);
+            serveur.createContext("/" + locataire + "/oauth2/v2.0/authorize", this::autoriser);
+            serveur.createContext("/" + locataire + "/oauth2/v2.0/token", this::jeton);
+        }
         serveur.start();
+    }
+
+    /** Adresse d'échange du code, telle que la découverte la publie : l'audience attendue de l'assertion. */
+    public String adresseDEchange() {
+        return locataire == null ? emetteur + "/jeton"
+                : emetteur.substring(0, emetteur.length() - "/v2.0".length()) + "/oauth2/v2.0/token";
+    }
+
+    /** Les groupes que les prochains jetons porteront ({@code groups}). */
+    public FournisseurOidcSimule groupes(String... identifiants) {
+        this.groupes = List.of(identifiants);
+        return this;
+    }
+
+    /** Le {@code tid} que les prochains jetons attesteront, distinct au besoin du locataire de l'émetteur. */
+    public FournisseurOidcSimule attesterLeLocataire(String tid) {
+        this.tidAtteste = tid;
+        return this;
+    }
+
+    /**
+     * Inscrit le certificat du client : l'échange exigera désormais une assertion {@code private_key_jwt} signée de
+     * sa clef, et refusera le secret partagé.
+     */
+    public FournisseurOidcSimule exigerLeCertificat(java.security.cert.X509Certificate certificat) {
+        this.certificatDuClient = certificat;
+        return this;
+    }
+
+    /** Les paramètres du dernier échange reçu (sans les valeurs secrètes). */
+    public Map<String, String> dernierEchange() {
+        return dernierEchange;
     }
 
     public String emetteur() {
@@ -173,6 +236,16 @@ public final class FournisseurOidcSimule implements AutoCloseable {
     }
 
     private void decouverte(HttpExchange echange) throws IOException {
+        if (locataire != null) {
+            String racine = emetteur.substring(0, emetteur.length() - "/v2.0".length());
+            repondre(echange, 200, """
+                    {"issuer":"%1$s","authorization_endpoint":"%2$s/oauth2/v2.0/authorize",\
+                    "token_endpoint":"%2$s/oauth2/v2.0/token","jwks_uri":"%2$s/discovery/v2.0/keys",\
+                    "response_types_supported":["code"],"code_challenge_methods_supported":["S256"],\
+                    "token_endpoint_auth_methods_supported":["client_secret_post","private_key_jwt"],\
+                    "id_token_signing_alg_values_supported":["RS256"]}""".formatted(emetteur, racine));
+            return;
+        }
         repondre(echange, 200, """
                 {"issuer":"%1$s","authorization_endpoint":"%1$s/autoriser","token_endpoint":"%1$s/jeton",\
                 "jwks_uri":"%1$s/clefs","response_types_supported":["code"],\
@@ -211,10 +284,13 @@ public final class FournisseurOidcSimule implements AutoCloseable {
     private void jeton(HttpExchange echange) throws IOException {
         Map<String, String> formulaire = decoder(new String(echange.getRequestBody().readAllBytes(),
                 StandardCharsets.UTF_8));
+        Map<String, String> vu = new TreeMap<>(formulaire);
+        vu.remove("client_secret");
+        dernierEchange = Map.copyOf(vu);
         Autorisation autorisation = codes.remove(formulaire.getOrDefault("code", ""));
         boolean recevable = autorisation != null
                 && "authorization_code".equals(formulaire.get("grant_type"))
-                && CLIENT.equals(formulaire.get("client_id")) && SECRET.equals(formulaire.get("client_secret"))
+                && CLIENT.equals(formulaire.get("client_id")) && clientAuthentifie(formulaire)
                 && autorisation.retour().equals(formulaire.get("redirect_uri"))
                 && formulaire.get("code_verifier") != null
                 && defi(formulaire.get("code_verifier")).equals(autorisation.defi());
@@ -227,6 +303,38 @@ public final class FournisseurOidcSimule implements AutoCloseable {
                 .formatted(signer(revendications(autorisation.nonce()))));
     }
 
+    /** Secret partagé, ou — si un certificat est inscrit — assertion signée, et elle seule. */
+    private boolean clientAuthentifie(Map<String, String> formulaire) {
+        if (certificatDuClient == null) {
+            return SECRET.equals(formulaire.get("client_secret"));
+        }
+        return !formulaire.containsKey("client_secret")
+                && "urn:ietf:params:oauth:client-assertion-type:jwt-bearer".equals(formulaire.get("client_assertion_type"))
+                && assertionValable(formulaire.get("client_assertion"));
+    }
+
+    private boolean assertionValable(String brute) {
+        try {
+            SignedJWT assertion = SignedJWT.parse(brute);
+            JWTClaimsSet revendications = assertion.getJWTClaimsSet();
+            String empreinte = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                    MessageDigest.getInstance("SHA-1").digest(certificatDuClient.getEncoded()));
+            @SuppressWarnings("deprecation")
+            boolean empreinteJuste = assertion.getHeader().getX509CertThumbprint() != null
+                    && empreinte.equals(assertion.getHeader().getX509CertThumbprint().toString());
+            return empreinteJuste && JWSAlgorithm.RS256.equals(assertion.getHeader().getAlgorithm())
+                    && assertion.verify(new com.nimbusds.jose.crypto.RSASSAVerifier(
+                    (java.security.interfaces.RSAPublicKey) certificatDuClient.getPublicKey()))
+                    && CLIENT.equals(revendications.getIssuer()) && CLIENT.equals(revendications.getSubject())
+                    && revendications.getAudience().equals(List.of(adresseDEchange()))
+                    && revendications.getExpirationTime().toInstant().isAfter(horloge.instant())
+                    && revendications.getJWTID() != null && assertionsVues.add(revendications.getJWTID());
+        } catch (java.text.ParseException | JOSEException | NoSuchAlgorithmException
+                 | java.security.cert.CertificateEncodingException illisible) {
+            return false;
+        }
+    }
+
     private JWTClaimsSet revendications(String nonce) {
         Instant maintenant = horloge.instant();
         JWTClaimsSet.Builder constructeur = new JWTClaimsSet.Builder()
@@ -234,6 +342,11 @@ public final class FournisseurOidcSimule implements AutoCloseable {
                 .issueTime(Date.from(maintenant)).expirationTime(Date.from(maintenant.plus(Duration.ofHours(1))))
                 .claim("auth_time", maintenant.getEpochSecond()).claim("nonce", nonce)
                 .claim("preferred_username", identifiant).claim("amr", methodes);
+        if (locataire != null) {
+            constructeur.claim("ver", "2.0").claim("tid", tidAtteste)
+                    .claim("oid", UUID.nameUUIDFromBytes(("oid:" + identifiant).getBytes()).toString())
+                    .claim("groups", groupes);
+        }
         return alteration.apply(constructeur).build();
     }
 

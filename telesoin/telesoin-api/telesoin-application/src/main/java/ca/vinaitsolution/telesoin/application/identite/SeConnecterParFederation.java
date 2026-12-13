@@ -58,6 +58,7 @@ public class SeConnecterParFederation {
     private final ProtocoleDeFederation protocole;
     private final GenerateurDEtat generateur;
     private final DepotLiaisonsInstitutionnelles liaisons;
+    private final PremiereConnexionInstitutionnelle premiereConnexion;
     private final DepotComptes comptes;
     private final OuvrirUneSession ouvrirUneSession;
     private final ReglesDeConnexion regles;
@@ -65,11 +66,18 @@ public class SeConnecterParFederation {
     private final Clock horloge;
 
     /**
-     * Le fournisseur, son protocole, la source d'aléa et les liaisons des sujets aux comptes, réunis pour garder la
-     * signature lisible.
+     * Le fournisseur, son protocole, la source d'aléa, les liaisons des sujets aux comptes et ce qui suit une première
+     * connexion, réunis pour garder la signature lisible.
      */
     public record Federation(DepotConfigurationsDeFederation configurations, ProtocoleDeFederation protocole,
-                             GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons) {
+                             GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons,
+                             PremiereConnexionInstitutionnelle premiereConnexion) {
+
+        /** Sans suite à la première connexion : aucun groupe ne propose de rôle. */
+        public Federation(DepotConfigurationsDeFederation configurations, ProtocoleDeFederation protocole,
+                          GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons) {
+            this(configurations, protocole, generateur, liaisons, PremiereConnexionInstitutionnelle.SANS_SUITE);
+        }
     }
 
     public SeConnecterParFederation(Federation federation, DepotComptes comptes, OuvrirUneSession ouvrirUneSession,
@@ -78,6 +86,7 @@ public class SeConnecterParFederation {
         this.protocole = federation.protocole();
         this.generateur = federation.generateur();
         this.liaisons = federation.liaisons();
+        this.premiereConnexion = federation.premiereConnexion();
         this.comptes = comptes;
         this.ouvrirUneSession = ouvrirUneSession;
         this.regles = encadrement.regles();
@@ -238,7 +247,11 @@ public class SeConnecterParFederation {
             throw refuser(etablissement, compte.identifiant(), "réauthentification d'un autre compte");
         }
         if (liaison.isEmpty()) {
-            liaisons.lier(new LiaisonInstitutionnelle(etablissement, identite.sujet(), compte.identifiant(), maintenant));
+            IdentiteAttestee.AttributsDuLocataire attributs = identite.attributs();
+            liaisons.lier(new LiaisonInstitutionnelle(etablissement, identite.sujet(), compte.identifiant(), maintenant,
+                    attributs.locataire(), attributs.objet()));
+            // Les groupes ne proposent un rôle qu'ici, à la première connexion; jamais recalculés ensuite (ADR-0249).
+            premiereConnexion.constater(etablissement, compte.identifiant(), attributs.groupes(), maintenant);
         }
         return compte;
     }

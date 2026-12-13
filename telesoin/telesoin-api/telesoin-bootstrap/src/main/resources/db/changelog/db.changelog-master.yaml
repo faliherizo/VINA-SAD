@@ -440,3 +440,6 @@ databaseChangeLog:
   # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant SQL Server : 381).
   - include:
       file: db/changelog/380-compte-et-fusion-de-dossiers.sql
+  # US-629 (ADR-0249) : fédération Entra ID — certificat, locataire, groupes proposant des rôles (pendant SQL Server : 385).
+  - include:
+      file: db/changelog/384-federation-entra-id.sql

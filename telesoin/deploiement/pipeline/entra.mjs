@@ -10,7 +10,10 @@
 //      service de la grappe, lecture de LEURS seuls secrets au Key Vault;
 //   4. une inscription de FÉDÉRATION par établissement (doc 16) : locataire unique, URI de retour exacte du palier,
 //      permission « openid » seule, AUCUN rôle d'application (les rôles vivent dans Télésoin, ADR-0007), affectation
-//      requise, secret client versé directement au Key Vault (rotation : --rotation-oidc).
+//      requise, secret client versé directement au Key Vault (rotation : --rotation-oidc) — ou, avec
+//      « authentification: "certificat" » (US-629, ADR-0249), un CERTIFICAT créé au Key Vault (contenu PEM : clé privée
+//      et certificat, que l'API lit comme secret) dont seule la partie publique est inscrite à l'application
+//      (private_key_jwt) : aucun secret partagé n'existe alors.
 // Aucun identifiant n'a de défaut : le plan refuse un champ manquant, et hors simulation un champ resté « <…> ».
 
 import { Palier } from './paliers.mjs';
@@ -22,6 +25,9 @@ export const EMETTEUR_GITHUB = 'https://token.actions.githubusercontent.com';
 const GRAPH = '00000003-0000-0000-c000-000000000000';
 const PERMISSION_OPENID = '37f7f235-527c-4136-accd-4a02d197296e';
 const ROLE_LECTEUR_DE_SECRETS = 'Key Vault Secrets User';
+// Authentification du client de fédération : secret partagé (client_secret_post, défaut) ou certificat (private_key_jwt).
+export const AUTHENTIFICATIONS = Object.freeze(['secret', 'certificat']);
+const VALIDITE_DU_CERTIFICAT_MOIS = 12;
 
 // Secrets lus par chaque identité de charge de travail : ceux de secrets.objetsKeyVault (values.yaml), par fonction.
 export const SECRETS_PAR_IDENTITE = Object.freeze({
@@ -58,6 +64,11 @@ export function verifierLaConfiguration(configuration, { simulation }) {
   Palier.depuis(configuration.palier);
   if (!configuration.orchestrateur?.github && !configuration.orchestrateur?.azureDevOps) {
     throw new ErreurDeConfiguration('orchestrateur.github ou orchestrateur.azureDevOps est requis');
+  }
+  for (const { code, authentification } of configuration.etablissements ?? []) {
+    if (authentification !== undefined && !AUTHENTIFICATIONS.includes(authentification)) {
+      throw new ErreurDeConfiguration(`authentification « ${authentification} » de ${code} : ${AUTHENTIFICATIONS.join(' ou ')} attendu`);
+    }
   }
   if (!simulation && encoreAModele(configuration)) {
     throw new ErreurDeConfiguration('des valeurs « <…> » restent à remplacer : exécution réelle refusée (essayer --simulation)');
@@ -190,11 +201,65 @@ export function nomsDeFederation(code) {
   return { secret: `telesoin-oidc-${code.toLowerCase()}`, variable: `OIDC_${code.replaceAll('-', '_')}` };
 }
 
-function etapesDUnEtablissement(c, { code }, { rotation, horodatage, coffre }) {
+// Nom du certificat au Key Vault et variable de l'API qui en reçoit le PEM (clé privée + certificat), désignée à
+// l'écran Identités par « env:OIDC_<CODE>_CERTIFICAT », méthode CERTIFICAT.
+export function nomsDuCertificat(code) {
+  const { secret, variable } = nomsDeFederation(code);
+  return { certificat: `${secret}-certificat`, variable: `${variable}_CERTIFICAT` };
+}
+
+export function politiqueDuCertificat(sujet) {
+  return JSON.stringify({
+    issuerParameters: { name: 'Self' },
+    keyProperties: { exportable: true, keyType: 'RSA', keySize: 2048, reuseKey: false },
+    // PEM : le secret du même nom rend la clé privée puis le certificat, la forme que l'API lit (CertificatsDuClient).
+    secretProperties: { contentType: 'application/x-pem-file' },
+    x509CertificateProperties: { subject: `CN=${sujet}`, validityInMonths: VALIDITE_DU_CERTIFICAT_MOIS },
+    // Rappel avant l'échéance; l'écran du fournisseur signale aussi l'expiration prochaine. Le renouvellement passe
+    // par --rotation-oidc : nouvelle version, puis inscription de sa partie publique à l'application.
+    lifetimeActions: [{ trigger: { daysBeforeExpiry: 30 }, action: { actionType: 'EmailContacts' } }],
+  });
+}
+
+function etapesDuSecret(c, code, variable, { rotation, horodatage }) {
+  const { secret } = nomsDeFederation(code);
+  return [
+    { titre: `secret client de ${code}, versé au Key Vault sous ${secret}`, toujours: rotation,
+      lire: ['az', 'keyvault', 'secret', 'show', '--vault-name', c.keyVault, '--name', secret, '--query', 'id', '-o', 'tsv'],
+      creer: ['az', 'ad', 'app', 'credential', 'reset', '--id', `{{${variable}}}`, '--display-name', `telesoin-${c.palier}-${horodatage}`,
+        '--years', '1', '--append', '--query', 'password', '-o', 'tsv'],
+      versLeCoffre: ['az', 'keyvault', 'secret', 'set', '--vault-name', c.keyVault, '--name', secret, '--file', '/dev/stdin', '--encoding', 'utf-8', '--output', 'none'] },
+    secret,
+  ];
+}
+
+function etapesDuCertificat(c, code, variable, { rotation }) {
+  const { certificat } = nomsDuCertificat(code);
+  const sujet = `telesoin-${c.palier}-federation-${code}`;
+  return [
+    { titre: `certificat client de ${code} au Key Vault sous ${certificat} (PEM, ${VALIDITE_DU_CERTIFICAT_MOIS} mois)`, toujours: rotation,
+      lire: ['az', 'keyvault', 'certificate', 'show', '--vault-name', c.keyVault, '--name', certificat, '--query', 'id', '-o', 'tsv'],
+      creer: ['az', 'keyvault', 'certificate', 'create', '--vault-name', c.keyVault, '--name', certificat,
+        '--policy', politiqueDuCertificat(sujet), '--query', 'id', '-o', 'tsv'] },
+    // Seule la partie publique quitte le Key Vault, vers l'inscription d'application; la clé privée n'en sort jamais
+    // ailleurs que vers l'API, par le pilote CSI du Key Vault.
+    // « credential reset --cert » nomme la clé inscrite du sujet du certificat : sa présence dit l'étape déjà faite.
+    { titre: `partie publique du certificat ${certificat} inscrite à l'application (${code})`, toujours: rotation,
+      lire: ['az', 'ad', 'app', 'show', '--id', `{{${variable}}}`, '--query', `keyCredentials[?displayName=='CN=${sujet}'] | [0].keyId`, '-o', 'tsv'],
+      creer: ['az', 'ad', 'app', 'credential', 'reset', '--id', `{{${variable}}}`, '--keyvault', c.keyVault, '--cert', certificat,
+        '--append', '--output', 'none'] },
+    certificat,
+  ];
+}
+
+function etapesDUnEtablissement(c, { code, authentification = 'secret' }, { rotation, horodatage, coffre }) {
   const variable = `federation${code.replace(/[^A-Za-z0-9]/g, '')}`;
   const retour = `https://${c.hotePublic}/api/session/federation/retour`;
-  const { secret } = nomsDeFederation(code);
   const acces = JSON.stringify([{ resourceAppId: GRAPH, resourceAccess: [{ id: PERMISSION_OPENID, type: 'Scope' }] }]);
+  const accreditation = authentification === 'certificat'
+    ? etapesDuCertificat(c, code, variable, { rotation })
+    : etapesDuSecret(c, code, variable, { rotation, horodatage });
+  const objet = accreditation.pop();
   return [
     ...application(`telesoin-${c.palier}-federation-${code}`, variable, ['--web-redirect-uris', retour]),
     { titre: `URI de retour, jetons implicites désactivés, permission openid seule (${code})`, toujours: true,
@@ -204,12 +269,9 @@ function etapesDUnEtablissement(c, { code }, { rotation, horodatage, coffre }) {
       creer: ['az', 'ad', 'sp', 'update', '--id', `{{${variable}Principal}}`, '--set', 'appRoleAssignmentRequired=true'] },
     { titre: `consentement administrateur à « openid » (${code})`, toujours: true,
       creer: ['az', 'ad', 'app', 'permission', 'admin-consent', '--id', `{{${variable}}}`] },
-    { titre: `secret client de ${code}, versé au Key Vault sous ${secret}`, toujours: rotation,
-      lire: ['az', 'keyvault', 'secret', 'show', '--vault-name', c.keyVault, '--name', secret, '--query', 'id', '-o', 'tsv'],
-      creer: ['az', 'ad', 'app', 'credential', 'reset', '--id', `{{${variable}}}`, '--display-name', `telesoin-${c.palier}-${horodatage}`,
-        '--years', '1', '--append', '--query', 'password', '-o', 'tsv'],
-      versLeCoffre: ['az', 'keyvault', 'secret', 'set', '--vault-name', c.keyVault, '--name', secret, '--file', '/dev/stdin', '--encoding', 'utf-8', '--output', 'none'] },
-    attribution('chargeApi', ROLE_LECTEUR_DE_SECRETS, `${coffre}/secrets/${secret}`),
+    ...accreditation,
+    // Le PEM d'un certificat du Key Vault se lit par son secret du même nom : même rôle, même portée.
+    attribution('chargeApi', ROLE_LECTEUR_DE_SECRETS, `${coffre}/secrets/${objet}`),
   ];
 }
 
@@ -234,9 +296,15 @@ export function aReporter(c, valeurs) {
   return [
     `Environnement « ${c.palier} » de l'orchestrateur : AZURE_CLIENT_ID=${valeurs.livraison}, AZURE_TENANT_ID=${c.locataire}, AZURE_SUBSCRIPTION_ID=${c.abonnement}.`,
     `Valeurs Helm de l'abonnement : identites.{api,migration,services}.clientId = az identity show --name id-telesoin-${c.palier}-<fonction> --resource-group ${c.groupeDeRessources} --query clientId -o tsv.`,
-    ...(c.etablissements ?? []).map(({ code }) => {
+    ...(c.etablissements ?? []).map(({ code, authentification }) => {
+      const client = valeurs[`federation${code.replace(/[^A-Za-z0-9]/g, '')}`];
+      const emetteur = `https://login.microsoftonline.com/${c.locataire}/v2.0`;
+      if (authentification === 'certificat') {
+        const { certificat, variable } = nomsDuCertificat(code);
+        return `Établissement ${code} : secrets.objetsKeyVault.api.${variable}: ${certificat}; écran Identités — émetteur ${emetteur}, locataire ${c.locataire}, client ${client}, méthode CERTIFICAT, référence env:${variable}.`;
+      }
       const { secret, variable } = nomsDeFederation(code);
-      return `Établissement ${code} : secrets.objetsKeyVault.api.${variable}: ${secret}; écran Identités — émetteur https://login.microsoftonline.com/${c.locataire}/v2.0, client ${valeurs[`federation${code.replace(/[^A-Za-z0-9]/g, '')}`]}, secret env:${variable}.`;
+      return `Établissement ${code} : secrets.objetsKeyVault.api.${variable}: ${secret}; écran Identités — émetteur ${emetteur}, client ${client}, secret env:${variable}.`;
     }),
   ];
 }

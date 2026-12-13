@@ -1,0 +1,19 @@
+{
+  "_commentaire": "Cas e2e connexion-entra-simule (US-629, ADR-0249). Fournisseur : VINA Annuaire simulé à la forme d'Entra ID v2.0 (bac-a-sable/entra-simule) — CE N'EST PAS ENTRA ID. Valeurs fictives, non confidentielles.",
+  "fournisseur": "http://localhost:8282",
+  "locataire": "5a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d",
+  "etablissement": {
+    "code": "SQ-CN",
+    "libelle": "VINA Annuaire simulé — Capitale-Nationale",
+    "identifiantClient": "telesoin",
+    "methodeDuClient": "CERTIFICAT",
+    "referenceDuSecret": "env:TELESOIN_OIDC_ENTRA_SIMULE_CERT",
+    "approbationDesAttributs": "ESSAI-E2E-US-629 — lecture des groupes approuvée (fictif)"
+  },
+  "administration": { "utilisateur": "admin.capitale", "etablissement": "SQ-CN" },
+  "groupe": { "id": "a1a1a1a1-0000-4000-8000-000000000001", "libelle": "SAD — Infirmières" },
+  "role": { "code": "INF_GROUPE_ENTRA", "libelle": "Infirmière (groupe de l'annuaire)" },
+  "rattache": { "utilisateur": "inf.tremblay", "nom": "Julie Tremblay", "rolesAttendus": ["ROLE_TS_INTERVENANT"] },
+  "nonRattache": { "utilisateur": "stagiaire", "nom": "Stagiaire sans compte Télésoin" },
+  "autreLocataire": { "utilisateur": "inf.ailleurs", "nom": "Jeton d'un autre locataire (essai)" }
+}

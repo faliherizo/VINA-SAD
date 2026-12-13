@@ -1296,4 +1296,22 @@ public final class Repositories {
         List<ReportDeConsentementJpa> findByEtablissementAndCauseOrderByReporteLeAscIdentifiantAsc(String etablissement,
                                                                                                    UUID cause);
     }
+
+    /** Les groupes du fournisseur qui proposent des rôles (US-629, ADR-0249). */
+    public interface CorrespondanceGroupeRoleRepository extends JpaRepository<CorrespondanceGroupeRoleJpa, UUID> {
+
+        List<CorrespondanceGroupeRoleJpa> findByEtablissementAndRetireeLeIsNullOrderByDeclareeLeAscIdentifiantAsc(
+                String etablissement);
+
+        Optional<CorrespondanceGroupeRoleJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+    }
+
+    /** Les rôles proposés à la première connexion institutionnelle (US-629, ADR-0249). */
+    public interface PropositionDeRoleRepository extends JpaRepository<PropositionDeRoleJpa, UUID> {
+
+        List<PropositionDeRoleJpa> findByEtablissementAndDecisionIsNullOrderByProposeeLeAscIdentifiantAsc(
+                String etablissement);
+
+        Optional<PropositionDeRoleJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+    }
 }

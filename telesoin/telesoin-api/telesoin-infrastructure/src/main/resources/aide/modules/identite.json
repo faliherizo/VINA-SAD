@@ -51,6 +51,10 @@
           "texte": "Sous « Séparation des tâches », choisissez une « Première permission », une « Seconde permission » et un « Motif », puis « Déclarer l'incompatibilité » : aucun rôle ne pourra plus réunir ces deux permissions, et aucune attribution ne pourra les faire cumuler à une même personne, rôles de départ et rôles désactivés compris. Un refus nomme les deux permissions et cite le motif. Une paire qu'un rôle réunit déjà est refusée : retirez d'abord l'une des deux de ce rôle. « Lever » remet la paire en usage; la règle levée reste inscrite. Aucune règle n'est livrée : l'établissement déclare les siennes."
         },
         {
+          "titre": "Groupes du fournisseur d'identités",
+          "texte": "Sous « Groupes du fournisseur d'identités », saisissez le « Groupe (identifiant d'objet) » Entra ID, un « Nom du groupe » facultatif et le « Rôle proposé » — un rôle personnalisé actif —, puis « Déclarer la correspondance ». À la première connexion institutionnelle d'une personne, chaque groupe qui lui appartient propose ce rôle; la proposition paraît sous « Propositions de rôles en attente ». « Confirmer » l'attribue, avec les garde-fous ordinaires (jamais à soi-même, séparation des tâches); « Refuser » l'écarte. Rien n'est accordé sans confirmation, et les rôles ne sont jamais recalculés à partir du jeton aux connexions suivantes. « Retirer » met fin à une correspondance. Le fournisseur doit être autorisé à lire les groupes, à l'écran d'exploitation, sur approbation de l'organisme."
+        },
+        {
           "titre": "Matrice des rôles",
           "texte": "« Exporter la matrice des rôles (CSV) » télécharge une ligne par permission et une colonne par rôle — X quand le rôle l'accorde, rôles désactivés signalés —, et pour chaque permission celles qui lui sont déclarées incompatibles. L'export est inscrit au journal."
         },

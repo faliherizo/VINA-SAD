@@ -32,9 +32,14 @@ import java.util.Set;
  * par le fournisseur, émetteur, audience et partie autorisée, échéance, date d'émission, nonce de
  * la demande, puis le sujet ({@code sub}) et la revendication de rattachement.
  *
- * <p><strong>Ce qui n'est jamais lu.</strong> Ni {@code roles}, ni {@code groups}, ni {@code email}, ni le nom : les
- * habilitations et le profil sont ceux du compte Télésoin (ADR-0007, ADR-0158). Un rôle d'application Entra ID
- * présent dans le jeton n'accorde rien.
+ * <p><strong>Ce qui n'est jamais lu.</strong> Ni {@code roles}, ni {@code email}, ni le nom : les habilitations et le
+ * profil sont ceux du compte Télésoin (ADR-0007, ADR-0158). Un rôle d'application Entra ID présent dans le jeton
+ * n'accorde rien. Les {@code groups} ne sont lus que si l'établissement l'a demandé, avec l'approbation de l'organisme,
+ * et ne font que proposer un rôle à la première connexion (ADR-0249).
+ *
+ * <p><strong>Locataire (ADR-0249).</strong> Si l'établissement déclare son locataire Entra ID, le {@code tid} du jeton
+ * doit le nommer : défense en profondeur de l'émetteur, qui le contient déjà. {@code tid} et {@code oid} sont rendus
+ * comme attributs, pour être conservés avec la liaison; ils n'identifient jamais.
  *
  * <p>L'horloge est injectée : la validité d'un jeton est une affaire d'instant, et un essai qui ne
  * peut pas fixer l'instant ne peut pas éprouver l'expiration.
@@ -62,6 +67,9 @@ public class ValidationDuJetonDIdentite {
         verifierLaSignature(signe, points);
         JWTClaimsSet revendications = revendications(signe);
         verifierLEmetteurEtLAudience(revendications, points, configuration.identifiantClient());
+        if (configuration.locataire() != null && !configuration.locataire().concordeAvec(texte(revendications, "tid"))) {
+            throw new AttestationRefusee(Motif.LOCATAIRE_ERRONE);
+        }
         verifierLesDates(revendications);
         if (!demande.nonce().equals(texte(revendications, "nonce"))) {
             // Un jeton capturé et rejoué porte le nonce d'une autre demande.
@@ -73,7 +81,23 @@ public class ValidationDuJetonDIdentite {
         }
         Date authentifieeA = date(revendications, "auth_time");
         return new IdentiteAttestee(identifiant, sujet(revendications),
-                authentifieeA == null ? null : authentifieeA.toInstant(), mfaAttestee(revendications));
+                authentifieeA == null ? null : authentifieeA.toInstant(), mfaAttestee(revendications),
+                new IdentiteAttestee.AttributsDuLocataire(texte(revendications, "tid"), texte(revendications, "oid"),
+                        configuration.lireLesGroupes() ? listeDeTextes(revendications, "groups") : List.of()));
+    }
+
+    /**
+     * Une liste de textes, ou rien. Au-delà de 200 groupes, Entra ID ne les met plus dans le jeton
+     * ({@code _claim_names}) : aucun n'est alors lu, et rien n'est proposé — l'organisme restreint les groupes émis à
+     * ceux affectés à l'application.
+     */
+    private static List<String> listeDeTextes(JWTClaimsSet revendications, String nom) {
+        try {
+            List<String> valeurs = revendications.getStringListClaim(nom);
+            return valeurs == null ? List.of() : valeurs;
+        } catch (ParseException malTypee) {
+            return List.of();
+        }
     }
 
     /**

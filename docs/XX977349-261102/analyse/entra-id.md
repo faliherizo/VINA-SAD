@@ -66,6 +66,12 @@ requête est ensuite autorisée par l'API, en refus par défaut.
 
 ### A.3 Ce qui reste à faire — US-629
 
+> **Réalisé le 2026-12-13 (ADR-0249, Liquibase 384/385)**, points 1 à 7 ci-dessous, à deux réserves près :
+> ⛔ l'essai sur un vrai locataire de l'organisme; et, au point 1, une personne affectée à deux établissements du même
+> locataire a deux comptes Télésoin (identifiants uniques sur la plateforme) que la revendication de rattachement ne
+> peut retrouver tous deux. Une liaison préparée par l'administration est proposée en suite (ADR-0249). Guide
+> d'adhésion : [`guide-d-adhesion-entra-id.md`](../../documentation-utilisateur/guide-d-adhesion-entra-id.md).
+
 1. **Un tenant Entra pour plusieurs établissements.** Depuis la création de Santé Québec, plusieurs
    territoires peuvent relever d'un même tenant. Il faut vérifier, puis rendre possible, que
    plusieurs établissements Télésoin déclarent le même émetteur. Le compte est alors retrouvé

@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.LocataireEntra;
+import ca.vinaitsolution.telesoin.domain.identite.MethodeDAuthentificationDuClient;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import java.net.URI;
@@ -16,13 +18,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Fournisseurs d'identités des établissements (Liquibase 072; ADR-0025). */
+/** Fournisseurs d'identités des établissements (Liquibase 072 et 384; ADR-0025, ADR-0249). */
 @Repository
 public class DepotConfigurationsDeFederationJdbc implements DepotConfigurationsDeFederation {
 
     private static final String SELECTION = "select etablissement, libelle, emetteur, identifiant_client, "
             + "reference_secret, revendication_identifiant, portees, approbation_attributs, mfa_exigee, active, "
-            + "modifiee_par, modifiee_a from federation_etablissement";
+            + "modifiee_par, modifiee_a, methode_client, locataire, lire_groupes from federation_etablissement";
 
     private final JdbcClient jdbc;
 
@@ -60,16 +62,19 @@ public class DepotConfigurationsDeFederationJdbc implements DepotConfigurationsD
                 configuration.approbationDesAttributs(), configuration.mfaExigeeDuFournisseur(),
                 configuration.active(), configuration.modifieePar(),
                 LocalDateTime.ofInstant(configuration.modifieeA(), ZoneOffset.UTC),
-                configuration.etablissement().code()};
+                configuration.methodeDuClient().name(),
+                configuration.locataire() == null ? null : configuration.locataire().valeur(),
+                configuration.lireLesGroupes(), configuration.etablissement().code()};
         int modifiees = jdbc.sql("update federation_etablissement set libelle = ?, emetteur = ?, "
                         + "identifiant_client = ?, reference_secret = ?, revendication_identifiant = ?, portees = ?, "
-                        + "approbation_attributs = ?, mfa_exigee = ?, active = ?, modifiee_par = ?, modifiee_a = ? "
-                        + "where etablissement = ?")
+                        + "approbation_attributs = ?, mfa_exigee = ?, active = ?, modifiee_par = ?, modifiee_a = ?, "
+                        + "methode_client = ?, locataire = ?, lire_groupes = ? where etablissement = ?")
                 .params(valeurs).update();
         if (modifiees == 0) {
             jdbc.sql("insert into federation_etablissement (libelle, emetteur, identifiant_client, reference_secret, "
                             + "revendication_identifiant, portees, approbation_attributs, mfa_exigee, active, "
-                            + "modifiee_par, modifiee_a, etablissement) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                            + "modifiee_par, modifiee_a, methode_client, locataire, lire_groupes, etablissement) "
+                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     .params(valeurs).update();
         }
     }
@@ -83,6 +88,8 @@ public class DepotConfigurationsDeFederationJdbc implements DepotConfigurationsD
                 portees.isBlank() ? List.of() : Arrays.asList(portees.split(" ")),
                 ligne.getString("approbation_attributs"), ligne.getBoolean("mfa_exigee"), ligne.getBoolean("active"),
                 ligne.getString("modifiee_par"),
-                ligne.getObject("modifiee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC));
+                ligne.getObject("modifiee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                MethodeDAuthentificationDuClient.valueOf(ligne.getString("methode_client")),
+                LocataireEntra.ouAucun(ligne.getString("locataire")), ligne.getBoolean("lire_groupes"));
     }
 }

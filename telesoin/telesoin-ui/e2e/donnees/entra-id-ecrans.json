@@ -1,0 +1,41 @@
+{
+  "_commentaire": "Cas e2e entra-id-ecrans (US-629, ADR-0249), sur l'API simulée dans le navigateur. Locataire, groupes et comptes fictifs, non confidentiels.",
+  "etablissement": "SQ-CN",
+  "locataire": "6f0b1c2d-3e4f-4a5b-8c7d-9e0f1a2b3c4d",
+  "locataireInvalide": "contoso.onmicrosoft.com",
+  "autreLocataire": "11111111-2222-4333-8444-555555555555",
+  "identifiantClient": "a1b2c3d4-0000-4000-8000-00000000c11e",
+  "referenceDuCertificat": "env:OIDC_SQ_CN_CERTIFICAT",
+  "approbation": "DSI-2026-114 — groupes approuvés",
+  "certificat": { "expireLe": "2026-12-30T00:00:00Z", "bientotEchu": true },
+  "clefsPubliees": "2",
+  "rolePersonnalise": {
+    "id": "0000000b-0000-4000-8000-0000000000e1",
+    "code": "SOINS_SAD",
+    "libelle": "Soins à domicile — infirmière",
+    "permissions": [],
+    "actif": true,
+    "deDepart": false,
+    "comptes": [],
+    "portee": "ETABLISSEMENT"
+  },
+  "groupe": { "identifiant": "9a8b7c6d-1111-4222-8333-444455556666", "libelle": "SAD — Infirmières CN" },
+  "propositions": [
+    {
+      "id": "0000000d-0000-4000-8000-000000000001",
+      "compte": "inf.tremblay",
+      "role": "0000000b-0000-4000-8000-0000000000e1",
+      "libelleDuRole": "Soins à domicile — infirmière",
+      "groupe": "9a8b7c6d-1111-4222-8333-444455556666",
+      "proposeeLe": "2026-12-13T09:15:00Z"
+    },
+    {
+      "id": "0000000d-0000-4000-8000-000000000002",
+      "compte": "inf.cote",
+      "role": "0000000b-0000-4000-8000-0000000000e1",
+      "libelleDuRole": "Soins à domicile — infirmière",
+      "groupe": "9a8b7c6d-1111-4222-8333-444455556666",
+      "proposeeLe": "2026-12-13T09:20:00Z"
+    }
+  ]
+}

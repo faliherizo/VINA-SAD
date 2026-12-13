@@ -8,6 +8,8 @@ import ca.vinaitsolution.telesoin.application.doubles.ParametresDEssai;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.domain.identite.EssaiDuFournisseur;
+import ca.vinaitsolution.telesoin.domain.identite.VerificationDuFournisseur;
 import ca.vinaitsolution.telesoin.domain.identite.MotifDAccesLocal;
 import ca.vinaitsolution.telesoin.domain.identite.PolitiqueDAuthentification;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
@@ -77,9 +79,96 @@ class AdministrationDesIdentitesTest {
             }
         };
 
+        private Instant echeanceDuCertificat = MAINTENANT.plus(Duration.ofDays(90));
+        private final List<ConfigurationDeFederation> essayees = new ArrayList<>();
+
         private ConfigurerLaFederation configurer(Map<String, String> environnement) {
-            return new ConfigurerLaFederation(depot, memoire.etablissements,
-                    reference -> Optional.ofNullable(environnement.get(reference.nomDeVariable())), HORLOGE);
+            EssaiDuFournisseur essai = configuration -> {
+                essayees.add(configuration);
+                return new EssaiDuFournisseur.Resultat(List.of(
+                        new EssaiDuFournisseur.Verification(VerificationDuFournisseur.DECOUVERTE, true,
+                                configuration.emetteur().toString()),
+                        new EssaiDuFournisseur.Verification(VerificationDuFournisseur.CLEFS_PUBLIEES, false, "0")));
+            };
+            return new ConfigurerLaFederation(depot, memoire.etablissements, new ConfigurerLaFederation.Verifications(
+                    reference -> Optional.ofNullable(environnement.get(reference.nomDeVariable())),
+                    reference -> environnement.containsKey(reference.nomDeVariable())
+                            ? Optional.of(echeanceDuCertificat) : Optional.empty(), essai), HORLOGE);
+        }
+
+        private ConfigurerLaFederation.Reglage entra(String methode, String locataire, boolean groupes,
+                                                     String approbation) {
+            return new ConfigurerLaFederation.Reglage("Entra ID",
+                    "https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/v2.0", "telesoin",
+                    "env:OIDC_SQ_CN_CERTIFICAT", "preferred_username", List.of(), approbation, true, true, methode,
+                    locataire, groupes);
+        }
+
+        @Test
+        @DisplayName("ADR-0249 : par certificat, avec locataire et groupes approuvés; l'échéance lointaine n'alerte pas")
+        void parCertificat() {
+            ConfigurerLaFederation configurer = configurer(Map.of("OIDC_SQ_CN_CERTIFICAT", "pem"));
+            ConfigurerLaFederation.VueFederation vue = configurer.enregistrer(EXPLOITANT, "SQ-CN", entra("CERTIFICAT",
+                    "72F988BF-86F1-41AF-91AB-2D7CD011DB47", true, "DEC-2026-12"));
+            assertThat(vue.methodeDuClient()).isEqualTo("CERTIFICAT");
+            assertThat(vue.locataire()).isEqualTo("72f988bf-86f1-41af-91ab-2d7cd011db47");
+            assertThat(vue.lireLesGroupes()).isTrue();
+            assertThat(vue.certificatExpireLe()).isEqualTo(MAINTENANT.plus(Duration.ofDays(90)));
+            assertThat(vue.certificatBientotEchu()).isFalse();
+            assertThat(configurer.consulter(EXPLOITANT, "SQ-CN").methodeDuClient()).isEqualTo("CERTIFICAT");
+        }
+
+        @Test
+        @DisplayName("ADR-0249 : un certificat qui échoit dans le mois est signalé; un certificat absent n'a pas d'échéance")
+        void echeanceProche() {
+            echeanceDuCertificat = MAINTENANT.plus(Duration.ofDays(30));
+            ConfigurerLaFederation.VueFederation proche = configurer(Map.of("OIDC_SQ_CN_CERTIFICAT", "pem"))
+                    .enregistrer(EXPLOITANT, "SQ-CN", entra("CERTIFICAT", null, false, null));
+            assertThat(proche.certificatBientotEchu()).isTrue();
+            ConfigurerLaFederation.VueFederation absent = configurer(Map.of()).consulter(EXPLOITANT, "SQ-CN");
+            assertThat(absent.certificatExpireLe()).isNull();
+            assertThat(absent.certificatBientotEchu()).isFalse();
+        }
+
+        @Test
+        @DisplayName("ADR-0249 : un secret partagé n'a pas d'échéance de certificat; méthode vide = secret partagé")
+        void secretPartageSansEcheance() {
+            ConfigurerLaFederation.VueFederation vue = configurer(Map.of("OIDC_SQ_CN_CERTIFICAT", "s"))
+                    .enregistrer(EXPLOITANT, "SQ-CN", entra(" ", null, false, null));
+            assertThat(vue.methodeDuClient()).isEqualTo("SECRET_PARTAGE");
+            assertThat(vue.certificatExpireLe()).isNull();
+            assertThat(configurer(Map.of()).consulter(EXPLOITANT, "SQ-CN").locataire()).isNull();
+        }
+
+        @Test
+        @DisplayName("ADR-0249 : refuse une méthode inconnue, des groupes sans approbation, un locataire discordant")
+        void refusEntra() {
+            ConfigurerLaFederation configurer = configurer(Map.of());
+            assertThatThrownBy(() -> configurer.enregistrer(EXPLOITANT, "SQ-CN", entra("MOT_DE_PASSE", null, false,
+                    null))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("CERTIFICAT");
+            assertThatThrownBy(() -> configurer.enregistrer(EXPLOITANT, "SQ-CN", entra("CERTIFICAT", null, true,
+                    null))).isInstanceOf(RegleMetierViolee.class).hasMessageContaining("approbation");
+            assertThatThrownBy(() -> configurer.enregistrer(EXPLOITANT, "SQ-CN", entra("CERTIFICAT",
+                    "00000000-0000-0000-0000-000000000000", false, null)))
+                    .isInstanceOf(RegleMetierViolee.class).hasMessageContaining("Tenant ID");
+            assertThat(enregistrees).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ADR-0249 : l'essai porte sur le fournisseur enregistré et rend chaque vérification")
+        void essai() {
+            ConfigurerLaFederation configurer = configurer(Map.of());
+            assertThatThrownBy(() -> configurer.essayer(EXPLOITANT, "SQ-CN"))
+                    .isInstanceOf(RessourceIntrouvable.class);
+            configurer.enregistrer(EXPLOITANT, "SQ-CN", reglage("https://login.exemple/tenant/v2.0", "env:OIDC_X"));
+            ConfigurerLaFederation.VueEssai vue = configurer.essayer(EXPLOITANT, "SQ-CN");
+            assertThat(vue.etablissement()).isEqualTo("SQ-CN");
+            assertThat(vue.reussi()).isFalse();
+            assertThat(vue.verifications()).containsExactly(
+                    new ConfigurerLaFederation.VueVerification("DECOUVERTE", true, "https://login.exemple/tenant/v2.0"),
+                    new ConfigurerLaFederation.VueVerification("CLEFS_PUBLIEES", false, "0"));
+            assertThat(essayees).hasSize(1);
+            assertThatThrownBy(() -> configurer.essayer(ADMINISTRATION, "SQ-CN")).isInstanceOf(AccesRefuse.class);
         }
 
         private ConfigurerLaFederation.Reglage reglage(String emetteur, String secret) {

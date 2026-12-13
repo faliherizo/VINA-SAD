@@ -32,12 +32,22 @@ import java.util.regex.Pattern;
  * @param approbationDesAttributs   référence de la décision de l'organisme qui approuve ces portées
  * @param mfaExigeeDuFournisseur    refuse tout jeton qui n'atteste pas une authentification
  *                                  multifacteur ({@code amr} contient {@code mfa})
+ * @param secret                    référence de ce qui authentifie la plateforme : le secret partagé, ou — pour
+ *                                  {@link MethodeDAuthentificationDuClient#CERTIFICAT} — la clef privée et le
+ *                                  certificat au format PEM, tels qu'Azure Key Vault les rend (ADR-0249)
+ * @param methodeDuClient           authentification du client à l'échange du code; secret partagé par défaut
+ * @param locataire                 locataire Entra ID attendu dans {@code tid}, ou {@code null} hors Entra ID
+ * @param lireLesGroupes            lit la revendication {@code groups}, qui ne sert qu'à <em>proposer</em> des rôles à
+ *                                  la première connexion; un attribut de plus, donc soumis à l'approbation de
+ *                                  l'organisme comme une portée (18.2)
  */
 public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, String libelle, URI emetteur,
                                         String identifiantClient, ReferenceDeSecret secret,
                                         String revendicationDIdentifiant, List<String> portees,
                                         String approbationDesAttributs, boolean mfaExigeeDuFournisseur,
-                                        boolean active, String modifieePar, Instant modifieeA) {
+                                        boolean active, String modifieePar, Instant modifieeA,
+                                        MethodeDAuthentificationDuClient methodeDuClient, LocataireEntra locataire,
+                                        boolean lireLesGroupes) {
 
     public static final String PORTEE_MINIMALE = "openid";
 
@@ -72,6 +82,29 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
                     "Une portée au-delà d'« openid » fait transmettre des attributs que "
                     + "l'autorisation n'utilise pas : elle exige la référence de l'approbation de l'organisme.");
         }
+        if (lireLesGroupes && approbationDesAttributs == null) {
+            throw new RegleMetierViolee("refus.domaine.identite.groupes-exigent-approbation",
+                    "Lire les groupes du jeton fait transmettre un attribut de plus : cela exige la référence de "
+                    + "l'approbation de l'organisme.");
+        }
+        methodeDuClient = methodeDuClient == null ? MethodeDAuthentificationDuClient.SECRET_PARTAGE : methodeDuClient;
+        exigerLocataireConcordant(emetteur, locataire);
+    }
+
+    /** Sans authentification par certificat, sans locataire déclaré ni lecture des groupes (avant ADR-0249). */
+    public ConfigurationDeFederation(IdentifiantEtablissement etablissement, String libelle, URI emetteur,
+                                     String identifiantClient, ReferenceDeSecret secret,
+                                     String revendicationDIdentifiant, List<String> portees,
+                                     String approbationDesAttributs, boolean mfaExigeeDuFournisseur, boolean active,
+                                     String modifieePar, Instant modifieeA) {
+        this(etablissement, libelle, emetteur, identifiantClient, secret, revendicationDIdentifiant, portees,
+                approbationDesAttributs, mfaExigeeDuFournisseur, active, modifieePar, modifieeA,
+                MethodeDAuthentificationDuClient.SECRET_PARTAGE, null, false);
+    }
+
+    /** La plateforme s'authentifie-t-elle par certificat ({@code private_key_jwt}) ? */
+    public boolean parCertificat() {
+        return methodeDuClient == MethodeDAuthentificationDuClient.CERTIFICAT;
     }
 
     /** Les portées envoyées au fournisseur, {@code openid} en tête. */
@@ -118,6 +151,23 @@ public record ConfigurationDeFederation(IdentifiantEtablissement etablissement, 
             throw new RegleMetierViolee("refus.domaine.identite.emetteur-multi-locataire-refuse",
                     "L'émetteur est celui du locataire de l'établissement, et non une autorité multi-locataire "
                     + "(common, organizations, consumers).");
+        }
+    }
+
+    /**
+     * Un émetteur dont le premier segment est un locataire (Entra ID : {@code /<tid>/v2.0}) doit nommer le locataire
+     * déclaré : sinon la vérification du {@code tid} refuserait chaque jeton, ou — pire — l'exploitant croirait
+     * vérifier un locataire qu'il ne vérifie pas.
+     */
+    private static void exigerLocataireConcordant(URI emetteur, LocataireEntra locataire) {
+        if (locataire == null) {
+            return;
+        }
+        String segment = premierSegment(emetteur.getPath());
+        boolean segmentEstUnLocataire = segment.matches("[0-9a-f]{8}-[0-9a-f-]{27}");
+        if (segmentEstUnLocataire && !locataire.concordeAvec(segment)) {
+            throw new RegleMetierViolee("refus.domaine.identite.locataire-discordant-emetteur",
+                    "Le locataire déclaré n'est pas celui de l'émetteur : ils doivent nommer le même Tenant ID.");
         }
     }
 

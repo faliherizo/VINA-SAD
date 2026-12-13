@@ -53,6 +53,7 @@ import donneesEspaceDExploitation from '../donnees/espace-d-exploitation.json' w
 import donneesVueDEnsemble from '../donnees/vue-d-ensemble-des-etablissements.json' with { type: 'json' };
 import donneesParametres from '../exigences/donnees/parametres.json' with { type: 'json' };
 import donneesRoles from '../exigences/donnees/roles.json' with { type: 'json' };
+import donneesEntra from '../donnees/entra-id-ecrans.json' with { type: 'json' };
 import configurationVersionnee from '../exigences/donnees/configuration-versionnee.json' with { type: 'json' };
 import donneesReferentiels from '../exigences/donnees/referentiels.json' with { type: 'json' };
 import donneesModules from '../exigences/donnees/modules.json' with { type: 'json' };
@@ -1307,12 +1308,41 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     incompatibilites.push(nouvelle);
     await route.fulfill({ status: 201, json: nouvelle });
   };
+  // US-629 (ADR-0249) — groupes du fournisseur d'identités qui proposent un rôle, et propositions à confirmer
+  // (données : e2e/donnees/entra-id-ecrans.json).
+  const correspondancesDeGroupes: Record<string, unknown>[] = [];
+  const propositionsDeRoles: Record<string, unknown>[] = donneesEntra.propositions.map((p) => ({ ...p }));
+  const routerLesGroupes = async (route: Route, id: string, element: string | undefined, action: string | undefined) => {
+    const methode = route.request().method();
+    const liste = id === 'propositions' ? propositionsDeRoles : correspondancesDeGroupes;
+    if (methode === 'GET') {
+      await route.fulfill({ json: liste as object });
+      return;
+    }
+    if (element && (action === 'retrait' || action === 'confirmation' || action === 'refus')) {
+      const rang = liste.findIndex((candidat) => candidat['id'] === element);
+      if (rang >= 0) liste.splice(rang, 1);
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+    const corps = route.request().postDataJSON() as { groupe: string; libelleDuGroupe: string | null; role: string };
+    const role = [...roles, donneesEntra.rolePersonnalise].find((candidat) => candidat.id === corps.role);
+    const nouvelle = { id: `0000000e-0000-4000-8000-00000000${String(correspondancesDeGroupes.length + 1).padStart(4, '0')}`,
+      groupe: corps.groupe, libelleDuGroupe: corps.libelleDuGroupe, role: corps.role, libelleDuRole: role?.libelle ?? corps.role,
+      declareePar: 'adm.capitale', declareeLe: '2026-12-13T10:00:00Z' };
+    correspondancesDeGroupes.push(nouvelle);
+    await route.fulfill({ status: 201, json: nouvelle });
+  };
   await page.route('**/api/administration/roles**', async (route) => {
     const chemin = new URL(route.request().url()).pathname;
     const methode = route.request().method();
     const [, id, action, compte] = chemin.match(/roles(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
     if (id === 'incompatibilites' || id === 'matrice') {
       await routerLaSeparation(route, id, action);
+      return;
+    }
+    if (id === 'groupes-du-fournisseur' || id === 'propositions') {
+      await routerLesGroupes(route, id, action, compte);
       return;
     }
     if (methode === 'GET' && action === 'historique') {
@@ -2072,15 +2102,42 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     etablissement: 'SQ-CN', configure: false, libelle: null, emetteur: null, identifiantClient: null,
     referenceDuSecret: null, secretDisponible: false, revendicationDIdentifiant: 'preferred_username', portees: [],
     approbationDesAttributs: null, mfaExigeeDuFournisseur: false, active: false, modifieePar: null, modifieeA: null,
+    methodeDuClient: 'SECRET_PARTAGE', locataire: null, lireLesGroupes: false, certificatExpireLe: null,
+    certificatBientotEchu: false,
   };
   const accesLocauxSimules: Record<string, unknown>[] = [];
   await page.route('**/api/exploitation/etablissements/*/federation', async (route) => {
     if (route.request().method() === 'PUT') {
       const reglage = route.request().postDataJSON() as Record<string, unknown>;
+      const certificat = reglage['methodeDuClient'] === 'CERTIFICAT';
       federationSimulee = { ...federationSimulee, ...reglage, configure: true, secretDisponible: true,
-        modifieePar: 'exploitation', modifieeA: '2026-11-18T14:00:00Z' };
+        modifieePar: 'exploitation', modifieeA: '2026-11-18T14:00:00Z',
+        certificatExpireLe: certificat ? donneesEntra.certificat.expireLe : null,
+        certificatBientotEchu: certificat && donneesEntra.certificat.bientotEchu };
     }
     await route.fulfill({ json: federationSimulee });
+  });
+  // US-629 (ADR-0249) — essai du fournisseur : découverte, clés, locataire concordant avec l'émetteur, identifiants
+  // du client et, pour un certificat, son échéance. Déclarée après l'adresse générique des établissements.
+  await page.route('**/api/exploitation/etablissements/*/federation/essai', async (route) => {
+    if (!federationSimulee['configure']) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json',
+        json: { title: 'Introuvable', status: 404, detail: 'Aucun fournisseur d’identités déclaré pour cet établissement.' } });
+      return;
+    }
+    const locataire = federationSimulee['locataire'] as string | null;
+    const emetteur = String(federationSimulee['emetteur'] ?? '');
+    const certificat = federationSimulee['methodeDuClient'] === 'CERTIFICAT';
+    const verifications = [
+      { code: 'DECOUVERTE', reussie: true, detail: null },
+      { code: 'CLEFS_PUBLIEES', reussie: true, detail: donneesEntra.clefsPubliees },
+      ...(locataire ? [{ code: 'LOCATAIRE', reussie: emetteur.includes(`/${locataire}/`), detail: locataire }] : []),
+      { code: 'IDENTIFIANTS_DU_CLIENT', reussie: true, detail: null },
+      ...(certificat ? [{ code: 'ECHEANCE_DU_CERTIFICAT', reussie: !donneesEntra.certificat.bientotEchu,
+        detail: donneesEntra.certificat.expireLe.slice(0, 10) }] : []),
+    ];
+    await route.fulfill({ json: { etablissement: federationSimulee['etablissement'],
+      reussi: verifications.every((verification) => verification.reussie), verifications } });
   });
   // Devis 16.10, 22.4 (ADR-0060) — registre de la clé maîtresse d'un établissement, et sa rotation.
   const registreDesCles: Record<string, unknown>[] = [{ nature: 'GENEREE', libelle: 'Générée',

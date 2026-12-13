@@ -63,3 +63,17 @@ services:
       - ./keycloak-entra/entra-simule-sq-cn-realm.json:/opt/keycloak/data/import/entra-simule-sq-cn-realm.json:ro
       - ./keycloak-entra/entra-simule-sq-at-realm.json:/opt/keycloak/data/import/entra-simule-sq-at-realm.json:ro
     ports: ["8181:8080"]
+  annuaire-vina-entra:
+    # VINA Annuaire simulé, À LA FORME d'Entra ID v2.0 — CE N'EST PAS ENTRA ID (US-629, ADR-0249; entra-simule/README.md).
+    # Simulateur sans dépendance : chemins v2.0 par locataire (/{tid}/v2.0, /{tid}/oauth2/v2.0/…), PKCE S256, client
+    # par secret OU par certificat (private_key_jwt), jetons ver=2.0 avec tid, oid et groups. Comptes FICTIFS.
+    # Avant le premier démarrage : node entra-simule/generer-certificat.mjs (clé + certificat d'essai, jamais versionnés).
+    # Côté API : TELESOIN_OIDC_ENTRA_SIMULE_CERT="$(cat entra-simule/certificats/client.pem)"
+    #   émetteur http://localhost:8282/5a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d/v2.0, méthode CERTIFICAT.
+    image: node:22-alpine
+    working_dir: /annuaire
+    command: ["node", "serveur.mjs", "--port", "8282", "--config", "config.exemple.json"]
+    environment:
+      ENTRA_SIMULE_ADRESSE: http://localhost:8282
+    volumes: ["./entra-simule:/annuaire:ro"]
+    ports: ["8282:8282"]

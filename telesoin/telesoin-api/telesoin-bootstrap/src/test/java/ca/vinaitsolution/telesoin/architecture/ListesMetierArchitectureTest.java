@@ -75,6 +75,11 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/DemandeDeFederation.Invite", "invites du protocole OpenID Connect"),
             Map.entry("identite/MotifDAccesLocal", "motifs fermés d'exception à la connexion institutionnelle"),
             Map.entry("identite/PorteeDuRole", "portée que le code d'autorisation sait vérifier (FONC-T01)"),
+            Map.entry("identite/MethodeDAuthentificationDuClient", "méthodes d'authentification du client que le "
+                    + "protocole OpenID Connect sait employer (ADR-0249)"),
+            Map.entry("identite/DecisionSurProposition", "issues fermées d'une proposition de rôle (ADR-0249)"),
+            Map.entry("identite/VerificationDuFournisseur", "vérifications que l'essai du fournisseur sait faire "
+                    + "(ADR-0249)"),
             // ADR-0040 : des calculs du domaine, non des listes de l'établissement — qui configure la gravité de
             // chaque conflit, et administre modes, priorités et compétences en référentiels.
             // ADR-0043 : les sept natures du critère 7.2 décident de la réalisation, de la justification et des
