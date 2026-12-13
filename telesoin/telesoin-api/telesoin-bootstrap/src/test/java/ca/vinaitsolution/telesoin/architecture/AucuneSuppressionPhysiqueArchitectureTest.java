@@ -75,7 +75,11 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     "réglages d'un module remplacés entiers, configuration de plateforme non clinique"),
             // US-609-h : les lots de portage en JPA déplacent ici, une ligne chacun, les suppressions écrites en SQL.
             Map.entry("DepotPortsDAttacheJpa.retirer", "port d'attache d'un intervenant retiré : rattachement "
-                    + "administratif, non clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"));
+                    + "administratif, non clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"),
+            Map.entry("DepotFichesUsagerJpa.remplacerLesListes", "adresses, personnes-ressources et identifiants "
+                    + "sources d'une fiche remplacés en bloc : coordonnées, non clinique; l'état précédent reste en clair "
+                    + "à l'historique de la fiche, en ajout seul (Liquibase 073), et l'acte est journalisé "
+                    + "(MODIFIER_LA_FICHE_USAGER)"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -94,9 +98,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
     private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.ofEntries(
             Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
                     + "première vérification"),
-            Map.entry("DepotFichesUsagerJdbc", "adresses, personnes-ressources et identifiants sources d'une fiche remplacés "
-                    + "en bloc : coordonnées, non clinique; l'état précédent reste en clair à l'historique de la fiche, "
-                    + "en ajout seul (Liquibase 073), et l'acte est journalisé (MODIFIER_LA_FICHE_USAGER)"),
             Map.entry("DepotRattachementsDesUsagersJdbc", "programmes d'un usager remplacés en bloc : rattachement "
                     + "administratif, non clinique, sans rien d'écrit au dossier; l'acte est journalisé "
                     + "(RATTACHER_UN_USAGER)"),
