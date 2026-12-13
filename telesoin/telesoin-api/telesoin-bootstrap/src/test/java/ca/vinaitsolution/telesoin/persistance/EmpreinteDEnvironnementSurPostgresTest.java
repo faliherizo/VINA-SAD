@@ -7,15 +7,15 @@ import ca.vinaitsolution.telesoin.ApplicationTelesoin;
 import ca.vinaitsolution.telesoin.application.plateforme.VerifierLEnvironnementDeLaBase;
 import ca.vinaitsolution.telesoin.domain.plateforme.BaseDeProductionHorsDeLaProduction;
 import ca.vinaitsolution.telesoin.domain.plateforme.BaseHorsProductionEnProduction;
+import ca.vinaitsolution.telesoin.domain.plateforme.DepotEmpreinteDEnvironnement;
 import ca.vinaitsolution.telesoin.domain.plateforme.EmpreinteDisparue;
 import ca.vinaitsolution.telesoin.domain.plateforme.NatureDEnvironnement;
-import ca.vinaitsolution.telesoin.infrastructure.plateforme.DepotEmpreinteDEnvironnementJdbc;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialectePostgres;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -43,14 +43,18 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class EmpreinteDEnvironnementSurPostgresTest extends SurPostgresReel {
 
-    private static final DialectePostgres POSTGRES = new DialectePostgres();
-
     /** Le ré-estampillage tel que la procédure l'écrit (05_gouvernance/19, étape 5). */
     private static final String RE_ESTAMPILLAGE = "update empreinte_d_environnement set nature = 'TEST', "
             + "identifiant = gen_random_uuid(), estampillee_le = now() at time zone 'utc', "
             + "origine = 'Anonymisation de la copie du 2027-03-01, PV-2027-03, par resp.exploitation'";
 
     private static String base;
+
+    /**
+     * L'instance de test démarrée sur la copie ré-estampillée (essai 3), gardée ouverte pour les essais suivants : son
+     * dépôt de l'empreinte juge la base telle que ces essais la laissent, sans redémarrer.
+     */
+    private static ConfigurableApplicationContext instanceDeTest;
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private Environment environnement;
@@ -86,8 +90,18 @@ class EmpreinteDEnvironnementSurPostgresTest extends SurPostgresReel {
     }
 
     private VerifierLEnvironnementDeLaBase verifier() {
-        return new VerifierLEnvironnementDeLaBase(new DepotEmpreinteDEnvironnementJdbc(laBase(), POSTGRES), Clock.systemUTC(),
-                UUID::randomUUID);
+        if (instanceDeTest == null) {
+            instanceDeTest = demarrer("test");
+        }
+        return new VerifierLEnvironnementDeLaBase(instanceDeTest.getBean(DepotEmpreinteDEnvironnement.class),
+                Clock.systemUTC(), UUID::randomUUID);
+    }
+
+    @AfterAll
+    static void arreterLInstanceDeTest() {
+        if (instanceDeTest != null) {
+            instanceDeTest.close();
+        }
     }
 
     private Map<String, Object> empreinte() {

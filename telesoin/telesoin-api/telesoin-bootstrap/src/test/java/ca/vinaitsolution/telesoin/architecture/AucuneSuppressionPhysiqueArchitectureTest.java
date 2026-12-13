@@ -102,7 +102,16 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "la gestion de la planification (ADR-0040) : qualification administrative, sans usager ni donnée "
                     + "clinique; l'acte est journalisé (GERER_LES_COMPETENCES)"),
             Map.entry("DepotAnomaliesReleveesJpa.oublierJusquA", ANOMALIES_OUBLIEES),
-            Map.entry("DepotTracesExecuteesJpa.oublierAvant", POSITIONS_OUBLIEES));
+            Map.entry("DepotTracesExecuteesJpa.oublierAvant", POSITIONS_OUBLIEES),
+            Map.entry("DepotNotesDeVersionJpa.reecrireLesElements", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de "
+                    + "note de version remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de "
+                    + "toucher aux éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
+                    + "(REDIGER_UNE_NOTE_DE_VERSION)"),
+            Map.entry("JoursFeriesJpa.retirer", "jours fériés du contrat retirés par l'exploitation avant d'arriver "
+                    + "(ADR-0192) : calendrier de la plateforme, sans usager ni établissement; le retrait est journalisé"),
+            Map.entry("DepotContactsJpa.enregistrer", "contacts de l'organisme (fonction, nom, courriel, téléphone) "
+                    + "remplacés en bloc par l'exploitation (US-548, ADR-0148) : renseignements administratifs, sans "
+                    + "usager ni donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -121,10 +130,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
     private static final Map<String, String> SUPPRESSIONS_ECRITES_ADMISES = Map.ofEntries(
             Map.entry("Repositories", "requêtes JPQL des dépôts, nommées en « delete » : leurs appelants passent par la "
                     + "première vérification"),
-            Map.entry("DepotNotesDeVersionJdbc", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de note de version "
-                    + "remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de toucher aux "
-                    + "éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
-                    + "(REDIGER_UNE_NOTE_DE_VERSION)"),
             Map.entry("AnomaliesReleveesRepository", ANOMALIES_OUBLIEES),
             Map.entry("RegistreDePresenceEnBase", "Devis 17.5 (ADR-0191) : connexion temps réel fermée, ou instance arrêtée "
                     + "au-delà de la validité : état de connexion éphémère, ni clinique ni journalisé"),
@@ -142,11 +147,6 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
                     + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
-            Map.entry("JoursFeriesJdbc", "jours fériés du contrat retirés par l'exploitation avant d'arriver "
-                    + "(ADR-0192) : calendrier de la plateforme, sans usager ni établissement; le retrait est journalisé"),
-            Map.entry("DepotContactsJdbc", "contacts de l'organisme (fonction, nom, courriel, téléphone) remplacés "
-                    + "en bloc par l'exploitation (US-548, ADR-0148) : renseignements administratifs, sans usager ni "
-                    + "donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"),
             Map.entry("DepotJetonsDAppareilJdbc", "jeton d'appareil mobile que la passerelle de notifications dit "
                     + "périmé (ADR-0095) : adresse technique d'un appareil, sans usager ni donnée clinique; le "
                     + "retrait est consigné au journal des livraisons"),

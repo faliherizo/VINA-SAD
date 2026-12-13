@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Contrat des ports {@link JournalDesSignauxDAlerte} et {@link SourceDIncidents} (ADR-0100), exécuté contre chaque
- * réalisation — le double en mémoire et le registre JDBC sur PostgreSQL : même comportement observable.
+ * réalisation — le double en mémoire et le registre JPA sur PostgreSQL et sur SQL Server : même comportement observable.
  *
  * <p>Rangé avec les essais de l'infrastructure, qui voient le double de l'application : le module de démarrage
  * l'exécute sur PostgreSQL sans emporter les essais de l'application dans ses règles d'architecture.

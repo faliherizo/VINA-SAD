@@ -10,7 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ca.vinaitsolution.telesoin.application.plateforme.ContratDuDepotDesJoursFeries;
 import ca.vinaitsolution.telesoin.domain.partage.JoursFeries;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotJoursFeries;
-import ca.vinaitsolution.telesoin.infrastructure.plateforme.JoursFeriesJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.JoursFeriesJpa;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.JoursFeriesRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,7 +26,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -45,8 +45,8 @@ class JoursFeriesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate base;
-    @Autowired private JdbcClient jdbc;
-    @Autowired private JoursFeriesJdbc joursFeries;
+    @Autowired private JoursFeriesRepository jours;
+    @Autowired private JoursFeriesJpa joursFeries;
 
     private static MockHttpServletRequestBuilder sous(MockHttpServletRequestBuilder requete, String role) {
         return requete.header("X-Telesoin-Utilisateur", "personne." + role.toLowerCase())
@@ -160,7 +160,7 @@ class JoursFeriesSurPostgresTest extends SurPostgresReel {
                 return maintenant[0];
             }
         };
-        JoursFeriesJdbc autreInstance = new JoursFeriesJdbc(jdbc, horloge, Duration.ofMinutes(1));
+        JoursFeriesJpa autreInstance = new JoursFeriesJpa(jours, horloge, Duration.ofMinutes(1));
         LocalDate jour = jourLointain();
         assertThat(autreInstance.contient(jour)).isFalse();
 
