@@ -36,11 +36,8 @@ public class PrixDeLaGrilleUsagersJpa {
     @Column(name = "volume")
     private Long volume;
 
-    public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
-    public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
-    public int getVersion() { return version; }
     public void setVersion(int version) { this.version = version; }
     public int getItem() { return item; }
     public void setItem(int item) { this.item = item; }

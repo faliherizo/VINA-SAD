@@ -4510,6 +4510,57 @@
     ],
     "type": "object"
    },
+   "DeclarerLeTypeDeSuivi.VueDeDeclaration": {
+    "properties": {
+     "auteur": {
+      "type": "string"
+     },
+     "decideeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "finPrevue": {
+      "format": "date",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DeclarerLeTypeDeSuivi.VueDuTypeDeSuivi": {
+    "properties": {
+     "debut": {
+      "format": "date",
+      "type": "string"
+     },
+     "declare": {
+      "type": "boolean"
+     },
+     "episode": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "finPrevue": {
+      "format": "date",
+      "type": "string"
+     },
+     "historique": {
+      "items": {
+       "$ref": "#/components/schemas/DeclarerLeTypeDeSuivi.VueDeDeclaration"
+      },
+      "type": "array"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "DefiAntiRobot.Defi": {
     "properties": {
      "defi": {
@@ -5899,6 +5950,39 @@
     ],
     "type": "object"
    },
+   "EffectifsDuMois": {
+    "properties": {
+     "actifsALaFin": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "actifsAuDebut": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "basculesEnLongTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "facturablesCourtTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "facturablesLongTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "nouveaux": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "termines": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "EpurerSelonLeCalendrier.VueDecision": {
     "properties": {
      "a": {
@@ -6381,6 +6465,79 @@
       "type": "array"
      }
     },
+    "type": "object"
+   },
+   "FacturationDesUsagersExploitationController.DemandeDAvoir": {
+    "properties": {
+     "montant": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "motif": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "montant",
+     "motif"
+    ],
+    "type": "object"
+   },
+   "FacturationDesUsagersExploitationController.DemandeDeGrille": {
+    "properties": {
+     "modele": {
+      "enum": [
+       "UTILISATEURS",
+       "USAGERS"
+      ],
+      "type": "string"
+     },
+     "prix": {
+      "items": {
+       "$ref": "#/components/schemas/FacturationDesUsagersExploitationController.DemandeDePrix"
+      },
+      "maxItems": 160,
+      "minItems": 0,
+      "type": "array"
+     },
+     "seuilDAlerte": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "modele",
+     "prix",
+     "seuilDAlerte"
+    ],
+    "type": "object"
+   },
+   "FacturationDesUsagersExploitationController.DemandeDePrix": {
+    "properties": {
+     "annee": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "coutUnitaireAnnuel": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "item": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "volume": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "annee",
+     "coutUnitaireAnnuel",
+     "item"
+    ],
     "type": "object"
    },
    "FacturesDesPrestatairesController.DemandeDecision": {
@@ -7849,6 +8006,72 @@
      "survenueA": {
       "format": "date-time",
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "GererLaGrilleDePrix.VueDeGrille": {
+    "properties": {
+     "modele": {
+      "type": "string"
+     },
+     "prix": {
+      "items": {
+       "$ref": "#/components/schemas/GererLaGrilleDePrix.VueDePrix"
+      },
+      "type": "array"
+     },
+     "saisieLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "saisiePar": {
+      "type": "string"
+     },
+     "seuilDAlerte": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "version": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "GererLaGrilleDePrix.VueDePrix": {
+    "properties": {
+     "annee": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "coutUnitaireAnnuel": {
+      "type": "string"
+     },
+     "item": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "volume": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "GererLaGrilleDePrix.VueDesGrilles": {
+    "properties": {
+     "enVigueur": {
+      "$ref": "#/components/schemas/GererLaGrilleDePrix.VueDeGrille"
+     },
+     "etablissement": {
+      "type": "string"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/GererLaGrilleDePrix.VueDeGrille"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -13330,6 +13553,29 @@
     },
     "type": "object"
    },
+   "PageVuesDeLaFacturationDesUsagers.VueDeLigne": {
+    "properties": {
+     "elements": {
+      "items": {
+       "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDeLigne"
+      },
+      "type": "array"
+     },
+     "numeroPage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "taillePage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "PageVuesDesDemandes.VueDemande": {
     "properties": {
      "elements": {
@@ -18532,6 +18778,92 @@
     },
     "type": "object"
    },
+   "TableauDeBordDeLaFacturation": {
+    "properties": {
+     "etablissements": {
+      "items": {
+       "$ref": "#/components/schemas/TableauDeBordDeLaFacturation.LigneDuTableau"
+      },
+      "type": "array"
+     },
+     "mois": {
+      "type": "string"
+     },
+     "montantNet": {
+      "type": "string"
+     },
+     "montantTotal": {
+      "type": "string"
+     },
+     "tendance": {
+      "items": {
+       "$ref": "#/components/schemas/TableauDeBordDeLaFacturation.PointDeTendance"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "TableauDeBordDeLaFacturation.LigneDuTableau": {
+    "properties": {
+     "alerte": {
+      "type": "boolean"
+     },
+     "consommationCourtTerme": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "consommationLongTerme": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "etablissement": {
+      "type": "string"
+     },
+     "facturablesCourtTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "facturablesLongTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "modele": {
+      "type": "string"
+     },
+     "montantNet": {
+      "type": "string"
+     },
+     "montantTotal": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "situation": {
+      "enum": [
+       "PROVISOIRE",
+       "CLOS",
+       "SANS_CONTRAT",
+       "SANS_GRILLE",
+       "HORS_CONTRAT"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "TableauDeBordDeLaFacturation.PointDeTendance": {
+    "properties": {
+     "mois": {
+      "type": "string"
+     },
+     "montantNet": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "TableauxDeBordController.DetailDUnPoint": {
     "properties": {
      "entetes": {
@@ -19150,6 +19482,27 @@
      "fin",
      "motif"
     ],
+    "type": "object"
+   },
+   "TypeDeSuiviController.DemandeDeType": {
+    "properties": {
+     "finPrevue": {
+      "format": "date",
+      "type": "string"
+     },
+     "motif": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "COURT_TERME",
+       "LONG_TERME"
+      ],
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "UtilisationController.VueDesLicences": {
@@ -21212,6 +21565,197 @@
      },
      "usager": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDAvoir": {
+    "properties": {
+     "emisLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "emisPar": {
+      "type": "string"
+     },
+     "montant": {
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     },
+     "numero": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDeLaCloture": {
+    "properties": {
+     "closLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "closPar": {
+      "type": "string"
+     },
+     "empreinte": {
+      "type": "string"
+     },
+     "integre": {
+      "type": "boolean"
+     },
+     "versionDuSel": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDeLigne": {
+    "properties": {
+     "basculeEnLongTerme": {
+      "type": "boolean"
+     },
+     "pseudonyme": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDesTotaux": {
+    "properties": {
+     "anneeDuContrat": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "courtTerme": {
+      "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuType"
+     },
+     "effectifs": {
+      "$ref": "#/components/schemas/EffectifsDuMois"
+     },
+     "etablissement": {
+      "type": "string"
+     },
+     "longTerme": {
+      "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuType"
+     },
+     "modele": {
+      "type": "string"
+     },
+     "mois": {
+      "type": "string"
+     },
+     "montantTotal": {
+      "type": "string"
+     },
+     "versionDeLaGrille": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDuMoisClos": {
+    "properties": {
+     "closLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "empreinte": {
+      "type": "string"
+     },
+     "facturablesCourtTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "facturablesLongTerme": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "mois": {
+      "type": "string"
+     },
+     "montantNet": {
+      "type": "string"
+     },
+     "montantTotal": {
+      "type": "string"
+     },
+     "totalDesAvoirs": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDuReleve": {
+    "properties": {
+     "avoirs": {
+      "items": {
+       "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDAvoir"
+      },
+      "type": "array"
+     },
+     "cloture": {
+      "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDeLaCloture"
+     },
+     "etat": {
+      "enum": [
+       "PROVISOIRE",
+       "CLOS"
+      ],
+      "type": "string"
+     },
+     "montantNet": {
+      "type": "string"
+     },
+     "totalDesAvoirs": {
+      "type": "string"
+     },
+     "totaux": {
+      "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDesTotaux"
+     }
+    },
+    "type": "object"
+   },
+   "VuesDeLaFacturationDesUsagers.VueDuType": {
+    "properties": {
+     "alerte": {
+      "type": "boolean"
+     },
+     "consommation": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "coutUnitaireAnnuel": {
+      "type": "string"
+     },
+     "cumulUsagersMois": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "ecartAuProrata": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "facturables": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "montant": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "volumeAnnuel": {
+      "format": "int64",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -26372,7 +26916,7 @@
   },
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "responses": {
      "200": {
       "content": {
@@ -26636,7 +27180,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_31",
+    "operationId": "consulter_32",
     "parameters": [
      {
       "in": "path",
@@ -26805,7 +27349,7 @@
   },
   "/api/administration/donnees/export": {
    "get": {
-    "operationId": "exporter_4",
+    "operationId": "exporter_6",
     "parameters": [
      {
       "in": "query",
@@ -27086,7 +27630,7 @@
   },
   "/api/administration/libelles/{cle}/historique": {
    "get": {
-    "operationId": "historique_6",
+    "operationId": "historique_8",
     "parameters": [
      {
       "in": "path",
@@ -27297,7 +27841,7 @@
   },
   "/api/administration/referentiels/{type}/export": {
    "get": {
-    "operationId": "exporter_3",
+    "operationId": "exporter_5",
     "parameters": [
      {
       "in": "path",
@@ -27631,7 +28175,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_30",
+    "operationId": "consulter_31",
     "responses": {
      "200": {
       "content": {
@@ -27794,7 +28338,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_7",
+    "operationId": "declarer_8",
     "requestBody": {
      "content": {
       "application/json": {
@@ -28032,7 +28576,7 @@
   },
   "/api/administration/roles/{id}/historique": {
    "get": {
-    "operationId": "historique_5",
+    "operationId": "historique_7",
     "parameters": [
      {
       "in": "path",
@@ -28401,7 +28945,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "parameters": [
      {
       "in": "path",
@@ -28659,7 +29203,7 @@
   },
   "/api/appels/usagers/{identifiantUsager}": {
    "get": {
-    "operationId": "historique_4",
+    "operationId": "historique_6",
     "parameters": [
      {
       "in": "path",
@@ -30274,7 +30818,7 @@
   },
   "/api/demandes/listes-d-attente/{inscription}/historique": {
    "get": {
-    "operationId": "historique_3",
+    "operationId": "historique_5",
     "parameters": [
      {
       "in": "path",
@@ -30490,7 +31034,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_29",
+    "operationId": "consulter_30",
     "parameters": [
      {
       "in": "path",
@@ -30916,7 +31460,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "responses": {
      "200": {
       "content": {
@@ -32863,7 +33407,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "parameters": [
      {
       "in": "path",
@@ -33642,7 +34186,7 @@
   "/api/exploitation/etablissements/{code}/contacts": {
    "get": {
     "description": "Fonction, nom, courriel et téléphone de chaque contact, dans l'ordre de saisie, et le nombre de contacts qu'un établissement peut déclarer. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_4",
+    "operationId": "consulter_5",
     "parameters": [
      {
       "in": "path",
@@ -33713,7 +34257,7 @@
   },
   "/api/exploitation/etablissements/{code}/contrat": {
    "get": {
-    "operationId": "consulter_3",
+    "operationId": "consulter_4",
     "parameters": [
      {
       "in": "path",
@@ -34404,7 +34948,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "parameters": [
      {
       "in": "path",
@@ -34909,7 +35453,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "path",
@@ -35161,6 +35705,321 @@
     },
     "tags": [
      "evenements-de-securite-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/grille": {
+   "get": {
+    "operationId": "grille",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/GererLaGrilleDePrix.VueDesGrilles"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   },
+   "put": {
+    "operationId": "definirLaGrille",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FacturationDesUsagersExploitationController.DemandeDeGrille"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/GererLaGrilleDePrix.VueDesGrilles"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/releves": {
+   "get": {
+    "operationId": "historique_4",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuMoisClos"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}": {
+   "get": {
+    "operationId": "releve_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuReleve"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/avoirs": {
+   "post": {
+    "operationId": "emettreUnAvoir",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FacturationDesUsagersExploitationController.DemandeDAvoir"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuReleve"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/cloture": {
+   "post": {
+    "operationId": "clore_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuReleve"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/export": {
+   "get": {
+    "operationId": "exporter_4",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "CSV",
+        "PDF",
+        "JSON"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Accept-Language",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "format": "byte",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
+    ]
+   }
+  },
+  "/api/exploitation/facturation-des-usagers/tableau-de-bord": {
+   "get": {
+    "operationId": "tableauDeBord",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/TableauDeBordDeLaFacturation"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-exploitation-controller"
     ]
    }
   },
@@ -35803,7 +36662,7 @@
   "/api/exploitation/vue-d-ensemble": {
    "get": {
     "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "query",
@@ -35868,7 +36727,7 @@
   "/api/exploitation/vue-d-ensemble/export": {
    "get": {
     "description": "Les lignes que retiennent les mêmes filtres que la vue, en CSV (RFC 4180, CRLF), une ligne par établissement sous un en-tête de clés stables; les modules actifs séparés par « ; ». Réservé à l'exploitation (403 sinon); l'export est journalisé comme une consultation.",
-    "operationId": "exporter_2",
+    "operationId": "exporter_3",
     "parameters": [
      {
       "in": "query",
@@ -36034,7 +36893,7 @@
   },
   "/api/externe/v1/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_6",
+    "operationId": "declarer_7",
     "parameters": [
      {
       "in": "path",
@@ -36668,6 +37527,159 @@
     },
     "tags": [
      "extraction-controller"
+    ]
+   }
+  },
+  "/api/facturation-des-usagers/releves": {
+   "get": {
+    "operationId": "historique_3",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuMoisClos"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-controller"
+    ]
+   }
+  },
+  "/api/facturation-des-usagers/releves/{mois}": {
+   "get": {
+    "operationId": "releve",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/VuesDeLaFacturationDesUsagers.VueDuReleve"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-controller"
+    ]
+   }
+  },
+  "/api/facturation-des-usagers/releves/{mois}/export": {
+   "get": {
+    "operationId": "exporter_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "CSV",
+        "PDF",
+        "JSON"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Accept-Language",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "format": "byte",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-controller"
+    ]
+   }
+  },
+  "/api/facturation-des-usagers/releves/{mois}/lignes": {
+   "get": {
+    "operationId": "lignes",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mois",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "taille",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PageVuesDeLaFacturationDesUsagers.VueDeLigne"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "facturation-des-usagers-controller"
     ]
    }
   },
@@ -38039,7 +39051,7 @@
   },
   "/api/horaires/intervenants/{intervenant}/absences": {
    "post": {
-    "operationId": "declarer_5",
+    "operationId": "declarer_6",
     "parameters": [
      {
       "in": "path",
@@ -40425,7 +41437,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "header",
@@ -41958,7 +42970,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "parameters": [
      {
       "in": "path",
@@ -44202,7 +45214,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "responses": {
      "200": {
       "content": {
@@ -44240,7 +45252,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_4",
+    "operationId": "declarer_5",
     "requestBody": {
      "content": {
       "application/json": {
@@ -44369,7 +45381,7 @@
   },
   "/api/portail-partenaire/mandats/{mandat}/services-declares": {
    "post": {
-    "operationId": "declarer_3",
+    "operationId": "declarer_4",
     "parameters": [
      {
       "in": "path",
@@ -44927,7 +45939,7 @@
   },
   "/api/protocoles/{code}": {
    "get": {
-    "operationId": "consulter_2",
+    "operationId": "consulter_3",
     "parameters": [
      {
       "in": "path",
@@ -45320,7 +46332,7 @@
     ]
    },
    "get": {
-    "operationId": "consulter_1",
+    "operationId": "consulter_2",
     "parameters": [
      {
       "in": "path",
@@ -46346,7 +47358,7 @@
   },
   "/api/rapports/cibles": {
    "get": {
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "responses": {
      "200": {
       "content": {
@@ -46364,7 +47376,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_2",
+    "operationId": "declarer_3",
     "requestBody": {
      "content": {
       "application/json": {
@@ -47710,7 +48722,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -47741,7 +48753,7 @@
   },
   "/api/registre-usagers/{identifiant}/consentements-par-finalite": {
    "get": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "parameters": [
      {
       "in": "path",
@@ -47773,7 +48785,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer_1",
+    "operationId": "declarer_2",
     "parameters": [
      {
       "in": "path",
@@ -48203,7 +49215,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -48234,7 +49246,7 @@
   },
   "/api/registre-usagers/{identifiant}/fiche": {
    "get": {
-    "operationId": "consulter",
+    "operationId": "consulter_1",
     "parameters": [
      {
       "in": "path",
@@ -48451,7 +49463,7 @@
   },
   "/api/registre-usagers/{identifiant}/heures-autorisees": {
    "get": {
-    "operationId": "consulter_8",
+    "operationId": "consulter_9",
     "parameters": [
      {
       "in": "path",
@@ -48594,7 +49606,7 @@
   },
   "/api/registre-usagers/{identifiant}/milieux-de-vie": {
    "get": {
-    "operationId": "consulter_7",
+    "operationId": "consulter_8",
     "parameters": [
      {
       "in": "path",
@@ -48623,7 +49635,7 @@
     ]
    },
    "post": {
-    "operationId": "declarer",
+    "operationId": "declarer_1",
     "parameters": [
      {
       "in": "path",
@@ -49935,7 +50947,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -50443,7 +51455,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -50803,7 +51815,7 @@
   },
   "/api/suivis/{identifiantUsager}/prise-en-charge": {
    "get": {
-    "operationId": "consulter_6",
+    "operationId": "consulter_7",
     "parameters": [
      {
       "in": "path",
@@ -50926,6 +51938,76 @@
     },
     "tags": [
      "suivi-controller"
+    ]
+   }
+  },
+  "/api/suivis/{identifiantUsager}/type-de-suivi": {
+   "get": {
+    "operationId": "consulter",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DeclarerLeTypeDeSuivi.VueDuTypeDeSuivi"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "type-de-suivi-controller"
+    ]
+   },
+   "put": {
+    "operationId": "declarer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiantUsager",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TypeDeSuiviController.DemandeDeType"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DeclarerLeTypeDeSuivi.VueDuTypeDeSuivi"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "type-de-suivi-controller"
     ]
    }
   },
@@ -51366,7 +52448,7 @@
   },
   "/api/taches/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_5",
+    "operationId": "consulter_6",
     "parameters": [
      {
       "in": "path",
@@ -51522,7 +52604,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "parameters": [
      {
       "in": "path",
@@ -51694,7 +52776,7 @@
   },
   "/api/travaux-annonces": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "responses": {
      "200": {
       "content": {
@@ -52428,7 +53510,7 @@
   },
   "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "path",
@@ -52603,7 +53685,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "parameters": [
      {
       "in": "query",

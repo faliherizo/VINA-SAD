@@ -747,6 +747,62 @@
           "texte": "Une carte qui ne peut être lue le dit à sa place, avec le motif, et offre « Réessayer »; les autres restent utilisables. Une carte que vos accès ne permettent pas n'est pas affichée. Un brouillon d'un usager que vous ne suivez plus n'apparaît pas dans « À terminer »."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/facturation-des-usagers",
+      "titre": "Facturation des usagers",
+      "pourQui": "Administration de l'établissement (permission « Consulter la facturation des usagers »)",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Le relevé mensuel de votre établissement : usagers actifs, nouveaux et terminés, usagers facturables au court terme (item 12) et au long terme (item 11), montant du mois et cumul de l'année du contrat contre le volume du bordereau."
+        },
+        {
+          "titre": "Choisir le mois",
+          "texte": "Champ « Mois du relevé », puis « Afficher le relevé ». Un mois non clos est « Provisoire » : il change tant que des suivis s'ouvrent ou se ferment. Un mois clos est figé, et son empreinte est vérifiée à chaque lecture."
+        },
+        {
+          "titre": "Lire le détail",
+          "texte": "Le « Détail sous pseudonyme » liste chaque usager facturable une seule fois, au long terme s'il a eu les deux types dans le mois. Le pseudonyme est propre à l'établissement : l'exploitation de la plateforme ne le reçoit jamais."
+        },
+        {
+          "titre": "Exporter",
+          "texte": "« Exporter en CSV », « en PDF » ou « en JSON » enregistre le relevé et son détail; chaque export est journalisé."
+        },
+        {
+          "titre": "En cas de difficulté",
+          "texte": "« Relevé indisponible » : le contrat ou la grille de prix n'est pas encore saisi, ou le mois sort de la période du contrat. Adressez-vous au soutien de la plateforme."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/facturation-des-usagers",
+      "titre": "Facturation des usagers (exploitation)",
+      "pourQui": "Exploitation de la plateforme (superadministration)",
+      "etapes": [
+        {
+          "titre": "À quoi sert l'écran",
+          "texte": "Les totaux du mois, établissement par établissement : situation, usagers facturables, montant net et consommation du volume du bordereau. L'exploitation ne voit jamais un usager, même sous pseudonyme."
+        },
+        {
+          "titre": "Saisir la grille de prix",
+          "texte": "« Ouvrir » un établissement, puis « Grille de prix du contrat » : choisissez le modèle de licence, ajoutez les années du contrat et saisissez les coûts unitaires annuels du bordereau signé. Chaque enregistrement crée une nouvelle version; les mois clos gardent la leur."
+        },
+        {
+          "titre": "Clore le mois",
+          "texte": "Un mois écoulé se clôt par « Clore le mois », puis « Clore et figer ». Le relevé est alors figé par une empreinte SHA-256 et ne se clôt qu'une fois."
+        },
+        {
+          "titre": "Émettre un avoir",
+          "texte": "Sur un mois clos, « Émettre un avoir » demande un montant et un motif. Les avoirs s'ajoutent sans jamais modifier le relevé, et leur total ne peut dépasser le montant du mois."
+        },
+        {
+          "titre": "Exporter",
+          "texte": "« Exporter en CSV », « en PDF » ou « en JSON » enregistre les totaux du relevé, sans détail d'usager."
+        }
+      ]
     }
   ],
   "questions": [

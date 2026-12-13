@@ -40,7 +40,6 @@ public class TypeDeSuiviDEpisodeJpa {
     @Column(name = "decidee_le", nullable = false)
     private Instant decideeLe;
 
-    public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
     public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }

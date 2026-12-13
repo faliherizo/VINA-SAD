@@ -158,6 +158,10 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("modele", "modèles de paramétrage"),
             Map.entry("notification", "notifications poussées au personnel (ADR-0095) : le texte est fixé par le "
                     + "sujet, sans usager ni renseignement de santé; chacun ne lit que les siennes"),
+            // US-630 (ADR-0250) : des effectifs, montants et pseudonymes sans retour vers l'usager; la lecture du
+            // détail par l'établissement est néanmoins journalisée (CONSULTER_LA_FACTURATION_DES_USAGERS).
+            Map.entry("facturationusagers", "relevés de facturation des usagers : totaux et pseudonymes, sans "
+                    + "identité ni renseignement de santé"),
             Map.entry("organisation", "territoires, points de service, équipes et paramètres locaux"),
             Map.entry("parc", "inventaire des appareils; leur attribution à un usager tombe sous la règle de "
                     + "l'identifiant d'usager"),

@@ -36,7 +36,6 @@ public class GrilleDePrixUsagersJpa {
     @Column(name = "saisie_par", length = 128, nullable = false)
     private String saisiePar;
 
-    public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
     public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }

@@ -907,7 +907,8 @@ public enum ActeJournalise {
     CONSULTER_LA_FACTURATION_DES_USAGERS("Consultation du relevé de facturation des usagers de l'établissement",
             false),
     EXPORTER_UN_RELEVE_MENSUEL("Relevé mensuel de facturation exporté (CSV, PDF ou JSON)", false),
-    DECLARER_LE_TYPE_DE_SUIVI("Type de suivi court ou long terme d'un épisode déclaré ou changé", false);
+    DECLARER_LE_TYPE_DE_SUIVI("Type de suivi court ou long terme d'un épisode déclaré ou changé", false),
+    CONSULTER_LE_TYPE_DE_SUIVI("Consultation du type de suivi court ou long terme d'un épisode", false);
 
     private final String libelle;
     private final boolean clinique;

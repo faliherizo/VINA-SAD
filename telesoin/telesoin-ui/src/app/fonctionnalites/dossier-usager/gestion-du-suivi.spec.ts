@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
@@ -8,6 +8,13 @@ import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { ModulesOfferts } from '../../noyau/modules-offerts';
 import { Notifications } from '../../noyau/notifications';
 import { GestionDuSuivi } from './gestion-du-suivi';
+import { TypeDeSuivi } from './type-de-suivi';
+
+/** Le bloc du type de suivi a ses propres essais (type-de-suivi.spec.ts) : ici, seul son emplacement compte. */
+@Component({ selector: 'ts-type-de-suivi', template: '<span class="type-de-suivi-factice">{{ usager() }}</span>' })
+class TypeDeSuiviFactice {
+  readonly usager = input.required<string>();
+}
 
 const ALERTES = urlApi('/api/tableau-bord/usagers/u-1/alertes');
 const PARC = urlApi('/api/parc/usagers/u-1');
@@ -90,6 +97,7 @@ describe('Gestion du suivi', () => {
         { provide: ModulesOfferts, useValue: { charger: () => Promise.resolve(), aMontrer: () => parcOffert() } },
       ],
     });
+    TestBed.overrideComponent(GestionDuSuivi, { remove: { imports: [TypeDeSuivi] }, add: { imports: [TypeDeSuiviFactice] } });
     http = TestBed.inject(HttpTestingController);
     succes = spyOn(TestBed.inject(Notifications), 'succes');
   });
@@ -150,6 +158,13 @@ describe('Gestion du suivi', () => {
     await lire(APPAREILS, []);
     expect(bouton('Suspendre le suivi')).toBeUndefined();
     expect(bouton('Clore le suivi')).toBeUndefined();
+    expect(page().querySelector('.type-de-suivi-factice')).toBeNull();
+  });
+
+  it('qui conduit le suivi en déclare aussi le type, court ou long terme (US-630)', async () => {
+    monter();
+    await lire([], []);
+    expect(textes('.type-de-suivi-factice')).toEqual(['u-1']);
   });
 
   it('suspendre ouvre le motif dans le flux, l’exige, puis l’envoie, l’annonce et le signale au dossier', async () => {

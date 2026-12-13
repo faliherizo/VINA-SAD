@@ -31,7 +31,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
   },
   {
     famille: 'acces-et-partenaires',
-    chemins: ['/super-administration', '/administration', '/roles', '/soutien', '/regles-des-types-de-partenaires', '/clients-externes'],
+    chemins: ['/super-administration', '/facturation-des-usagers', '/administration', '/roles', '/soutien', '/regles-des-types-de-partenaires', '/clients-externes'],
   },
   {
     famille: 'donnees-et-conformite',
@@ -60,6 +60,7 @@ export const FAMILLES_DE_L_ADMINISTRATION: readonly { readonly famille: FamilleD
       '/exploitation/tentatives-sur-compte-inconnu',
       '/exploitation/journal',
       '/exploitation/vue-d-ensemble',
+      '/exploitation/facturation-des-usagers',
       '/exploitation/destructions',
       '/exploitation/soutien',
       '/exploitation/billetterie',

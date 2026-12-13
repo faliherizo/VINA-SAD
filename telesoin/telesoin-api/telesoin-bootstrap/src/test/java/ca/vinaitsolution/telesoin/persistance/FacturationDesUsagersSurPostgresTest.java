@@ -142,4 +142,28 @@ class FacturationDesUsagersSurPostgresTest extends SurPostgresReel {
         mvc.perform(en(get(releves + "/lignes"), ailleurs, "ROLE_TS_ADMINISTRATION"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("la grille se relit; une intervenante déclare le court terme, que le relevé facture alors")
+    void leTypeDeSuiviDeclareEstFacture() throws Exception {
+        IdentifiantUsager[] suivi = new IdentifiantUsager[1];
+        IdentifiantEtablissement ici = sousContrat(suivi);
+        mvc.perform(exploitation(get(deLExploitation(ici) + "/grille"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enVigueur.prix.length()").value(2))
+                .andExpect(jsonPath("$.versions.length()").value(1));
+
+        String type = "/api/suivis/" + suivi[0].valeur() + "/type-de-suivi";
+        mvc.perform(en(get(type), ici, "ROLE_TS_INTERVENANT")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("LONG_TERME")).andExpect(jsonPath("$.declare").value(false));
+        mvc.perform(en(put(type), ici, "ROLE_TS_INTERVENANT").content("""
+                        {"finPrevue":"2026-12-15","type":"COURT_TERME","motif":"Suivi post-opératoire"}"""))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("COURT_TERME"))
+                .andExpect(jsonPath("$.historique.length()").value(1));
+        mvc.perform(en(put(type), ici, "ROLE_TS_ADMINISTRATION").content("{\"type\":\"LONG_TERME\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(exploitation(get(deLExploitation(ici) + "/releves/" + MOIS))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totaux.courtTerme.facturables").value(1))
+                .andExpect(jsonPath("$.totaux.longTerme.facturables").value(0));
+    }
 }

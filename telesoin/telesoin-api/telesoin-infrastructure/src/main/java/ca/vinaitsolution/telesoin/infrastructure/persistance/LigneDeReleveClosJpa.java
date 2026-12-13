@@ -35,13 +35,9 @@ public class LigneDeReleveClosJpa {
     @Column(name = "bascule_en_long_terme", nullable = false)
     private boolean basculeEnLongTerme;
 
-    public UUID getIdentifiant() { return identifiant; }
     public void setIdentifiant(UUID identifiant) { this.identifiant = identifiant; }
-    public String getEtablissement() { return etablissement; }
     public void setEtablissement(String etablissement) { this.etablissement = etablissement; }
-    public String getMois() { return mois; }
     public void setMois(String mois) { this.mois = mois; }
-    public int getRang() { return rang; }
     public void setRang(int rang) { this.rang = rang; }
     public String getPseudonyme() { return pseudonyme; }
     public void setPseudonyme(String pseudonyme) { this.pseudonyme = pseudonyme; }

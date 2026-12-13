@@ -5,16 +5,15 @@ import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFactura
 import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFacturationDesUsagers.VueDuMoisClos;
 import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFacturationDesUsagers.VueDuReleve;
 import ca.vinaitsolution.telesoin.application.journal.Journalise;
+import ca.vinaitsolution.telesoin.domain.facturationusagers.AccesAuDetailDeLaFacturation;
 import ca.vinaitsolution.telesoin.domain.facturationusagers.MoisDeFacturation;
 import ca.vinaitsolution.telesoin.domain.facturationusagers.ReleveClos;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
-import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
-import ca.vinaitsolution.telesoin.domain.partage.Role;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +28,7 @@ import java.util.List;
 public class FacturationDeLEtablissement {
 
     /** Permission du module « plateforme » qui ouvre le contrôle de la facturation. */
-    public static final String PERMISSION = "plateforme.facturation-des-usagers.consulter";
+    public static final String PERMISSION = AccesAuDetailDeLaFacturation.PERMISSION;
 
     private static final MoisDeFacturation PREMIER_MOIS = MoisDeFacturation.de("2000-01");
     private static final MoisDeFacturation DERNIER_MOIS = MoisDeFacturation.de("2200-12");
@@ -44,7 +43,7 @@ public class FacturationDeLEtablissement {
 
     @Journalise(ActeJournalise.CONSULTER_LA_FACTURATION_DES_USAGERS)
     public VueDuReleve releve(ContexteAutorisation contexte, String mois) {
-        exigerLAdministrationDeLEtablissement(contexte);
+        AccesAuDetailDeLaFacturation.exiger(contexte);
         ReleveEtabli etabli = releves.totaux(contexte.etablissement(), MoisDeFacturation.de(mois));
         return VueDuReleve.de(etabli.totaux(), etabli.clos(), etabli.avoirs());
     }
@@ -52,7 +51,7 @@ public class FacturationDeLEtablissement {
     /** Le détail du mois, sous pseudonymes, page par page. */
     @Journalise(ActeJournalise.CONSULTER_LA_FACTURATION_DES_USAGERS)
     public Page<VueDeLigne> lignes(ContexteAutorisation contexte, String mois, Pagination pagination) {
-        exigerLAdministrationDeLEtablissement(contexte);
+        AccesAuDetailDeLaFacturation.exiger(contexte);
         List<VueDeLigne> lignes = detail(contexte.etablissement(), MoisDeFacturation.de(mois)).lignes();
         int debut = Math.min(pagination.decalage(), lignes.size());
         int fin = Math.min(debut + pagination.taillePage(), lignes.size());
@@ -61,7 +60,7 @@ public class FacturationDeLEtablissement {
 
     /** Les mois clos de l'établissement, du plus récent au plus ancien. */
     public List<VueDuMoisClos> historique(ContexteAutorisation contexte) {
-        exigerLAdministrationDeLEtablissement(contexte);
+        AccesAuDetailDeLaFacturation.exiger(contexte);
         IdentifiantEtablissement etablissement = contexte.etablissement();
         List<VueDuMoisClos> historique = new ArrayList<>();
         for (ReleveClos releve : releves.clos(etablissement, PREMIER_MOIS, DERNIER_MOIS)) {
@@ -74,7 +73,7 @@ public class FacturationDeLEtablissement {
     @Journalise(ActeJournalise.EXPORTER_UN_RELEVE_MENSUEL)
     public DocumentExporte exporter(ContexteAutorisation contexte, String mois, FormatDExport format,
                                     LangueDeLibelle langue) {
-        exigerLAdministrationDeLEtablissement(contexte);
+        AccesAuDetailDeLaFacturation.exiger(contexte);
         return redactions.rediger(format, detail(contexte.etablissement(), MoisDeFacturation.de(mois)).avec(langue));
     }
 
@@ -90,18 +89,5 @@ public class FacturationDeLEtablissement {
         ReleveEtabli etabli = releves.detaille(etablissement, mois);
         return new Detail(VueDuReleve.de(etabli.totaux(), etabli.clos(), etabli.avoirs()),
                 etabli.lignes().stream().map(VueDeLigne::de).toList());
-    }
-
-    /*
-     * Deux refus, dans cet ordre : l'exploitation de la plateforme, quelle que soit sa permission, puis toute personne
-     * sans la permission du contrôle.
-     */
-    private static void exigerLAdministrationDeLEtablissement(ContexteAutorisation contexte) {
-        if (contexte.possede(Role.ROLE_TS_SUPER_ADMIN)) {
-            throw new AccesRefuse("refus.application.facturationusagers.exploitation-sans-detail",
-                    "L'exploitation de la plateforme ne voit que les totaux : le détail de la facturation, même "
-                            + "pseudonymisé, est réservé à l'établissement.");
-        }
-        contexte.exigerPermission(PERMISSION, Role.ROLE_TS_ADMINISTRATION);
     }
 }

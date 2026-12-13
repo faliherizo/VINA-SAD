@@ -53,6 +53,7 @@ public class DeclarerLeTypeDeSuivi {
                                    LocalDate finPrevue, List<VueDeDeclaration> historique) {
     }
 
+    @Journalise(ActeJournalise.CONSULTER_LE_TYPE_DE_SUIVI)
     public VueDuTypeDeSuivi consulter(ContexteAutorisation contexte, IdentifiantUsager usager) {
         return vue(aClasser(contexte, usager));
     }

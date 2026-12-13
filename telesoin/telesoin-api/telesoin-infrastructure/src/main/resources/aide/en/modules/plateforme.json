@@ -747,6 +747,62 @@
           "texte": "A card that cannot be read says so in place, with the reason, and offers “Try again”; the other cards stay usable. A card your access does not allow is not shown. A draft for a client you no longer follow does not appear under “To finish”."
         }
       ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/facturation-des-usagers",
+      "titre": "Patient billing",
+      "pourQui": "Facility administration (permission “View patient billing”)",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Your facility's monthly statement: active, new and ended patients, patients billable short term (item 12) and long term (item 11), monthly amount and the contract-year running total against the price schedule volume."
+        },
+        {
+          "titre": "Choose the month",
+          "texte": "“Statement month” field, then “Show statement”. A month not yet closed is “Provisional”: it changes as follow-ups open or close. A closed month is frozen, and its fingerprint is verified on every read."
+        },
+        {
+          "titre": "Read the detail",
+          "texte": "The “Pseudonymised detail” lists each billable patient once, as long term if both types occurred in the month. The pseudonym is specific to the facility: platform operations never receive it."
+        },
+        {
+          "titre": "Export",
+          "texte": "“Export as CSV”, “as PDF” or “as JSON” saves the statement and its detail; every export is logged."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "“Statement unavailable”: the contract or price grid has not been entered yet, or the month is outside the contract period. Contact platform support."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
+      "chemin": "/exploitation/facturation-des-usagers",
+      "titre": "Patient billing (operations)",
+      "pourQui": "Platform operations (super administration)",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Monthly totals, facility by facility: status, billable patients, net amount and price schedule volume consumption. Operations never see a patient, not even pseudonymised."
+        },
+        {
+          "titre": "Enter the price grid",
+          "texte": "“Open” a facility, then “Contract price grid”: choose the licence model, add the contract years and enter the annual unit costs from the signed price schedule. Each save creates a new version; closed months keep theirs."
+        },
+        {
+          "titre": "Close the month",
+          "texte": "An elapsed month is closed with “Close the month”, then “Close and freeze”. The statement is then frozen by a SHA-256 fingerprint and can be closed only once."
+        },
+        {
+          "titre": "Issue a credit note",
+          "texte": "On a closed month, “Issue a credit note” asks for an amount and a reason. Credit notes are added without ever changing the statement, and their total cannot exceed the monthly amount."
+        },
+        {
+          "titre": "Export",
+          "texte": "“Export as CSV”, “as PDF” or “as JSON” saves the statement totals, with no patient detail."
+        }
+      ]
     }
   ],
   "questions": [
