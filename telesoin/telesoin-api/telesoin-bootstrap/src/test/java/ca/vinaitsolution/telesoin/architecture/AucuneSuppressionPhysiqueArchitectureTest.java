@@ -65,6 +65,20 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             + "oubliées au-delà de la conservation que l'établissement a réglée (90 jours au plus) : minimisation d'une "
             + "donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur l'établissement du contexte";
 
+    /*
+     * US-609-h10 : motifs des suppressions des définitions de rapports, écrites hier en SQL (JDBC) et aujourd'hui en
+     * JPQL; chacune admise au dépôt Spring Data qui l'écrit et à l'adaptateur qui l'appelle.
+     */
+    private static final String VUES_SUPPRIMEES = "vue de rapport supprimée par son auteur, et ses filtres réécrits en "
+            + "bloc : paramètres d'affichage, sans résultat ni donnée d'usager (ADR-0034); l'acte est journalisé "
+            + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)";
+    private static final String RAPPORTS_SUPPRIMES = "rapport construit supprimé par son auteur : définition (vue, "
+            + "colonnes, filtres), sans résultat ni donnée d'usager (ADR-0098); l'acte est journalisé "
+            + "(ENREGISTRER_UN_RAPPORT_ANALYTIQUE)";
+    private static final String TABLEAUX_SUPPRIMES = "tableau de bord supprimé par son auteur : définitions des tuiles "
+            + "(vue, mesure, regroupement, filtres), sans résultat ni donnée d'usager (ADR-0139); l'acte est "
+            + "journalisé (ENREGISTRER_UN_TABLEAU_DE_BORD)";
+
     /** Appelant (classe.méthode) d'une suppression → pourquoi ce n'est pas une donnée clinique. */
     private static final Map<String, String> SUPPRESSIONS_ADMISES = Map.ofEntries(
             Map.entry("DepotSecondsFacteursJpa.retirer",
@@ -114,7 +128,11 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "usager ni donnée clinique; l'acte est journalisé (ADMINISTRER_UN_ETABLISSEMENT)"),
             Map.entry("DepotJetonsDAppareilJpa.retirer", "jeton d'appareil mobile que la passerelle de notifications "
                     + "dit périmé (ADR-0095) : adresse technique d'un appareil, sans usager ni donnée clinique; le "
-                    + "retrait est consigné au journal des livraisons"));
+                    + "retrait est consigné au journal des livraisons"),
+            Map.entry("DepotVuesEnregistreesJpa.enregistrer", VUES_SUPPRIMEES),
+            Map.entry("DepotVuesEnregistreesJpa.supprimer", VUES_SUPPRIMEES),
+            Map.entry("DepotRapportsAnalytiquesJpa.supprimer", RAPPORTS_SUPPRIMES),
+            Map.entry("DepotTableauxDeBordJpa.supprimer", TABLEAUX_SUPPRIMES));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi
@@ -150,15 +168,10 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
                     + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
                     + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
-            Map.entry("DepotVuesEnregistreesJdbc", "vue de rapport supprimée par son auteur, et ses filtres réécrits en bloc : "
-                    + "paramètres d'affichage, sans résultat ni donnée d'usager (ADR-0034); l'acte est journalisé "
-                    + "(ENREGISTRER_UNE_VUE_DE_RAPPORT)"),
-            Map.entry("DepotRapportsAnalytiquesJdbc", "rapport construit supprimé par son auteur : définition (vue, "
-                    + "colonnes, filtres), sans résultat ni donnée d'usager (ADR-0098); l'acte est journalisé "
-                    + "(ENREGISTRER_UN_RAPPORT_ANALYTIQUE)"),
-            Map.entry("DepotTableauxDeBordJdbc", "tableau de bord supprimé par son auteur : définitions des tuiles "
-                    + "(vue, mesure, regroupement, filtres), sans résultat ni donnée d'usager (ADR-0139); l'acte est "
-                    + "journalisé (ENREGISTRER_UN_TABLEAU_DE_BORD)"),
+            Map.entry("VuesDeRapportRepository", VUES_SUPPRIMEES),
+            Map.entry("FiltresDeVuesDeRapportRepository", VUES_SUPPRIMEES),
+            Map.entry("RapportsAnalytiquesRepository", RAPPORTS_SUPPRIMES),
+            Map.entry("TableauxDeBordRepository", TABLEAUX_SUPPRIMES),
             Map.entry("EffacementSurPostgres", DESTRUCTION + " — sur PostgreSQL (DestructionSurPostgresTest)"),
             Map.entry("EffacementSurSqlServer", DESTRUCTION + " — sur SQL Server (DestructionSurSqlServerTest; "
                     + "ADR-0230)"));

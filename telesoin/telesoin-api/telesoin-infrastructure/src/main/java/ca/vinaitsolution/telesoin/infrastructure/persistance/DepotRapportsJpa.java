@@ -32,11 +32,11 @@ public class DepotRapportsJpa implements DepotRapports {
 
     private final Repositories.RapportRepository requetes;
     private final Clock horloge;
-    private final DelaisDesDemandesJdbc delaisDesDemandes;
+    private final DelaisDesDemandesJpa delaisDesDemandes;
     private final IndicateursDAttenteDeLEtablissement attente;
 
     public DepotRapportsJpa(Repositories.RapportRepository requetes, Clock horloge,
-                            DelaisDesDemandesJdbc delaisDesDemandes, IndicateursDAttenteDeLEtablissement attente) {
+                            DelaisDesDemandesJpa delaisDesDemandes, IndicateursDAttenteDeLEtablissement attente) {
         this.requetes = requetes;
         this.horloge = horloge;
         this.delaisDesDemandes = delaisDesDemandes;

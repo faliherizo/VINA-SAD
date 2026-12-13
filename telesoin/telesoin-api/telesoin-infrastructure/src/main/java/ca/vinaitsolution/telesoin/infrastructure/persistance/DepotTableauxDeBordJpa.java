@@ -13,40 +13,31 @@ import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
-import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adaptateur JDBC des tableaux de bord (critère 11.3, ADR-0139; Liquibase 188). Les tuiles sont rangées en JSON :
- * elles n'ont pas d'histoire propre, seul le tableau en a une; relues, elles repassent par les constructeurs du
- * domaine, qui en vérifient la forme.
+ * Tableaux de bord (critère 11.3, ADR-0139; Liquibase 188; ADR-0229). Les tuiles sont rangées en JSON : elles n'ont
+ * pas d'histoire propre, seul le tableau en a une; relues, elles repassent par les constructeurs du domaine, qui en
+ * vérifient la forme.
  */
 @Repository
-public class DepotTableauxDeBordJdbc implements DepotTableauxDeBord {
+public class DepotTableauxDeBordJpa implements DepotTableauxDeBord {
 
-    private static final String COLONNES = "select identifiant, etablissement, proprietaire, nom, tuiles, partage, "
-            + "cree_a, modifie_a from tableau_de_bord ";
     private static final TypeReference<List<TuileEnregistree>> TUILES = new TypeReference<>() {
     };
 
-    private final NamedParameterJdbcTemplate jdbc;
-    private final DialecteSql dialecte;
+    private final TableauxDeBordRepository tableaux;
     private final ObjectMapper json = new ObjectMapper();
 
-    public DepotTableauxDeBordJdbc(NamedParameterJdbcTemplate jdbc, DialecteSql dialecte) {
-        this.dialecte = dialecte;
-        this.jdbc = jdbc;
+    public DepotTableauxDeBordJpa(TableauxDeBordRepository tableaux) {
+        this.tableaux = tableaux;
     }
 
     /** Un filtre tel qu'il est rangé. */
@@ -82,67 +73,46 @@ public class DepotTableauxDeBordJdbc implements DepotTableauxDeBord {
     @Override
     @Transactional
     public void enregistrer(TableauDeBord tableau) {
-        MapSqlParameterSource valeurs = new MapSqlParameterSource("identifiant", tableau.identifiant())
-                .addValue("etablissement", tableau.etablissement().code())
-                .addValue("proprietaire", tableau.proprietaire()).addValue("nom", tableau.nom())
-                .addValue("tuiles", ecrire(tableau.tuiles().stream().map(TuileEnregistree::de).toList()))
-                .addValue("partage", tableau.partage().name())
-                .addValue("creeA", InstantsEnBase.versBase(tableau.creeA()))
-                .addValue("modifieA", InstantsEnBase.versBase(tableau.modifieA()));
-        int modifies = jdbc.update("update tableau_de_bord set nom = :nom, tuiles = :tuiles, partage = :partage, "
-                + "modifie_a = :modifieA where identifiant = :identifiant and etablissement = :etablissement", valeurs);
-        if (modifies == 0) {
-            jdbc.update("insert into tableau_de_bord (identifiant, etablissement, proprietaire, nom, tuiles, partage, "
-                    + "cree_a, modifie_a) values (:identifiant, :etablissement, :proprietaire, :nom, :tuiles, "
-                    + ":partage, :creeA, :modifieA)", valeurs);
-        }
+        String etablissement = tableau.etablissement().code();
+        TableauDeBordJpa.Contenu contenu = new TableauDeBordJpa.Contenu(tableau.nom(), json.valueToTree(
+                tableau.tuiles().stream().map(TuileEnregistree::de).toList()).toString(), tableau.partage().name(),
+                tableau.modifieA());
+        tableaux.findByIdentifiantAndEtablissement(tableau.identifiant(), etablissement).ifPresentOrElse(
+                connu -> connu.reecrire(contenu), () -> tableaux.save(TableauDeBordJpa.nouveau(tableau.identifiant(),
+                        etablissement, tableau.proprietaire(), tableau.creeA(), contenu)));
+        tableaux.flush();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<TableauDeBord> tableau(IdentifiantEtablissement etablissement, UUID identifiant) {
-        return jdbc.query(COLONNES + "where etablissement = :etablissement and identifiant = :identifiant",
-                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("identifiant", identifiant),
-                (ligne, rang) -> tableau(ligne)).stream().findFirst();
+        return tableaux.findByIdentifiantAndEtablissement(identifiant, etablissement.code()).map(this::versDomaine);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<TableauDeBord> visibles(IdentifiantEtablissement etablissement, String utilisateur) {
-        return jdbc.query(COLONNES + "where etablissement = :etablissement and (proprietaire = :utilisateur "
-                        + "or partage = 'ETABLISSEMENT') "
-                        + "order by case when proprietaire = :utilisateur then 0 else 1 end, lower(nom), identifiant",
-                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("utilisateur", utilisateur),
-                (ligne, rang) -> tableau(ligne));
+        return tableaux.visibles(etablissement.code(), utilisateur).stream().map(this::versDomaine).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean nomPris(IdentifiantEtablissement etablissement, String proprietaire, String nom, UUID sauf) {
-        Long nombre = jdbc.queryForObject("select count(*) from tableau_de_bord where etablissement = :etablissement "
-                        + "and proprietaire = :proprietaire and nom = :nom and identifiant <> :sauf",
-                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("proprietaire", proprietaire)
-                        .addValue("nom", nom).addValue("sauf", sauf == null ? new UUID(0, 0) : sauf), Long.class);
-        return nombre != null && nombre > 0;
+        return tableaux.existsByEtablissementAndProprietaireAndNomAndIdentifiantNot(etablissement.code(), proprietaire,
+                nom, sauf == null ? ClauseInJamaisVide.AUCUN : sauf);
     }
 
     @Override
     @Transactional
     public void supprimer(IdentifiantEtablissement etablissement, UUID identifiant) {
-        jdbc.update("delete from tableau_de_bord where identifiant = :identifiant and etablissement = :etablissement",
-                new MapSqlParameterSource("etablissement", etablissement.code()).addValue("identifiant", identifiant));
+        tableaux.deleteDeLEtablissement(etablissement.code(), identifiant);
     }
 
-    private TableauDeBord tableau(ResultSet ligne) throws SQLException {
-        return new TableauDeBord(dialecte.lireUuid(ligne, "identifiant"),
-                new IdentifiantEtablissement(ligne.getString("etablissement")), ligne.getString("proprietaire"),
-                ligne.getString("nom"), lire(ligne.getString("tuiles")).stream().map(TuileEnregistree::versLeDomaine)
-                        .toList(), PorteeDuPartage.valueOf(ligne.getString("partage")),
-                InstantsEnBase.lire(ligne, "cree_a"), InstantsEnBase.lire(ligne, "modifie_a"));
-    }
-
-    private String ecrire(Object valeur) {
-        return json.valueToTree(valeur).toString();
+    private TableauDeBord versDomaine(TableauDeBordJpa ligne) {
+        TableauDeBordJpa.Contenu contenu = ligne.contenu();
+        return new TableauDeBord(ligne.getId(), new IdentifiantEtablissement(ligne.etablissement()), ligne.proprietaire(),
+                contenu.nom(), lire(contenu.tuiles()).stream().map(TuileEnregistree::versLeDomaine).toList(),
+                PorteeDuPartage.valueOf(contenu.partage()), ligne.creeA(), contenu.modifieA());
     }
 
     private List<TuileEnregistree> lire(String texte) {
