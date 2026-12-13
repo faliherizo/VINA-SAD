@@ -82,6 +82,13 @@ class CalculDuReleveTest {
                 List.of(prix(ItemDuBordereau.ITEM_11, 1, "1", 0L)), 80, LE, "v");
         assertThat(calculer("2027-05", volumeNul, CalculDuReleve.CumulAnterieur.AUCUN).totaux().longTerme().cumul())
                 .isEqualTo(new CumulAuVolume(1, 0L, null, null, false));
+        GrilleDePrix courtTermeSeul = new GrilleDePrix(ICI, 1, ModeleDeLicence.USAGERS,
+                List.of(prix(ItemDuBordereau.ITEM_12, 1, "60.00", 2L)), 80, LE, "v");
+        TotauxDuReleve sansLongTerme = calculer("2027-05", courtTermeSeul, CalculDuReleve.CumulAnterieur.AUCUN)
+                .totaux();
+        assertThat(sansLongTerme.courtTerme().montant()).hasToString("10.00");
+        assertThat(sansLongTerme.longTerme().montant()).isNull();
+        assertThat(sansLongTerme.montantTotal()).isNull();
     }
 
     @Test
