@@ -8,6 +8,8 @@ import jakarta.persistence.Table;
 import java.time.LocalTime;
 import java.util.UUID;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType;
 
 /**
  * Une pause d'un quart d'horaire type, à son rang (critère 5.1, Liquibase 080), en ajout seul. Son identifiant est
@@ -31,10 +33,13 @@ public class PauseDHoraireTypeJpa extends EntiteAIdentifiantAttribue<UUID> {
     @Column(name = "rang", nullable = false)
     private int rang;
 
+    // Heure murale liée telle quelle (ADR-0252) : sans cela, hibernate.jdbc.time_zone la décale du fuseau de la JVM.
     @Column(name = "debut", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime debut;
 
     @Column(name = "fin", nullable = false)
+    @JdbcType(LocalTimeJdbcType.class)
     private LocalTime fin;
 
     protected PauseDHoraireTypeJpa() {
