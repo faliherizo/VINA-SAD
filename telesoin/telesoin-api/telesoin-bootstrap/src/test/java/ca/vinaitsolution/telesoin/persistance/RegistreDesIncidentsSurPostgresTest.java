@@ -11,7 +11,7 @@ import ca.vinaitsolution.telesoin.domain.incident.SignalDAlerte;
 import ca.vinaitsolution.telesoin.domain.incident.SourceDIncidents;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.ContratDuRegistreDesIncidents;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.RegistreDesIncidentsJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.RegistreDesIncidentsJpa;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,10 +28,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * l'export d'un établissement, puisqu'elle n'en concerne aucun.
  */
 @DisplayName("Registre des incidents sur PostgreSQL (Devis 13.8, 14.4; ADR-0100)")
-class RegistreDesIncidentsJdbcSurPostgresTest extends SurPostgresReel {
+class RegistreDesIncidentsSurPostgresTest extends SurPostgresReel {
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private RegistreDesIncidentsJdbc registre;
+    @Autowired private RegistreDesIncidentsJpa registre;
 
     @Nested
     @DisplayName("Contrat des ports JournalDesSignauxDAlerte et SourceDIncidents")

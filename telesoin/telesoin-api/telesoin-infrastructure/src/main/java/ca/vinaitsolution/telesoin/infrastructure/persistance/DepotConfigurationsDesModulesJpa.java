@@ -9,23 +9,23 @@ import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeReglages;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Adaptateur JPA des réglages de modules par établissement (DYN-SA-05), avec leurs versions publiées
- * (FONC-T05) écrites dans la même transaction.
+ * (FONC-T05; {@link HistoriqueDesReglagesJpa}, ADR-0229) écrites dans la même transaction.
  */
 @Repository
 public class DepotConfigurationsDesModulesJpa implements DepotConfigurationsDesModules {
 
     private final Repositories.ReglageDeModuleRepository lignes;
-    private final HistoriqueDesReglagesJdbc historique;
+    private final HistoriqueDesReglagesJpa historique;
 
-    public DepotConfigurationsDesModulesJpa(Repositories.ReglageDeModuleRepository lignes, JdbcClient jdbc) {
+    public DepotConfigurationsDesModulesJpa(Repositories.ReglageDeModuleRepository lignes,
+                                            HistoriqueDesReglagesJpa historique) {
         this.lignes = lignes;
-        this.historique = new HistoriqueDesReglagesJdbc(jdbc, new JsonFige());
+        this.historique = historique;
     }
 
     @Override

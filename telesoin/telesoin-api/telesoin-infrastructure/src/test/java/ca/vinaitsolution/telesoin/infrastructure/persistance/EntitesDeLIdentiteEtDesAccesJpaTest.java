@@ -7,7 +7,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.SelEnveloppe;
@@ -16,14 +15,9 @@ import ca.vinaitsolution.telesoin.domain.identite.LocataireEntra;
 import ca.vinaitsolution.telesoin.domain.identite.MethodeDAuthentificationDuClient;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
 import java.lang.reflect.Field;
 import java.net.URI;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -128,15 +122,5 @@ class EntitesDeLIdentiteEtDesAccesJpaTest {
         assertThat(entites).allSatisfy(entite -> assertThat(entite.toString()).doesNotContain(cle)
                 .doesNotContain("SECRET_FEDERATION_H7").doesNotContain(empreinte)
                 .doesNotContain(HexFormat.of().formatHex(enveloppe)).doesNotContain("42, 43"));
-    }
-
-    @Test
-    @DisplayName("aide neutre gardée pour l'historique des réglages (lot h-8) : la signature d'une ligne d'historique")
-    void signatureDUneLigneDHistorique() throws SQLException {
-        ResultSet ligne = mock(ResultSet.class);
-        when(ligne.getString("signe_par")).thenReturn("admin.h7");
-        when(ligne.getObject("signe_a", LocalDateTime.class)).thenReturn(LocalDateTime.ofInstant(LE, ZoneOffset.UTC));
-
-        assertThat(SignaturesDeVersionEnBase.lire(ligne)).isEqualTo(new SignatureDeVersion("admin.h7", LE));
     }
 }

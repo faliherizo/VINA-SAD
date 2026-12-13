@@ -69,7 +69,7 @@ class EtatEnMemoireDesInstancesArchitectureTest {
                     + "relue à l'expiration ou sur clé inconnue; chaque instance la reconstruit seule (ADR-0049)"),
             Map.entry(PAQUET + "plateforme.TraductionParRessources", "antémémoire des fichiers de libellés livrés "
                     + "dans l'archive, identiques sur chaque instance"),
-            Map.entry(PAQUET + "plateforme.JoursFeriesJdbc", "relevé de la table jour_ferie, relu au plus tard à "
+            Map.entry(PAQUET + "persistance.JoursFeriesJpa", "relevé de la table jour_ferie, relu au plus tard à "
                     + "l'échéance de sa validité sur les autres instances (ADR-0192)"),
             Map.entry(PAQUET + "securite.externe.DecodeurDesJetonsExternes", "décodeur construit à la première "
                     + "demande à partir des réglages, identiques sur chaque instance"),
