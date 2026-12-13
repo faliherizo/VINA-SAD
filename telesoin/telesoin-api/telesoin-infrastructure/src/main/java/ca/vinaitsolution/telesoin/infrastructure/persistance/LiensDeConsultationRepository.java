@@ -16,9 +16,21 @@ public interface LiensDeConsultationRepository extends JpaRepository<LienDeConsu
 
     /**
      * Relie l'occurrence à la consultation, sauf si elles le sont déjà : le premier lien fait foi, même entre deux
-     * liaisons simultanées ({@code on conflict do nothing} sur PostgreSQL; refus de la clé compté zéro sur SQL Server).
+     * liaisons simultanées. Un lien connu est lu par sa clé, pas réinséré, pour que SQL Server ne refuse aucune clé
+     * (chaque refus y écrit une ligne {@code ERROR} au journal); seules deux liaisons simultanées passent la lecture
+     * ensemble, et {@link #inserer} les départage.
      *
      * @return 1 si le lien est inscrit, 0 s'il l'était déjà
+     */
+    default int lier(LienDeConsultation lien) {
+        return existsById(new LienDeConsultationJpa.Cle(lien.occurrence(), lien.consultation())) ? 0 : inserer(lien);
+    }
+
+    /**
+     * Insère le lien, sauf si une liaison simultanée vient de l'inscrire ({@code on conflict do nothing} sur
+     * PostgreSQL; refus de la clé compté zéro sur SQL Server, avec sa ligne {@code ERROR} au journal).
+     *
+     * @return 1 si le lien est inséré, 0 s'il l'était déjà
      */
     @Modifying
     @Query("""
@@ -27,5 +39,5 @@ public interface LiensDeConsultationRepository extends JpaRepository<LienDeConsu
                     :#{#lien.par()}, :#{#lien.le()})
             on conflict do nothing
             """)
-    int lier(@Param("lien") LienDeConsultation lien);
+    int inserer(@Param("lien") LienDeConsultation lien);
 }

@@ -15,10 +15,23 @@ public interface LieuxLocalisesRepository extends JpaRepository<LieuLocaliseJpa,
 
     /**
      * Retient la localisation d'une adresse, sauf si l'établissement la connaît déjà : la première fait foi, même entre
-     * deux géocodages simultanés. PostgreSQL l'écrit {@code on conflict do nothing}; sur SQL Server, Hibernate tente
-     * l'insertion et compte zéro ligne au refus de la clé.
+     * deux géocodages simultanés. Une adresse connue est lue par sa clé, pas réinsérée : sur SQL Server, chaque clé
+     * refusée écrit une ligne {@code ERROR} au journal, que l'exploitation lirait comme une panne (2026-12-13). Seuls
+     * deux géocodages simultanés de la même adresse passent la lecture ensemble; {@link #inserer} les départage.
      *
      * @return 1 si la localisation est retenue, 0 si l'adresse l'était déjà
+     */
+    default int retenir(String etablissement, String adresse, Coordonnees coordonnees, Instant le) {
+        return existsById(new LieuLocaliseJpa.Cle(etablissement, adresse)) ? 0
+                : inserer(etablissement, adresse, coordonnees, le);
+    }
+
+    /**
+     * Insère la localisation, sauf si une autre vient de l'être : {@code on conflict do nothing} sur PostgreSQL; sur
+     * SQL Server, Hibernate tente l'insertion et compte zéro ligne au refus de la clé (une ligne {@code ERROR} au
+     * journal, rare : seulement si deux géocodages se croisent entre la lecture et l'insertion).
+     *
+     * @return 1 si la localisation est insérée, 0 si l'adresse l'était déjà
      */
     @Modifying
     @Query("""
@@ -26,6 +39,6 @@ public interface LieuxLocalisesRepository extends JpaRepository<LieuLocaliseJpa,
             values (:etablissement, :adresse, :#{#coordonnees.latitude()}, :#{#coordonnees.longitude()}, :le)
             on conflict do nothing
             """)
-    int retenir(@Param("etablissement") String etablissement, @Param("adresse") String adresse,
+    int inserer(@Param("etablissement") String etablissement, @Param("adresse") String adresse,
                 @Param("coordonnees") Coordonnees coordonnees, @Param("le") Instant le);
 }
