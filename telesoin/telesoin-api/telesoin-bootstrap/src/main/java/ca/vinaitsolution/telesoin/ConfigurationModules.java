@@ -115,10 +115,12 @@ public class ConfigurationModules {
                 // ADR-0094 : l'analyse antivirus des fichiers reçus sert les pièces jointes et les pièces déposées
                 // par les partenaires; elle est du socle, comme le chiffrement. ADR-0187 : les travaux planifiés
                 // touchent la plateforme entière, au-dessus des établissements. ADR-0190 : la vue d'ensemble des
-                // établissements (« exploitation ») ne dépend que de ses ports, que l'infrastructure réalise.
+                // établissements (« exploitation ») ne dépend que de ses ports, que l'infrastructure réalise. US-630
+                // (ADR-0250) : la facturation des usagers suit le contrat de l'établissement, comme ses licences; elle
+                // lit les épisodes par son propre port, que l'infrastructure réalise.
                 Set.of("tenant", "journal", "plateforme", "securite", "donnees", "cles", "cyclevie", "documentation",
                         "soutien", "libelle", "antivirus", "notification", "incident", "billetterie", "travaux",
-                        "exploitation"),
+                        "exploitation", "facturationusagers"),
                 true)
                 .avecPermissions("etablissements.gerer", "modules.gerer", "journal.consulter", "parametres.administrer",
                         "gouvernance-ia.consulter", "gouvernance-ia.choisir-moteur", "evenements-securite.consulter",
@@ -135,7 +137,9 @@ public class ConfigurationModules {
                         // l'établissement; les traiter est réservé au soutien de la plateforme.
                         "billetterie.demander", "billetterie.suivre", "billetterie.traiter",
                         // ADR-0204 : l'établissement active et désactive ses propres modules.
-                        "modules.activer")
+                        "modules.activer",
+                        // US-630 (ADR-0250) : ses relevés de facturation et leur détail pseudonymisé.
+                        "facturation-des-usagers.consulter")
                 .avecParametres(avecLesVoiesDeSignature(avecLesCanauxDesNotifications(
                         ChampDeConfiguration.entier("journalPeriodeParDefautJours", 1, 90, 7),
                         // FONC-S08 — seuils de la détection des événements de sécurité. La fenêtre ne

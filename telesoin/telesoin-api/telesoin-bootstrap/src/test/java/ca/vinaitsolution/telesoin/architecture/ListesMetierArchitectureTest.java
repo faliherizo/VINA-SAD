@@ -52,6 +52,11 @@ class ListesMetierArchitectureTest {
             Map.entry("partenaire/SecondFacteurExige", "seconds facteurs que l'authentification sait vérifier; un facteur"
                     + " ajouté au référentiel ne serait vérifié par aucun code"),
             Map.entry("journal/ActeJournalise", "actes rattachés au code par @Journalise"),
+            // US-630 (ADR-0250) : le bordereau du contrat fixe ses items et ses deux modèles de licence; le type de
+            // suivi est la distinction que les items 11 et 12 facturent, et le calcul en dépend.
+            Map.entry("facturationusagers/ModeleDeLicence", "modèles de licence du bordereau (items 5 à 10, 11 et 12)"),
+            Map.entry("facturationusagers/TypeDeSuivi", "court et long terme des items 12 et 11 du bordereau"),
+            Map.entry("facturationusagers/ItemDuBordereau", "items de licence du bordereau de prix du contrat"),
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),
             Map.entry("journal/MotifDeRupture", "constats de la vérification d'empreintes, codés"),

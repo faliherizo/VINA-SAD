@@ -192,6 +192,9 @@ public class ConfigurationNavigation {
                         .ouvertPar("rapports.analytique.construire"),
                 // ADR-0204 : l'espace de super-administration de l'établissement (modules, soutien, comptes).
                 web("/super-administration", PLATEFORME, ROLE_TS_ADMINISTRATION).ouvertPar("plateforme.modules.activer"),
+                // US-630 (ADR-0250) : les relevés de facturation des usagers de l'établissement, sous pseudonyme.
+                web("/facturation-des-usagers", PLATEFORME, ROLE_TS_ADMINISTRATION)
+                        .ouvertPar("plateforme.facturation-des-usagers.consulter"),
                 web("/administration", "identite", ROLE_TS_ADMINISTRATION).ouvertPar("identite.comptes.gerer"),
                 web("/journal", PLATEFORME, ROLE_TS_ADMINISTRATION, ROLE_TS_PILOTAGE)
                         .ouvertPar("plateforme.journal.consulter"),
@@ -250,6 +253,8 @@ public class ConfigurationNavigation {
                 web("/exploitation/journal", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 13.8, 13.2 (US-587, ADR-0190) : vue d'ensemble des établissements, filtres et export.
                 web("/exploitation/vue-d-ensemble", PLATEFORME, ROLE_TS_SUPER_ADMIN),
+                // US-630 (ADR-0250) : facturation des usagers court et long terme, en totaux seulement.
+                web("/exploitation/facturation-des-usagers", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 // Devis 14.2, 13.8 (ADR-0105) : file du soutien, traitement et délais.
                 web("/exploitation/billetterie", PLATEFORME, ROLE_TS_SUPER_ADMIN),
                 web("/exploitation/destructions", PLATEFORME, ROLE_TS_SUPER_ADMIN),

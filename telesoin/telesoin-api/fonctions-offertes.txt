@@ -48,6 +48,7 @@ ecran WEB /exploitation
 ecran WEB /exploitation/billetterie
 ecran WEB /exploitation/destructions
 ecran WEB /exploitation/evenements-de-securite
+ecran WEB /exploitation/facturation-des-usagers
 ecran WEB /exploitation/incidents
 ecran WEB /exploitation/journal
 ecran WEB /exploitation/jours-feries
@@ -60,6 +61,7 @@ ecran WEB /exploitation/tentatives-sur-compte-inconnu
 ecran WEB /exploitation/travaux-planifies
 ecran WEB /exploitation/vue-d-ensemble
 ecran WEB /extraction
+ecran WEB /facturation-des-usagers
 ecran WEB /factures-des-prestataires
 ecran WEB /faits-iclsc
 ecran WEB /formats-de-factures
@@ -241,6 +243,11 @@ http GET /api/exploitation/etablissements/{code}/preparation
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/configuration
 http GET /api/exploitation/etablissements/{code}/soutien/{acces}/journal
 http GET /api/exploitation/evenements-de-securite
+http GET /api/exploitation/facturation-des-usagers/etablissements/{code}/grille
+http GET /api/exploitation/facturation-des-usagers/etablissements/{code}/releves
+http GET /api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}
+http GET /api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/export
+http GET /api/exploitation/facturation-des-usagers/tableau-de-bord
 http GET /api/exploitation/incidents
 http GET /api/exploitation/journal
 http GET /api/exploitation/jours-feries
@@ -265,6 +272,10 @@ http GET /api/extraction/{nomDuJeu}.csv
 http GET /api/extraction/{nomDuJeu}.json
 http GET /api/extraction/{nomDuJeu}.pdf
 http GET /api/extraction/{nomDuJeu}.xlsx
+http GET /api/facturation-des-usagers/releves
+http GET /api/facturation-des-usagers/releves/{mois}
+http GET /api/facturation-des-usagers/releves/{mois}/export
+http GET /api/facturation-des-usagers/releves/{mois}/lignes
 http GET /api/facturation/factures
 http GET /api/facturation/factures/{facture}
 http GET /api/facturation/formats
@@ -455,6 +466,7 @@ http GET /api/soutien/demandes
 http GET /api/soutien/demandes/{demande}
 http GET /api/suivis/{identifiantUsager}/consentements
 http GET /api/suivis/{identifiantUsager}/prise-en-charge
+http GET /api/suivis/{identifiantUsager}/type-de-suivi
 http GET /api/tableau-bord/alertes
 http GET /api/tableau-bord/cohorte
 http GET /api/tableau-bord/cohorte/suggestions
@@ -613,6 +625,8 @@ http POST /api/exploitation/etablissements/{code}/nom
 http POST /api/exploitation/etablissements/{code}/reactivation
 http POST /api/exploitation/etablissements/{code}/soutien
 http POST /api/exploitation/etablissements/{code}/suspension
+http POST /api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/avoirs
+http POST /api/exploitation/facturation-des-usagers/etablissements/{code}/releves/{mois}/cloture
 http POST /api/exploitation/jours-feries
 http POST /api/exploitation/modeles-de-parametrage
 http POST /api/exploitation/modeles-de-parametrage/{modele}/inscriptions
@@ -839,6 +853,7 @@ http PUT /api/exploitation/etablissements/{code}/contacts
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
+http PUT /api/exploitation/facturation-des-usagers/etablissements/{code}/grille
 http PUT /api/exploitation/notes-de-version/{note}
 http PUT /api/formulaires/usagers/{usager}/saisies/{saisie}
 http PUT /api/interventions/gabarits/{code}
@@ -864,6 +879,7 @@ http PUT /api/rapports/analytique/tableaux-de-bord/{identifiant}
 http PUT /api/rapports/vues/{identifiant}
 http PUT /api/registre-usagers/{identifiant}/fiche
 http PUT /api/registre-usagers/{identifiant}/rattachement
+http PUT /api/suivis/{identifiantUsager}/type-de-suivi
 
 module charges
 module communication

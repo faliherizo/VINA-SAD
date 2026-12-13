@@ -90,6 +90,9 @@ databaseChangeLog:
   # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant PostgreSQL : 380).
   - include:
       file: db/sqlserver/381-compte-et-fusion-de-dossiers.sql
+  # US-630 (ADR-0250) : facturation des usagers court et long terme (pendant PostgreSQL : 386).
+  - include:
+      file: db/sqlserver/387-facturation-des-usagers.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

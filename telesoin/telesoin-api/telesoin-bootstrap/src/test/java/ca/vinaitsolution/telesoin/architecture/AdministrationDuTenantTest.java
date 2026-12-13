@@ -51,6 +51,8 @@ class AdministrationDuTenantTest {
             "plateforme.cycles-de-vie.administrer", "plateforme.destructions.consulter",
             "plateforme.soutien.consulter", "plateforme.soutien.decider", "plateforme.billetterie.suivre",
             "plateforme.modules.activer",
+            // US-630 (ADR-0250) : les relevés de facturation; le détail n'y paraît que sous pseudonyme.
+            "plateforme.facturation-des-usagers.consulter",
             /*
              * Garde des données de l'établissement (FONC-S03, ADR-0083, ADR-0092, ADR-0128) : l'export complet, la
              * relecture d'un paquet d'archive et l'import de démarrage remettent ou versent un paquet; ils ne

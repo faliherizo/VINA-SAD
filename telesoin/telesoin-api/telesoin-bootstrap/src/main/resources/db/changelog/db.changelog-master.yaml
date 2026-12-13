@@ -440,3 +440,6 @@ databaseChangeLog:
   # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant SQL Server : 381).
   - include:
       file: db/changelog/380-compte-et-fusion-de-dossiers.sql
+  # US-630 (ADR-0250) : facturation des usagers court et long terme — grilles, types de suivi, relevés clos, avoirs (pendant SQL Server : 387).
+  - include:
+      file: db/changelog/386-facturation-des-usagers.sql

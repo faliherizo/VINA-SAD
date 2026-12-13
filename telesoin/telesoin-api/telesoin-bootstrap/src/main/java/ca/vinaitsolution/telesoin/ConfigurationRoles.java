@@ -377,7 +377,9 @@ public class ConfigurationRoles {
                         PROTOCOLES_CONSULTER, "telesurveillance.protocoles.configurer",
                         "dossier-sante.plans.configurer",
                         "interfaces.suivi.consulter", "interfaces.messages.reprendre",
-                        "facturation.formats.administrer"),
+                        "facturation.formats.administrer",
+                        // US-630 (ADR-0250) : les relevés de facturation des usagers et leur détail pseudonymisé.
+                        "plateforme.facturation-des-usagers.consulter"),
                 de(ROLE_TS_USAGER, "Usager", false, avec(DOMICILE, PROFIL, MESSAGES, ESPACE,
                         "questionnaires.questionnaires.repondre", "telesurveillance.mesures.saisir",
                         "ia-assistance.assistant.interroger")),

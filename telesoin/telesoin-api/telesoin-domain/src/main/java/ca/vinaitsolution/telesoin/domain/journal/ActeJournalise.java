@@ -894,7 +894,20 @@ public enum ActeJournalise {
     CONSULTER_LES_DEMANDES_D_ACCES("Consultation de la file des demandes d'accès au portail", false),
     ACCEPTER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail acceptée : accord consigné et invitation envoyée", false),
     REJETER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail rejetée, avec son motif", false),
-    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false);
+    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false),
+    /*
+     * US-630 (ADR-0250) : la facturation des usagers. La grille de prix, la clôture d'un mois, ses avoirs et ses exports
+     * relèvent de l'exploitation de la plateforme, sous l'établissement visé; la consultation du détail pseudonymisé, de
+     * l'administration de l'établissement. Le type de suivi d'un épisode se déclare dans la prise en charge. Non
+     * cliniques : ils ne disent rien des soins.
+     */
+    DEFINIR_LA_GRILLE_DE_PRIX("Grille de prix de la facturation des usagers saisie, en nouvelle version", false),
+    CLORE_UN_RELEVE_MENSUEL("Relevé mensuel de facturation clos et figé par son empreinte", false),
+    EMETTRE_UN_AVOIR("Avoir émis sur un relevé mensuel de facturation clos", false),
+    CONSULTER_LA_FACTURATION_DES_USAGERS("Consultation du relevé de facturation des usagers de l'établissement",
+            false),
+    EXPORTER_UN_RELEVE_MENSUEL("Relevé mensuel de facturation exporté (CSV, PDF ou JSON)", false),
+    DECLARER_LE_TYPE_DE_SUIVI("Type de suivi court ou long terme d'un épisode déclaré ou changé", false);
 
     private final String libelle;
     private final boolean clinique;
