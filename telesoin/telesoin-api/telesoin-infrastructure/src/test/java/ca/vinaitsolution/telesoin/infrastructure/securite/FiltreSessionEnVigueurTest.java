@@ -66,6 +66,12 @@ class FiltreSessionEnVigueurTest {
         }
     }
 
+    private static MockHttpServletRequest requete(MockHttpSession session) {
+        MockHttpServletRequest requete = new MockHttpServletRequest("GET", "/api/session");
+        requete.setSession(session);
+        return requete;
+    }
+
     private Passage filtrer(MockHttpSession session) throws Exception {
         MockHttpServletRequest requete = new MockHttpServletRequest("GET", "/api/session");
         if (session != null) {
@@ -134,5 +140,45 @@ class FiltreSessionEnVigueurTest {
             assertThat(passage.reponse().getStatus()).isEqualTo(200);
         }
         assertThat(questions).isEmpty();
+    }
+
+    @Test
+    @DisplayName("session au dossier conservé : le compte du versé est relu, et la session tombe si la fusion est annulée")
+    void sessionAuDossierConserve() throws Exception {
+        String verse = USAGER;
+        String conserve = "22222222-2222-4222-8222-222222222222";
+        java.util.concurrent.atomic.AtomicBoolean fusionEnVigueur = new java.util.concurrent.atomic.AtomicBoolean(true);
+        FiltreSessionEnVigueur avecFusions = new FiltreSessionEnVigueur((identite, etablissement) -> {
+            questions.add(etablissement.code() + "/" + identite);
+            return presents.contains(etablissement.code() + "/" + identite);
+        }, (etablissement, dossier) -> fusionEnVigueur.get() && dossier.equals(verse) ? conserve : dossier,
+                new FermetureDeSession(journal));
+        UtilisateurTelesoin usager = new UtilisateurTelesoin(conserve, ABITIBI, Set.of(Role.ROLE_TS_USAGER), "Rita",
+                verse);
+        MockHttpSession session = sessionDe(new UsernamePasswordAuthenticationToken(usager, null, usager.autorites()));
+
+        MockHttpServletResponse servie = new MockHttpServletResponse();
+        MockFilterChain chaine = new MockFilterChain();
+        avecFusions.doFilter(requete(session), servie,
+                chaine);
+        assertThat(chaine.getRequest()).isNotNull();
+        assertThat(questions).containsExactly("SQ-AT/" + verse);
+
+        fusionEnVigueur.set(false);
+        MockHttpServletResponse refusee = new MockHttpServletResponse();
+        avecFusions.doFilter(requete(session), refusee,
+                new MockFilterChain());
+        assertThat(refusee.getStatus()).isEqualTo(401);
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
+    @DisplayName("une identité de compte nulle, venue d'une session sérialisée avant US-647, vaut l'identifiant")
+    void identiteDuCompteParDefaut() {
+        UtilisateurTelesoin ancienne = new UtilisateurTelesoin(USAGER, ABITIBI, Set.of(Role.ROLE_TS_USAGER), "Rita",
+                null);
+
+        assertThat(ancienne.identiteDuCompte()).isEqualTo(USAGER);
+        assertThat(ancienne.porteLeDossierEnVigueur((etablissement, dossier) -> "autre")).isTrue();
     }
 }

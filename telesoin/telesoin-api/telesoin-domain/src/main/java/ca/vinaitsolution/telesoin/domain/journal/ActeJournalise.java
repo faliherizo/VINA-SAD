@@ -879,7 +879,13 @@ public enum ActeJournalise {
      * US-643 (ADR-0244) : le compte de l'usager ou de son proche ouvert par l'activation de son invitation, sous le compte
      * ouvert lui-même. Les essais refusés passent par le journal des authentifications.
      */
-    ACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail ouvert par l'activation d'une invitation", false);
+    ACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail ouvert par l'activation d'une invitation", false),
+    /*
+     * US-647 (ADR-0244) : les avis qu'une fusion de dossiers adresse au titulaire d'un compte — dossier regroupé, autre
+     * compte suspendu, fusion annulée —, lus à sa connexion et dont il prend connaissance. Non cliniques.
+     */
+    CONSULTER_SES_AVIS_DE_COMPTE("Consultation de ses avis de compte à la connexion", false),
+    PRENDRE_CONNAISSANCE_D_UN_AVIS_DE_COMPTE("Prise de connaissance d'un avis de compte", false);
 
     private final String libelle;
     private final boolean clinique;

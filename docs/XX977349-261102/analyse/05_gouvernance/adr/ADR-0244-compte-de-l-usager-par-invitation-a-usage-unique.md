@@ -153,3 +153,46 @@ Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le
   structurel, proposé en suite; (3) laisse l'écart E10 ouvert.
 - **Conséquences** : l'administration sait encore qu'un identifiant est indisponible, jamais où; l'essai
   `telesoin-pentest/tests/11-enumeration.test.mjs` rejoue création, activation et délai (médianes, 1,5 × et 50 ms).
+
+## Avenant US-647 (2026-12-12) — le compte de l'usager à la fusion de dossiers (E8)
+
+- **Problème** : la fusion (ADR-0065, ADR-0243) ne touchait pas aux comptes : le compte dont `identifiant_metier`
+  nomme le dossier versé n'ouvrait que ce dossier, plus vivant; si les deux dossiers avaient un compte, la même
+  personne en gardait deux; les consentements à ses proches restaient au dossier versé.
+- **Identité de la session — options** : (1) la résoudre dans `AccesAuDossier` à chaque décision d'accès; (2) la
+  résoudre à l'ouverture de session, au seul point qui compose l'identité (`OuvrirUneSession.ouvrirPourDeBon`, commun
+  au mot de passe, au second facteur et à la fédération); (3) réécrire `identifiant_metier` à la fusion.
+- **Décision** : (2). Pour un compte `ROLE_TS_USAGER`, la session porte le **dernier dossier conservé** de la chaîne
+  (`ReseauDesFusions`, lu par le port `DossiersEnVigueur` sous le contexte système de l'établissement du compte), et
+  le journal des authentifications le dit (« session ouverte au dossier conservé »). La session garde aussi
+  l'identité du compte lui-même (`identiteDuCompte`) : le filtre de chaque requête et la voie temps réel relisent le
+  compte par elle, et coupent la session si le réseau ne mène plus au dossier qu'elle a ouvert — une fusion annulée
+  ferme aussitôt la session ouverte sur l'autre dossier. Une fusion décidée pendant une session la laisse sur le
+  dossier versé jusqu'à la prochaine connexion (lecture seule, sans risque).
+- **Écartées** : (1) ferait du domaine, fonction pure de l'identité reçue, un lecteur du réseau des fusions à
+  chacun de ses dizaines d'appels, et laisserait deux identités à comparer; (3) n'est pas annulable sans perte (un
+  compte qui a changé deux fois de dossier) et contredit la fusion logique.
+- **Deux comptes** : le compte du dossier versé (et de ceux déjà versés en lui) est **suspendu** pour un motif typé
+  (`MotifDeSuspension.FUSION_DE_DOSSIERS`, table `suspension_de_compte`); son titulaire est avisé par courriel au seul
+  courriel de la fiche, par la messagerie des invitations (US-644, part `AVIS_DE_FUSION` : lien de connexion seul,
+  aucune donnée clinique ni nom de l'autre dossier); sans courriel, relais ou adresse publique, rien ne part et la
+  fusion n'en est pas empêchée (compte au journal). L'autre compte reçoit un avis à sa connexion
+  (`avis_au_compte`, « AUTRE_COMPTE_SUSPENDU »); un compte seul redirigé reçoit « DOSSIER_REGROUPE ». Aucun canal
+  nouveau.
+- **Consentements aux proches (ADR-0028)** : **reportés** au dossier conservé, plutôt que redemandés : le
+  consentement actif du versé est révoqué (« Reporté au dossier conservé par la fusion des dossiers ») et un
+  consentement identique est accordé au conservé, sauf si celui-ci en a déjà un actif pour ce proche (le sien prime).
+  Un nouveau recueil couperait le proche sans que l'usager l'ait voulu; laissé au versé, le consentement ne serait
+  plus révocable par l'usager, dont la session ouvre le conservé — or ADR-0028 le veut révocable à tout moment. Chaque
+  report est gardé (`report_de_consentement`).
+- **Annulation** : dans la même transaction que la décision, elle lève les suspensions que **cette** fusion a
+  causées et réactive les comptes, rend au versé les consentements reportés que l'usager n'a pas révoqués entre-temps
+  (et révoque le report au conservé), avise chaque compte touché d'un « FUSION_ANNULEE ». Rejouée, elle ne refait
+  rien. La file des doublons montre l'effet de chaque fusion sur les accès (`VueEffet`), et le journal de la décision
+  le précise sans nom ni NAM.
+  La transaction passe par un port du module usager (`DecisionEnUnBloc`), branché à la composition sur la transaction
+  unique de la continuité : le module usager ne dépend pas du module planification (ModulesDeclaresArchitectureTest).
+- **Conséquences** : Liquibase 380 (PostgreSQL) et 381 (SQL Server), trois tables cloisonnées; points d'entrée
+  `GET /api/mes-avis-de-compte` et `POST /api/mes-avis-de-compte/{avis}/lu` (compte lu dans la session, jamais dans la
+  requête); encart « Avis sur votre compte » à « Mon suivi ». Essais : domaine, application, BDD CE-01 à 07, contrats
+  des dépôts et HTTP sur PostgreSQL et SQL Server, Karma, e2e CF-1 à 6.

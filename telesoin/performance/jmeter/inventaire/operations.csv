@@ -389,6 +389,8 @@ POST,/api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/refus,ecriture,SL
 POST,/api/mandats-partenaires/{mandat}/pieces/{partage}/retrait,ecriture,SLO-4,pieces-partagees,donnee-creee-par-le-plan
 GET,/api/mandats-partenaires/{mandat}/services-declares,lecture,SLO-3,services-declares,identifiants-recenses
 POST,/api/mandats-partenaires/{mandat}/services-declares/{service}/decision,ecriture,SLO-4,services-declares,cible-inexistante
+GET,/api/mes-avis-de-compte,lecture,SLO-3,avis-du-compte,identifiants-recenses
+POST,/api/mes-avis-de-compte/{avis}/lu,ecriture,SLO-4,avis-du-compte,cible-inexistante
 GET,/api/mon-compte,lecture,SLO-3,mon-compte,identifiants-recenses
 GET,/api/mon-compte/langue,lecture,SLO-3,langue-du-profil,identifiants-recenses
 PUT,/api/mon-compte/langue,ecriture,SLO-4,langue-du-profil,refus-de-validation

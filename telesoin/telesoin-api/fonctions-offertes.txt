@@ -306,6 +306,7 @@ http GET /api/mandats-partenaires/{mandat}/pieces
 http GET /api/mandats-partenaires/{mandat}/pieces-deposees
 http GET /api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/contenu
 http GET /api/mandats-partenaires/{mandat}/services-declares
+http GET /api/mes-avis-de-compte
 http GET /api/mon-compte
 http GET /api/mon-compte/langue
 http GET /api/navigation
@@ -663,6 +664,7 @@ http POST /api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/acceptation
 http POST /api/mandats-partenaires/{mandat}/pieces-deposees/{depot}/refus
 http POST /api/mandats-partenaires/{mandat}/pieces/{partage}/retrait
 http POST /api/mandats-partenaires/{mandat}/services-declares/{service}/decision
+http POST /api/mes-avis-de-compte/{avis}/lu
 http POST /api/objets-connectes/appairages
 http POST /api/objets-connectes/appairages/{numeroDeSerie}/cloture
 http POST /api/objets-connectes/banc-essai

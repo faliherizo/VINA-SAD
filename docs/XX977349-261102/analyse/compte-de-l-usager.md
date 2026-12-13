@@ -110,6 +110,11 @@ touche pas aux comptes.** Un usager dont le compte vise le dossier **versé** (`
 continuerait de n'accéder qu'au versé, en lecture seule, et pas à son dossier vivant. Aujourd'hui, l'effet est sans
 conséquence, faute de compte d'usager en production. Il deviendra réel dès US-643.
 
+**Levé par US-647 (avenant d'ADR-0244, 2026-12-12)** : la session d'un compte d'usager s'ouvre au dernier dossier
+conservé; si les deux dossiers ont un compte, celui du versé est suspendu (motif typé), son titulaire avisé par
+courriel et l'autre à sa connexion; les consentements aux proches sont reportés au dossier conservé; l'annulation
+rétablit l'état antérieur, une seule fois, et coupe la session ouverte sur l'autre dossier.
+
 ## 2. Cadre réglementaire et exigences
 
 | Source | Ce qui en découle pour le compte | Certitude |
@@ -134,7 +139,7 @@ conséquence, faute de compte d'usager en production. Il deviendra réel dès US
 | 18.14 | Force brute, bourrage, pulvérisation | ✅ | Étendu au jeton et au code d'activation |
 | 16.15 | Journaux sans renseignement sensible superflu | ✅ | Le jeton n'est jamais journalisé, seule son empreinte est conservée |
 | 16.18 | Consentement « portail » | 🟡 (finalité sans traitement) | La finalité « portail » devient la condition de l'invitation |
-| 3.1 / 19.7 | Doublons, fusion | ✅ / 🟡 | Le compte suit le dossier conservé (US-647) |
+| 3.1 / 19.7 | Doublons, fusion | ✅ / 🟡 | Le compte suit le dossier conservé (US-647, ✅) |
 | 7.6 | Confirmation du service par l'usager (signature sur place, mobile) | 🟡 | Suppose un compte d'usager réel sur mobile |
 
 ## 3. Parcours recommandé, par tenant
@@ -270,7 +275,7 @@ bouton « Se connecter avec l'identité gouvernementale » distinct du bouton in
 | E5 | Aucun canal SMS réel; aucune remise en personne ni lettre | Moyenne |
 | E6 | Aucune réinitialisation sans mot de passe provisoire partagé | Moyenne |
 | E7 | La fin du suivi et le décès ne touchent pas le compte | Moyenne |
-| E8 | La fusion ne réoriente pas le compte de l'usager | Moyenne (dès que E1 est levé) |
+| E8 | La fusion ne réoriente pas le compte de l'usager | Moyenne (dès que E1 est levé) — ✅ levé par US-647 |
 | E9 | Inaptitude, représentation légale et âge : libellés sans règle d'accès | Haute |
 | E10 | « Identifiant déjà pris » révèle un identifiant d'un autre établissement | Faible à moyenne — ✅ levé par US-648 (refus neutre; unicité par établissement : suite proposée, § 4) |
 | E11 | Fédération : une configuration par établissement, aucun public citoyen | ⛔ (SQIN) |

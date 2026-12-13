@@ -206,7 +206,8 @@ class IndexPatientApplicationTest {
         doublons.signaler(doublon);
         doublons.signaler(orphelin);
         GererLesDoublonsDUsagers gerer = new GererLesDoublonsDUsagers(doublons, usagers,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                Clock.fixed(MAINTENANT, ZoneOffset.UTC),
+                ca.vinaitsolution.telesoin.application.doubles.CompteEtFusionEnMemoire.sansConsequence());
         ContexteAutorisation commis = new ContexteAutorisation("commis", ICI, Set.of(),
                 EnumSet.of(Role.ROLE_TS_INSCRIPTION));
         List<GererLesDoublonsDUsagers.VueDoublon> file = gerer.doublons(commis, true);

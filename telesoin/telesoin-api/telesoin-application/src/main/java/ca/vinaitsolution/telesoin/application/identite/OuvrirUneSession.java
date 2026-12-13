@@ -49,9 +49,20 @@ public class OuvrirUneSession {
     private final ReglesDeConnexion regles;
     private final JournalDesAuthentifications journal;
     private final Clock horloge;
+    private final DossiersEnVigueur dossiers;
 
-    /** Ce dont la session a besoin au-delà des ports d'identité, réuni pour garder la signature lisible. */
-    public record Encadrement(ReglesDeConnexion regles, JournalDesAuthentifications journal, Clock horloge) {
+    /**
+     * Ce dont la session a besoin au-delà des ports d'identité, réuni pour garder la signature lisible.
+     *
+     * @param dossiers le dossier en vigueur d'un usager après les fusions (US-647)
+     */
+    public record Encadrement(ReglesDeConnexion regles, JournalDesAuthentifications journal, Clock horloge,
+                              DossiersEnVigueur dossiers) {
+
+        /** Sans lecture des fusions : chaque compte d'usager ouvre le dossier de son identité métier. */
+        public Encadrement(ReglesDeConnexion regles, JournalDesAuthentifications journal, Clock horloge) {
+            this(regles, journal, horloge, DossiersEnVigueur.AUCUNE_FUSION);
+        }
     }
 
     public OuvrirUneSession(DepotSecondsFacteurs depotFacteurs, CalculTotp calcul, DepotComptes depotComptes,
@@ -65,6 +76,7 @@ public class OuvrirUneSession {
         this.regles = encadrement.regles();
         this.journal = encadrement.journal();
         this.horloge = encadrement.horloge();
+        this.dossiers = encadrement.dossiers();
     }
 
     /**
@@ -101,16 +113,32 @@ public class OuvrirUneSession {
      * @param motDePasseAChanger     le mot de passe initial est connu de deux personnes ; l'écran doit
      *                               conduire à le changer avant toute autre chose
      * @param identifiantDeConnexion le compte, tel qu'on le retrouve pour une réauthentification
+     * @param identiteDuCompte       l'identité métier du compte lui-même : celle de la session, sauf pour l'usager
+     *                               dont le dossier a été versé dans un autre (US-647), dont la session ouvre le
+     *                               dossier conservé
      */
     public record SessionOuverte(String identifiant, String nomAffichage, String etablissement,
                                  String nomEtablissement, List<String> roles,
-                                 boolean motDePasseAChanger, String identifiantDeConnexion, Cadre cadre) {
+                                 boolean motDePasseAChanger, String identifiantDeConnexion, Cadre cadre,
+                                 String identiteDuCompte) {
+
+        public SessionOuverte {
+            identiteDuCompte = identiteDuCompte == null ? identifiant : identiteDuCompte;
+        }
+
+        /** Une session dont l'identité est celle du compte. */
+        public SessionOuverte(String identifiant, String nomAffichage, String etablissement, String nomEtablissement,
+                              List<String> roles, boolean motDePasseAChanger, String identifiantDeConnexion,
+                              Cadre cadre) {
+            this(identifiant, nomAffichage, etablissement, nomEtablissement, roles, motDePasseAChanger,
+                    identifiantDeConnexion, cadre, identifiant);
+        }
 
         public SessionOuverte institutionnelle(String etablissementFederation, Instant echeance,
                                                boolean mfaAttestee) {
             return new SessionOuverte(identifiant, nomAffichage, etablissement, nomEtablissement, roles,
                     motDePasseAChanger, identifiantDeConnexion,
-                    cadre.institutionnel(etablissementFederation, echeance, mfaAttestee));
+                    cadre.institutionnel(etablissementFederation, echeance, mfaAttestee), identiteDuCompte);
         }
     }
 
@@ -295,9 +323,27 @@ public class OuvrirUneSession {
                 null, null, aEnroler);
         // L'identité métier, non l'identifiant de connexion : c'est elle que le domaine compare au
         // dossier de l'usager.
-        return new SessionOuverte(compte.identifiantMetier(), compte.nomAffichage(),
+        return new SessionOuverte(identiteDeSession(compte), compte.nomAffichage(),
                 compte.etablissement().code(), etablissement.nom(), libelles(compte.roles()),
-                compte.motDePasseAChanger(), compte.identifiant(), cadre);
+                compte.motDePasseAChanger(), compte.identifiant(), cadre, compte.identifiantMetier());
+    }
+
+    /**
+     * L'identité que la session porte (US-647, ADR-0243) : pour un usager dont le dossier a été versé dans un autre,
+     * le dernier dossier conservé — il y retrouve ses données, et {@code AccesAuDossier} n'a qu'une identité à
+     * comparer. Résolue ici, à la seule porte qui compose l'identité, plutôt qu'à chaque décision d'accès : le domaine
+     * reste une fonction pure de l'identité reçue. Le changement de dossier se consigne au journal.
+     */
+    private String identiteDeSession(CompteUtilisateur compte) {
+        String identite = compte.identifiantMetier();
+        if (identite == null || !compte.roles().contains(Role.ROLE_TS_USAGER)) {
+            return identite;
+        }
+        String enVigueur = dossiers.enVigueur(compte.etablissement(), identite);
+        if (!enVigueur.equals(identite)) {
+            journal.reussite(compte.etablissement(), compte.identifiant(), "session ouverte au dossier conservé");
+        }
+        return enVigueur;
     }
 
     /** L'établissement n'est plus raccordé : ses données demeurent, ses sessions ne s'ouvrent plus. */

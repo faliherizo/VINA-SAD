@@ -23,4 +23,12 @@ export const LIBELLES_DOUBLONS_D_USAGERS = {
   'ecran.doublons-d-usagers.annuler-la-fusion': 'Annuler la fusion',
   'ecran.doublons-d-usagers.chargement-des-doublons': 'Chargement des doublons…',
   'ecran.doublons-d-usagers.doublon-decide': 'Doublon décidé',
+  'ecran.doublons-d-usagers.acces-de-la-personne': 'Accès de la personne',
+  'ecran.doublons-d-usagers.effet-aucun': 'Aucun compte du portail touché.',
+  'ecran.doublons-d-usagers.effet-redirige': 'Le compte du dossier versé ouvre désormais le dossier conservé.',
+  'ecran.doublons-d-usagers.effet-suspendu':
+    'Le compte du dossier versé est suspendu; celui du dossier conservé demeure, et son titulaire en est avisé.',
+  'ecran.doublons-d-usagers.effet-retabli': "Comptes rétablis tels qu'avant la fusion.",
+  'ecran.doublons-d-usagers.consentements-reportes':
+    'Consentements aux proches reportés au dossier conservé : {{nombre}}.',
 } as const;

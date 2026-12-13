@@ -260,6 +260,28 @@ class SecuriteDeLaVoieTempsReelTest {
         }
 
         @Test
+        @DisplayName("la session d'un usager ouverte au dossier conservé cesse dès que la fusion est annulée (US-647)")
+        void fusionAnnulee() {
+            java.util.concurrent.atomic.AtomicBoolean fusionEnVigueur = new java.util.concurrent.atomic.AtomicBoolean(true);
+            comptesPresents.add("dossier-verse");
+            IdentiteDeLaSessionStomp avecFusions = new IdentiteDeLaSessionStomp((identite, etablissement) -> {
+                questions.add(identite);
+                return comptesPresents.contains(identite);
+            }, connexions, HORLOGE, new ValiditeDesSessionsDuConteneur(),
+                    (etablissement, dossier) -> fusionEnVigueur.get() ? "dossier-conserve" : dossier);
+            UtilisateurTempsReel usager = UtilisateurTempsReel.deLaSession(new UtilisateurTelesoin("dossier-conserve",
+                    CAPITALE, Set.of(Role.ROLE_TS_USAGER), "Rita", "dossier-verse"), sessionHttp);
+
+            Message<byte[]> message = trame(StompCommand.SEND, usager, null);
+            assertThat(avecFusions.preSend(message, CANAL)).isSameAs(message);
+            assertThat(questions).containsExactly("dossier-verse");
+
+            fusionEnVigueur.set(false);
+            assertThatThrownBy(() -> avecFusions.preSend(trame(StompCommand.SEND, usager, null), CANAL))
+                    .isInstanceOf(AccesRefuse.class).hasMessageContaining("n'est plus en vigueur");
+        }
+
+        @Test
         @DisplayName("la session HTTP invalidée (déconnexion) ferme la voie, sans même relire le compte")
         void sessionInvalidee() {
             sessionHttp.invalidate();

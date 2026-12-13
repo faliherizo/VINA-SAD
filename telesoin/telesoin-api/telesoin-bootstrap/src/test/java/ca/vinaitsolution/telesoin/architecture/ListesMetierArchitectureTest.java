@@ -428,6 +428,12 @@ class ListesMetierArchitectureTest {
                     + "(fr-CA, en-CA), chacune liée à son fichier de messages (US-644)"),
             Map.entry("usager/PartDeLInvitation", "parts d'une invitation qu'un message porte — le lien ou le code —, "
                     + "chacune avec son gabarit et sa règle de canal (US-644)"),
+            Map.entry("identite/MotifDeSuspension", "motifs de suspension d'un compte que le code sait lever ou "
+                    + "maintenir — fusion de dossiers —, chacun lié à son geste de rétablissement (US-647)"),
+            Map.entry("identite/NatureDAvisAuCompte", "natures d'avis au compte que le code sait rédiger — dossier "
+                    + "regroupé, autre compte suspendu, fusion annulée —, chacune avec son libellé (US-647)"),
+            Map.entry("identite/EffetDeLaFusionSurLesComptes", "effets d'une fusion sur les comptes que le calcul "
+                    + "produit — aucun, redirigé, suspendu, rétabli — affichés au personnel (US-647)"),
             Map.entry("usager/OrigineDeLInvitation", "origines d'une invitation que le code distingue — geste du "
                     + "personnel ou demande de l'usager —, la seconde imposant le second facteur (US-643, US-650)"),
             // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de

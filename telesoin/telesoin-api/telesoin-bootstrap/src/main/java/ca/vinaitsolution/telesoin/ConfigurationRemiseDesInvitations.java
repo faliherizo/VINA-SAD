@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.usager.AdresseDActivation;
+import ca.vinaitsolution.telesoin.application.usager.AvisDeFusionParCourriel;
 import ca.vinaitsolution.telesoin.application.usager.ExpediteurDesInvitationsParParametre;
 import ca.vinaitsolution.telesoin.application.usager.RemettreLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
@@ -54,6 +55,21 @@ public class ConfigurationRemiseDesInvitations {
                     + "par courriel ni par texto; la lettre et la remise à l'écran restent offertes.");
         }
         return new RemettreLInvitation(messageries, activation, new ExpediteurDesInvitationsParParametre(parametres));
+    }
+
+    /**
+     * US-647 : l'avis par courriel au titulaire d'un compte suspendu par une fusion de dossiers, par le même relais,
+     * la même adresse publique et le même expéditeur que les invitations — aucun canal nouveau.
+     */
+    @Bean
+    public AvisDeFusionParCourriel avisDeFusionParCourriel(
+            @Value("${telesoin.notifications.canal:aucun}") String canal,
+            @Value("${telesoin.notifications.expediteur:}") String expediteur,
+            @Value("${telesoin.invitations.adresse-publique:}") String adresse, ObjectProvider<JavaMailSender> relais,
+            ParametresDEtablissement parametres) {
+        return new AvisDeFusionParCourriel(courriel(new Reglages(canal, expediteur, "aucun", false),
+                relais.getIfAvailable()), new AdresseDActivation(adresse),
+                new ExpediteurDesInvitationsParParametre(parametres));
     }
 
     /** Le courriel, si le canal des notifications est le courriel et qu'un relais est configuré. */

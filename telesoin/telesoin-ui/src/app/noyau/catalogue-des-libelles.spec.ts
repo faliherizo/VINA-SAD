@@ -50,6 +50,7 @@ import { LIBELLES_SERVICE_DOSSIER } from '../fonctionnalites/dossier-usager/libe
 import { LIBELLES_ESPACE_USAGER } from '../fonctionnalites/espace-usager/libelles-espace-usager';
 import { LIBELLES_MA_SANTE } from '../fonctionnalites/espace-usager/libelles-ma-sante';
 import { LIBELLES_MON_SUIVI } from '../fonctionnalites/espace-usager/libelles-mon-suivi';
+import { LIBELLES_AVIS_DU_COMPTE } from '../fonctionnalites/espace-usager/libelles-avis-du-compte';
 import { LIBELLES_SERVICE_ESPACE } from '../fonctionnalites/espace-usager/libelles-service-espace';
 import { LIBELLES_EVENEMENTS_DE_SECURITE } from '../fonctionnalites/evenements-de-securite/libelles-evenements-de-securite';
 import { LIBELLES_EXPLOITATION_SECURITE } from '../fonctionnalites/evenements-de-securite/libelles-exploitation-securite';
@@ -319,6 +320,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_ESPACE_USAGER,
     LIBELLES_MA_SANTE,
     LIBELLES_MON_SUIVI,
+    LIBELLES_AVIS_DU_COMPTE,
     LIBELLES_SERVICE_ESPACE,
     LIBELLES_EVENEMENTS_DE_SECURITE,
     LIBELLES_EXPLOITATION_SECURITE,

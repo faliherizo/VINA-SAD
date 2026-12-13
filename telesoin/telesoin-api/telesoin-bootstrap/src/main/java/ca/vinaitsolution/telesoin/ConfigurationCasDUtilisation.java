@@ -853,10 +853,11 @@ public class ConfigurationCasDUtilisation {
                                              DepotComptes depotComptes,
                                              DepotEtablissements depotEtablissements,
                                              EmpreinteMotDePasse empreintes, ReglesDeConnexion regles,
-                                             JournalDesAuthentifications journal, Clock horloge) {
-        // Règles de connexion : ConfigurationFederation (ADR-0025).
+                                             JournalDesAuthentifications journal, Clock horloge,
+                                             ca.vinaitsolution.telesoin.application.identite.DossiersEnVigueur dossiers) {
+        // Règles de connexion : ConfigurationFederation (ADR-0025). Dossier en vigueur : ConfigurationFicheUsager.
         return new OuvrirUneSession(depotFacteurs, calcul, depotComptes, depotEtablissements,
-                empreintes, new OuvrirUneSession.Encadrement(regles, journal, horloge));
+                empreintes, new OuvrirUneSession.Encadrement(regles, journal, horloge, dossiers));
     }
 
     @Bean

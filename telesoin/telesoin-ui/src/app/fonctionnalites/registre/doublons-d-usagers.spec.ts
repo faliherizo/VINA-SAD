@@ -14,8 +14,10 @@ describe('Doublons d’usagers', () => {
   const paul = { identifiant: 'u-2', nom: 'Gagnon, Paul', nam: 'GAGP 4853 1216', dateDeNaissance: '1948-03-12' };
   const propose: VueDoublon = { identifiant: 'd-1', conserve: louise, verse: paul, origine: 'FUSION_A40',
     libelleOrigine: 'Fusion reçue de l’index patient (A40)', etat: 'PROPOSE', libelleEtat: 'À décider',
-    signaleLe: '2027-03-01T15:00:00Z', decisions: [] };
+    signaleLe: '2027-03-01T15:00:00Z', decisions: [],
+    effet: { surLesComptes: 'AUCUN', consentementsReportes: 0, courrielsRemis: 0 } };
   const fusionne: VueDoublon = { ...propose, identifiant: 'd-2', etat: 'FUSIONNE', libelleEtat: 'Fusionné',
+    effet: { surLesComptes: 'SUSPENDU', consentementsReportes: 2, courrielsRemis: 1 },
     decisions: [{ etat: 'FUSIONNE', libelle: 'Fusionné', motif: 'Même personne', par: 'commis', le: '2027-03-01T16:00:00Z' }] };
   const ecarte: VueDoublon = { ...propose, identifiant: 'd-3', etat: 'ECARTE', libelleEtat: 'Écarté' };
 
@@ -83,5 +85,43 @@ describe('Doublons d’usagers', () => {
     tous.flush({}, { status: 403, statusText: 'Interdit' });
     await stabiliser();
     expect(racine().textContent).toContain('Aucun doublon à décider');
+  });
+
+  it('US-647 : dit l’effet de la fusion sur les accès de la personne, et l’annonce au geste', async () => {
+    const sections = racine().querySelectorAll('section');
+    expect(sections[0].querySelector('.effet')).toBeNull();
+    expect(sections[1].querySelector('.effet')!.textContent).toContain('Accès de la personne');
+    expect(sections[1].querySelector('.effet')!.textContent).toContain('Le compte du dossier versé est suspendu');
+    expect(sections[1].querySelector('.effet')!.textContent).toContain('reportés au dossier conservé : 2');
+
+    saisir('#motif-d-2', 'Deux personnes');
+    bouton('Annuler la fusion', sections[1])!.click();
+    http.expectOne(urlApi('/api/registre-usagers/doublons/d-2/annulation')).flush({ ...fusionne, etat: 'ANNULE',
+      libelleEtat: 'Annulé', effet: { surLesComptes: 'RETABLI', consentementsReportes: 2, courrielsRemis: 0 } });
+    await stabiliser();
+    const sansEffet = { ...fusionne, identifiant: 'd-4', effet: undefined } as unknown as VueDoublon;
+    const redirige: VueDoublon = { ...fusionne, identifiant: 'd-5',
+      effet: { surLesComptes: 'REDIRIGE', consentementsReportes: 0, courrielsRemis: 0 } };
+    const annule: VueDoublon = { ...fusionne, identifiant: 'd-6', etat: 'ANNULE',
+      effet: { surLesComptes: 'RETABLI', consentementsReportes: 0, courrielsRemis: 0 } };
+    http.expectOne((r) => r.url === liste).flush([sansEffet, redirige, annule]);
+    await stabiliser();
+
+    const effets = Array.from(racine().querySelectorAll('.effet')).map((e) => e.textContent ?? '');
+    expect(effets[0]).toContain('Aucun compte du portail touché');
+    expect(effets[1]).toContain('ouvre désormais le dossier conservé');
+    expect(effets[1]).not.toContain('reportés');
+    expect(effets[2]).toContain('Comptes rétablis');
+  });
+
+  it('écarter n’annonce aucun effet sur les accès', async () => {
+    saisir('#motif-d-1', 'Deux personnes');
+    bouton('Écarter')!.click();
+    http.expectOne(urlApi('/api/registre-usagers/doublons/d-1/ecart')).flush({ ...propose, etat: 'ECARTE',
+      libelleEtat: 'Écarté' });
+    await stabiliser();
+    http.expectOne((r) => r.url === liste).flush([]);
+    await stabiliser();
+    expect(racine().querySelector('.effet')).toBeNull();
   });
 });

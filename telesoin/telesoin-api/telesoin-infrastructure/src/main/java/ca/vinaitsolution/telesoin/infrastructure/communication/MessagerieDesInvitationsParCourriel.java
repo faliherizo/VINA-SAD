@@ -18,7 +18,8 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 /**
  * Le lien d'invitation au portail par le relais SMTP de l'établissement (US-644, ADR-0244) : texte brut et HTML, dans
  * la langue demandée, au courriel de la fiche. <strong>Le code n'y part jamais</strong> : la règle des deux canaux le
- * refuse en amont, et cette passerelle le refuse encore, par défense en profondeur.
+ * refuse en amont, et cette passerelle le refuse encore, par défense en profondeur. L'avis de suspension d'un compte
+ * par une fusion de dossiers (US-647) y part aussi, avec l'adresse de connexion pour seul lien.
  */
 public class MessagerieDesInvitationsParCourriel implements MessagerieDesInvitations {
 
@@ -48,7 +49,7 @@ public class MessagerieDesInvitationsParCourriel implements MessagerieDesInvitat
         if (!estDisponible()) {
             throw CanalDeRemiseIndisponible.pour(canal());
         }
-        if (message.part() != PartDeLInvitation.LIEN) {
+        if (message.part() == PartDeLInvitation.CODE) {
             throw new IllegalArgumentException("Le code de remise ne part jamais par courriel (ADR-0244).");
         }
         try {

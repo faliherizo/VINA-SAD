@@ -63,8 +63,12 @@ public class ConfigurationFicheUsager {
     @Bean
     public ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers gererLesDoublonsDUsagers(
             ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers doublons, DepotUsagers usagers,
-            java.time.Clock horloge) {
-        return new ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers(doublons, usagers, horloge);
+            java.time.Clock horloge, ca.vinaitsolution.telesoin.application.usager.ConsequencesDeLaFusion consequences,
+            ca.vinaitsolution.telesoin.domain.continuite.TransactionUnique transaction) {
+        // US-647 : les conséquences d'une fusion sur les accès, dans la transaction de la décision.
+        return new ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers(doublons, usagers, horloge,
+                new ca.vinaitsolution.telesoin.application.usager.GererLesDoublonsDUsagers.Suites(consequences,
+                        transaction::executer));
     }
 
     /** Critère 19.7, US-637 (ADR-0243) : la présentation des dossiers fusionnés, paramètre de l'établissement. */

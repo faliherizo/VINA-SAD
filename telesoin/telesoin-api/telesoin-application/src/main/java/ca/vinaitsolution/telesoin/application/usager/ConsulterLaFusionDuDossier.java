@@ -14,7 +14,6 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
-import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
 import ca.vinaitsolution.telesoin.domain.usager.PresentationDesFusions;
 import ca.vinaitsolution.telesoin.domain.usager.ReferentielsDeLaFiche;
@@ -22,14 +21,9 @@ import ca.vinaitsolution.telesoin.domain.usager.ReseauDesFusions;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.domain.usager.VueRegroupeeNonRetenue;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -44,8 +38,6 @@ import java.util.stream.Stream;
  */
 public class ConsulterLaFusionDuDossier {
 
-    /** Au plus autant de dossiers parcourus dans un réseau de fusions : un réseau plus grand est une anomalie. */
-    static final int DOSSIERS_AU_PLUS = 50;
     private static final Comparator<VueElementRegroupe> PLUS_RECENT_D_ABORD = Comparator.comparing(
             (VueElementRegroupe regroupe) -> Optional.ofNullable(regroupe.element().effetA()).orElse(Instant.MIN))
             .reversed();
@@ -121,7 +113,7 @@ public class ConsulterLaFusionDuDossier {
         Usager demande = sources.usagers().parIdentifiant(contexte, dossier)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.dossier-fusionne-introuvable",
                         "Dossier introuvable."));
-        ReseauDesFusions reseau = reseau(contexte, dossier);
+        ReseauDesFusions reseau = new LectureDuReseauDesFusions(sources.doublons()).autourDe(contexte, dossier);
         IdentifiantUsager conserve = reseau.conserveDe(dossier);
         Usager leConserve = conserve.equals(dossier) ? demande : sources.usagers().parIdentifiant(contexte, conserve)
                 .orElseThrow(() -> new RessourceIntrouvable("refus.application.usager.dossier-conserve-introuvable",
@@ -133,22 +125,6 @@ public class ConsulterLaFusionDuDossier {
                 .map(usager -> vue(contexte, usager, systemes)).toList();
         return new VueFusion(presentations.retenue(contexte.etablissement()).code(), dossier.toString(),
                 vue(contexte, leConserve, systemes), !conserve.equals(dossier), verses);
-    }
-
-    /** Le réseau des fusions qui touchent ce dossier, lu de proche en proche, borné à {@value #DOSSIERS_AU_PLUS}. */
-    private ReseauDesFusions reseau(ContexteAutorisation contexte, IdentifiantUsager dossier) {
-        Set<IdentifiantUsager> lus = new HashSet<>();
-        Set<DoublonDUsagers> fusions = new HashSet<>();
-        Deque<IdentifiantUsager> aLire = new ArrayDeque<>(List.of(dossier));
-        while (!aLire.isEmpty() && lus.size() < DOSSIERS_AU_PLUS) {
-            IdentifiantUsager courant = aLire.poll();
-            if (lus.add(courant)) {
-                ReseauDesFusions autour = new ReseauDesFusions(sources.doublons().quiNomment(contexte, courant));
-                fusions.addAll(autour.fusions());
-                aLire.addAll(autour.voisinsDe(courant));
-            }
-        }
-        return new ReseauDesFusions(new ArrayList<>(fusions));
     }
 
     private VueDossierFusionne vue(ContexteAutorisation contexte, Usager usager, ValeursDeLaFiche systemes) {

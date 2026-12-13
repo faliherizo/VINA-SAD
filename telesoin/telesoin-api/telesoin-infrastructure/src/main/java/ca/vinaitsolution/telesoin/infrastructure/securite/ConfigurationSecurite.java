@@ -52,6 +52,9 @@ public class ConfigurationSecurite {
     /** Les comptes que chaque requête d'une session relit avant d'être servie. */
     private final ComptesEnVigueur comptesEnVigueur;
 
+    /** Le dossier en vigueur d'une session d'usager ouverte au dossier conservé d'une fusion (US-647). */
+    private final ca.vinaitsolution.telesoin.application.identite.DossiersEnVigueur dossiersEnVigueur;
+
     /** Horloge des durées de session : inactivité, revalidation, fraîcheur de la preuve d'identité. */
     private final java.time.Clock horloge;
 
@@ -62,9 +65,11 @@ public class ConfigurationSecurite {
             @org.springframework.beans.factory.annotation.Value(
                     "${telesoin.securite.entetes-de-developpement:false}")
             boolean entetesDeDeveloppement, ComptesEnVigueur comptesEnVigueur, java.time.Clock horloge,
-            FermetureDeSession fermeture) {
+            FermetureDeSession fermeture,
+            ca.vinaitsolution.telesoin.application.identite.DossiersEnVigueur dossiersEnVigueur) {
         this.entetesDeDeveloppement = entetesDeDeveloppement;
         this.comptesEnVigueur = comptesEnVigueur;
+        this.dossiersEnVigueur = dossiersEnVigueur;
         this.horloge = horloge;
         this.fermeture = fermeture;
     }
@@ -528,7 +533,7 @@ public class ConfigurationSecurite {
                                 requete, reponse, HttpStatus.FORBIDDEN, "Accès refusé", null)))
                 // Dès le contexte chargé de la session, avant toute autre décision : la session d'un
                 // compte détruit n'a plus rien à demander.
-                .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur, fermeture), SecurityContextHolderFilter.class)
+                .addFilterAfter(new FiltreSessionEnVigueur(comptesEnVigueur, dossiersEnVigueur, fermeture), SecurityContextHolderFilter.class)
                 // Puis ses bornes (inactivité, revalidation institutionnelle), puis ses contrôles
                 // renforcés (second facteur à enrôler, réauthentification) : une session échue n'a
                 // pas à apprendre qu'elle devrait se réauthentifier (ADR-0025).

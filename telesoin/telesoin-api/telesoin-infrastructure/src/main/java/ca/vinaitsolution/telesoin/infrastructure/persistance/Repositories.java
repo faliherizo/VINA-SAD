@@ -1270,4 +1270,30 @@ public final class Repositories {
 
         Optional<InvitationAuPortailDeLUsagerJpa> findFirstByCompteOuvert(String compteOuvert);
     }
+
+    /** Les suspensions de comptes (US-647, ADR-0244). */
+    public interface SuspensionDeCompteRepository extends JpaRepository<SuspensionDeCompteJpa, UUID> {
+
+        List<SuspensionDeCompteJpa> findByEtablissementAndCauseOrderBySuspendueLeAscIdentifiantAsc(String etablissement,
+                                                                                                   UUID cause);
+    }
+
+    /** Les avis aux comptes (US-647, ADR-0244). */
+    public interface AvisAuCompteRepository extends JpaRepository<AvisAuCompteJpa, UUID> {
+
+        List<AvisAuCompteJpa> findByEtablissementAndCompteAndLuLeIsNullOrderByEmisLeAscIdentifiantAsc(
+                String etablissement, String compte);
+
+        Optional<AvisAuCompteJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
+
+        List<AvisAuCompteJpa> findByEtablissementAndCauseOrderByEmisLeAscIdentifiantAsc(String etablissement,
+                                                                                         UUID cause);
+    }
+
+    /** Les reports de consentement à la fusion (US-647). */
+    public interface ReportDeConsentementRepository extends JpaRepository<ReportDeConsentementJpa, UUID> {
+
+        List<ReportDeConsentementJpa> findByEtablissementAndCauseOrderByReporteLeAscIdentifiantAsc(String etablissement,
+                                                                                                   UUID cause);
+    }
 }
