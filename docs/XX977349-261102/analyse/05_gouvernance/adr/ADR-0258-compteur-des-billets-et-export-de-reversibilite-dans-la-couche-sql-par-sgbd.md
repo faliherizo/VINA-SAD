@@ -10,7 +10,7 @@
   Server)
 - **Complète** : ADR-0229, liste fermée des motifs de la couche SQL par SGBD (un motif ajouté)
 - **Inventaire** : [20_inventaire_jdbc_vers_jpa.md](../../02_architecture/20_inventaire_jdbc_vers_jpa.md), § 2.2
-- **Migrations** : aucune
+- **Migrations** : 389 (SQL Server seul : isolation par instantané permise; avenant du 2026-12-13)
 - **Attente externe** : aucune
 
 ## Contexte et problème
@@ -118,7 +118,7 @@ requêtes analytiques) relèvent du lot h-12b et d'une décision distincte.
 
 - La couche SQL par SGBD grandit de trois classes (douze à quinze), dont une de plus de 300 lignes : l'export reste du
   SQL généré (noms cités depuis le catalogue, filtres de `PerimetreDeLExport`), à essayer sur chaque SGBD ajouté
-  (Oracle, lot i : `tablesDuSchemaCourant`, lecture répétable, citation des identifiants).
+  (Oracle, lot i : `tablesDuSchemaCourant`, isolation de la photographie, citation des identifiants).
 - Comportement : un geste sur une demande périmée, ou une demande déjà consignée, répond désormais 422 (refus métier
   rédigé) au lieu de 409 (refus de clé); seule une vraie course répond encore 409. Aucun appelant ne distinguait les
   deux.
@@ -126,3 +126,48 @@ requêtes analytiques) relèvent du lot h-12b et d'une décision distincte.
   en minuscules sur PostgreSQL : écart de présentation connu, sans perte, hors du périmètre de cette décision.
 - Le paquet est une photographie prise à son début : la consultation de chaque dossier, que l'export inscrit au journal
   d'utilisation en produisant les Bundles FHIR, n'y figure pas (inchangé; la preuve compte les lignes avant l'export).
+
+## Avenant du 2026-12-13 — la photographie de l'export sur SQL Server
+
+**Constat.** Sur la chaîne (exécution 49172269827, après la fusion de US-609-h12a), `ExportExhaustifSurSqlServerTest`
+s'est bloqué jusqu'au délai de l'étape (25 minutes). Reproduit en poste, l'établissement ayant déjà une tête de
+chaîne au journal, comme en exploitation : la transaction de l'export, en lecture répétable, garde sur SQL Server un
+verrou partagé sur chaque ligne lue jusqu'à sa fin, dont la ligne de l'établissement dans `journal_tete_de_chaine`.
+Chaque dossier FHIR se produit ensuite dans sa propre transaction (`PROPAGATION_REQUIRES_NEW`, donc une seconde
+connexion) et se scelle au journal, sous le verrou exclusif de cette même ligne : il attend l'export, qui attend le
+dossier sur le même fil. `sys.dm_exec_requests` le montre (`LCK_M_X` sur `update journal_tete_de_chaine`, bloqué par
+la session de l'export, en lecture répétable, transaction ouverte et inactive) ; le SGBD n'y voit aucun interblocage,
+l'attente de l'export étant dans l'application. En poste, la classe passait seule : la tête de chaîne de
+l'établissement n'existait pas encore, et la lecture répétable de SQL Server ne verrouille pas une ligne absente. Sur
+la chaîne, les classes précédentes l'avaient amorcée. Sur PostgreSQL, la lecture répétable est un instantané
+multiversion, sans verrou : rien ne s'y bloquait. Les échecs de connexion du journal de la chaîne (`HikariPool-2`,
+`HikariPool-4`, port 32769) viennent des contextes des classes précédentes, restés en cache sur un conteneur arrêté
+puis recréé (`SurSqlServerReel.source()`) : du bruit, non la cause.
+
+**Décision.**
+
+- La photographie prend le niveau d'isolation que donne le dialecte, `DialecteSql.isolationDeLaPhotographie()` :
+  lecture répétable sur PostgreSQL (inchangé), **instantané (`SNAPSHOT`)** sur SQL Server, permis sur la base par la
+  migration **389** (`alter database current set allow_snapshot_isolation on`, déjà actif sur Azure SQL Database). Seule
+  la transaction de l'export le demande : la lecture validée par défaut des autres transactions ne change pas.
+- **Une seule connexion à la fois** : la photographie (tables, pièces jointes, liste des usagers) se referme avant que
+  les dossiers FHIR ne se produisent, chacun dans sa transaction. Les dossiers lisaient déjà hors de la photographie,
+  sous leur propre transaction ; ils portent désormais sur les usagers qu'elle a lus.
+- Garde de durée sur les deux preuves d'exhaustivité (`@Timeout`, fil séparé : un fil bloqué dans une lecture JDBC ne
+  répond pas à l'interruption) : un blocage fait échouer la classe en deux minutes au lieu d'épuiser l'étape.
+
+**Options écartées.** Lecture validée par instantané (`READ_COMMITTED_SNAPSHOT`) pour toute la base : elle changerait
+le comportement de toutes les transactions de l'application, dont les verrous voulus (journal, compteurs), pour un
+seul lecteur. Garder la lecture répétable et sortir seulement les dossiers FHIR de la transaction : le blocage
+disparaît, mais l'export garde un verrou partagé sur chaque ligne lue — escaladé en verrou de table au-delà de quelques
+milliers de lignes — et ferait attendre, le temps de l'export, les écritures de tous les établissements de la base.
+Lire table par table dans des transactions courtes : le paquet ne serait plus une photographie cohérente.
+
+**Conséquences.** La garantie est inchangée et vaut sur les deux SGBD : toutes les tables du paquet sont lues dans une
+même transaction, qui voit la base telle qu'elle était à son début, sans faire attendre aucune écriture concurrente —
+prouvé par le contrat du dialecte (`ContratDuDialecteSql.photographieSansVerrou`, sur PostgreSQL et SQL Server réels)
+et par la preuve d'exhaustivité, l'établissement ayant désormais une tête de chaîne avant l'export. Les dossiers FHIR,
+le dictionnaire, le manifeste et son sceau s'écrivent après la photographie. L'instantané de SQL Server garde les
+versions des lignes dans `tempdb` le temps de l'export : à surveiller pour un très grand établissement. Une base
+SQL Server où l'instantané ne serait pas permis fait échouer l'export (erreur 3952), au lieu de le bloquer.
+

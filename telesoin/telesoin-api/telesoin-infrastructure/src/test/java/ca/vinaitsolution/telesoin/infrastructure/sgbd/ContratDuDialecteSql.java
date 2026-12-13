@@ -3,11 +3,19 @@ package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.ConnectionCallback;
@@ -174,5 +182,47 @@ public interface ContratDuDialecteSql {
                 .addValue("n", 2), Integer.class)).isEqualTo(3);
         assertThat(nommee.queryForObject(sql, new MapSqlParameterSource("tous", false).addValue("oui", true)
                 .addValue("n", 2), Integer.class)).isEqualTo(1);
+    }
+
+    /** L'attente au-delà de laquelle l'écriture concurrente est tenue pour bloquée par la photographie. */
+    int SECONDES_D_ECRITURE_AU_PLUS = 20;
+
+    @Test
+    @DisplayName("contrat : la photographie voit la base de son début, et ne fait attendre aucune écriture concurrente "
+            + "(ADR-0258)")
+    default void photographieSansVerrou() throws Exception {
+        String table = "essai_photographie_" + UUID.randomUUID().toString().substring(0, 8);
+        jdbc().execute("create table " + table + " (cle int primary key, valeur int not null)");
+        DataSource source = jdbc().getDataSource();
+        ExecutorService ecrivain = Executors.newSingleThreadExecutor();
+        try (Connection photographie = source.getConnection()) {
+            jdbc().update("insert into " + table + " (cle, valeur) values (1, 10)");
+            photographie.setTransactionIsolation(dialecte().isolationDeLaPhotographie());
+            photographie.setAutoCommit(false);
+            int avant = valeur(photographie, table);
+            Future<Integer> ecriture = ecrivain.submit(() -> new JdbcTemplate(source)
+                    .update("update " + table + " set valeur = 20 where cle = 1"));
+
+            // Une lecture répétable de SQL Server retient le verrou de la ligne lue : l'écriture attendrait ici.
+            int ecrites = ecriture.get(SECONDES_D_ECRITURE_AU_PLUS, TimeUnit.SECONDS);
+            int pendant = valeur(photographie, table);
+            photographie.commit();
+
+            assertThat(avant).isEqualTo(10);
+            assertThat(ecrites).isEqualTo(1);
+            assertThat(pendant).as("la photographie ne voit pas l'écriture validée après son début").isEqualTo(10);
+            assertThat(jdbc().queryForObject("select valeur from " + table, Integer.class)).isEqualTo(20);
+        } finally {
+            ecrivain.shutdownNow();
+            jdbc().execute("drop table " + table);
+        }
+    }
+
+    private static int valeur(Connection connexion, String table) throws SQLException {
+        try (Statement lecture = connexion.createStatement();
+             ResultSet ligne = lecture.executeQuery("select valeur from " + table + " where cle = 1")) {
+            ligne.next();
+            return ligne.getInt(1);
+        }
     }
 }

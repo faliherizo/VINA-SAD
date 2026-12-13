@@ -172,4 +172,12 @@ class SgbdTest {
                 .isTrue();
         assertThat(sqlServer.refusDAuthentification(new java.sql.SQLException("panne", "08S01", 0))).isFalse();
     }
+
+    @Test
+    @DisplayName("la photographie de l'export : lecture répétable sur PostgreSQL, instantané sur SQL Server (ADR-0258)")
+    void isolationDeLaPhotographie() {
+        assertThat(new DialectePostgres().isolationDeLaPhotographie())
+                .isEqualTo(java.sql.Connection.TRANSACTION_REPEATABLE_READ);
+        assertThat(new DialecteSqlServer().isolationDeLaPhotographie()).isEqualTo(0x1000);
+    }
 }

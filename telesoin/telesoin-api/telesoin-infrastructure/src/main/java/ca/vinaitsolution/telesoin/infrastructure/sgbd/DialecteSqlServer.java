@@ -21,6 +21,12 @@ public final class DialecteSqlServer implements DialecteSql {
 
     private static final int ECHEC_DE_CONNEXION = 18456;
 
+    /*
+     * SQLServerConnection.TRANSACTION_SNAPSHOT du pilote Microsoft (0x1000), recopiée plutôt qu'importée : ce dialecte
+     * ne dépend pas du pilote, que seul le profil sqlserver embarque.
+     */
+    static final int TRANSACTION_SNAPSHOT = 0x1000;
+
     @Override
     public Sgbd sgbd() {
         return Sgbd.SQL_SERVER;
@@ -98,6 +104,17 @@ public final class DialecteSqlServer implements DialecteSql {
                 where c.TABLE_SCHEMA = %s
                 order by c.TABLE_NAME, c.ORDINAL_POSITION
                 """.formatted(nature, schema);
+    }
+
+    /**
+     * L'isolation par instantané ({@code SNAPSHOT}), permise sur la base par la migration 389 : la photographie lit
+     * les versions des lignes au début de la transaction, sans verrou partagé. La lecture répétable de SQL Server, elle,
+     * garde un verrou partagé sur chaque ligne lue jusqu'à la fin, et l'escalade en verrou de table au-delà de quelques
+     * milliers : l'export d'un établissement y bloquerait les écritures de tous les établissements de la base.
+     */
+    @Override
+    public int isolationDeLaPhotographie() {
+        return TRANSACTION_SNAPSHOT;
     }
 
     /** Erreur 18456 : « Login failed » — compte inconnu, mot de passe faux, ou droit de connexion retiré. */

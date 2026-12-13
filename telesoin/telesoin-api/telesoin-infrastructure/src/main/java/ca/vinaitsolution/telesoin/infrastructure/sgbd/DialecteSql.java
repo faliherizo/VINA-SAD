@@ -91,6 +91,17 @@ public interface DialecteSql {
      */
     boolean refusDAuthentification(SQLException echec);
 
+    /**
+     * Le niveau d'isolation JDBC d'une photographie cohérente en lecture seule, prise sur une longue transaction —
+     * l'export de réversibilité d'un établissement entier (ADR-0258) : toutes les lectures voient la base telle
+     * qu'elle était au début, sans retenir aucun verrou qui ferait attendre les écritures des autres.
+     *
+     * <p>Le même mot n'a pas le même sens d'un SGBD à l'autre : la lecture répétable de PostgreSQL est un instantané
+     * multiversion, sans verrou; celle de SQL Server garde un verrou partagé sur chaque ligne lue jusqu'à la fin de la
+     * transaction, et y bloque toute écriture — jusqu'à la sienne propre, ouverte sur une autre connexion.
+     */
+    int isolationDeLaPhotographie();
+
     /** La version de cette instruction pour le SGBD de ce dialecte. */
     default String instruction(SqlParSgbd sql) {
         return sql.pour(sgbd());

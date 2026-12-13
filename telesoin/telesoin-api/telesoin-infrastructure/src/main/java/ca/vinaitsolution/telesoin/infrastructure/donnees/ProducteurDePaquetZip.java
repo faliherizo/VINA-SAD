@@ -51,8 +51,17 @@ import org.springframework.transaction.support.TransactionTemplate;
  * rien ne s'accumule en mémoire ni sur disque. Des centaines de milliers de lignes font quelques
  * dizaines de mégaoctets compressés, soit moins d'une minute d'écriture — sans file de tâches ni
  * fichier temporaire, qui serait une copie de plus des renseignements de santé à protéger et à
- * détruire. Toutes les tables sont lues dans une même transaction en lecture répétable : le paquet
- * est une photographie cohérente, sans réponse orpheline d'un questionnaire écrit pendant l'export.
+ * détruire. Toutes les tables sont lues dans une même transaction, au niveau d'isolation de la photographie que donne
+ * le dialecte ({@link DialecteSql#isolationDeLaPhotographie()}) : lecture répétable sur PostgreSQL, instantané
+ * ({@code SNAPSHOT}) sur SQL Server. Le paquet est une photographie cohérente, sans réponse orpheline d'un
+ * questionnaire écrit pendant l'export, et elle ne retient aucun verrou qui ferait attendre les écritures des autres.
+ *
+ * <p>Une seule connexion à la fois : la photographie (les tables, les pièces jointes, la liste des usagers) se referme
+ * avant que les dossiers FHIR ne se produisent, chacun dans sa propre transaction et sur sa propre connexion. Un dossier
+ * produit se scelle au journal, sous le verrou de la tête de chaîne de l'établissement, que la photographie vient de
+ * lire : sur SQL Server en lecture répétable, l'export attendait ainsi sa propre écriture, d'une connexion à l'autre,
+ * sans que le SGBD n'y voie d'interblocage (ADR-0258, conséquences). Les dossiers lisaient déjà hors de la photographie;
+ * ils portent sur ses usagers.
  *
  * <p>Classe de la couche SQL par SGBD (ADR-0229, ADR-0258), en JDBC générique à dessein : chaque table vient du
  * catalogue ({@link SchemaDeLaBase}), mappée par JPA ou non, et se lit colonne par colonne telle que la base la range.
@@ -111,21 +120,56 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
         JdbcTemplate jdbc = new JdbcTemplate(source);
         jdbc.setFetchSize(LIGNES_PAR_LOT);
         this.lecture = new NamedParameterJdbcTemplate(jdbc);
-        this.transaction = new TransactionTemplate(transactions);
-        this.transaction.setReadOnly(true);
-        this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.transaction = new TransactionTemplate(transactions, photographie(dialecte));
+    }
+
+    /*
+     * Le niveau d'isolation du dialecte, porté tel quel : celui de SQL Server (SNAPSHOT) n'est pas une constante de
+     * TransactionDefinition, que setIsolationLevel refuserait; le gestionnaire de transactions le pose sur la connexion
+     * avant la transaction, et rend à la connexion son niveau d'avant.
+     */
+    static TransactionDefinition photographie(DialecteSql dialecte) {
+        int isolation = dialecte.isolationDeLaPhotographie();
+        return new TransactionDefinition() {
+            @Override
+            public int getIsolationLevel() {
+                return isolation;
+            }
+
+            @Override
+            public boolean isReadOnly() {
+                return true;
+            }
+        };
     }
 
     @Override
     public ContenuDuPaquet produire(EnTeteDuPaquet entete, OutputStream destination) {
         Map<String, Object> parametres = parametres(entete);
-        return transaction.execute(etat -> {
-            try {
-                return ecrire(entete, parametres, destination);
-            } catch (IOException echec) {
-                throw new UncheckedIOException(echec);
-            }
-        });
+        EmpreinteEnFlux archive = new EmpreinteEnFlux(destination);
+        ZipOutputStream zip = new ZipOutputStream(archive, StandardCharsets.UTF_8);
+        Archive cible = new Archive(zip, entete.produitA().toEpochMilli());
+        Photographie photographie = transaction.execute(etat -> enFlux(() -> photographier(cible, entete, parametres)));
+        return enFlux(() -> completer(cible, entete, photographie, archive));
+    }
+
+    /** Ce que la photographie a lu et écrit, sous une seule transaction. */
+    private record Photographie(String version, List<PerimetreDeLExport.TableExportee> tables,
+                                List<FichierDuPaquet> fichiers, List<UUID> usagers) {
+    }
+
+    /** Une écriture dans l'archive. */
+    @FunctionalInterface
+    private interface Ecriture<T> {
+        T ecrire() throws IOException;
+    }
+
+    private static <T> T enFlux(Ecriture<T> ecriture) {
+        try {
+            return ecriture.ecrire();
+        } catch (IOException echec) {
+            throw new UncheckedIOException(echec);
+        }
     }
 
     /* Les codes possédés ailleurs sont lus avant la photographie, sous leur propre contournement (ADR-0230). */
@@ -137,34 +181,43 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
                 CodesDesAutresEtablissements.questionnaires(lecture, cloisonnement, entete.etablissement()));
     }
 
-    private ContenuDuPaquet ecrire(EnTeteDuPaquet entete, Map<String, Object> parametres, OutputStream destination)
+    /** Les tables, en CSV et en JSON Lines, puis les pièces jointes, et les usagers dont produire le dossier. */
+    private Photographie photographier(Archive cible, EnTeteDuPaquet entete, Map<String, Object> parametres)
             throws IOException {
         List<PerimetreDeLExport.TableExportee> tables = perimetre.selectionner(schema.tables());
         String version = schema.versionDuSchema();
-        EmpreinteEnFlux archive = new EmpreinteEnFlux(destination);
-        ZipOutputStream zip = new ZipOutputStream(archive, StandardCharsets.UTF_8);
-        Archive cible = new Archive(zip, entete.produitA().toEpochMilli());
         List<FichierDuPaquet> fichiers = new ArrayList<>();
         for (PerimetreDeLExport.TableExportee table : tables) {
             fichiers.add(ecrireLaTable(cible, table.fichier(), table, parametres, Format.CSV));
             fichiers.add(ecrireLaTable(cible, table.fichierJsonLignes(), table, parametres, Format.JSON_LIGNES));
         }
         fichiers.addAll(ecrireLesPiecesJointes(cible, entete));
-        fichiers.addAll(ecrireLesDossiersFhir(cible, entete));
+        List<UUID> usagers = lecture.query("select identifiant from usager where etablissement = :etablissement "
+                + "order by identifiant", Map.of("etablissement", entete.etablissement().code()),
+                (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant"));
+        return new Photographie(version, tables, fichiers, usagers);
+    }
+
+    /** Hors de la photographie : les dossiers FHIR, le dictionnaire, le manifeste et son sceau. */
+    private ContenuDuPaquet completer(Archive cible, EnTeteDuPaquet entete, Photographie photographie,
+                                      EmpreinteEnFlux archive) throws IOException {
+        List<FichierDuPaquet> fichiers = new ArrayList<>(photographie.fichiers());
+        fichiers.addAll(ecrireLesDossiersFhir(cible, entete, photographie.usagers()));
         fichiers.add(cible.ajouter("dictionnaire.json",
-                DescriptionDuPaquet.dictionnaireJson(tables, perimetre.exclusions()), 0));
-        DescriptionDuPaquet.ContenuTexte dictionnaire = DescriptionDuPaquet.dictionnaireCsv(tables);
+                DescriptionDuPaquet.dictionnaireJson(photographie.tables(), perimetre.exclusions()), 0));
+        DescriptionDuPaquet.ContenuTexte dictionnaire = DescriptionDuPaquet.dictionnaireCsv(photographie.tables());
         fichiers.add(cible.ajouter("dictionnaire.csv", dictionnaire.octets(), dictionnaire.lignes()));
-        byte[] manifeste = DescriptionDuPaquet.manifeste(entete, version, fichiers, perimetre.exclusions());
+        byte[] manifeste = DescriptionDuPaquet.manifeste(entete, photographie.version(), fichiers,
+                perimetre.exclusions());
         fichiers.add(cible.ajouter("manifeste.json", manifeste, 0));
         // Le sceau scelle le manifeste, qui porte l'empreinte de chaque autre fichier : il n'y figure donc pas.
         for (Map.Entry<String, byte[]> sceau : SceauDuManifeste.fichiers(contenus.scellement()
                 .sceller(entete.etablissement(), manifeste)).entrySet()) {
             fichiers.add(cible.ajouter(sceau.getKey(), sceau.getValue(), 0));
         }
-        zip.finish();
+        cible.zip().finish();
         archive.flush();
-        return new ContenuDuPaquet(version, fichiers, archive.empreinte(), archive.octets());
+        return new ContenuDuPaquet(photographie.version(), fichiers, archive.empreinte(), archive.octets());
     }
 
     /** Une pièce jointe à verser au paquet, telle que sa table la décrit. */
@@ -190,12 +243,11 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
 
     /**
      * Le dossier de chaque usager de l'établissement en Bundle FHIR R4, une ligne JSON par usager (NDJSON), par le même
-     * producteur que l'export d'un dossier (ADR-0088, ADR-0113). Aucun fichier si aucun dossier n'est produit.
+     * producteur que l'export d'un dossier (ADR-0088, ADR-0113), pour chaque usager de la photographie. Aucun fichier
+     * si aucun dossier n'est produit.
      */
-    private List<FichierDuPaquet> ecrireLesDossiersFhir(Archive cible, EnTeteDuPaquet entete) throws IOException {
-        List<UUID> usagers = lecture.query("select identifiant from usager where etablissement = :etablissement "
-                + "order by identifiant", Map.of("etablissement", entete.etablissement().code()),
-                (ligne, rang) -> dialecte.lireUuid(ligne, "identifiant"));
+    private List<FichierDuPaquet> ecrireLesDossiersFhir(Archive cible, EnTeteDuPaquet entete, List<UUID> usagers)
+            throws IOException {
         java.io.ByteArrayOutputStream lignes = new java.io.ByteArrayOutputStream();
         java.io.ByteArrayOutputStream manques = new java.io.ByteArrayOutputStream();
         long nombre = 0;
@@ -230,8 +282,8 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
 
     /*
      * Chaque format relit la table : l'archive n'ouvre qu'un fichier à la fois, et garder la table en
-     * mémoire pour l'écrire deux fois irait contre l'écriture en flux. La transaction en lecture
-     * répétable garantit que les deux lectures voient la même photographie.
+     * mémoire pour l'écrire deux fois irait contre l'écriture en flux. La transaction de la photographie
+     * garantit que les deux lectures voient la même base.
      */
     private FichierDuPaquet ecrireLaTable(Archive cible, String nom, PerimetreDeLExport.TableExportee table,
                                           Map<String, Object> parametres, Format format) throws IOException {

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.sgbd;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -83,6 +84,12 @@ public final class DialectePostgres implements DialecteSql {
     }
 
     /** Classe d'état SQL {@code 28} : autorisation refusée ({@code 28000}, {@code 28P01} pour un mot de passe faux). */
+    /** La lecture répétable de PostgreSQL est un instantané multiversion : aucune lecture n'y pose de verrou. */
+    @Override
+    public int isolationDeLaPhotographie() {
+        return Connection.TRANSACTION_REPEATABLE_READ;
+    }
+
     @Override
     public boolean refusDAuthentification(SQLException echec) {
         return echec.getSQLState() != null && echec.getSQLState().startsWith("28");
