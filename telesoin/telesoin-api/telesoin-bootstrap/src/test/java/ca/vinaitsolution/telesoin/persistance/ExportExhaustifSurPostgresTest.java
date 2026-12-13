@@ -1,10 +1,12 @@
 package ca.vinaitsolution.telesoin.persistance;
 
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -19,11 +21,14 @@ class ExportExhaustifSurPostgresTest extends SurPostgresReel {
     @Autowired private SchemaDeLaBase schema;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private CloisonnementDeLaBase cloisonnement;
+    @Autowired private DepotJournal journal;
 
     @Test
+    @Timeout(value = PreuveDeLExportExhaustif.SECONDES_AU_PLUS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @DisplayName("chaque table du catalogue est exportée ou exclue avec son motif; chaque table portant "
             + "l'établissement emporte toutes ses lignes, en CSV comme en JSON Lines")
     void exhaustif() {
-        PreuveDeLExportExhaustif.verifier(producteur, schema, jdbc, cloisonnement);
+        PreuveDeLExportExhaustif.verifier(
+                new PreuveDeLExportExhaustif.Collaborateurs(producteur, schema, jdbc, cloisonnement, journal));
     }
 }

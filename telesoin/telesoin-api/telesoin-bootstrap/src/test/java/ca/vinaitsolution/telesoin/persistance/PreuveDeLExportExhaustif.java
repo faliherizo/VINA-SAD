@@ -6,6 +6,9 @@ import ca.vinaitsolution.telesoin.domain.donnees.ContenuDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.ProducteurDePaquet;
+import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
+import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
+import ca.vinaitsolution.telesoin.domain.journal.EntreeJournal;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
@@ -42,6 +45,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>aucune table qui porte une colonne {@code etablissement} n'est exclue, et chacune emporte exactement les
  *       lignes de l'établissement que compte la base, comptées hors cloisonnement, sans passer par l'export.</li>
  * </ul>
+ *
+ * <p>L'établissement a déjà un journal, comme tout établissement en exploitation : la tête de sa chaîne d'empreintes
+ * existe avant l'export, que l'export lit puis que chaque dossier FHIR verrouille pour s'y sceller. Sans elle, la preuve
+ * passait sur SQL Server seul et s'y bloquait derrière les essais qui l'avaient amorcée (ADR-0258, conséquences).
  */
 final class PreuveDeLExportExhaustif {
 
@@ -49,12 +56,30 @@ final class PreuveDeLExportExhaustif {
     private static final int TABLES_PEUPLEES_AU_MOINS = 20;
     private static final String ETABLISSEMENT = "etablissement";
 
+    /*
+     * Garde-fou : un export bloqué fait échouer l'essai en quelques minutes au lieu d'épuiser l'étape de la chaîne
+     * (25 minutes). Le délai court sur un fil séparé : un fil bloqué dans une lecture JDBC ne répond pas à
+     * l'interruption, et la garde sur le même fil attendrait la fin de l'attente qu'elle doit couper. Mesuré : 10 à
+     * 17 secondes par SGBD en poste chargé (2026-12-13); deux minutes laissent la marge d'un exécuteur de la chaîne.
+     */
+    static final long SECONDES_AU_PLUS = 120;
+
     private PreuveDeLExportExhaustif() {
     }
 
-    static void verifier(ProducteurDePaquet producteur, SchemaDeLaBase schema, JdbcTemplate jdbc,
-                         CloisonnementDeLaBase cloisonnement) {
+    /** Les collaborateurs de la preuve, tirés du contexte de l'essai. */
+    record Collaborateurs(ProducteurDePaquet producteur, SchemaDeLaBase schema, JdbcTemplate jdbc,
+                          CloisonnementDeLaBase cloisonnement, DepotJournal journal) {
+    }
+
+    static void verifier(Collaborateurs avec) {
+        ProducteurDePaquet producteur = avec.producteur();
+        SchemaDeLaBase schema = avec.schema();
+        JdbcTemplate jdbc = avec.jdbc();
+        CloisonnementDeLaBase cloisonnement = avec.cloisonnement();
         IdentifiantEtablissement ici = IdentifiantEtablissement.capitaleNationale();
+        avec.journal().consigner(EntreeJournal.de(ici, "admin.exhaustivite", Set.of(),
+                ActeJournalise.EXPORTER_LES_DONNEES, null, Instant.now(), 0, true));
         List<TableDuSchema> catalogue = schema.tables();
         List<PerimetreDeLExport.TableExportee> exportees = new PerimetreDeLExport().selectionner(catalogue);
         Map<String, Long> attendues = lignesDeLEtablissement(exportees, jdbc, ici);
