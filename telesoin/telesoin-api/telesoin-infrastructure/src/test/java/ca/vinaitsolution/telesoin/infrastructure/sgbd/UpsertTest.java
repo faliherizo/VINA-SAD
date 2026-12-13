@@ -99,7 +99,7 @@ class UpsertTest {
     }
 
     @Test
-    @DisplayName("sur chaque clé : on conflict sans cible / chaque clé comparée, en « or »; schéma admis")
+    @DisplayName("sur chaque clé : on conflict sans cible / un « not exists » ponctuel par clé, sans « or »; schéma admis")
     void surChaqueCle() {
         Upsert fil = Upsert.dans("essai.fil").colonne("identifiant", ":id").colonne("etablissement", ":etab")
                 .colonne("equipe_id", ":equipe")
@@ -107,10 +107,42 @@ class UpsertTest {
 
         assertThat(POSTGRES.upsert(fil)).isEqualTo("insert into essai.fil (identifiant, etablissement, "
                 + "equipe_id) values (:id, :etab, :equipe) on conflict do nothing");
-        assertThat(SQL_SERVER.upsert(fil)).contains("as source on (cible.identifiant = source.[typee.identifiant] "
-                + "and source.[typee.identifiant] = source.identifiant) or (cible.etablissement = "
-                + "source.[typee.etablissement] and source.[typee.etablissement] = source.etablissement and "
-                + "cible.equipe_id = source.[typee.equipe_id] and source.[typee.equipe_id] = source.equipe_id) when not");
+        assertThat(SQL_SERVER.upsert(fil)).isEqualTo("insert into essai.fil (identifiant, etablissement, equipe_id) "
+                + "select source.identifiant, source.etablissement, source.equipe_id "
+                + "from (select recue.identifiant, recue.etablissement, recue.equipe_id, "
+                + "isnull(gabarit.identifiant, recue.identifiant) as [typee.identifiant], "
+                + "isnull(gabarit.etablissement, recue.etablissement) as [typee.etablissement], "
+                + "isnull(gabarit.equipe_id, recue.equipe_id) as [typee.equipe_id] "
+                + "from (select :id as identifiant, :etab as etablissement, :equipe as equipe_id) as recue "
+                + "left join essai.fil as gabarit on 1 = 0) as source "
+                + "where not exists (select 1 from essai.fil as cible with (updlock, holdlock) "
+                + "where (cible.identifiant = source.[typee.identifiant] "
+                + "and source.[typee.identifiant] = source.identifiant)) "
+                + "and not exists (select 1 from essai.fil as cible with (updlock, holdlock) "
+                + "where (cible.etablissement = source.[typee.etablissement] "
+                + "and source.[typee.etablissement] = source.etablissement "
+                + "and cible.equipe_id = source.[typee.equipe_id] and source.[typee.equipe_id] = source.equipe_id));");
+        assertThat(SQL_SERVER.upsert(fil)).doesNotContain(" or ").doesNotContain("merge");
+    }
+
+    @Test
+    @DisplayName("sur chaque clé, colonne renvoyée : output inserted avant le select, comme returning après values")
+    void surChaqueCleRenvoyee() {
+        Upsert fil = Upsert.dans("fil").colonne("identifiant", "?").colonne("etablissement", "?")
+                .surChaqueCle(List.of("identifiant"), List.of("etablissement")).neRienFaire().renvoyer("identifiant");
+
+        assertThat(SQL_SERVER.upsert(fil)).startsWith("insert into fil (identifiant, etablissement) "
+                + "output inserted.identifiant select source.identifiant, source.etablissement from ");
+    }
+
+    @Test
+    @DisplayName("sur chaque clé, une seule clé nommée : le merge de la clé unique, recherche déjà ponctuelle")
+    void surUneSeuleCleNommee() {
+        Upsert amorce = Upsert.dans("tete").colonne("etablissement", ":etab").colonne("rang", "0")
+                .surChaqueCle(List.of("etablissement")).neRienFaire();
+
+        assertThat(SQL_SERVER.upsert(amorce)).isEqualTo(SQL_SERVER.upsert(Upsert.dans("tete")
+                .colonne("etablissement", ":etab").colonne("rang", "0").surLaCle("etablissement").neRienFaire()));
     }
 
     @ParameterizedTest
