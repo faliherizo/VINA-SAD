@@ -111,3 +111,95 @@ when … when not matched then insert (a, k) values (source.a, source.k) [output
 - Hors de cette décision : `EcritureDesAttributsDeSession` garde le `merge` écrit de la bibliothèque des sessions
   (ADR-0224); les autres requêtes qui comparent une colonne `varchar` à un paramètre chaîne subissent la même
   conversion (parcours au lieu de recherche) sans risque d'interblocage, faute de verrous de plage.
+
+## Avenant (2026-12-13) — conflit sur plusieurs clés : `insert … where not exists`, une recherche par clé
+
+### Constat
+
+CI du 2026-12-13 (run 49092744180, tranche SQL Server) : `UpsertSurSqlServerTest.surChaqueCleSousConcurrence` échoue
+par `CannotAcquireLockException` (1205). La mesure de la décision ci-dessus (0 interblocage « sur chaque clé ») avait
+été prise sur une table déjà garnie; or **le plan du `merge … on (clé 1) or (clé 2)` dépend du volume de la table**, et
+celle de la chaîne est presque vide.
+
+- **Table vide ou de quelques centaines de lignes** (cas de la chaîne) : `Clustered Index Merge` ← `Eager Spool` ←
+  `Filter` ← **`Index Scan`** de `uq_essai_upsert_cle` (l'index le plus étroit qui porte `id`, clé de l'index groupé, et
+  `cle, rang`). Un `or` entre deux index n'est pas une recherche ponctuelle : l'optimiseur lit tout l'index et filtre.
+  Sous `holdlock`, chaque clé lue garde un `RangeS-U`, acquis dans l'ordre de l'index pendant que d'autres écritures y
+  insèrent leur clé neuve.
+- **Table de quelques milliers de lignes** : union de deux recherches (`Merge Join` de concaténation sur un
+  `Clustered Index Seek` et un `Index Seek`), sans interblocage mesuré — d'où la mesure trompeuse.
+
+Graphe relevé (`system_health`, `xml_deadlock_report`) : **trois** sessions `MERGE` en `read committed` (le `holdlock`
+porte la sérialisation), toutes sur `uq_essai_upsert_cle`; la session A tient un `RangeS-U` sur la clé X et attend celui
+de la clé Y, que tient la session B, qui attend X, où la session C est en file devant elle. Cycle `RangeS-U` croisé sur
+deux clés de l'index parcouru, victime l'une des trois.
+
+### Mesure
+
+Harnais JDBC à 8 fils, une connexion par fil, départ par barrière, clé neuve par tour; table recréée et cache des
+plans vidé avant chaque mesure; « remise 20 » : table vidée tous les 20 tours, comme la chaîne (`TOURS = 20`) ;
+base `French_100_CS_AS_SC_UTF8`, confinement partiel, SQL Server 2022 (`2022-latest`). Textes rédigés par le dialecte
+compilé.
+
+| Variante | Mode | Remise | Avant (interblocages / tours non conformes) | Après |
+|---|---|---|---:|---:|
+| sur chaque clé | validation automatique | aucune | 26 / 9 | 0 / 0 |
+| sur chaque clé | validation automatique | 20 | 27 / 7 | 0 / 0 |
+| sur chaque clé | transaction englobante | aucune | 25 / 7 | 0 / 0 |
+| sur chaque clé | transaction englobante | 20 | 43 / 12 | 0 / 0 |
+
+1000 tours par ligne (8 000 écritures). Les variantes à une clé, inchangées, remesurées dans les quatre mêmes
+conditions : **0 interblocage, 0 tour non conforme** pour ignorer, remplacer et incrémenter (12 000 tours).
+
+### Options
+
+1. **`insert … select … where not exists (…) and not exists (…)` (retenue).** Un `not exists` par clé, chacun sous
+   `updlock, holdlock`, sur la même source typée (`isnull(gabarit.colonne, valeur)`) que le `merge`. Plan vérifié sur
+   table vide comme garnie : deux `Left Anti Semi Join` sur un `Clustered Index Seek` et un `Index Seek` à égalité —
+   chaque clé n'est verrouillée qu'en un point. Deux écritures de clés `id` différentes tombant dans le même intervalle
+   de l'index groupé se suivent (`RangeS-U` incompatibles entre eux) avant de toucher la seconde clé : aucune ne peut
+   tenir ce que l'autre insère. Le compte de lignes reste 1 ou 0, `output inserted.…` se place avant le `select`.
+2. **`merge … with (updlock, holdlock, forceseek)`.** Mesurée : plan d'union de deux recherches (`Concatenation` +
+   `Stream Aggregate` + `Eager Spool`) dès la table vide, **0 interblocage sur 1000 tours** (remise 20, validation
+   automatique comme transaction englobante) — à égalité avec l'option 1. Écartée tout de même : un indice de table
+   impose un plan que l'optimiseur doit savoir construire, faute de quoi l'instruction échoue (erreur 8622, déjà
+   rencontrée sous classement SQL, option 2 ci-dessus); la garantie tiendrait à l'indice et non à la forme de la
+   requête. Le `not exists` est une recherche ponctuelle par construction (égalité sur une clé unique entière), sans
+   indice, et son plan est plus court (ni concaténation, ni agrégat, ni spool).
+3. **`merge` enchaînés, un par clé.** Écartée : « insérer si aucune clé ne trouve de ligne » n'est pas la composition
+   de deux « insérer si cette clé ne trouve rien » — le premier insérerait une ligne que la seconde clé refuse (clé
+   heurtée, 2627), et deux instructions ouvrent une fenêtre entre elles.
+4. **`sp_getapplock` sur la valeur des clés.** Écartée : lot de plusieurs instructions (comptes de lignes, `set
+   nocount`, jeu de résultats de `output` à gérer pour le pilote), une ressource par clé à prendre dans un ordre fixé,
+   et le parcours sous verrous de plage demeure — le verrou d'application masque le plan au lieu de le corriger.
+5. **Reprise bornée de l'instruction victime (1205).** Écartée pour la raison déjà donnée (option 4 ci-dessus) : la
+   victime perd toute sa transaction englobante, la reprise de l'instruction seule serait fausse.
+
+### Décision
+
+Option 1, dans `DialecteSqlServer.upsert`, pour toute description à **plusieurs clés** (seul `surChaqueCle` en
+produit, et seulement pour ignorer). Une seule clé garde le `merge` de la décision ci-dessus : sa recherche est déjà
+ponctuelle. PostgreSQL inchangé (`on conflict do nothing`). Aucune migration.
+
+Appelants à plusieurs clés : `DepotCyclesDeVieJdbc.PUBLIER` (`cycle_de_vie_version`), `DepotEchangesJdbc.CREER`
+(`fil_d_echange`), `RegistreDesIncidentsJdbc.CONSIGNER` (`signal_d_alerte`, table en ajout seul : un `insert` y passe
+par le déclencheur comme le `merge`). Chacune de ces tables n'a qu'une description : l'ordre des clés, donc des verrous,
+y est fixe.
+
+### Rejouer la mesure
+
+Hors de la chaîne, sur demande (`InterblocagesDeLUpsertSurSqlServerTest`, mêmes conditions que ci-dessus, chaque
+variante en validation automatique et sous transaction englobante; échoue au premier interblocage compté) :
+
+```
+mvn -o -pl telesoin-bootstrap -am -P essais-integration verify -Dtest=InterblocagesDeLUpsertSurSqlServerTest \
+    -Dsurefire.failIfNoSpecifiedTests=false -Dtelesoin.mesure-interblocages=true -Dtelesoin.mesure-interblocages.tours=1000
+```
+
+### Conséquences
+
+- Positives : le plan ne dépend plus du volume de la table; une écriture sur plusieurs clés ne verrouille qu'un point
+  par clé.
+- Négatives : deux textes SQL Server selon le nombre de clés; `UpsertTest` fixe les deux.
+- Leçon de mesure : un plan sous verrous de plage se mesure sur une table **neuve et vidée** comme celle de la chaîne,
+  pas seulement sur une table garnie par les tours précédents.
