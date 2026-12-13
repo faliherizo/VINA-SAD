@@ -106,12 +106,17 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
      * lecture en Basic), les webhooks signés, les libellés de l'écran de connexion et l'activation du compte du
      * portail (US-643, ADR-0244 : jeton et code de remise exigés, refus indifférencié). Elles ne doivent rien livrer
      * de l'établissement A.
+     *
+     * <p>La demande d'accès au portail (US-650) : la liste des établissements en service (code et nom, ceux qu'offre
+     * déjà l'écran de connexion), le défi anti-robot, et le dépôt, qui répond toujours le même accusé. Un chemin
+     * suivi de {@code $} est exact : la file et les gestes du personnel, sous le même préfixe, restent fermés.
      */
     private static final List<String> PUBLIQUES = List.of("POST /api/session", "POST /api/session/second-facteur",
             "GET /api/session/federation", "POST /api/fin-de-contrat/accuse-de-reception", "GET /api/analytique/odata",
             "POST /api/integrations/vinasign/evenements", "GET /api/interface/libelles/connexion",
             "POST /api/activation", "POST /api/activation/second-facteur",
-            "POST /api/activation/second-facteur/confirmation");
+            "POST /api/activation/second-facteur/confirmation", "GET /api/demandes-d-acces/etablissements$",
+            "GET /api/demandes-d-acces/defi$", "POST /api/demandes-d-acces$");
 
     /**
      * Opérations ouvertes à <strong>tout compte authentifié</strong> de l'établissement, sans habilitation métier :
@@ -609,7 +614,10 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
     private static boolean publique(Operation operation) {
         return PUBLIQUES.stream().anyMatch(publique -> {
             String[] parties = publique.split(" ", 2);
-            return operation.methode().name().equals(parties[0]) && operation.chemin().startsWith(parties[1]);
+            boolean exact = parties[1].endsWith("$");
+            String chemin = exact ? parties[1].substring(0, parties[1].length() - 1) : parties[1];
+            return operation.methode().name().equals(parties[0])
+                    && (exact ? operation.chemin().equals(chemin) : operation.chemin().startsWith(chemin));
         });
     }
 

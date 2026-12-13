@@ -61,8 +61,11 @@ public class ActivationController {
         this.horloge = horloge;
     }
 
-    /** Le lien, le code de remise, la date de naissance et le mot de passe choisi. */
-    public record DemandeDActivation(@NotBlank @Size(max = 64) String jeton, @NotBlank @Size(max = 32) String code,
+    /**
+     * Le lien, le code de remise, la date de naissance et le mot de passe choisi. Le code peut manquer : l'invitation
+     * venue d'une demande de l'usager n'en a aucun (US-650); pour toute autre, un code vide est simplement faux.
+     */
+    public record DemandeDActivation(@NotBlank @Size(max = 64) String jeton, @Size(max = 32) String code,
                                      @NotNull LocalDate dateDeNaissance,
                                      @NotBlank @Size(max = 256) String motDePasse) {
 

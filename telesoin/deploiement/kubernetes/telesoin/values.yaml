@@ -62,6 +62,7 @@ secrets:
       TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE: telesoin-courtier-motdepasse
       TELESOIN_SUPERVISION_JETON: telesoin-supervision-jeton
       TELESOIN_ALERTMANAGER_JETON: telesoin-alertmanager-jeton
+      TELESOIN_DEMANDES_D_ACCES_CLE_DU_DEFI: telesoin-demandes-d-acces-cle-du-defi
       ca.crt: telesoin-autorite-interne
     migration:
       TELESOIN_BD_MOTDEPASSE: telesoin-bd-proprietaire-motdepasse

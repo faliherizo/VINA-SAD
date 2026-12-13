@@ -22,7 +22,7 @@ describe('Activation du compte du portail', () => {
 
   const erreur = (status: number, error: unknown = null) => new HttpErrorResponse({ status, error });
 
-  function monter(jeton: string | null = JETON): void {
+  function monter(jeton: string | null = JETON, sansCode = false): void {
     service = jasmine.createSpyObj<ServiceActivation>('ServiceActivation', [
       'activer', 'amorcerLeSecondFacteur', 'confirmerLeSecondFacteur',
     ]);
@@ -31,7 +31,7 @@ describe('Activation du compte du portail', () => {
       providers: [
         provideRouter([]),
         { provide: ServiceActivation, useValue: service },
-        { provide: LienDActivation, useValue: { prendreLeJeton: () => jeton } },
+        { provide: LienDActivation, useValue: { prendreLeJeton: () => jeton, sansCode } },
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -125,6 +125,21 @@ describe('Activation du compte du portail', () => {
     });
     expect(element('h1').textContent).toContain('second facteur');
     expect(element('#activation-mot-de-passe')).toBeNull();
+  });
+
+  it('US-650 : le lien d’une demande de l’usager n’a pas de code; le second facteur est annoncé', async () => {
+    monter(JETON, true);
+    expect(element('#activation-code')).toBeNull();
+    expect(racine().textContent).toContain(LIBELLES_ACTIVATION['ecran.connexion.activation.introduction-sans-code']);
+    saisir('#activation-naissance', '1948-05-31');
+    saisir('#activation-mot-de-passe', MOT_DE_PASSE);
+    saisir('#activation-confirmation', MOT_DE_PASSE);
+    expect(element<HTMLButtonElement>('button[type="submit"]').disabled).toBeFalse();
+    service.activer.and.resolveTo({ identifiant: 'abcd-ef23-gh', nature: 'USAGER', secondFacteur: 'IMPOSE' });
+    await soumettre();
+    expect(service.activer).toHaveBeenCalledOnceWith({
+      jeton: JETON, code: '', dateDeNaissance: '1948-05-31', motDePasse: MOT_DE_PASSE,
+    });
   });
 
   it('tout refus reçoit le même message, sans dire lequel des éléments ne concorde pas', async () => {

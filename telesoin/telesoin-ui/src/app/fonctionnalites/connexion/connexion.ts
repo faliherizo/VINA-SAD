@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 
@@ -31,7 +31,7 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
 @Component({
   selector: 'ts-connexion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, AnnonceDuRefus],
+  imports: [FormsModule, AnnonceDuRefus, RouterLink],
   template: `
     <main class="page" id="contenu">
       <section class="carte">
@@ -171,6 +171,12 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
             {{ t(enCours() ? 'ecran.connexion.connexion' : 'ecran.connexion.se-connecter-2') }}
           </button>
         </form>
+
+        <!-- US-650 (ADR-0244) : l'usager suivi qui n'a pas encore de compte le demande lui-même. -->
+        <p class="demande-d-acces">
+          {{ t('ecran.connexion.pas-encore-de-compte') }}
+          <a routerLink="/demande-d-acces">{{ t('ecran.connexion.demander-l-acces-au-portail') }}</a>
+        </p>
         }
 
         <details class="comptes">
@@ -398,6 +404,18 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
     .federation__bouton {
       /* Cible confortable : même exigence que sur le reste de cet écran. */
       min-height: 44px;
+    }
+
+    /* Un lien dans le texte, porté à 44 px de haut : l'écran est souvent le premier d'un usager âgé (WCAG 2.5.8). */
+    .demande-d-acces {
+      margin: 0;
+    }
+
+    .demande-d-acces a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-weight: var(--ts-graisse-moyenne);
     }
 
     .comptes {

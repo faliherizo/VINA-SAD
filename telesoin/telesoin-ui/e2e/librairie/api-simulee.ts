@@ -21,6 +21,7 @@ import { simulerLaContinuite } from './continuite-simulee';
 import { simulerLesPiecesJointes } from './pieces-jointes-simulees';
 import { simulerLesInterfaces } from './interfaces-simulees';
 import { simulerLaFacturation } from './facturation-simulee';
+import { simulerLesDemandesDAcces } from './demandes-d-acces-simulees';
 import { simulerLesDoublons } from './doublons-simules';
 import { simulerLesRoutes } from './routes-simulees';
 import { simulerLesPartenaires } from './partenaires-simules';
@@ -771,7 +772,7 @@ const ECRANS_WEB: readonly string[] = [
   '/exploitation/incidents', '/exploitation/tentatives-sur-compte-inconnu', '/exploitation/journal', '/exploitation/vue-d-ensemble', '/exploitation/billetterie', '/demandes-de-soutien',
   '/nouveautes', '/destructions', '/exploitation/destructions', '/rattachements', '/parametres-locaux',
   '/consentements', '/demandes', '/listes-d-attente', '/plans-d-intervention', '/conservation',
-  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/imports-rsipa', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
+  '/mon-horaire', '/disponibilites-de-l-equipe', '/horaires', '/agenda', '/continuite', '/routes', '/interfaces', '/changements-de-situation', '/faits-iclsc', '/factures-des-prestataires', '/formats-de-factures', '/doublons-d-usagers', '/demandes-d-acces-au-portail', '/imports-rsipa', '/lancement-contextuel', '/services-rendus', '/suivi-des-interventions', '/charge-de-travail', '/charges-de-cas',
   '/partenaires', '/mandats-partenaires', '/portail-partenaire',
   '/dictionnaire-de-donnees', '/dictionnaire-des-interventions',
   '/soutien', '/exploitation/soutien',
@@ -2860,6 +2861,8 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await simulerLaFacturation(page);
   // Lot J3 (critère 19.7, ADR-0065) : doublons d'usagers signalés par l'index patient.
   await simulerLesDoublons(page);
+  // US-650 (ADR-0244) : file des demandes d'accès au portail faites par les usagers.
+  await simulerLesDemandesDAcces(page);
   // Lot G (critères 7.1 à 7.6, 9.1) : services rendus, corrections et file des écarts.
   await simulerLesServicesRendus(page);
   // Lot E4 (critères 5.9, 5.10) : charge de travail planifiée et réalisée, charges de cas et attributions.

@@ -34,6 +34,7 @@ ecran WEB /constructeur-de-rapports
 ecran WEB /continuite
 ecran WEB /cycles-de-vie
 ecran WEB /demandes
+ecran WEB /demandes-d-acces-au-portail
 ecran WEB /demandes-de-soutien
 ecran WEB /destructions
 ecran WEB /dictionnaire-de-donnees
@@ -185,6 +186,9 @@ http GET /api/consignation/comptes/{compte}/champs
 http GET /api/consignation/references
 http GET /api/consignation/regles
 http GET /api/demandes
+http GET /api/demandes-d-acces/defi
+http GET /api/demandes-d-acces/etablissements
+http GET /api/demandes-d-acces/file
 http GET /api/demandes/compteurs
 http GET /api/demandes/listes-d-attente
 http GET /api/demandes/listes-d-attente/{inscription}/historique
@@ -528,6 +532,9 @@ http POST /api/conservation/gels/{gel}/levee
 http POST /api/consignation/comptes/{compte}/champs/{champ}
 http POST /api/consignation/comptes/{compte}/champs/{champ}/retrait
 http POST /api/demandes
+http POST /api/demandes-d-acces
+http POST /api/demandes-d-acces/{identifiant}/acceptation
+http POST /api/demandes-d-acces/{identifiant}/rejet
 http POST /api/demandes/listes-d-attente/{inscription}/priorite
 http POST /api/demandes/listes-d-attente/{inscription}/sortie
 http POST /api/demandes/orientations/{orientation}/commentaires

@@ -108,7 +108,7 @@ public class DepotUsagersJpa implements DepotUsagers {
                 .toList();
     }
 
-    private static Usager versDomaine(UsagerJpa entite) {
+    static Usager versDomaine(UsagerJpa entite) {
         return Usager.reconstituer(
                 new IdentifiantUsager(entite.getIdentifiant()),
                 new IdentifiantEtablissement(entite.getEtablissement()),

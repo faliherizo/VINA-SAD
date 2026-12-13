@@ -45,6 +45,15 @@ export function jetonDuFragment(fragment: string): string | null {
   return jeton !== null && /^[A-Za-z0-9_-]{16,64}$/.test(jeton) ? jeton : null;
 }
 
+/**
+ * Vrai si le lien vient d'une demande d'accès de l'usager (US-650, `#jeton=…&demande=1`) : aucun code de remise n'a
+ * été donné, et l'activation impose le second facteur à la place (ADR-0244). Le serveur en décide seul : ce marqueur
+ * ne fait que retirer de l'écran un champ que personne ne pourrait remplir.
+ */
+export function demandeDuFragment(fragment: string): boolean {
+  return new URLSearchParams(fragment.replace(/^#/, '')).get('demande') === '1';
+}
+
 /** Le motif d'un échec, d'après la réponse : seule la politique des mots de passe se dit en détail. */
 export function motifDEchec(erreur: unknown): MotifDEchec {
   if (!(erreur instanceof HttpErrorResponse) || erreur.status === 0 || erreur.status >= 500) {
@@ -63,10 +72,13 @@ export function motifDEchec(erreur: unknown): MotifDEchec {
 @Injectable({ providedIn: 'root' })
 export class LienDActivation {
   private readonly document = inject(DOCUMENT);
+  /** Lu avec le jeton : le lien vient-il d'une demande d'accès de l'usager, sans code de remise? */
+  sansCode = false;
 
   prendreLeJeton(): string | null {
     const emplacement = this.document.location;
     const jeton = jetonDuFragment(emplacement.hash);
+    this.sansCode = demandeDuFragment(emplacement.hash);
     const historique = this.document.defaultView?.history;
     if (emplacement.hash && historique) {
       historique.replaceState(historique.state, '', emplacement.pathname + emplacement.search);

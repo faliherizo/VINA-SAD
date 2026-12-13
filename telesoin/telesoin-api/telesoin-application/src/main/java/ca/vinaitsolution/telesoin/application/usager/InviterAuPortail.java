@@ -8,9 +8,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.journal.ActeJournalise;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.AleaDesInvitations;
-import ca.vinaitsolution.telesoin.domain.usager.CompteDUsagerDejaOuvert;
 import ca.vinaitsolution.telesoin.domain.usager.CoordonneesDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -87,7 +85,7 @@ public class InviterAuPortail {
         AccesAuPortail.exigerLaPermission(contexte);
         Usager fiche = AccesAuPortail.exigerLaFiche(sources.usagers(), contexte, usager);
         regles.consentement().exigerAccorde(contexte.etablissement(), usager);
-        exigerAucunCompte(contexte, usager);
+        AccesAuPortail.exigerAucunCompte(sources.comptes(), contexte, usager);
         Instant maintenant = regles.horloge().instant();
         InvitationAuPortailDeLUsager.exigerAucuneInvitationActiveDeLUsager(sources.invitations().deLaFiche(contexte, usager),
                 maintenant);
@@ -111,15 +109,6 @@ public class InviterAuPortail {
     private record Remise(CommandeDeRemise commande, CoordonneesDeRemise coordonnees) {
     }
 
-    /** Le compte de l'usager porte l'UUID de sa fiche pour identité métier (ADR-0244). */
-    private void exigerAucunCompte(ContexteAutorisation contexte, IdentifiantUsager usager) {
-        boolean dejaOuvert = sources.comptes().deLEtablissement(contexte, contexte.etablissement()).stream()
-                .anyMatch(compte -> compte.estActif() && compte.roles().contains(Role.ROLE_TS_USAGER)
-                        && usager.toString().equals(compte.identifiantMetier()));
-        if (dejaOuvert) {
-            throw new CompteDUsagerDejaOuvert();
-        }
-    }
 
     /**
      * Émet, remet, puis enregistre : un envoi qui échoue ne laisse aucune invitation active, qui bloquerait la

@@ -34,6 +34,18 @@ public final class AdresseDActivation {
         return origine.orElseThrow(() -> new IllegalStateException("Aucune origine publique déclarée.")) + "/connexion";
     }
 
+    /**
+     * Le marqueur que porte le lien d'une invitation venue de la demande de l'usager (US-650) : la page d'activation
+     * n'y demande aucun code de remise. Il ne décide de rien — le serveur lit l'origine sur l'invitation —, il ne fait
+     * qu'éviter de demander à l'usager un code qu'il n'a jamais reçu.
+     */
+    public static final String MARQUEUR_DE_LA_DEMANDE = "&demande=1";
+
+    /** Le lien complet d'une invitation venue d'une demande, pour le courriel de la fiche. */
+    public String completeDeLaDemande(String jeton) {
+        return complete(jeton) + MARQUEUR_DE_LA_DEMANDE;
+    }
+
     /** Le lien complet, pour un message qui part à distance. */
     public String complete(String jeton) {
         return origine.orElseThrow(() -> new IllegalStateException("Aucune origine publique déclarée.")) + CHEMIN

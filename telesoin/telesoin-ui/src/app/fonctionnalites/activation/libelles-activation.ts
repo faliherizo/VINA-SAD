@@ -7,6 +7,8 @@ export const LIBELLES_ACTIVATION = {
   'ecran.connexion.activation.titre': 'Activer votre compte',
   'ecran.connexion.activation.introduction':
     'Saisissez le code de remise que votre équipe de soins vous a donné et la date de naissance de la personne suivie, puis choisissez votre mot de passe.',
+  'ecran.connexion.activation.introduction-sans-code':
+    'Vous avez demandé l’accès au portail : saisissez votre date de naissance et choisissez votre mot de passe. Vous activerez ensuite un second facteur, obligatoire pour ce compte.',
   'ecran.connexion.activation.lien-absent':
     "Ce lien d'activation est incomplet. Ouvrez de nouveau le lien reçu, au complet, ou demandez une nouvelle invitation à votre équipe de soins.",
   'ecran.connexion.activation.code-de-remise': 'Code de remise',

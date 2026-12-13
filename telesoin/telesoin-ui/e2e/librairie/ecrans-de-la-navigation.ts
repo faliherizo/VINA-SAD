@@ -485,6 +485,14 @@ export const ECRANS: readonly Ecran[] = [
     rangees: [],
   },
   {
+    // US-650 (ADR-0244) — file des demandes d'accès au portail faites par les usagers.
+    nom: "Demandes d'accès au portail",
+    compte: 'intervenant' as const,
+    chemin: '/demandes-d-acces-au-portail',
+    pret: 'tbody tr',
+    rangees: [{ conteneur: 'tbody tr:first-child .actions', enfants: '.ts-bouton' }],
+  },
+  {
     // Critère 1.2 — libellés de l'interface surchargés par l'établissement (ADR-0087).
     nom: 'Libellés de l’interface',
     compte: 'administration' as const,

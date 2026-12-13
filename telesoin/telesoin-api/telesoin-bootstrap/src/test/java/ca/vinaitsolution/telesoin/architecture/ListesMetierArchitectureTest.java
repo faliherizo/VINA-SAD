@@ -436,6 +436,8 @@ class ListesMetierArchitectureTest {
                     + "produit — aucun, redirigé, suspendu, rétabli — affichés au personnel (US-647)"),
             Map.entry("usager/OrigineDeLInvitation", "origines d'une invitation que le code distingue — geste du "
                     + "personnel ou demande de l'usager —, la seconde imposant le second facteur (US-643, US-650)"),
+            Map.entry("usager/EtatDeLaDemandeDAcces", "états qu'une demande d'accès au portail reçoit de ses gestes — "
+                    + "en attente, acceptée, rejetée —, chacun décidant de ce que la file permet encore (US-650)"),
             // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de
             // l'établissement, non cette liste.
             Map.entry("usager/PresentationDesFusions", "présentations d'un dossier fusionné que le code sait rendre — "

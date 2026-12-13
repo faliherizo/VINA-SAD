@@ -60,6 +60,34 @@ class MessagerieDesInvitationsTest {
     }
 
     @Test
+    @DisplayName("US-650 : le lien d'une demande d'accès n'annonce aucun code, mais le second facteur, dans les deux "
+            + "rédactions")
+    void lienDeLaDemande() throws Exception {
+        new MessagerieDesInvitationsParCourriel(relais, "telesoin@demonstration.invalid").remettre(
+                new MessageDInvitation("rita.tremblay@exemple.invalid", LangueDeLInvitation.FRANCAIS,
+                        PartDeLInvitation.LIEN_SANS_CODE, LIEN, Optional.empty()));
+
+        MimeMessage courriel = relais.courriels.getFirst();
+        String brut = ContenuMime.partie(courriel, "text/plain");
+        assertThat(brut).contains("Vous avez demandé l'accès au portail").contains("Aucun code de remise")
+                .contains("second facteur").contains("Activer mon compte au portail\n" + LIEN)
+                .doesNotContain("jamais envoyé par courriel");
+        assertThat(ContenuMime.partie(courriel, "text/html")).contains("second facteur")
+                .contains("href=\"https://telesoin.demonstration.invalid/activation#jeton=a&lt;b&amp;c\"");
+    }
+
+    @Test
+    @DisplayName("US-650 : le texto du lien de la demande ne porte que le lien")
+    void textoDuLienDeLaDemande() {
+        new MessagerieDesInvitationsParTextoSimule(relais, "telesoin@demonstration.invalid").remettre(
+                new MessageDInvitation("4185550142", LangueDeLInvitation.FRANCAIS, PartDeLInvitation.LIEN_SANS_CODE,
+                        LIEN, Optional.empty()));
+
+        assertThat(relais.simples.getFirst().getText()).startsWith("VINA Télésoin : activez votre compte")
+                .endsWith(LIEN);
+    }
+
+    @Test
     @DisplayName("une adresse d'expédition que le relais ne peut pas lire n'émet rien et se dit non aboutie")
     void expediteurIllisible() {
         assertThatThrownBy(() -> new MessagerieDesInvitationsParCourriel(relais, "telesoin@demonstration.invalid")

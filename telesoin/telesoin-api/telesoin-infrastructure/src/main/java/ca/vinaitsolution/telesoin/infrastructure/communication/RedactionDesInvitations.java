@@ -2,7 +2,6 @@ package ca.vinaitsolution.telesoin.infrastructure.communication;
 
 import ca.vinaitsolution.telesoin.domain.usager.LangueDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.MessageDInvitation;
-import ca.vinaitsolution.telesoin.domain.usager.PartDeLInvitation;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.ResourceBundle;
@@ -12,7 +11,8 @@ import org.springframework.web.util.HtmlUtils;
  * Les textes des messages d'invitation au portail (US-644, critère 1.2), lus dans {@code i18n/invitations_*.properties}
  * : le courriel en texte brut et en HTML, le texto. Sous la marque VINA seulement, sans donnée clinique ni nom
  * d'établissement de santé. L'avis de suspension par fusion (US-647) suit la même forme, avec ses propres paragraphes
- * et l'adresse de connexion pour seul lien.
+ * et l'adresse de connexion pour seul lien; l'invitation venue de la demande de l'usager (US-650), les siens, sans code
+ * remis ailleurs.
  */
 final class RedactionDesInvitations {
 
@@ -24,6 +24,12 @@ final class RedactionDesInvitations {
             new String[] {"invitation.courriel.salutation", "invitation.courriel.introduction",
                 "invitation.courriel.consigne"}, "invitation.courriel.bouton",
             new String[] {"invitation.courriel.code-ailleurs", "invitation.courriel.prudence",
+                "invitation.courriel.pied"});
+    /** US-650 : le lien d'une demande d'accès, sans code remis ailleurs, second facteur annoncé. */
+    private static final Gabarit INVITATION_DE_LA_DEMANDE = new Gabarit("invitation.courriel.sujet",
+            new String[] {"invitation.courriel.salutation", "invitation.demande.introduction",
+                "invitation.demande.consigne"}, "invitation.courriel.bouton",
+            new String[] {"invitation.demande.second-facteur", "invitation.demande.prudence",
                 "invitation.courriel.pied"});
     private static final Gabarit AVIS_DE_FUSION = new Gabarit("avis-de-fusion.courriel.sujet",
             new String[] {"invitation.courriel.salutation", "avis-de-fusion.courriel.introduction",
@@ -84,7 +90,8 @@ final class RedactionDesInvitations {
     /** Le texto : une phrase, la part et rien d'autre. */
     String texto(MessageDInvitation message) {
         return switch (message.part()) {
-            case LIEN -> texte(message.langue(), "invitation.texto.lien").replace("{{lien}}", message.valeur());
+            case LIEN, LIEN_SANS_CODE -> texte(message.langue(), "invitation.texto.lien")
+                    .replace("{{lien}}", message.valeur());
             case CODE -> texte(message.langue(), "invitation.texto.code").replace("{{code}}", message.valeur());
             case AVIS_DE_FUSION -> texte(message.langue(), "avis-de-fusion.texto")
                     .replace("{{lien}}", message.valeur());
@@ -92,7 +99,11 @@ final class RedactionDesInvitations {
     }
 
     private static Gabarit gabarit(MessageDInvitation message) {
-        return message.part() == PartDeLInvitation.AVIS_DE_FUSION ? AVIS_DE_FUSION : INVITATION;
+        return switch (message.part()) {
+            case AVIS_DE_FUSION -> AVIS_DE_FUSION;
+            case LIEN_SANS_CODE -> INVITATION_DE_LA_DEMANDE;
+            case LIEN, CODE -> INVITATION;
+        };
     }
 
     private static String echapper(String texte) {

@@ -313,7 +313,9 @@ public class ConfigurationModules {
                         // US-643 (ADR-0244) : le second facteur proposé (défaut) ou imposé à l'activation du compte.
                         ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsagerParParametre.champ(),
                         // US-644 (ADR-0244) : l'adresse d'expédition des courriels d'invitation de l'établissement.
-                        ca.vinaitsolution.telesoin.application.usager.ExpediteurDesInvitationsParParametre.champ())
+                        ca.vinaitsolution.telesoin.application.usager.ExpediteurDesInvitationsParParametre.champ(),
+                        // US-650 (ADR-0244) : le délai au bout duquel une demande d'accès non traitée s'efface, 30 j.
+                        ca.vinaitsolution.telesoin.application.usager.DelaiDesDemandesDAccesParParametre.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

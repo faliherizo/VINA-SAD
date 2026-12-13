@@ -68,6 +68,7 @@ export const RUBRIQUES: readonly Rubrique[] = [
       '/objets-connectes',
       '/integration',
       '/doublons-d-usagers',
+      '/demandes-d-acces-au-portail',
       '/imports-rsipa',
     ],
     prefixes: ['/usagers/'],

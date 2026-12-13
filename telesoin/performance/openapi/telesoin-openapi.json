@@ -146,7 +146,6 @@
      }
     },
     "required": [
-     "code",
      "dateDeNaissance",
      "jeton",
      "motDePasse"
@@ -4511,6 +4510,18 @@
     ],
     "type": "object"
    },
+   "DefiAntiRobot.Defi": {
+    "properties": {
+     "defi": {
+      "type": "string"
+     },
+     "difficulte": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "DefinitionDeCycleDeVie": {
     "properties": {
      "contenu": {
@@ -4829,6 +4840,100 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "DemandesDAccesController.Accuse": {
+    "properties": {
+     "statut": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DemandesDAccesController.DemandePublique": {
+    "properties": {
+     "accord": {
+      "type": "boolean"
+     },
+     "courriel": {
+      "maxLength": 254,
+      "minLength": 0,
+      "type": "string"
+     },
+     "dateDeNaissance": {
+      "format": "date",
+      "type": "string"
+     },
+     "defi": {
+      "maxLength": 256,
+      "minLength": 0,
+      "type": "string"
+     },
+     "etablissement": {
+      "maxLength": 32,
+      "minLength": 0,
+      "type": "string"
+     },
+     "langue": {
+      "pattern": "(?i)(fr|en)(-CA)?",
+      "type": "string"
+     },
+     "nom": {
+      "maxLength": 100,
+      "minLength": 0,
+      "type": "string"
+     },
+     "prenom": {
+      "maxLength": 100,
+      "minLength": 0,
+      "type": "string"
+     },
+     "preuve": {
+      "maxLength": 20,
+      "minLength": 0,
+      "type": "string"
+     },
+     "siteWeb": {
+      "maxLength": 256,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "accord",
+     "courriel",
+     "dateDeNaissance",
+     "defi",
+     "etablissement",
+     "nom",
+     "prenom",
+     "preuve"
+    ],
+    "type": "object"
+   },
+   "DemandesDAccesController.Rapprochement": {
+    "properties": {
+     "usager": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "usager"
+    ],
+    "type": "object"
+   },
+   "DemandesDAccesController.Rejet": {
+    "properties": {
+     "motif": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "motif"
+    ],
     "type": "object"
    },
    "DemandesDeSoutienController.Demande": {
@@ -6164,6 +6269,17 @@
     "required": [
      "nom"
     ],
+    "type": "object"
+   },
+   "EtablissementsDesDemandesDAcces.VueEtablissement": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "EtatDuCycle": {
@@ -9212,6 +9328,38 @@
      },
      "usager": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "GererLesDemandesDAcces.VueDemande": {
+    "properties": {
+     "courriel": {
+      "type": "string"
+     },
+     "dateDeNaissance": {
+      "format": "date",
+      "type": "string"
+     },
+     "echeance": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "etat": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "prenom": {
+      "type": "string"
+     },
+     "recueA": {
+      "format": "date-time",
       "type": "string"
      }
     },
@@ -12957,6 +13105,29 @@
      "elements": {
       "items": {
        "$ref": "#/components/schemas/GererLeParc.LigneParc"
+      },
+      "type": "array"
+     },
+     "numeroPage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "taillePage": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "PageGererLesDemandesDAcces.VueDemande": {
+    "properties": {
+     "elements": {
+      "items": {
+       "$ref": "#/components/schemas/GererLesDemandesDAcces.VueDemande"
       },
       "type": "array"
      },
@@ -29840,6 +30011,189 @@
     },
     "tags": [
      "demandes-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces": {
+   "post": {
+    "operationId": "deposer_3",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandesDAccesController.DemandePublique"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DemandesDAccesController.Accuse"
+        }
+       }
+      },
+      "description": "Accepted"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces/defi": {
+   "get": {
+    "operationId": "defi",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DefiAntiRobot.Defi"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces/etablissements": {
+   "get": {
+    "operationId": "etablissements",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EtablissementsDesDemandesDAcces.VueEtablissement"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces/file": {
+   "get": {
+    "operationId": "file_4",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "taille",
+      "required": false,
+      "schema": {
+       "default": 25,
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PageGererLesDemandesDAcces.VueDemande"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces/{identifiant}/acceptation": {
+   "post": {
+    "operationId": "accepter_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandesDAccesController.Rapprochement"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
+    ]
+   }
+  },
+  "/api/demandes-d-acces/{identifiant}/rejet": {
+   "post": {
+    "operationId": "rejeter",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemandesDAccesController.Rejet"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "demandes-d-acces-controller"
     ]
    }
   },

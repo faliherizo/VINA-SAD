@@ -64,6 +64,14 @@ const declarees: Routes = [
       import('./fonctionnalites/activation/activation').then((module) => module.Activation),
   },
   {
+    // US-650 (ADR-0244) — public, comme l'activation : l'usager demande lui-même l'accès au portail. La demande
+    // n'ouvre aucun compte; la réponse est la même, qu'une fiche concorde ou non.
+    path: 'demande-d-acces',
+    title: "Demander l'accès au portail — VINA TÉLÉSOIN",
+    loadComponent: () =>
+      import('./fonctionnalites/demande-d-acces/demande-d-acces').then((module) => module.DemandeDAcces),
+  },
+  {
     // FONC-S05 — public, comme la connexion : l'établissement en clôture n'ouvre plus de sessions, et
     // c'est pourtant lui qui accuse réception de ses données. L'empreinte de l'archive en est la clé.
     path: 'fin-de-contrat',
@@ -182,6 +190,17 @@ const declarees: Routes = [
     canActivate: [gardeAuthentification],
     loadComponent: () =>
       import('./fonctionnalites/registre/doublons-d-usagers').then((module) => module.DoublonsDUsagers),
+  },
+  {
+    // US-650 (ADR-0244) : file des demandes d'accès au portail que l'usager a faites lui-même — rapprocher, accepter,
+    // rejeter.
+    path: 'demandes-d-acces-au-portail',
+    title: "Demandes d'accès au portail — VINA TÉLÉSOIN",
+    canActivate: [gardeAuthentification],
+    loadComponent: () =>
+      import('./fonctionnalites/demandes-d-acces/demandes-d-acces-au-portail').then(
+        (module) => module.DemandesDAccesAuPortail,
+      ),
   },
   {
     // Addenda 1, Q13 (ADR-0177) : évaluations du RSIPA lues d'un fichier CSV, essayées à blanc puis versées.

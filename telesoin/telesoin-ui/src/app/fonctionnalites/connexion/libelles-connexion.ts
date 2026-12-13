@@ -69,4 +69,6 @@ export const LIBELLES_CONNEXION = {
     'Accompagne les résidents qui l’y ont autorisée.',
   'ecran.connexion.metier.partenaire-demonstration':
     'Répond aux demandes confiées par l’établissement, une fois rattaché à un partenaire.',
+  'ecran.connexion.pas-encore-de-compte': 'Vous êtes suivi et n’avez pas encore de compte?',
+  'ecran.connexion.demander-l-acces-au-portail': 'Demander l’accès au portail',
 } as const;

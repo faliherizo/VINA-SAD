@@ -186,6 +186,30 @@
     },
     {
       "surface": "WEB",
+      "chemin": "/demandes-d-acces-au-portail",
+      "titre": "Portal access requests",
+      "pourQui": "Registration staff, clinician",
+      "etapes": [
+        {
+          "titre": "What the screen is for",
+          "texte": "Handle the portal access requests that patients made themselves, on the public « Request access to the portal » form. A request whose name, date of birth and email match a single file is accepted automatically; the others wait here. The queue only shows what the person entered, and an unprocessed request is removed when the delay set by the facility expires (30 days by default)."
+        },
+        {
+          "titre": "Match and accept",
+          "texte": "First verify the person's identity (for example by calling them back at the number in their file). « Match and accept », search for their file from three letters, then « Accept and invite »: the patient's consent to the « portal » purpose is recorded, and the activation link goes to the email recorded in the file, never to the one entered. No handover code: activation requires the second factor."
+        },
+        {
+          "titre": "Reject",
+          "texte": "« Reject », write the reason, then « Reject the request ». Nothing is sent to the requester. Each reading of the queue, acceptance and rejection is logged."
+        },
+        {
+          "titre": "If something goes wrong",
+          "texte": "A file without an email: check the address with the person, record it in their file, then accept again. An account already open or a still-active invitation is handled from the file, in the patient portal section."
+        }
+      ]
+    },
+    {
+      "surface": "WEB",
       "chemin": "/imports-rsipa",
       "titre": "RSIPA assessments",
       "pourQui": "Registration staff",

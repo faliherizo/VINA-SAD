@@ -885,7 +885,16 @@ public enum ActeJournalise {
      * compte suspendu, fusion annulée —, lus à sa connexion et dont il prend connaissance. Non cliniques.
      */
     CONSULTER_SES_AVIS_DE_COMPTE("Consultation de ses avis de compte à la connexion", false),
-    PRENDRE_CONNAISSANCE_D_UN_AVIS_DE_COMPTE("Prise de connaissance d'un avis de compte", false);
+    PRENDRE_CONNAISSANCE_D_UN_AVIS_DE_COMPTE("Prise de connaissance d'un avis de compte", false),
+    /*
+     * US-650 (ADR-0244) : la demande d'accès au portail faite par l'usager, de sa réception (sous « systeme », sans rien
+     * de ce qu'il a saisi) à son acceptation, automatique ou par une intervenante, à son rejet et à son épuration.
+     */
+    RECEVOIR_UNE_DEMANDE_D_ACCES("Demande d'accès au portail reçue dans la file de l'établissement", false),
+    CONSULTER_LES_DEMANDES_D_ACCES("Consultation de la file des demandes d'accès au portail", false),
+    ACCEPTER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail acceptée : accord consigné et invitation envoyée", false),
+    REJETER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail rejetée, avec son motif", false),
+    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false);
 
     private final String libelle;
     private final boolean clinique;
