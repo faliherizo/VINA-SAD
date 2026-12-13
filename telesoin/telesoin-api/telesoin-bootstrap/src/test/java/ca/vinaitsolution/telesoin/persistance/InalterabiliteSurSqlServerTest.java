@@ -6,47 +6,44 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ca.vinaitsolution.telesoin.domain.cles.RegistreDesCles;
 import ca.vinaitsolution.telesoin.domain.incident.JournalDesSignauxDAlerte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.RegistreDesClesJdbc;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.RegistreDesIncidentsJdbc;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 /**
  * Le contrat des tables en ajout seul, sur SQL Server réel (US-609-f, ADR-0227), plus ce qui est propre au mécanisme
  * de la 290 : la procédure {@code mettre_en_ajout_seul} refuse ce qu'elle ne sait pas faire en le disant, se rejoue
  * sans effet, et reste hors de portée du rôle applicatif.
+ *
+ * <p>Le registre des clés est porté en JPA (US-609-h7, ADR-0229) : les adaptateurs essayés sont ceux de l'application
+ * démarrée sur SQL Server, sous son compte d'exécution et son cloisonnement ({@link ContratJpaSurSqlServer}).
  */
 @DisplayName("Tables en ajout seul, sur SQL Server (mécanisme de la 290; registres des clés et des incidents)")
-class InalterabiliteSurSqlServerTest extends SurSqlServerReel implements ContratDeLInalterabilite {
+class InalterabiliteSurSqlServerTest extends ContratJpaSurSqlServer implements ContratDeLInalterabilite {
+
+    @Autowired private RegistreDesCles registreDesCles;
+    @Autowired private JournalDesSignauxDAlerte journalDesSignaux;
 
     @Override
     public RegistreDesCles registreDesCles() {
-        return new RegistreDesClesJdbc(new NamedParameterJdbcTemplate(sourceApplicative()), dialecte());
+        return registreDesCles;
     }
 
     @Override
     public JournalDesSignauxDAlerte journalDesSignaux() {
-        return new RegistreDesIncidentsJdbc(JdbcClient.create(sourceApplicative()), dialecte());
-    }
-
-    @Override
-    public CloisonnementDeLaBase cloisonnement() {
-        return cloisonnementDeLApplication();
+        return journalDesSignaux;
     }
 
     @Override
     public JdbcTemplate application() {
-        return new JdbcTemplate(sourceApplicative());
+        return jdbcDeLApplication();
     }
 
     /** Une connexion du propriétaire, portée posée puis retirée : elle retourne au pool sans contexte. */

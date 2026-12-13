@@ -59,6 +59,14 @@ public class CompteJpa {
     @Column(name = "creee_a", nullable = false)
     private Instant creeeA;
 
+    /**
+     * Langue de l'interface retenue au profil (Liquibase 162, ADR-0120) : lue et écrite par
+     * {@link PreferencesDeLangueRepository} seul. Ni insérée ni mise à jour avec le compte, pour que son
+     * enregistrement n'écrase jamais un choix posé entre-temps.
+     */
+    @Column(name = "langue_preferee", length = 2, insertable = false, updatable = false)
+    private String languePreferee;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "compte_role", joinColumns = @JoinColumn(name = "compte"))
     @Column(name = "role", nullable = false, length = 64)

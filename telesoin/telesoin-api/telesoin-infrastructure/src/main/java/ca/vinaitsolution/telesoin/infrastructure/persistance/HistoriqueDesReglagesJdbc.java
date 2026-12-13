@@ -39,7 +39,7 @@ class HistoriqueDesReglagesJdbc {
         jdbc.sql("insert into reglage_module_version (etablissement, module_cle, version, valeurs, signe_par, signe_a) "
                         + "values (?, ?, ?, ?, ?, ?)")
                 .params(etablissement.code(), publiee.module().valeur(), publiee.numero(),
-                        json.dictionnaire(publiee.valeurs()), signature.par(), HistoriqueDesRolesJdbc.utc(signature.le()))
+                        json.dictionnaire(publiee.valeurs()), signature.par(), InstantsEnBase.versBase(signature.le()))
                 .update();
     }
 
@@ -52,6 +52,6 @@ class HistoriqueDesReglagesJdbc {
 
     private VersionDeReglages version(ResultSet ligne, int rang) throws SQLException {
         return new VersionDeReglages(new CleDeModule(ligne.getString("module_cle")), ligne.getInt("version"),
-                json.lireDictionnaire(ligne.getString("valeurs")), HistoriqueDesRolesJdbc.signature(ligne));
+                json.lireDictionnaire(ligne.getString("valeurs")), SignaturesDeVersionEnBase.lire(ligne));
     }
 }

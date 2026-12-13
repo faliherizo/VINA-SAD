@@ -43,7 +43,7 @@ class SelsDePseudonymisationSurPostgresTest extends SurPostgresReel {
     @Autowired private MockMvc mvc;
 
     @Nested
-    @DisplayName("Contrat du dépôt, sur l'adaptateur JDBC")
+    @DisplayName("Contrat du dépôt, sur l'adaptateur JPA")
     class Contrat extends ContratDuDepotDesSelsEnveloppes {
 
         @Override
