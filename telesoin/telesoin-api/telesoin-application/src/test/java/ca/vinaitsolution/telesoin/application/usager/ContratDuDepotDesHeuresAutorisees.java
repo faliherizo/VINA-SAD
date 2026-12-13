@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Contrat du port {@link DepotAutorisationsDHeures} (ADR-0174), exécuté contre chaque implémentation — en mémoire et
- * JDBC sur PostgreSQL — pour qu'elles se substituent l'une à l'autre (LSP) : une autorisation se relit à l'identique,
+ * JPA sur PostgreSQL et SQL Server — pour qu'elles se substituent l'une à l'autre (LSP) : une autorisation se relit à l'identique,
  * facultatifs compris; rien ne franchit l'usager ni l'établissement; une autorisation ne se remplace qu'une fois, et le
  * refus est le même partout.
  */
