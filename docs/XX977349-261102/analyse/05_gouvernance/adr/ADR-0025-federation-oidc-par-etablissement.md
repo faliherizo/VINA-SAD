@@ -140,6 +140,11 @@ interrogé directement serait une autre implantation du port `CoffreDeSecrets`.
   `telesoin.securite.authentification`, jamais à l'écran) et réauthentification devient une entrée
   `OUVRIR_SESSION` de l'établissement; les refus nourrissent la détection des refus répétés.
 
+> **Complété par ADR-0249 (US-629, 2026-12-13).** Pour Microsoft Entra ID : authentification du client par certificat
+> (`private_key_jwt`) au choix de l'établissement, `tid` vérifié et `tid`/`oid` conservés sur la liaison, groupes qui
+> proposent un rôle à la première connexion seulement. Les rôles ne viennent toujours jamais du jeton : une
+> proposition n'attribue rien tant que l'administration ne l'a pas confirmée.
+
 ## Conséquences
 
 ### Positives

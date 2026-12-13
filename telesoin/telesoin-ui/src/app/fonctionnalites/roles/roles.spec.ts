@@ -33,6 +33,8 @@ describe('Écran des rôles', () => {
     http.match(racine).forEach((r) => r.flush(roles));
     http.match(`${racine}/permissions`).forEach((r) => r.flush(permissions));
     http.match(`${racine}/incompatibilites`).forEach((r) => r.flush([]));
+    http.match(`${racine}/groupes-du-fournisseur`).forEach((r) => r.flush([]));
+    http.match(`${racine}/propositions`).forEach((r) => r.flush([]));
     await new Promise((resolution) => setTimeout(resolution, 0));
     fixture.detectChanges();
   }
@@ -275,8 +277,15 @@ describe('Écran des rôles', () => {
     http.match(racine).forEach((r) => r.flush('panne', { status: 503, statusText: 'Indisponible' }));
     http.match(`${racine}/permissions`).forEach((r) => r.flush([]));
     http.match(`${racine}/incompatibilites`).forEach((r) => r.flush([]));
+    http.match(`${racine}/groupes-du-fournisseur`).forEach((r) => r.flush([]));
+    http.match(`${racine}/propositions`).forEach((r) => r.flush([]));
     await new Promise((resolution) => setTimeout(resolution, 0));
     vide.detectChanges();
     expect((vide.nativeElement as HTMLElement).textContent).toContain('Rôles indisponibles.');
+  });
+
+  it('US-629 : seuls les rôles personnalisés actifs se proposent par groupe du fournisseur', () => {
+    const proposables = (fixture.componentInstance as unknown as { rolesProposables(): unknown }).rolesProposables();
+    expect(proposables).toEqual([{ id: 'r2', libelle: 'Liaison' }]);
   });
 });

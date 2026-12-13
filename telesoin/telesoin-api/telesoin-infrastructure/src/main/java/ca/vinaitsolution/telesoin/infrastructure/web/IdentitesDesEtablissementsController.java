@@ -43,12 +43,16 @@ public class IdentitesDesEtablissementsController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    /** Le secret n'y figure jamais : seulement sa référence ({@code env:NOM_DE_VARIABLE}). */
+    /**
+     * Le secret n'y figure jamais : seulement sa référence ({@code env:NOM_DE_VARIABLE}) — celle du secret partagé, ou
+     * celle de la clef privée et du certificat ({@code methodeDuClient} = {@code CERTIFICAT}, ADR-0249).
+     */
     public record DemandeFederation(@NotBlank String libelle, @NotBlank String emetteur,
                                     @NotBlank String identifiantClient, @NotBlank String referenceDuSecret,
                                     @NotBlank String revendicationDIdentifiant, List<String> portees,
                                     String approbationDesAttributs, boolean mfaExigeeDuFournisseur,
-                                    boolean active) {
+                                    boolean active, String methodeDuClient, String locataire,
+                                    boolean lireLesGroupes) {
     }
 
     @GetMapping("/federation")
@@ -63,7 +67,14 @@ public class IdentitesDesEtablissementsController {
         return configurer.enregistrer(fournisseurContexte.depuis(requete), code, new ConfigurerLaFederation.Reglage(
                 demande.libelle(), demande.emetteur(), demande.identifiantClient(), demande.referenceDuSecret(),
                 demande.revendicationDIdentifiant(), demande.portees(), demande.approbationDesAttributs(),
-                demande.mfaExigeeDuFournisseur(), demande.active()));
+                demande.mfaExigeeDuFournisseur(), demande.active(), demande.methodeDuClient(), demande.locataire(),
+                demande.lireLesGroupes()));
+    }
+
+    /** Essai de connexion du fournisseur enregistré : découverte, clefs, locataire, secret ou certificat (ADR-0249). */
+    @GetMapping("/federation/essai")
+    public ConfigurerLaFederation.VueEssai essayerLaFederation(HttpServletRequest requete, @PathVariable String code) {
+        return configurer.essayer(fournisseurContexte.depuis(requete), code);
     }
 
     public record DemandeAccesLocal(@NotBlank String compte, @NotNull MotifDAccesLocal motif,

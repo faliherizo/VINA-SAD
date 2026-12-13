@@ -68,7 +68,8 @@ class ReponsesAnormalesDuFournisseurTest {
         metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         validation = new ValidationDuJetonDIdentite(metadonnees, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees, validation,
-                reference -> java.util.Optional.of("secret")), "https://telesoin.exemple/retour");
+                reference -> java.util.Optional.of("secret"), new AssertionDuClient(horloge, new GenerateurDEtatSecurise())),
+                "https://telesoin.exemple/retour");
     }
 
     private static ConfigurationDeFederation configuration() {

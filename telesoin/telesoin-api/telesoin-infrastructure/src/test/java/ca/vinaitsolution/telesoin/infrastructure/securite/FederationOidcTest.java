@@ -56,7 +56,7 @@ class FederationOidcTest {
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(
-                environnement::get)), RETOUR);
+                environnement::get), new AssertionDuClient(horloge, new GenerateurDEtatSecurise())), RETOUR);
     }
 
     @AfterEach
@@ -264,7 +264,8 @@ class FederationOidcTest {
         }
 
         @Test
-        @DisplayName("rôles d'application, groupes, courriel et locataire d'Entra ID n'entrent pas dans l'attestation")
+        @DisplayName("rôles d'application et courriel n'entrent pas dans l'attestation; groupes non lus sans demande; "
+                + "tid et oid seulement comme attributs (ADR-0249)")
         void revendicationsIgnorees() {
             fournisseur.alterer(jeton -> jeton.claim("roles", java.util.List.of("Telesoin.SuperAdmin"))
                     .claim("groups", java.util.List.of("0000-groupe")).claim("email", "autre@exemple.quebec")
@@ -273,7 +274,12 @@ class FederationOidcTest {
             assertThat(identite.identifiant()).isEqualTo("inf.tremblay");
             assertThat(identite.sujet().sujet()).isNotEqualTo("objet");
             assertThat(IdentiteAttestee.class.getRecordComponents()).extracting(c -> c.getName())
-                    .containsExactly("identifiant", "sujet", "authentifieeA", "mfaAttestee");
+                    .containsExactly("identifiant", "sujet", "authentifieeA", "mfaAttestee", "attributs");
+            assertThat(IdentiteAttestee.AttributsDuLocataire.class.getRecordComponents()).extracting(c -> c.getName())
+                    .as("ni rôles ni courriel : seulement locataire, objet et groupes").containsExactly(
+                            "locataire", "objet", "groupes");
+            assertThat(identite.attributs()).isEqualTo(new IdentiteAttestee.AttributsDuLocataire(
+                    "0a1b2c3d-0000-4000-8000-00000000c155", "objet", java.util.List.of()));
         }
     }
 

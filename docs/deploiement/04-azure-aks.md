@@ -114,7 +114,7 @@ Calico ni Cilium à installer. Cas d'essai : `telesoin/outils/kubernetes/cas-d-e
   rotation d'un secret au Key Vault, TLS de bout en bout de l'Application Gateway (scan du point public),
   politiques réseau sous Cilium, trafic média par l'IP publique dédiée.
 
-## 7. Fédération d'identité : Entra ID par établissement (ADR-0025, ADR-0158)
+## 7. Fédération d'identité : Entra ID par établissement (ADR-0025, ADR-0158, ADR-0249)
 
 Procédure complète, côté Entra et côté Télésoin :
 `docs/XX977349-261102/analyse/02_architecture/16_federation_oidc_entra_id.md`, § 9.
@@ -125,9 +125,16 @@ Procédure complète, côté Entra et côté Télésoin :
   exposé à l'API comme variable `OIDC_<CODE>`; l'écran Exploitation › Identités ne le désigne que par `env:OIDC_<CODE>`.
   La variable est lue au démarrage du processus : après une rotation au Key Vault, redémarrer l'API
   (`kubectl rollout restart deployment/api -n telesoin`) avant de retirer l'ancien secret chez Entra.
+- **Par certificat (recommandé, ADR-0249)** : `deploiement/pipeline/entra.mjs` avec `authentification: 'certificat'`
+  crée au Key Vault le certificat `telesoin-oidc-<code>-certificat` (politique `application/x-pem-file`), l'attache à
+  l'inscription d'application et rend la ligne `secrets.objetsKeyVault.api.OIDC_<CODE>_CERTIFICAT`. L'API reçoit le PEM
+  (clef privée PKCS #8 puis certificat) par le pilote CSI; l'écran le désigne par `env:OIDC_<CODE>_CERTIFICAT`, méthode
+  « certificat », et signale l'échéance à 30 jours. Renouveler au Key Vault, redémarrer l'API, puis retirer l'ancien
+  certificat chez Entra. Guide de l'organisme : `docs/documentation-utilisateur/guide-d-adhesion-entra-id.md`.
 - Émetteur à saisir : `https://login.microsoftonline.com/<tid>/v2.0` (locataire unique; `common`, `organizations`,
   `consumers` refusés).
 - Sortie réseau : l'API joint `login.microsoftonline.com` en 443 (découverte, clefs, échange du code); la garde des
   adresses sortantes (ADR-0145) reste fermée aux réseaux internes.
-- La migration 202 (`liaison_institutionnelle`) passe avec le Job `migration`; rien d'autre à déployer.
+- Les migrations 202 (`liaison_institutionnelle`) et 384 (ADR-0249 : méthode du client, locataire, groupes) passent
+  avec le Job `migration`; rien d'autre à déployer.
 - ⛔ Essai contre le locataire réel de l'organisme : `connexion-entra-reelle.spec.ts` (§ 9.5 du document 16).

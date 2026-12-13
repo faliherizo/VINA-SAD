@@ -47,11 +47,17 @@ GET,/api/administration/regles-des-types-de-partenaires/{type}/versions,lecture,
 POST,/api/administration/regles-des-types-de-partenaires/{type}/versions,ecriture,SLO-4,regles-des-types-de-partenaires,creation
 GET,/api/administration/roles,lecture,SLO-3,roles,identifiants-recenses
 POST,/api/administration/roles,ecriture,SLO-4,roles,creation
+GET,/api/administration/roles/groupes-du-fournisseur,lecture,SLO-3,groupes-du-fournisseur,identifiants-recenses
+POST,/api/administration/roles/groupes-du-fournisseur,ecriture,SLO-4,groupes-du-fournisseur,creation
+POST,/api/administration/roles/groupes-du-fournisseur/{id}/retrait,ecriture,SLO-4,groupes-du-fournisseur,donnee-creee-par-le-plan
 GET,/api/administration/roles/incompatibilites,lecture,SLO-3,separation-des-taches,identifiants-recenses
 POST,/api/administration/roles/incompatibilites,ecriture,SLO-4,separation-des-taches,creation
 POST,/api/administration/roles/incompatibilites/{id}/levee,ecriture,SLO-4,separation-des-taches,donnee-creee-par-le-plan
 GET,/api/administration/roles/matrice,lecture,SLO-3,separation-des-taches,identifiants-recenses
 GET,/api/administration/roles/permissions,lecture,SLO-3,roles,identifiants-recenses
+GET,/api/administration/roles/propositions,lecture,SLO-3,groupes-du-fournisseur,identifiants-recenses
+POST,/api/administration/roles/propositions/{id}/confirmation,ecriture,SLO-4,groupes-du-fournisseur,cible-inexistante
+POST,/api/administration/roles/propositions/{id}/refus,ecriture,SLO-4,groupes-du-fournisseur,cible-inexistante
 PUT,/api/administration/roles/{id},ecriture,SLO-4,roles,donnee-creee-par-le-plan
 PUT,/api/administration/roles/{id}/comptes/{compte},ecriture,SLO-4,roles,cible-inexistante
 DELETE,/api/administration/roles/{id}/comptes/{compte},ecriture,SLO-4,roles,cible-inexistante
@@ -240,6 +246,7 @@ POST,/api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/
 POST,/api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/signalement,ecriture,SLO-4,evenements-de-securite,cible-inexistante
 GET,/api/exploitation/etablissements/{code}/federation,lecture,SLO-3,identites-des-etablissements,identifiants-recenses
 PUT,/api/exploitation/etablissements/{code}/federation,ecriture,SLO-4,identites-des-etablissements,cible-inexistante
+GET,/api/exploitation/etablissements/{code}/federation/essai,lecture,SLO-3,identites-des-etablissements,identifiants-recenses
 GET,/api/exploitation/etablissements/{code}/fin-de-contrat,lecture,SLO-3,fin-de-contrat,identifiants-recenses
 GET,/api/exploitation/etablissements/{code}/fin-de-contrat/paquet,export,SLO-13,fin-de-contrat,identifiants-recenses
 POST,/api/exploitation/etablissements/{code}/fin-de-contrat/remise,ecriture,SLO-4,fin-de-contrat,cible-inexistante

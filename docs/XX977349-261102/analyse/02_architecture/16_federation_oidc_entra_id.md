@@ -4,6 +4,9 @@
 > non de l'intention. Les affirmations renvoient à une classe, une table ou un essai. Ce qui exige un vrai locataire
 > Entra ID de l'organisme est marqué ⛔ : aucun essai n'a été fait contre Entra ID à cette date.
 >
+> **Complété par ADR-0249 (US-629, 2026-12-13)** : certificat du client (`private_key_jwt`), `tid` vérifié, groupes qui
+> proposent un rôle, essai de connexion, VINA Annuaire simulé. Les sections ci-dessous décrivent l'état de l'ADR-0158.
+>
 > Documents liés : ADR-0025 (fournisseur par établissement), ADR-0007 (rôles dynamiques et permissions), ADR-0158
 > (identité stable `iss` + `sub`), `05_securite_donnees_interoperabilite.md`, `15_hebergement_de_production_azure.md`,
 > `docs/deploiement/04-azure-aks.md` (§ fédération), `docs/deploiement/01-ovh-vps.md` (démonstration).
@@ -25,10 +28,10 @@
 | Où sont les **tenants** ? | Dans Télésoin : un tenant = un **établissement** (`etablissement`, Liquibase 028; `locataire`), inscrit par le super-administrateur. Chaque établissement déclare **son** fournisseur (`federation_etablissement`, une ligne par établissement). Côté Entra : un **locataire** (`tid`) par organisme, une inscription d'application par établissement. |
 | Où sont les **utilisateurs** ? | Les deux : l'**identité** (mot de passe, MFA, activation) chez Entra; le **compte** Télésoin (`compte_utilisateur`) ouvert par l'administration de l'établissement. Aucun compte n'est créé à la connexion. |
 | Où sont les **rôles et permissions** ? | **Dans Télésoin seulement** : `compte_role`, rôles d'établissement (`role_etablissement`, `role_permission`, `role_version`) et attributions datées (`attribution_role`), permissions déclarées par les modules (ADR-0007). |
-| Quelle source **fait foi pour les rôles** ? | **Télésoin.** `ValidationDuJetonDIdentite` ne lit ni `roles`, ni `groups`, ni `wids`; `IdentiteAttestee` n'a aucun champ de rôle; la session reçoit `compte.roles()` (`OuvrirUneSession`). Un rôle d'application Entra n'accorde rien — prouvé par `FederationOidcTest.revendicationsIgnorees` et `FederationEntraSurKeycloakTest.connexionEtRoles` (jeton portant `Telesoin.SuperAdmin`, session `ROLE_TS_INTERVENANT`). |
+| Quelle source **fait foi pour les rôles** ? | **Télésoin.** `ValidationDuJetonDIdentite` ne lit ni `roles` ni `wids`, et `groups` seulement si l'établissement l'a demandé avec l'approbation de l'organisme, pour **proposer** un rôle à la première connexion — l'administration confirme (ADR-0249); `IdentiteAttestee` n'a aucun champ de rôle; la session reçoit `compte.roles()` (`OuvrirUneSession`). Un rôle d'application Entra n'accorde rien — prouvé par `FederationOidcTest.revendicationsIgnorees` et `FederationEntraSurKeycloakTest.connexionEtRoles` (jeton portant `Telesoin.SuperAdmin`, session `ROLE_TS_INTERVENANT`). |
 | Stocke-t-on le **rôle** ? | Oui, celui de Télésoin (tables ci-dessus). Jamais celui du jeton. |
 | Stocke-t-on les **infos utilisateur** ? | Le **nom affiché** saisi par l'administration (`compte_utilisateur.nom_affichage`) — jamais le `name`, l'`email` ni le `given_name` du jeton (la portée `openid` seule est demandée). |
-| Stocke-t-on l'**identifiant unique de l'OIDC** ? | **Oui, depuis ADR-0158** : `liaison_institutionnelle (etablissement, emetteur, sujet, compte, liee_a)`, soit **`iss` + `sub`**. Avant ADR-0158, rien n'était stocké et chaque connexion reposait sur `preferred_username` (écart corrigé, § 11). `oid` et `tid` ne sont pas stockés (§ 6.2). |
+| Stocke-t-on l'**identifiant unique de l'OIDC** ? | **Oui, depuis ADR-0158** : `liaison_institutionnelle (etablissement, emetteur, sujet, compte, liee_a)`, soit **`iss` + `sub`**. Avant ADR-0158, rien n'était stocké et chaque connexion reposait sur `preferred_username` (écart corrigé, § 11). Depuis ADR-0249, `tid` et `oid` sont conservés sur la liaison **comme attributs**, jamais comme identifiant (§ 6.2). |
 | Le courriel sert-il de clé ? | **Non, jamais** (§ 6.3). |
 
 ## 1. Composants

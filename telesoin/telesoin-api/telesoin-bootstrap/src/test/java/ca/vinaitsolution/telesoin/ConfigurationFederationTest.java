@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import ca.vinaitsolution.telesoin.infrastructure.securite.GenerateurDEtatSecurise;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -80,7 +81,9 @@ class ConfigurationFederationTest {
                     "nonce-" + "x".repeat(40), "v".repeat(43), DemandeDeFederation.Invite.CONNEXION, maintenant, null);
 
             ProtocoleDeFederation garde = configuration.protocoleDeFederation(new ObjectMapper(),
-                    reference -> Optional.empty(), Clock.systemUTC(), "https://telesoin.exemple/retour", false);
+                    reference -> Optional.empty(), Clock.systemUTC(),
+                    configuration.metadonneesOidc(new ObjectMapper(), Clock.systemUTC(), false),
+                    new GenerateurDEtatSecurise(), "https://telesoin.exemple/retour", false);
             assertThatThrownBy(() -> garde.adresseDAutorisation(saisie, demande))
                     .isInstanceOf(AttestationRefusee.class)
                     .extracting(refus -> ((AttestationRefusee) refus).motif())
@@ -88,7 +91,9 @@ class ConfigurationFederationTest {
             assertThat(visites).as("aucune requête n'atteint le service interne").hasValue(0);
 
             ProtocoleDeFederation essai = configuration.protocoleDeFederation(new ObjectMapper(),
-                    reference -> Optional.empty(), Clock.systemUTC(), "https://telesoin.exemple/retour", true);
+                    reference -> Optional.empty(), Clock.systemUTC(),
+                    configuration.metadonneesOidc(new ObjectMapper(), Clock.systemUTC(), true),
+                    new GenerateurDEtatSecurise(), "https://telesoin.exemple/retour", true);
             assertThatThrownBy(() -> essai.adresseDAutorisation(saisie, demande))
                     .isInstanceOf(AttestationRefusee.class);
             assertThat(visites).as("témoin : en essai, la boucle locale est jointe").hasValue(1);

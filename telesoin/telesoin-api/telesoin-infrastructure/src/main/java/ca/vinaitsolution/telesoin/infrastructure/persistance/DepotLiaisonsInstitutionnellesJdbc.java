@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DepotLiaisonsInstitutionnellesJdbc implements DepotLiaisonsInstitutionnelles {
 
-    private static final String SELECTION = "select etablissement, emetteur, sujet, compte, liee_a "
+    private static final String SELECTION = "select etablissement, emetteur, sujet, compte, liee_a, locataire, objet "
             + "from liaison_institutionnelle where retiree_le is null and etablissement = ? and emetteur = ? ";
 
     private final JdbcClient jdbc;
@@ -50,16 +50,18 @@ public class DepotLiaisonsInstitutionnellesJdbc implements DepotLiaisonsInstitut
     @Override
     @Transactional
     public void lier(LiaisonInstitutionnelle liaison) {
-        jdbc.sql("insert into liaison_institutionnelle (etablissement, emetteur, sujet, compte, liee_a) "
-                        + "values (?, ?, ?, ?, ?)")
+        jdbc.sql("insert into liaison_institutionnelle (etablissement, emetteur, sujet, compte, liee_a, locataire, "
+                        + "objet) values (?, ?, ?, ?, ?, ?, ?)")
                 .params(liaison.etablissement().code(), liaison.sujet().emetteur(), liaison.sujet().sujet(),
-                        liaison.compte(), LocalDateTime.ofInstant(liaison.lieeA(), ZoneOffset.UTC))
+                        liaison.compte(), LocalDateTime.ofInstant(liaison.lieeA(), ZoneOffset.UTC),
+                        liaison.locataire(), liaison.objet())
                 .update();
     }
 
     private static LiaisonInstitutionnelle versDomaine(ResultSet ligne, int rang) throws SQLException {
         return new LiaisonInstitutionnelle(new IdentifiantEtablissement(ligne.getString("etablissement")),
                 new SujetInstitutionnel(ligne.getString("emetteur"), ligne.getString("sujet")),
-                ligne.getString("compte"), ligne.getObject("liee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC));
+                ligne.getString("compte"), ligne.getObject("liee_a", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                ligne.getString("locataire"), ligne.getString("objet"));
     }
 }

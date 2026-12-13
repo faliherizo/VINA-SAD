@@ -51,6 +51,10 @@
           "texte": "Under “Separation of duties”, choose a “First permission”, a “Second permission” and a “Reason”, then “Declare the incompatibility”: no role can combine these two permissions any longer, and no assignment can give both to the same person, initial roles and deactivated roles included. A refusal names the two permissions and cites the reason. A pair that a role already combines is refused: first remove one of the two from that role. “Lift” puts the pair back into use; the lifted rule remains on record. No rule is supplied: the establishment declares its own."
         },
         {
+          "titre": "Identity provider groups",
+          "texte": "Under “Identity provider groups”, enter the Entra ID “Group (object ID)”, an optional “Group name” and the “Suggested role” — an active custom role — then “Declare the mapping”. At a person's first institutional sign-in, each of their groups suggests that role; the suggestion appears under “Pending role suggestions”. “Confirm” assigns it with the usual safeguards (never to yourself, separation of duties); “Refuse” discards it. Nothing is granted without confirmation, and roles are never recomputed from the token at later sign-ins. “Remove” ends a mapping. The provider must be allowed to read groups, on the operations screen, with the organization's approval."
+        },
+        {
           "titre": "Role matrix",
           "texte": "“Export the role matrix (CSV)” downloads one row per permission and one column per role — X when the role grants it, deactivated roles flagged —, and for each permission those declared incompatible with it. The export is recorded in the log."
         },

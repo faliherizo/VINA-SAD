@@ -93,6 +93,9 @@ databaseChangeLog:
   # US-645 (ADR-0244) : suspension du compte de l'usager à la fin du suivi et au décès (pendant PostgreSQL : 382).
   - include:
       file: db/sqlserver/383-cycle-de-vie-du-compte.sql
+  # US-629 (ADR-0249) : fédération Entra ID — certificat, locataire, groupes proposant des rôles (pendant PostgreSQL : 384).
+  - include:
+      file: db/sqlserver/385-federation-entra-id.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

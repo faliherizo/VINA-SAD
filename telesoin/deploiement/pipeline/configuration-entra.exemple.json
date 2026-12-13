@@ -22,6 +22,7 @@
   "registre": { "nom": "<nom de l'ACR>", "groupeDeRessources": "<groupe de ressources de l'ACR>" },
   "signature": { "keyVault": "<Key Vault partagé des attestations>", "cle": "telesoin-attestations", "groupeDeRessources": "<groupe de ressources de ce Key Vault>" },
   "etablissements": [
-    { "code": "SQ-CN" }
+    { "code": "SQ-CN" },
+    { "code": "SQ-AT", "authentification": "certificat" }
   ]
 }

@@ -9,6 +9,7 @@ import { Notifications } from '../../noyau/notifications';
 import { Dialogue } from '../../partage/dialogue';
 import { LIBELLES_DES_ROLES } from './libelles-des-roles';
 import { SeparationDesTaches } from './separation-des-taches';
+import { GroupesDuFournisseur, RoleProposable } from './groupes-du-fournisseur';
 import { LIBELLES_ROLES } from './libelles-roles';
 
 interface VueRole {
@@ -83,7 +84,7 @@ interface GroupeDePermissions {
 @Component({
   selector: 'ts-roles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialogue, DateRegionale, SeparationDesTaches],
+  imports: [Dialogue, DateRegionale, SeparationDesTaches, GroupesDuFournisseur],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -195,6 +196,8 @@ interface GroupeDePermissions {
     </section>
 
     <ts-separation-des-taches [permissions]="composables()" />
+
+    <ts-groupes-du-fournisseur [roles]="rolesProposables()" />
 
     <ts-dialogue
       [titre]="renommage() ? t('ecran.roles.renommer-un-role-de-depart') : t(enModification() ? 'ecran.roles.modifier-un-role' : 'ecran.roles.creer-un-role')"
@@ -452,6 +455,10 @@ export class Roles implements OnInit {
   protected readonly portees = PORTEES(this.t);
   protected readonly chargement = signal(true);
   protected readonly composables = signal<readonly string[]>([]);
+  /** US-629 : les rôles qu'un groupe du fournisseur d'identités peut proposer — personnalisés et actifs. */
+  protected readonly rolesProposables = computed<readonly RoleProposable[]>(() =>
+    this.roles().filter((role) => !role.deDepart && role.actif).map((role) => ({ id: role.id, libelle: role.libelle })),
+  );
   protected readonly exportEnCours = signal(false);
   protected readonly groupes = computed<readonly GroupeDePermissions[]>(() => {
     const parModule = new Map<string, string[]>();

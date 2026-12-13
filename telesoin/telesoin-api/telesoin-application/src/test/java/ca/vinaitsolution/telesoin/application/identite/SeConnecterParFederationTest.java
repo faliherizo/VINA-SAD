@@ -473,4 +473,80 @@ class SeConnecterParFederationTest {
                     .isInstanceOf(AccesRefuse.class);
         }
     }
+
+    @Nested
+    @DisplayName("ADR-0249 — un locataire Entra partagé, attributs conservés, groupes lus à la première connexion")
+    class LocatairePartage {
+
+        private static final String LOCATAIRE = "9b2f4c1e-0d3a-4e5b-8c7d-6f1a2b3c4d5e";
+        private static final String EMETTEUR = "https://login.microsoftonline.com/" + LOCATAIRE + "/v2.0";
+
+        private final List<String> constats = new ArrayList<>();
+
+        @BeforeEach
+        void partager() {
+            for (IdentifiantEtablissement etablissement : List.of(SQ_CN, SQ_AT)) {
+                configurations.enregistrer(new ConfigurationDeFederation(etablissement, "Entra ID partagé",
+                        URI.create(EMETTEUR), "telesoin-" + etablissement.code(), new ReferenceDeSecret("env:OIDC"),
+                        "preferred_username", List.of(), null, false, true, "exploitant", MAINTENANT));
+            }
+            AtomicInteger tirage = new AtomicInteger();
+            PremiereConnexionInstitutionnelle constat = (etablissement, compte, groupes, instant) ->
+                    constats.add(etablissement.code() + "|" + compte + "|" + groupes);
+            seConnecter = new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations,
+                    protocole, () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons, constat),
+                    memoire.comptes, memoire.ouvrirUneSession(horloge), memoire.encadrement(horloge));
+        }
+
+        private SeConnecterParFederation.Achevement connecter(String etablissement, String upn, String objet,
+                                                              List<String> groupes) {
+            DemandeDeFederation demande = seConnecter.commencer(etablissement, Invite.CONNEXION, null).demande();
+            attestations.put("code", new IdentiteAttestee(upn, new SujetInstitutionnel(EMETTEUR, "sub-" + objet),
+                    MAINTENANT, false, new IdentiteAttestee.AttributsDuLocataire(LOCATAIRE, objet, groupes)));
+            return seConnecter.achever("code", demande.etat(), demande);
+        }
+
+        @Test
+        @DisplayName("la liaison garde le locataire (tid) et l'objet (oid) attestés")
+        void attributsConserves() {
+            connecter("SQ-CN", "inf.tremblay", "oid-tremblay", List.of());
+            assertThat(liaisons.contenu).containsExactly(new LiaisonInstitutionnelle(SQ_CN,
+                    new SujetInstitutionnel(EMETTEUR, "sub-oid-tremblay"), "inf.tremblay", MAINTENANT, LOCATAIRE,
+                    "oid-tremblay"));
+        }
+
+        @Test
+        @DisplayName("les groupes ne sont constatés qu'à la première connexion, jamais recalculés ensuite")
+        void groupesALaPremiereConnexionSeulement() {
+            connecter("SQ-CN", "inf.tremblay", "oid-tremblay", List.of("grp-infirmieres"));
+            connecter("SQ-CN", "inf.tremblay", "oid-tremblay", List.of("grp-infirmieres", "grp-gestion"));
+            assertThat(constats).containsExactly("SQ-CN|inf.tremblay|[grp-infirmieres]");
+        }
+
+        @Test
+        @DisplayName("deux établissements du même locataire : chacun lie ses propres comptes, jamais ceux de l'autre")
+        void deuxEtablissementsUnLocataire() {
+            assertThat(connecter("SQ-CN", "inf.tremblay", "oid-tremblay", List.of()).etablissement())
+                    .isEqualTo("SQ-CN");
+            assertThat(connecter("SQ-AT", "inf.lavoie", "oid-lavoie", List.of()).etablissement())
+                    .isEqualTo("SQ-AT");
+            assertThat(liaisons.contenu).extracting(LiaisonInstitutionnelle::etablissement)
+                    .containsExactly(SQ_CN, SQ_AT);
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.tremblay", "oid-tremblay", List.of()))
+                    .as("le locataire est partagé, les comptes ne le sont pas").isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("aucun compte de l'établissement pour cette identité")).isTrue();
+            assertThat(constats).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("sans attributs du locataire (fournisseur générique), la liaison n'en porte aucun")
+        void sansAttributs() {
+            DemandeDeFederation demande = seConnecter.commencer("SQ-CN", Invite.CONNEXION, null).demande();
+            attestations.put("code", new IdentiteAttestee("inf.tremblay", new SujetInstitutionnel(EMETTEUR, "s"),
+                    MAINTENANT, false, null));
+            seConnecter.achever("code", demande.etat(), demande);
+            assertThat(liaisons.contenu.get(0).locataire()).isNull();
+            assertThat(constats).containsExactly("SQ-CN|inf.tremblay|[]");
+        }
+    }
 }

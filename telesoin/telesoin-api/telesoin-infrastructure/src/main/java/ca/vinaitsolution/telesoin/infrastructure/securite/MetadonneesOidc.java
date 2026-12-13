@@ -69,6 +69,24 @@ public class MetadonneesOidc {
         return lus;
     }
 
+    /**
+     * La découverte relue chez le fournisseur, cache ignoré puis rafraîchi : l'essai de connexion doit voir ce que le
+     * fournisseur publie maintenant, et non ce qu'il publiait il y a une heure (ADR-0249).
+     */
+    public Points relire(URI emetteur) {
+        String cle = sansBarreFinale(emetteur.toString());
+        Points lus = decouvrir(cle);
+        decouvertes.put(cle, new Decouverte(lus, horloge.instant()));
+        return lus;
+    }
+
+    /** Le nombre de clefs publiées, relues chez le fournisseur, cache rafraîchi (ADR-0249). */
+    public int clefsPubliees(URI adresse) {
+        JWKSet relues = lireLesClefs(adresse);
+        clefs.put(adresse, new Clefs(relues, horloge.instant()));
+        return relues.getKeys().size();
+    }
+
     /** La clef publique de cet identifiant, relue chez le fournisseur si elle est inconnue. */
     public JWK clef(URI adresse, String identifiant) {
         Instant maintenant = horloge.instant();

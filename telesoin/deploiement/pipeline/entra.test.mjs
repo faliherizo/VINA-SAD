@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   AUDIENCE_FEDEREE, EMETTEUR_GITHUB, ErreurDeConfiguration, SECRETS_PAR_IDENTITE, aReporter, etapesDeConstruction, identifiants,
-  nomsDeFederation, planEntra, verifierLaConfiguration,
+  nomsDeFederation, nomsDuCertificat, planEntra, politiqueDuCertificat, verifierLaConfiguration,
 } from './entra.mjs';
 import { executerLesEtapes } from './etapes.mjs';
 import { ExecuteurDeSimulation } from './executeur.mjs';
@@ -147,5 +147,57 @@ describe('nomsDeFederation et aReporter', () => {
     assert.match(lignes[2], /secrets\.objetsKeyVault\.api\.OIDC_SQ_CN: telesoin-oidc-sq-cn/);
     assert.match(lignes[2], /https:\/\/login\.microsoftonline\.com\/locataire-essai\/v2\.0, client app-federation, secret env:OIDC_SQ_CN/);
     assert.equal(aReporter({ ...REEL, etablissements: undefined }, {}).length, 2);
+  });
+});
+
+describe('authentification du client de fédération par certificat (US-629, ADR-0249)', () => {
+  const PARTAGE = { ...REEL, etablissements: [{ code: 'SQ-CN', authentification: 'certificat' }, { code: 'SQ-AT' }] };
+
+  it('dérive le certificat au Key Vault et la variable env:OIDC_<CODE>_CERTIFICAT', () => {
+    assert.deepEqual(nomsDuCertificat('SQ-CN'), { certificat: 'telesoin-oidc-sq-cn-certificat', variable: 'OIDC_SQ_CN_CERTIFICAT' });
+  });
+
+  it('refuse une méthode inconnue, en la nommant', () => {
+    assert.throws(() => verifierLaConfiguration({ ...REEL, etablissements: [{ code: 'SQ-CN', authentification: 'jeton' }] }, { simulation: true }),
+      /authentification « jeton » de SQ-CN : secret ou certificat attendu/);
+  });
+
+  it('crée un certificat PEM de 12 mois au Key Vault, inscrit sa seule partie publique, sans aucun secret client', () => {
+    const { etapes } = simuler(PARTAGE);
+    const cn = etapes.filter((e) => e.titre.includes('SQ-CN'));
+    const creation = cn.find((e) => e.creer.includes('certificate') && e.creer.includes('create'));
+    const politique = JSON.parse(creation.creer[creation.creer.indexOf('--policy') + 1]);
+    assert.equal(politique.secretProperties.contentType, 'application/x-pem-file');
+    assert.equal(politique.x509CertificateProperties.validityInMonths, 12);
+    assert.equal(politique.x509CertificateProperties.subject, 'CN=telesoin-dev-federation-SQ-CN');
+    assert.equal(politique.keyProperties.exportable, true);
+    const inscription = cn.find((e) => e.creer.includes('--cert'));
+    assert.deepEqual(inscription.creer.slice(-7, -2), ['--keyvault', 'kv-telesoin-dev', '--cert', 'telesoin-oidc-sq-cn-certificat', '--append']);
+    assert.match(inscription.lire.join(' '), /keyCredentials\[\?displayName=='CN=telesoin-dev-federation-SQ-CN'\]/);
+    assert.ok(!cn.some((e) => e.versLeCoffre), 'aucun secret client pour un établissement par certificat');
+    assert.ok(etapes.some((e) => e.creer.includes('Key Vault Secrets User')
+      && e.creer[e.creer.indexOf('--scope') + 1].endsWith('/secrets/telesoin-oidc-sq-cn-certificat')));
+    // L'établissement sans option garde le secret partagé.
+    assert.ok(etapes.some((e) => e.titre.includes('SQ-AT') && e.versLeCoffre));
+  });
+
+  it('ne recrée ni ne réinscrit le certificat hors rotation; la rotation le fait', () => {
+    const duCertificat = (e) => /^(certificat client|partie publique du certificat)/.test(e.titre);
+    const hors = simuler(PARTAGE).etapes.filter(duCertificat);
+    assert.equal(hors.length, 2);
+    assert.ok(hors.every((e) => e.lire && !e.toujours));
+    const rotation = simuler(PARTAGE, { rotation: true }).etapes.filter(duCertificat);
+    assert.ok(rotation.every((e) => e.toujours));
+  });
+
+  it('la politique demande un rappel avant l\'échéance', () => {
+    assert.equal(JSON.parse(politiqueDuCertificat('x')).lifetimeActions[0].trigger.daysBeforeExpiry, 30);
+  });
+
+  it('dit quoi reporter : objet du Key Vault, méthode CERTIFICAT, locataire et référence', () => {
+    const lignes = aReporter(PARTAGE, { livraison: 'app-livraison', federationSQCN: 'app-cn', federationSQAT: 'app-at' });
+    assert.match(lignes[2], /secrets\.objetsKeyVault\.api\.OIDC_SQ_CN_CERTIFICAT: telesoin-oidc-sq-cn-certificat/);
+    assert.match(lignes[2], /locataire locataire-essai, client app-cn, méthode CERTIFICAT, référence env:OIDC_SQ_CN_CERTIFICAT/);
+    assert.match(lignes[3], /secret env:OIDC_SQ_AT/);
   });
 });
