@@ -39,6 +39,9 @@ public final class DemandesDAccesDEssai {
     public final AtomicReference<DelaiDesDemandesDAcces> delai = new AtomicReference<>(
             DelaiDesDemandesDAcces.parDefaut());
     private final AtomicLong compteur = new AtomicLong();
+    /** US-645 : la réémission en libre-service de l'établissement, désactivée par défaut. */
+    public final java.util.concurrent.atomic.AtomicBoolean libreService =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public final DeposerUneDemandeDAcces deposer = new DeposerUneDemandeDAcces(demandes, etablissement -> delai.get(),
             portail.horloge, () -> new UUID(0x650, compteur.incrementAndGet()));
@@ -47,7 +50,8 @@ public final class DemandesDAccesDEssai {
             new AccorderLAccesDeLaDemande.Regles(new AccordDeLaDemandeParFinalite(portail.referentiels.consultation(),
                     portail.declarations, portail.horloge, () -> new UUID(0x651, compteur.incrementAndGet())),
                     new ConsentementAuPortailParFinalite(portail.referentiels.consultation(), portail.declarations),
-                    etablissement -> portail.duree.get(), alea(), portail.horloge), portail.remettre);
+                    etablissement -> portail.duree.get(), alea(), etablissement -> libreService.get(),
+                    portail.horloge), portail.remettre);
     public final GererLesDemandesDAcces gerer = new GererLesDemandesDAcces(demandes, portail.usagers, accorder,
             portail.horloge);
     public final TraiterLesDemandesDAcces traiter = new TraiterLesDemandesDAcces(demandes,

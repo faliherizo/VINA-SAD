@@ -71,4 +71,5 @@ export const LIBELLES_CONNEXION = {
     'Répond aux demandes confiées par l’établissement, une fois rattaché à un partenaire.',
   'ecran.connexion.pas-encore-de-compte': 'Vous êtes suivi et n’avez pas encore de compte?',
   'ecran.connexion.demander-l-acces-au-portail': 'Demander l’accès au portail',
+  'ecran.connexion.lien-mot-de-passe-oublie': 'Mot de passe oublié?',
 } as const;

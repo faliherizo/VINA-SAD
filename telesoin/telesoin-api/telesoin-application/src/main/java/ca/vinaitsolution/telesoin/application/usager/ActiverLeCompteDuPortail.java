@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.usager;
 
 import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
+import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.usager.ActivationRefusee;
@@ -33,6 +34,10 @@ import java.util.UUID;
  * imposé si l'établissement le veut, ou si l'invitation vient d'une demande de l'usager, faute de code remis en
  * personne; sinon il est proposé.
  *
+ * <p>Une invitation de l'usager réémise alors qu'il a déjà son compte (US-645) ne l'ouvre pas une seconde fois : elle
+ * en remplace le mot de passe ({@link ReprendreLeCompteParLInvitation}), sous le même identifiant. Si ce compte est
+ * suspendu, l'activation est refusée comme les autres, sans compter d'essai faux.
+ *
  * <p>L'invitation est lue verrouillée dans l'unité
  * ({@link DepotInvitationsAuPortailDeLUsager#verrouilleePourLActivation}) : deux activations simultanées du même lien
  * se suivent, la seconde est refusée comme les autres, et aucun essai faux compté ne se perd.
@@ -56,8 +61,9 @@ public class ActiverLeCompteDuPortail {
     }
 
     /** Ce qui la décide et l'écrit. */
-    public record Regles(OuvrirLeCompteInvite ouverture, SecondFacteurDeLUsager secondFacteur, AleaDesInvitations alea,
-                         UniteDeLActivation unite, JournalDesAuthentifications journal, Clock horloge) {
+    public record Regles(OuvrirLeCompteInvite ouverture, ReprendreLeCompteParLInvitation reprise,
+                         SecondFacteurDeLUsager secondFacteur, AleaDesInvitations alea, UniteDeLActivation unite,
+                         JournalDesAuthentifications journal, Clock horloge) {
     }
 
     /** Ce que la personne saisit : le jeton du lien, le code de remise, sa date de naissance, son mot de passe. */
@@ -70,8 +76,12 @@ public class ActiverLeCompteDuPortail {
         }
     }
 
-    /** Le compte ouvert : son identifiant attribué, à montrer, sa nature, et si le second facteur est imposé. */
-    public record CompteActive(String identifiant, NatureDInvitation nature, boolean secondFacteurImpose) {
+    /**
+     * Le compte ouvert ou repris : son identifiant, à montrer, sa nature, si le second facteur est imposé, et s'il est
+     * déjà inscrit — un compte repris (US-645) garde le sien, rien n'est à enrôler.
+     */
+    public record CompteActive(String identifiant, NatureDInvitation nature, boolean secondFacteurImpose,
+                               boolean secondFacteurInscrit) {
     }
 
     public ActiverLeCompteDuPortail(Sources sources, Regles regles) {
@@ -105,19 +115,45 @@ public class ActiverLeCompteDuPortail {
                     VOIE + " : preuve refusée ou invitation close");
             return Optional.empty();
         }
-        return Optional.of(ouvrir(invitation, nomAffiche(invitation, fiche.orElseThrow()), motDePasse));
+        String nom = nomAffiche(invitation, fiche.orElseThrow());
+        Optional<CompteUtilisateur> existant = invitation.nature() == NatureDInvitation.USAGER
+                ? regles.reprise().compteDeLaFiche(invitation) : Optional.empty();
+        if (existant.isEmpty()) {
+            return Optional.of(ouvrir(invitation, nom, motDePasse));
+        }
+        if (!existant.get().estActif()) {
+            regles.journal().refus(invitation.etablissement(), "invitation " + invitation.identifiant(),
+                    VOIE + " : compte de l'usager suspendu");
+            return Optional.empty();
+        }
+        return Optional.of(reprendre(invitation, existant.get(), nom, motDePasse));
+    }
+
+    private CompteActive reprendre(InvitationAuPortailDeLUsager invitation, CompteUtilisateur compte, String nom,
+                                   String motDePasse) {
+        ContexteAutorisation titulaire = new ContexteAutorisation(compte.identifiant(), invitation.etablissement(),
+                Set.of(), compte.roles());
+        ReprendreLeCompteParLInvitation.Reprise reprise = regles.reprise().reprendre(titulaire, invitation.usager(),
+                new OuvrirLeCompteInvite.Ouverture(invitation, nom, motDePasse, false), imposeParLesRegles(invitation));
+        regles.journal().reussite(invitation.etablissement(), compte.identifiant(), VOIE);
+        return new CompteActive(compte.identifiant(), invitation.nature(), reprise.secondFacteurImpose(),
+                reprise.secondFacteurInscrit());
+    }
+
+    private boolean imposeParLesRegles(InvitationAuPortailDeLUsager invitation) {
+        return invitation.origine().imposeLeSecondFacteur()
+                || regles.secondFacteur().impose(invitation.etablissement());
     }
 
     private CompteActive ouvrir(InvitationAuPortailDeLUsager invitation, String nom, String motDePasse) {
         IdentifiantDeConnexionAttribue identifiant = identifiantLibre();
-        boolean impose = invitation.origine().imposeLeSecondFacteur()
-                || regles.secondFacteur().impose(invitation.etablissement());
+        boolean impose = imposeParLesRegles(invitation);
         ContexteAutorisation compte = new ContexteAutorisation(identifiant.valeur(), invitation.etablissement(),
                 Set.of(), Set.of(OuvrirLeCompteInvite.roleDe(invitation.nature())));
         regles.ouverture().ouvrir(compte, invitation.usager(),
                 new OuvrirLeCompteInvite.Ouverture(invitation, nom, motDePasse, impose));
         regles.journal().reussite(invitation.etablissement(), identifiant.valeur(), VOIE);
-        return new CompteActive(identifiant.valeur(), invitation.nature(), impose);
+        return new CompteActive(identifiant.valeur(), invitation.nature(), impose, false);
     }
 
     /** Le proche est nommé par l'invitation; l'usager, par sa fiche, prénom d'abord, comme il se présente. */

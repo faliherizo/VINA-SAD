@@ -3,6 +3,15 @@ package ca.vinaitsolution.telesoin.application.doubles;
 import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.LireLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.ReinitialiserLeSecondFacteurDeLUsager;
+import ca.vinaitsolution.telesoin.application.usager.ReprendreLeCompteParLInvitation;
+import ca.vinaitsolution.telesoin.application.usager.SuspendreLeCompteDeLUsager;
+import ca.vinaitsolution.telesoin.application.usager.TraiterLaFinDesSuivis;
+import ca.vinaitsolution.telesoin.domain.usager.DelaiDeSuspensionApresLeSuivi;
+import ca.vinaitsolution.telesoin.domain.usager.SuiviDeLaFiche;
+import java.util.HashMap;
+import java.util.Map;
 import ca.vinaitsolution.telesoin.application.usager.OuvrirLeCompteInvite;
 import ca.vinaitsolution.telesoin.application.usager.UniteDeLActivation;
 import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
@@ -68,6 +77,12 @@ public final class PortailDeLUsagerDEssai {
     public final DepotsEnMemoire.Comptes comptes = new DepotsEnMemoire.Comptes();
     public final DepotsEnMemoire.Consentements consentements = new DepotsEnMemoire.Consentements();
     public final InvitationsAuPortailDeLUsagerEnMemoire invitations = new InvitationsAuPortailDeLUsagerEnMemoire();
+    /** US-645 : le second facteur, les questions de récupération et les suspensions des comptes. */
+    public final IdentiteDuCompteEnMemoire.Facteurs facteurs = new IdentiteDuCompteEnMemoire.Facteurs();
+    public final IdentiteDuCompteEnMemoire.Questions questions = new IdentiteDuCompteEnMemoire.Questions();
+    public final CompteEtFusionEnMemoire.Suspensions suspensions = new CompteEtFusionEnMemoire.Suspensions();
+    public final LireLeCompteDuPortail lireLeCompte = new LireLeCompteDuPortail(new LireLeCompteDuPortail.Sources(
+            comptes, facteurs, questions, suspensions));
     public final AtomicReference<DureeDeLInvitation> duree = new AtomicReference<>(DureeDeLInvitation.parDefaut());
     public final IdentifiantUsager rita;
 
@@ -90,7 +105,7 @@ public final class PortailDeLUsagerDEssai {
     public final RevoquerLInvitationAuPortail revoquer = new RevoquerLInvitationAuPortail(invitations, horloge);
     public final ConsulterLePortailDeLUsager consulter = new ConsulterLePortailDeLUsager(
             new ConsulterLePortailDeLUsager.Sources(invitations, usagers, consentements, comptes,
-                    referentiels.consultation()), horloge);
+                    referentiels.consultation(), lireLeCompte), horloge);
     public final LierUnProche lier = new LierUnProche(
             new LierUnProche.Sources(usagers, comptes, consentements, referentiels.consultation()), horloge);
 
@@ -104,10 +119,29 @@ public final class PortailDeLUsagerDEssai {
     public final OuvrirLeCompteInvite ouverture = new OuvrirLeCompteInvite(
             new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations),
             new PolitiqueDesMotsDePasse(new ParametresDEssai(horloge).lecture(), EMPREINTES), horloge);
+    /** US-645 : la reprise du compte existant par une invitation réémise. */
+    public final ReprendreLeCompteParLInvitation reprise = new ReprendreLeCompteParLInvitation(
+            new ReprendreLeCompteParLInvitation.Sources(comptes, invitations, facteurs),
+            new PolitiqueDesMotsDePasse(new ParametresDEssai(horloge).lecture(), EMPREINTES), horloge);
     public final ActiverLeCompteDuPortail activer = new ActiverLeCompteDuPortail(
             new ActiverLeCompteDuPortail.Sources(invitations, usagers, comptes),
-            new ActiverLeCompteDuPortail.Regles(ouverture, etablissement -> secondFacteurImpose.get(),
+            new ActiverLeCompteDuPortail.Regles(ouverture, reprise, etablissement -> secondFacteurImpose.get(),
                     nombre -> aleaDesIdentifiants.get().octets(nombre), UNITE, journal(authentifications), horloge));
+
+    /** US-645 : la réinitialisation du second facteur, après vérification d'identité. */
+    public final ReinitialiserLeSecondFacteurDeLUsager reinitialiser = new ReinitialiserLeSecondFacteurDeLUsager(
+            new ReinitialiserLeSecondFacteurDeLUsager.Sources(usagers, comptes, facteurs, questions), EMPREINTES,
+            horloge);
+    /** US-645 : la suspension et sa levée, et le traitement de la fin des suivis sur le suivi de chaque fiche. */
+    public final SuspendreLeCompteDeLUsager suspendre = new SuspendreLeCompteDeLUsager(
+            new SuspendreLeCompteDeLUsager.Sources(comptes, suspensions, invitations), horloge,
+            () -> new UUID(0x645, compteur.incrementAndGet()));
+    public final Map<IdentifiantUsager, SuiviDeLaFiche> suivis = new HashMap<>();
+    public final AtomicReference<DelaiDeSuspensionApresLeSuivi> delaiApresLeSuivi =
+            new AtomicReference<>(DelaiDeSuspensionApresLeSuivi.parDefaut());
+    public final TraiterLaFinDesSuivis finDesSuivis = new TraiterLaFinDesSuivis(new TraiterLaFinDesSuivis.Sources(
+            comptes, suspensions, (contexte, usager) -> suivis.getOrDefault(usager, SuiviDeLaFiche.jamaisSuivie()),
+            etablissement -> delaiApresLeSuivi.get()), suspendre, horloge);
 
     /** Empreinte d'essai d'un mot de passe : lisible, pour qu'un essai voie ce qui a été retenu. */
     public static final EmpreinteMotDePasse EMPREINTES = new EmpreinteMotDePasse() {

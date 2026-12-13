@@ -45,7 +45,7 @@ describe('Accès au portail de l’usager', () => {
 
   beforeEach(() => {
     service = jasmine.createSpyObj<ServicePortailDeLUsager>('ServicePortailDeLUsager',
-      ['lire', 'inviterLUsager', 'inviterUnProche', 'revoquer', 'lier', 'delier']);
+      ['lire', 'inviterLUsager', 'inviterUnProche', 'revoquer', 'lier', 'delier', 'reemettre']);
     fiches = jasmine.createSpyObj<ServiceFicheUsager>('ServiceFicheUsager', ['chercherDesProches']);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(),
@@ -253,6 +253,38 @@ describe('Accès au portail de l’usager', () => {
     await monter({ ...VIDE, invitationDeLUsager: invitation({ etat: 'CONSOMMEE' }) });
     expect(texte()).toContain('Activée : le compte est ouvert');
     expect(racine().querySelector('.ts-badge--succes')).not.toBeNull();
+  });
+
+  it('US-645 : un compte ouvert n’offre plus d’inviter; sa réémission montre le code une fois, comme une invitation', async () => {
+    const COMPTE = { identifiant: 'u7kq-3mpx-9w', actif: true, secondFacteurConfigure: false, questionsDefinies: false,
+      suspension: null };
+    await monter({ ...VIDE, compte: COMPTE, invitationDeLUsager: invitation({ etat: 'CONSOMMEE' }) });
+    expect(texte()).toContain('u7kq-3mpx-9w');
+    expect(bouton('Inviter au portail')).toBeUndefined();
+    expect(texte()).not.toContain("Exige le consentement de l'usager");
+
+    service.reemettre.and.resolveTo(remise());
+    await cliquer("Réémettre l'invitation");
+    racine().querySelector('ts-compte-du-portail form')!.dispatchEvent(new Event('submit'));
+    await stable();
+    await attendre(50);
+    await stable();
+    expect(service.reemettre).toHaveBeenCalledOnceWith('u-1', A_L_ECRAN);
+    expect(racine().querySelector('[data-code]')?.textContent).toBe('K7MQ 3PXW');
+    expect(annonce()).toBe('Invitation émise. Ce qui reste à remettre ne sera plus affiché.');
+  });
+
+  it('US-645 : le compte modifié se relit, et son annonce passe par la région polie du portail', async () => {
+    const COMPTE = { identifiant: 'u7kq-3mpx-9w', actif: true, secondFacteurConfigure: true, questionsDefinies: false,
+      suspension: null };
+    await monter({ ...VIDE, compte: COMPTE });
+    const lectures = service.lire.calls.count();
+    const enfant = fixture.debugElement.query((element) => element.name === 'ts-compte-du-portail');
+    enfant.triggerEventHandler('annonce', 'Fait.');
+    enfant.triggerEventHandler('modifie', undefined);
+    await stable();
+    expect(annonce()).toBe('Fait.');
+    expect(service.lire.calls.count()).toBe(lectures + 1);
   });
 
   it('liste les proches liés, page par page, avec leur portée en mots, et en délie un', async () => {

@@ -24,8 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * Les accès au portail d'un usager, au dossier, pour le personnel (US-642, ADR-0244) : sa dernière invitation, celles
- * de ses proches, et les proches aidants liés par un consentement actif. Le personnel milieu de vie n'y figure pas :
- * il n'est pas un proche. Lecture journalisée.
+ * de ses proches, les proches aidants liés par un consentement actif, et son compte s'il en a un (US-645). Le
+ * personnel milieu de vie n'y figure pas : il n'est pas un proche. Lecture journalisée.
  */
 public class ConsulterLePortailDeLUsager {
 
@@ -34,7 +34,7 @@ public class ConsulterLePortailDeLUsager {
 
     /** Ce que la lecture réunit. */
     public record Sources(DepotInvitationsAuPortailDeLUsager invitations, DepotUsagers usagers, DepotConsentements consentements,
-                          DepotComptes comptes, ConsulterLesReferentiels referentiels) {
+                          DepotComptes comptes, ConsulterLesReferentiels referentiels, LireLeCompteDuPortail compte) {
     }
 
     /** Un proche aidant lié au dossier, et ce que l'usager lui permet. */
@@ -42,9 +42,12 @@ public class ConsulterLePortailDeLUsager {
                                boolean saisie, boolean notifications, Instant accordeA) {
     }
 
-    /** @param invitationDeLUsager la plus récente, nulle si l'usager n'a jamais été invité */
+    /**
+     * @param invitationDeLUsager la plus récente, nulle si l'usager n'a jamais été invité
+     * @param compte              le compte de l'usager (US-645), nul s'il n'en a pas
+     */
     public record VuePortail(VueInvitation invitationDeLUsager, List<VueInvitation> invitationsDeProches,
-                             List<VueProcheLie> prochesLies) {
+                             List<VueProcheLie> prochesLies, LireLeCompteDuPortail.VueCompteDuPortail compte) {
     }
 
     public ConsulterLePortailDeLUsager(Sources sources, Clock horloge) {
@@ -63,7 +66,8 @@ public class ConsulterLePortailDeLUsager {
                 .findFirst().orElse(null);
         List<VueInvitation> deProches = invitations.stream()
                 .filter(vue -> vue.nature() == NatureDInvitation.PROCHE).toList();
-        return new VuePortail(deLUsager, deProches, prochesLies(contexte, usager, maintenant));
+        return new VuePortail(deLUsager, deProches, prochesLies(contexte, usager, maintenant),
+                sources.compte().vue(contexte, usager).orElse(null));
     }
 
     private List<VueProcheLie> prochesLies(ContexteAutorisation contexte, IdentifiantUsager usager,

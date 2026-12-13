@@ -103,6 +103,10 @@
           "texte": "« Ajouter une consigne » : catégorie, texte, date de début et, si on la connaît, date de fin. Une consigne en vigueur s'affiche en bandeau « Attention » en tête de la fiche, du dossier de télésuivi et du dossier de santé. Une consigne dont la catégorie exige deux intervenants (« Intervention à deux » par défaut) empêche aussi d'assigner un intervenant seul à ses interventions planifiées, tant qu'elle n'est pas retirée. Elle ne se supprime pas : « Retirer », avec un motif; elle reste lisible parmi les consignes de l'usager."
         },
         {
+          "titre": "Compte du portail de l'usager",
+          "texte": "La carte « Accès au portail » de la fiche montre le compte de l'usager : identifiant de connexion, état (actif ou suspendu, avec le motif et la date) et second facteur. « Réémettre l'invitation » sert au lien échu, au code perdu et au mot de passe oublié : l'invitation précédente est révoquée, une nouvelle part par la remise choisie; un compte ouvert garde son identifiant et son second facteur, et l'usager choisit un nouveau mot de passe à l'activation. « Réinitialiser le second facteur » exige d'abord de vérifier l'identité : en personne, en attestant avoir vu une pièce d'identité avec photo, ou par les questions de récupération de l'usager, dont les réponses sont comparées; l'usager en inscrit un nouveau à sa connexion suivante. Le compte est suspendu après la clôture du dernier épisode, au bout du délai de l'établissement (30 jours par défaut), et réactivé à la réinscription; il l'est aussitôt au décès signalé par un système source. Un compte suspendu n'offre aucun geste. Chaque geste est consigné au journal."
+        },
+        {
           "titre": "Règle",
           "texte": "L'inscription et l'import sont réservés aux agents d'inscription ; les autres métiers consultent le registre et y recherchent une personne. La fiche se lit par ceux qui consultent le registre; elle se modifie par l'inscription et l'intervenante; les consignes de sécurité se donnent et se retirent par l'intervenante et le pilotage clinique."
         }

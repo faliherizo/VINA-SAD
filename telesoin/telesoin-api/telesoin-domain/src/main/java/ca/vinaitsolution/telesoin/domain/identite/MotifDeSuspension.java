@@ -11,5 +11,18 @@ public enum MotifDeSuspension {
      * Les deux dossiers d'une fusion avaient chacun un compte d'usager : celui du dossier versé est suspendu, celui du
      * dossier conservé demeure. L'annulation de la fusion lève la suspension.
      */
-    FUSION_DE_DOSSIERS
+    FUSION_DE_DOSSIERS,
+
+    /**
+     * Le dernier épisode de suivi de la fiche est clos depuis le délai que l'établissement retient (US-645, 30 jours par
+     * défaut) : le compte d'un usager qui n'est plus suivi ne reste pas ouvert. La réinscription — un nouvel épisode —
+     * le réactive sans nouvelle invitation.
+     */
+    FIN_DU_SUIVI,
+
+    /**
+     * Le système source a signalé le décès de l'usager (ADT, {@code DECES}, US-645) : le compte est suspendu sans délai
+     * et ses invitations révoquées. Seule l'annulation du signalement par sa source lève la suspension.
+     */
+    DECES
 }

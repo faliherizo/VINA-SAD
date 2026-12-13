@@ -58,7 +58,7 @@ class ActivationControllerTest {
 
     private ActivationController.VueActivation activer(boolean impose) {
         when(activation.activer(any())).thenReturn(new ActiverLeCompteDuPortail.CompteActive("u7kq-3mpx-9w",
-                NatureDInvitation.USAGER, impose));
+                NatureDInvitation.USAGER, impose, false));
         return controleur.activer(requete, new ActivationController.DemandeDActivation(" jeton ", "ABCD2345",
                 LocalDate.of(1948, 5, 31), "un mot de passe assez long"));
     }
@@ -76,6 +76,19 @@ class ActivationControllerTest {
                 .isEqualTo(new ActivationController.CompteEnActivation("u7kq-3mpx-9w",
                         MAINTENANT.plus(ActivationController.DUREE_DE_L_ENROLEMENT)));
         assertThat(activer(false).secondFacteur()).isEqualTo("PROPOSE");
+    }
+
+    @Test
+    @DisplayName("US-645 : un compte repris qui a déjà son second facteur n'ouvre aucune session d'enrôlement")
+    void secondFacteurInscrit() {
+        when(activation.activer(any())).thenReturn(new ActiverLeCompteDuPortail.CompteActive("u7kq-3mpx-9w",
+                NatureDInvitation.USAGER, true, true));
+
+        ActivationController.VueActivation vue = controleur.activer(requete, new ActivationController
+                .DemandeDActivation("jeton", "", LocalDate.of(1948, 5, 31), "un mot de passe assez long"));
+
+        assertThat(vue).isEqualTo(new ActivationController.VueActivation("u7kq-3mpx-9w", "USAGER", "INSCRIT"));
+        assertThat(requete.getSession(false)).isNull();
     }
 
     @Test

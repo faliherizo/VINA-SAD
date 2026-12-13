@@ -50,8 +50,32 @@ export interface ProcheLie extends Readonly<PorteeDuProche> {
   readonly accordeA: string;
 }
 
+/** Pourquoi le compte de l'usager est suspendu (US-645, US-647, ADR-0244). */
+export type MotifDeSuspension = 'FIN_DU_SUIVI' | 'DECES' | 'FUSION_DE_DOSSIERS';
+
+/** Le compte du portail de l'usager, vu du personnel (US-645) : jamais de secret, seulement son état. */
+export interface CompteDuPortail {
+  readonly identifiant: string;
+  readonly actif: boolean;
+  readonly secondFacteurConfigure: boolean;
+  readonly questionsDefinies: boolean;
+  readonly suspension: { readonly motif: MotifDeSuspension; readonly depuis: string } | null;
+}
+
+/** Comment l'identité de l'usager a été vérifiée avant de réinitialiser son second facteur (US-645). */
+export type VerificationDIdentite = 'EN_PERSONNE' | 'QUESTIONS_VERIFIEES';
+
+/** La réinitialisation demandée : la vérification faite, l'attestation de la pièce ou les réponses données. */
+export interface DemandeDeReinitialisation {
+  readonly verification: VerificationDIdentite;
+  readonly pieceVerifiee: boolean;
+  readonly reponses: readonly string[] | null;
+}
+
 /** L'accès au portail autour d'une fiche : l'invitation de l'usager, celles des proches, les proches liés. */
 export interface VuePortail {
+  /** Le compte ouvert de l'usager (US-645), nul s'il n'en a pas. */
+  readonly compte?: CompteDuPortail | null;
   readonly invitationDeLUsager: InvitationAuPortail | null;
   readonly invitationsDeProches: readonly InvitationAuPortail[];
   readonly prochesLies: readonly ProcheLie[];
@@ -89,6 +113,25 @@ export class ServicePortailDeLUsager {
   inviterUnProche(usager: string, nomDuProche: string, portee: PorteeDuProche,
     remise: DemandeDeRemise): Promise<InvitationRemise> {
     return this.inviter(usager, { nature: 'PROCHE', nomDuProche: nomDuProche.trim(), ...portee, ...remise });
+  }
+
+  /** Réémet l'invitation de l'usager (US-645) : la précédente est révoquée, une nouvelle part. */
+  reemettre(usager: string, remise: DemandeDeRemise): Promise<InvitationRemise> {
+    return firstValueFrom(this.http.post<InvitationRemise>(
+      urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}/portail/invitations/reemission`), remise));
+  }
+
+  /** Les énoncés des questions de récupération du compte, à poser à l'usager (US-645). */
+  async questions(usager: string): Promise<readonly string[]> {
+    const lues = await firstValueFrom(this.http.get<{ enonces: string[] }>(
+      urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}/portail/compte/questions`)));
+    return lues.enonces;
+  }
+
+  /** Réinitialise le second facteur du compte de l'usager, après vérification de son identité (US-645). */
+  reinitialiserLeSecondFacteur(usager: string, demande: DemandeDeReinitialisation): Promise<void> {
+    return firstValueFrom(this.http.post<void>(urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}`
+      + '/portail/compte/second-facteur/reinitialisation'), demande));
   }
 
   revoquer(usager: string, invitation: string): Promise<void> {

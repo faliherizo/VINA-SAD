@@ -78,7 +78,8 @@ public class ActivationController {
 
     /**
      * Le compte ouvert : l'identifiant attribué, à montrer et à retenir, sa nature ({@code USAGER}, {@code PROCHE}) et
-     * le second facteur, {@code IMPOSE} ou {@code PROPOSE}.
+     * le second facteur, {@code IMPOSE} ou {@code PROPOSE}; {@code INSCRIT} pour un compte repris par une invitation
+     * réémise (US-645) qui a déjà le sien : aucune session d'enrôlement ne s'ouvre alors.
      */
     public record VueActivation(String identifiant, String nature, String secondFacteur) {
     }
@@ -96,6 +97,9 @@ public class ActivationController {
         frein.exiger(requete.getRemoteAddr(), "activation:" + EmpreinteDeSecret.de(demande.jeton().strip()).hexadecimal());
         ActiverLeCompteDuPortail.CompteActive compte = activation.activer(new ActiverLeCompteDuPortail.Demande(
                 demande.jeton(), demande.code(), demande.dateDeNaissance(), demande.motDePasse()));
+        if (compte.secondFacteurInscrit()) {
+            return new VueActivation(compte.identifiant(), compte.nature().name(), "INSCRIT");
+        }
         retenir(requete, compte.identifiant());
         return new VueActivation(compte.identifiant(), compte.nature().name(),
                 compte.secondFacteurImpose() ? "IMPOSE" : "PROPOSE");

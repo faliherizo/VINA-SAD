@@ -894,7 +894,20 @@ public enum ActeJournalise {
     CONSULTER_LES_DEMANDES_D_ACCES("Consultation de la file des demandes d'accès au portail", false),
     ACCEPTER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail acceptée : accord consigné et invitation envoyée", false),
     REJETER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail rejetée, avec son motif", false),
-    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false);
+    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false),
+    /*
+     * US-645 (ADR-0244) : le cycle de vie du compte de l'usager — la réémission de son invitation, qui révoque la
+     * précédente et, activée, remplace le mot de passe du compte ouvert; la réinitialisation de son second facteur après
+     * vérification d'identité (le mode au journal, jamais les réponses); la suspension à la fin du suivi ou au décès, et
+     * la réactivation à la réinscription. Non cliniques.
+     */
+    REEMETTRE_L_INVITATION("Invitation au portail réémise, la précédente révoquée", false),
+    REPRENDRE_LE_COMPTE_PAR_LA_REEMISSION("Mot de passe du compte du portail remplacé par une invitation réémise", false),
+    CONSULTER_LES_QUESTIONS_DE_L_USAGER("Consultation des énoncés des questions de récupération d'un usager", false),
+    REINITIALISER_LE_SECOND_FACTEUR_DE_L_USAGER(
+            "Second facteur du compte de l'usager réinitialisé après vérification de son identité", false),
+    SUSPENDRE_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager suspendu, avec motif", false),
+    REACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager réactivé, sa suspension levée", false);
 
     private final String libelle;
     private final boolean clinique;

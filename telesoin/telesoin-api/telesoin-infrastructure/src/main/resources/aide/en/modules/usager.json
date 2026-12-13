@@ -103,6 +103,10 @@
           "texte": "“Add an instruction”: category, text, start date and, if known, end date. An instruction in effect is displayed as a “Caution” banner at the top of the file, of the remote monitoring record and of the health record. An instruction whose category requires two workers (“Two-person intervention” by default) also prevents assigning a single worker to the patient's scheduled interventions, as long as it is not removed. It cannot be deleted: “Remove”, with a reason; it remains readable among the patient's instructions."
         },
         {
+          "titre": "Patient portal account",
+          "texte": "The “Portal access” card of the file shows the patient's account: sign-in identifier, status (active or suspended, with the reason and date) and second factor. “Reissue the invitation” serves an expired link, a lost code and a forgotten password: the previous invitation is revoked and a new one is sent by the chosen delivery; an open account keeps its identifier and second factor, and the patient chooses a new password on activation. “Reset the second factor” first requires verifying identity: in person, by attesting that a photo ID was seen, or with the patient's recovery questions, whose answers are compared; the patient enrols a new one at the next sign-in. The account is suspended after the last episode closes, once the facility's delay has passed (30 days by default), and reactivated on re-enrolment; it is suspended at once when a source system reports the patient's death. A suspended account offers no action. Every action is logged."
+        },
+        {
           "titre": "Rule",
           "texte": "Enrolment and import are reserved for enrolment agents; other occupations consult the registry and search for a person in it. The file can be read by those who consult the registry; it is edited by enrolment and by the care worker; safety instructions are given and removed by the care worker and clinical management."
         }

@@ -340,4 +340,69 @@ public interface ContratDeLActivation {
         lire(activation(recue, "AAAAAAAA", NAISSANCE, adresse()), 403);
         assertThat(etatDeLInvitationDeLUsager(rita)).isEqualTo("REVOQUEE");
     }
+
+    private List<String> actesReussisDe(String auteur) throws Exception {
+        List<String> actes = new ArrayList<>();
+        lire(comme(get("/api/utilisation/journal?taille=100"), etablissement(), "ROLE_TS_PILOTAGE"), 200)
+                .get("elements").forEach(entree -> {
+                    if (auteur.equals(entree.get("auteur").asText()) && entree.get("reussi").asBoolean()) {
+                        actes.add(entree.path("acte").asText() + " " + entree.path("precision").asText(""));
+                    }
+                });
+        return actes;
+    }
+
+    @Test
+    @DisplayName("US-645 : la réémission révoque la précédente; activée, elle reprend le compte sous le même "
+            + "identifiant et le nouveau mot de passe; un compte suspendu n'est plus réémis; tout est au journal")
+    default void reemissionEtReprise() throws Exception {
+        String rita = inscrire();
+        Recue premiere = inviterLUsager(rita);
+        String identifiant = lire(activation(premiere, premiere.code(), NAISSANCE, adresse()), 200)
+                .get("identifiant").asText();
+
+        JsonNode remise = lire(infirmiere(post("/api/registre-usagers/" + rita + "/portail/invitations/reemission"))
+                .content("{}"), 201);
+        Recue reemise = new Recue(remise.get("lienDActivation").asText().substring("/activation#jeton=".length()),
+                remise.get("codeDeRemise").asText(), remise.get("invitation").get("identifiant").asText());
+        JsonNode reprise = lire(activation(reemise, reemise.code(), NAISSANCE, adresse()), 200);
+
+        assertThat(reprise.get("identifiant").asText()).isEqualTo(identifiant);
+        assertThat(lire(connexion(identifiant), 200).get("identifiant").asText()).isEqualTo(rita);
+        JsonNode compte = lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200).get("compte");
+        assertThat(compte.get("identifiant").asText()).isEqualTo(identifiant);
+        assertThat(compte.get("actif").asBoolean()).isTrue();
+        assertThat(actesReussisDe("essai.643.role_ts_intervenant")).anyMatch(acte -> acte.startsWith(
+                "REEMETTRE_L_INVITATION"));
+        assertThat(actesReussisDe(identifiant)).anyMatch(acte -> acte.startsWith(
+                "REPRENDRE_LE_COMPTE_PAR_LA_REEMISSION"));
+    }
+
+    @Test
+    @DisplayName("US-645 : le second facteur se réinitialise après vérification en personne; sans pièce attestée, "
+            + "refus; sans questions, aucun énoncé; l'acte est au journal, avec le mode")
+    default void reinitialisationDuSecondFacteur() throws Exception {
+        String rita = inscrire();
+        Recue recue = inviterLUsager(rita);
+        MvcResult resultat = mvc().perform(activation(recue, recue.code(), NAISSANCE, adresse())).andReturn();
+        MockHttpSession session = (MockHttpSession) resultat.getRequest().getSession(false);
+        String secret = lire(post("/api/activation/second-facteur").session(session), 200).get("secret").asText();
+        String code = calculTotp().codePour(secret, Instant.now().getEpochSecond() / CalculTotp.SECONDES_PAR_PAS);
+        lire(post("/api/activation/second-facteur/confirmation").session(session)
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("code", code))), 200);
+        String reinitialiser = "/api/registre-usagers/" + rita + "/portail/compte/second-facteur/reinitialisation";
+        assertThat(lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200).get("compte")
+                .get("secondFacteurConfigure").asBoolean()).isTrue();
+
+        lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail/compte/questions")), 422);
+        lire(infirmiere(post(reinitialiser)).content(JSON.writeValueAsString(Map.of("verification", "EN_PERSONNE",
+                "pieceVerifiee", false))), 422);
+        lire(infirmiere(post(reinitialiser)).content(JSON.writeValueAsString(Map.of("verification", "EN_PERSONNE",
+                "pieceVerifiee", true))), 204);
+
+        assertThat(lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200).get("compte")
+                .get("secondFacteurConfigure").asBoolean()).isFalse();
+        assertThat(actesReussisDe("essai.643.role_ts_intervenant")).contains(
+                "REINITIALISER_LE_SECOND_FACTEUR_DE_L_USAGER vérification d'identité : EN_PERSONNE");
+    }
 }

@@ -90,6 +90,9 @@ databaseChangeLog:
   # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant PostgreSQL : 380).
   - include:
       file: db/sqlserver/381-compte-et-fusion-de-dossiers.sql
+  # US-645 (ADR-0244) : suspension du compte de l'usager à la fin du suivi et au décès (pendant PostgreSQL : 382).
+  - include:
+      file: db/sqlserver/383-cycle-de-vie-du-compte.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

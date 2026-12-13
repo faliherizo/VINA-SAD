@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.application.bdd.interfacage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.doubles.ComptesAuxChangementsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.InterfacesEnMemoire;
@@ -82,7 +83,7 @@ public class EtapesDesChangementsDeSituation {
                         (contexte, identifiant) -> Optional.ofNullable(porteurs.get(identifiant)),
                         etablissement -> List.of(systeme)),
                 new SignalerLesChangementsDeSituation.Reglages(etablissement -> ReglesDesSituations.PAR_DEFAUT,
-                        etablissement -> FUSEAU), UUID::randomUUID);
+                        etablissement -> FUSEAU), new ComptesAuxChangementsEnMemoire(), UUID::randomUUID);
         ContinuiteEnMemoire.Transaction transaction = new ContinuiteEnMemoire.Transaction();
         moteur = new MoteurHl7(new MoteurHl7.Journal(journal, new InterfacesEnMemoire.Chiffrement(), transaction,
                 new InterfacesEnMemoire.Compteur()), new MoteurHl7.Traitements(List.of(signaler),

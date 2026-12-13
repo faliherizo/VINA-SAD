@@ -71,7 +71,7 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
     @Override
     @Transactional(readOnly = true)
     public Optional<InvitationAuPortailDeLUsager> ayantOuvertLeCompte(String identifiantDeConnexion) {
-        return repository.findFirstByCompteOuvert(identifiantDeConnexion)
+        return repository.findFirstByCompteOuvertOrderByConsommeeADesc(identifiantDeConnexion)
                 .map(DepotInvitationsAuPortailDeLUsagerJpa::versDomaine);
     }
 

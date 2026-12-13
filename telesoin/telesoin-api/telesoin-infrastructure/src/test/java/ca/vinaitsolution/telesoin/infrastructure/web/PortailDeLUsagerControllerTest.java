@@ -12,7 +12,10 @@ import ca.vinaitsolution.telesoin.application.usager.CommandeDeRemise;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
+import ca.vinaitsolution.telesoin.application.usager.ReinitialiserLeSecondFacteurDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.RevoquerLInvitationAuPortail;
+import ca.vinaitsolution.telesoin.domain.identite.ModeDeVerificationDIdentite;
+import ca.vinaitsolution.telesoin.domain.identite.VerificationDIdentite;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
@@ -23,6 +26,7 @@ import ca.vinaitsolution.telesoin.domain.usager.RemiseDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.RemiseDeLInvitationInvalide;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +40,7 @@ class PortailDeLUsagerControllerTest {
     private final RevoquerLInvitationAuPortail revoquer = mock(RevoquerLInvitationAuPortail.class);
     private final ConsulterLePortailDeLUsager consulter = mock(ConsulterLePortailDeLUsager.class);
     private final LierUnProche lier = mock(LierUnProche.class);
+    private final ReinitialiserLeSecondFacteurDeLUsager secondFacteur = mock(ReinitialiserLeSecondFacteurDeLUsager.class);
     private final FournisseurContexte fournisseur = mock(FournisseurContexte.class);
     private final HttpServletRequest requete = mock(HttpServletRequest.class);
     private final ContexteAutorisation contexte = new ContexteAutorisation("infirmiere",
@@ -43,7 +48,7 @@ class PortailDeLUsagerControllerTest {
     private final UUID dossier = UUID.randomUUID();
     private final IdentifiantUsager usager = new IdentifiantUsager(dossier);
     private final PortailDeLUsagerController controleur = new PortailDeLUsagerController(inviter, revoquer,
-            consulter, lier, fournisseur);
+            consulter, lier, secondFacteur, fournisseur);
 
     PortailDeLUsagerControllerTest() {
         when(fournisseur.depuis(requete)).thenReturn(contexte);
@@ -116,5 +121,37 @@ class PortailDeLUsagerControllerTest {
         verify(revoquer).revoquer(contexte, usager, invitation);
         verify(lier).delier(contexte, usager, consentement);
         verify(inviter, never()).inviterLUsager(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("US-645 : la réémission passe la remise demandée; sans canaux, en personne et en français")
+    void reemission() {
+        InviterAuPortail.InvitationRemise reemise = mock(InviterAuPortail.InvitationRemise.class);
+        InviterAuPortail.InvitationRemise parCourriel = mock(InviterAuPortail.InvitationRemise.class);
+        when(inviter.reemettreALUsager(contexte, usager, CommandeDeRemise.EN_PERSONNE)).thenReturn(reemise);
+        when(inviter.reemettreALUsager(contexte, usager, new CommandeDeRemise(new RemiseDeLInvitation(
+                CanalDeRemise.COURRIEL, CanalDeRemise.LETTRE), LangueDeLInvitation.ANGLAIS))).thenReturn(parCourriel);
+
+        assertThat(controleur.reemettre(requete, dossier, new PortailDeLUsagerController.DemandeReemission(null,
+                null, null))).isSameAs(reemise);
+        assertThat(controleur.reemettre(requete, dossier, new PortailDeLUsagerController.DemandeReemission(
+                CanalDeRemise.COURRIEL, CanalDeRemise.LETTRE, "en"))).isSameAs(parCourriel);
+    }
+
+    @Test
+    @DisplayName("US-645 : les énoncés et la réinitialisation passent au cas d'utilisation; les réponses restent masquées")
+    void secondFacteur() {
+        ReinitialiserLeSecondFacteurDeLUsager.Enonces enonces = new ReinitialiserLeSecondFacteurDeLUsager.Enonces(
+                List.of("Nom de votre premier animal ?"));
+        when(secondFacteur.enonces(contexte, usager)).thenReturn(enonces);
+        PortailDeLUsagerController.DemandeReinitialisation demande = new PortailDeLUsagerController
+                .DemandeReinitialisation(ModeDeVerificationDIdentite.QUESTIONS_VERIFIEES, false, List.of("Pompon"));
+
+        assertThat(controleur.questions(requete, dossier)).isSameAs(enonces);
+        controleur.reinitialiserLeSecondFacteur(requete, dossier, demande);
+
+        verify(secondFacteur).reinitialiser(contexte, usager, new VerificationDIdentite(
+                ModeDeVerificationDIdentite.QUESTIONS_VERIFIEES, false, List.of("Pompon")));
+        assertThat(demande.toString()).contains("QUESTIONS_VERIFIEES").doesNotContain("Pompon");
     }
 }

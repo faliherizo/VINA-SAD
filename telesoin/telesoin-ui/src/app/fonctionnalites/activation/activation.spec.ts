@@ -80,7 +80,7 @@ describe('Activation du compte du portail', () => {
       candidat.textContent!.includes(texte))!;
   }
 
-  async function activerAvec(secondFacteur: 'IMPOSE' | 'PROPOSE'): Promise<void> {
+  async function activerAvec(secondFacteur: 'IMPOSE' | 'PROPOSE' | 'INSCRIT'): Promise<void> {
     service.activer.and.resolveTo({ identifiant: 'abcd-ef23-gh', nature: 'USAGER', secondFacteur });
     remplir();
     await soumettre();
@@ -125,6 +125,15 @@ describe('Activation du compte du portail', () => {
     });
     expect(element('h1').textContent).toContain('second facteur');
     expect(element('#activation-mot-de-passe')).toBeNull();
+  });
+
+  it('US-645 : un compte repris qui a déjà son second facteur va droit à la fin, sans enrôlement', async () => {
+    monter();
+    await activerAvec('INSCRIT');
+
+    expect(element('h1').textContent).toContain(LIBELLES_ACTIVATION['ecran.connexion.activation.termine.titre']);
+    expect(racine().textContent).toContain('abcd-ef23-gh');
+    expect(service.amorcerLeSecondFacteur).not.toHaveBeenCalled();
   });
 
   it('US-650 : le lien d’une demande de l’usager n’a pas de code; le second facteur est annoncé', async () => {

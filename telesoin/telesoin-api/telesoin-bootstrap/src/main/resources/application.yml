@@ -654,6 +654,7 @@ telesoin:
     invitations-delai-ms: 3600000
     notifications-delai-ms: 3600000
     demandes-d-acces-delai-ms: 3600000   # les essais déclenchent l'examen eux-mêmes
+    fin-des-suivis-delai-ms: 3600000      # US-645 : les essais déclenchent la fin des suivis eux-mêmes
   # Défi facile; le frein par adresse garde sa valeur : chaque essai envoie depuis sa propre adresse.
   demandes-d-acces:
     difficulte: 4

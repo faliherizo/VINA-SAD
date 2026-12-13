@@ -58,14 +58,14 @@ export function champsFautifs(valeurs: Valeurs, jour = aujourdHui()): readonly C
   template: `
     <main class="page" id="contenu">
       <section class="carte" aria-labelledby="titre-demande">
-        <h1 id="titre-demande" tabindex="-1">{{ t(recue() ? 'ecran.connexion.demande-d-acces.recue.titre' : 'ecran.connexion.demande-d-acces.titre') }}</h1>
+        <h1 id="titre-demande" tabindex="-1">{{ t(recue() ? 'ecran.connexion.demande-d-acces.recue.titre' : texte('titre')) }}</h1>
 
         @if (recue()) {
-          <p class="confirmation" role="status">{{ t('ecran.connexion.demande-d-acces.recue') }}</p>
-          <p class="explication">{{ t('ecran.connexion.demande-d-acces.recue.aide') }}</p>
+          <p class="confirmation" role="status">{{ t(texte('recue')) }}</p>
+          <p class="explication">{{ t(texte('recue.aide')) }}</p>
           <a class="ts-bouton ts-bouton--principal" routerLink="/connexion">{{ t('ecran.connexion.demande-d-acces.retour') }}</a>
         } @else {
-          <p class="explication">{{ t('ecran.connexion.demande-d-acces.introduction') }}</p>
+          <p class="explication">{{ t(texte('introduction')) }}</p>
           <p class="explication">{{ t('ecran.connexion.demande-d-acces.obligatoires') }}</p>
 
           @if (fautifs().length > 0) {
@@ -306,6 +306,16 @@ export class DemandeDAcces implements OnInit {
   protected readonly echec = signal<string | null>(null);
   protected readonly recue = signal(false);
   protected readonly jour = aujourdHui();
+  /**
+   * US-645 : « Mot de passe oublié » passe par la même demande, le même point d'entrée et la même réponse (aucun indice
+   * sur l'existence d'un compte, ADR-0244); seuls le titre et les explications changent.
+   */
+  private readonly oubli = this.route.snapshot.data?.['oubli'] === true;
+
+  /** La clé du texte propre au parcours : la demande d'accès, ou le mot de passe oublié. */
+  protected texte(partie: 'titre' | 'introduction' | 'recue' | 'recue.aide'): keyof typeof LIBELLES_DEMANDE_D_ACCES {
+    return this.oubli ? `ecran.connexion.mot-de-passe-oublie.${partie}` : `ecran.connexion.demande-d-acces.${partie}`;
+  }
 
   ngOnInit(): void {
     void this.libelles.chargerAvantConnexion();

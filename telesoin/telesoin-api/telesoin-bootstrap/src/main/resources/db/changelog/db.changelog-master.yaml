@@ -440,3 +440,6 @@ databaseChangeLog:
   # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant SQL Server : 381).
   - include:
       file: db/changelog/380-compte-et-fusion-de-dossiers.sql
+  # US-645 (ADR-0244) : suspension du compte de l'usager à la fin du suivi et au décès (pendant SQL Server : 383).
+  - include:
+      file: db/changelog/382-cycle-de-vie-du-compte.sql

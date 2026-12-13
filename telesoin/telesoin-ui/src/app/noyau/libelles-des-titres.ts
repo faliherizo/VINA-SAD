@@ -4,6 +4,7 @@ export const LIBELLES_DES_TITRES = {
   'titre.connexion': 'Connexion',
   'titre.activer-votre-compte': 'Activer votre compte',
   'titre.demander-l-acces-au-portail': "Demander l'accès au portail",
+  'titre.mot-de-passe-oublie': 'Mot de passe oublié',
   'titre.accuse-de-reception-de-fin-de-contrat': 'Accusé de réception de fin de contrat',
   'titre.mode-d-emploi': "Mode d'emploi",
   'titre.nouveautes': 'Nouveautés',

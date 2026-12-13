@@ -641,7 +641,10 @@ POST,/api/registre-usagers/{identifiant}/mes-consentements,ecriture,SLO-4,consen
 GET,/api/registre-usagers/{identifiant}/milieux-de-vie,lecture,SLO-3,milieu-de-vie,identifiants-recenses
 POST,/api/registre-usagers/{identifiant}/milieux-de-vie,ecriture,SLO-4,milieu-de-vie,creation
 GET,/api/registre-usagers/{identifiant}/portail,lecture,SLO-3,portail-de-l-usager,identifiants-recenses
+GET,/api/registre-usagers/{identifiant}/portail/compte/questions,lecture,SLO-3,portail-de-l-usager,identifiants-recenses
+POST,/api/registre-usagers/{identifiant}/portail/compte/second-facteur/reinitialisation,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 POST,/api/registre-usagers/{identifiant}/portail/invitations,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/portail/invitations/reemission,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 POST,/api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revocation,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 POST,/api/registre-usagers/{identifiant}/portail/proches,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 DELETE,/api/registre-usagers/{identifiant}/portail/proches/{consentement},ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan

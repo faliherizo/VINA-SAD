@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Adaptateur JPA des suspensions de comptes (US-647, ADR-0244), cloisonné par établissement. */
+/** Adaptateur JPA des suspensions de comptes (US-647, US-645, ADR-0244), cloisonné par établissement. */
 @Repository
 public class DepotSuspensionsDeComptesJpa implements DepotSuspensionsDeComptes {
 
@@ -40,6 +40,14 @@ public class DepotSuspensionsDeComptesJpa implements DepotSuspensionsDeComptes {
     public List<SuspensionDeCompte> parCause(ContexteAutorisation contexte, UUID cause) {
         return repository.findByEtablissementAndCauseOrderBySuspendueLeAscIdentifiantAsc(
                 contexte.etablissement().code(), cause).stream().map(DepotSuspensionsDeComptesJpa::versDomaine).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SuspensionDeCompte> enVigueurDuCompte(ContexteAutorisation contexte, String compte) {
+        return repository.findByEtablissementAndCompteAndLeveeLeIsNullOrderBySuspendueLeDescIdentifiantAsc(
+                contexte.etablissement().code(), compte).stream().map(DepotSuspensionsDeComptesJpa::versDomaine)
+                .toList();
     }
 
     private static SuspensionDeCompte versDomaine(SuspensionDeCompteJpa ligne) {

@@ -230,3 +230,58 @@ Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le
   `GET /api/mes-avis-de-compte` et `POST /api/mes-avis-de-compte/{avis}/lu` (compte lu dans la session, jamais dans la
   requête); encart « Avis sur votre compte » à « Mon suivi ». Essais : domaine, application, BDD CE-01 à 07, contrats
   des dépôts et HTTP sur PostgreSQL et SQL Server, Karma, e2e CF-1 à 6.
+
+## Avenant US-645 (2026-12-13) — cycle de vie du compte de l'usager (E6, E7)
+
+- **Réémission** : `POST /api/registre-usagers/{usager}/portail/invitations/reemission` (permission
+  `usager.comptes.inviter`, accord « portail » exigé) émet une invitation de l'usager, la remet par les canaux choisis
+  (US-644), puis **seulement une fois la remise faite** révoque l'invitation active précédente de l'usager (celles des
+  proches ne bougent pas) : un envoi en échec laisse la précédente utilisable. Acte `REEMETTRE_L_INVITATION`.
+- **Reprise du compte** : activée, une invitation réémise dont la fiche a déjà un compte **reprend** ce compte au lieu
+  d'en ouvrir un second : même identifiant de connexion, nouveau mot de passe (politique), verrou levé, second facteur
+  et consentements conservés; l'invitation est consommée au nom de ce compte. Le second facteur imposé ne se relâche
+  jamais (imposé par les règles **ou** à l'ouverture). Déjà inscrit, l'activation rend `secondFacteur: "INSCRIT"` et
+  n'ouvre aucune session d'enrôlement. Compte suspendu entre-temps : refus indifférencié d'US-643, rien de consommé.
+  Acte `REPRENDRE_LE_COMPTE_PAR_LA_REEMISSION`, au nom du titulaire.
+- **« Mot de passe oublié » — options** : (1) point d'entrée public dédié, par identifiant de connexion ou courriel;
+  (2) la demande d'accès d'US-650, telle quelle; (3) réémission automatique dès la concordance.
+  **Décision** : (2) + (3) **en option**. Le lien « Mot de passe oublié ? » de l'écran de connexion ouvre le formulaire
+  d'US-650 (même accusé `202`, même délai, même examen hors requête), présenté en mode « oubli » : aucune surface
+  publique nouvelle, et l'anti-énumération d'US-648 est héritée. Quand la fiche concordante a déjà un compte,
+  l'acceptation **réémet** au lieu d'inviter (aucun accord reconsigné, lien seul au courriel de la fiche, l'active
+  précédente révoquée). La concordance automatique ne réémet que si l'établissement a ouvert le libre-service (DYN-05
+  `reemissionEnLibreService`, module « usager », **faux par défaut**, comme le recommande l'étude); sinon la demande
+  attend l'intervenante. **Écartées** : (1) ajoute une surface d'énumération par identifiant et un second circuit à
+  freiner; (3) par défaut enverrait un lien de reprise sur la seule foi de l'identité et du courriel, sans personne
+  pour le voir.
+- **Second facteur** : `POST /api/registre-usagers/{usager}/portail/compte/second-facteur/reinitialisation`
+  (permission `usager.comptes.inviter`) exige une `VerificationDIdentite` : `EN_PERSONNE` (pièce avec photo attestée)
+  ou `QUESTIONS_VERIFIEES` (réponses comparées aux empreintes des questions de récupération; un échec compte et peut
+  les verrouiller). Le mode va au journal (`REINITIALISER_LE_SECOND_FACTEUR_DE_L_USAGER`), jamais les réponses; la
+  lecture des énoncés est elle-même journalisée (`CONSULTER_LES_QUESTIONS_DE_L_USAGER`). L'usager en inscrit un
+  nouveau à sa connexion suivante.
+- **Fin du suivi — options** : (1) brancher la suspension et la réactivation dans chaque cas d'utilisation qui clôt
+  ou ouvre un épisode (inscription au suivi, prise en charge, import); (2) un ordonnanceur qui compare l'état des
+  comptes au suivi des fiches. **Décision** : (2), toutes les 5 minutes par défaut (`OrdonnanceurDeLaFinDesSuivis`,
+  ShedLock), par établissement en service : le compte actif d'une fiche sans épisode ouvert dont le dernier épisode est
+  clos depuis le délai DYN-05 `delaiDeSuspensionApresLeSuiviEnJours` (30 j par défaut, 1 à 365) est suspendu
+  (`FIN_DU_SUIVI`, cause = l'épisode); un épisode rouvert lève cette suspension (réactivation en 5 minutes au plus).
+  Le module usager lit le suivi par un port étroit (`SuivisDesFiches` : ouvert ou date de la dernière clôture), sans
+  entité d'épisode. **Écartée** : (1) coupler trois modules à celui des comptes, et oublier la prochaine voie
+  d'ouverture d'épisode.
+- **Décès** : le signal `DECES` reçu par l'interface ADT (US-521) suspend **sur-le-champ** le compte (`DECES`, cause =
+  le changement de situation) et révoque toutes les invitations actives de la fiche, proches compris; son annulation
+  par la source (A13) lève cette suspension-là, les invitations révoquées restant révoquées. Le module d'interfaçage
+  ne connaît pas les comptes : il appelle un port (`ComptesAuxChangementsDeSituation`) branché à la composition.
+- **Règles communes** : une suspension levée ne réactive le compte que si aucune autre n'est en vigueur (une fin de
+  suivi levée ne rouvre pas le compte d'un usager décédé). Un compte suspendu ne se réémet ni ne s'invite
+  (`CompteDUsagerSuspendu`). Actes `SUSPENDRE_LE_COMPTE_DE_L_USAGER` et `REACTIVER_LE_COMPTE_DE_L_USAGER`, motif et
+  nombre d'invitations révoquées en précision.
+- **Conséquences** : Liquibase 382 (PostgreSQL) et 383 (SQL Server) : motifs `FIN_DU_SUIVI` et `DECES` admis par la
+  contrainte de `suspension_de_compte`, index (établissement, compte); aucune table nouvelle. La carte « Accès au
+  portail » de la fiche montre le compte (identifiant, état, motif et date de suspension, second facteur) et ses
+  gestes; l'écran de connexion offre « Mot de passe oublié ? ». Essais : domaine, application, BDD CE-01 à 07,
+  contrats des lectures et HTTP sur PostgreSQL et SQL Server, Karma, e2e.
+- **Reste** : la réémission et la réinitialisation du second facteur ne visent que le compte de l'usager, non celui
+  d'un proche (à traiter avec US-646); la levée des suspensions de fusion (US-647) réactive encore le compte sans
+  regarder les autres suspensions en vigueur.
