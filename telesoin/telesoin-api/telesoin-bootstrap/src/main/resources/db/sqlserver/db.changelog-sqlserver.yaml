@@ -84,6 +84,9 @@ databaseChangeLog:
   # Activation de l'invitation au portail (US-643, ADR-0244), pendant de la 374.
   - include:
       file: db/sqlserver/375-activation-du-compte-de-l-usager.sql
+  # US-647 (ADR-0244) : comptes d'usager et consentements à la fusion de dossiers (pendant PostgreSQL : 380).
+  - include:
+      file: db/sqlserver/381-compte-et-fusion-de-dossiers.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

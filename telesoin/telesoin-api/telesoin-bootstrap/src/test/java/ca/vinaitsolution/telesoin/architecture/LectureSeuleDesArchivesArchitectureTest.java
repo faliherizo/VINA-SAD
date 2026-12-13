@@ -98,6 +98,8 @@ class LectureSeuleDesArchivesArchitectureTest {
                     + "médication à la chronologie (ADR-0176)"),
             Map.entry("SuiviDeLaMedicationALaChronologie.toutes", LECTURE + " : administrations et suivis de la "
                     + "médication à la chronologie (ADR-0176)"),
+            // US-647 : le réseau des fusions ne lit que des liens entre dossiers, pour la session et la décision.
+            Map.entry("LectureDuReseauDesFusions.autourDe", LECTURE + " : les dossiers liés par une fusion"),
             Map.entry("PorteeDuDossier.exiger", GARDE),
             Map.entry("PorteeDuDossier.exigerLAcces", GARDE),
             // ADR-0197 : la borne territoriale, appelée par PorteeDuDossier.exiger — une garde, non un cas.

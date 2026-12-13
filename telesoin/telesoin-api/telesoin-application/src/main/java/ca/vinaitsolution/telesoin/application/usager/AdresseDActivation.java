@@ -29,6 +29,11 @@ public final class AdresseDActivation {
         return CHEMIN + jeton;
     }
 
+    /** L'adresse de la page de connexion, pour un avis qui part à distance (US-647). */
+    public String connexion() {
+        return origine.orElseThrow(() -> new IllegalStateException("Aucune origine publique déclarée.")) + "/connexion";
+    }
+
     /** Le lien complet, pour un message qui part à distance. */
     public String complete(String jeton) {
         return origine.orElseThrow(() -> new IllegalStateException("Aucune origine publique déclarée.")) + CHEMIN

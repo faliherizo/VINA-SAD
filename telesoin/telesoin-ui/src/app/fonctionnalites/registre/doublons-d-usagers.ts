@@ -33,7 +33,22 @@ export interface VueDoublon {
   readonly libelleEtat: string;
   readonly signaleLe: string;
   readonly decisions: readonly VueDecision[];
+  readonly effet: VueEffet;
 }
+
+/** L'effet de la fusion sur les accès de la personne (US-647) : comptes du portail et consentements aux proches. */
+export interface VueEffet {
+  readonly surLesComptes: 'AUCUN' | 'REDIRIGE' | 'SUSPENDU' | 'RETABLI';
+  readonly consentementsReportes: number;
+  readonly courrielsRemis: number;
+}
+
+const TEXTE_DE_L_EFFET = {
+  AUCUN: 'ecran.doublons-d-usagers.effet-aucun',
+  REDIRIGE: 'ecran.doublons-d-usagers.effet-redirige',
+  SUSPENDU: 'ecran.doublons-d-usagers.effet-suspendu',
+  RETABLI: 'ecran.doublons-d-usagers.effet-retabli',
+} as const satisfies Record<VueEffet['surLesComptes'], keyof typeof LIBELLES_DOUBLONS_D_USAGERS>;
 
 type Geste = 'fusion' | 'ecart' | 'annulation';
 
@@ -86,6 +101,12 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
                 }
               </ol>
             }
+            @if (doublon.etat === 'FUSIONNE' || doublon.etat === 'ANNULE') {
+              <p class="effet">
+                <strong>{{ t('ecran.doublons-d-usagers.acces-de-la-personne') }}</strong> :
+                {{ effet(doublon) }}
+              </p>
+            }
             @if (doublon.etat === 'PROPOSE' || doublon.etat === 'FUSIONNE') {
               <form class="geste" (submit)="$event.preventDefault()">
                 <div class="ts-champ">
@@ -125,6 +146,7 @@ type Geste = 'fusion' | 'ecart' | 'annulation';
       align-items: end; margin-top: var(--ts-espace-3); }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
+    .effet { margin: var(--ts-espace-3) 0 0; overflow-wrap: anywhere; }
     section { margin: var(--ts-espace-3) 0; }
   `,
 })
@@ -146,6 +168,18 @@ export class DoublonsDUsagers implements OnInit {
     void this.charger();
   }
 
+  /** L'effet sur les comptes, puis le nombre de consentements reportés s'il y en a. */
+  protected effet(doublon: VueDoublon): string {
+    const effet = doublon.effet;
+    if (!effet) {
+      return this.t('ecran.doublons-d-usagers.effet-aucun');
+    }
+    const comptes = this.t(TEXTE_DE_L_EFFET[effet.surLesComptes] ?? TEXTE_DE_L_EFFET.AUCUN);
+    return effet.consentementsReportes > 0
+      ? `${comptes} ${this.t('ecran.doublons-d-usagers.consentements-reportes', { nombre: effet.consentementsReportes })}`
+      : comptes;
+  }
+
   protected async decider(doublon: VueDoublon, geste: Geste): Promise<void> {
     const adresse = geste === 'fusion'
       ? urlApi(`/api/registre-usagers/doublons/${encodeURIComponent(doublon.identifiant)}/fusion`)
@@ -154,7 +188,8 @@ export class DoublonsDUsagers implements OnInit {
         : urlApi(`/api/registre-usagers/doublons/${encodeURIComponent(doublon.identifiant)}/annulation`);
     try {
       const decide = await firstValueFrom(this.http.post<VueDoublon>(adresse, { motif: this.motif().trim() }));
-      this.notifications.succes(this.t('ecran.doublons-d-usagers.doublon-decide'), `${decide.libelleEtat}.`);
+      const effet = decide.etat === 'ECARTE' ? '' : ` ${this.effet(decide)}`;
+      this.notifications.succes(this.t('ecran.doublons-d-usagers.doublon-decide'), `${decide.libelleEtat}.${effet}`);
       this.motif.set('');
       await this.charger();
     } catch {

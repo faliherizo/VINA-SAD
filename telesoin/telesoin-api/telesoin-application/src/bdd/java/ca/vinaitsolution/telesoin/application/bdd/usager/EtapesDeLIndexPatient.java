@@ -56,7 +56,8 @@ public class EtapesDeLIndexPatient {
                     Libelles.francais("Index patient maître"), 1, true, null, new TreeMap<>(), null)),
             UUID::randomUUID);
     private final GererLesDoublonsDUsagers gerer = new GererLesDoublonsDUsagers(doublons, usagers,
-            Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            Clock.fixed(MAINTENANT, ZoneOffset.UTC),
+            ca.vinaitsolution.telesoin.application.doubles.CompteEtFusionEnMemoire.sansConsequence());
     private IdentifiantUsager louise;
     private RuntimeException refus;
 

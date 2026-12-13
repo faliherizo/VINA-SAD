@@ -196,6 +196,10 @@ class LecturesJournaliseesArchitectureTest {
             + "ConsulterLaChronologie, qui journalise la lecture du dossier";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            // US-647 : le réseau des fusions ne rend que des identifiants de dossiers liés, sans renseignement de
+            // santé; ses appelants (session, décision sur un doublon, consultation de la fusion) journalisent.
+            Map.entry("LectureDuReseauDesFusions.autourDe", "lecture du réseau des fusions, appelée seulement par "
+                    + "des gestes journalisés : n'en sortent que des identifiants de dossiers (US-647)"),
             Map.entry("RattacherLesServicesDeclares.rattacher", "servi au port des partenaires par la composition, "
                     + "appelé seulement par la décision sur un service déclaré, journalisée; il consigne lui-même "
                     + "RATTACHER_UN_SERVICE_DECLARE (ADR-0135)"),

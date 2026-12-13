@@ -1,9 +1,12 @@
 package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
 import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
+import ca.vinaitsolution.telesoin.application.identite.DossiersEnVigueur;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
 import java.time.Clock;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -46,13 +49,22 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
     private final ConnexionsTempsReel connexions;
     private final Clock horloge;
     private final ValiditeDesSessions validite;
+    private final DossiersEnVigueur dossiers;
 
     public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge,
                                     ValiditeDesSessions validite) {
+        this(comptes, connexions, horloge, validite, DossiersEnVigueur.AUCUNE_FUSION);
+    }
+
+    /** Avec le dossier en vigueur d'une session d'usager ouverte au dossier conservé d'une fusion (US-647). */
+    @Autowired
+    public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge,
+                                    ValiditeDesSessions validite, DossiersEnVigueur dossiers) {
         this.comptes = comptes;
         this.connexions = connexions;
         this.horloge = horloge;
         this.validite = validite;
+        this.dossiers = dossiers;
     }
 
     @Override
@@ -83,7 +95,9 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
             throw new AccesRefuse("refus.infrastructure.tempsreel.session-qui-ouvert-connexion-close",
                     "La session qui a ouvert cette connexion est close.");
         }
-        if (!comptes.enVigueur(identite.utilisateur().identifiant(), identite.utilisateur().etablissement())) {
+        UtilisateurTelesoin utilisateur = identite.utilisateur();
+        if (!comptes.enVigueur(utilisateur.identiteDuCompte(), utilisateur.etablissement())
+                || !utilisateur.porteLeDossierEnVigueur(dossiers)) {
             throw new AccesRefuse("refus.infrastructure.tempsreel.compte-session-plus-vigueur",
                     "Le compte de cette session n'est plus en vigueur.");
         }

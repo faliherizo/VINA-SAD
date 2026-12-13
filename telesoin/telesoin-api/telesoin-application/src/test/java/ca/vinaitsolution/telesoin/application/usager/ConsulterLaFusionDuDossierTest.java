@@ -226,7 +226,7 @@ class ConsulterLaFusionDuDossierTest {
                 "Gagnon", "Paul", LocalDate.of(1948, 5, 31), null, null), SourceUsager.FICHIER, MAINTENANT, "import");
         essai.banc.usagers.enregistrer(auBout);
         IdentifiantUsager precedent = versee;
-        for (int rang = 0; rang < ConsulterLaFusionDuDossier.DOSSIERS_AU_PLUS; rang++) {
+        for (int rang = 0; rang < LectureDuReseauDesFusions.DOSSIERS_AU_PLUS; rang++) {
             IdentifiantUsager suivant = new IdentifiantUsager(UUID.randomUUID());
             fusionner(precedent, suivant);
             precedent = suivant;

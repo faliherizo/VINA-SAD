@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
+import { AvisDuCompte } from './avis-du-compte';
 import { EspaceUsager } from './espace-usager';
 import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_MON_SUIVI } from './libelles-mon-suivi';
@@ -20,9 +21,10 @@ import { LIBELLES_MON_SUIVI } from './libelles-mon-suivi';
 @Component({
   selector: 'ts-mon-suivi',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EspaceUsager],
+  imports: [AvisDuCompte, EspaceUsager],
   template: `
     @if (identifiant(); as usager) {
+      <ts-avis-du-compte />
       <ts-espace-usager [identifiant]="usager" />
     } @else {
       <!-- Ne devrait pas survenir : la garde de rôle exige déjà « usager ». Le dire vaut mieux

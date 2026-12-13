@@ -1,0 +1,20 @@
+{
+  "avisRegroupe": [
+    { "identifiant": "a6470000-0000-4000-8000-000000000001", "nature": "DOSSIER_REGROUPE", "emisLe": "2026-12-12T15:00:00Z" }
+  ],
+  "avisSuspenduPuisAnnule": [
+    { "identifiant": "a6470000-0000-4000-8000-000000000002", "nature": "AUTRE_COMPTE_SUSPENDU", "emisLe": "2026-12-12T15:00:00Z" },
+    { "identifiant": "a6470000-0000-4000-8000-000000000003", "nature": "FUSION_ANNULEE", "emisLe": "2026-12-13T09:00:00Z" }
+  ],
+  "textes": {
+    "titre": "Avis sur votre compte",
+    "regroupe": "regroupé deux dossiers à votre nom",
+    "suspendu": "Votre autre compte au portail est suspendu",
+    "annule": "a été annulé",
+    "retire": "Avis retiré.",
+    "redirige": "Le compte du dossier versé ouvre désormais le dossier conservé.",
+    "suspenduCote": "Le compte du dossier versé est suspendu",
+    "reportes": "Consentements aux proches reportés au dossier conservé : 1.",
+    "retabli": "Comptes rétablis tels qu'avant la fusion."
+  }
+}

@@ -74,7 +74,7 @@ public class EtablirLaSessionHttp {
 
         UtilisateurTelesoin utilisateur = new UtilisateurTelesoin(session.identifiant(),
                 new IdentifiantEtablissement(session.etablissement()), roles,
-                session.nomAffichage());
+                session.nomAffichage(), session.identiteDuCompte());
 
         SecurityContext contexte = SecurityContextHolder.createEmptyContext();
         contexte.setAuthentication(new UsernamePasswordAuthenticationToken(utilisateur, null,

@@ -10273,6 +10273,20 @@
     },
     "type": "object"
    },
+   "VueAvisAuCompte": {
+    "properties": {
+     "emisLe": {
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "VueBilan": {
     "properties": {
      "debut": {
@@ -12485,6 +12499,9 @@
       },
       "type": "array"
      },
+     "effet": {
+      "$ref": "#/components/schemas/VueEffet"
+     },
      "etat": {
       "type": "string"
      },
@@ -13104,6 +13121,22 @@
       "type": "string"
      },
      "module": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "VueEffet": {
+    "properties": {
+     "consentementsReportes": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "courrielsRemis": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "surLesComptes": {
       "type": "string"
      }
     },
@@ -33378,6 +33411,53 @@
     },
     "tags": [
      "services-declares-controller"
+    ]
+   }
+  },
+  "/api/mes-avis-de-compte": {
+   "get": {
+    "operationId": "avisNonLus",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VueAvisAuCompte"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "avis-du-compte-controller"
+    ]
+   }
+  },
+  "/api/mes-avis-de-compte/{avis}/lu": {
+   "post": {
+    "operationId": "avisLu",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "avis",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "avis-du-compte-controller"
     ]
    }
   },

@@ -99,4 +99,40 @@ class MessagerieDesInvitationsTest {
         assertThatThrownBy(() -> new MessagerieDesInvitationsIndisponible(CanalDeRemise.LETTRE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("l'avis de suspension par fusion (US-647) : sans donnée clinique, le seul lien est celui de la connexion")
+    void avisDeFusion() throws Exception {
+        String connexion = "https://telesoin.demonstration.invalid/connexion";
+        new MessagerieDesInvitationsParCourriel(relais, "telesoin@demonstration.invalid").remettre(
+                new MessageDInvitation("rita.tremblay@exemple.invalid", LangueDeLInvitation.FRANCAIS,
+                        PartDeLInvitation.AVIS_DE_FUSION, connexion, Optional.empty()));
+
+        MimeMessage courriel = relais.courriels.getFirst();
+        assertThat(courriel.getSubject()).contains("VINA Télésoin");
+        String brut = ContenuMime.partie(courriel, "text/plain");
+        assertThat(brut).contains(connexion).doesNotContain("jeton", "code de remise");
+        assertThat(ContenuMime.partie(courriel, "text/html")).contains("href=\"" + connexion + "\"");
+    }
+
+    @Test
+    @DisplayName("l'avis de fusion en texto simulé ne porte que l'adresse de connexion")
+    void avisDeFusionParTexto() {
+        new MessagerieDesInvitationsParTextoSimule(relais, "telesoin@demonstration.invalid").remettre(
+                new MessageDInvitation("4185550142", LangueDeLInvitation.ANGLAIS, PartDeLInvitation.AVIS_DE_FUSION,
+                        "https://telesoin.demonstration.invalid/connexion", Optional.empty()));
+
+        assertThat(relais.simples.getFirst().getText()).startsWith("VINA Télésoin")
+                .endsWith("https://telesoin.demonstration.invalid/connexion");
+    }
+
+    @Test
+    @DisplayName("un code de remise ne part jamais par courriel")
+    void codeJamaisParCourriel() {
+        assertThatThrownBy(() -> new MessagerieDesInvitationsParCourriel(relais, "telesoin@demonstration.invalid")
+                .remettre(new MessageDInvitation("rita.tremblay@exemple.invalid", LangueDeLInvitation.FRANCAIS,
+                        PartDeLInvitation.CODE, "K7PQ3MZD", Optional.empty())))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(relais.courriels).isEmpty();
+    }
 }
