@@ -52,6 +52,8 @@ import {
   AppelOuvert,
   appelsOuverts,
   entrerDansLAppel,
+  inscrireLAppareilDeSonnerie,
+  retirerLAppareilDeSonnerie,
   refuserLAppel,
   chargerLesFiches,
   chargerLesMessages,
@@ -80,8 +82,15 @@ import {
 import { effacerLAppareil } from './local/etat-de-session';
 import { compterLesMessagesALire } from './local/messages-a-lire';
 import { appelQuiSonne, peutRepondreIci } from './local/appel-de-l-equipe';
-import { adresseDeLaVoie, ouvrirLaVoie, Prise } from './local/voie-personnelle';
+import { adresseDeLaVoie, codageDesTrames, ouvrirLaVoie, Prise } from './local/voie-personnelle';
 import { SalleDAppel } from './composants/SalleDAppel';
+import { InscriptionDeSonnerie, inscrireLAppareil, lireLeSignal, retirerLAppareil, suiteDuSignal } from './local/sonnerie-poussee';
+import {
+  cloreLAppelDuSysteme,
+  ecouterLesGestesDuSysteme,
+  mediaNatifPresent,
+  passerelleDeSonnerie,
+} from './services/sonnerie-de-l-appareil';
 import {
   AUCUNE_CONFIGURATION_GEREE,
   ConfigurationGeree,
@@ -410,15 +419,45 @@ function Application() {
       ouvrirUnePrise: (adresse) => new WebSocket(adresse) as unknown as Prise,
       attendre: (rappel, delai) => setTimeout(rappel, delai),
       annulerLAttente: (attente) => clearTimeout(attente as ReturnType<typeof setTimeout>),
+      coder: codageDesTrames(Platform.OS),
     });
     return voie.fermer;
   }, [session, estIntervenant, messagerieOfferte]);
 
-  const repondre = useCallback(async (appel: AppelOuvert) => {
+  /*
+   * Sonnerie poussée (US-634, ADR-0251) : le téléphone s'inscrit pour que l'appel de l'équipe le fasse sonner
+   * application fermée — CallKit sur iOS, avis plein écran sur Android. La poussée ne porte rien de clinique : à sa
+   * réception, l'application relit les appels ouverts, comme le fait la voie individuelle.
+   */
+  const inscriptionDeSonnerie = useRef<InscriptionDeSonnerie | null>(null);
+  useEffect(() => {
+    if (!session || estIntervenant || !messagerieOfferte) {
+      return;
+    }
+    const passerelle = passerelleDeSonnerie();
+    void inscrireLAppareil(passerelle, session.identifiantUsager, (inscription) => inscrireLAppareilDeSonnerie(inscription))
+      .then((inscription) => { inscriptionDeSonnerie.current = inscription; });
+    return passerelle.ecouter((donnees) => {
+      const signal = lireLeSignal(donnees);
+      if (!signal) {
+        return;
+      }
+      const suite = suiteDuSignal(signal, new Date(), appelsEcartes.current);
+      if (suite === 'relever') {
+        void releverMaintenant.current?.();
+      } else if (suite === 'taire') {
+        cloreLAppelDuSysteme(signal.appel);
+        setAppelEntrant((courant) => (courant?.identifiant === signal.appel ? null : courant));
+      }
+    });
+  }, [session, estIntervenant, messagerieOfferte]);
+
+  const repondre = useCallback(async (appel: Pick<AppelOuvert, 'identifiant'>) => {
     setReponseEnCours(true);
     try {
       setAppelEnCours(await entrerDansLAppel(appel.identifiant));
       appelsEcartes.current.add(appel.identifiant);
+      cloreLAppelDuSysteme(appel.identifiant);
       setAppelEntrant(null);
     } catch {
       // L'appel a pu être annulé entre-temps : le relevé suivant retire la sonnerie.
@@ -428,12 +467,23 @@ function Application() {
     }
   }, []);
 
-  const refuser = useCallback((appel: AppelOuvert) => {
+  const refuser = useCallback((appel: Pick<AppelOuvert, 'identifiant'>) => {
     appelsEcartes.current.add(appel.identifiant);
+    cloreLAppelDuSysteme(appel.identifiant);
     setAppelEntrant(null);
     // Un refus qui échoue (réseau) laisse l'appel finir « manqué » à son échéance : la sonnerie, elle, se tait.
     void refuserLAppel(appel.identifiant).catch(() => undefined);
   }, []);
+
+  /* Répondre ou raccrocher sur l'écran système d'iOS (CallKit) vaut le même geste que dans l'application. */
+  useEffect(() => ecouterLesGestesDuSysteme(
+    (appel) => void repondre({ identifiant: appel }),
+    (appel) => {
+      if (!appelsEcartes.current.has(appel)) {
+        refuser({ identifiant: appel });
+      }
+    },
+  ), [repondre, refuser]);
 
   const finDeLAppel = useCallback(() => setAppelEnCours(null), []);
   // Une autre session, ou une autre personne suivie, ne garde pas la salle de la précédente.
@@ -462,6 +512,8 @@ function Application() {
     await tournee.synchroniseur.synchroniser().catch(() => undefined);
     await envoyerLesChangementsEnAttente(TACHES_EN_LIGNE, tournee.coffre).catch(() => undefined);
     await tournee.coffre.effacerTout();
+    await retirerLAppareil(inscriptionDeSonnerie.current, (jeton) => retirerLAppareilDeSonnerie(jeton));
+    inscriptionDeSonnerie.current = null;
     await fermerLaSessionServeur();
     await fermerLaSession();
     setSession(null);
@@ -759,9 +811,9 @@ function Application() {
 
       {appelEntrant && !appelEnCours ? (
         /*
-         * Sonne, et se répond ici quand l'application tourne dans un navigateur (US-633). L'application installée
-         * n'embarque pas encore le module média natif : la bannière dit alors où répondre — faire sonner sans dire
-         * où décrocher serait pire que se taire. Refuser, lui, se fait partout, et l'infirmière l'apprend.
+         * Sonne, et se répond ici dans le navigateur (US-633) et sur l'application installée qui embarque le module
+         * média natif (US-634). Sans lui (Expo Go), la bannière dit où répondre — faire sonner sans dire où décrocher
+         * serait pire que se taire. Refuser, lui, se fait partout, et l'infirmière l'apprend.
          */
         <View
           style={styles.appel}
@@ -772,12 +824,12 @@ function Application() {
             {appelEntrant.avecVideo ? 'Votre équipe vous appelle en vidéo' : 'Votre équipe vous appelle'}
           </Text>
           <Text style={styles.appelTexte}>
-            {peutRepondreIci(Platform.OS)
+            {peutRepondreIci(Platform.OS, mediaNatifPresent())
               ? appelEntrant.libelleNature
               : `${appelEntrant.libelleNature} — répondez depuis votre tablette ou votre ordinateur.`}
           </Text>
           <View style={styles.appelGestes}>
-            {peutRepondreIci(Platform.OS) ? (
+            {peutRepondreIci(Platform.OS, mediaNatifPresent()) ? (
               <Pressable
                 style={[styles.appelBouton, styles.appelRepondre]}
                 accessibilityRole="button"

@@ -7,6 +7,7 @@ import {
   Prise,
   SignalPersonnel,
   adresseDeLaVoie,
+  codageDesTrames,
   lireLeSignal,
   lireLesTrames,
   ouvrirLaVoie,
@@ -20,10 +21,15 @@ class PriseDouble implements Prise {
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
   readonly envoyees: string[] = [];
+  readonly binaires: Uint8Array[] = [];
   fermee = false;
 
-  send(trame: string): void {
-    this.envoyees.push(trame);
+  send(trame: string | Uint8Array): void {
+    if (typeof trame === 'string') {
+      this.envoyees.push(trame);
+    } else {
+      this.binaires.push(trame);
+    }
   }
 
   close(): void {
@@ -36,7 +42,7 @@ class PriseDouble implements Prise {
 }
 
 /** Une horloge à la main : chaque attente est notée, et l'essai la déclenche quand il le décide. */
-function banc() {
+function banc(coder?: (trame: string) => string | Uint8Array) {
   const prises: PriseDouble[] = [];
   const attentes: { rappel: () => void; delai: number; annulee: boolean }[] = [];
   const recus: SignalPersonnel[] = [];
@@ -54,6 +60,7 @@ function banc() {
     annulerLAttente: (attente) => {
       (attente as { annulee: boolean }).annulee = true;
     },
+    coder,
   });
   const derniere = () => prises[prises.length - 1]!;
   return { prises, attentes, recus, voie, derniere };
@@ -129,5 +136,17 @@ describe('Voie individuelle du téléphone (US-633, ADR-0238)', () => {
     assert.equal(lireLeSignal('{"nature":"AUTRE","usager":"u1"}'), null);
     assert.equal(lireLeSignal('{"nature":"LECTURE","usager":3}'), null);
     assert.deepEqual(lireLeSignal('{"nature":"LECTURE","usager":"u1"}'), { nature: 'LECTURE', usager: 'u1' });
+  });
+
+  it('VP-08 : sur l’application installée, les trames partent en binaire, octet nul compris (US-634)', () => {
+    assert.equal(codageDesTrames('web'), undefined);
+    const coder = codageDesTrames('android');
+    const { derniere } = banc(coder);
+    derniere().onopen?.();
+    derniere().recevoir(`CONNECTED\nversion:1.2\n\n`);
+    const [connexion, abonnement] = derniere().binaires.map((octets) => new TextDecoder().decode(octets));
+    assert.deepEqual(derniere().envoyees, []);
+    assert.ok(connexion!.startsWith('CONNECT\n') && connexion!.endsWith(NUL));
+    assert.equal(abonnement, `SUBSCRIBE\nid:signaux\ndestination:/user/queue/signaux\n\n${NUL}`);
   });
 });

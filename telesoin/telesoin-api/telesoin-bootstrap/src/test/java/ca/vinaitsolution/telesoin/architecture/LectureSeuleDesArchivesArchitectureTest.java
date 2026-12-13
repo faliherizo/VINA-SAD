@@ -72,6 +72,9 @@ class LectureSeuleDesArchivesArchitectureTest {
     /** Méthode (classe.méthode) qui désigne un usager hors de la garde → pourquoi elle n'écrit rien au dossier. */
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
             Map.entry("ConsentementsAuDossier.estLisible", LISIBILITE),
+            Map.entry("EnregistrerUnAppareilDeSonnerie.enregistrer", "US-634 (ADR-0251) : inscrit le jeton d'un "
+                    + "téléphone à la sonnerie des appels, n'écrit rien au dossier; ouvrir ou rejoindre un appel "
+                    + "reste gardé"),
             Map.entry("DemandesAuDossier.estLisible", LISIBILITE),
             Map.entry("FichesAuDossier.estLisible", LISIBILITE),
             Map.entry("InterventionsAuDossier.estLisible", LISIBILITE),

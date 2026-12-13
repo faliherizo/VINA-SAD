@@ -75,7 +75,11 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                     "réglages d'un module remplacés entiers, configuration de plateforme non clinique"),
             // US-609-h : les lots de portage en JPA déplacent ici, une ligne chacun, les suppressions écrites en SQL.
             Map.entry("DepotPortsDAttacheJpa.retirer", "port d'attache d'un intervenant retiré : rattachement "
-                    + "administratif, non clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"));
+                    + "administratif, non clinique; l'acte est journalisé (RATTACHER_UN_INTERVENANT)"),
+            Map.entry("DepotAppareilsDeSonnerieJpa.retirer", "US-634 (ADR-0251) : jeton de sonnerie d'un téléphone "
+                    + "que la voie dit périmé — donnée technique, non clinique"),
+            Map.entry("DepotAppareilsDeSonnerieJpa.retirerDe", "US-634 (ADR-0251) : jeton de sonnerie retiré par son "
+                    + "titulaire à la déconnexion — donnée technique, non clinique"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi

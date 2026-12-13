@@ -25,7 +25,7 @@ export interface Prise {
   onmessage: ((evenement: { readonly data: unknown }) => void) | null;
   onclose: (() => void) | null;
   onerror: (() => void) | null;
-  send(trame: string): void;
+  send(trame: string | Uint8Array): void;
   close(): void;
 }
 
@@ -33,6 +33,8 @@ export interface Dependances {
   readonly ouvrirUnePrise: (adresse: string) => Prise;
   readonly attendre: (rappel: () => void, delaiMs: number) => unknown;
   readonly annulerLAttente: (attente: unknown) => void;
+  /** Le codage des trames envoyées; absent, elles partent en texte (voir {@link codageDesTrames}). */
+  readonly coder?: (trame: string) => string | Uint8Array;
 }
 
 export const FILE_DES_SIGNAUX = '/user/queue/signaux';
@@ -43,6 +45,16 @@ const FIN_DE_TRAME = '\u0000';
 /** L'adresse de la voie : celle de l'API, en {@code ws:} ou {@code wss:}, sur le point d'entrée du temps réel. */
 export function adresseDeLaVoie(racineApi: string): string {
   return `${racineApi.replace(/^http/, 'ws').replace(/\/+$/, '')}/ws/telesoin`;
+}
+
+/**
+ * Le codage des trames montantes selon la plateforme (US-634). Sur l'application installée, React Native coupe une
+ * chaîne au premier octet nul en la passant au module natif : la trame CONNECT partait sans sa fin, le serveur
+ * l'attendait toujours, et la voie restait ouverte sans jamais rien recevoir — l'appel de l'infirmière ne sonnait
+ * qu'au relevé de trente secondes. En binaire, l'octet nul passe; STOMP accepte les deux. Le navigateur garde le texte.
+ */
+export function codageDesTrames(plateforme: string): ((trame: string) => string | Uint8Array) | undefined {
+  return plateforme === 'web' ? undefined : (trame) => new TextEncoder().encode(trame);
 }
 
 /** Les trames reçues d'un bloc : chacune finit par un octet nul; un battement de cœur n'est qu'une fin de ligne. */
@@ -95,11 +107,13 @@ export function ouvrirLaVoie(
     }, cetteFois);
   };
 
+  const envoyer = (prise: Prise, trame: string) => prise.send(dependances.coder ? dependances.coder(trame) : trame);
+
   const recevoir = (donnees: unknown, active: Prise) => {
     for (const trame of lireLesTrames(String(donnees))) {
       if (trame.commande === 'CONNECTED') {
         delai = DELAI_INITIAL_MS;
-        active.send(`SUBSCRIBE\nid:signaux\ndestination:${FILE_DES_SIGNAUX}\n\n${FIN_DE_TRAME}`);
+        envoyer(active, `SUBSCRIBE\nid:signaux\ndestination:${FILE_DES_SIGNAUX}\n\n${FIN_DE_TRAME}`);
       } else if (trame.commande === 'MESSAGE') {
         const signal = lireLeSignal(trame.corps);
         if (signal) {
@@ -115,7 +129,7 @@ export function ouvrirLaVoie(
   const etablir = () => {
     const nouvelle = dependances.ouvrirUnePrise(adresse);
     prise = nouvelle;
-    nouvelle.onopen = () => nouvelle.send(`CONNECT\naccept-version:1.2\nheart-beat:0,0\n\n${FIN_DE_TRAME}`);
+    nouvelle.onopen = () => envoyer(nouvelle, `CONNECT\naccept-version:1.2\nheart-beat:0,0\n\n${FIN_DE_TRAME}`);
     nouvelle.onmessage = (evenement) => recevoir(evenement.data, nouvelle);
     nouvelle.onclose = () => reprendre(nouvelle);
     nouvelle.onerror = () => reprendre(nouvelle);

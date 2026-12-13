@@ -263,6 +263,20 @@ telesoin:
     expo:
       adresse: ${TELESOIN_NOTIFICATIONS_EXPO_ADRESSE:}
       jeton-d-acces: ${TELESOIN_NOTIFICATIONS_EXPO_JETON:}
+  sonnerie:
+    # Sonnerie des appels sur le téléphone de l'usager (US-634, ADR-0251). « simulee » (défaut) : bac à sable en
+    # mémoire, aucun service externe. « reelle » : APNs VoIP (iOS) et FCM HTTP v1 (Android); clé .p8 d'Apple et compte
+    # de service Google montés en fichiers depuis le coffre — jamais dans le dépôt —; le démarrage échoue s'il en manque.
+    mode: ${TELESOIN_SONNERIE_MODE:simulee}
+    apns:
+      adresse: ${TELESOIN_SONNERIE_APNS_ADRESSE:https://api.push.apple.com}
+      equipe: ${TELESOIN_SONNERIE_APNS_EQUIPE:}
+      identifiant-de-cle: ${TELESOIN_SONNERIE_APNS_CLE_ID:}
+      fichier-de-cle: ${TELESOIN_SONNERIE_APNS_FICHIER_DE_CLE:}
+      paquet: ${TELESOIN_SONNERIE_APNS_PAQUET:ca.vinaitsolution.telesoin}
+    fcm:
+      adresse: ${TELESOIN_SONNERIE_FCM_ADRESSE:https://fcm.googleapis.com}
+      compte-de-service: ${TELESOIN_SONNERIE_FCM_COMPTE_DE_SERVICE:}
   interfaces:
     hl7:
       # Moteur d'interface HL7 v2 sur MLLP (critères 19.3 à 19.6, ADR-0063). Chaque flux déclare son code, son

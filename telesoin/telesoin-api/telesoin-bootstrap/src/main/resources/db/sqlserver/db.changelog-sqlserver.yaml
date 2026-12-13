@@ -99,6 +99,9 @@ databaseChangeLog:
   # US-630 (ADR-0250) : facturation des usagers court et long terme (pendant PostgreSQL : 386).
   - include:
       file: db/sqlserver/387-facturation-des-usagers.sql
+  # US-634 (ADR-0251) : appareils inscrits à la sonnerie des appels (pendant PostgreSQL : 390).
+  - include:
+      file: db/sqlserver/391-appareils-de-sonnerie.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

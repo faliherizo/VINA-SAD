@@ -27,11 +27,12 @@ export function appelQuiSonne<T extends AppelQuiSonne>(
 }
 
 /**
- * Répondre se fait dans l'application quand elle tourne dans un navigateur (le serveur média s'y joint par WebRTC);
- * l'application installée, elle, n'embarque pas encore le module média natif : la sonnerie y renvoie au poste.
+ * Répondre se fait dans l'application quand elle tourne dans un navigateur (le serveur média s'y joint par WebRTC), et
+ * sur l'application installée quand le module média natif y est embarqué (US-634) — dans une construction de
+ * développement ou de production, non dans Expo Go, où la sonnerie renvoie au poste plutôt que d'ouvrir une salle muette.
  */
-export function peutRepondreIci(plateforme: string): boolean {
-  return plateforme === 'web';
+export function peutRepondreIci(plateforme: string, mediaNatifPresent = false): boolean {
+  return plateforme === 'web' || mediaNatifPresent;
 }
 
 const COTE_DE_L_USAGER: readonly string[] = ['USAGER', 'PROCHE_AIDANT'];

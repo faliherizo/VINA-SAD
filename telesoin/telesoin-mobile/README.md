@@ -100,13 +100,25 @@ porte plutôt que derrière cinq onglets vides.
 
 ## Appels
 
-L'application **annonce** un appel entrant ; elle ne le décroche pas. La vidéo se prend sur le web,
-où la caméra et l'écran s'y prêtent, et la bannière dit où répondre. Faire sonner sans pouvoir
-répondre serait pire que se taire.
+L'application **sonne et décroche** (US-634, ADR-0251). La salle d'appel embarque le SDK LiveKit natif
+(`@livekit/react-native`, plugins Expo `@livekit/react-native-expo-plugin` et `@config-plugins/react-native-webrtc`) :
+elle exige une construction de développement ou de production (`expo prebuild`), non Expo Go — sans le module, la
+sonnerie renvoie au poste plutôt que d'ouvrir une salle muette.
 
-La veille est un sondage toutes les trente secondes, non un canal maintenu ouvert : un WebSocket
-permanent vide la batterie et se rompt à chaque changement de réseau — la situation ordinaire d'un
-téléphone au domicile. La notification poussée (lot 7.3) le remplacera.
+Avant la première demande de caméra et de micro, l'écran dit pourquoi, et que refuser la caméra laisse l'appel en
+audio; le réseau qui tombe s'annonce (« Réseau perdu : reconnexion… ») et se reprend. La décision vit dans
+`src/local/deroulement-de-l-appel.ts`, éprouvée sous Node.
+
+**Sonnerie application fermée.** À l'ouverture de session, le téléphone s'inscrit
+(`PUT /api/appels/appareils-de-sonnerie`) : jeton PushKit (VoIP) sur iOS, présenté par CallKit grâce au module local
+`modules/sonnerie-voip`; jeton FCM sur Android, avis haute priorité sur le canal « appels ». La poussée ne porte rien
+de clinique — l'identifiant opaque de l'appel, le geste, la vidéo, l'échéance — et fait relire l'appel sous la session.
+Le jeton est retiré à la déconnexion. Exigent des comptes de l'organisme : ⛔ clé APNs VoIP (Apple Developer) et
+⛔ projet Firebase (`google-services.json`); sans eux, l'appel sonne application ouverte, par la voie individuelle
+(ADR-0238) et le relevé de trente secondes.
+
+**Voie individuelle en binaire.** Sur l'application installée, React Native coupe une chaîne au premier octet nul : les
+trames STOMP partent donc en binaire (`codageDesTrames`), sans quoi la voie s'ouvrait sans jamais rien recevoir.
 
 ## Emploi
 
