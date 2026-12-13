@@ -284,6 +284,12 @@ class LecturesJournaliseesArchitectureTest {
             Map.entry("RedigerLesPlansDIntervention.responsables", "équipes actives et intervenants de "
                     + "l'établissement qu'un plan peut nommer : annuaire, sans usager ni contenu du dossier"),
             Map.entry("ReglerLesRappels.consulter", CONFIGURATION),
+            // US-634 (ADR-0251) : le jeton technique d'un téléphone, sans rien lire ni écrire du dossier; chaque
+            // appel qu'il fait sonner est journalisé à son ouverture et à l'entrée.
+            Map.entry("EnregistrerUnAppareilDeSonnerie.enregistrer", "inscription du téléphone à la sonnerie : un "
+                    + "jeton d'appareil, ni lu ni écrit au dossier; titre de rejoindre un appel exigé"),
+            Map.entry("EnregistrerUnAppareilDeSonnerie.retirer", "retrait du jeton de son propre téléphone : rien du "
+                    + "dossier n'est lu ni écrit"),
             Map.entry("PasserUnAppel.quitter", "départ d'un participant : ne lit ni n'écrit rien du dossier; "
                     + "l'entrée et la fin de l'appel sont journalisées"),
             Map.entry("PasserUnAppel.appelsOuvertsDe", "sonde des appels entrants : identifiant et état de "

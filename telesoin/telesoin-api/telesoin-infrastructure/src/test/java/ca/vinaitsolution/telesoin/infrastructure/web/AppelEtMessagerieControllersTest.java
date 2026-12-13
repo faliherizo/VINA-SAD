@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import ca.vinaitsolution.telesoin.infrastructure.sonnerie.SonnerieDesAppareils;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.AnnoncesDeLaMessagerie;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.SignauxPersonnels;
@@ -49,6 +50,7 @@ class AppelEtMessagerieControllersTest {
     private final DiffuseurTempsReel diffuseur = mock(DiffuseurTempsReel.class);
     private final SignauxPersonnels signaux = mock(SignauxPersonnels.class);
     private final FournisseurContexte contextes = mock(FournisseurContexte.class);
+    private final SonnerieDesAppareils sonnerie = mock(SonnerieDesAppareils.class);
 
     private static PasserUnAppel.VueAppel vue(String etat) {
         return new PasserUnAppel.VueAppel("a-1", USAGER, "n-1", "Suivi programmé", true, etat, etat, "inf.tremblay",
@@ -57,7 +59,8 @@ class AppelEtMessagerieControllersTest {
 
     private AppelController appels() {
         when(contextes.depuis(REQUETE)).thenReturn(CONTEXTE);
-        return new AppelController(passer, mock(ConsulterLesCorrespondants.class), diffuseur, contextes, signaux);
+        return new AppelController(passer, mock(ConsulterLesCorrespondants.class), contextes,
+                new AppelController.Annonces(diffuseur, signaux, sonnerie));
     }
 
     @Test
@@ -85,7 +88,10 @@ class AppelEtMessagerieControllersTest {
         for (String etat : List.of("OUVERT", "EN_COURS", "TERMINE", "REFUSE")) {
             verify(diffuseur).diffuserUnAppel(USAGER, vue(etat));
             verify(signaux).appel(IdentifiantUsager.de(USAGER), vue(etat));
+            // US-634 : chaque geste fait sonner ou taire les téléphones du dossier.
+            verify(sonnerie).annoncer(CONTEXTE.etablissement(), vue(etat));
         }
+        verify(sonnerie, org.mockito.Mockito.times(2)).annoncer(CONTEXTE.etablissement(), vue("ANNULE"));
         verify(diffuseur, org.mockito.Mockito.times(2)).diffuserUnAppel(USAGER, vue("ANNULE"));
     }
 
@@ -115,5 +121,29 @@ class AppelEtMessagerieControllersTest {
         verify(annonces).lectureConsignee(lecture);
         verify(annonces, never()).lectureConsignee(eq(null));
         verify(annonces, org.mockito.Mockito.times(1)).lectureConsignee(any());
+    }
+
+    @Test
+    @DisplayName("les lectures passent au cas d'utilisation; le relais média se rend aux noms du client")
+    void lectures() {
+        AppelController controleur = appels();
+        UUID usager = UUID.fromString(USAGER);
+        ca.vinaitsolution.telesoin.domain.communication.AccesRelaisMedia relais =
+                new ca.vinaitsolution.telesoin.domain.communication.AccesRelaisMedia(List.of("turns:relais:443"),
+                        "u", "m", Instant.EPOCH);
+        when(passer.rejoindre(CONTEXTE, "a-1")).thenReturn(new PasserUnAppel.AccesAUnAppel(vue("EN_COURS"),
+                new JetonAccesMedia("jeton", "appel-a-1", Instant.EPOCH, "ws://media", true, List.of(relais))));
+        when(passer.appelsOuvertsDe(CONTEXTE, IdentifiantUsager.de(USAGER))).thenReturn(List.of(vue("OUVERT")));
+        when(passer.historique(eq(CONTEXTE), eq(IdentifiantUsager.de(USAGER)), any()))
+                .thenReturn(new ca.vinaitsolution.telesoin.domain.partage.Page<>(List.of(vue("TERMINE")), 0, 20, 1));
+        when(passer.compteurs(CONTEXTE, 30)).thenReturn(new ca.vinaitsolution.telesoin.domain.communication.DepotAppels
+                .CompteursAppels(3, 2, 1, java.time.Duration.ofMinutes(42)));
+
+        assertThat(controleur.rejoindre(REQUETE, "a-1").relais()).singleElement()
+                .isEqualTo(new AppelController.VueRelais(List.of("turns:relais:443"), "u", "m", Instant.EPOCH));
+        assertThat(controleur.ouverts(REQUETE, usager)).containsExactly(vue("OUVERT"));
+        assertThat(controleur.historique(REQUETE, usager, null, null).elements()).containsExactly(vue("TERMINE"));
+        assertThat(controleur.compteurs(REQUETE, null)).isEqualTo(new AppelController.VueCompteurs(3, 2, 1, 42));
+        controleur.correspondants(REQUETE, usager);
     }
 }

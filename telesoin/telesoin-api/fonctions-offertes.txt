@@ -533,6 +533,7 @@ http POST /api/alertes/{identifiant}/escalade
 http POST /api/alertes/{identifiant}/fermeture
 http POST /api/alertes/{identifiant}/prise-en-charge
 http POST /api/appels
+http POST /api/appels/appareils-de-sonnerie/retrait
 http POST /api/appels/{identifiant}/annulation
 http POST /api/appels/{identifiant}/entree
 http POST /api/appels/{identifiant}/fin
@@ -854,6 +855,7 @@ http PUT /api/administration/referentiels/{type}/valeurs/{id}
 http PUT /api/administration/roles/{id}
 http PUT /api/administration/roles/{id}/comptes/{compte}
 http PUT /api/administration/roles/{id}/portee
+http PUT /api/appels/appareils-de-sonnerie
 http PUT /api/communication/reglage-des-rappels
 http PUT /api/consignation/regles/{nature}/{reference}
 http PUT /api/dictionnaire-des-interventions/{type}/{valeur}

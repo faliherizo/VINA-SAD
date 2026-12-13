@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Page;
 import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
+import ca.vinaitsolution.telesoin.infrastructure.sonnerie.SonnerieDesAppareils;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.SignauxPersonnels;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,16 +46,21 @@ public class AppelController {
     private final DiffuseurTempsReel diffuseur;
     private final FournisseurContexte fournisseurContexte;
     private final SignauxPersonnels signaux;
+    private final SonnerieDesAppareils sonnerie;
+
+    /** Les annonces d'un geste sur un appel : fil du dossier, signal individuel, sonnerie des téléphones (US-634). */
+    public record Annonces(DiffuseurTempsReel diffuseur, SignauxPersonnels signaux, SonnerieDesAppareils sonnerie) {
+    }
 
     public AppelController(PasserUnAppel passerUnAppel,
                            ConsulterLesCorrespondants consulterLesCorrespondants,
-                           DiffuseurTempsReel diffuseur,
-                           FournisseurContexte fournisseurContexte, SignauxPersonnels signaux) {
+                           FournisseurContexte fournisseurContexte, Annonces annonces) {
         this.passerUnAppel = passerUnAppel;
         this.consulterLesCorrespondants = consulterLesCorrespondants;
-        this.diffuseur = diffuseur;
+        this.diffuseur = annonces.diffuseur();
         this.fournisseurContexte = fournisseurContexte;
-        this.signaux = signaux;
+        this.signaux = annonces.signaux();
+        this.sonnerie = annonces.sonnerie();
     }
 
     /** {@code nature} : identifiant d'une valeur active du référentiel « nature-d-appel ». */
@@ -90,14 +96,15 @@ public class AppelController {
 
         // C'est cette annonce qui fait sonner l'appareil du correspondant — sur son écran du dossier, et, par son
         // signal individuel, où qu'il soit dans l'application (US-633).
-        annoncer(acces.appel());
+        annoncer(contexte, acces.appel());
         return versVue(acces);
     }
 
     @PostMapping("/{identifiant}/entree")
     public VueAcces rejoindre(HttpServletRequest requete, @PathVariable String identifiant) {
-        PasserUnAppel.AccesAUnAppel acces = passerUnAppel.rejoindre(contexte(requete), identifiant);
-        annoncer(acces.appel());
+        ContexteAutorisation contexte = contexte(requete);
+        PasserUnAppel.AccesAUnAppel acces = passerUnAppel.rejoindre(contexte, identifiant);
+        annoncer(contexte, acces.appel());
         return versVue(acces);
     }
 
@@ -109,31 +116,40 @@ public class AppelController {
     @PostMapping("/{identifiant}/sortie")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void quitter(HttpServletRequest requete, @PathVariable String identifiant) {
-        annoncer(passerUnAppel.quitter(contexte(requete), identifiant));
+        ContexteAutorisation contexte = contexte(requete);
+        annoncer(contexte, passerUnAppel.quitter(contexte, identifiant));
     }
 
     @PostMapping("/{identifiant}/fin")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void terminer(HttpServletRequest requete, @PathVariable String identifiant) {
-        annoncer(passerUnAppel.terminer(contexte(requete), identifiant));
+        ContexteAutorisation contexte = contexte(requete);
+        annoncer(contexte, passerUnAppel.terminer(contexte, identifiant));
     }
 
     @PostMapping("/{identifiant}/annulation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void annuler(HttpServletRequest requete, @PathVariable String identifiant) {
-        annoncer(passerUnAppel.annuler(contexte(requete), identifiant));
+        ContexteAutorisation contexte = contexte(requete);
+        annoncer(contexte, passerUnAppel.annuler(contexte, identifiant));
     }
 
     /** Le correspondant décline l'appel qui sonne (US-633) : « Refusé », annoncé à l'appelant. */
     @PostMapping("/{identifiant}/refus")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void refuser(HttpServletRequest requete, @PathVariable String identifiant) {
-        annoncer(passerUnAppel.refuser(contexte(requete), identifiant));
+        ContexteAutorisation contexte = contexte(requete);
+        annoncer(contexte, passerUnAppel.refuser(contexte, identifiant));
     }
 
-    private void annoncer(PasserUnAppel.VueAppel appel) {
+    /*
+     * La sonnerie des téléphones (US-634) suit le même geste : un appel ouvert fait sonner le téléphone de l'usager même
+     * application fermée; répondu, refusé ou clos, il le fait taire — ici comme chez le proche.
+     */
+    private void annoncer(ContexteAutorisation contexte, PasserUnAppel.VueAppel appel) {
         diffuseur.diffuserUnAppel(appel.usager(), appel);
         signaux.appel(IdentifiantUsager.de(appel.usager()), appel);
+        sonnerie.annoncer(contexte.etablissement(), appel);
     }
 
     /**

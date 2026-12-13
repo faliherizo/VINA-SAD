@@ -79,7 +79,11 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DepotFichesUsagerJpa.remplacerLesListes", "adresses, personnes-ressources et identifiants "
                     + "sources d'une fiche remplacés en bloc : coordonnées, non clinique; l'état précédent reste en clair "
                     + "à l'historique de la fiche, en ajout seul (Liquibase 073), et l'acte est journalisé "
-                    + "(MODIFIER_LA_FICHE_USAGER)"));
+                    + "(MODIFIER_LA_FICHE_USAGER)"),
+            Map.entry("DepotAppareilsDeSonnerieJpa.retirer", "US-634 (ADR-0251) : jeton de sonnerie d'un téléphone "
+                    + "que la voie dit périmé — donnée technique, non clinique"),
+            Map.entry("DepotAppareilsDeSonnerieJpa.retirerDe", "US-634 (ADR-0251) : jeton de sonnerie retiré par son "
+                    + "titulaire à la déconnexion — donnée technique, non clinique"));
 
     /*
      * EffaceurDeDonneesJdbc mène la destruction; ses suppressions s'écrivent dans la langue du SGBD servi

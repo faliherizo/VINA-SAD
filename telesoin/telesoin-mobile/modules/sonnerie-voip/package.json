@@ -1,0 +1,6 @@
+{
+  "name": "sonnerie-voip",
+  "version": "1.0.0",
+  "description": "Module Expo local : sonnerie d'appel par PushKit (VoIP) et CallKit sur iOS (US-634, ADR-0251).",
+  "private": true
+}

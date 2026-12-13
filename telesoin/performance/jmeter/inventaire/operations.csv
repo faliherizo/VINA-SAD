@@ -81,6 +81,8 @@ GET,/api/analytique/odata,public,SLO-15,flux-analytique-o-data,identifiants-rece
 GET,/api/analytique/odata/$metadata,public,SLO-15,flux-analytique-o-data,identifiants-recenses
 GET,/api/analytique/odata/{ensemble},public,SLO-15,flux-analytique-o-data,identifiants-recenses
 POST,/api/appels,ecriture,SLO-4,appel,creation
+PUT,/api/appels/appareils-de-sonnerie,ecriture,SLO-4,appareils-de-sonnerie,refus-de-validation
+POST,/api/appels/appareils-de-sonnerie/retrait,ecriture,SLO-4,appareils-de-sonnerie,creation
 GET,/api/appels/compteurs,lecture,SLO-3,appel,identifiants-recenses
 GET,/api/appels/usagers/{identifiantUsager},lecture,SLO-3,appel,identifiants-recenses
 GET,/api/appels/usagers/{identifiantUsager}/correspondants,lecture,SLO-3,appel,identifiants-recenses

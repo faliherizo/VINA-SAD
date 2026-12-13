@@ -11,6 +11,8 @@
 - **Limite connue** : l'application installée n'embarque pas le module média natif de LiveKit (client de développement
   Expo requis) : la sonnerie y offre « Refuser » et dit de répondre depuis la tablette ou l'ordinateur. Répondre se
   joue dans le rendu web (Playwright, AM-A2).
+  **Levée par US-634** (ADR-0251) : l'application embarque LiveKit natif, et ces parcours ont été joués sur émulateur
+  Android contre la pile locale — résultats dans `US-634-appel-natif-sur-appareil.md`.
 - **Accessibilité** : après chaque parcours, `outils/verifier-hierarchie-maestro.mjs` (cibles ≥ 44 points, nom
   accessible); la sonnerie, « Refuser » et « Répondre » mesurent 56 points de haut.
 

@@ -516,6 +516,10 @@ class ListesMetierArchitectureTest {
                     + " réalisée, consignée, corrigée par addendum (ADR-0176)"),
             Map.entry("parc/EtatAppareil", "US-208"),
             Map.entry("communication/EtatAppel", "US-208"),
+            Map.entry("communication/sonnerie/VoieDeSonnerie", "voies de sonnerie : un adaptateur codé par voie "
+                    + "(APNs VoIP, FCM), chacune avec son format de jeton (US-634, ADR-0251)"),
+            Map.entry("communication/sonnerie/SignalDeSonnerie.Geste", "sonner ou taire : déduit de l'état de l'appel "
+                    + "par la règle de sonnerie, lu par l'application mobile (US-634, ADR-0251)"),
             Map.entry("communication/echanges/EtatDeLAppelDeFil", "US-208 — sonne, en cours, terminé, manqué : les "
                     + "transitions sont celles de la session d'appel (ADR-0182)"),
             Map.entry("communication/echanges/EtatDeLInvite", "US-208 — invité, présent, parti, ignoré (ADR-0182)"),

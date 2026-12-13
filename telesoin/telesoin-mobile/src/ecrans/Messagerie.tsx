@@ -15,6 +15,7 @@ import {
 } from '../services/api';
 import { estALire, lireCeQuiAttend } from '../local/messages-a-lire';
 import { accuseDeLecture, natureOuverteALUsager, peutRepondreIci } from '../local/appel-de-l-equipe';
+import { mediaNatifPresent } from '../services/sonnerie-de-l-appareil';
 import { Correspondant, Message } from '../services/contrats';
 import { theme } from '../theme';
 
@@ -51,7 +52,7 @@ export function Messagerie({ avecAssistant, moi, apresLecture, version = 0, surA
   const [natureDeLAppel, setNatureDeLAppel] = useState<string | null>(null);
   const [appelEnOuverture, setAppelEnOuverture] = useState(false);
   const [appelImpossible, setAppelImpossible] = useState(false);
-  const appelOffert = surAppel !== undefined && peutRepondreIci(Platform.OS);
+  const appelOffert = surAppel !== undefined && peutRepondreIci(Platform.OS, mediaNatifPresent());
 
   useEffect(() => {
     if (!appelOffert) {

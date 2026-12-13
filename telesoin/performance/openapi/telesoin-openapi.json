@@ -728,6 +728,42 @@
     ],
     "type": "object"
    },
+   "AppareilsDeSonnerieController.DemandeInscription": {
+    "properties": {
+     "jeton": {
+      "maxLength": 4096,
+      "minLength": 0,
+      "type": "string"
+     },
+     "usager": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "voie": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "jeton",
+     "usager",
+     "voie"
+    ],
+    "type": "object"
+   },
+   "AppareilsDeSonnerieController.DemandeRetrait": {
+    "properties": {
+     "jeton": {
+      "maxLength": 4096,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "jeton"
+    ],
+    "type": "object"
+   },
    "AppelController.DemandeAppel": {
     "properties": {
      "alerteLiee": {
@@ -28591,7 +28627,7 @@
   },
   "/api/administration/roles/groupes-du-fournisseur/{id}/retrait": {
    "post": {
-    "operationId": "retirer_11",
+    "operationId": "retirer_12",
     "parameters": [
      {
       "in": "path",
@@ -29536,6 +29572,52 @@
     },
     "tags": [
      "appel-controller"
+    ]
+   }
+  },
+  "/api/appels/appareils-de-sonnerie": {
+   "put": {
+    "operationId": "inscrire",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AppareilsDeSonnerieController.DemandeInscription"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "appareils-de-sonnerie-controller"
+    ]
+   }
+  },
+  "/api/appels/appareils-de-sonnerie/retrait": {
+   "post": {
+    "operationId": "retirer_11",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AppareilsDeSonnerieController.DemandeRetrait"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "appareils-de-sonnerie-controller"
     ]
    }
   },
@@ -31553,7 +31635,7 @@
   },
   "/api/demandes/{identifiant}/liste-d-attente": {
    "post": {
-    "operationId": "inscrire_6",
+    "operationId": "inscrire_7",
     "parameters": [
      {
       "in": "path",
@@ -34090,7 +34172,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire_4",
+    "operationId": "inscrire_5",
     "requestBody": {
      "content": {
       "application/json": {
@@ -34191,7 +34273,7 @@
   },
   "/api/exploitation/etablissements/{code}/acces-locaux/{compte}": {
    "delete": {
-    "operationId": "retirer_14",
+    "operationId": "retirer_15",
     "parameters": [
      {
       "in": "path",
@@ -34329,7 +34411,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire_5",
+    "operationId": "inscrire_6",
     "parameters": [
      {
       "in": "path",
@@ -36542,7 +36624,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire_3",
+    "operationId": "inscrire_4",
     "requestBody": {
      "content": {
       "application/json": {
@@ -36572,7 +36654,7 @@
   },
   "/api/exploitation/jours-feries/{jour}": {
    "delete": {
-    "operationId": "retirer_13",
+    "operationId": "retirer_14",
     "parameters": [
      {
       "in": "path",
@@ -36670,7 +36752,7 @@
   },
   "/api/exploitation/modeles-de-parametrage/{modele}/inscriptions": {
    "post": {
-    "operationId": "inscrire_2",
+    "operationId": "inscrire_3",
     "parameters": [
      {
       "in": "path",
@@ -40913,7 +40995,7 @@
   },
   "/api/interventions/usagers/{usager}/brouillons/{brouillon}/inscription": {
    "post": {
-    "operationId": "inscrire_1",
+    "operationId": "inscrire_2",
     "parameters": [
      {
       "in": "path",
@@ -43082,7 +43164,7 @@
     ]
    },
    "post": {
-    "operationId": "inscrire",
+    "operationId": "inscrire_1",
     "requestBody": {
      "content": {
       "application/json": {
@@ -44173,7 +44255,7 @@
   },
   "/api/planification/intervenants/{intervenant}/competences/{competence}": {
    "delete": {
-    "operationId": "retirer_12",
+    "operationId": "retirer_13",
     "parameters": [
      {
       "in": "path",

@@ -16,7 +16,8 @@ jusqu'à Android 12, `READ_MEDIA_IMAGES` au-delà.
 
 | Cas | Situation de départ | Geste | Résultat attendu | Règle vérifiée |
 |---|---|---|---|---|
-| CE-01 | `app.json` | Lire les permissions Android déclarées | Localisation pendant l'utilisation seulement (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) | Rien de déclaré sans code qui s'en sert |
-| CE-02 | `app.json` | Lire les permissions bloquées | Arrière-plan, micro, caméra, superposition (`SYSTEM_ALERT_WINDOW`), stockage ancien et photothèque (`READ_`/`WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED`) bloqués | Une dépendance ou le gabarit de `prebuild` ne les réintroduit pas |
+| CE-01 | `app.json` | Lire les permissions Android déclarées | Localisation pendant l'utilisation (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`), et depuis US-634 la caméra, le micro et le réglage audio de l'appel (`CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`) | Rien de déclaré sans code qui s'en sert |
+| CE-02 | `app.json` | Lire les permissions bloquées | Arrière-plan, superposition (`SYSTEM_ALERT_WINDOW`), stockage ancien et photothèque (`READ_`/`WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED`) bloqués | Une dépendance ou le gabarit de `prebuild` ne les réintroduit pas |
 | CE-03 | `app.json` | Croiser déclarées et bloquées | Aucune permission à la fois déclarée et bloquée | Configuration non contradictoire |
 | CE-04 | `MonCompte.tsx` | Chercher une demande d'accès à la photothèque | Aucun appel à `requestMediaLibraryPermissionsAsync`; `launchImageLibraryAsync` ouvre le sélecteur | Le choix d'une photo n'exige aucune permission |
+| CE-05 | `app.json`, `SalleDAppel.tsx` (US-634) | Lire les textes d'usage iOS et l'ordre explication → demande | La caméra dit le repli audio, le micro dit pourquoi; l'explication à l'écran précède la demande du système | Permissions expliquées avant la demande |

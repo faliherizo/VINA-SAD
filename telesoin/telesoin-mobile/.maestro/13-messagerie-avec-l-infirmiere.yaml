@@ -22,9 +22,18 @@ env:
     timeout: 90000
 # AM-M1 : l'usagère écrit; le champ se vide, le message attend la lecture de l'équipe.
 - tapOn: "Messages"
+# Un fil déjà long pousse le bouton sous le pli : on le cherche plutôt que de le supposer visible.
+- scrollUntilVisible:
+    element: "Nouveau message"
+    direction: DOWN
 - tapOn: "Nouveau message"
 - inputText: ${TEXTE_USAGER}
+# Le clavier couvre le choix du destinataire sur un téléphone de 360 points : on le range d'abord (US-634).
+- hideKeyboard
 - tapOn: "Écrire à mon équipe"
+- scrollUntilVisible:
+    element: "Envoyer"
+    direction: DOWN
 - tapOn: "Envoyer"
 - extendedWaitUntil:
     visible: "Envoyé — pas encore lu"

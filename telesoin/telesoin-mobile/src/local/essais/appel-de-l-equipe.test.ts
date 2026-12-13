@@ -16,10 +16,13 @@ describe('Appel de l’équipe sur le téléphone (US-633)', () => {
     assert.equal(appelQuiSonne([], LOUISE, new Set()), null);
   });
 
-  it('AE-02 : on répond dans l’application sur le web; l’application installée renvoie au poste', () => {
+  it('AE-02 : on répond sur le web, et sur l’application installée qui embarque le module média natif (US-634)', () => {
     assert.equal(peutRepondreIci('web'), true);
     assert.equal(peutRepondreIci('android'), false);
     assert.equal(peutRepondreIci('ios'), false);
+    assert.equal(peutRepondreIci('android', true), true);
+    assert.equal(peutRepondreIci('ios', true), true);
+    assert.equal(peutRepondreIci('ios', false), false);
   });
 
   it('AE-03 : l’accusé paraît sous les messages de son côté, jamais sous ceux de l’équipe', () => {

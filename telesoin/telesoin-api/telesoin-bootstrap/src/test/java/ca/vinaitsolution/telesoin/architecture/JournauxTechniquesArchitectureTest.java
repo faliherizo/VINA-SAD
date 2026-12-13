@@ -54,6 +54,8 @@ class JournauxTechniquesArchitectureTest {
 
     /** Classe qui écrit au journal technique → ce qu'elle y écrit, et seulement cela. */
     private static final Map<String, String> CLASSES_QUI_JOURNALISENT = Map.ofEntries(
+            Map.entry("SonnerieDesAppareils", "identifiant et état de l'appel, décompte des poussées remises, "
+                    + "périmées ou en échec, nom de la panne; aucun jeton, aucun renseignement (US-634, ADR-0251)"),
             Map.entry("ConfigurationModules", "clé et date de retrait d'un module absent de la version "
                     + "déployée"),
             Map.entry("GardeDeLEnvironnement", "nature, identifiant, instant et origine de l'empreinte "

@@ -1,4 +1,5 @@
 import type { NatureDAppel } from '../local/appel-de-l-equipe';
+import type { InscriptionDeSonnerie } from '../local/sonnerie-poussee';
 import { ProchaineVisite } from '../local/accueil';
 import {
   AccesAccorde,
@@ -1045,3 +1046,18 @@ export const RECONCILIATIONS_EN_LIGNE: PortDesReconciliations = {
   appliquer: (tache, versionLue) => ecrireEnExpliquant(`${adresseDeLaReconciliation(tache)}/application`, { versionLue }),
   ecarter: (tache, motif) => ecrireEnExpliquant(`${adresseDeLaReconciliation(tache)}/ecart`, { motif }),
 };
+
+// ---------------------------------------------------------------------- Sonnerie des appels (US-634)
+
+/**
+ * Inscrit le téléphone pour qu'un appel de l'équipe le fasse sonner application fermée (US-634, ADR-0251) : le jeton
+ * PushKit (iOS) ou FCM (Android), pour la personne suivie. La poussée qui en découle ne porte rien de clinique.
+ */
+export async function inscrireLAppareilDeSonnerie(inscription: InscriptionDeSonnerie): Promise<void> {
+  await ecrire('/api/appels/appareils-de-sonnerie', inscription, 'PUT');
+}
+
+/** À la déconnexion : le téléphone ne sonne plus pour la personne précédente. */
+export async function retirerLAppareilDeSonnerie(jeton: string): Promise<void> {
+  await ecrire('/api/appels/appareils-de-sonnerie/retrait', { jeton });
+}

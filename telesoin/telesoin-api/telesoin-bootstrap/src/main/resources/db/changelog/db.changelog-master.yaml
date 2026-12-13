@@ -449,3 +449,6 @@ databaseChangeLog:
   # US-630 (ADR-0250) : facturation des usagers court et long terme — grilles, types de suivi, relevés clos, avoirs (pendant SQL Server : 387).
   - include:
       file: db/changelog/386-facturation-des-usagers.sql
+  # US-634 (ADR-0251) : appareils inscrits à la sonnerie des appels par notification poussée (pendant SQL Server : 391).
+  - include:
+      file: db/changelog/390-appareils-de-sonnerie.sql
