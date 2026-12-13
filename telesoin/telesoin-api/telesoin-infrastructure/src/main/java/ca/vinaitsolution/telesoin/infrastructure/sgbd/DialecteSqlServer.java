@@ -14,7 +14,8 @@ import java.util.stream.IntStream;
  * {@code ContratDuDialecteSql} sur SQL Server réel). {@code getObject(…, UUID.class)}, partout dans les adaptateurs
  * PostgreSQL, n'est pas un appel portable. Bornes en {@code offset … rows fetch next … rows only} (norme SQL:2008),
  * derrière un {@code order by} obligatoire. Upserts en {@code merge … with (updlock, holdlock)} (US-609-e), clés
- * converties au type de leur colonne (ADR-0246).
+ * converties au type de leur colonne (ADR-0246); conflit sur plusieurs clés en {@code insert … where not exists}, une
+ * recherche ponctuelle par clé (avenant à ADR-0246).
  */
 public final class DialecteSqlServer implements DialecteSql {
 
@@ -124,11 +125,26 @@ public final class DialecteSqlServer implements DialecteSql {
      * (0 interblocage sur 1000 tours par variante, validation automatique comme transaction englobante). {@code isnull} tronquerait
      * sans bruit une valeur trop longue pour la colonne : la clé typée doit donc encore égaler la valeur reçue, faute
      * de quoi la ligne passe à l'insertion, qui refuse la troncature comme avant. Chaque paramètre reste écrit une
-     * seule fois. Un conflit sur plusieurs clés (le {@code on conflict} sans cible de PostgreSQL) se compare clé par
-     * clé, en {@code or}.
+     * seule fois.
+     *
+     * <p>Un conflit sur plusieurs clés (le {@code on conflict} sans cible de PostgreSQL) ne passe pas par {@code merge} :
+     * son {@code on (clé 1) or (clé 2)} n'est pas une recherche ponctuelle. Sur une table de quelques centaines de
+     * lignes, l'optimiseur le rend par un parcours ordonné de l'index unique suivi d'un filtre ({@code Index Scan} +
+     * {@code Filter}) : sous {@code holdlock}, un verrou de plage sur chaque clé lue, et les écritures simultanées d'une
+     * clé neuve s'y croisent (interblocage 1205 en CI sur {@code surChaqueCleSousConcurrence}; graphe : trois
+     * {@code RangeS-U} croisés sur deux clés de {@code uq_essai_upsert_cle}; 29 interblocages sur 300 tours en poste,
+     * table neuve). Plus grosse, la même table reçoit une union de deux recherches : le plan, donc le défaut, dépend du
+     * volume. L'écriture devient {@code insert … select … where not exists (…) and not exists (…)}, un
+     * {@code not exists} par clé sous {@code updlock, holdlock} : chacun est une recherche ponctuelle dans son propre
+     * index unique ({@code Left Anti Semi Join} sur deux {@code Seek}), qui ne verrouille que la clé cherchée (avenant à
+     * ADR-0246 : 0 interblocage sur 1000 tours). Seule l'ignorance est permise sur plusieurs clés ({@link Upsert}) : il
+     * n'y a ni branche « présente » ni remplacement à rédiger.
      */
     @Override
     public String upsert(Upsert upsert) {
+        if (upsert.cles().size() > 1) {
+            return insererSiAucuneCle(upsert);
+        }
         StringBuilder sql = new StringBuilder("merge ").append(upsert.table())
                 .append(" with (updlock, holdlock) as cible using ").append(source(upsert)).append(" on ")
                 .append(upsert.cles().stream().map(DialecteSqlServer::comparaison).collect(Collectors.joining(" or ")));
@@ -144,6 +160,23 @@ public final class DialecteSqlServer implements DialecteSql {
                 .append(')');
         upsert.renvoyee().ifPresent(colonne -> sql.append(" output inserted.").append(colonne));
         return sql.append(';').toString();
+    }
+
+    /**
+     * L'insertion, si aucune des clés ne trouve de ligne : un {@code not exists} par clé, chacun une recherche
+     * ponctuelle verrouillée jusqu'à la fin de la transaction, dans l'ordre où les clés sont nommées.
+     */
+    private static String insererSiAucuneCle(Upsert upsert) {
+        List<String> colonnes = upsert.colonnes();
+        StringBuilder sql = new StringBuilder("insert into ").append(upsert.table()).append(" (")
+                .append(String.join(", ", colonnes)).append(')');
+        upsert.renvoyee().ifPresent(colonne -> sql.append(" output inserted.").append(colonne));
+        return sql.append(" select ").append(colonnes.stream().map(colonne -> "source." + colonne)
+                        .collect(Collectors.joining(", "))).append(" from ").append(source(upsert)).append(" where ")
+                .append(upsert.cles().stream().map(cle -> "not exists (select 1 from " + upsert.table()
+                        + " as cible with (updlock, holdlock) where " + comparaison(cle) + ")")
+                        .collect(Collectors.joining(" and ")))
+                .append(';').toString();
     }
 
     /**
