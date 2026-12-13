@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/** Double en mémoire de la billetterie du soutien (ADR-0105), soumis au même contrat que la billetterie JDBC. */
+/** Double en mémoire de la billetterie du soutien (ADR-0105), soumis au même contrat que la billetterie JPA. */
 public class BilletterieEnMemoire implements Billetterie, SuiviDesBillets {
 
     private final Map<Integer, Integer> compteurs = new HashMap<>();

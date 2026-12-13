@@ -16,10 +16,11 @@ import ca.vinaitsolution.telesoin.domain.incident.EmpreinteDAlerte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.BilletterieJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.BilletterieJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.ContratDeLaBilletterie;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -28,15 +29,15 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * ADR-0105 — la billetterie du soutien sur la vraie base : le contrat des ports, commun au double en mémoire; l'ajout
+ * ADR-0105, ADR-0258 — la billetterie du soutien sur la vraie base : le contrat des ports, commun au double en mémoire; l'ajout
  * seul tenu par la base; le cloisonnement par établissement (ADR-0090) — une demande d'un autre établissement n'existe
  * pas, une demande de la supervision est commune et s'écrit sous le contournement nommé.
  */
 @DisplayName("Billetterie du soutien sur PostgreSQL (Devis 14.1, 14.2; ADR-0105)")
-class BilletterieJdbcSurPostgresTest extends SurPostgresReel {
+class BilletterieJpaSurPostgresTest extends SurPostgresReel {
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private BilletterieJdbc billetterie;
+    @Autowired private BilletterieJpa billetterie;
     @Autowired private CloisonnementDeLaBase cloisonnement;
 
     @Nested
@@ -62,6 +63,11 @@ class BilletterieJdbcSurPostgresTest extends SurPostgresReel {
                 etablissement = nouvelEtablissement();
             }
             return etablissement;
+        }
+
+        @Override
+        protected <T> T dans(IdentifiantEtablissement ici, Supplier<T> traitement) {
+            return cloisonnement.restreindreA(ici, traitement);
         }
     }
 

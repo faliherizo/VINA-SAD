@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.domain.billetterie.SuiviDesBillets;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import org.junit.jupiter.api.DisplayName;
 
-/** Le double en mémoire de la billetterie, soumis au contrat de la billetterie JDBC (ADR-0105). */
+/** Le double en mémoire de la billetterie, soumis au contrat de la billetterie en base (ADR-0105). */
 @DisplayName("Billetterie du soutien en mémoire — contrat (ADR-0105)")
 class BilletterieEnMemoireContratTest extends ContratDeLaBilletterie {
 

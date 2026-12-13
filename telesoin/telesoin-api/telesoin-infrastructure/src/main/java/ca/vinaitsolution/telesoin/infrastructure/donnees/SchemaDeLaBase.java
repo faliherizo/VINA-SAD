@@ -18,6 +18,11 @@ import org.springframework.stereotype.Component;
  * <p>Le catalogue se lit par le dialecte du SGBD servi (US-609-f, ADR-0227) : {@code information_schema} et
  * {@code pg_class} sur PostgreSQL, {@code INFORMATION_SCHEMA} et {@code MS_Description} sur SQL Server. Les types
  * sont rendus dans la langue du SGBD.
+ *
+ * <p>Classe de la couche SQL par SGBD (ADR-0229, ADR-0258), en JDBC à dessein : le métamodèle JPA ne connaît que les
+ * tables mappées. Lire le périmètre de l'export par lui laisserait hors du paquet, sans le dire, toute table qu'aucune
+ * entité ne décrit — tables des bibliothèques, tables écrites par la seule couche de sécurité, table ajoutée par une
+ * migration avant son entité.
  */
 @Component
 public class SchemaDeLaBase {
