@@ -12,7 +12,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 import ca.vinaitsolution.telesoin.application.consentement.GererLesConsentementsParFinalite;
+import ca.vinaitsolution.telesoin.application.usager.AdresseDActivation;
 import ca.vinaitsolution.telesoin.application.usager.ConsentementAuPortailParFinalite;
+import ca.vinaitsolution.telesoin.application.usager.RemettreLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
+import java.util.Optional;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
@@ -53,6 +57,8 @@ public final class PortailDeLUsagerDEssai {
     public static final IdentifiantEtablissement ICI = IdentifiantEtablissement.capitaleNationale();
     public static final IdentifiantEtablissement AILLEURS = IdentifiantEtablissement.abitibiTemiscamingue();
     public static final Instant DEBUT = Instant.parse("2026-12-12T15:00:00Z");
+    /** L'origine publique de l'interface, d'où partent les liens envoyés à distance (US-644). */
+    public static final String ORIGINE = "https://telesoin.demonstration.invalid";
 
     public final AtomicReference<Instant> maintenant = new AtomicReference<>(DEBUT);
     public final Clock horloge = new HorlogeReglable(maintenant);
@@ -69,10 +75,18 @@ public final class PortailDeLUsagerDEssai {
     private final GererLesConsentementsParFinalite finalites = new GererLesConsentementsParFinalite(declarations,
             usagers, referentiels.consultation(), horloge, () -> new UUID(0x642, compteur.incrementAndGet()));
 
+    /** US-644 : le relais de courriel et le fournisseur de textos, en mémoire. */
+    public final MessagerieDEssai courriels = new MessagerieDEssai(CanalDeRemise.COURRIEL);
+    public final MessagerieDEssai textos = new MessagerieDEssai(CanalDeRemise.TEXTO);
+    /** US-644 : l'adresse d'expédition de l'établissement, absente par défaut. */
+    public final AtomicReference<String> expediteur = new AtomicReference<>();
+
+    public final RemettreLInvitation remettre = new RemettreLInvitation(List.of(courriels, textos),
+            new AdresseDActivation(ORIGINE), etablissement -> Optional.ofNullable(expediteur.get()));
     public final InviterAuPortail inviter = new InviterAuPortail(
             new InviterAuPortail.Sources(invitations, usagers, comptes, referentiels.consultation()),
             new InviterAuPortail.Regles(new ConsentementAuPortailParFinalite(referentiels.consultation(), declarations),
-                    etablissement -> duree.get(), alea(), horloge));
+                    etablissement -> duree.get(), alea(), horloge), remettre);
     public final RevoquerLInvitationAuPortail revoquer = new RevoquerLInvitationAuPortail(invitations, horloge);
     public final ConsulterLePortailDeLUsager consulter = new ConsulterLePortailDeLUsager(
             new ConsulterLePortailDeLUsager.Sources(invitations, usagers, consentements, comptes,
@@ -162,8 +176,18 @@ public final class PortailDeLUsagerDEssai {
     }
 
     public IdentifiantUsager inscrire(IdentifiantEtablissement etablissement, String nom, String prenom) {
-        Usager usager = Usager.inscrire(etablissement, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"),
-                nom, prenom, LocalDate.of(1948, 5, 31), null, null), SourceUsager.SAISIE_MANUELLE,
+        return inscrire(etablissement, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), nom, prenom,
+                LocalDate.of(1948, 5, 31), null, null));
+    }
+
+    /** US-644 : une fiche qui porte ce téléphone et ce courriel, l'un ou l'autre pouvant manquer. */
+    public IdentifiantUsager inscrireAvecCoordonnees(String telephone, String courriel) {
+        return inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), "Tremblay", "Rita",
+                LocalDate.of(1948, 5, 31), telephone, courriel));
+    }
+
+    private IdentifiantUsager inscrire(IdentifiantEtablissement etablissement, Usager.Identite identite) {
+        Usager usager = Usager.inscrire(etablissement, identite, SourceUsager.SAISIE_MANUELLE,
                 DEBUT.minus(Duration.ofDays(30)), "agent.inscription");
         usagers.enregistrer(usager);
         return usager.identifiant();

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import { InvitationRemise, ServicePortailDeLUsager, VuePortail } from './service-portail-de-l-usager';
 
-/** US-642 (ADR-0244) : les adresses du portail, et aucun état gardé par le service. */
+/** US-642, US-644 (ADR-0244) : les adresses du portail, la remise choisie, et aucun état gardé par le service. */
 describe('Service du portail de l’usager', () => {
   let http: HttpTestingController;
   let service: ServicePortailDeLUsager;
@@ -15,7 +15,7 @@ describe('Service du portail de l’usager', () => {
       identifiant: 'i-1', nature: 'USAGER', etat: 'ACTIVE', emiseA: '2026-12-12T15:00:00Z',
       echeance: '2026-12-15T15:00:00Z', emisePar: 'inf.roy', revoqueeA: null, nomDuProche: null,
     },
-    codeDeRemise: 'ABCDEFGH', lienDActivation: '/activation#jeton=x',
+    codeDeRemise: 'ABCDEFGH', lienDActivation: '/activation#jeton=x', remise: { lien: 'EN_PERSONNE', code: 'EN_PERSONNE' },
   };
 
   beforeEach(() => {
@@ -35,17 +35,19 @@ describe('Service du portail de l’usager', () => {
     expect(await lu).toEqual(vue);
   });
 
-  it('invite l’usager, puis un proche avec sa portée et son nom nettoyé', async () => {
-    const usager = service.inviterLUsager('u 1');
+  it('invite l’usager par les canaux choisis, puis un proche avec sa portée, son nom nettoyé et sa remise', async () => {
+    const usager = service.inviterLUsager('u 1', { canalDuLien: 'COURRIEL', canalDuCode: 'TEXTO', langue: 'en-CA' });
     const premiere = http.expectOne(BASE + '/invitations');
-    expect(premiere.request.body).toEqual({ nature: 'USAGER' });
+    expect(premiere.request.body).toEqual({ nature: 'USAGER', canalDuLien: 'COURRIEL', canalDuCode: 'TEXTO',
+      langue: 'en-CA' });
     premiere.flush(REMISE);
     expect((await usager).codeDeRemise).toBe('ABCDEFGH');
 
-    const proche = service.inviterUnProche('u 1', '  Marc Roy ', { consultation: true, saisie: false, notifications: true });
+    const proche = service.inviterUnProche('u 1', '  Marc Roy ', { consultation: true, saisie: false, notifications: true },
+      { canalDuLien: 'LETTRE', canalDuCode: 'LETTRE', langue: 'fr-CA' });
     const seconde = http.expectOne(BASE + '/invitations');
     expect(seconde.request.body).toEqual({ nature: 'PROCHE', nomDuProche: 'Marc Roy', consultation: true, saisie: false,
-      notifications: true });
+      notifications: true, canalDuLien: 'LETTRE', canalDuCode: 'LETTRE', langue: 'fr-CA' });
     seconde.flush(REMISE);
     await proche;
   });

@@ -422,6 +422,12 @@ class ListesMetierArchitectureTest {
                     + "un nouveau proche —, chacun avec ses propres règles d'émission (US-642, ADR-0244)"),
             Map.entry("usager/EtatDeLInvitation", "états qu'une invitation au portail reçoit du calcul, à un instant "
                     + "donné : active, échue, révoquée, consommée (US-642)"),
+            Map.entry("usager/CanalDeRemise", "canaux de remise d'une invitation que le code sait servir — courriel, "
+                    + "texto, lettre, écran —, chacun lié à un adaptateur et à la règle des deux canaux (US-644)"),
+            Map.entry("usager/LangueDeLInvitation", "langues dans lesquelles les gabarits d'invitation sont rédigés "
+                    + "(fr-CA, en-CA), chacune liée à son fichier de messages (US-644)"),
+            Map.entry("usager/PartDeLInvitation", "parts d'une invitation qu'un message porte — le lien ou le code —, "
+                    + "chacune avec son gabarit et sa règle de canal (US-644)"),
             Map.entry("usager/OrigineDeLInvitation", "origines d'une invitation que le code distingue — geste du "
                     + "personnel ou demande de l'usager —, la seconde imposant le second facteur (US-643, US-650)"),
             // ADR-0243 : chaque présentation est un comportement du code; le choix entre elles est un paramètre de

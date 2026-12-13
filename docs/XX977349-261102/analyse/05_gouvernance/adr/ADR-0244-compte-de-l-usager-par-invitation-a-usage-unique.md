@@ -110,6 +110,18 @@ renseignements de santé à distance. Cet accord se donne de deux façons :
 Écarté : l'ouverture d'un compte dès le formulaire (création non vérifiée, énumération), et l'envoi à un courriel non
 inscrit à la fiche (prise de contrôle par un tiers qui connaît le nom et la date de naissance).
 
+**Canaux de remise (mise en œuvre US-644, 2026-12-12).** Le lien d'activation et le code de remise ont chacun leur
+canal : courriel (à la seule adresse de la fiche), texto (au seul téléphone de la fiche), lettre imprimée, ou écran
+(code QR du lien, code affiché une seule fois). Règle des deux canaux, tenue par `RemiseDeLInvitation` : un lien envoyé
+à distance voyage sans son code, et le code ne part **jamais** par courriel (une boîte partagée ne doit pas suffire);
+un lien remis en main propre emporte son code. Une invitation de proche se remet en main propre, la fiche ne portant
+pas ses coordonnées. La remise à distance part **avant** l'enregistrement de l'invitation : un envoi qui échoue n'en
+laisse aucune active. Les messages (fr-CA, en-CA, texte brut et HTML, marque VINA seule, aucune donnée clinique)
+partent de l'expéditeur de l'établissement (paramètre `expediteurDesInvitations`), à défaut de celui de la plateforme.
+Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le texto n'a pas de fournisseur
+(⛔ Q-638e) : indisponible par défaut et dit au démarrage; simulé vers la boîte de démonstration hors profil `prod`
+(`telesoin.invitations.texto=simule`).
+
 ## Conséquences
 
 - **Positives** : aucun secret connu d'un tiers (18.11); aucun compte dormant; aucune surface publique d'énumération;

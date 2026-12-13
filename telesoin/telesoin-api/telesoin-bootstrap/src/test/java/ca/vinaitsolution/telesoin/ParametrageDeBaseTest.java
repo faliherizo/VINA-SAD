@@ -265,4 +265,14 @@ class ParametrageDeBaseTest {
         assertThat(secondFacteur.defaut()).isEqualTo("propose");
         assertThat(secondFacteur.choix()).containsExactly("propose", "impose");
     }
+
+    @Test
+    @DisplayName("DYN-05 (US-644) — l'adresse d'expédition des courriels d'invitation est facultative, celle de la "
+            + "plateforme à défaut, par paramètre du module « usager »")
+    void expediteurDesInvitations() {
+        ChampDeConfiguration expediteur = champ(modules.moduleUsager(), "expediteurDesInvitations");
+
+        assertThat(expediteur.obligatoire()).isFalse();
+        assertThat(expediteur.defaut()).isNull();
+    }
 }

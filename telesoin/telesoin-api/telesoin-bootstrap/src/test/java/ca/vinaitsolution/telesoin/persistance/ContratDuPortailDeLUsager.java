@@ -26,6 +26,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * l'usager à la finalité « portail », ne rend son code qu'une fois, n'en garde rien de lisible, se révoque; un compte
  * de proche se lie et se délie; refus par défaut à l'usager, au proche, à l'administration et aux autres
  * établissements.
+ *
+ * <p>US-644 : la remise suit la règle des deux canaux, ne part qu'aux coordonnées de la fiche, se refuse quand le
+ * canal n'a pas de fournisseur (ni relais ni texto dans cet environnement d'essai), et le journal n'en garde que les
+ * canaux.
  */
 public interface ContratDuPortailDeLUsager {
 
@@ -69,9 +73,27 @@ public interface ContratDuPortailDeLUsager {
     }
 
     private String inscrire() throws Exception {
+        return inscrire(Map.of());
+    }
+
+    private String inscrire(Map<String, String> coordonnees) throws Exception {
+        Map<String, String> fiche = new java.util.HashMap<>(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Rita",
+                "dateDeNaissance", "1948-05-31"));
+        fiche.putAll(coordonnees);
         return lire(comme(post("/api/registre-usagers"), etablissement(), "ROLE_TS_INSCRIPTION")
-                .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Rita",
-                        "dateDeNaissance", "1948-05-31"))), 201).get("identifiant").asText();
+                .content(JSON.writeValueAsString(fiche)), 201).get("identifiant").asText();
+    }
+
+    private MockHttpServletRequestBuilder remettre(String usager, String auteur, String lien, String code)
+            throws Exception {
+        return post("/api/registre-usagers/" + usager + "/portail/invitations").header("X-Telesoin-Utilisateur", auteur)
+                .header("X-Telesoin-Etablissement", etablissement()).header("X-Telesoin-Roles", "ROLE_TS_INTERVENANT")
+                .header("Accept-Language", "fr-CA").contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("nature", "USAGER", "canalDuLien", lien, "canalDuCode", code,
+                        "langue", "en-CA")));
+    }
+
+    private String refus(MockHttpServletRequestBuilder requete) throws Exception {
+        return lire(requete, 422).get("detail").asText();
     }
 
     private String valeur(String type, String code) throws Exception {
@@ -177,5 +199,57 @@ public interface ContratDuPortailDeLUsager {
                 .isEqualTo(404);
         assertThat(appeler(comme(post(base + "/invitations"), autreEtablissement(), "ROLE_TS_INTERVENANT")
                 .content("{\"nature\":\"USAGER\"}")).getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("US-644 : deux canaux, jamais le code par courriel, seulement les coordonnées de la fiche; le journal "
+            + "garde les canaux, ni le jeton ni le code")
+    default void canauxDeRemise() throws Exception {
+        String rita = inscrire();
+        accorderLePortail(rita);
+        String auteur = "essai.644." + UUID.randomUUID().toString().substring(0, 8);
+
+        assertThat(refus(remettre(rita, auteur, "TEXTO", "COURRIEL"))).contains("jamais par courriel");
+        assertThat(refus(remettre(rita, auteur, "TEXTO", "TEXTO"))).contains("deux canaux différents");
+        assertThat(refus(remettre(rita, auteur, "LETTRE", "EN_PERSONNE"))).contains("même remise");
+        assertThat(refus(remettre(rita, auteur, "COURRIEL", "EN_PERSONNE"))).contains("aucun courriel");
+        assertThat(refus(remettre(rita, auteur, "TEXTO", "LETTRE"))).contains("aucun téléphone");
+        assertThat(refus(infirmiere(post("/api/registre-usagers/" + rita + "/portail/invitations"))
+                .content(JSON.writeValueAsString(Map.of("nature", "PROCHE", "nomDuProche", "Hélène Côté",
+                        "consultation", true, "canalDuLien", "COURRIEL", "canalDuCode", "LETTRE")))))
+                .contains("en main propre");
+
+        JsonNode lettre = lire(remettre(rita, auteur, "LETTRE", "LETTRE"), 201);
+
+        assertThat(lettre.get("codeDeRemise").asText()).hasSize(8);
+        assertThat(lettre.get("lienDActivation").asText()).startsWith("/activation#jeton=");
+        assertThat(lettre.get("remise").get("lien").asText()).isEqualTo("LETTRE");
+        JsonNode journal = lire(comme(get("/api/utilisation/journal?taille=100"), etablissement(),
+                "ROLE_TS_PILOTAGE"), 200).get("elements");
+        List<String> precisions = new java.util.ArrayList<>();
+        journal.forEach(entree -> {
+            if (auteur.equals(entree.get("auteur").asText()) && entree.get("reussi").asBoolean()) {
+                precisions.add(entree.get("precision").asText());
+            }
+        });
+        assertThat(precisions).containsExactly("remise : lien LETTRE, code LETTRE");
+        assertThat(journal.toString()).doesNotContain(lettre.get("codeDeRemise").asText(),
+                lettre.get("lienDActivation").asText().substring(18));
+    }
+
+    @Test
+    @DisplayName("US-644 : la fiche porte courriel et téléphone, mais aucun fournisseur n'est configuré ici : le canal "
+            + "se dit indisponible et aucune invitation n'est émise")
+    default void canalIndisponible() throws Exception {
+        String rita = inscrire(Map.of("telephone", "418 555-0142", "courriel", "rita.644@exemple.invalid"));
+        accorderLePortail(rita);
+        String auteur = "essai.644." + UUID.randomUUID().toString().substring(0, 8);
+
+        assertThat(refus(remettre(rita, auteur, "COURRIEL", "EN_PERSONNE"))).contains("courriel n'est pas configuré");
+        assertThat(refus(remettre(rita, auteur, "TEXTO", "LETTRE"))).contains("texto n'est pas configuré");
+
+        JsonNode portail = lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200);
+        assertThat(portail.path("invitationDeLUsager").isMissingNode() || portail.get("invitationDeLUsager").isNull())
+                .isTrue();
     }
 }

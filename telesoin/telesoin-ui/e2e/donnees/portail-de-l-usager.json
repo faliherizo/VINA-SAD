@@ -1,10 +1,11 @@
 {
-  "source": "US-642 (ADR-0244) — invitation au portail de l'usager et liaison des proches aidants, à la fiche",
+  "source": "US-642, US-644 (ADR-0244) — invitation au portail de l'usager, ses canaux de remise, et liaison des proches aidants, à la fiche",
   "codeDeRemise": "K7MQ3PXW",
   "lienDActivation": "/activation#jeton=Zm9vYmFyYmF6cXV4MTIzNA",
   "dureeEnHeures": 72,
   "emisePar": "inf.tremblay",
   "refusDejaActive": "Une invitation au portail est déjà active pour cet usager : révoquez-la avant d'en émettre une autre.",
+  "refusTextoIndisponible": "L'envoi par texto n'est pas configuré : choisissez la remise en personne ou par lettre.",
   "prochesConnus": [
     { "identifiant": "marc.boucher", "nom": "Marc Boucher" },
     { "identifiant": "marie.boulet", "nom": "Marie Boulet" }

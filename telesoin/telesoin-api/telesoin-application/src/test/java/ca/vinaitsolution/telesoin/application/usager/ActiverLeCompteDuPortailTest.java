@@ -50,12 +50,12 @@ class ActiverLeCompteDuPortailTest {
 
     private Recue inviterRita() {
         banc.declarerLePortail(banc.rita, Nature.ACCORD);
-        return recue(banc.inviter.inviterLUsager(infirmiere, banc.rita));
+        return recue(banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE));
     }
 
     private Recue inviterHelene() {
         return recue(banc.inviter.inviterUnProche(infirmiere, banc.rita,
-                new InviterAuPortail.CommandeProche("Hélène Côté", true, false, true)));
+                new InviterAuPortail.CommandeProche("Hélène Côté", true, false, true), CommandeDeRemise.EN_PERSONNE));
     }
 
     private static Recue recue(InviterAuPortail.InvitationRemise remise) {
@@ -203,7 +203,7 @@ class ActiverLeCompteDuPortailTest {
             banc.avancer(Duration.ofHours(72));
             refus(echue, echue.code(), NAISSANCE);
 
-            Recue revoquee = recue(banc.inviter.inviterLUsager(infirmiere, banc.rita));
+            Recue revoquee = recue(banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE));
             banc.revoquer.revoquer(infirmiere, banc.rita, banc.invitations.contenu.stream()
                     .filter(invitation -> invitation.etatA(banc.maintenant.get()) == EtatDeLInvitation.ACTIVE)
                     .findFirst().orElseThrow().identifiant());

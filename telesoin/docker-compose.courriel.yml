@@ -20,6 +20,9 @@ services:
       TELESOIN_NOTIFICATIONS_EXPEDITEUR: ${TELESOIN_NOTIFICATIONS_EXPEDITEUR:-telesoin@demonstration.invalid}
       SPRING_MAIL_HOST: courriel
       SPRING_MAIL_PORT: "1025"
+      # Invitations au portail par courriel (US-644) : le lien d'activation pointe vers l'interface de la pile. Le texto
+      # reste indisponible ici (⛔ Q-638e) : son simulateur est refusé avec le profil prod de cette pile.
+      TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE: ${TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE:-http://localhost:4200}
     depends_on:
       courriel:
         condition: service_healthy

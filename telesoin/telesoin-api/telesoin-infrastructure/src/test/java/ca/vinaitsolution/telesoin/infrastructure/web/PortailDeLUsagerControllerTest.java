@@ -1,12 +1,14 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ca.vinaitsolution.telesoin.application.usager.CommandeDeRemise;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
@@ -14,7 +16,11 @@ import ca.vinaitsolution.telesoin.application.usager.RevoquerLInvitationAuPortai
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
+import ca.vinaitsolution.telesoin.domain.usager.LangueDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.RemiseDeLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.RemiseDeLInvitationInvalide;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
@@ -48,14 +54,47 @@ class PortailDeLUsagerControllerTest {
     void invitations() {
         InviterAuPortail.InvitationRemise usagerInvite = mock(InviterAuPortail.InvitationRemise.class);
         InviterAuPortail.InvitationRemise procheInvite = mock(InviterAuPortail.InvitationRemise.class);
-        when(inviter.inviterLUsager(contexte, usager)).thenReturn(usagerInvite);
+        when(inviter.inviterLUsager(contexte, usager, CommandeDeRemise.EN_PERSONNE)).thenReturn(usagerInvite);
         when(inviter.inviterUnProche(contexte, usager,
-                new InviterAuPortail.CommandeProche("Marc Boucher", true, false, true))).thenReturn(procheInvite);
+                new InviterAuPortail.CommandeProche("Marc Boucher", true, false, true), CommandeDeRemise.EN_PERSONNE))
+                .thenReturn(procheInvite);
 
         assertThat(controleur.inviter(requete, dossier, new PortailDeLUsagerController.DemandeInvitation(
-                NatureDInvitation.USAGER, null, false, false, false))).isSameAs(usagerInvite);
+                NatureDInvitation.USAGER, null, false, false, false, null, null, null))).isSameAs(usagerInvite);
         assertThat(controleur.inviter(requete, dossier, new PortailDeLUsagerController.DemandeInvitation(
-                NatureDInvitation.PROCHE, "Marc Boucher", true, false, true))).isSameAs(procheInvite);
+                NatureDInvitation.PROCHE, "Marc Boucher", true, false, true, null, null, null)))
+                .isSameAs(procheInvite);
+    }
+
+    @Test
+    @DisplayName("US-644 : les canaux et la langue demandés deviennent la remise; sans langue, le français")
+    void remise() {
+        CommandeDeRemise courrielEtLettre = new CommandeDeRemise(new RemiseDeLInvitation(CanalDeRemise.COURRIEL,
+                CanalDeRemise.LETTRE), LangueDeLInvitation.ANGLAIS);
+        CommandeDeRemise lettre = new CommandeDeRemise(RemiseDeLInvitation.enMainPropre(CanalDeRemise.LETTRE),
+                LangueDeLInvitation.FRANCAIS);
+        InviterAuPortail.InvitationRemise parCourriel = mock(InviterAuPortail.InvitationRemise.class);
+        InviterAuPortail.InvitationRemise parLettre = mock(InviterAuPortail.InvitationRemise.class);
+        when(inviter.inviterLUsager(contexte, usager, courrielEtLettre)).thenReturn(parCourriel);
+        when(inviter.inviterLUsager(contexte, usager, lettre)).thenReturn(parLettre);
+
+        assertThat(controleur.inviter(requete, dossier, new PortailDeLUsagerController.DemandeInvitation(
+                NatureDInvitation.USAGER, null, false, false, false, CanalDeRemise.COURRIEL, CanalDeRemise.LETTRE,
+                "en-CA"))).isSameAs(parCourriel);
+        assertThat(controleur.inviter(requete, dossier, new PortailDeLUsagerController.DemandeInvitation(
+                NatureDInvitation.USAGER, null, false, false, false, CanalDeRemise.LETTRE, CanalDeRemise.LETTRE,
+                null))).isSameAs(parLettre);
+    }
+
+    @Test
+    @DisplayName("US-644 : un seul canal donné est refusé, avant d'atteindre le cas d'utilisation")
+    void remiseIncomplete() {
+        PortailDeLUsagerController.DemandeInvitation incomplete = new PortailDeLUsagerController.DemandeInvitation(
+                NatureDInvitation.USAGER, null, false, false, false, CanalDeRemise.COURRIEL, null, "fr-CA");
+
+        assertThatThrownBy(() -> controleur.inviter(requete, dossier, incomplete))
+                .isInstanceOf(RemiseDeLInvitationInvalide.class);
+        verify(inviter, never()).inviterLUsager(any(), any(), any());
     }
 
     @Test
@@ -76,6 +115,6 @@ class PortailDeLUsagerControllerTest {
 
         verify(revoquer).revoquer(contexte, usager, invitation);
         verify(lier).delier(contexte, usager, consentement);
-        verify(inviter, never()).inviterLUsager(any(), any());
+        verify(inviter, never()).inviterLUsager(any(), any(), any());
     }
 }

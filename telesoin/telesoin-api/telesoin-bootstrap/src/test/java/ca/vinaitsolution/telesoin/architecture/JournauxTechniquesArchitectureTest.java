@@ -82,6 +82,12 @@ class JournauxTechniquesArchitectureTest {
                     + "aucun argument de l'appel (ADR-0096)"),
             Map.entry("CourrierDesTravauxSmtp", "identifiant de la fenêtre de travaux et nature de l'échec; jamais "
                     + "l'adresse du contact (ADR-0187)"),
+            Map.entry("MessagerieDesInvitationsParCourriel", "classe de l'exception d'un envoi refusé par le relais; "
+                    + "jamais l'adresse, le lien ni le jeton (US-644)"),
+            Map.entry("MessagerieDesInvitationsParTextoSimule", "classe de l'exception d'un texto simulé non remis; "
+                    + "jamais le numéro, le lien ni le code (US-644)"),
+            Map.entry("ConfigurationRemiseDesInvitations", "réglage absent au démarrage (adresse publique vide, aucun "
+                    + "fournisseur de textos, Q-638e); aucune donnée d'usager (US-644)"),
             Map.entry("CourrierDesPartenairesSmtp", "identifiant interne du partenaire et nature de l'échec; jamais "
                     + "l'adresse (ADR-0059)"),
             Map.entry("ServiceDeClesAzureKeyVault", "nom technique de la clé au coffre et statut HTTP d'une purge "

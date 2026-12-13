@@ -1,16 +1,21 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.application.usager.CommandeDeRemise;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
 import ca.vinaitsolution.telesoin.application.usager.RevoquerLInvitationAuPortail;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
+import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
+import ca.vinaitsolution.telesoin.domain.usager.LangueDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.RemiseDeLInvitation;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -48,9 +53,23 @@ public class PortailDeLUsagerController {
         this.fournisseurContexte = fournisseurContexte;
     }
 
-    /** L'invitation à émettre : l'usager, ou un nouveau proche avec la portée que l'usager lui accorde. */
+    /**
+     * L'invitation à émettre : l'usager, ou un nouveau proche avec la portée que l'usager lui accorde; et sa remise
+     * (US-644). Sans canaux, tout se remet à l'écran; sans langue, les messages partent en français. Aucune adresse
+     * ni aucun numéro ne se saisit ici : la remise à distance part aux coordonnées de la fiche.
+     */
     public record DemandeInvitation(@NotNull NatureDInvitation nature, @Size(max = 128) String nomDuProche,
-                                    boolean consultation, boolean saisie, boolean notifications) {
+                                    boolean consultation, boolean saisie, boolean notifications,
+                                    CanalDeRemise canalDuLien, CanalDeRemise canalDuCode,
+                                    @Pattern(regexp = "(?i)(fr|en)(-CA)?") String langue) {
+
+        CommandeDeRemise remise() {
+            if (canalDuLien == null && canalDuCode == null) {
+                return CommandeDeRemise.EN_PERSONNE;
+            }
+            return new CommandeDeRemise(new RemiseDeLInvitation(canalDuLien, canalDuCode),
+                    LangueDeLInvitation.depuisEtiquette(langue));
+        }
     }
 
     /** Le compte de proche à lier, par son identifiant de connexion, et sa portée. */
@@ -72,12 +91,13 @@ public class PortailDeLUsagerController {
     @ResponseStatus(HttpStatus.CREATED)
     public InviterAuPortail.InvitationRemise inviter(HttpServletRequest requete,
             @PathVariable("identifiant") UUID usager, @Valid @RequestBody DemandeInvitation demande) {
+        CommandeDeRemise remise = demande.remise();
         if (demande.nature() == NatureDInvitation.USAGER) {
-            return inviter.inviterLUsager(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager));
+            return inviter.inviterLUsager(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager), remise);
         }
         return inviter.inviterUnProche(fournisseurContexte.depuis(requete), new IdentifiantUsager(usager),
                 new InviterAuPortail.CommandeProche(demande.nomDuProche(), demande.consultation(), demande.saisie(),
-                        demande.notifications()));
+                        demande.notifications()), remise);
     }
 
     @PostMapping("/invitations/{invitation}/revocation")

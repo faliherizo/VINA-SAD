@@ -60,7 +60,7 @@ class PortailDeLUsagerTest {
 
     private InvitationRemise inviterRita() {
         banc.declarerLePortail(banc.rita, Nature.ACCORD);
-        return banc.inviter.inviterLUsager(infirmiere, banc.rita);
+        return banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE);
     }
 
     private VuePortail portail() {
@@ -107,11 +107,11 @@ class PortailDeLUsagerTest {
         @DisplayName("l'agente d'inscription invite aussi; pilotage, proche et administration ne le peuvent pas")
         void permission() {
             banc.declarerLePortail(banc.rita, Nature.ACCORD);
-            assertThat(banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_INSCRIPTION), banc.rita)).isNotNull();
+            assertThat(banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_INSCRIPTION), banc.rita, CommandeDeRemise.EN_PERSONNE)).isNotNull();
 
             for (Role role : List.of(Role.ROLE_TS_PILOTAGE, Role.ROLE_TS_PROCHE, Role.ROLE_TS_USAGER,
                     Role.ROLE_TS_ADMINISTRATION)) {
-                assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(role), banc.rita))
+                assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(role), banc.rita, CommandeDeRemise.EN_PERSONNE))
                         .as(role.name()).isInstanceOf(AccesRefuse.class);
             }
         }
@@ -121,25 +121,25 @@ class PortailDeLUsagerTest {
         void ficheIntrouvable() {
             IdentifiantUsager ailleurs = banc.inscrire(PortailDeLUsagerDEssai.AILLEURS, "Gagnon", "Paul");
 
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, new IdentifiantUsager(UUID.randomUUID())))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, new IdentifiantUsager(UUID.randomUUID()), CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(RessourceIntrouvable.class).hasMessage("Usager introuvable.");
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, ailleurs))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, ailleurs, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(RessourceIntrouvable.class);
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnelDAilleurs(), banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnelDAilleurs(), banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(RessourceIntrouvable.class);
         }
 
         @Test
         @DisplayName("sans accord consigné à la finalité « portail » — silence, refus, révocation —, rien ne part")
         void consentementExige() {
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(PortailNonConsenti.class).hasMessageContaining("« Portail de l'usager »");
             banc.declarerLePortail(banc.rita, Nature.REFUS);
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(PortailNonConsenti.class);
             banc.declarerLePortail(banc.rita, Nature.ACCORD);
             banc.declarerLePortail(banc.rita, Nature.REVOCATION);
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(PortailNonConsenti.class);
             assertThat(banc.invitations.contenu).isEmpty();
         }
@@ -151,7 +151,7 @@ class PortailDeLUsagerTest {
             banc.referentiels.desactiver(ICI, FinaliteDeConsentement.REFERENTIEL,
                     banc.referentiels.valeur(ICI, FinaliteDeConsentement.REFERENTIEL, "PORTAIL"));
 
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(FinalitePortailAbsente.class);
         }
 
@@ -160,11 +160,11 @@ class PortailDeLUsagerTest {
         void compteDejaOuvert() {
             banc.declarerLePortail(banc.rita, Nature.ACCORD);
             banc.ouvrirLeCompteDeLUsager(banc.inscrire(ICI, "Roy", "Jeanne"));
-            assertThat(banc.inviter.inviterLUsager(infirmiere, banc.rita)).isNotNull();
+            assertThat(banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE)).isNotNull();
 
             banc.ouvrirLeCompteDeLUsager(banc.rita);
             banc.invitations.contenu.clear();
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(CompteDUsagerDejaOuvert.class);
         }
 
@@ -172,14 +172,14 @@ class PortailDeLUsagerTest {
         @DisplayName("une seule invitation active : la seconde attend la révocation ou l'échéance de la première")
         void uneSeuleActive() {
             InvitationRemise premiere = inviterRita();
-            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita))
+            assertThatThrownBy(() -> banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE))
                     .isInstanceOf(InvitationDejaActive.class);
 
             banc.revoquer.revoquer(infirmiere, banc.rita, UUID.fromString(premiere.invitation().identifiant()));
-            InvitationRemise seconde = banc.inviter.inviterLUsager(infirmiere, banc.rita);
+            InvitationRemise seconde = banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE);
             banc.avancer(Duration.ofHours(72));
 
-            assertThat(banc.inviter.inviterLUsager(infirmiere, banc.rita).codeDeRemise()).hasSize(8);
+            assertThat(banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE).codeDeRemise()).hasSize(8);
             assertThat(seconde.lienDActivation()).isNotEqualTo(premiere.lienDActivation());
         }
 
@@ -201,7 +201,7 @@ class PortailDeLUsagerTest {
         @DisplayName("l'invitation d'un proche porte son nom et sa portée, sans exiger le portail de l'usager")
         void invitationDUnProche() {
             InvitationRemise remise = banc.inviter.inviterUnProche(infirmiere, banc.rita,
-                    new CommandeProche(" Hélène Côté ", true, true, false));
+                    new CommandeProche(" Hélène Côté ", true, true, false), CommandeDeRemise.EN_PERSONNE);
 
             assertThat(remise.invitation().nature()).isEqualTo(NatureDInvitation.PROCHE);
             assertThat(remise.invitation().nomDuProche()).isEqualTo("Hélène Côté");
@@ -216,7 +216,7 @@ class PortailDeLUsagerTest {
         @DisplayName("autant de proches que l'usager en désigne, sans plafond")
         void sansPlafond() {
             for (String nom : List.of("Marc", "Julie", "Hélène", "Louis")) {
-                banc.inviter.inviterUnProche(infirmiere, banc.rita, new CommandeProche(nom, true, false, false));
+                banc.inviter.inviterUnProche(infirmiere, banc.rita, new CommandeProche(nom, true, false, false), CommandeDeRemise.EN_PERSONNE);
             }
 
             assertThat(portail().invitationsDeProches()).hasSize(4)
@@ -229,22 +229,22 @@ class PortailDeLUsagerTest {
             CommandeProche commande = new CommandeProche("Marc", true, false, false);
 
             assertThatThrownBy(() -> banc.inviter.inviterUnProche(avecSeulement(AccesAuPortail.INVITER), banc.rita,
-                    commande)).isInstanceOf(AccesRefuse.class);
+                    commande, CommandeDeRemise.EN_PERSONNE)).isInstanceOf(AccesRefuse.class);
             assertThat(banc.inviter.inviterUnProche(avecSeulement(AccesAuPortail.INVITER,
-                    AccesAuPortail.GERER_LES_CONSENTEMENTS), banc.rita, commande)).isNotNull();
+                    AccesAuPortail.GERER_LES_CONSENTEMENTS), banc.rita, commande, CommandeDeRemise.EN_PERSONNE)).isNotNull();
         }
 
         @Test
         @DisplayName("un nom vide, une portée vide ou aucun type de proche aidant sont refusés")
         void saisieRefusee() {
             assertThatThrownBy(() -> banc.inviter.inviterUnProche(infirmiere, banc.rita,
-                    new CommandeProche(" ", true, false, false))).isInstanceOf(RegleMetierViolee.class);
+                    new CommandeProche(" ", true, false, false), CommandeDeRemise.EN_PERSONNE)).isInstanceOf(RegleMetierViolee.class);
             assertThatThrownBy(() -> banc.inviter.inviterUnProche(infirmiere, banc.rita,
-                    new CommandeProche("Marc", false, false, false))).isInstanceOf(RegleMetierViolee.class);
+                    new CommandeProche("Marc", false, false, false), CommandeDeRemise.EN_PERSONNE)).isInstanceOf(RegleMetierViolee.class);
             banc.referentiels.desactiver(ICI, Consentement.REFERENTIEL_DU_TYPE_DE_BENEFICIAIRE,
                     TypesDeBeneficiaireDEssai.PROCHE_AIDANT.valeur());
             assertThatThrownBy(() -> banc.inviter.inviterUnProche(infirmiere, banc.rita,
-                    new CommandeProche("Marc", true, false, false))).isInstanceOf(AucunTypeDeProcheAidant.class);
+                    new CommandeProche("Marc", true, false, false), CommandeDeRemise.EN_PERSONNE)).isInstanceOf(AucunTypeDeProcheAidant.class);
         }
     }
 
@@ -302,8 +302,8 @@ class PortailDeLUsagerTest {
             UUID premiere = UUID.fromString(inviterRita().invitation().identifiant());
             banc.revoquer.revoquer(infirmiere, banc.rita, premiere);
             banc.avancer(Duration.ofMinutes(5));
-            String seconde = banc.inviter.inviterLUsager(infirmiere, banc.rita).invitation().identifiant();
-            banc.inviter.inviterUnProche(infirmiere, banc.rita, new CommandeProche("Hélène", true, false, false));
+            String seconde = banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE).invitation().identifiant();
+            banc.inviter.inviterUnProche(infirmiere, banc.rita, new CommandeProche("Hélène", true, false, false), CommandeDeRemise.EN_PERSONNE);
 
             assertThat(portail().invitationDeLUsager().identifiant()).isEqualTo(seconde);
             assertThat(portail().invitationsDeProches()).extracting(VueInvitation::nomDuProche)

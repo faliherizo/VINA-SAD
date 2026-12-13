@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.application.doubles.PortailDeLUsagerDEssai;
 import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.CommandeDeRemise;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurImposeALActivation;
@@ -67,13 +68,13 @@ public class EtapesDeLActivationDuCompte {
 
     @Etantdonné("l'infirmière qui invite Rita au portail")
     public void inviterRita() {
-        remise = banc.inviter.inviterLUsager(infirmiere, banc.rita);
+        remise = banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE);
     }
 
     @Etantdonné("l'infirmière qui invite le proche {string}")
     public void inviterUnProche(String nom) {
         remise = banc.inviter.inviterUnProche(infirmiere, banc.rita, new InviterAuPortail.CommandeProche(nom, true,
-                false, true));
+                false, true), CommandeDeRemise.EN_PERSONNE);
     }
 
     @Etantdonné("l'établissement qui impose le second facteur à l'usager")

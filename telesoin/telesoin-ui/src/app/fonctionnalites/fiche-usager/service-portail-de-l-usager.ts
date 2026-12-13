@@ -5,6 +5,22 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from '../../noyau/configuration';
 
 export type NatureDInvitation = 'USAGER' | 'PROCHE';
+
+/** Comment une part de l'invitation parvient à la personne invitée (US-644, ADR-0244). */
+export type CanalDeRemise = 'COURRIEL' | 'TEXTO' | 'LETTRE' | 'EN_PERSONNE';
+
+/** La langue des messages qui partent à distance. */
+export type LangueDeRemise = 'fr-CA' | 'en-CA';
+
+/**
+ * La remise choisie par le personnel (US-644) : le canal du lien, celui du code, la langue des messages. Aucune
+ * adresse ni aucun numéro : la remise à distance part aux coordonnées de la fiche.
+ */
+export interface DemandeDeRemise {
+  readonly canalDuLien: CanalDeRemise;
+  readonly canalDuCode: CanalDeRemise;
+  readonly langue: LangueDeRemise;
+}
 export type EtatDInvitation = 'ACTIVE' | 'ECHUE' | 'REVOQUEE' | 'CONSOMMEE';
 
 /** Une invitation au portail, sans aucun de ses secrets (VueInvitation, US-642, ADR-0244). */
@@ -43,12 +59,14 @@ export interface VuePortail {
 
 /**
  * L'invitation remise : le code de remise et le lien d'activation n'existent qu'ici, une seule fois. Le serveur n'en
- * garde que l'empreinte; l'écran ne les range nulle part ailleurs qu'en mémoire du composant (ADR-0244).
+ * garde que l'empreinte; l'écran ne les range nulle part ailleurs qu'en mémoire du composant (ADR-0244). Une part
+ * partie à distance (US-644) n'est pas rendue : nulle.
  */
 export interface InvitationRemise {
   readonly invitation: InvitationAuPortail;
-  readonly codeDeRemise: string;
-  readonly lienDActivation: string;
+  readonly codeDeRemise: string | null;
+  readonly lienDActivation: string | null;
+  readonly remise: { readonly lien: CanalDeRemise; readonly code: CanalDeRemise };
 }
 
 /**
@@ -64,12 +82,13 @@ export class ServicePortailDeLUsager {
       urlApi(`/api/registre-usagers/${encodeURIComponent(usager)}/portail`)));
   }
 
-  inviterLUsager(usager: string): Promise<InvitationRemise> {
-    return this.inviter(usager, { nature: 'USAGER' });
+  inviterLUsager(usager: string, remise: DemandeDeRemise): Promise<InvitationRemise> {
+    return this.inviter(usager, { nature: 'USAGER', ...remise });
   }
 
-  inviterUnProche(usager: string, nomDuProche: string, portee: PorteeDuProche): Promise<InvitationRemise> {
-    return this.inviter(usager, { nature: 'PROCHE', nomDuProche: nomDuProche.trim(), ...portee });
+  inviterUnProche(usager: string, nomDuProche: string, portee: PorteeDuProche,
+    remise: DemandeDeRemise): Promise<InvitationRemise> {
+    return this.inviter(usager, { nature: 'PROCHE', nomDuProche: nomDuProche.trim(), ...portee, ...remise });
   }
 
   revoquer(usager: string, invitation: string): Promise<void> {

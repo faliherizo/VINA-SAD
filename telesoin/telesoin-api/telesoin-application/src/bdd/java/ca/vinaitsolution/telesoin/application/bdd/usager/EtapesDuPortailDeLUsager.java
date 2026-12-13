@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.application.doubles.PortailDeLUsagerDEssai;
+import ca.vinaitsolution.telesoin.application.usager.CommandeDeRemise;
 import ca.vinaitsolution.telesoin.application.usager.ConsulterLePortailDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.InviterAuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LierUnProche;
@@ -51,7 +52,7 @@ public class EtapesDuPortailDeLUsager {
     public void inviterRita() {
         refus = null;
         try {
-            remise = banc.inviter.inviterLUsager(infirmiere, banc.rita);
+            remise = banc.inviter.inviterLUsager(infirmiere, banc.rita, CommandeDeRemise.EN_PERSONNE);
         } catch (RuntimeException exception) {
             refus = exception;
         }
@@ -86,7 +87,7 @@ public class EtapesDuPortailDeLUsager {
     @Quand("l'infirmière invite le nouveau proche {string}")
     public void inviterUnProche(String nom) {
         banc.inviter.inviterUnProche(infirmiere, banc.rita, new InviterAuPortail.CommandeProche(nom, true, false,
-                false));
+                false), CommandeDeRemise.EN_PERSONNE);
     }
 
     @Alors("l'invitation est refusée : {string}")
@@ -127,19 +128,19 @@ public class EtapesDuPortailDeLUsager {
 
     @Alors("le pilotage ne peut pas inviter Rita")
     public void pilotageRefuse() {
-        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_PILOTAGE), banc.rita))
+        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_PILOTAGE), banc.rita, CommandeDeRemise.EN_PERSONNE))
                 .isInstanceOf(AccesRefuse.class);
     }
 
     @Alors("l'usager ne peut pas inviter Rita")
     public void usagerRefuse() {
-        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_USAGER), banc.rita))
+        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnel(Role.ROLE_TS_USAGER), banc.rita, CommandeDeRemise.EN_PERSONNE))
                 .isInstanceOf(AccesRefuse.class);
     }
 
     @Alors("l'infirmière d'un autre établissement ne trouve pas Rita")
     public void ailleurs() {
-        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnelDAilleurs(), banc.rita))
+        assertThatThrownBy(() -> banc.inviter.inviterLUsager(personnelDAilleurs(), banc.rita, CommandeDeRemise.EN_PERSONNE))
                 .isInstanceOf(RessourceIntrouvable.class);
     }
 
