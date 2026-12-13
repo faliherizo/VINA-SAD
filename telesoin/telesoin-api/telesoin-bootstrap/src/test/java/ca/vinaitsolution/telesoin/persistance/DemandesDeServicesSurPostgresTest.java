@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.DelaisDesDemandesJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.DelaisDesDemandesJpa;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +47,7 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private DelaisDesDemandesJdbc delais;
+    @Autowired private DelaisDesDemandesJpa delais;
 
     private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
                                                        IdentifiantEtablissement etablissement, String utilisateur,

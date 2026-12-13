@@ -18,13 +18,13 @@ import org.junit.jupiter.api.Test;
 
 /** La forme rangée des tuiles; le dépôt lui-même est éprouvé sur PostgreSQL (TableauxDeBordSurPostgresTest). */
 @DisplayName("Tuiles de tableau de bord rangées en JSON et relues à l'identique (critère 11.3, ADR-0139)")
-class DepotTableauxDeBordJdbcTest {
+class DepotTableauxDeBordJpaTest {
 
     private final ObjectMapper json = new ObjectMapper();
 
     private TuileDeTableau allerRetour(TuileDeTableau tuile) throws Exception {
-        String texte = json.writeValueAsString(DepotTableauxDeBordJdbc.TuileEnregistree.de(tuile));
-        return json.readValue(texte, DepotTableauxDeBordJdbc.TuileEnregistree.class).versLeDomaine();
+        String texte = json.writeValueAsString(DepotTableauxDeBordJpa.TuileEnregistree.de(tuile));
+        return json.readValue(texte, DepotTableauxDeBordJpa.TuileEnregistree.class).versLeDomaine();
     }
 
     @Test
@@ -43,7 +43,7 @@ class DepotTableauxDeBordJdbcTest {
         TuileDeTableau tuile = new TuileDeTableau("Demandes", new DefinitionDeGraphique("demandes",
                 TypeDeGraphique.INDICATEUR, MesureDeGraphique.compte(), null, List.of()));
         assertThat(allerRetour(tuile)).isEqualTo(tuile);
-        assertThat(new DepotTableauxDeBordJdbc.TuileEnregistree("Demandes", "demandes", "INDICATEUR", "COMPTE", null,
+        assertThat(new DepotTableauxDeBordJpa.TuileEnregistree("Demandes", "demandes", "INDICATEUR", "COMPTE", null,
                 null, null, null).versLeDomaine()).isEqualTo(tuile);
     }
 }
