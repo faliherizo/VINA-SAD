@@ -25,7 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Étapes de « Périmètre des statistiques transmises à I-CLSC » (US-554, CE-01 à CE-10) et de « Mode de réalisation
  * transmis à I-CLSC et lu par l'analytique » (US-623, CE-01 à CE-04) : la vraie base, l'adaptateur
- * {@code SourcesICLSCJdbc} et le lecteur analytique tels que l'application les câble.
+ * {@code SourcesICLSCJpa} et le lecteur analytique tels que l'application les câble.
  */
 public class EtapesDuPerimetreDesStatistiquesICLSC {
 

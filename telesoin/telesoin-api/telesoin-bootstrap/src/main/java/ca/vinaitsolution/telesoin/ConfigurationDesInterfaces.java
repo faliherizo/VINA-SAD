@@ -4,7 +4,7 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLa
 import ca.vinaitsolution.telesoin.application.interfacage.EchangesDInterfaceAuJournal;
 import ca.vinaitsolution.telesoin.application.interfacage.GererLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.domain.journal.DepotJournal;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.DepotMessagesDInterfaceJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.DepotMessagesDInterfaceJpa;
 import ca.vinaitsolution.telesoin.application.interfacage.InterrogerLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
@@ -115,7 +115,7 @@ public class ConfigurationDesInterfaces {
      */
     @Bean
     @Primary
-    public DepotMessagesDInterface echangesDInterfaceAuJournal(DepotMessagesDInterfaceJdbc journalDInterface,
+    public DepotMessagesDInterface echangesDInterfaceAuJournal(DepotMessagesDInterfaceJpa journalDInterface,
                                                                DepotJournal journal,
                                                                ParametresDEtablissement parametres) {
         return new EchangesDInterfaceAuJournal(journalDInterface, journal,
