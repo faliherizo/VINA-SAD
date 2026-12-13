@@ -53,6 +53,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * fichier temporaire, qui serait une copie de plus des renseignements de santé à protéger et à
  * détruire. Toutes les tables sont lues dans une même transaction en lecture répétable : le paquet
  * est une photographie cohérente, sans réponse orpheline d'un questionnaire écrit pendant l'export.
+ *
+ * <p>Classe de la couche SQL par SGBD (ADR-0229, ADR-0258), en JDBC générique à dessein : chaque table vient du
+ * catalogue ({@link SchemaDeLaBase}), mappée par JPA ou non, et se lit colonne par colonne telle que la base la range.
+ * Un export par le métamodèle JPA omettrait en silence les tables qu'aucune entité ne décrit, et ne lirait pas en flux.
  */
 @Component
 public class ProducteurDePaquetZip implements ProducteurDePaquet {

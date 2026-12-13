@@ -17,6 +17,7 @@ import ca.vinaitsolution.telesoin.domain.billetterie.SuiviDesBillets;
 import ca.vinaitsolution.telesoin.domain.incident.EmpreinteDAlerte;
 import ca.vinaitsolution.telesoin.domain.partage.FenetreTemporelle;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -29,12 +30,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
  * Contrat des ports {@link Billetterie} et {@link SuiviDesBillets} (ADR-0105), exécuté contre chaque réalisation — le
- * double en mémoire et la billetterie JDBC sur PostgreSQL : même comportement observable, refus compris.
+ * double en mémoire et la billetterie JPA sur PostgreSQL et SQL Server (ADR-0258) : même comportement observable,
+ * refus compris.
  *
  * <p>Chaque essai travaille sur son établissement, ses empreintes et une année tirée au hasard dans un siècle lointain :
  * la base réelle est partagée par d'autres essais.
@@ -47,6 +51,14 @@ public abstract class ContratDeLaBilletterie {
 
     /** Un établissement inscrit, propre à l'essai. */
     protected abstract IdentifiantEtablissement etablissement();
+
+    /**
+     * Ce traitement, mené sur un autre fil que celui de l'essai pour cet établissement : sur une vraie base, sous sa
+     * portée, comme le cas d'utilisation qui l'appelle en service.
+     */
+    protected <T> T dans(IdentifiantEtablissement etablissement, Supplier<T> traitement) {
+        return traitement.get();
+    }
 
     private final int annee = ThreadLocalRandom.current().nextInt(2200, 9999);
     private final Instant h0 = Instant.parse("2200-01-01T00:00:00Z")
@@ -104,6 +116,27 @@ public abstract class ContratDeLaBilletterie {
     }
 
     @Test
+    @DisplayName("des ouvertures simultanées dans un même établissement prennent des numéros distincts, sans trou")
+    void ouverturesSimultanees() throws Exception {
+        IdentifiantEtablissement ici = etablissement();
+        int nombre = 16;
+        List<Callable<BilletDeSoutien>> ouvertures = new ArrayList<>();
+        for (int rang = 0; rang < nombre; rang++) {
+            long minutes = rang;
+            ouvertures.add(() -> dans(ici, () -> ouvrir(ici, minutes)));
+        }
+        try (ExecutorService executeur = Executors.newFixedThreadPool(4)) {
+            for (Future<BilletDeSoutien> ouverture : executeur.invokeAll(ouvertures)) {
+                ouverture.get();
+            }
+        }
+
+        assertThat(suivi().de(ici)).extracting(BilletDeSoutien::numero)
+                .containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, nombre)
+                        .mapToObj(rang -> NumeroDeReference.de(annee, rang)).toList());
+    }
+
+    @Test
     @DisplayName("une demande ouverte se relit avec son historique; un fait ajouté s'y retrouve en dernier, une fois")
     void ouvrirPuisConsigner() {
         BilletDeSoutien billet = ouvrir(etablissement(), 0);
@@ -131,8 +164,12 @@ public abstract class ContratDeLaBilletterie {
         BilletDeSoutien billet = ouvrir(etablissement(), 0);
         billetterie().consigner(billet.prendreEnCharge(geste("soutien.a", 1)));
         BilletDeSoutien perime = billet.commenter(geste("louise", 2), "Sur un état périmé.", false);
-        assertThatThrownBy(() -> billetterie().consigner(perime)).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> billetterie().ouvrir(billet)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> billetterie().consigner(perime)).isInstanceOf(RegleMetierViolee.class);
+        assertThatThrownBy(() -> billetterie().ouvrir(billet)).isInstanceOf(RegleMetierViolee.class);
+        BilletDeSoutien memeNumero = BilletDeSoutien.ouvrir(new Ouverture(UUID.randomUUID(), billet.numero(),
+                geste("louise", 3)), etablissement(), billet.saisie());
+        assertThatThrownBy(() -> billetterie().ouvrir(memeNumero)).isInstanceOf(RegleMetierViolee.class);
+        assertThat(billetterie().billet(memeNumero.identifiant())).isEmpty();
         assertThat(billetterie().billet(billet.identifiant()).orElseThrow().etat())
                 .isEqualTo(EtatDuBillet.PRIS_EN_CHARGE);
     }

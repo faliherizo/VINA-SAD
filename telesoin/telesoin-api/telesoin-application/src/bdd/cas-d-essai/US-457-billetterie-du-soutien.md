@@ -7,12 +7,13 @@
 - **Décision** : [ADR-0105](../../../../../docs/XX977349-261102/analyse/05_gouvernance/adr/ADR-0105-billetterie-du-soutien.md).
 - **Objets essayés** : `DemanderDuSoutien`, `TraiterLesDemandesDeSoutien`, `ConsulterLeRapportDuSoutien`,
   `OuvrirLesDemandesDesIncidents` (paquet `application.billetterie`), avec `RecevoirLesAlertes`, sur le double
-  `BilletterieEnMemoire`, soumis au même contrat que la billetterie JDBC (`ContratDeLaBilletterie`).
+  `BilletterieEnMemoire`, soumis au même contrat que la billetterie JPA (`ContratDeLaBilletterie`).
 - **Fonctionnalité** : `src/bdd/resources/bdd/application/billetterie/billetterie-du-soutien.feature`.
 - **Règles** : heures de soutien 8 h à 17 h, jours ouvrables (Devis 14.1); cibles du Contrat 10.19.03 réglées dans
   `application.yml` (`telesoin.billetterie`).
 - **Autres preuves** : `BilletDeSoutienTest`, `DelaisDuSoutienTest` (domaine), `BilletterieApplicationTest`,
-  `BilletterieEnMemoireContratTest` et `BilletterieJdbcSurPostgresTest` (même contrat, en mémoire et sur PostgreSQL),
+  `BilletterieEnMemoireContratTest`, `BilletterieJpaSurPostgresTest` et `BilletterieJpaSurSqlServerTest` (même
+  contrat, en mémoire, sur PostgreSQL et sur SQL Server, ouvertures simultanées comprises; ADR-0258),
   `ReglesDuSoutienParametreesTest`, `BilletterieControllersTest`, BDD des points d'entrée (US-457), Karma et
   Playwright `billetterie-du-soutien`.
 

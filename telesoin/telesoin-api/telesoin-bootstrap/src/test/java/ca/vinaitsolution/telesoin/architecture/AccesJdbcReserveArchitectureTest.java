@@ -160,7 +160,12 @@ class AccesJdbcReserveArchitectureTest {
         Set<String> securite = admissions().stream().filter(admission -> admission.fichier().equals("securite-sgbd.txt"))
                 .map(Admission::classe).collect(Collectors.toCollection(TreeSet::new));
 
+        /*
+         * Quinze au plus : les douze de l'ADR-0229, puis le compteur des billets et l'export de réversibilité générique
+         * (catalogue et producteur du paquet), admis par l'ADR-0258. Un ajout de plus exige sa propre décision.
+         */
         assertThat(securite).contains("EffaceurDeDonneesJdbc", "EpurateurDuJournalJdbc", "CompteurParFenetreJdbc",
-                "RegistreDesComptesDeLectureJdbc").hasSizeLessThanOrEqualTo(12);
+                "RegistreDesComptesDeLectureJdbc", "CompteurDeBilletsJdbc", "ProducteurDePaquetZip", "SchemaDeLaBase")
+                .hasSizeLessThanOrEqualTo(15);
     }
 }
