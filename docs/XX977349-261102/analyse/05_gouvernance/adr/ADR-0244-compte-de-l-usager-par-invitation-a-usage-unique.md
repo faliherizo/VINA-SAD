@@ -153,3 +153,37 @@ Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le
   structurel, proposé en suite; (3) laisse l'écart E10 ouvert.
 - **Conséquences** : l'administration sait encore qu'un identifiant est indisponible, jamais où; l'essai
   `telesoin-pentest/tests/11-enumeration.test.mjs` rejoue création, activation et délai (médianes, 1,5 × et 50 ms).
+
+## Avenant US-650 (2026-12-12) — demande d'accès au portail par l'usager
+
+- **Problème** : mettre en œuvre la seconde voie de l'accord explicite (ci-dessus) sans ouvrir d'oracle d'existence
+  d'une fiche, sans test visuel inaccessible, et sans code de remise, puisque personne ne le remet en main propre.
+- **Établissement visé** : le formulaire liste publiquement les établissements **en service** (code et nom, ceux que
+  l'écran de connexion nomme déjà par ses offres de fédération), présélectionne celui de `?etablissement=CODE` ou le
+  seul offert. Un code inconnu ou hors service reçoit le même accusé et ne dépose rien. Écartée : la résolution par
+  l'hôte, absente du socle.
+- **Anti-énumération** : le dépôt (`POST /api/demandes-d-acces`, public) ne lit **aucune** fiche; il range la demande
+  et répond toujours `202 {"statut":"RECUE"}`. Seules la forme de la saisie (400) et le frein (429) diffèrent, et ni
+  l'une ni l'autre ne dépend des données. La concordance se fait **hors de la requête**, chaque minute, par
+  l'ordonnanceur (`TraiterLesDemandesDAcces`, sous verrou), ce qui retire aussi l'oracle de délai.
+- **Défi anti-robot** : preuve de travail signée (HMAC-SHA256 d'un instant et d'un aléa, valide 10 min, à usage
+  unique, difficulté 16 bits) que le navigateur résout seul, plus un champ piège invisible. Aucun casse-tête visuel ni
+  cognitif (WCAG 2.2, 3.3.8), aucun tiers (pas de reCAPTCHA). Un défi faux est ignoré en silence, avec le même accusé.
+  Avec plusieurs instances, la clé est partagée (`telesoin-demandes-d-acces-cle-du-defi` au Key Vault).
+- **Frein** : 5 envois par adresse et par heure, 500 pour toute la plateforme, comptés sous une clé propre au
+  formulaire : une adresse partagée (CLSC) ne mêle pas ses connexions à ses demandes.
+- **Accord et invitation** : la concordance unique (prénom, nom et date de naissance normalisés, sans accents ni
+  traits d'union, **et** courriel égal à celui de la fiche) consigne l'accord « portail » au moyen
+  `DEMANDE_D_ACCES_AU_PORTAIL` (par « systeme », ou par l'intervenante qui rapproche), puis émet l'invitation d'origine
+  `DEMANDE_DE_L_USAGER`. Tout ce qui ferait échouer l'invitation (compte ouvert, invitation active, fiche sans
+  courriel, courriel ou adresse publique indisponibles) se vérifie **avant** l'accord. Un refus laisse la demande en
+  file, examinée une seule fois.
+- **Canal du code pour ce parcours** : aucun. Le lien seul part au courriel de la fiche (`PartDeLInvitation.
+  LIEN_SANS_CODE`, `…/activation#jeton=…&demande=1`); `OrigineDeLInvitation.exigeLeCodeDeRemise()` est faux pour
+  cette origine : l'activation compare toujours le code (temps constant) mais n'en tient pas compte, exige la date de
+  naissance et impose le second facteur. L'écran d'activation masque le champ du code.
+- **File du personnel** : écran « Demandes d'accès au portail » sous `usager.comptes.inviter` : lecture paginée,
+  rapprochement d'une fiche par autocomplétion, rejet motivé; chaque geste au journal. Délai de conservation :
+  paramètre `delaiDesDemandesDAccesEnJours` du module « usager » (DYN-05, 30 j, 1 à 365), puis épuration.
+- **Écartées** : envoi direct depuis la requête publique (oracle de délai, couplage au relais SMTP); code de remise
+  par courriel (une boîte partagée suffirait); CAPTCHA visuel ou tiers (accessibilité, données à un tiers).

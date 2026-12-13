@@ -434,3 +434,6 @@ databaseChangeLog:
   # US-643 (ADR-0244) : activation de l'invitation — origine, essais faux, compte ouvert (pendant SQL Server : 375).
   - include:
       file: db/changelog/374-activation-du-compte-de-l-usager.sql
+  # US-650 (ADR-0244) : file des demandes d'accès au portail faites par l'usager (pendant SQL Server : 379).
+  - include:
+      file: db/changelog/378-demande-d-acces-au-portail.sql

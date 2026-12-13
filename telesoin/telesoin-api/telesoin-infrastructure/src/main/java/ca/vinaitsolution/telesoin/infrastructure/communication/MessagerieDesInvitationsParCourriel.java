@@ -4,7 +4,6 @@ import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemiseIndisponible;
 import ca.vinaitsolution.telesoin.domain.usager.MessageDInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.MessagerieDesInvitations;
-import ca.vinaitsolution.telesoin.domain.usager.PartDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.RemiseNonAboutie;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -48,7 +47,7 @@ public class MessagerieDesInvitationsParCourriel implements MessagerieDesInvitat
         if (!estDisponible()) {
             throw CanalDeRemiseIndisponible.pour(canal());
         }
-        if (message.part() != PartDeLInvitation.LIEN) {
+        if (!message.part().estUnLien()) {
             throw new IllegalArgumentException("Le code de remise ne part jamais par courriel (ADR-0244).");
         }
         try {

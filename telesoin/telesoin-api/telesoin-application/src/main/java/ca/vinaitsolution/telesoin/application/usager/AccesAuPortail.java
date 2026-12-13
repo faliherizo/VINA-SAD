@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.application.usager;
 
+import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.usager.CompteDUsagerDejaOuvert;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 
@@ -30,6 +32,16 @@ final class AccesAuPortail {
     static void exigerLesPermissionsDeLiaison(ContexteAutorisation contexte) {
         exigerLaPermission(contexte);
         contexte.exigerPermission(GERER_LES_CONSENTEMENTS, Role.ROLE_TS_INSCRIPTION, Role.ROLE_TS_INTERVENANT);
+    }
+
+    /** Le compte de l'usager porte l'UUID de sa fiche pour identité métier (ADR-0244) : un seul compte actif. */
+    static void exigerAucunCompte(DepotComptes comptes, ContexteAutorisation contexte, IdentifiantUsager usager) {
+        boolean dejaOuvert = comptes.deLEtablissement(contexte, contexte.etablissement()).stream()
+                .anyMatch(compte -> compte.estActif() && compte.roles().contains(Role.ROLE_TS_USAGER)
+                        && usager.toString().equals(compte.identifiantMetier()));
+        if (dejaOuvert) {
+            throw new CompteDUsagerDejaOuvert();
+        }
     }
 
     static Usager exigerLaFiche(DepotUsagers usagers, ContexteAutorisation contexte, IdentifiantUsager usager) {

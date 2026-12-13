@@ -365,7 +365,10 @@ public class ConfigurationReferentiels {
                 de("VERBAL_EN_PERSONNE", "Verbalement, en personne").enAnglais("Verbally, in person"),
                 de("VERBAL_AU_TELEPHONE", "Verbalement, au téléphone").enAnglais("Verbally, by phone"),
                 de("ECRIT_SIGNE", "Formulaire écrit signé").enAnglais("Signed written form"),
-                de("ESPACE_DE_L_USAGER", "Par l'usager, depuis son espace").enAnglais("By the patient, from their space"));
+                de("ESPACE_DE_L_USAGER", "Par l'usager, depuis son espace").enAnglais("By the patient, from their space"),
+                // US-650 (ADR-0244) : l'accord coché dans la demande d'accès au portail, consigné à son acceptation.
+                de("DEMANDE_D_ACCES_AU_PORTAIL", "Par l'usager, dans sa demande d'accès au portail")
+                        .enAnglais("By the patient, in their portal access request"));
     }
 
     /**

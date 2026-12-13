@@ -5,6 +5,7 @@ import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemiseIndisponible;
 import ca.vinaitsolution.telesoin.domain.usager.CoordonneesDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationEmise;
+import ca.vinaitsolution.telesoin.domain.usager.LangueDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.MessageDInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.MessagerieDesInvitations;
 import ca.vinaitsolution.telesoin.domain.usager.PartDeLInvitation;
@@ -68,6 +69,26 @@ public final class RemettreLInvitation {
         }
         return new PartsAMontrer(remise.codeEnvoye() ? Optional.empty() : Optional.of(code),
                 remise.lienEnvoye() ? Optional.empty() : Optional.of(AdresseDActivation.relative(jeton)));
+    }
+
+    /**
+     * Refuse, avant toute émission, le lien d'une demande d'accès (US-650) qui ne pourrait pas partir : courriel à la
+     * fiche, messagerie de courriel et origine publique exigés. Aucun code ne part : il n'y en a aucun à remettre.
+     */
+    public void exigerLeLienDeLaDemandePossible(CoordonneesDeRemise coordonnees) {
+        coordonnees.destinataire(CanalDeRemise.COURRIEL);
+        disponible(CanalDeRemise.COURRIEL);
+        if (!adresse.estConfiguree()) {
+            throw CanalDeRemiseIndisponible.pour(CanalDeRemise.COURRIEL);
+        }
+    }
+
+    /** Envoie le lien d'une demande d'accès, seul, au courriel de la fiche, dans la langue de la demande. */
+    public void remettreLeLienDeLaDemande(IdentifiantEtablissement etablissement, LangueDeLInvitation langue,
+                                          CoordonneesDeRemise coordonnees, InvitationEmise emise) {
+        disponible(CanalDeRemise.COURRIEL).remettre(new MessageDInvitation(
+                coordonnees.destinataire(CanalDeRemise.COURRIEL), langue, PartDeLInvitation.LIEN_SANS_CODE,
+                adresse.completeDeLaDemande(emise.jeton().valeur()), expediteur.de(etablissement)));
     }
 
     private MessagerieDesInvitations disponible(CanalDeRemise canal) {

@@ -257,6 +257,17 @@ class ParametrageDeBaseTest {
     }
 
     @Test
+    @DisplayName("DYN-05 (US-650) — une demande d'accès au portail non traitée s'efface après 30 jours par défaut, "
+            + "d'un jour à un an, par paramètre du module « usager »")
+    void delaiDesDemandesDAcces() {
+        ChampDeConfiguration delai = champ(modules.moduleUsager(), "delaiDesDemandesDAccesEnJours");
+
+        assertThat(delai.defaut()).isEqualTo("30");
+        assertThat(delai.minimum()).isEqualTo(1L);
+        assertThat(delai.maximum()).isEqualTo(365L);
+    }
+
+    @Test
     @DisplayName("DYN-05 (US-643) — le second facteur à l'activation du compte du portail est proposé par défaut, ou "
             + "imposé, par paramètre du module « usager »")
     void secondFacteurDeLUsager() {

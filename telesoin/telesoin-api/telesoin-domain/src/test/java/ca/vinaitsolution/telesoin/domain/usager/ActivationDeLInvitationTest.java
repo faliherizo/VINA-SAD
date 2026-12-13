@@ -171,6 +171,23 @@ class ActivationDeLInvitationTest {
         }
 
         @Test
+        @DisplayName("venue d'une demande (US-650), elle n'exige aucun code : la date de naissance seule, au même coût")
+        void demandeSansCode() {
+            InvitationEmise emise = emettre(OrigineDeLInvitation.DEMANDE_DE_L_USAGER);
+            InvitationAuPortailDeLUsager invitation = emise.invitation();
+
+            assertThat(OrigineDeLInvitation.DEMANDE_DE_L_USAGER.exigeLeCodeDeRemise()).isFalse();
+            assertThat(OrigineDeLInvitation.PERSONNEL.exigeLeCodeDeRemise()).isTrue();
+            assertThat(invitation.tenterLActivation(preuve(CodeDeRemise.saisi(""), NAISSANCE.plusDays(1)), NAISSANCE,
+                    MAINTENANT)).isFalse();
+            assertThat(invitation.activation().echecs()).isEqualTo(1);
+            assertThat(invitation.tenterLActivation(preuve(CodeDeRemise.saisi(null), NAISSANCE), NAISSANCE,
+                    MAINTENANT)).isTrue();
+            assertThat(emettre(OrigineDeLInvitation.PERSONNEL).invitation().tenterLActivation(
+                    preuve(CodeDeRemise.saisi(""), NAISSANCE), NAISSANCE, MAINTENANT)).isFalse();
+        }
+
+        @Test
         @DisplayName("reconstituée, l'invitation garde son origine, ses essais et son compte")
         void reconstitution() {
             InvitationAuPortailDeLUsager emise = emettre(OrigineDeLInvitation.DEMANDE_DE_L_USAGER).invitation();

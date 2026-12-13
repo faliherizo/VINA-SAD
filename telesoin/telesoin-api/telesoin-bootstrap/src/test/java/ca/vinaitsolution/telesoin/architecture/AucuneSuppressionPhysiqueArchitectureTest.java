@@ -67,6 +67,8 @@ class AucuneSuppressionPhysiqueArchitectureTest {
                             + "l'acte est journalisé (CONFIGURER_QUESTIONNAIRE)"),
             Map.entry("DepotRolesDEtablissementJpa.retirer",
                     "attribution de rôle, non clinique; l'acte est journalisé (ADMINISTRER_UN_ROLE)"),
+            Map.entry("DepotDemandesDAccesJpa.epurer", "US-650 (ADR-0244) : demandes d'accès au portail échues, "
+                    + "saisie publique non vérifiée et jamais versée au dossier"),
             Map.entry("DepotModulesDuTenantJpa.enregistrer",
                     "activations de modules réécrites entières, configuration de plateforme non clinique"),
             Map.entry("DepotConfigurationsDesModulesJpa.enregistrer",
@@ -114,6 +116,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("EchecsDuFluxJdbc", "Devis 17.5 (ADR-0210) : échecs du frein du flux analytique, partagés entre "
                     + "les instances, oubliés hors de leur fenêtre de quinze minutes ou après un succès; compteur "
                     + "technique sous une empreinte du compte, sans usager ni donnée clinique"),
+            Map.entry("DemandesDAccesAuPortailRepository", "US-650 (ADR-0244) : demande d'accès au portail échue, oubliée au "
+                    + "délai de l'établissement (DYN-05, 30 j); saisie publique non vérifiée, jamais versée au dossier, "
+                    + "ancrée sur l'établissement; l'épuration est journalisée (EPURER_LES_DEMANDES_D_ACCES)"),
             Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
                     + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
                     + "clinique"),

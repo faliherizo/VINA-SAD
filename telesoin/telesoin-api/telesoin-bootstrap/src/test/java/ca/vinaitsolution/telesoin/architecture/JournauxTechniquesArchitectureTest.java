@@ -92,6 +92,10 @@ class JournauxTechniquesArchitectureTest {
                     + "l'adresse (ADR-0059)"),
             Map.entry("ServiceDeClesAzureKeyVault", "nom technique de la clé au coffre et statut HTTP d'une purge "
                     + "refusée; jamais la clé (ADR-0060)"),
+            Map.entry("ConfigurationDemandesDAcces", "clé du défi anti-robot absente au démarrage; jamais la clé "
+                    + "(US-650)"),
+            Map.entry("OrdonnanceurDesDemandesDAcces", "code de l'établissement et nombres de demandes d'accès "
+                    + "examinées, acceptées et épurées; aucune donnée d'usager (US-650)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
             Map.entry("OrdonnanceurDeLaRepriseDesTraces", "nombre de tracés de route reconstitués; ni coordonnée ni "

@@ -4,6 +4,7 @@ motif;classe;raison
 ^GET /api/analytique/odata;public;Flux OData lu par l'outil de BI, compte de lecture en authentification de base (ADR-0098)
 ^POST /api/integrations/vinasign/evenements$;public;Webhooks signés HMAC de VinaSign (ADR-0126)
 ^POST /api/activation(/|$);public;Activation du compte du portail par le lien reçu, ouverte sans session (US-643)
+^(GET /api/demandes-d-acces/(etablissements|defi)|POST /api/demandes-d-acces)$;public;Demande d'accès au portail par l'usager : établissements, défi anti-robot et dépôt, ouverts sans session (US-650)
 ^POST /api/fin-de-contrat/accuse-de-reception$;public;Accusé de réception de fin de contrat, empreinte exigée (FONC-S05)
 ^POST /api/supervision/alertmanager$;public;Récepteur d'Alertmanager, jeton porteur propre, sans session (ADR-0100)
 ^[A-Z]+ /api/session(/|$);authentification;Ouverture, reprise, second facteur et fermeture de session

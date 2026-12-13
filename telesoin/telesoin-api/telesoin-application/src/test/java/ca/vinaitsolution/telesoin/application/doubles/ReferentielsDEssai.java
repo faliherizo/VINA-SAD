@@ -81,7 +81,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
     private static final TypeDeReferentiel MOYENS_DE_RECUEIL = TypeDeReferentiel
             .declarer(FinaliteDeConsentement.REFERENTIEL_DU_MOYEN, "usager")
             .valeurs(SemenceDeValeur.de("VERBAL_EN_PERSONNE", "Verbalement, en personne"),
-                    SemenceDeValeur.de("ECRIT_SIGNE", "Formulaire écrit signé"));
+                    SemenceDeValeur.de("ECRIT_SIGNE", "Formulaire écrit signé"),
+                    SemenceDeValeur.de("DEMANDE_D_ACCES_AU_PORTAIL", "Par l'usager, dans sa demande d'accès au portail"));
 
     private static SemenceDeValeur finalite(String code, String libelle, boolean exige) {
         return SemenceDeValeur.de(code, libelle).avec(FinaliteDeConsentement.ATTRIBUT_TRAITEMENT, code)

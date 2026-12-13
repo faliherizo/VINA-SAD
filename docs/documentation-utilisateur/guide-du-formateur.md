@@ -237,6 +237,14 @@ Non. L'application du domicile la garde sur l'appareil et la transmet au retour 
 - **Fusionner ou écarter** — Comparez les deux dossiers (nom, NAM, date de naissance), écrivez le motif, puis « Fusionner » — le dossier versé rejoint le dossier conservé — ou « Écarter : deux personnes ». La fusion n'efface ni ne déplace aucune donnée.
 - **Annuler une fusion** — « Afficher aussi les doublons déjà décidés », puis, sur une fusion, écrivez le motif et « Annuler la fusion » : les deux dossiers redeviennent distincts. Une déliaison reçue de l'index (A37) fait de même. Chaque décision reste à l'historique du doublon.
 
+### Écran « Demandes d'accès au portail » — web, `/demandes-d-acces-au-portail`
+
+- **Ouvert à** : Intervenant clinique, Inscription au suivi
+- **À quoi sert l'écran** — Traiter les demandes d'accès au portail que les usagers ont faites eux-mêmes, au formulaire public « Demander l'accès au portail ». Une demande dont le nom, la date de naissance et le courriel concordent avec une seule fiche est acceptée d'office; les autres attendent ici. La file ne montre que ce que la personne a saisi, et une demande non traitée en est retirée à l'échéance fixée par l'établissement (30 jours par défaut).
+- **Rapprocher et accepter** — Vérifiez d'abord l'identité de la personne (par exemple en la rappelant au numéro de sa fiche). « Rapprocher et accepter », cherchez sa fiche dès trois lettres, puis « Accepter et inviter » : l'accord de l'usager à la finalité « portail » est consigné, et le lien d'activation part au courriel inscrit à la fiche, jamais à celui saisi. Aucun code de remise : l'activation impose le second facteur.
+- **Rejeter** — « Rejeter », écrivez le motif, puis « Rejeter la demande ». Rien n'est envoyé au demandeur. Chaque lecture de la file, acceptation et rejet est consigné au journal.
+- **En cas de difficulté** — Une fiche sans courriel : vérifiez l'adresse auprès de la personne, inscrivez-la à sa fiche, puis acceptez de nouveau. Un compte déjà ouvert ou une invitation encore active se gèrent à la fiche, dans la section du portail de l'usager.
+
 ### Écran « Évaluations du RSIPA » — web, `/imports-rsipa`
 
 - **Ouvert à** : Inscription au suivi

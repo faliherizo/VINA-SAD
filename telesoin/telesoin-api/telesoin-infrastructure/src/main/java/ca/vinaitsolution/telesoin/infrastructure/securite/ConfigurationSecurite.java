@@ -150,7 +150,15 @@ public class ConfigurationSecurite {
                                         org.springframework.security.web.util.matcher
                                                 .AntPathRequestMatcher.antMatcher(
                                                         org.springframework.http.HttpMethod.POST,
-                                                        "/api/activation/second-facteur"));
+                                                        "/api/activation/second-facteur"),
+                                        // US-650 (ADR-0244) : la demande d'accès au portail précède tout compte, donc
+                                        // toute créance ambiante; elle n'ouvre rien, n'envoie rien et répond toujours
+                                        // le même accusé. Un site tiers qui la forgerait n'apprendrait rien et ne
+                                        // ferait qu'ajouter une demande à la file, ce que le défi et le frein bornent.
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/demandes-d-acces"));
                     }
                 })
                 // La session existe désormais : c'est elle qui porte l'identité, et le témoin qui
@@ -240,6 +248,19 @@ public class ConfigurationSecurite {
                          */
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/activation",
                                 "/api/activation/second-facteur", "/api/activation/second-facteur/confirmation")
+                            .permitAll()
+                        /*
+                         * US-650 (ADR-0244) — demande d'accès au portail par l'usager, qui n'a pas encore de compte :
+                         * la liste des établissements en service (publique par nature), un défi anti-robot signé, et
+                         * le dépôt dans la file de l'établissement. Rien n'y est refusé selon le dossier : le dépôt
+                         * répond toujours le même accusé, et n'ouvre ni n'envoie rien. Le défi (preuve de travail,
+                         * champ piège, usage unique) et le frein par adresse et global bornent les envois. La file
+                         * elle-même (« /file », « /{id}/… ») reste fermée : authentifiée, puis par permission.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/demandes-d-acces/etablissements", "/api/demandes-d-acces/defi")
+                            .permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/demandes-d-acces")
                             .permitAll()
                         // Comptes d'accès : administration de son propre établissement, et rien
                         // d'autre. Ce rôle ne donne accès à aucune donnée de santé.

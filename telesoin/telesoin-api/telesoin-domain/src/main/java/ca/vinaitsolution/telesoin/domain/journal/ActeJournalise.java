@@ -879,7 +879,16 @@ public enum ActeJournalise {
      * US-643 (ADR-0244) : le compte de l'usager ou de son proche ouvert par l'activation de son invitation, sous le compte
      * ouvert lui-même. Les essais refusés passent par le journal des authentifications.
      */
-    ACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail ouvert par l'activation d'une invitation", false);
+    ACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail ouvert par l'activation d'une invitation", false),
+    /*
+     * US-650 (ADR-0244) : la demande d'accès au portail faite par l'usager, de sa réception (sous « systeme », sans rien
+     * de ce qu'il a saisi) à son acceptation, automatique ou par une intervenante, à son rejet et à son épuration.
+     */
+    RECEVOIR_UNE_DEMANDE_D_ACCES("Demande d'accès au portail reçue dans la file de l'établissement", false),
+    CONSULTER_LES_DEMANDES_D_ACCES("Consultation de la file des demandes d'accès au portail", false),
+    ACCEPTER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail acceptée : accord consigné et invitation envoyée", false),
+    REJETER_UNE_DEMANDE_D_ACCES("Demande d'accès au portail rejetée, avec son motif", false),
+    EPURER_LES_DEMANDES_D_ACCES("Demandes d'accès au portail échues épurées", false);
 
     private final String libelle;
     private final boolean clinique;

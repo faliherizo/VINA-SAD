@@ -185,9 +185,13 @@ public final class InvitationAuPortailDeLUsager {
      * Un essai d'activation (US-643) : vrai si l'invitation est active, le code de remise juste et la date de naissance
      * celle de la fiche. Les trois vérifications sont toujours faites, pour que le temps de réponse ne dise pas
      * laquelle a échoué. Un essai faux sur une invitation active est compté; le cinquième la révoque.
+     *
+     * <p>Une invitation venue de la demande de l'usager (US-650) n'a aucun code remis : le code saisi est comparé
+     * quand même, pour le temps de réponse, puis ignoré; la date de naissance reste exigée, et l'activation impose le
+     * second facteur ({@link OrigineDeLInvitation#imposeLeSecondFacteur()}).
      */
     public boolean tenterLActivation(PreuveDeRemise preuve, LocalDate naissanceDeLaFiche, Instant maintenant) {
-        boolean codeJuste = preuve.code().correspondA(secrets.code(), identifiant);
+        boolean codeJuste = preuve.code().correspondA(secrets.code(), identifiant) || !origine.exigeLeCodeDeRemise();
         boolean naissanceJuste = preuve.dateDeNaissance().equals(naissanceDeLaFiche);
         boolean active = etatA(maintenant) == EtatDeLInvitation.ACTIVE;
         if (active && codeJuste && naissanceJuste) {

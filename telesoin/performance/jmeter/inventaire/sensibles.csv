@@ -7,5 +7,7 @@ motif;raison
 ^(POST|PUT|DELETE) /api/second-facteur;Le compte de l'essai perdrait l'accès par mot de passe seul (mode session)
 ^(POST|PUT|DELETE) /api/questions-de-recuperation;Questions de récupération du compte de l'essai
 ^POST /api/activation(/|$);Ouvre un compte au portail et consomme l'invitation; cinq essais faux la révoquent
+^POST /api/demandes-d-acces$;Dépose une demande dans la file d'un établissement réel; le frein par adresse (5 par heure) répondrait 429 au reste du tir
+^POST /api/demandes-d-acces/\{identifiant\}/(acceptation|rejet)$;Accepte (invitation envoyée au courriel de la fiche, accord consigné) ou rejette la demande d'un usager
 ^POST /api/session/mot-de-passe$;Le compte de l'essai changerait de mot de passe
 ^PUT /api/administration/donnees/cle-du-destinataire$;Clé de chiffrement des remises de données de l'établissement

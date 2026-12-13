@@ -117,6 +117,12 @@ GET,/api/consignation/regles,lecture,SLO-3,consignation,identifiants-recenses
 PUT,/api/consignation/regles/{nature}/{reference},ecriture,SLO-4,consignation,cible-inexistante
 GET,/api/demandes,lecture,SLO-3,demandes,identifiants-recenses
 POST,/api/demandes,ecriture,SLO-4,demandes,creation
+POST,/api/demandes-d-acces,public,SLO-15,demandes-d-acces,refus-de-validation
+GET,/api/demandes-d-acces/defi,public,SLO-15,demandes-d-acces,identifiants-recenses
+GET,/api/demandes-d-acces/etablissements,public,SLO-15,demandes-d-acces,identifiants-recenses
+GET,/api/demandes-d-acces/file,lecture,SLO-3,demandes-d-acces,identifiants-recenses
+POST,/api/demandes-d-acces/{identifiant}/acceptation,ecriture,SLO-4,demandes-d-acces,cible-inexistante
+POST,/api/demandes-d-acces/{identifiant}/rejet,ecriture,SLO-4,demandes-d-acces,cible-inexistante
 GET,/api/demandes/compteurs,lecture,SLO-3,demandes,identifiants-recenses
 GET,/api/demandes/listes-d-attente,lecture,SLO-3,demandes,identifiants-recenses
 GET,/api/demandes/listes-d-attente/{inscription}/historique,lecture,SLO-3,demandes,identifiants-recenses

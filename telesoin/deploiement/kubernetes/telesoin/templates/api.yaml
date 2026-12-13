@@ -54,7 +54,7 @@ spec:
             - name: {{ $cle }}
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: {{ $cle }} } }
             {{- end }}
-            {{- range $cle := list "TELESOIN_RELAIS_SECRET" "TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE" "TELESOIN_SUPERVISION_JETON" "TELESOIN_ALERTMANAGER_JETON" }}
+            {{- range $cle := list "TELESOIN_RELAIS_SECRET" "TELESOIN_TEMPSREEL_COURTIER_MOT_DE_PASSE" "TELESOIN_SUPERVISION_JETON" "TELESOIN_ALERTMANAGER_JETON" "TELESOIN_DEMANDES_D_ACCES_CLE_DU_DEFI" }}
             - name: {{ $cle }}
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: {{ $cle }}, optional: true } }
             {{- end }}
