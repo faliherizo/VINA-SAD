@@ -84,7 +84,7 @@ public class GererLesDemandesDAcces {
                 || demande.ficheConcordante(List.of(fiche)).isEmpty()) {
             throw new DemandeDAccesIntrouvable();
         }
-        return accorder.accorder(contexte, fiche, demande);
+        return accorder.accorderParConcordance(contexte, fiche, demande);
     }
 
     @Journalise(ActeJournalise.REJETER_UNE_DEMANDE_D_ACCES)

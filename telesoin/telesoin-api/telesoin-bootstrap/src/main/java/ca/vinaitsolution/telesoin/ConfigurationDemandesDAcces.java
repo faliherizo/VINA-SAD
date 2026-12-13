@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.usager.DeposerUneDemandeDAcces;
 import ca.vinaitsolution.telesoin.application.usager.DureesDesInvitations;
 import ca.vinaitsolution.telesoin.application.usager.EtablissementsDesDemandesDAcces;
 import ca.vinaitsolution.telesoin.application.usager.GererLesDemandesDAcces;
+import ca.vinaitsolution.telesoin.application.usager.ReemissionEnLibreService;
 import ca.vinaitsolution.telesoin.application.usager.RemettreLInvitation;
 import ca.vinaitsolution.telesoin.application.usager.TraiterLesDemandesDAcces;
 import ca.vinaitsolution.telesoin.domain.consentement.DepotDeclarationsDeConsentement;
@@ -71,9 +72,11 @@ public class ConfigurationDemandesDAcces {
                                                                DepotComptes comptes, AccordDeLaDemande accord,
                                                                ConsentementAuPortail consentement,
                                                                DureesDesInvitations durees, AleaDesInvitations alea,
+                                                               ReemissionEnLibreService libreService,
                                                                Clock horloge, RemettreLInvitation remettre) {
         return new AccorderLAccesDeLaDemande(new AccorderLAccesDeLaDemande.Sources(demandes, invitations, comptes),
-                new AccorderLAccesDeLaDemande.Regles(accord, consentement, durees, alea, horloge), remettre);
+                new AccorderLAccesDeLaDemande.Regles(accord, consentement, durees, alea, libreService, horloge),
+                remettre);
     }
 
     @Bean

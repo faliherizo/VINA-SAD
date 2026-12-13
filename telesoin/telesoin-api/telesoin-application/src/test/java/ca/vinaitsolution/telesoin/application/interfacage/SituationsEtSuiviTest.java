@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.application.interfacage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.doubles.ComptesAuxChangementsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.ContinuiteEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.DepotsEnMemoire;
 import ca.vinaitsolution.telesoin.application.doubles.InterfacesEnMemoire;
@@ -67,6 +68,7 @@ class SituationsEtSuiviTest {
     private final Clock horloge = Clock.fixed(MAINTENANT, MoteurHl7Test.TORONTO);
     private IdentifiantUsager louise;
     private SignalerLesChangementsDeSituation signaler;
+    private final ComptesAuxChangementsEnMemoire comptesAuDeces = new ComptesAuxChangementsEnMemoire();
     private MoteurHl7 moteur;
     private SuivreLesInterfaces suivre;
     private GererLesChangementsDeSituation gerer;
@@ -94,7 +96,8 @@ class SituationsEtSuiviTest {
                 (contexte, identifiant) -> Optional.ofNullable(porteurs.get(identifiant)),
                 etablissement -> List.of(systeme(ANCIEN, "ANCIEN", false, null), systeme(DCI, "DCI", true, "DCI_CHU"))),
                 new SignalerLesChangementsDeSituation.Reglages(etablissement -> ReglesDesSituations.PAR_DEFAUT,
-                        etablissement -> MoteurHl7Test.TORONTO), () -> new UUID(0x54, suite.incrementAndGet()));
+                        etablissement -> MoteurHl7Test.TORONTO), comptesAuDeces,
+                () -> new UUID(0x54, suite.incrementAndGet()));
         moteur = new MoteurHl7(new MoteurHl7.Journal(journal, new InterfacesEnMemoire.Chiffrement(), transaction,
                 new InterfacesEnMemoire.Compteur()), new MoteurHl7.Traitements(List.of(signaler),
                 etablissement -> true, etablissement -> MoteurHl7Test.TORONTO), horloge,
@@ -154,6 +157,26 @@ class SituationsEtSuiviTest {
         assertThat(signale.nature()).isEqualTo(NatureDeSituation.HOSPITALISATION);
         assertThat(signale.survenue()).isEqualTo(Instant.parse("2026-11-24T12:15:00Z"));
         assertThat(signale.signalement().source()).isEqualTo("DCI_CHU");
+    }
+
+    @Test
+    @DisplayName("US-645 : un décès suspend le compte dès la réception, son annulation lève cette suspension seule")
+    void decesAuCompte() {
+        signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt("A01", "R-77^^^DCI_CHU", "PV1|1|I\r")));
+        assertThat(comptesAuDeces.gestes).isEmpty();
+
+        signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt("A03", "R-77^^^DCI_CHU",
+                "PV1|1|I||||||||||||||||||||||||||||||||||20\r")));
+        ChangementDeSituation deces = changements.changements.values().stream()
+                .filter(changement -> changement.nature() == NatureDeSituation.DECES).findFirst().orElseThrow();
+        assertThat(comptesAuDeces.gestes).containsExactly("décès " + louise + " " + deces.identifiant());
+
+        signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt("A13", "R-77^^^DCI_CHU", "PV1|1|I\r")));
+        assertThat(comptesAuDeces.gestes).containsExactly("décès " + louise + " " + deces.identifiant(),
+                "décès annulé " + louise + " " + deces.identifiant());
+
+        signaler.traiter(ContexteAutorisation.systeme(ICI), recu(adt("A11", "R-77^^^DCI_CHU", "PV1|1|I\r")));
+        assertThat(comptesAuDeces.gestes).hasSize(2);
     }
 
     @Test

@@ -72,6 +72,15 @@ const declarees: Routes = [
       import('./fonctionnalites/demande-d-acces/demande-d-acces').then((module) => module.DemandeDAcces),
   },
   {
+    // US-645 (ADR-0244) — public : « Mot de passe oublié » est la demande d'accès elle-même, même point d'entrée et
+    // même réponse, qu'un compte existe ou non; seuls les textes changent.
+    path: 'mot-de-passe-oublie',
+    title: 'Mot de passe oublié — VINA TÉLÉSOIN',
+    data: { oubli: true },
+    loadComponent: () =>
+      import('./fonctionnalites/demande-d-acces/demande-d-acces').then((module) => module.DemandeDAcces),
+  },
+  {
     // FONC-S05 — public, comme la connexion : l'établissement en clôture n'ouvre plus de sessions, et
     // c'est pourtant lui qui accuse réception de ses données. L'empreinte de l'archive en est la clé.
     path: 'fin-de-contrat',

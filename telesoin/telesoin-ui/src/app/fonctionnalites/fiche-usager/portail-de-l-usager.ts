@@ -21,6 +21,7 @@ import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocomplet
 import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
 import { ChoixDeLaRemise } from './choix-de-la-remise';
+import { CompteDuPortailDeLUsager } from './compte-du-portail';
 import { LIBELLES_PORTAIL_DE_L_USAGER } from './libelles-portail-de-l-usager';
 import { RemiseDeLInvitation } from './remise-de-l-invitation';
 import { ServiceFicheUsager } from './service-fiche-usager';
@@ -67,7 +68,7 @@ const RETOUR_DU_FORMULAIRE: Readonly<Record<Formulaire, string>> = {
 @Component({
   selector: 'ts-portail-de-l-usager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChampAutocompletion, ChoixDeLaRemise, DateRegionale, FormsModule, NgTemplateOutlet, Pagination,
+  imports: [ChampAutocompletion, ChoixDeLaRemise, CompteDuPortailDeLUsager, DateRegionale, FormsModule, NgTemplateOutlet, Pagination,
     RemiseDeLInvitation],
   styles: `
     :host {
@@ -266,17 +267,21 @@ const RETOUR_DU_FORMULAIRE: Readonly<Record<Formulaire, string>> = {
                         (click)="demanderLaRevocation(portail.invitationDeLUsager!, t('ecran.portail-de-l-usager.l-usager'))">
                   {{ t('ecran.portail-de-l-usager.revoquer') }}
                 </button>
-              } @else {
+              } @else if (!portail.compte) {
                 <button id="portail-inviter" type="button" class="ts-bouton ts-bouton--principal"
                         aria-describedby="aide-portail-inviter" [disabled]="enCours()" (click)="ouvrir('inviter-usager')">
                   {{ t('ecran.portail-de-l-usager.inviter') }}
                 </button>
               }
             </div>
-            @if (portail.invitationDeLUsager?.etat !== 'ACTIVE') {
+            @if (portail.invitationDeLUsager?.etat !== 'ACTIVE' && !portail.compte) {
               <p id="aide-portail-inviter" class="aide">{{ t('ecran.portail-de-l-usager.aide-inviter') }}</p>
             }
           }
+
+          <ts-compte-du-portail [usager]="usager()" [compte]="portail.compte ?? null"
+                                [invitation]="portail.invitationDeLUsager" (reemise)="montrerLaReemission($event)"
+                                (modifie)="relireLeCompte()" (annonce)="annoncer($event)" />
 
           <h3 id="titre-proches-lies">{{ t('ecran.portail-de-l-usager.titre-proches') }}</h3>
           <p class="aide">{{ t('ecran.portail-de-l-usager.precision-proches') }}</p>
@@ -526,6 +531,15 @@ export class PortailDeLUsager {
       this.formulaire.set(null);
       this.montrerLeCode(remise, this.t('ecran.portail-de-l-usager.l-usager'));
     });
+  }
+
+  /** US-645 : l'invitation réémise se montre comme une invitation, une seule fois. */
+  protected montrerLaReemission(remise: InvitationRemise): void {
+    this.montrerLeCode(remise, this.t('ecran.portail-de-l-usager.l-usager'));
+  }
+
+  protected relireLeCompte(): void {
+    void this.relire();
   }
 
   protected demanderLaRevocation(invitation: InvitationAuPortail, qui: string): void {

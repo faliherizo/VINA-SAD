@@ -429,7 +429,14 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/PartDeLInvitation", "parts d'une invitation qu'un message porte — le lien ou le code —, "
                     + "chacune avec son gabarit et sa règle de canal (US-644)"),
             Map.entry("identite/MotifDeSuspension", "motifs de suspension d'un compte que le code sait lever ou "
-                    + "maintenir — fusion de dossiers —, chacun lié à son geste de rétablissement (US-647)"),
+                    + "maintenir — fusion de dossiers, fin du suivi, décès —, chacun lié à son geste de rétablissement "
+                    + "(US-647, US-645)"),
+            Map.entry("identite/ModeDeVerificationDIdentite", "modes de vérification d'identité que le code sait "
+                    + "exiger avant la réinitialisation du second facteur — en personne, par questions (US-645)"),
+            Map.entry("usager/FinDuSuiviDuCompte.Decision", "décisions que le calcul de la fin du suivi produit — "
+                    + "aucune, suspendre, réactiver —, chacune liée à un geste sur le compte (US-645)"),
+            Map.entry("usager/FinDuSuiviDuCompte.EtatDuCompte", "états du compte que le calcul de la fin du suivi "
+                    + "distingue — actif, suspendu pour la fin du suivi, autre (US-645)"),
             Map.entry("identite/NatureDAvisAuCompte", "natures d'avis au compte que le code sait rédiger — dossier "
                     + "regroupé, autre compte suspendu, fusion annulée —, chacune avec son libellé (US-647)"),
             Map.entry("identite/EffetDeLaFusionSurLesComptes", "effets d'une fusion sur les comptes que le calcul "

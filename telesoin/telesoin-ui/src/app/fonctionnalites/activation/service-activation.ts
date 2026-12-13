@@ -14,11 +14,14 @@ export interface DemandeDActivation {
   readonly motDePasse: string;
 }
 
-/** Le compte ouvert : l'identifiant attribué, et si le second facteur est imposé ou seulement proposé. */
+/**
+ * Le compte ouvert : l'identifiant attribué, et si le second facteur est imposé ou seulement proposé; « INSCRIT » pour
+ * un compte repris par une invitation réémise (US-645) qui a déjà le sien : rien n'est à enrôler.
+ */
 export interface CompteActive {
   readonly identifiant: string;
   readonly nature: 'USAGER' | 'PROCHE';
-  readonly secondFacteur: 'IMPOSE' | 'PROPOSE';
+  readonly secondFacteur: 'IMPOSE' | 'PROPOSE' | 'INSCRIT';
 }
 
 /** Le secret du second facteur, montré une seule fois, et l'adresse que lit le code QR. */

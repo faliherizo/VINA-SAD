@@ -23,7 +23,6 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
-import ca.vinaitsolution.telesoin.domain.usager.CompteDUsagerDejaOuvert;
 import ca.vinaitsolution.telesoin.domain.usager.CoordonneeDeRemiseAbsente;
 import ca.vinaitsolution.telesoin.domain.usager.DelaiDesDemandesDAcces;
 import ca.vinaitsolution.telesoin.domain.usager.DemandeDAccesAuPortail;
@@ -38,6 +37,7 @@ import ca.vinaitsolution.telesoin.domain.usager.LangueDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.MessageDInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.OrigineDeLInvitation;
 import ca.vinaitsolution.telesoin.domain.usager.PartDeLInvitation;
+import ca.vinaitsolution.telesoin.domain.usager.PortailNonConsenti;
 import ca.vinaitsolution.telesoin.domain.usager.CanalDeRemiseIndisponible;
 import java.time.Clock;
 import java.time.Duration;
@@ -286,14 +286,15 @@ class DemandesDAccesAuPortailTest {
         }
 
         @Test
-        @DisplayName("compte déjà ouvert : refus typé")
+        @DisplayName("compte déjà ouvert sans accord « portail » : la réémission (US-645) est refusée, typée")
         void compteOuvert() {
             IdentifiantUsager rita = banc.inscrire(ICI, "Rita", "Tremblay", COURRIEL);
             portail.ouvrirLeCompteDeLUsager(rita);
             UUID demande = deposerRita(COURRIEL);
 
             assertThatThrownBy(() -> banc.gerer.accepter(INFIRMIERE, rita, demande))
-                    .isInstanceOf(CompteDUsagerDejaOuvert.class);
+                    .isInstanceOf(PortailNonConsenti.class);
+            assertThat(portail.invitations.contenu).isEmpty();
         }
 
         @Test

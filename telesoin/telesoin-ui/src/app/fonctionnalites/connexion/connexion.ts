@@ -172,6 +172,11 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
           </button>
         </form>
 
+        <!-- US-645 (ADR-0244) : le mot de passe oublié passe par une réémission, demandée comme l'accès au portail. -->
+        <p class="mot-de-passe-oublie">
+          <a routerLink="/mot-de-passe-oublie">{{ t('ecran.connexion.lien-mot-de-passe-oublie') }}</a>
+        </p>
+
         <!-- US-650 (ADR-0244) : l'usager suivi qui n'a pas encore de compte le demande lui-même. -->
         <p class="demande-d-acces">
           {{ t('ecran.connexion.pas-encore-de-compte') }}
@@ -407,11 +412,13 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
     }
 
     /* Un lien dans le texte, porté à 44 px de haut : l'écran est souvent le premier d'un usager âgé (WCAG 2.5.8). */
-    .demande-d-acces {
+    .demande-d-acces,
+    .mot-de-passe-oublie {
       margin: 0;
     }
 
-    .demande-d-acces a {
+    .demande-d-acces a,
+    .mot-de-passe-oublie a {
       display: inline-flex;
       align-items: center;
       min-height: 44px;

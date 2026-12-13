@@ -96,6 +96,8 @@ class JournauxTechniquesArchitectureTest {
                     + "(US-650)"),
             Map.entry("OrdonnanceurDesDemandesDAcces", "code de l'établissement et nombres de demandes d'accès "
                     + "examinées, acceptées et épurées; aucune donnée d'usager (US-650)"),
+            Map.entry("OrdonnanceurDeLaFinDesSuivis", "code de l'établissement et nombres de comptes suspendus et "
+                    + "réactivés; aucune donnée d'usager (US-645)"),
             Map.entry("OrdonnanceurDesInvitationsAuPortail", "nombre d'invitations au portail partenaire remises "
                     + "(ADR-0059)"),
             Map.entry("OrdonnanceurDeLaRepriseDesTraces", "nombre de tracés de route reconstitués; ni coordonnée ni "

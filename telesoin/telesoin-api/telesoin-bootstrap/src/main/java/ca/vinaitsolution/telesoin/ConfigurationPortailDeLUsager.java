@@ -7,7 +7,9 @@ import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentificatio
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
 import ca.vinaitsolution.telesoin.application.plateforme.ParametresDEtablissement;
 import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.LireLeCompteDuPortail;
 import ca.vinaitsolution.telesoin.application.usager.OuvrirLeCompteInvite;
+import ca.vinaitsolution.telesoin.application.usager.ReprendreLeCompteParLInvitation;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsagerParParametre;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurImposeALActivation;
@@ -82,9 +84,9 @@ public class ConfigurationPortailDeLUsager {
                                                                    DepotConsentements consentements,
                                                                    DepotComptes comptes,
                                                                    ConsulterLesReferentiels referentiels,
-                                                                   Clock horloge) {
+                                                                   LireLeCompteDuPortail compte, Clock horloge) {
         return new ConsulterLePortailDeLUsager(new ConsulterLePortailDeLUsager.Sources(invitations, usagers,
-                consentements, comptes, referentiels), horloge);
+                consentements, comptes, referentiels, compte), horloge);
     }
 
     @Bean
@@ -119,6 +121,7 @@ public class ConfigurationPortailDeLUsager {
     public ActiverLeCompteDuPortail activerLeCompteDuPortail(DepotInvitationsAuPortailDeLUsager invitations,
                                                              DepotUsagers usagers, DepotComptes comptes,
                                                              OuvrirLeCompteInvite ouverture,
+                                                             ReprendreLeCompteParLInvitation reprise,
                                                              SecondFacteurDeLUsager secondFacteur,
                                                              AleaDesInvitations alea, TransactionTemplate transactions,
                                                              JournalDesAuthentifications journal, Clock horloge) {
@@ -129,7 +132,7 @@ public class ConfigurationPortailDeLUsager {
             }
         };
         return new ActiverLeCompteDuPortail(new ActiverLeCompteDuPortail.Sources(invitations, usagers, comptes),
-                new ActiverLeCompteDuPortail.Regles(ouverture, secondFacteur, alea, unite, journal, horloge));
+                new ActiverLeCompteDuPortail.Regles(ouverture, reprise, secondFacteur, alea, unite, journal, horloge));
     }
 
     @Bean

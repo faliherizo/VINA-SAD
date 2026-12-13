@@ -216,11 +216,27 @@ public final class InvitationAuPortailDeLUsager {
      * attribué et si le second facteur lui est imposé, ce que la connexion relira.
      */
     public void consommer(Instant maintenant, IdentifiantDeConnexionAttribue compte, boolean imposeLeSecondFacteur) {
+        consommerPour(maintenant, compte.valeur(), imposeLeSecondFacteur);
+    }
+
+    /**
+     * Consomme l'invitation réémise d'un usager qui a déjà son compte (US-645) : le compte repris garde son identifiant,
+     * qui peut être d'avant l'identifiant attribué (jeu de démonstration).
+     */
+    public void consommerPourLeCompteRepris(Instant maintenant, String compteRepris, boolean imposeLeSecondFacteur) {
+        if (compteRepris == null || compteRepris.isBlank()) {
+            throw new RegleMetierViolee("refus.domaine.usager.invitation-sans-compte-repris",
+                    "Une invitation réémise nomme le compte qu'elle reprend.");
+        }
+        consommerPour(maintenant, compteRepris, imposeLeSecondFacteur);
+    }
+
+    private void consommerPour(Instant maintenant, String compte, boolean imposeLeSecondFacteur) {
         if (etatA(maintenant) != EtatDeLInvitation.ACTIVE) {
             throw new InvitationNonActive();
         }
         consommeeA = maintenant;
-        compteOuvert = compte.valeur();
+        compteOuvert = compte;
         secondFacteurImpose = imposeLeSecondFacteur;
     }
 

@@ -9,6 +9,7 @@ import ca.vinaitsolution.telesoin.application.interfacage.InterrogerLIndexPatien
 import ca.vinaitsolution.telesoin.application.interfacage.MoteurHl7;
 import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
 import ca.vinaitsolution.telesoin.application.interfacage.TraiterLesFaitsDICLSC;
+import ca.vinaitsolution.telesoin.application.interfacage.ComptesAuxChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.SignalerLesChangementsDeSituation;
 import ca.vinaitsolution.telesoin.application.interfacage.SynchroniserAvecLIndexPatient;
 import ca.vinaitsolution.telesoin.application.interfacage.SuivreLesInterfaces;
@@ -135,13 +136,13 @@ public class ConfigurationDesInterfaces {
     @Bean
     public SignalerLesChangementsDeSituation signalerLesChangementsDeSituation(
             DepotChangementsDeSituation changements, DepotFichesUsager fiches, ConsulterLesReferentiels referentiels,
-            ParametresDEtablissement parametres) {
+            ParametresDEtablissement parametres, ComptesAuxChangementsDeSituation comptes) {
         return new SignalerLesChangementsDeSituation(new SignalerLesChangementsDeSituation.Registres(changements,
                 fiches::porteurDeLIdentifiant, etablissement -> referentiels.referentiel(etablissement,
                         ReferentielsDeLaFiche.SYSTEME_SOURCE).valeurs()),
                 new SignalerLesChangementsDeSituation.Reglages(etablissement -> ReglesDesSituations.depuis(
                         cle -> parametres.enVigueur(etablissement, MODULE.valeur()).valeur(cle)), parametres::fuseau),
-                UUID::randomUUID);
+                comptes, UUID::randomUUID);
     }
 
     /** L'index patient maître (critères 3.1, 19.7 et 19.9, ADR-0065), sur les flux dont le traitement le nomme. */

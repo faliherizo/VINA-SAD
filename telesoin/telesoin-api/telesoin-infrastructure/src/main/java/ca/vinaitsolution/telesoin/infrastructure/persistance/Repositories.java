@@ -327,6 +327,10 @@ public final class Repositories {
 
         Optional<EpisodeSuiviJpa> findByIdAndEtablissement(UUID id, String etablissement);
 
+        /** US-645 : le dernier épisode clos d'un usager dans l'établissement, pour le compte du portail. */
+        Optional<EpisodeSuiviJpa> findFirstByUsagerIdAndEtablissementAndClotureAIsNotNullOrderByClotureADescIdAsc(
+                UUID usager, String etablissement);
+
         @Query("""
                 select e from EpisodeSuiviJpa e
                 where e.usagerId = :usager
@@ -1268,7 +1272,8 @@ public final class Repositories {
         @Query("select i from InvitationAuPortailDeLUsagerJpa i where i.empreinteDuJeton = :empreinte")
         Optional<InvitationAuPortailDeLUsagerJpa> verrouillerParEmpreinteDuJeton(@Param("empreinte") String empreinte);
 
-        Optional<InvitationAuPortailDeLUsagerJpa> findFirstByCompteOuvert(String compteOuvert);
+        /** La plus récente des invitations consommées pour ce compte : une réémission (US-645) en ajoute une. */
+        Optional<InvitationAuPortailDeLUsagerJpa> findFirstByCompteOuvertOrderByConsommeeADesc(String compteOuvert);
     }
 
     /** Les suspensions de comptes (US-647, ADR-0244). */
@@ -1276,6 +1281,10 @@ public final class Repositories {
 
         List<SuspensionDeCompteJpa> findByEtablissementAndCauseOrderBySuspendueLeAscIdentifiantAsc(String etablissement,
                                                                                                    UUID cause);
+
+        /** US-645 : les suspensions en vigueur d'un compte, la plus récente d'abord. */
+        List<SuspensionDeCompteJpa> findByEtablissementAndCompteAndLeveeLeIsNullOrderBySuspendueLeDescIdentifiantAsc(
+                String etablissement, String compte);
     }
 
     /** Les avis aux comptes (US-647, ADR-0244). */

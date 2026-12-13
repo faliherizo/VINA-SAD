@@ -1,0 +1,38 @@
+{
+  "source": "US-645 (ADR-0244) — cycle de vie du compte de l'usager : réémission, second facteur réinitialisé après vérification, suspension, mot de passe oublié",
+  "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+  "compte": {
+    "identifiant": "u7kq-3mpx-9w", "actif": true, "secondFacteurConfigure": true, "questionsDefinies": true,
+    "suspension": null
+  },
+  "invitationConsommee": {
+    "identifiant": "16450000-0000-4000-8000-000000000001", "nature": "USAGER", "etat": "CONSOMMEE",
+    "emiseA": "2026-12-01T15:00:00Z", "echeance": "2026-12-04T15:00:00Z", "emisePar": "inf.tremblay",
+    "revoqueeA": null, "nomDuProche": null
+  },
+  "suspensionAuDeces": { "motif": "DECES", "depuis": "2026-12-10T14:30:00Z" },
+  "codeDeRemise": "K7MQ3PXW",
+  "lienDActivation": "/activation#jeton=Zm9vYmFyYmF6cXV4MTIzNA",
+  "enonces": ["Le nom de votre première école ?", "La ville où vous êtes né ?"],
+  "reponses": ["École Saint-Jean", "Rimouski"],
+  "refusIdentite": "Identité non vérifiée : les réponses ne concordent pas. Le second facteur n'a pas été réinitialisé.",
+  "textes": {
+    "region": "Accès au portail",
+    "formulaireReemission": "Réémettre l'invitation de l'usager",
+    "emise": "Invitation émise. Ce qui reste à remettre ne sera plus affiché.",
+    "code": "K7MQ 3PXW",
+    "formulaireReinitialisation": "Réinitialiser le second facteur",
+    "pieceNonAttestee": "Attestez la vérification de la pièce d'identité.",
+    "reinitialise": "Second facteur réinitialisé. L'usager en inscrira un nouveau à sa prochaine connexion.",
+    "suspenduAuDeces": "décès signalé",
+    "aideDeces": "le compte est suspendu et ses invitations révoquées"
+  },
+  "oubli": {
+    "lien": "Mot de passe oublié?",
+    "titre": "Mot de passe oublié",
+    "introduction": "Ce formulaire ne réinitialise pas votre second facteur",
+    "recueTitre": "Demande reçue",
+    "recue": "vous recevrez un nouveau lien d’activation à l’adresse courriel inscrite à votre dossier",
+    "titreAnglais": "Forgot your password"
+  }
+}

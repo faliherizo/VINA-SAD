@@ -50,4 +50,11 @@ export const LIBELLES_DEMANDE_D_ACCES = {
   'ecran.connexion.demande-d-acces.recue.aide':
     'Le lien reçu par courriel vous demandera votre date de naissance, puis d’activer un second facteur pour protéger votre compte.',
   'ecran.connexion.demande-d-acces.retour': 'Retour à la connexion',
+  'ecran.connexion.mot-de-passe-oublie.titre': 'Mot de passe oublié',
+  'ecran.connexion.mot-de-passe-oublie.introduction':
+    'Vous avez oublié le mot de passe de votre compte du portail? Remplissez ce formulaire : votre établissement vérifie d’abord votre identité. Ce formulaire ne réinitialise pas votre second facteur : pour un téléphone perdu, communiquez avec votre équipe de soins.',
+  'ecran.connexion.mot-de-passe-oublie.recue':
+    'Si les renseignements concordent avec votre dossier, vous recevrez un nouveau lien d’activation à l’adresse courriel inscrite à votre dossier. Sinon, votre établissement communiquera avec vous pour vérifier votre identité.',
+  'ecran.connexion.mot-de-passe-oublie.recue.aide':
+    'Le nouveau lien vous demandera votre date de naissance et vous fera choisir un nouveau mot de passe. Votre identifiant de connexion ne change pas.',
 } as const;

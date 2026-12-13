@@ -211,7 +211,8 @@ class CompteEtFusionTest {
             assertThat(EffetDeLaFusionSurLesComptes.values()).containsExactly(EffetDeLaFusionSurLesComptes.AUCUN,
                     EffetDeLaFusionSurLesComptes.REDIRIGE, EffetDeLaFusionSurLesComptes.SUSPENDU,
                     EffetDeLaFusionSurLesComptes.RETABLI);
-            assertThat(MotifDeSuspension.values()).containsExactly(MotifDeSuspension.FUSION_DE_DOSSIERS);
+            assertThat(MotifDeSuspension.values()).containsExactly(MotifDeSuspension.FUSION_DE_DOSSIERS,
+                    MotifDeSuspension.FIN_DU_SUIVI, MotifDeSuspension.DECES);
         }
     }
 }

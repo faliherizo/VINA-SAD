@@ -3470,6 +3470,9 @@
    },
    "ConsulterLePortailDeLUsager.VuePortail": {
     "properties": {
+     "compte": {
+      "$ref": "#/components/schemas/LireLeCompteDuPortail.VueCompteDuPortail"
+     },
      "invitationDeLUsager": {
       "$ref": "#/components/schemas/VueInvitation"
      },
@@ -11577,6 +11580,38 @@
     },
     "type": "object"
    },
+   "LireLeCompteDuPortail.VueCompteDuPortail": {
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "questionsDefinies": {
+      "type": "boolean"
+     },
+     "secondFacteurConfigure": {
+      "type": "boolean"
+     },
+     "suspension": {
+      "$ref": "#/components/schemas/LireLeCompteDuPortail.VueSuspension"
+     }
+    },
+    "type": "object"
+   },
+   "LireLeCompteDuPortail.VueSuspension": {
+    "properties": {
+     "depuis": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "motif": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "ListerLesAdministrateursDUnEtablissement.VueAdministrateur": {
     "properties": {
      "actif": {
@@ -14579,6 +14614,61 @@
     ],
     "type": "object"
    },
+   "PortailDeLUsagerController.DemandeReemission": {
+    "properties": {
+     "canalDuCode": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "canalDuLien": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "langue": {
+      "pattern": "(?i)(fr|en)(-CA)?",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "PortailDeLUsagerController.DemandeReinitialisation": {
+    "properties": {
+     "pieceVerifiee": {
+      "type": "boolean"
+     },
+     "reponses": {
+      "items": {
+       "maxLength": 256,
+       "minLength": 0,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 0,
+      "type": "array"
+     },
+     "verification": {
+      "enum": [
+       "EN_PERSONNE",
+       "QUESTIONS_VERIFIEES"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "verification"
+    ],
+    "type": "object"
+   },
    "PortailDeLUsagerController.Liaison": {
     "properties": {
      "consentement": {
@@ -16587,6 +16677,17 @@
      "motif",
      "secondFacteur"
     ],
+    "type": "object"
+   },
+   "ReinitialiserLeSecondFacteurDeLUsager.Enonces": {
+    "properties": {
+     "enonces": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
     "type": "object"
    },
    "ReleveDesHoraires": {
@@ -48693,6 +48794,71 @@
     ]
    }
   },
+  "/api/registre-usagers/{identifiant}/portail/compte/questions": {
+   "get": {
+    "operationId": "questions",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ReinitialiserLeSecondFacteurDeLUsager.Enonces"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/compte/second-facteur/reinitialisation": {
+   "post": {
+    "operationId": "reinitialiserLeSecondFacteur",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeReinitialisation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
   "/api/registre-usagers/{identifiant}/portail/invitations": {
    "post": {
     "operationId": "inviter",
@@ -48712,6 +48878,47 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeInvitation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/InviterAuPortail.InvitationRemise"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "portail-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/portail/invitations/reemission": {
+   "post": {
+    "operationId": "reemettre",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortailDeLUsagerController.DemandeReemission"
        }
       }
      },

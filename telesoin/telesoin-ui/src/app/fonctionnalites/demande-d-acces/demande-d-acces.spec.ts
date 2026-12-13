@@ -23,7 +23,8 @@ describe('Demande d’accès au portail', () => {
   let service: jasmine.SpyObj<ServiceDemandeDAcces>;
   let libelles: LibellesDeLInterface;
 
-  async function monter(liste: Promise<readonly EtablissementOuvert[]>, parametres: Record<string, string> = {}) {
+  async function monter(liste: Promise<readonly EtablissementOuvert[]>, parametres: Record<string, string> = {},
+    donnees: Record<string, unknown> = {}) {
     service = jasmine.createSpyObj<ServiceDemandeDAcces>('ServiceDemandeDAcces', ['etablissements', 'deposer']);
     service.etablissements.and.returnValue(liste);
     TestBed.configureTestingModule({
@@ -33,7 +34,7 @@ describe('Demande d’accès au portail', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ServiceDemandeDAcces, useValue: service },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(parametres) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(parametres), data: donnees } } },
       ],
     });
     libelles = TestBed.inject(LibellesDeLInterface);
@@ -142,6 +143,22 @@ describe('Demande d’accès au portail', () => {
     expect(element('h1').textContent).toContain(L['ecran.connexion.demande-d-acces.recue.titre']);
     expect(racine().querySelector('form')).toBeNull();
     expect(element('a').getAttribute('href')).toBe('/connexion');
+  });
+
+  it('US-645 : en « mot de passe oublié », mêmes champs et même dépôt; seuls le titre et les textes changent', async () => {
+    await monter(Promise.resolve(DEUX), {}, { oubli: true });
+    expect(element('h1').textContent).toContain(L['ecran.connexion.mot-de-passe-oublie.titre']);
+    expect(racine().textContent).toContain(L['ecran.connexion.mot-de-passe-oublie.introduction']);
+    service.deposer.and.resolveTo();
+    remplir();
+    await envoyer();
+    expect(service.deposer).toHaveBeenCalledOnceWith({
+      etablissement: 'SQ-NORD', prenom: 'Rita', nom: 'Tremblay', dateDeNaissance: '1948-05-31',
+      courriel: 'rita@exemple.ca', accord: true, langue: 'fr-CA', siteWeb: '',
+    });
+    expect(element('[role="status"]').textContent).toContain(L['ecran.connexion.mot-de-passe-oublie.recue']);
+    expect(racine().textContent).toContain(L['ecran.connexion.mot-de-passe-oublie.recue.aide']);
+    expect(element('h1').textContent).toContain(L['ecran.connexion.demande-d-acces.recue.titre']);
   });
 
   it('transmet le champ piège tel que rempli, et la langue anglaise si elle est choisie', async () => {

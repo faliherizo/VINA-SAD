@@ -99,6 +99,13 @@ describe('Connexion', () => {
     expect(lien.getAttribute('href')).toBe('/demande-d-acces');
   });
 
+  it('US-645 : le mot de passe oublié mène à la demande de réémission, cible de 44 px', async () => {
+    await monter({}, []);
+    const lien = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.mot-de-passe-oublie a')!;
+    expect(lien.textContent).toContain('Mot de passe oublié?');
+    expect(lien.getAttribute('href')).toBe('/mot-de-passe-oublie');
+  });
+
   it('sans fournisseur, seul le formulaire du compte local paraît', async () => {
     await monter({}, []);
     expect(texte()).not.toContain('Connexion institutionnelle');

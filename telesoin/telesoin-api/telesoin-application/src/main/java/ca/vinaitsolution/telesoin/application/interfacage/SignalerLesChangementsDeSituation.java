@@ -32,6 +32,9 @@ import java.util.function.Supplier;
  * <p>Un transfert (A02) se dit comme une admission, sauf s'il ne fait que changer d'unité un séjour dont la situation
  * est déjà signalée; le départ en congé temporaire (A21) et le retour (A22) sont des alertes (critère 19.9, ADR-0232).
  *
+ * <p>Le décès touche aussi le compte du portail (US-645) : il est suspendu dès la réception, sans attendre la décision
+ * de l'équipe, et ses invitations révoquées; l'annulation du décès par sa source lève cette suspension.
+ *
  * <p>Un usager introuvable est une erreur de contenu (AE) : le message reste au journal, et se reprend une fois
  * l'identifiant porté à la fiche. Le message d'erreur ne répète pas l'identifiant : le journal ne le recopie pas.
  */
@@ -44,6 +47,7 @@ public class SignalerLesChangementsDeSituation implements TraitementDeMessage {
 
     private final Registres registres;
     private final Reglages reglages;
+    private final ComptesAuxChangementsDeSituation comptes;
     private final Supplier<UUID> identifiants;
 
     /**
@@ -65,9 +69,11 @@ public class SignalerLesChangementsDeSituation implements TraitementDeMessage {
                            Function<IdentifiantEtablissement, ZoneId> fuseaux) {
     }
 
-    public SignalerLesChangementsDeSituation(Registres registres, Reglages reglages, Supplier<UUID> identifiants) {
+    public SignalerLesChangementsDeSituation(Registres registres, Reglages reglages,
+                                             ComptesAuxChangementsDeSituation comptes, Supplier<UUID> identifiants) {
         this.registres = registres;
         this.reglages = reglages;
+        this.comptes = comptes;
         this.identifiants = identifiants;
     }
 
@@ -101,10 +107,14 @@ public class SignalerLesChangementsDeSituation implements TraitementDeMessage {
             return "Transfert sans nouvelle incidence, situation déjà signalée pour ce séjour : "
                     + situation.nature().enClair() + ".";
         }
-        registres.changements().signaler(new ChangementDeSituation(identifiants.get(), contexte.etablissement(),
+        UUID changement = identifiants.get();
+        registres.changements().signaler(new ChangementDeSituation(changement, contexte.etablissement(),
                 usager, situation.nature(), situation.survenue().orElse(recu.recuLe()),
                 new ChangementDeSituation.Signalement(recu.identifiant(), source, recu.recuLe(), evenement, sejour),
                 Optional.empty()));
+        if (situation.nature() == NatureDeSituation.DECES) {
+            comptes.deces(contexte, usager, changement);
+        }
         return "Changement de situation signalé à l'équipe : " + situation.nature().enClair() + ".";
     }
 
@@ -127,6 +137,9 @@ public class SignalerLesChangementsDeSituation implements TraitementDeMessage {
                         ? 0 : 1));
         if (vise.isPresent()) {
             registres.changements().annuler(vise.get().annuler(recu.identifiant(), source, recu.recuLe()));
+            if (vise.get().nature() == NatureDeSituation.DECES) {
+                comptes.decesAnnule(contexte, usager, vise.get().identifiant());
+            }
             return "Changement de situation annulé par la source : " + vise.get().nature().enClair()
                     + ". Aucun service n'est repris d'office.";
         }

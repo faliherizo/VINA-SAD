@@ -61,6 +61,14 @@ public final class CompteEtFusionEnMemoire {
             return contenu.stream().filter(suspension -> suspension.etablissement().equals(contexte.etablissement()))
                     .filter(suspension -> suspension.cause().equals(cause)).toList();
         }
+
+        @Override
+        public List<SuspensionDeCompte> enVigueurDuCompte(ContexteAutorisation contexte, String compte) {
+            return contenu.stream().filter(suspension -> suspension.etablissement().equals(contexte.etablissement()))
+                    .filter(suspension -> suspension.compte().equals(compte))
+                    .filter(SuspensionDeCompte::estEnVigueur)
+                    .sorted(java.util.Comparator.comparing(SuspensionDeCompte::suspendueLe).reversed()).toList();
+        }
     }
 
     /** Les avis aux comptes, remplacés à l'écriture par identifiant. */

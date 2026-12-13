@@ -315,7 +315,11 @@ public class ConfigurationModules {
                         // US-644 (ADR-0244) : l'adresse d'expédition des courriels d'invitation de l'établissement.
                         ca.vinaitsolution.telesoin.application.usager.ExpediteurDesInvitationsParParametre.champ(),
                         // US-650 (ADR-0244) : le délai au bout duquel une demande d'accès non traitée s'efface, 30 j.
-                        ca.vinaitsolution.telesoin.application.usager.DelaiDesDemandesDAccesParParametre.champ())
+                        ca.vinaitsolution.telesoin.application.usager.DelaiDesDemandesDAccesParParametre.champ(),
+                        // US-645 (ADR-0244) : la suspension du compte après le dernier épisode, et la réémission
+                        // en libre-service du « mot de passe oublié », désactivée par défaut.
+                        ca.vinaitsolution.telesoin.application.usager.DelaiDeSuspensionApresLeSuiviParParametre.champ(),
+                        ca.vinaitsolution.telesoin.application.usager.ReemissionEnLibreServiceParParametre.champ())
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

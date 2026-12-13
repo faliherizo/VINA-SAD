@@ -336,7 +336,7 @@ export class Activation implements OnInit {
       this.motDePasse.set('');
       this.confirmation.set('');
       this.compte.set(compte);
-      this.etape.set('second-facteur');
+      this.etape.set(compte.secondFacteur === 'INSCRIT' ? 'termine' : 'second-facteur');
     }, (erreur) => this.messageDActivation(erreur));
   }
 

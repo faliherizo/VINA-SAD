@@ -71,4 +71,28 @@ describe('Service du portail de l’usager', () => {
     delier.flush(null);
     await deliaison;
   });
+
+  it('US-645 : réémet l’invitation par la remise choisie, lit les questions, réinitialise le second facteur', async () => {
+    const reemise = service.reemettre('u 1', { canalDuLien: 'COURRIEL', canalDuCode: 'LETTRE', langue: 'fr-CA' });
+    const reemettre = http.expectOne(BASE + '/invitations/reemission');
+    expect(reemettre.request.method).toBe('POST');
+    expect(reemettre.request.body).toEqual({ canalDuLien: 'COURRIEL', canalDuCode: 'LETTRE', langue: 'fr-CA' });
+    reemettre.flush(REMISE);
+    expect((await reemise).codeDeRemise).toBe('ABCDEFGH');
+
+    const lues = service.questions('u 1');
+    const questions = http.expectOne(BASE + '/compte/questions');
+    expect(questions.request.method).toBe('GET');
+    questions.flush({ enonces: ['Ville natale ?'] });
+    expect(await lues).toEqual(['Ville natale ?']);
+
+    const faite = service.reinitialiserLeSecondFacteur('u 1',
+      { verification: 'QUESTIONS_VERIFIEES', pieceVerifiee: false, reponses: ['Québec'] });
+    const reinitialiser = http.expectOne(BASE + '/compte/second-facteur/reinitialisation');
+    expect(reinitialiser.request.method).toBe('POST');
+    expect(reinitialiser.request.body).toEqual({ verification: 'QUESTIONS_VERIFIEES', pieceVerifiee: false,
+      reponses: ['Québec'] });
+    reinitialiser.flush(null);
+    await faite;
+  });
 });
