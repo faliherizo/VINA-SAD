@@ -61,6 +61,9 @@ class EffacementParSgbdTest {
     void parSgbd() {
         assertThat(EffacementParSgbd.pour(Sgbd.POSTGRESQL)).isInstanceOf(EffacementSurPostgres.class);
         assertThat(EffacementParSgbd.pour(Sgbd.SQL_SERVER)).isInstanceOf(EffacementSurSqlServer.class);
+        // Oracle n'a pas encore d'effacement (sous-lot i-5, ADR-0260) : refusé en se nommant, à l'usage seulement.
+        assertThatThrownBy(() -> EffacementParSgbd.pour(Sgbd.ORACLE)).isInstanceOf(SgbdNonPrisEnCharge.class)
+                .hasMessageContaining("oracle");
         assertThatThrownBy(() -> EffacementParSgbd.pour(Sgbd.SQL_SERVER, Map.of()))
                 .isInstanceOf(SgbdNonPrisEnCharge.class).hasMessageContaining("sqlserver");
         assertThat(EffacementParSgbd.cite("ta\"ble")).isEqualTo("\"ta\"\"ble\"");

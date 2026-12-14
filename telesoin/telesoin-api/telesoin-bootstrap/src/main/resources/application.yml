@@ -793,3 +793,32 @@ spring:
 telesoin:
   persistance:
     sgbd: sqlserver
+
+---
+# Oracle Database 23ai (US-609-i, ADR-0213, ADR-0260) : se combine à un autre profil, comme « sqlserver », dont il
+# remplace le pilote, le journal Liquibase, le dialecte Hibernate et le SGBD servi. Document placé après « sqlserver » :
+# il l'emporte sur les pilotes des profils qui le précèdent. Adresse, comptes et contextes restent ceux du profil combiné
+# (TELESOIN_BD_URL : jdbc:oracle:thin:@//hôte:1521/service). Sous-lot i-1 : le schéma est complet, mais la VPD n'existe
+# pas encore — l'API refuse de démarrer sur Oracle (aucun contexte de session Oracle au catalogue), sauf dans les essais
+# qui substituent le leur (sous-lot i-2, inventaire 02_architecture/21).
+spring:
+  config:
+    activate:
+      on-profile: oracle
+  datasource:
+    driver-class-name: oracle.jdbc.OracleDriver
+  liquibase:
+    change-log: classpath:db/oracle/db.changelog-oracle.yaml
+    driver-class-name: oracle.jdbc.OracleDriver
+  jpa:
+    properties:
+      hibernate:
+        # OracleDialect, plus l'équivalence varchar/clob des textes sans borne (ADR-0260).
+        dialect: ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteHibernateOracle
+        type:
+          # Instants rangés en timestamp(6), en UTC (hibernate.jdbc.time_zone), comme sur PostgreSQL et SQL Server.
+          preferred_instant_jdbc_type: TIMESTAMP
+
+telesoin:
+  persistance:
+    sgbd: oracle

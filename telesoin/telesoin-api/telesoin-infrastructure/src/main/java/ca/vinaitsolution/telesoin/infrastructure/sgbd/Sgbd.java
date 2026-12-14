@@ -12,7 +12,9 @@ import java.util.Locale;
 public enum Sgbd {
 
     POSTGRESQL("postgresql", "PostgreSQL"),
-    SQL_SERVER("sqlserver", "Microsoft SQL Server");
+    SQL_SERVER("sqlserver", "Microsoft SQL Server"),
+    /** Oracle Database 23ai (US-609-i, ADR-0260) : nom que rend le pilote {@code ojdbc11}. */
+    ORACLE("oracle", "Oracle");
 
     private final String nomDeConfiguration;
     private final String nomDuProduit;

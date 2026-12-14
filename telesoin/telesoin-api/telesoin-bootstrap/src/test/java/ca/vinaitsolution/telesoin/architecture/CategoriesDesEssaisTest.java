@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.architecture;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
+import ca.vinaitsolution.telesoin.persistance.OracleSurDemande;
 import ca.vinaitsolution.telesoin.persistance.SurSqlServerReel;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -11,6 +12,7 @@ import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.lang.annotation.Annotation;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.platform.commons.support.AnnotationSupport;
 import org.junit.platform.suite.api.Suite;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,6 +59,8 @@ class CategoriesDesEssaisTest {
     private static final Set<String> ANNOTATIONS_D_ESSAI = Set.of("org.junit.jupiter.api.Test",
             "org.junit.jupiter.params.ParameterizedTest", "org.junit.jupiter.api.RepeatedTest",
             "org.junit.jupiter.api.TestFactory", "org.junit.jupiter.api.TestTemplate");
+
+    private static final String SOCLE_ORACLE = "ca.vinaitsolution.telesoin.persistance.SurOracleReel";
 
     private static JavaClasses essais;
 
@@ -169,6 +174,34 @@ class CategoriesDesEssaisTest {
 
         assertThat(surSqlServer).as("la règle ne passe pas sur un ensemble vide").hasSizeGreaterThan(10);
         assertThat(nonMarques).as("essais sur SQL Server sans la marque sqlserver").isEmpty();
+    }
+
+    @Test
+    @DisplayName("un essai sur Oracle porte la marque « oracle » et ne s'exécute que sur demande (ADR-0260)")
+    void oracleMarqueEtSurDemande() {
+        // Nommée et non référencée : une référence à la classe ferait de cette garde un employeur de Testcontainers.
+        Set<String> surOracle = employant(cible -> cible.getName().equals(SOCLE_ORACLE));
+        Set<String> fautifs = surOracle.stream().map(essais::get).filter(CategoriesDesEssaisTest::estUnEssai)
+                .filter(classe -> {
+                    Class<?> chargee = charger(classe);
+                    return !porte(chargee, "oracle") || !surDemande(chargee);
+                })
+                .map(JavaClass::getName).collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(surOracle).as("la règle ne passe pas sur un ensemble vide").hasSizeGreaterThan(3);
+        assertThat(fautifs).as("essais sur Oracle sans la marque oracle ou sans la condition OracleSurDemande : ils "
+                + "tourneraient dans les tranches de PostgreSQL").isEmpty();
+    }
+
+    /** L'extension s'hérite : portée par la classe, une classe mère ou la classe englobante (@Nested). */
+    private static boolean surDemande(Class<?> classe) {
+        for (Class<?> c = classe; c != null; c = c.getEnclosingClass()) {
+            if (AnnotationSupport.findRepeatableAnnotations(c, ExtendWith.class).stream()
+                    .anyMatch(extension -> Arrays.asList(extension.value()).contains(OracleSurDemande.class))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test

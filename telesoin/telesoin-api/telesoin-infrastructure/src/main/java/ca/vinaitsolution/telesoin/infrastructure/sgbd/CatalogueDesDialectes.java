@@ -26,7 +26,7 @@ public final class CatalogueDesDialectes {
 
     /** Les dialectes livrés avec l'API. */
     public static CatalogueDesDialectes livres() {
-        return new CatalogueDesDialectes(List.of(new DialectePostgres(), new DialecteSqlServer()));
+        return new CatalogueDesDialectes(List.of(new DialectePostgres(), new DialecteSqlServer(), new DialecteOracle()));
     }
 
     /**

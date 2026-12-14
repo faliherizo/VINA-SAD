@@ -87,6 +87,15 @@ class ContextesDeSessionTest {
     }
 
     @Test
+    @DisplayName("Oracle n'a pas de contexte tant que la VPD n'existe pas : l'API refuse de démarrer sur Oracle (ADR-0260)")
+    void oracleSansContexte() {
+        CatalogueDesContextesDeSession catalogue = CatalogueDesContextesDeSession.livres("telesoin_application");
+
+        assertThatThrownBy(() -> catalogue.pour(Sgbd.ORACLE)).isInstanceOf(SgbdNonPrisEnCharge.class)
+                .hasMessageContaining("oracle");
+    }
+
+    @Test
     @DisplayName("un SGBD sans contexte refuse le démarrage; deux contextes pour un même SGBD aussi")
     void catalogueIncomplet() {
         CatalogueDesContextesDeSession postgresSeul = new CatalogueDesContextesDeSession(

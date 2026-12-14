@@ -62,6 +62,10 @@
     <!-- mssql-jdbc 12.10.2 (pilote SQL Server, US-609) : CVE-2025-59250 et CVE-2026-70003 (porte de sécurité,
          2026-12-10). La ligne 12.10 n'a plus de révision corrective : passage à la 13.6, Java 11 et plus. -->
     <mssql-jdbc.version>13.6.3.jre11</mssql-jdbc.version>
+    <!-- ojdbc11 (pilote Oracle, US-609-i, ADR-0260) : Spring Boot 3.5.16 gère 23.7.0.25.01; la 23.26.4.0.0 est la
+         révision du pilote livrée avec Oracle AI Database 23.26 (l'image d'essai gvenzl/oracle-free:23-slim-faststart),
+         déjà dans le dépôt Maven du poste (ADR-0257). Java 11 et plus, sans dépendance transitive. -->
+    <oracle-database.version>23.26.4.0.0</oracle-database.version>
     <!-- log4j-api 2.24.3 (pont de journalisation; l'application journalise par Logback) : CVE-2026-34479. -->
     <log4j2.version>2.25.6</log4j2.version>
     <!-- SDK Azure aligné par sa nomenclature : azure-security-keyvault-keys 4.10.7 porte CVE-2026-85922
@@ -118,6 +122,11 @@
         <groupId>org.postgresql</groupId>
         <artifactId>postgresql</artifactId>
         <version>${postgresql.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.oracle.database.jdbc</groupId>
+        <artifactId>ojdbc11</artifactId>
+        <version>${oracle-database.version}</version>
       </dependency>
       <dependency>
         <groupId>org.apache.httpcomponents.client5</groupId>

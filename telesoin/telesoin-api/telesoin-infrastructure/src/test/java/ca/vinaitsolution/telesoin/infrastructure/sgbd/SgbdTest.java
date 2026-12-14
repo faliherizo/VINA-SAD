@@ -19,6 +19,7 @@ class SgbdTest {
     void nomDeConfiguration() {
         assertThat(Sgbd.depuisLaConfiguration("postgresql")).isEqualTo(Sgbd.POSTGRESQL);
         assertThat(Sgbd.depuisLaConfiguration("  SQLServer ")).isEqualTo(Sgbd.SQL_SERVER);
+        assertThat(Sgbd.depuisLaConfiguration("ORACLE")).isEqualTo(Sgbd.ORACLE);
         assertThat(Sgbd.SQL_SERVER.nomDeConfiguration()).isEqualTo("sqlserver");
         assertThat(Sgbd.POSTGRESQL.nomDuProduit()).isEqualTo("PostgreSQL");
         assertThat(Sgbd.SQL_SERVER.nomDuProduit()).isEqualTo("Microsoft SQL Server");
@@ -26,7 +27,7 @@ class SgbdTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", "  ", "oracle", "mysql", "h2"})
+    @ValueSource(strings = {"", "  ", "oracle23", "mysql", "h2"})
     @DisplayName("un SGBD vide ou inconnu arrête le démarrage, en le nommant")
     void inconnu(String valeur) {
         assertThatThrownBy(() -> Sgbd.depuisLaConfiguration(valeur))
@@ -41,7 +42,8 @@ class SgbdTest {
 
         assertThat(catalogue.pour("postgresql")).isInstanceOf(DialectePostgres.class);
         assertThat(catalogue.pour("sqlserver")).isInstanceOf(DialecteSqlServer.class);
-        assertThatThrownBy(() -> catalogue.pour("oracle")).isInstanceOf(SgbdNonPrisEnCharge.class);
+        assertThat(catalogue.pour("oracle")).isInstanceOf(DialecteOracle.class);
+        assertThatThrownBy(() -> catalogue.pour("mysql")).isInstanceOf(SgbdNonPrisEnCharge.class);
     }
 
     @Test
@@ -119,7 +121,7 @@ class SgbdTest {
     @ValueSource(strings = {"", " ", "1; drop table usager", "1 or 1=1", ":", ":1abc", "-1", "1234567890", "? "})
     @DisplayName("une borne qui n'est ni un paramètre lié ni un entier écrit est refusée, sur chaque dialecte")
     void borneRefusee(String borne) {
-        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer())) {
+        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer(), new DialecteOracle())) {
             assertThatThrownBy(() -> dialecte.limiter(borne)).isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Borne de requête refusée");
             assertThatThrownBy(() -> dialecte.paginer(borne, "0")).isInstanceOf(IllegalArgumentException.class);
@@ -130,7 +132,7 @@ class SgbdTest {
     @Test
     @DisplayName("une page ne se lie pas par « ? » : l'ordre des deux bornes diffère d'un SGBD à l'autre")
     void pageSansPositionnel() {
-        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer())) {
+        for (DialecteSql dialecte : List.of(new DialectePostgres(), new DialecteSqlServer(), new DialecteOracle())) {
             assertThatThrownBy(() -> dialecte.paginer("?", "?")).isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("?");
         }
