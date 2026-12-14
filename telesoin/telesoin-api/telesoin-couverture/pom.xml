@@ -173,6 +173,13 @@
                 <exclude>**/infrastructure/persistance/TransitionAlerteJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/TransitionSuiviJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/UsagerJpa.class</exclude>
+                <!-- Compteurs de l'ADR-0267 (US-609-h13) : lus et écrits par HQL seulement (update, select, insert
+                     on conflict do nothing), jamais chargés en entité; leur constructeur sans argument n'est donc
+                     jamais appelé. Leur comportement est éprouvé par les contrats sur PostgreSQL, SQL Server et
+                     Oracle. -->
+                <exclude>**/infrastructure/persistance/CompteurDeBilletsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteurDeDebitJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteurDeDebitJpa$Cle.class</exclude>
                 <!-- Point d'entrée « main » de Spring Boot : couvert par le démarrage. -->
                 <exclude>**/ApplicationTelesoin.class</exclude>
               </excludes>
@@ -268,6 +275,13 @@
                 <exclude>**/infrastructure/persistance/TransitionAlerteJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/TransitionSuiviJpa.class</exclude>
                 <exclude>**/infrastructure/persistance/UsagerJpa.class</exclude>
+                <!-- Compteurs de l'ADR-0267 (US-609-h13) : lus et écrits par HQL seulement (update, select, insert
+                     on conflict do nothing), jamais chargés en entité; leur constructeur sans argument n'est donc
+                     jamais appelé. Leur comportement est éprouvé par les contrats sur PostgreSQL, SQL Server et
+                     Oracle. -->
+                <exclude>**/infrastructure/persistance/CompteurDeBilletsJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteurDeDebitJpa.class</exclude>
+                <exclude>**/infrastructure/persistance/CompteurDeDebitJpa$Cle.class</exclude>
                 <!-- Point d'entrée « main » de Spring Boot : couvert par le démarrage. -->
                 <exclude>**/ApplicationTelesoin.class</exclude>
               </excludes>

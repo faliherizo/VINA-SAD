@@ -51,6 +51,7 @@ class GardesInterEtablissementsSurPostgresTest extends SurPostgresReel {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private NamedParameterJdbcTemplate requetes;
     @Autowired private CloisonnementDeLaBase cloisonnement;
+    @Autowired private CodesDesAutresEtablissements codes;
     @Autowired private SchemaDeLaBase schema;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private DepotComptes comptes;
@@ -93,9 +94,9 @@ class GardesInterEtablissementsSurPostgresTest extends SurPostgresReel {
     /* Les codes possédés ailleurs, lus comme l'export et la destruction les lisent (ADR-0230). */
     private Map<String, Object> parametresDeA() {
         return Map.of("etablissement", a.code(),
-                "protocolesDAutresEtablissements", CodesDesAutresEtablissements.protocoles(requetes, cloisonnement, a),
+                "protocolesDAutresEtablissements", codes.protocoles(a),
                 "questionnairesDAutresEtablissements",
-                CodesDesAutresEtablissements.questionnaires(requetes, cloisonnement, a));
+                codes.questionnaires(a));
     }
 
     @Test
@@ -112,11 +113,9 @@ class GardesInterEtablissementsSurPostgresTest extends SurPostgresReel {
         assertThat(parSousRequete).isEmpty();
         assertThat(parLaFonction).contains(partage).doesNotContain(propreAA);
         assertThat(questionnaires).contains("Q-" + partage);
-        assertThat(cloisonnement.restreindreA(a, () -> CodesDesAutresEtablissements.protocoles(requetes, cloisonnement,
-                a))).as("la lecture portable, sous le contournement de la vérification d'unicité")
+        assertThat(cloisonnement.restreindreA(a, () -> codes.protocoles(a))).as("la lecture portable, sous le contournement de la vérification d'unicité")
                 .contains(partage).doesNotContain(propreAA);
-        assertThat(cloisonnement.restreindreA(a, () -> CodesDesAutresEtablissements.questionnaires(requetes,
-                cloisonnement, a))).contains("Q-" + partage);
+        assertThat(cloisonnement.restreindreA(a, () -> codes.questionnaires(a))).contains("Q-" + partage);
     }
 
     @Test

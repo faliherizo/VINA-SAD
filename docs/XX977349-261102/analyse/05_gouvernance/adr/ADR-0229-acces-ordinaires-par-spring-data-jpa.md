@@ -164,3 +164,15 @@ politique (`row-level security` sur PostgreSQL, `block predicate` sur SQL Server
 
 Voir l'inventaire, § 3 : onze lots de portage (h-1 à h-11) de 8 à 14 classes, groupés par contexte métier, puis
 l'arbitrage des six classes « à arbitrer » (h-12). À la fin, la liste blanche ne compte que la couche sécurité.
+
+## Amendement du 2026-12-14 — liste fermée finale (ADR-0267)
+
+Le lot h-13 ([ADR-0267](ADR-0267-residu-sql-en-jpql-et-liste-fermee-finale-de-la-couche-sql-par-sgbd.md)) porte en
+JPQL les compteurs (quotas, numéros des demandes de soutien), l'épuration du
+journal hors son annonce et les codes des autres établissements. Le motif « verrouillage, compteurs atomiques » se réduit
+à l'amorce de la tête de chaîne du journal (seul `merge … with (updlock, holdlock)` sérialise ses premiers actes sur
+SQL Server) : un incrément sous concurrence s'écrit `update … set n = n + 1` puis lecture, et une ligne absente se
+crée par `insert … on conflict do nothing`, dans la même transaction. La couche SQL par SGBD est arrêtée à douze classes
+(variables de session des gardes en ajout seul, catalogue de la base, rôles et vues analytiques, amorce du journal,
+ShedLock), bornée par
+`AccesJdbcReserveArchitectureTest`.

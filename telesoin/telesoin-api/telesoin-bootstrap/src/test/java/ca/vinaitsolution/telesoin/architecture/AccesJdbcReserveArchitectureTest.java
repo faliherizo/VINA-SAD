@@ -161,11 +161,17 @@ class AccesJdbcReserveArchitectureTest {
                 .map(Admission::classe).collect(Collectors.toCollection(TreeSet::new));
 
         /*
-         * Quinze au plus : les douze de l'ADR-0229, puis le compteur des billets et l'export de réversibilité générique
-         * (catalogue et producteur du paquet), admis par l'ADR-0258. Un ajout de plus exige sa propre décision.
+         * Douze au plus : la liste fermée finale de l'ADR-0267 (US-609-h13). Les compteurs, l'épuration du journal et
+         * les codes des autres établissements y sont passés en JPQL; reste ce que JPQL ne peut dire sans affaiblir une
+         * garantie (variables de session, catalogue de la base, rôles de lecture, vues analytiques découvertes à
+         * l'exécution, schéma d'une bibliothèque tierce, et l'amorce de la chaîne du journal, que seul un
+         * merge … with (updlock, holdlock) sérialise sans interblocage sur SQL Server). Un ajout exige sa propre
+         * décision.
          */
-        assertThat(securite).contains("EffaceurDeDonneesJdbc", "EpurateurDuJournalJdbc", "CompteurParFenetreJdbc",
-                "RegistreDesComptesDeLectureJdbc", "CompteurDeBilletsJdbc", "ProducteurDePaquetZip", "SchemaDeLaBase")
-                .hasSizeLessThanOrEqualTo(15);
+        assertThat(securite).contains("EffaceurDeDonneesJdbc", "AnnonceDeLEpurationJdbc", "AmorceDeLaTeteDeChaineJdbc",
+                "RegistreDesComptesDeLectureJdbc", "ProducteurDePaquetZip", "SchemaDeLaBase")
+                .doesNotContain("CompteurParFenetreJdbc", "CompteurDeBilletsJdbc", "EpurateurDuJournalJdbc",
+                        "CodesDesAutresEtablissements")
+                .hasSizeLessThanOrEqualTo(12);
     }
 }

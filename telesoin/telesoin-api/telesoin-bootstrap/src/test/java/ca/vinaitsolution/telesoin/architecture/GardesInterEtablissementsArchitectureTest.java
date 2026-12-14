@@ -40,11 +40,12 @@ class GardesInterEtablissementsArchitectureTest {
     private static final Set<String> MIGRATIONS_ADMISES = Set.of("133-gardes-inter-etablissements.sql");
 
     /**
-     * La lecture portable des codes possédés ailleurs (ADR-0230) : ses requêtes ne s'exécutent que sous le contournement
-     * nommé {@code VERIFICATION_D_UNICITE}, qui l'emporte sur l'identité, et ne rendent que des codes — le pendant, sur
-     * les deux SGBD, des fonctions de la 133.
+     * La lecture portable des codes possédés ailleurs (ADR-0230), en JPQL depuis US-609-h13 (ADR-0267) : ses requêtes ne
+     * s'exécutent que sous le contournement nommé {@code VERIFICATION_D_UNICITE}, qui l'emporte sur l'identité
+     * ({@code CodesDesAutresEtablissements}), et ne rendent que des codes — le pendant, sur chaque SGBD, des fonctions de
+     * la 133.
      */
-    private static final Set<String> CLASSES_ADMISES = Set.of("CodesDesAutresEtablissements.java");
+    private static final Set<String> CLASSES_ADMISES = Set.of("CodesDesAutresEtablissementsRepository.java");
 
     /** {@code etablissement <> …}, {@code … != :etablissement}, guillemets et alias compris. */
     static final Pattern INEGALITE = Pattern.compile(

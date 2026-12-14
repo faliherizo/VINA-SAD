@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Le JPQL n'est pas lu : Hibernate le traduit dans la langue du SGBD (un booléen JPQL devient {@code 1} ou
  * {@code 0} sur SQL Server). Seule une requête native ({@code nativeQuery = true}) range un dépôt Spring Data parmi les
- * classes à accès JDBC; {@code Repositories} n'en a plus depuis que l'amorce du journal est passée à
- * {@code AmorceDeLaTeteDeChaineJdbc} (US-609-e).
+ * classes à accès JDBC; {@code Repositories} n'en a plus depuis que l'amorce du journal en est sortie (US-609-e),
+ * en JPQL depuis US-609-h13 (ADR-0267).
  *
  * <p>Seules les classes à accès JDBC sont lues (comme l'inventaire 19). Les classes qui ne sont pas encore portées
  * sont énumérées une à une avec le lot qui les portera; la liste ne fait que raccourcir : une entrée qui ne
@@ -67,7 +67,8 @@ class LecturesPortablesArchitectureTest {
 
     /**
      * Classe pas encore portée → lot qui la portera. Vide depuis US-609-f : les deux dernières
-     * ({@code EpurateurDuJournalJdbc}, {@code SchemaDeLaBase}) passent par le dialecte (ADR-0227). Une classe qui y
+     * (l'épurateur du journal, {@code SchemaDeLaBase}) passent par le dialecte (ADR-0227); l'épurateur est en JPQL
+     * depuis US-609-h13 (ADR-0267). Une classe qui y
      * reviendrait devrait nommer son lot.
      */
     private static final Map<String, String> PAS_ENCORE_PORTEES = Map.of();

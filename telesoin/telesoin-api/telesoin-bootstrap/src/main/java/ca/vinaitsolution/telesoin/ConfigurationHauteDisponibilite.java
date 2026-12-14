@@ -10,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.journal.FonctionDEmpreinte;
 import ca.vinaitsolution.telesoin.infrastructure.analytique.EchecsDuFluxEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurDeDebitRepository;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
@@ -30,6 +31,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Haute disponibilité de l'API (Devis 17.5, 19.2; ADR-0049) : ce qu'il faut pour que plusieurs
@@ -91,8 +93,9 @@ public class ConfigurationHauteDisponibilite {
 
     @Bean
     @ConditionalOnProperty(name = COMPTEUR, havingValue = "partage", matchIfMissing = true)
-    public CompteurParFenetre compteurPartage(JdbcTemplate jdbc, DialecteSql dialecte) {
-        return new CompteurParFenetreJdbc(jdbc, dialecte);
+    public CompteurParFenetre compteurPartage(CompteurDeDebitRepository compteurs,
+                                              PlatformTransactionManager transactions) {
+        return new CompteurParFenetreJpa(compteurs, transactions);
     }
 
     @Bean

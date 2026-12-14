@@ -11,7 +11,6 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
-import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -103,19 +102,19 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
 
     private final Contenus contenus;
     private final DialecteSql dialecte;
-    private final CloisonnementDeLaBase cloisonnement;
+    private final CodesDesAutresEtablissements codes;
 
     /*
      * Six paramètres, au-delà du seuil de quatre : ce sont des collaborateurs injectés par Spring, chacun d'une nature
-     * distincte (schéma, source, transactions, contenus, SGBD, cloisonnement); les grouper ne créerait qu'un sac sans
+     * distincte (schéma, source, transactions, contenus, SGBD, codes possédés ailleurs); les grouper ne créerait qu'un sac sans
      * comportement.
      */
     @SuppressWarnings("java:S107")
     public ProducteurDePaquetZip(SchemaDeLaBase schema, DataSource source, PlatformTransactionManager transactions,
-                                 Contenus contenus, DialecteSql dialecte, CloisonnementDeLaBase cloisonnement) {
+                                 Contenus contenus, DialecteSql dialecte, CodesDesAutresEtablissements codes) {
         this.contenus = contenus;
         this.dialecte = dialecte;
-        this.cloisonnement = cloisonnement;
+        this.codes = codes;
         this.schema = schema;
         JdbcTemplate jdbc = new JdbcTemplate(source);
         jdbc.setFetchSize(LIGNES_PAR_LOT);
@@ -176,9 +175,9 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
     private Map<String, Object> parametres(EnTeteDuPaquet entete) {
         return Map.of("etablissement", entete.etablissement().code(),
                 PerimetreDeLExport.PROTOCOLES_D_AUTRES_ETABLISSEMENTS,
-                CodesDesAutresEtablissements.protocoles(lecture, cloisonnement, entete.etablissement()),
+                codes.protocoles(entete.etablissement()),
                 PerimetreDeLExport.QUESTIONNAIRES_D_AUTRES_ETABLISSEMENTS,
-                CodesDesAutresEtablissements.questionnaires(lecture, cloisonnement, entete.etablissement()));
+                codes.questionnaires(entete.etablissement()));
     }
 
     /** Les tables, en CSV et en JSON Lines, puis les pièces jointes, et les usagers dont produire le dossier. */

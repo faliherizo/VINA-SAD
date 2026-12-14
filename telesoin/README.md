@@ -244,6 +244,21 @@ Côté serveur, l'architecture hexagonale est vérifiée mécaniquement plutôt 
 de persistance franchit la frontière de l'API, ou si un contrôleur accède à la base sans passer par un
 cas d'utilisation.
 
+**Accès aux données : JPQL / HQL par Spring Data, portable sur PostgreSQL, SQL Server et Oracle**
+([ADR-0229](../docs/XX977349-261102/analyse/05_gouvernance/adr/ADR-0229-acces-ordinaires-par-spring-data-jpa.md),
+[ADR-0267](../docs/XX977349-261102/analyse/05_gouvernance/adr/ADR-0267-residu-sql-en-jpql-et-liste-fermee-finale-de-la-couche-sql-par-sgbd.md)).
+Toute nouvelle requête s'écrit en JPQL / HQL 6 dans un dépôt Spring Data (une entité par table dans
+`infrastructure.persistance`, un dépôt par fichier à côté d'elle) : requête dérivée, `@Query` JPQL, projection ou
+Criteria. Une écriture qui doit tenir sous concurrence suit les patrons portables de l'ADR-0267 : `update … set n = n + 1`
+puis lecture dans la même transaction, `insert … on conflict do nothing` pour créer une ligne absente, sans lecture verrouillante avant elle, et essayé sous
+concurrence sur SQL Server avant d'être admis. Aucune requête
+native (`nativeQuery`, `@NativeQuery`, `createNativeQuery`) ni `JdbcTemplate` / `JdbcClient` hors de la **liste fermée**
+de la couche SQL par SGBD
+([`securite-sgbd.txt`](telesoin-api/telesoin-bootstrap/src/test/resources/architecture/acces-jdbc-admis/securite-sgbd.txt),
+douze classes : variables de session, catalogue de la base, rôles et vues analytiques, amorce de la chaîne du journal,
+ShedLock) :
+`AccesJdbcReserveArchitectureTest` fait échouer la construction sinon, et une classe de plus exige son ADR.
+
 ## 5. Ce qui change dans l'apparence
 
 Le socle repose sur un thème gris hérité, dense et peu contrasté, avec des grilles de données

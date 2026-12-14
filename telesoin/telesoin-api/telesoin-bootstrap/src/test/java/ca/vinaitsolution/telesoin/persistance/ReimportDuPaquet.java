@@ -80,22 +80,21 @@ public final class ReimportDuPaquet {
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate requetes;
     private final SchemaDeLaBase schema;
-    private final ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement;
+    private final CodesDesAutresEtablissements codes;
 
-    public ReimportDuPaquet(JdbcTemplate jdbc, SchemaDeLaBase schema,
-                            ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase cloisonnement) {
+    public ReimportDuPaquet(JdbcTemplate jdbc, SchemaDeLaBase schema, CodesDesAutresEtablissements codes) {
         this.jdbc = jdbc;
         this.requetes = new NamedParameterJdbcTemplate(jdbc);
         this.schema = schema;
-        this.cloisonnement = cloisonnement;
+        this.codes = codes;
     }
 
     /* Les paramètres de l'export lui-même : établissement et codes possédés ailleurs (ADR-0230). */
     private Map<String, Object> parametres(IdentifiantEtablissement etablissement) {
         return Map.of("etablissement", etablissement.code(), "protocolesDAutresEtablissements",
-                CodesDesAutresEtablissements.protocoles(requetes, cloisonnement, etablissement),
+                codes.protocoles(etablissement),
                 "questionnairesDAutresEtablissements",
-                CodesDesAutresEtablissements.questionnaires(requetes, cloisonnement, etablissement));
+                codes.questionnaires(etablissement));
     }
 
     /** Recharge le paquet dans un schéma jetable, rapproche chaque table, puis retire le schéma. */
