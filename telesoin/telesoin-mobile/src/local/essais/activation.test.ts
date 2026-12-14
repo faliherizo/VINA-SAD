@@ -5,11 +5,13 @@ import {
   REFUS_D_ACTIVATION,
   SERVICE_INJOIGNABLE,
   TROP_D_ESSAIS,
+  adresseDActivationWeb,
   criteresDuMotDePasse,
   demandeDActivation,
   estUneDate,
   jetonDuLien,
   messageDEchec,
+  offresDIdentiteNumerique,
 } from '../activation';
 
 const JETON = 'q3V8kZ2mR7tY1wX9pL4nB6cD0fH5jK8sA2eG7uI3oQw';
@@ -67,5 +69,31 @@ describe('Activation du compte depuis le lien (US-643)', () => {
     assert.equal(messageDEchec(429, null), TROP_D_ESSAIS);
     assert.equal(messageDEchec(503, null), SERVICE_INJOIGNABLE);
     assert.equal(messageDEchec(0, null), SERVICE_INJOIGNABLE);
+  });
+});
+
+describe('Activation avec l’identité numérique (US-649, ADR-0264)', () => {
+  it('lit les offres du serveur et écarte toute entrée mal formée', () => {
+    const offre = { etablissement: 'SQ-CN', libelle: 'Identité numérique (simulée)' };
+    assert.deepEqual(offresDIdentiteNumerique([offre, { etablissement: 'SQ-AT' }, null, 'SQ-ES', { libelle: 'x' }]),
+      [offre]);
+    assert.deepEqual(offresDIdentiteNumerique(null), []);
+    assert.deepEqual(offresDIdentiteNumerique({ etablissement: 'SQ-CN', libelle: 'x' }), []);
+  });
+
+  it('ouvre le même lien d’activation sur le serveur de l’API, le jeton dans le fragment', () => {
+    assert.equal(adresseDActivationWeb('https://telesoin.exemple/', JETON),
+      `https://telesoin.exemple/activation#jeton=${JETON}`);
+    assert.equal(adresseDActivationWeb(' http://localhost:8080 ', JETON),
+      `http://localhost:8080/activation#jeton=${JETON}`);
+  });
+
+  it('une racine qui n’est pas une adresse web, ou un jeton sans la forme émise, ne reçoit rien', () => {
+    assert.equal(adresseDActivationWeb('vinatelesoin://activation', JETON), null);
+    assert.equal(adresseDActivationWeb('https://telesoin.exemple/chemin', JETON), null);
+    assert.equal(adresseDActivationWeb('https://telesoin.exemple?x=1', JETON), null);
+    assert.equal(adresseDActivationWeb('', JETON), null);
+    assert.equal(adresseDActivationWeb('https://telesoin.exemple', 'court'), null);
+    assert.equal(adresseDActivationWeb('https://telesoin.exemple', `${JETON}#autre=1`), null);
   });
 });

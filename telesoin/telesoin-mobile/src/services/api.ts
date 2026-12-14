@@ -48,7 +48,12 @@ import {
   DocumentDeSignature,
   PortDesSignatures,
 } from '../intervenant/signatures';
-import { DemandeDActivation, messageDEchec as messageDEchecDActivation } from '../local/activation';
+import {
+  DemandeDActivation,
+  OffreDIdentiteNumerique,
+  messageDEchec as messageDEchecDActivation,
+  offresDIdentiteNumerique,
+} from '../local/activation';
 
 /**
  * Accès à l'API de la plateforme.
@@ -391,6 +396,19 @@ export async function ouvrirUneSession(
     throw new Error(messageDuRefusDeConnexion(reponse.status, detail));
   }
   return retenirLeJeton((await reponse.json()) as VueSession);
+}
+
+/**
+ * Les établissements qui offrent l'identité numérique gouvernementale (US-649), lus sans session. Une panne vaut
+ * « aucune offre » : l'activation par mot de passe reste toujours possible.
+ */
+export async function lireLesOffresDIdentiteNumerique(racine: string): Promise<readonly OffreDIdentiteNumerique[]> {
+  try {
+    const reponse = await fetch(`${racine}/api/session/identite-numerique`, { ...AVEC_SESSION, headers: entetes() });
+    return reponse.ok ? offresDIdentiteNumerique(await reponse.json()) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Le compte ouvert par l'activation : l'identifiant attribué, et le second facteur imposé ou proposé (US-643). */

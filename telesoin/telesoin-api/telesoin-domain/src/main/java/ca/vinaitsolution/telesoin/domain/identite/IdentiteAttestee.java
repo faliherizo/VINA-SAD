@@ -20,9 +20,14 @@ import java.util.Optional;
  *                      le dit
  * @param mfaAttestee   le jeton atteste une authentification multifacteur
  * @param attributs     {@code tid}, {@code oid} et groupes du jeton Entra ID, conservés ou lus sans jamais identifier
+ * @param garantie      le niveau de garantie attesté ({@code acr}, OpenID Connect Core 1.0, § 2), ou {@code null} :
+ *                      seule la fédération citoyenne le compare à son échelle (US-649, ADR-0264)
  */
 public record IdentiteAttestee(String identifiant, SujetInstitutionnel sujet, Instant authentifieeA,
-                               boolean mfaAttestee, AttributsDuLocataire attributs) {
+                               boolean mfaAttestee, AttributsDuLocataire attributs, String garantie) {
+
+    /** Longueur au-delà de laquelle un niveau de garantie n'est pas retenu : il n'atteindrait de toute façon rien. */
+    static final int LONGUEUR_MAXIMALE_DE_LA_GARANTIE = 128;
 
     /**
      * Ce qu'un jeton Entra ID dit de plus, et qui ne sert jamais à identifier (ADR-0249) : le locataire ({@code tid})
@@ -55,7 +60,13 @@ public record IdentiteAttestee(String identifiant, SujetInstitutionnel sujet, In
 
     /** Sans attribut de locataire : un fournisseur qui n'est pas Entra ID, ou un jeton qui n'en dit rien. */
     public IdentiteAttestee(String identifiant, SujetInstitutionnel sujet, Instant authentifieeA, boolean mfaAttestee) {
-        this(identifiant, sujet, authentifieeA, mfaAttestee, AttributsDuLocataire.AUCUN);
+        this(identifiant, sujet, authentifieeA, mfaAttestee, AttributsDuLocataire.AUCUN, null);
+    }
+
+    /** Sans niveau de garantie attesté : la fédération du personnel ne le lit pas. */
+    public IdentiteAttestee(String identifiant, SujetInstitutionnel sujet, Instant authentifieeA, boolean mfaAttestee,
+                            AttributsDuLocataire attributs) {
+        this(identifiant, sujet, authentifieeA, mfaAttestee, attributs, null);
     }
 
     public IdentiteAttestee {
@@ -69,6 +80,8 @@ public record IdentiteAttestee(String identifiant, SujetInstitutionnel sujet, In
         }
         identifiant = identifiant.strip().toLowerCase(Locale.ROOT);
         attributs = attributs == null ? AttributsDuLocataire.AUCUN : attributs;
+        garantie = garantie == null || garantie.isBlank() || garantie.length() > LONGUEUR_MAXIMALE_DE_LA_GARANTIE
+                ? null : garantie.strip();
     }
 
     public Optional<Instant> instantDAuthentification() {

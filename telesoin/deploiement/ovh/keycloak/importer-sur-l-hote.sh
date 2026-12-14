@@ -12,11 +12,12 @@
 #      ~/sauvegardes/keycloak-vinasign/<horodatage>/ (0700, jamais dans git);
 #   2. tire au hasard, à la première fois seulement, les secrets de la démonstration :
 #        ~/telesoin/keycloak/secrets-de-demonstration.env (0600) : mot de passe et graine TOTP des comptes;
-#        ~/telesoin/.env : TELESOIN_OIDC_DEMO_SQ_CN et _SQ_AT, secrets des clients « telesoin » que l'API lit
+#        ~/telesoin/.env : TELESOIN_OIDC_DEMO_SQ_CN, _SQ_AT et _CITOYEN, secrets des clients « telesoin » que l'API lit
 #        par « env:NOM » (CoffreParVariablesDEnvironnement, docker-compose.production.yml);
 #   3. crée chaque royaume « telesoin-* » absent depuis son JSON versionné; s'il existe, en met à jour les réglages et
 #      le client, sans toucher aux comptes (leurs facteurs inscrits restent);
-#   4. crée les comptes de démonstration absents (identifiant fixe), avec mot de passe et, selon le compte, graine TOTP;
+#   4. crée les comptes de démonstration absents (identifiant fixe), avec mot de passe et, selon le compte, graine TOTP
+#      ou, pour l'identité citoyenne simulée (US-649), l'attribut « niveau_de_garantie » émis dans « acr »;
 #   5. pose le secret du client « telesoin » de chaque royaume.
 # Les royaumes « master » et « vinasign » ne sont jamais lus en écriture : tout ordre d'écriture vise un royaume dont
 # le nom commence par « telesoin- » (garde « royaume_telesoin »).
@@ -114,6 +115,7 @@ preparer_les_secrets() {
     fi
     secret_dans "$TELESOIN/.env" TELESOIN_OIDC_DEMO_SQ_CN
     secret_dans "$TELESOIN/.env" TELESOIN_OIDC_DEMO_SQ_AT
+    secret_dans "$TELESOIN/.env" TELESOIN_OIDC_DEMO_CITOYEN
 }
 
 variable_du_client() { # telesoin-sq-cn -> TELESOIN_OIDC_DEMO_SQ_CN
@@ -171,7 +173,11 @@ for compte in definitions:
         continue
     lettres = [{"type": "password", "value": os.environ["KEYCLOAK_DEMO_MOT_DE_PASSE"], "temporary": False}]
     actions = list(compte.get("actions", []))
-    if compte["facteur"] == "totp-preinscrit":
+    if compte["facteur"] == "aucun":
+        # Identité citoyenne simulée (US-649) : aucun second facteur chez le fournisseur, le niveau de garantie
+        # attesté (acr) en tient lieu côté Télésoin.
+        pass
+    elif compte["facteur"] == "totp-preinscrit":
         lettres.append({"type": "otp", "userLabel": "Application d'authentification (démonstration)",
                         "secretData": json.dumps({"value": os.environ["KEYCLOAK_DEMO_GRAINE_BRUTE"]}),
                         "credentialData": json.dumps({"subType": "totp", "digits": 6, "counter": 0, "period": 30,
@@ -180,7 +186,8 @@ for compte in definitions:
         actions.append("CONFIGURE_TOTP")
     utilisateurs.append({"id": compte["id"], "username": compte["username"], "firstName": compte["firstName"],
                          "lastName": compte["lastName"], "enabled": True, "emailVerified": False,
-                         "credentials": lettres, "requiredActions": actions})
+                         "credentials": lettres, "requiredActions": actions,
+                         "attributes": compte.get("attributes", {})})
 if choisis and len(utilisateurs) != len(choisis):
     sys.exit("compte inconnu dans " + royaume + " : " + ", ".join(choisis))
 print(json.dumps({"ifResourceExists": politique, "users": utilisateurs}))

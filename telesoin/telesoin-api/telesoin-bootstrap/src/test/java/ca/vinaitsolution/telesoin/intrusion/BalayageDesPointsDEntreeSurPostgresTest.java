@@ -110,9 +110,13 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
      * <p>La demande d'accès au portail (US-650) : la liste des établissements en service (code et nom, ceux qu'offre
      * déjà l'écran de connexion), le défi anti-robot, et le dépôt, qui répond toujours le même accusé. Un chemin
      * suivi de {@code $} est exact : la file et les gestes du personnel, sous le même préfixe, restent fermés.
+     *
+     * <p>L'identité numérique des usagers et des proches (US-649, ADR-0264) : les offres (code et libellé), le départ
+     * et le retour du fournisseur citoyen, comme la fédération du personnel; son activation passe sous
+     * {@code POST /api/activation}, avec la même preuve de l'invitation.
      */
     private static final List<String> PUBLIQUES = List.of("POST /api/session", "POST /api/session/second-facteur",
-            "GET /api/session/federation", "POST /api/fin-de-contrat/accuse-de-reception", "GET /api/analytique/odata",
+            "GET /api/session/federation", "GET /api/session/identite-numerique", "POST /api/fin-de-contrat/accuse-de-reception", "GET /api/analytique/odata",
             "POST /api/integrations/vinasign/evenements", "GET /api/interface/libelles/connexion",
             "POST /api/activation", "POST /api/activation/second-facteur",
             "POST /api/activation/second-facteur/confirmation", "GET /api/demandes-d-acces/etablissements$",

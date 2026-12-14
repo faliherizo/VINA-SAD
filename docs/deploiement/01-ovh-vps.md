@@ -1218,6 +1218,44 @@ docker stats --no-stream vinasign-keycloak                                      
 L'e2e `telesoin-ui/e2e/ovh/connexion-federee-ovh.spec.ts` (cas `connexion-federee-ovh.cas.md`)
 rejoue le parcours complet, filmé, avec axe-core à chaque largeur de référence.
 
+### 12.4 Identité numérique citoyenne SIMULÉE (US-649, US-651, ADR-0264)
+
+Les usagers et les proches peuvent activer leur compte, puis se connecter, par une identité numérique
+gouvernementale. Tant que l'entente avec le ministère de la Cybersécurité et du Numérique manque (⛔), la
+démonstration emploie un **royaume Keycloak simulé**, `telesoin-citoyen`, dans le même Keycloak de VinaSign
+(§ 12.3).
+
+Ce royaume porte la marque VINA. Il est affiché « SIMULATION » et ne reprend jamais la marque gouvernementale. Ses
+jetons ont la forme attendue d'un fournisseur gouvernemental OIDC : `sub` opaque et `acr` porteur du niveau de
+garantie (`urn:vina:sqin-simule:garantie:1` à `3`), sans courriel ni nom.
+
+| Élément | Emplacement |
+|---|---|
+| Royaume versionné | `telesoin/deploiement/ovh/keycloak/royaumes/telesoin-citoyen.json` (client `telesoin`, PKCE S256, retour exact `https://telesoin.vinaitsolution.com/api/session/identite-numerique/retour`, portée `openid` seule) |
+| Comptes citoyens simulés (sans second facteur : la garantie en tient lieu) | `utilisateurs-de-demonstration.json`, royaume `telesoin-citoyen` : `citoyen.garantie3`, `citoyen.garantie2`, `citoyen.garantie1` |
+| Secret du client | hôte seulement : `~/telesoin/.env` (`TELESOIN_OIDC_DEMO_CITOYEN`), tiré par `importer`, lu par l'API sous `env:TELESOIN_OIDC_DEMO_CITOYEN` |
+| Adresse de retour de l'API | dérivée de `TELESOIN_FEDERATION_RETOUR`; `TELESOIN_IDENTITE_NUMERIQUE_RETOUR` seulement pour la forcer |
+
+**Rejouer** :
+
+```bash
+cd telesoin/deploiement/ovh/keycloak
+./deposer-les-royaumes.sh deploy@51.222.86.37 importer                       # crée ou met à jour telesoin-citoyen
+TELESOIN_EXPLOITATION_MOT_DE_PASSE=… ./deposer-les-royaumes.sh deploy@51.222.86.37 declarer-l-identite-numerique
+```
+
+`declarer-l-identite-numerique` déclare et active l'identité numérique pour SQ-CN et SQ-AT, avec un minimum de
+garantie de `…:garantie:2`. Elle passe par `PUT /api/exploitation/etablissements/{code}/federation-citoyenne`, le même
+geste que l'écran Exploitation → Identités de l'établissement. Avec `citoyen.garantie1`, l'activation est refusée
+(garantie insuffisante), ce qui montre la règle.
+
+> ⚠️ Mêmes prérequis qu'au § 12.3 : la route nginx `telesoin-[a-z0-9-]+` publie déjà `/realms/telesoin-citoyen`.
+> L'API doit avoir été redéployée par la chaîne pour recevoir `TELESOIN_OIDC_DEMO_CITOYEN`. Déclarer seulement
+> ensuite.
+
+> ⚠️ **Préparé, non déployé** : ces fichiers ont été vérifiés contre un Keycloak 26 de Testcontainers
+> (`IdentiteNumeriqueSurKeycloakTest`), pas encore sur l'hôte OVH.
+
 ---
 
 ## 13. Vérification — celles qui comptent vraiment

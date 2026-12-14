@@ -67,6 +67,7 @@ import { LIBELLES_FICHE_ETABLISSEMENT } from '../fonctionnalites/exploitation/li
 import { LIBELLES_JOURNAL_EXPLOITATION } from '../fonctionnalites/exploitation/libelles-journal-exploitation';
 import { LIBELLES_VUE_D_ENSEMBLE } from '../fonctionnalites/exploitation/libelles-vue-d-ensemble';
 import { LIBELLES_IDENTITES_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-identites-etablissement';
+import { LIBELLES_IDENTITE_NUMERIQUE_ETABLISSEMENT } from '../fonctionnalites/exploitation/libelles-identite-numerique-etablissement';
 import { LIBELLES_INCIDENTS_EXPLOITATION } from '../fonctionnalites/exploitation/libelles-incidents-exploitation';
 import { LIBELLES_TENTATIVES_COMPTE_INCONNU } from '../fonctionnalites/exploitation/libelles-tentatives-compte-inconnu';
 import { LIBELLES_LECTURE_ANALYTIQUE } from '../fonctionnalites/exploitation/libelles-lecture-analytique';
@@ -345,6 +346,7 @@ describe('Catalogue des libellés livrés', () => {
     LIBELLES_JOURNAL_EXPLOITATION,
     LIBELLES_VUE_D_ENSEMBLE,
     LIBELLES_IDENTITES_ETABLISSEMENT,
+    LIBELLES_IDENTITE_NUMERIQUE_ETABLISSEMENT,
     LIBELLES_INCIDENTS_EXPLOITATION,
     LIBELLES_TENTATIVES_COMPTE_INCONNU,
     LIBELLES_JOURS_FERIES,

@@ -1619,6 +1619,60 @@
     },
     "type": "object"
    },
+   "ConfigurerLaFederationCitoyenne.VueFederationCitoyenne": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "approbationDesAttributs": {
+      "type": "string"
+     },
+     "configure": {
+      "type": "boolean"
+     },
+     "emetteur": {
+      "type": "string"
+     },
+     "etablissement": {
+      "type": "string"
+     },
+     "garantieMinimale": {
+      "type": "string"
+     },
+     "identifiantClient": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     },
+     "modifieeA": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "modifieePar": {
+      "type": "string"
+     },
+     "niveauxDeGarantie": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "portees": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "referenceDuSecret": {
+      "type": "string"
+     },
+     "secretDisponible": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "ConfigurerUnModule.VueConfiguration": {
     "properties": {
      "champs": {
@@ -6870,6 +6924,71 @@
     },
     "type": "object"
    },
+   "FederationCitoyenneController.DemandeFederationCitoyenne": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "approbationDesAttributs": {
+      "maxLength": 512,
+      "minLength": 0,
+      "type": "string"
+     },
+     "emetteur": {
+      "maxLength": 512,
+      "minLength": 0,
+      "type": "string"
+     },
+     "garantieMinimale": {
+      "maxLength": 128,
+      "minLength": 0,
+      "type": "string"
+     },
+     "identifiantClient": {
+      "maxLength": 255,
+      "minLength": 0,
+      "type": "string"
+     },
+     "libelle": {
+      "maxLength": 80,
+      "minLength": 0,
+      "type": "string"
+     },
+     "niveauxDeGarantie": {
+      "items": {
+       "maxLength": 128,
+       "minLength": 0,
+       "type": "string"
+      },
+      "maxItems": 8,
+      "minItems": 0,
+      "type": "array"
+     },
+     "portees": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 0,
+       "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 0,
+      "type": "array"
+     },
+     "referenceDuSecret": {
+      "maxLength": 140,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "emetteur",
+     "garantieMinimale",
+     "identifiantClient",
+     "libelle",
+     "referenceDuSecret"
+    ],
+    "type": "object"
+   },
    "FederationController.VueDepart": {
     "properties": {
      "adresse": {
@@ -11380,6 +11499,48 @@
    "IdentifiantEtablissement": {
     "properties": {
      "code": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "IdentiteNumeriqueController.DemandeDActivation": {
+    "properties": {
+     "code": {
+      "maxLength": 32,
+      "minLength": 0,
+      "type": "string"
+     },
+     "dateDeNaissance": {
+      "format": "date",
+      "type": "string"
+     },
+     "jeton": {
+      "maxLength": 64,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "dateDeNaissance",
+     "jeton"
+    ],
+    "type": "object"
+   },
+   "IdentiteNumeriqueController.VueDepart": {
+    "properties": {
+     "adresse": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "IdentiteNumeriqueController.VueOffre": {
+    "properties": {
+     "etablissement": {
+      "type": "string"
+     },
+     "libelle": {
       "type": "string"
      }
     },
@@ -27480,6 +27641,36 @@
     ]
    }
   },
+  "/api/activation/identite-numerique": {
+   "post": {
+    "operationId": "activer_6",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentiteNumeriqueController.DemandeDActivation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentiteNumeriqueController.VueDepart"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "identite-numerique-controller"
+    ]
+   }
+  },
   "/api/activation/second-facteur": {
    "post": {
     "operationId": "amorcer_1",
@@ -27535,7 +27726,7 @@
   },
   "/api/administration/clients-externes": {
    "get": {
-    "operationId": "consulter_13",
+    "operationId": "consulter_14",
     "responses": {
      "200": {
       "content": {
@@ -27553,7 +27744,7 @@
     ]
    },
    "post": {
-    "operationId": "enregistrer_8",
+    "operationId": "enregistrer_9",
     "requestBody": {
      "content": {
       "application/json": {
@@ -27723,7 +27914,7 @@
   "/api/administration/comptes/{identifiant}/liaison-institutionnelle": {
    "get": {
     "description": "Permission identite.comptes.gerer. 404 si le compte n'est pas de l'établissement (ADR-0261).",
-    "operationId": "consulter_33",
+    "operationId": "consulter_34",
     "parameters": [
      {
       "in": "path",
@@ -27923,7 +28114,7 @@
   },
   "/api/administration/cycles-de-vie/{objet}": {
    "get": {
-    "operationId": "consulter_32",
+    "operationId": "consulter_33",
     "parameters": [
      {
       "in": "path",
@@ -28918,7 +29109,7 @@
   },
   "/api/administration/regles-des-types-de-partenaires": {
    "get": {
-    "operationId": "consulter_31",
+    "operationId": "consulter_32",
     "responses": {
      "200": {
       "content": {
@@ -29834,7 +30025,7 @@
   },
   "/api/alertes/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_12",
+    "operationId": "consulter_13",
     "parameters": [
      {
       "in": "path",
@@ -31969,7 +32160,7 @@
   },
   "/api/demandes/{identifiant}": {
    "get": {
-    "operationId": "consulter_30",
+    "operationId": "consulter_31",
     "parameters": [
      {
       "in": "path",
@@ -32395,7 +32586,7 @@
   },
   "/api/dictionnaire-des-interventions": {
    "get": {
-    "operationId": "consulter_29",
+    "operationId": "consulter_30",
     "responses": {
      "200": {
       "content": {
@@ -34342,7 +34533,7 @@
   "/api/exploitation/billetterie/{demande}": {
    "get": {
     "description": "404 si elle n'existe pas.",
-    "operationId": "consulter_28",
+    "operationId": "consulter_29",
     "parameters": [
      {
       "in": "path",
@@ -35121,7 +35312,7 @@
   "/api/exploitation/etablissements/{code}/contacts": {
    "get": {
     "description": "Fonction, nom, courriel et téléphone de chaque contact, dans l'ordre de saisie, et le nombre de contacts qu'un établissement peut déclarer. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_5",
+    "operationId": "consulter_6",
     "parameters": [
      {
       "in": "path",
@@ -35192,7 +35383,7 @@
   },
   "/api/exploitation/etablissements/{code}/contrat": {
    "get": {
-    "operationId": "consulter_4",
+    "operationId": "consulter_5",
     "parameters": [
      {
       "in": "path",
@@ -35881,6 +36072,74 @@
     ]
    }
   },
+  "/api/exploitation/etablissements/{code}/federation-citoyenne": {
+   "get": {
+    "operationId": "consulter_4",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ConfigurerLaFederationCitoyenne.VueFederationCitoyenne"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "federation-citoyenne-controller"
+    ]
+   },
+   "put": {
+    "operationId": "enregistrer_4",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FederationCitoyenneController.DemandeFederationCitoyenne"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ConfigurerLaFederationCitoyenne.VueFederationCitoyenne"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "federation-citoyenne-controller"
+    ]
+   }
+  },
   "/api/exploitation/etablissements/{code}/federation/essai": {
    "get": {
     "operationId": "essayerLaFederation",
@@ -35913,7 +36172,7 @@
   },
   "/api/exploitation/etablissements/{code}/fin-de-contrat": {
    "get": {
-    "operationId": "consulter_27",
+    "operationId": "consulter_28",
     "parameters": [
      {
       "in": "path",
@@ -36418,7 +36677,7 @@
   "/api/exploitation/etablissements/{code}/preparation": {
    "get": {
     "description": "Cinq points, chacun fait ou à faire : contrat, administrateur actif, contacts de l'organisme (requis); modules au-delà du socle, fournisseur d'identités actif (recommandés). Dit si les points requis sont faits et si l'établissement attend sa mise en service; ne bloque rien. Réservé à l'exploitation (403 sinon); 404 si le code n'est inscrit nulle part.",
-    "operationId": "consulter_26",
+    "operationId": "consulter_27",
     "parameters": [
      {
       "in": "path",
@@ -37627,7 +37886,7 @@
   "/api/exploitation/vue-d-ensemble": {
    "get": {
     "description": "Pour chaque établissement : état du cycle de vie, licences utilisées au regard du plafond du contrat (et alerte au seuil), modules hors du socle actifs aujourd'hui, nombre de comptes d'administration actifs, dernier incident (demande de soutien d'incident ou de sécurité). Filtres cumulables : etat (cycle de vie), recherche (code ou nom, 100 caractères au plus, sans égard à la casse ni aux accents), licencesEnAlerte, sansAdministrateurActif. Aucun quota par établissement n'existe : la vue n'en montre pas. Réservé à l'exploitation (403 sinon); la consultation est journalisée. 400 si l'état est inconnu; 422 si la recherche est trop longue.",
-    "operationId": "consulter_25",
+    "operationId": "consulter_26",
     "parameters": [
      {
       "in": "query",
@@ -38802,7 +39061,7 @@
     ]
    },
    "post": {
-    "operationId": "enregistrer_7",
+    "operationId": "enregistrer_8",
     "requestBody": {
      "content": {
       "application/json": {
@@ -42402,7 +42661,7 @@
   },
   "/api/nouveautes": {
    "get": {
-    "operationId": "consulter_24",
+    "operationId": "consulter_25",
     "parameters": [
      {
       "in": "header",
@@ -43935,7 +44194,7 @@
   },
   "/api/partenaires/{partenaire}": {
    "get": {
-    "operationId": "consulter_23",
+    "operationId": "consulter_24",
     "parameters": [
      {
       "in": "path",
@@ -46179,7 +46438,7 @@
   },
   "/api/portail-partenaire": {
    "get": {
-    "operationId": "consulter_22",
+    "operationId": "consulter_23",
     "responses": {
      "200": {
       "content": {
@@ -48060,7 +48319,7 @@
     ]
    },
    "post": {
-    "operationId": "enregistrer_6",
+    "operationId": "enregistrer_7",
     "requestBody": {
      "content": {
       "application/json": {
@@ -48232,7 +48491,7 @@
     ]
    },
    "post": {
-    "operationId": "enregistrer_5",
+    "operationId": "enregistrer_6",
     "requestBody": {
      "content": {
       "application/json": {
@@ -48323,7 +48582,7 @@
   },
   "/api/rapports/cibles": {
    "get": {
-    "operationId": "consulter_11",
+    "operationId": "consulter_12",
     "responses": {
      "200": {
       "content": {
@@ -48425,7 +48684,7 @@
     ]
    },
    "post": {
-    "operationId": "enregistrer_4",
+    "operationId": "enregistrer_5",
     "requestBody": {
      "content": {
       "application/json": {
@@ -49687,7 +49946,7 @@
   },
   "/api/registre-usagers/{identifiant}": {
    "get": {
-    "operationId": "consulter_20",
+    "operationId": "consulter_21",
     "parameters": [
      {
       "in": "path",
@@ -49718,7 +49977,7 @@
   },
   "/api/registre-usagers/{identifiant}/consentements-par-finalite": {
    "get": {
-    "operationId": "consulter_10",
+    "operationId": "consulter_11",
     "parameters": [
      {
       "in": "path",
@@ -50180,7 +50439,7 @@
   },
   "/api/registre-usagers/{identifiant}/evaluations-rsipa": {
    "get": {
-    "operationId": "consulter_21",
+    "operationId": "consulter_22",
     "parameters": [
      {
       "in": "path",
@@ -50428,7 +50687,7 @@
   },
   "/api/registre-usagers/{identifiant}/heures-autorisees": {
    "get": {
-    "operationId": "consulter_9",
+    "operationId": "consulter_10",
     "parameters": [
      {
       "in": "path",
@@ -50571,7 +50830,7 @@
   },
   "/api/registre-usagers/{identifiant}/milieux-de-vie": {
    "get": {
-    "operationId": "consulter_8",
+    "operationId": "consulter_9",
     "parameters": [
      {
       "in": "path",
@@ -51994,7 +52253,7 @@
   },
   "/api/session/federation": {
    "get": {
-    "operationId": "offres",
+    "operationId": "offres_1",
     "responses": {
      "200": {
       "content": {
@@ -52017,7 +52276,7 @@
   },
   "/api/session/federation/depart": {
    "get": {
-    "operationId": "partir",
+    "operationId": "partir_1",
     "parameters": [
      {
       "in": "query",
@@ -52055,7 +52314,7 @@
   },
   "/api/session/federation/retour": {
    "get": {
-    "operationId": "revenir",
+    "operationId": "revenir_1",
     "parameters": [
      {
       "in": "query",
@@ -52081,6 +52340,90 @@
     },
     "tags": [
      "federation-controller"
+    ]
+   }
+  },
+  "/api/session/identite-numerique": {
+   "get": {
+    "operationId": "offres",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/IdentiteNumeriqueController.VueOffre"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "identite-numerique-controller"
+    ]
+   }
+  },
+  "/api/session/identite-numerique/depart": {
+   "get": {
+    "operationId": "partir",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "etablissement",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentiteNumeriqueController.VueDepart"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "identite-numerique-controller"
+    ]
+   }
+  },
+  "/api/session/identite-numerique/retour": {
+   "get": {
+    "operationId": "revenir",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "identite-numerique-controller"
     ]
    }
   },
@@ -52272,7 +52615,7 @@
   },
   "/api/signatures/usagers/{usager}/documents/{type}/{document}": {
    "get": {
-    "operationId": "consulter_19",
+    "operationId": "consulter_20",
     "parameters": [
      {
       "in": "path",
@@ -52780,7 +53123,7 @@
   "/api/soutien/demandes/{demande}": {
    "get": {
     "description": "La demande, son état, ses échéances et son historique public. 404 si elle n'est pas visible de l'appelant.",
-    "operationId": "consulter_18",
+    "operationId": "consulter_19",
     "parameters": [
      {
       "in": "path",
@@ -53140,7 +53483,7 @@
   },
   "/api/suivis/{identifiantUsager}/prise-en-charge": {
    "get": {
-    "operationId": "consulter_7",
+    "operationId": "consulter_8",
     "parameters": [
      {
       "in": "path",
@@ -53773,7 +54116,7 @@
   },
   "/api/taches/{identifiant}/consultation": {
    "post": {
-    "operationId": "consulter_6",
+    "operationId": "consulter_7",
     "parameters": [
      {
       "in": "path",
@@ -53929,7 +54272,7 @@
   },
   "/api/terrain/reconciliations/{tache}": {
    "get": {
-    "operationId": "consulter_17",
+    "operationId": "consulter_18",
     "parameters": [
      {
       "in": "path",
@@ -54101,7 +54444,7 @@
   },
   "/api/travaux-annonces": {
    "get": {
-    "operationId": "consulter_16",
+    "operationId": "consulter_17",
     "responses": {
      "200": {
       "content": {
@@ -54835,7 +55178,7 @@
   },
   "/api/usagers/{identifiantUsager}/sante/suivi-de-la-medication": {
    "get": {
-    "operationId": "consulter_15",
+    "operationId": "consulter_16",
     "parameters": [
      {
       "in": "path",
@@ -55010,7 +55353,7 @@
   },
   "/api/utilisation/journal": {
    "get": {
-    "operationId": "consulter_14",
+    "operationId": "consulter_15",
     "parameters": [
      {
       "in": "query",

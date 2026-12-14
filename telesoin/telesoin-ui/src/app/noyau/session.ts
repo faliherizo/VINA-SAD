@@ -153,6 +153,29 @@ export class Session {
   }
 
   /**
+   * Les établissements qui offrent l'identité numérique citoyenne à leurs usagers et à leurs proches (US-649,
+   * ADR-0264) : demandés au serveur, comme les fournisseurs du personnel, jamais déduits de la page.
+   */
+  async offresDIdentiteNumerique(): Promise<readonly OffreDeFederation[]> {
+    return firstValueFrom(
+      this.http.get<readonly OffreDeFederation[]>(urlApi('/api/session/identite-numerique')),
+    ).catch(() => []);
+  }
+
+  /**
+   * Où envoyer l'usager ou le proche pour qu'il s'authentifie par l'identité numérique. Le compte doit avoir été
+   * lié à cette identité à son activation : la connexion ne rapproche jamais une identité d'un compte à la volée.
+   */
+  async adresseDIdentiteNumerique(etablissement: string): Promise<string> {
+    const depart = await firstValueFrom(
+      this.http.get<{ adresse: string }>(urlApi('/api/session/identite-numerique/depart'), {
+        params: { etablissement },
+      }),
+    );
+    return depart.adresse;
+  }
+
+  /**
    * Confirme l'identité par mot de passe — et code, si un second facteur est actif — avant une
    * action sensible (devis 18.9).
    */

@@ -254,7 +254,7 @@ des tentatives : à décider par un ADR, hors de cette story.
 | Option | Ce que c'est | Avis |
 |---|---|---|
 | A. Compte local par invitation (§ 3) | Mot de passe et TOTP gérés par la plateforme | **Retenue d'abord** : seule voie réalisable sans dépendance externe |
-| B. SQIN en option, par établissement | Un second fournisseur « citoyen » par établissement, en OIDC. Liaison `iss` + `sub` établie **à l'activation** (l'invitation prouve le lien avec la fiche), jamais à la volée. Le niveau de garantie attesté peut tenir lieu du second facteur, comme `amr` pour le personnel (18.4) | **Cible**. ⛔ **Entente avec le ministère de la Cybersécurité et du Numérique** et admissibilité de l'organisme, protocole et attributs **à confirmer**. Simulable en démo par un royaume Keycloak « citoyen » (doublure, ADR-0235) |
+| B. SQIN en option, par établissement | Un second fournisseur « citoyen » par établissement, en OIDC. Liaison `iss` + `sub` établie **à l'activation** (l'invitation prouve le lien avec la fiche), jamais à la volée. Le niveau de garantie attesté peut tenir lieu du second facteur, comme `amr` pour le personnel (18.4) | **Cible**. ⛔ **Entente avec le ministère de la Cybersécurité et du Numérique** et admissibilité de l'organisme, protocole et attributs **à confirmer**. Simulable en démo par un royaume Keycloak « citoyen » (doublure, ADR-0235). **Réalisée en démonstration le 2026-12-14** (US-649, ADR-0264) |
 | C. Rapprochement automatique par NAM ou attributs SQIN | Créer ou lier le compte dès que SQIN transmet un NAM ou une date de naissance | **Écartée** : provisionnement à la volée, déjà refusé par `SeConnecterParFederation`; le NAM n'est pas un attribut d'authentification, et la minimisation (18.2) s'y oppose |
 | D. Annuaire de l'établissement (Entra ID) pour les usagers | Inscrire les usagers comme invités B2B ou B2C | **Écartée** : l'usager n'est pas dans l'annuaire (`PolitiqueDAuthentification`); la charge et la gouvernance reviendraient à l'organisme |
 
@@ -278,7 +278,7 @@ bouton « Se connecter avec l'identité gouvernementale » distinct du bouton in
 | E8 | La fusion ne réoriente pas le compte de l'usager | Moyenne (dès que E1 est levé) — ✅ levé par US-647 |
 | E9 | Inaptitude, représentation légale et âge : libellés sans règle d'accès | Haute |
 | E10 | « Identifiant déjà pris » révèle un identifiant d'un autre établissement | Faible à moyenne — ✅ levé par US-648 (refus neutre; unicité par établissement : suite proposée, § 4) |
-| E11 | Fédération : une configuration par établissement, aucun public citoyen | ⛔ (SQIN) |
+| E11 | Fédération : une configuration par établissement, aucun public citoyen | Comblé en démonstration (US-649, ADR-0264 : public citoyen par établissement); ⛔ entente SQIN pour la production |
 
 ### 6.2 Stories proposées (ordre de traitement)
 

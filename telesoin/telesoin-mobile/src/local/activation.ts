@@ -70,3 +70,31 @@ export function messageDEchec(statut: number, detail: string | null | undefined)
   if (statut === 422 && detail?.trim()) return detail.trim();
   return REFUS_D_ACTIVATION;
 }
+
+/** Un établissement qui offre l'identité numérique gouvernementale (US-649, ADR-0264). */
+export interface OffreDIdentiteNumerique {
+  readonly etablissement: string;
+  readonly libelle: string;
+}
+
+/** Les offres lues du serveur; toute entrée mal formée est écartée, et une réponse illisible vaut « aucune ». */
+export function offresDIdentiteNumerique(reponse: unknown): readonly OffreDIdentiteNumerique[] {
+  if (!Array.isArray(reponse)) return [];
+  return reponse.filter((offre): offre is OffreDIdentiteNumerique =>
+    typeof offre === 'object' && offre !== null
+    && typeof (offre as OffreDIdentiteNumerique).etablissement === 'string'
+    && typeof (offre as OffreDIdentiteNumerique).libelle === 'string');
+}
+
+/**
+ * L'adresse web de l'activation, pour la voie de l'identité numérique.
+ *
+ * <p>Le retour du fournisseur d'identité est une adresse web exacte, déclarée chez lui : l'aller-retour ne peut donc
+ * pas revenir dans l'application. Le même lien s'ouvre dans le navigateur de l'appareil, sur le serveur de l'API
+ * seulement, et le jeton y reste dans le fragment. Une racine qui n'est pas une adresse web ne reçoit rien.
+ */
+export function adresseDActivationWeb(racine: string, jeton: string): string | null {
+  const base = racine.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[^/\s?#]+$/.test(base) || !/^[A-Za-z0-9_-]{16,64}$/.test(jeton)) return null;
+  return `${base}/activation#jeton=${jeton}`;
+}

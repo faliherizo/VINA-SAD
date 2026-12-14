@@ -458,3 +458,6 @@ databaseChangeLog:
   # US-646 (ADR-0263) : représentation de l'usager inapte ou mineur, inaptitude consignée (pendant SQL Server : 395).
   - include:
       file: db/changelog/394-representation-de-l-usager.sql
+  # US-649 (ADR-0264) : identité numérique citoyenne (SQIN simulé) et liaison à l'activation (pendants : SQL Server 398, Oracle 406).
+  - include:
+      file: db/changelog/396-identite-numerique.sql

@@ -105,6 +105,16 @@ public class OuvrirUneSession {
             return new Cadre(inactivite, fenetreDeReauthentification, authentifieeA, echeance, etablissement,
                     secondFacteurAEnroler && !mfaAttestee);
         }
+
+        /**
+         * La même session, ouverte par l'identité numérique citoyenne et à revalider à cette échéance (US-649,
+         * ADR-0264). Seule une garantie qui atteint le minimum de l'établissement l'ouvre : elle tient lieu du second
+         * facteur, rien n'est à enrôler. Aucun établissement de fédération n'y est noté : la réauthentification
+         * institutionnelle est celle du personnel.
+         */
+        public Cadre citoyen(Instant echeance) {
+            return new Cadre(inactivite, fenetreDeReauthentification, authentifieeA, echeance, null, false);
+        }
     }
 
     /**
@@ -139,6 +149,12 @@ public class OuvrirUneSession {
             return new SessionOuverte(identifiant, nomAffichage, etablissement, nomEtablissement, roles,
                     motDePasseAChanger, identifiantDeConnexion,
                     cadre.institutionnel(etablissementFederation, echeance, mfaAttestee), identiteDuCompte);
+        }
+
+        /** La même session, ouverte par l'identité numérique citoyenne à garantie suffisante (US-649). */
+        public SessionOuverte citoyenne(Instant echeance) {
+            return new SessionOuverte(identifiant, nomAffichage, etablissement, nomEtablissement, roles,
+                    motDePasseAChanger, identifiantDeConnexion, cadre.citoyen(echeance), identiteDuCompte);
         }
     }
 

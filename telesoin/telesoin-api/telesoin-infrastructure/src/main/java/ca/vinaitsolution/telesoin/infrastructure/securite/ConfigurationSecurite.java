@@ -156,6 +156,14 @@ public class ConfigurationSecurite {
                                                 .AntPathRequestMatcher.antMatcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/activation/second-facteur"),
+                                        // US-649 (ADR-0264) : l'activation par l'identité numérique précède tout
+                                        // compte, comme l'activation par mot de passe; elle n'ouvre rien elle-même,
+                                        // ne fait que retenir l'aller-retour en session, et le compte ne s'ouvre qu'au
+                                        // retour du fournisseur, sur la demande retenue (état, nonce, PKCE).
+                                        org.springframework.security.web.util.matcher
+                                                .AntPathRequestMatcher.antMatcher(
+                                                        org.springframework.http.HttpMethod.POST,
+                                                        "/api/activation/identite-numerique"),
                                         // US-650 (ADR-0244) : la demande d'accès au portail précède tout compte, donc
                                         // toute créance ambiante; elle n'ouvre rien, n'envoie rien et répond toujours
                                         // le même accusé. Un site tiers qui la forgerait n'apprendrait rien et ne
@@ -253,6 +261,18 @@ public class ConfigurationSecurite {
                          */
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/activation",
                                 "/api/activation/second-facteur", "/api/activation/second-facteur/confirmation")
+                            .permitAll()
+                        /*
+                         * US-649 (ADR-0264) — identité numérique citoyenne : les offres, le départ et le retour de la
+                         * connexion, en lecture comme ceux de la fédération du personnel, et le départ de l'activation.
+                         * Le refus vient des cas d'utilisation : la preuve de l'invitation à l'activation, l'état et la
+                         * liaison établie à l'activation au retour.
+                         */
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/session/identite-numerique", "/api/session/identite-numerique/**")
+                            .permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/activation/identite-numerique")
                             .permitAll()
                         /*
                          * US-650 (ADR-0244) — demande d'accès au portail par l'usager, qui n'a pas encore de compte :

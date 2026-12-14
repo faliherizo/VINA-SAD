@@ -1,20 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { LibellesDeLInterface, libellesDeLEcran } from '../../noyau/libelles';
+import { OffreDeFederation, Session } from '../../noyau/session';
+import { SortieVersLeFournisseur } from '../../noyau/sortie-vers-le-fournisseur';
 import { codeQrDe } from '../mon-compte/code-qr';
 import { LIBELLES_ACTIVATION } from './libelles-activation';
 import {
   AmorceDuSecondFacteur,
   CompteActive,
+  IssueParLIdentiteNumerique,
   LONGUEUR_MINIMALE,
   LienDActivation,
   ServiceActivation,
+  issueParLIdentiteNumerique,
   motifDEchec,
 } from './service-activation';
 
 type Etape = 'saisie' | 'second-facteur' | 'termine';
+
+/** US-649 : activer en choisissant un mot de passe, ou en liant le compte à l'identité numérique. */
+type Voie = 'mot-de-passe' | 'identite-numerique';
 
 /**
  * Activation du compte du portail par l'usager, ou par son proche invité (US-643, ADR-0244).
@@ -27,6 +34,10 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
  *
  * <p>Le second facteur suit, imposé ou proposé selon l'établissement; l'identifiant attribué vient en dernier,
  * juste avant la connexion où il sert.
+ *
+ * <p>US-649 (ADR-0264) : là où un établissement offre l'identité numérique, la personne peut l'y lier au lieu de
+ * choisir un mot de passe. Elle prouve l'invitation de la même façon, puis s'authentifie chez le fournisseur; le
+ * serveur la renvoie ici avec l'issue ({@code ?identite-numerique=…}), un mot et jamais un motif.
  */
 @Component({
   selector: 'ts-activation',
@@ -36,13 +47,40 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
       <section class="carte" aria-labelledby="titre-activation">
         <h1 id="titre-activation">{{ titre() }}</h1>
 
-        @if (jeton === null) {
+        @if (issue(); as resultat) {
+          @if (resultat === 'activee') {
+            <p class="explication" role="status">{{ t('ecran.connexion.activation.identite-numerique.activee') }}</p>
+          } @else {
+            <p class="echec" role="alert">{{ refusDeLIssue() }}</p>
+            <p class="explication">{{ t('ecran.connexion.activation.identite-numerique.reprendre') }}</p>
+          }
+          <button type="button" class="ts-bouton ts-bouton--principal" (click)="allerALaConnexion()">
+            {{ t('ecran.connexion.activation.termine.connexion') }}
+          </button>
+        } @else if (jeton === null) {
           <p class="echec" role="alert">{{ t('ecran.connexion.activation.lien-absent') }}</p>
         } @else if (etape() === 'saisie') {
           <p class="explication">
             {{ t(sansCode ? 'ecran.connexion.activation.introduction-sans-code' : 'ecran.connexion.activation.introduction') }}
           </p>
-          <form class="formulaire" (submit)="$event.preventDefault(); activer()">
+          <form class="formulaire" (submit)="$event.preventDefault(); envoyer()">
+            @if (offres().length > 0) {
+              <fieldset class="voies">
+                <legend class="criteres__titre">{{ t('ecran.connexion.activation.voie') }}</legend>
+                <label class="voie">
+                  <input type="radio" name="voie" value="mot-de-passe" [checked]="voie() === 'mot-de-passe'"
+                         (change)="voie.set('mot-de-passe')" />
+                  {{ t('ecran.connexion.activation.voie.mot-de-passe') }}
+                </label>
+                <label class="voie">
+                  <input type="radio" name="voie" value="identite-numerique" [checked]="voie() === 'identite-numerique'"
+                         aria-describedby="activation-voie-aide" (change)="voie.set('identite-numerique')" />
+                  {{ t('ecran.connexion.activation.voie.identite-numerique') }}
+                </label>
+                <p class="ts-champ__aide" id="activation-voie-aide">{{ t('ecran.connexion.activation.voie.identite-numerique.aide') }}</p>
+              </fieldset>
+            }
+
             @if (!sansCode) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="activation-code">{{ t('ecran.connexion.activation.code-de-remise') }}</label>
@@ -61,6 +99,7 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
               <p class="ts-champ__aide" id="activation-naissance-aide">{{ t('ecran.connexion.activation.date-de-naissance.aide') }}</p>
             </div>
 
+            @if (voie() === 'mot-de-passe') {
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="activation-mot-de-passe">{{ t('ecran.connexion.activation.mot-de-passe') }}</label>
               <input id="activation-mot-de-passe" name="motDePasse" type="password" class="ts-champ__controle"
@@ -90,14 +129,21 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
               </ul>
               <p class="ts-champ__aide">{{ t('ecran.connexion.activation.criteres.etablissement') }}</p>
             </div>
+            }
 
             @if (echec()) {
               <p class="echec" role="alert">{{ echec() }}</p>
             }
 
-            <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours() || !complet()">
-              {{ t(enCours() ? 'ecran.connexion.activation.activation-en-cours' : 'ecran.connexion.activation.activer') }}
-            </button>
+            @if (voie() === 'mot-de-passe') {
+              <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours() || !complet()">
+                {{ t(enCours() ? 'ecran.connexion.activation.activation-en-cours' : 'ecran.connexion.activation.activer') }}
+              </button>
+            } @else {
+              <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours() || !preuveComplete()">
+                {{ t(enCours() ? 'ecran.connexion.activation.activation-en-cours' : 'ecran.connexion.activation.activer-avec-l-identite-numerique') }}
+              </button>
+            }
           </form>
         } @else if (etape() === 'second-facteur') {
           <p class="explication">
@@ -226,6 +272,32 @@ type Etape = 'saisie' | 'second-facteur' | 'termine';
       min-height: 44px;
     }
 
+    .voies {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ts-espace-2);
+      margin: 0;
+      padding: var(--ts-espace-3);
+      border: 1px solid var(--ts-bordure);
+      border-radius: var(--ts-rayon-m);
+    }
+
+    /* Toute la ligne est cliquable, portée à 44 px : l'écran est souvent le premier d'un usager âgé (WCAG 2.5.8). */
+    .voie {
+      display: flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .voie input {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex: none;
+      margin: 0;
+    }
+
     .criteres ul {
       margin: var(--ts-espace-2) 0;
       padding-left: var(--ts-espace-5);
@@ -286,12 +358,20 @@ export class Activation implements OnInit {
   private readonly service = inject(ServiceActivation);
   private readonly routeur = inject(Router);
   private readonly lien = inject(LienDActivation);
+  private readonly session = inject(Session);
+  private readonly sortie = inject(SortieVersLeFournisseur);
+  /** L'issue d'un retour du fournisseur d'identité numérique, lue avant le jeton : ce retour n'en a pas. */
+  protected readonly issue = signal<IssueParLIdentiteNumerique | null>(
+    issueParLIdentiteNumerique(inject(ActivatedRoute).snapshot.queryParamMap.get('identite-numerique')),
+  );
   protected readonly jeton = this.lien.prendreLeJeton();
   /** US-650 : un lien venu d'une demande de l'usager n'a pas de code de remise; le second facteur le remplace. */
   protected readonly sansCode = this.lien.sansCode === true;
   protected readonly minimum = LONGUEUR_MINIMALE;
 
   protected readonly etape = signal<Etape>('saisie');
+  protected readonly voie = signal<Voie>('mot-de-passe');
+  protected readonly offres = signal<readonly OffreDeFederation[]>([]);
   protected readonly code = signal('');
   protected readonly dateDeNaissance = signal('');
   protected readonly motDePasse = signal('');
@@ -309,15 +389,48 @@ export class Activation implements OnInit {
   protected readonly complet = computed(
     () => (this.sansCode || this.code().trim().length > 0) && this.dateDeNaissance().length > 0 && this.assezLong() && this.concordant(),
   );
+  protected readonly refusDeLIssue = computed(() => {
+    switch (this.issue()) {
+      case 'garantie-insuffisante':
+        return this.t('ecran.connexion.activation.identite-numerique.garantie-insuffisante');
+      case 'deja-liee':
+        return this.t('ecran.connexion.activation.identite-numerique.deja-liee');
+      case 'non-offerte':
+        return this.t('ecran.connexion.activation.identite-numerique.non-offerte');
+      default:
+        return this.t('ecran.connexion.activation.identite-numerique.refus');
+    }
+  });
+  protected readonly preuveComplete = computed(
+    () => (this.sansCode || this.code().trim().length > 0) && this.dateDeNaissance().length > 0,
+  );
   protected readonly impose = computed(() => this.compte()?.secondFacteur === 'IMPOSE');
   protected readonly titre = computed(() => {
-    const etape = this.etape();
+    const etape = this.issue() === 'activee' ? 'termine' : this.etape();
     if (etape === 'second-facteur') return this.t('ecran.connexion.activation.second-facteur.titre');
     return this.t(etape === 'termine' ? 'ecran.connexion.activation.termine.titre' : 'ecran.connexion.activation.titre');
   });
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     void this.libelles.chargerAvantConnexion();
+    if (this.issue() === null && this.jeton !== null) {
+      this.offres.set(await this.session.offresDIdentiteNumerique());
+    }
+  }
+
+  protected async envoyer(): Promise<void> {
+    await (this.voie() === 'identite-numerique' ? this.activerParLIdentiteNumerique() : this.activer());
+  }
+
+  /** La preuve d'abord, au serveur; puis le fournisseur, en navigation de page entière (ADR-0025). */
+  protected async activerParLIdentiteNumerique(): Promise<void> {
+    await this.tenter(async () => {
+      this.sortie.vers(await this.service.partirParLIdentiteNumerique({
+        jeton: this.jeton ?? '',
+        code: this.sansCode ? '' : this.code().trim(),
+        dateDeNaissance: this.dateDeNaissance(),
+      }));
+    }, (erreur) => this.messageDActivationParLIdentiteNumerique(erreur));
   }
 
   protected valeur(evenement: Event): string {
@@ -383,6 +496,14 @@ export class Activation implements OnInit {
       default:
         return this.t('ecran.connexion.activation.refus');
     }
+  }
+
+  /** L'établissement de l'invitation n'offre pas l'identité numérique (422) : le mot de passe reste la voie. */
+  private messageDActivationParLIdentiteNumerique(erreur: unknown): string {
+    if (erreur instanceof HttpErrorResponse && erreur.status === 422) {
+      return this.t('ecran.connexion.activation.identite-numerique.non-offerte');
+    }
+    return this.messageDActivation(erreur);
   }
 
   /** Session d'activation échue (403) : le compte est ouvert, la connexion reste la voie. */

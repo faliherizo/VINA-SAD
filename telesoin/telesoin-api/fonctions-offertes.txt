@@ -238,6 +238,7 @@ http GET /api/exploitation/etablissements/{code}/contacts
 http GET /api/exploitation/etablissements/{code}/contrat
 http GET /api/exploitation/etablissements/{code}/destructions/{instruction}/attestation
 http GET /api/exploitation/etablissements/{code}/federation
+http GET /api/exploitation/etablissements/{code}/federation-citoyenne
 http GET /api/exploitation/etablissements/{code}/federation/essai
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat
 http GET /api/exploitation/etablissements/{code}/fin-de-contrat/paquet
@@ -465,6 +466,9 @@ http GET /api/session
 http GET /api/session/federation
 http GET /api/session/federation/depart
 http GET /api/session/federation/retour
+http GET /api/session/identite-numerique
+http GET /api/session/identite-numerique/depart
+http GET /api/session/identite-numerique/retour
 http GET /api/signatures/a-traiter
 http GET /api/signatures/regles
 http GET /api/signatures/usagers/{usager}/documents/{type}/{document}
@@ -500,6 +504,7 @@ http GET /api/utilisation/journal/export
 http GET /api/utilisation/journal/integrite
 http GET /api/utilisation/licences
 http POST /api/activation
+http POST /api/activation/identite-numerique
 http POST /api/activation/second-facteur
 http POST /api/activation/second-facteur/confirmation
 http POST /api/administration/clients-externes
@@ -875,6 +880,7 @@ http PUT /api/echanges/fils/{fil}/participants/{compte}/role
 http PUT /api/exploitation/etablissements/{code}/contacts
 http PUT /api/exploitation/etablissements/{code}/contrat
 http PUT /api/exploitation/etablissements/{code}/federation
+http PUT /api/exploitation/etablissements/{code}/federation-citoyenne
 http PUT /api/exploitation/etablissements/{code}/modules/{cle}/configuration
 http PUT /api/exploitation/facturation-des-usagers/etablissements/{code}/grille
 http PUT /api/exploitation/notes-de-version/{note}

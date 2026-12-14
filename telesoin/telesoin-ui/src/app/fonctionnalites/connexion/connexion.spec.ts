@@ -30,6 +30,7 @@ describe('Connexion', () => {
     entrer(): Promise<void>;
     acheverLaConnexion(): Promise<void>;
     passerParLeFournisseur(etablissement: string): Promise<void>;
+    passerParLIdentiteNumerique(etablissement: string): Promise<void>;
     basculerVersLeCodeDeSecours(): void;
     preremplir(compte: { identifiant: string }): void;
     metierDe(compte: { identifiant: string }): string;
@@ -41,13 +42,16 @@ describe('Connexion', () => {
 
   async function monter(
     parametres: Record<string, string> = {}, offres = [offre], reprise = true, motifDeFin: string | null = null,
+    citoyennes: readonly { etablissement: string; libelle: string }[] = [],
   ): Promise<Ecran> {
     session = jasmine.createSpyObj<Session>('Session', [
       'offresDeFederation', 'adresseDeFederation', 'reprendreDepuisLeServeur', 'ouvrirParMotDePasse',
-      'acheverAvecLeSecondFacteur', 'prendreLeMotifDeFin',
+      'acheverAvecLeSecondFacteur', 'prendreLeMotifDeFin', 'offresDIdentiteNumerique', 'adresseDIdentiteNumerique',
     ]);
     session.prendreLeMotifDeFin.and.returnValue(motifDeFin);
     session.offresDeFederation.and.resolveTo(offres);
+    session.offresDIdentiteNumerique.and.resolveTo(citoyennes);
+    session.adresseDIdentiteNumerique.and.resolveTo('https://citoyen.exemple/autoriser');
     session.adresseDeFederation.and.resolveTo('https://idp.exemple/autoriser');
     session.reprendreDepuisLeServeur.and.resolveTo(reprise);
     TestBed.configureTestingModule({
@@ -252,6 +256,63 @@ describe('Connexion', () => {
       await monter({ federation: 'reauthentification-refusee' });
       expect(notifications.erreur).toHaveBeenCalled();
       expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/accueil');
+    });
+  });
+
+  describe('identité numérique des usagers et des proches (US-649, ADR-0264)', () => {
+    const citoyenne = { etablissement: 'SQ-CN', libelle: 'VINA Identité citoyenne (simulation)' };
+
+    it('un bouton par établissement qui l’offre, avant le compte local, même sans fournisseur du personnel', async () => {
+      await monter({}, [], true, null, [citoyenne]);
+      const contenu = texte();
+      expect(contenu).toContain('Usagers et proches');
+      expect(contenu).toContain('Se connecter avec VINA Identité citoyenne (simulation)');
+      expect(contenu.indexOf('Usagers et proches')).toBeLessThan(contenu.indexOf('Compte local autorisé'));
+      expect(contenu).not.toContain('Connexion institutionnelle');
+      const bouton = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')]
+        .find((candidat) => candidat.textContent!.includes('VINA Identité citoyenne'))!;
+      bouton.click();
+      await fixture.whenStable();
+      expect(session.adresseDIdentiteNumerique).toHaveBeenCalledWith('SQ-CN');
+    });
+
+    it('sans offre, aucune section citoyenne', async () => {
+      await monter();
+      expect(texte()).not.toContain('Usagers et proches');
+    });
+
+    it('part chez le service, ou dit qu’il ne répond pas', async () => {
+      const ecran = await monter({}, [], true, null, [citoyenne]);
+      await ecran.passerParLIdentiteNumerique('SQ-CN');
+      expect(fenetre.location.assign).toHaveBeenCalledWith('https://citoyen.exemple/autoriser');
+      session.adresseDIdentiteNumerique.and.rejectWith(new Error('panne'));
+      await ecran.passerParLIdentiteNumerique('SQ-CN');
+      expect(ecran.echec()).toContain('service d’identité numérique n’est pas joignable');
+    });
+
+    it('retour accepté : vers l’accueil; second facteur dû : à la saisie du code', async () => {
+      await monter({ 'identite-numerique': 'ok' });
+      expect(navigation).toHaveBeenCalledWith(['/accueil']);
+      TestBed.resetTestingModule();
+      const ecran = await monter({ 'identite-numerique': 'second-facteur' });
+      expect(ecran.attendLeSecondFacteur()).toBeTrue();
+    });
+
+    it('chaque refus dit quoi faire, sans rien révéler d’autre', async () => {
+      const attendus: Record<string, string> = {
+        'garantie-insuffisante': 'niveau de garantie',
+        'non-liee': 'Activez d’abord votre compte',
+        refus: 'n’a pas abouti',
+        inconnu: 'n’a pas abouti',
+      };
+      for (const [issue, attendu] of Object.entries(attendus)) {
+        TestBed.resetTestingModule();
+        const ecran = await monter({ 'identite-numerique': issue });
+        expect(ecran.echec()).withContext(issue).toContain(attendu);
+      }
+      TestBed.resetTestingModule();
+      const sansSession = await monter({ 'identite-numerique': 'ok' }, [offre], false);
+      expect(sansSession.echec()).toContain('n’a pas abouti');
     });
   });
 

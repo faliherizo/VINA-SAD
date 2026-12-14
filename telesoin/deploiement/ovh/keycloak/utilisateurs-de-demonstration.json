@@ -40,7 +40,9 @@
         "firstName": "Dominique",
         "lastName": "Clé",
         "facteur": "totp-preinscrit",
-        "actions": ["webauthn-register"],
+        "actions": [
+          "webauthn-register"
+        ],
         "role": "Inscrit une clé de sécurité WebAuthn, puis l'utilise au lieu du code (e2e KC-05); aucun compte Télésoin"
       }
     ],
@@ -52,6 +54,47 @@
         "lastName": "Tremblay",
         "facteur": "totp-preinscrit",
         "role": "Même identifiant qu'à la Capitale-Nationale, autre personne : refusée par Télésoin (e2e KC-04)"
+      }
+    ],
+    "telesoin-citoyen": [
+      {
+        "id": "c1717e00-0c00-4000-8000-00000000c903",
+        "username": "citoyen.garantie3",
+        "firstName": "Gabrielle",
+        "lastName": "Gagné",
+        "facteur": "aucun",
+        "attributes": {
+          "niveau_de_garantie": [
+            "urn:vina:sqin-simule:garantie:3"
+          ]
+        },
+        "role": "Identité citoyenne SIMULÉE, garantie 3 : active un compte d'usager avec l'identité numérique, puis s'y connecte sans second facteur (US-649)"
+      },
+      {
+        "id": "c1717e00-0c00-4000-8000-00000000c902",
+        "username": "citoyen.garantie2",
+        "firstName": "Rémi",
+        "lastName": "Roy",
+        "facteur": "aucun",
+        "attributes": {
+          "niveau_de_garantie": [
+            "urn:vina:sqin-simule:garantie:2"
+          ]
+        },
+        "role": "Identité citoyenne SIMULÉE, garantie 2 (le minimum de la démonstration) : active et se connecte (US-649)"
+      },
+      {
+        "id": "c1717e00-0c00-4000-8000-00000000c901",
+        "username": "citoyen.garantie1",
+        "firstName": "Lucie",
+        "lastName": "Lavoie",
+        "facteur": "aucun",
+        "attributes": {
+          "niveau_de_garantie": [
+            "urn:vina:sqin-simule:garantie:1"
+          ]
+        },
+        "role": "Identité citoyenne SIMULÉE, garantie 1 (sous le minimum) : l'activation est refusée, garantie insuffisante (US-649)"
       }
     ]
   }

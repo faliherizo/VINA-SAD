@@ -1,5 +1,6 @@
 motif;classe;raison
 ^(GET|POST) /api/session/federation;public;Connexion fédérée : ouverte sans session (ConfigurationSecurite)
+^GET /api/session/identite-numerique;public;Identité numérique des usagers et des proches : ouverte sans session (US-649, ConfigurationSecurite)
 ^GET /api/interface/libelles/connexion$;public;Libellés de l'écran de connexion, lus avant toute session (ADR-0120)
 ^GET /api/analytique/odata;public;Flux OData lu par l'outil de BI, compte de lecture en authentification de base (ADR-0098)
 ^POST /api/integrations/vinasign/evenements$;public;Webhooks signés HMAC de VinaSign (ADR-0126)

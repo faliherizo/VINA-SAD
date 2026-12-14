@@ -59,6 +59,9 @@ services:
       SPRING_MAIL_PORT: "1025"
       TELESOIN_INVITATIONS_TEXTO: simule
       TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE: ${TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE:-${TELESOIN_ORIGINES_APPLICATION:-}}
+      # US-649 (ADR-0264) : secret du client « telesoin » du royaume « telesoin-citoyen », doublure VINA de l'identité
+      # numérique citoyenne (SQIN simulé). Même provenance que les précédents; vide : l'identité numérique est refusée.
+      TELESOIN_OIDC_DEMO_CITOYEN: ${TELESOIN_OIDC_DEMO_CITOYEN:-}
   ui:
     mem_limit: 128m
     logging: *journaux

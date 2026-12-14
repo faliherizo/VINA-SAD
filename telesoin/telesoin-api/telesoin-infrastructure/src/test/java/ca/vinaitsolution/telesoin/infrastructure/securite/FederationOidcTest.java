@@ -166,6 +166,16 @@ class FederationOidcTest {
         }
 
         @Test
+        @DisplayName("niveau de garantie (acr) rendu tel quel, ou absent s'il manque ou n'est pas un texte (US-649)")
+        void garantie() {
+            assertThat(attester(demande(Invite.CONNEXION)).garantie()).isNull();
+            fournisseur.alterer(jeton -> jeton.claim("acr", "urn:vina:sqin-simule:garantie:2"));
+            assertThat(attester(demande(Invite.CONNEXION)).garantie()).isEqualTo("urn:vina:sqin-simule:garantie:2");
+            fournisseur.alterer(jeton -> jeton.claim("acr", 2));
+            assertThat(attester(demande(Invite.CONNEXION)).garantie()).isNull();
+        }
+
+        @Test
         @DisplayName("revendications mal typées : ni MFA, ni instant d'authentification")
         void malTypees() {
             fournisseur.alterer(jeton -> jeton.claim("amr", "mfa").claim("auth_time", "hier"));
@@ -274,7 +284,7 @@ class FederationOidcTest {
             assertThat(identite.identifiant()).isEqualTo("inf.tremblay");
             assertThat(identite.sujet().sujet()).isNotEqualTo("objet");
             assertThat(IdentiteAttestee.class.getRecordComponents()).extracting(c -> c.getName())
-                    .containsExactly("identifiant", "sujet", "authentifieeA", "mfaAttestee", "attributs");
+                    .containsExactly("identifiant", "sujet", "authentifieeA", "mfaAttestee", "attributs", "garantie");
             assertThat(IdentiteAttestee.AttributsDuLocataire.class.getRecordComponents()).extracting(c -> c.getName())
                     .as("ni rôles ni courriel : seulement locataire, objet et groupes").containsExactly(
                             "locataire", "objet", "groupes");

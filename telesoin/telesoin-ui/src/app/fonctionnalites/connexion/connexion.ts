@@ -100,7 +100,8 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
           <p class="information" role="status">{{ information() }}</p>
         }
 
-        @if (federation().length > 0) {
+        @if (federation().length > 0 || identiteNumerique().length > 0) {
+          @if (federation().length > 0) {
           <!--
             Devis 18.1 (ADR-0025) : la connexion institutionnelle est la voie normale, elle vient donc
             en premier. Un bouton par établissement qui a activé son fournisseur : le serveur tranche,
@@ -121,6 +122,28 @@ import { LIBELLES_CONNEXION } from './libelles-connexion';
               </button>
             }
           </section>
+          }
+
+          @if (identiteNumerique().length > 0) {
+          <!--
+            US-649 (ADR-0264) : les usagers et les proches dont le compte a été lié à l'identité numérique à son
+            activation. Un bouton par établissement qui l'offre; le compte n'est jamais rapproché à la volée.
+          -->
+          <section class="federation" aria-labelledby="titre-identite-numerique">
+            <h2 id="titre-identite-numerique">{{ t('ecran.connexion.identite-numerique') }}</h2>
+            <p class="federation__aide">{{ t('ecran.connexion.identite-numerique.aide') }}</p>
+            @for (offre of identiteNumerique(); track offre.etablissement) {
+              <button
+                type="button"
+                class="ts-bouton federation__bouton"
+                [attr.aria-busy]="enCours() ? 'true' : null"
+                (click)="passerParLIdentiteNumerique(offre.etablissement)"
+              >
+                {{ t('ecran.connexion.se-connecter', { offre: offre.libelle }) }}
+              </button>
+            }
+          </section>
+          }
 
           <!-- Un trait qui porte le mot « ou » : sans lui, les deux voies se lisent comme deux
                étapes d'une même suite, et l'on croit devoir faire les deux. -->
@@ -552,6 +575,8 @@ export class Connexion implements OnInit, OnDestroy {
 
   private readonly offres = signal<readonly OffreDeFederation[]>([]);
   protected readonly federation = this.offres.asReadonly();
+  private readonly offresCitoyennes = signal<readonly OffreDeFederation[]>([]);
+  protected readonly identiteNumerique = this.offresCitoyennes.asReadonly();
 
   private readonly messageDInformation = signal<string | null>(null);
   protected readonly information = this.messageDInformation.asReadonly();
@@ -565,9 +590,15 @@ export class Connexion implements OnInit, OnDestroy {
    */
   async ngOnInit(): Promise<void> {
     void this.libelles.chargerAvantConnexion();
-    this.offres.set(await this.session.offresDeFederation());
+    const [offres, citoyennes] = await Promise.all([
+      this.session.offresDeFederation(),
+      this.session.offresDIdentiteNumerique(),
+    ]);
+    this.offres.set(offres);
+    this.offresCitoyennes.set(citoyennes);
     await this.traiterLeMotif();
     await this.traiterLeRetourDeFederation();
+    await this.traiterLeRetourDeLIdentiteNumerique();
   }
 
   /**
@@ -631,6 +662,45 @@ export class Connexion implements OnInit, OnDestroy {
     this.messageDEchec.set(
       this.t('ecran.connexion.la-connexion-par-le-service-d-identites'),
     );
+  }
+
+  /**
+   * US-649 : retour de l'identité numérique citoyenne. L'issue est un mot, jamais un motif; deux refus se disent
+   * parce qu'ils disent quoi faire sans rien révéler d'un compte : la garantie trop faible, et l'identité que
+   * personne n'a encore liée à un compte (l'activation est alors la voie).
+   */
+  private async traiterLeRetourDeLIdentiteNumerique(): Promise<void> {
+    const issue = this.route.snapshot.queryParamMap.get('identite-numerique');
+    if (!issue) {
+      return;
+    }
+    if (issue === 'second-facteur') {
+      this.secondFacteurAttendu.set(true);
+      return;
+    }
+    if (issue === 'ok' && (await this.session.reprendreDepuisLeServeur())) {
+      await this.routeur.navigate(['/accueil']);
+      return;
+    }
+    if (issue === 'garantie-insuffisante') {
+      this.messageDEchec.set(this.t('ecran.connexion.identite-numerique.garantie-insuffisante'));
+      return;
+    }
+    this.messageDEchec.set(this.t(issue === 'non-liee'
+      ? 'ecran.connexion.identite-numerique.non-liee'
+      : 'ecran.connexion.identite-numerique.refus'));
+  }
+
+  /** Quitte l'application pour le service d'identité numérique (navigation de page entière, ADR-0025). */
+  protected async passerParLIdentiteNumerique(etablissement: string): Promise<void> {
+    this.connexionEnCours.set(true);
+    this.messageDEchec.set(null);
+    try {
+      this.sortie.vers(await this.session.adresseDIdentiteNumerique(etablissement));
+    } catch {
+      this.messageDEchec.set(this.t('ecran.connexion.identite-numerique.injoignable'));
+      this.connexionEnCours.set(false);
+    }
   }
 
   /** Retour d'une réauthentification chez le fournisseur : vers l'écran d'où elle a été demandée. */
