@@ -30,6 +30,8 @@ env:
     element: "Confirmer maintenant"
     direction: DOWN
 - tapOn: "Confirmer maintenant"
-- extendedWaitUntil:
-    visible: "Service confirmé, avec sa preuve\\."
+# Confirmé, le bloc se resserre au-dessus : on remonte jusqu'au message.
+- scrollUntilVisible:
+    element: "Service confirmé, avec sa preuve\\."
+    direction: UP
     timeout: 30000

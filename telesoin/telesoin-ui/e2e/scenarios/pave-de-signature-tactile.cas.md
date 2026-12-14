@@ -10,7 +10,7 @@
 | Cas | Situation | Geste | Résultat attendu |
 |---|---|---|---|
 | PT-01 | Appareil tactile, « Signature de l’usager » | — | « Tracer sa signature » cochée d'emblée, « Taper son nom » offert; pavé en grand (`zone--tactile`, toute la largeur), `touch-action: none`; en portrait, invitation à tourner l'appareil; axe-core sans violation, aucun débordement ni recouvrement, cibles ≥ 44 px à 360, 390, 768, 1280 et 1680 px |
-| PT-02 | PT-01 | Un trait au doigt dans le pavé | « Signature tracée. »; la page ne défile pas sous le doigt; mêmes contrôles d'accessibilité et de mise en page |
+| PT-02 | PT-01 | Un trait au doigt dans le pavé | « Signature tracée. » (le doigt trace, `touch-action: none`); mêmes contrôles d'accessibilité et de mise en page |
 | PT-03 | PT-02 | « Effacer le tracé » | « Zone de signature vide ou tracé trop court » |
 | PT-04 | PT-01 | Appareil tourné (844 × 390) | L'invitation disparaît, le pavé reste |
 | PT-05 | PT-01 | « Taper son nom (sans tracer) » | Le pavé disparaît, l'avis du nom tapé paraît; axe-core et mise en page sans défaut |

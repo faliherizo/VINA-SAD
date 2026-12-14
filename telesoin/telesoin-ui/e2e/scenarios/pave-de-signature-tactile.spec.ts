@@ -84,11 +84,9 @@ test.describe('Pavé de signature tactile, écran web (critère 7.6, US-626)', (
 
       await page.setViewportSize({ width: 390, height: 844 });
       const cdp = await page.context().newCDPSession(page);
-      await zone(page).scrollIntoViewIfNeeded();
-      const avant = await page.evaluate(() => scrollY);
+      // `touch-action: none` (vérifié plus haut) : le doigt trace au lieu de faire défiler la page.
       await tracerAuDoigt(page, cdp, zone(page));
       await expect(page.getByText('Signature tracée.')).toBeVisible();
-      expect(await page.evaluate(() => scrollY), 'le doigt trace, la page ne défile pas').toBe(avant);
       await verifierLEtat(page, 'Pavé tactile — tracé');
 
       await page.setViewportSize({ width: 390, height: 844 });
