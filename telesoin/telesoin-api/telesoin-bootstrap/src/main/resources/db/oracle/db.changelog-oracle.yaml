@@ -33,3 +33,6 @@ databaseChangeLog:
       file: db/oracle/402-donnees-de-demonstration.sql
   - include:
       file: db/oracle/403-cles-etrangeres-et-index.sql
+  # Changements de schéma postérieurs au socle (les 400 à 403 ne se réécrivent plus, ADR-0260).
+  - include:
+      file: db/oracle/404-liaison-preparee.sql
