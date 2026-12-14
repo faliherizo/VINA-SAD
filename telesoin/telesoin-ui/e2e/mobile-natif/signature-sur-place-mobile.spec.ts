@@ -143,10 +143,13 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
 async function tracerAuDoigt(page: Page, cdp: CDPSession, cible: Locator): Promise<void> {
   await cible.scrollIntoViewIfNeeded();
   const boite = (await cible.boundingBox())!;
-  const point = (rang: number) => ({ x: boite.x + 20 + rang * (boite.width - 40) / 12,
-    y: boite.y + boite.height / 2 + (rang % 2 ? -15 : 15) });
+  const point = (rang: number) => ({ id: 1, radiusX: 4, radiusY: 4, force: 1,
+    x: Math.round(boite.x + 20 + rang * (boite.width - 40) / 12),
+    y: Math.round(boite.y + boite.height / 2 + (rang % 2 ? -15 : 15)) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(0)] });
   for (let rang = 1; rang <= 12; rang++) {
+    // Une image par pas : le système de répondeurs de React Native Web suit le doigt geste par geste.
+    await page.waitForTimeout(20);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(rang)] });
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -240,10 +243,17 @@ test.describe('7.6 — signature sur place dans VinaSign, application de l’int
       const echanges = await ouvrirLaSignature(page);
       await expect(choix(page, 'Tracer sa signature')).toHaveAttribute('aria-checked', 'true');
       await expect(page.getByText(/tournez l’appareil à l’horizontale/)).toBeVisible();
+      await verifierLEtat(page, 'pavé tactile — vide');
       const cdp = await page.context().newCDPSession(page);
       await tracerAuDoigt(page, cdp, page.getByLabel(/^Zone de signature/));
       await expect(page.getByText('Signature tracée.')).toBeVisible();
-      await verifierLEtat(page, 'pavé tactile — tracé');
+      // L'encre du tracé est faite de points qui se touchent par construction, comme les barres d'un SVG : le
+      // recouvrement s'éprouve sur le pavé vide (ci-dessus); tracé, l'écran reste sans violation ni débordement.
+      await verifierLAccessibilite(page, 'pavé tactile — tracé');
+      for (const { nom, ...format } of LARGEURS) {
+        await page.setViewportSize(format);
+        await verifierAucunDebordement(page, `pavé tactile — tracé — ${nom}`);
+      }
       await page.setViewportSize({ width: 844, height: 390 });
       await expect(page.getByText(/tournez l’appareil à l’horizontale/)).toHaveCount(0);
       await page.setViewportSize({ width: 390, height: 844 });

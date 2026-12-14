@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { ContenuDeConfirmation, ListesDeSaisie } from '../intervenant/contrats';
@@ -65,6 +65,12 @@ type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
       readonly usager: string | null; readonly horsLigne: boolean;
       readonly offreSurPlace: OffreDeSignatureSurPlace | null }
   | { readonly phase: 'indisponible' };
+
+/**
+ * Au doigt, la zone trace au lieu de faire défiler l'écran (US-626) : sans effet en natif, où le répondeur garde le
+ * geste, mais nécessaire au rendu web, dont le navigateur prendrait sinon le glissé pour un défilement.
+ */
+const SANS_DEFILEMENT_TACTILE = { touchAction: 'none' } as unknown as ViewStyle;
 
 /** Pas, en points, entre deux points dessinés d'un même trait : un trait continu sans bibliothèque de dessin. */
 const PAS_DU_DESSIN = 3;
@@ -329,7 +335,7 @@ function Trace({ changer }: { readonly changer: (trace: string) => void }) {
   return (
     <View style={styles.bloc}>
       <View
-        style={styles.zone}
+        style={[styles.zone, SANS_DEFILEMENT_TACTILE]}
         accessible
         accessibilityRole="image"
         accessibilityLabel={libellesDesPreuves.zone}
