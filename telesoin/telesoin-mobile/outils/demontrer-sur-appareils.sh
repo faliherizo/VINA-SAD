@@ -9,7 +9,8 @@
 #
 # Usage : outils/demontrer-sur-appareils.sh [ios|android|tous] [--reconstruire]
 # (--reconstruire : reconstruit l'application; les projets natifs ne sont produits que s'ils manquent.)
-# Réglages : APPAREIL_IOS (défaut « iPhone 16 Pro »), AVD (défaut TelesoinDemo), MAESTRO, ANDROID_HOME.
+# Réglages : APPAREIL_IOS (défaut « iPhone 16 Pro »), AVD (défaut TelesoinDemo), MAESTRO, ANDROID_HOME;
+# PARCOURS=preuve ne joue que la confirmation avec preuve (US-626, parcours 15 à 18).
 set -uo pipefail
 
 ICI=$(cd "$(dirname "$0")/.." && pwd)
@@ -132,6 +133,42 @@ reponse_recue() {
     if (recues.length !== 1) throw new Error(`${recues.length} réponse(s) reçue(s)`);' "Je serai chez Mme Tremblay"
 }
 
+# US-626 : ce que la doublure a reçu du parcours, seule confirmation depuis sa remise à zéro. « trace » : tracé d'au
+# moins 5 segments, sans enveloppe; « nom » : ni tracé ni enveloppe; « position » : coordonnées relevées;
+# « vinasign » : l'enveloppe nommée est signée au simulateur, et la session refusée d'abord a été annulée.
+preuve_recue() {
+  doublure GET etat | node -e '
+    const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const recues = etat.confirmations;
+    if (recues.length !== 1) throw new Error(`${recues.length} confirmation(s) reçue(s)`);
+    const preuve = recues[0].preuve ?? {};
+    const signature = preuve.signature;
+    const enveloppes = Object.values(etat.enveloppes);
+    const attendus = {
+      trace: () => signature && /^M \d+ \d+( L \d+ \d+){5,}/.test(signature.trace ?? "") && !signature.enveloppe,
+      nom: () => signature && signature.trace === null && !signature.enveloppe,
+      position: () => typeof preuve.position?.latitude === "number" && preuve.position.indisponible === null,
+      vinasign: () => signature?.trace === null && enveloppes.some((e) => e.enveloppe === signature.enveloppe
+        && e.statut === "SIGNEE") && enveloppes.some((e) => e.statut === "ANNULEE"),
+    };
+    if (!attendus[process.argv[1]]()) throw new Error(JSON.stringify(recues[0]));
+    console.log(JSON.stringify(recues[0]));' "$1"
+}
+
+# US-626 : la confirmation avec preuve (critère 7.6) — tracé, nom tapé, position, session VinaSign simulée —, la
+# doublure remise à zéro avant chaque parcours (le service confirmé par l'un ne l'est plus pour le suivant).
+confirmation_avec_preuve() {
+  local plateforme=$1 appareil=$2 racine=$3 densite=$4 paire parcours attendu
+  for paire in 15-preuve-signature-tracee:trace 16-preuve-nom-tape:nom 17-preuve-geolocalisation:position \
+      18-preuve-session-vinasign:vinasign; do
+    parcours=${paire%%:*} attendu=${paire##*:}
+    doublure POST reinitialiser >/dev/null
+    jouer "$plateforme" "$appareil" "$parcours.yaml" "RACINE=$racine"
+    controler "[$plateforme] US-626 $parcours : preuve reçue ($attendu)" preuve_recue "$attendu"
+  done
+  hierarchie "$plateforme" "$appareil" preuve-confirmee "$densite"
+}
+
 # Les écrans de l'intervenante (US-589 à US-593, US-597) : les cinq onglets ouverts à la doublure le temps des
 # parcours 10 à 12.
 ecrans_de_l_intervenante() {
@@ -213,6 +250,7 @@ demontrer_sur_ios() {
   done
   oublier
   ecrans_de_l_intervenante ios "$udid" "$racine" 1
+  confirmation_avec_preuve ios "$udid" "$racine" 1
   xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "VINATLSOIN"' >"$SORTIES/ios/journal.log" 2>&1
 }
 
@@ -263,6 +301,13 @@ demontrer_sur_android() {
   local densite; densite=$("$ADB" -s "$serie" shell wm density | awk '{d=$NF} END {print d/160}')
   # L'émulateur joint l'hôte par 10.0.2.2 : ce chemin passe par son réseau, que le mode avion coupe vraiment.
   local racine="http://10.0.2.2:$PORT_API"
+  if [[ "${PARCOURS:-tous}" == preuve ]]; then
+    avion() { "$ADB" -s "$serie" shell cmd connectivity airplane-mode "$1"; }
+    avion disable
+    confirmation_avec_preuve android "$serie" "$racine" "$densite"
+    kill "$PID_VEILLE" 2>/dev/null
+    return
+  fi
   local restrictions="/data/system/users/0/res_$PAQUET.xml"
   # Ce que DevicePolicyManager.setApplicationRestrictions écrit pour une console MDM, écrit ici en root.
   gerer() {
@@ -332,6 +377,7 @@ demontrer_sur_android() {
   jouer android "$serie" 08-photo-sans-permission.yaml
   oublier
   ecrans_de_l_intervenante android "$serie" "$racine" "$densite"
+  confirmation_avec_preuve android "$serie" "$racine" "$densite"
   "$ADB" -s "$serie" logcat -d >"$SORTIES/android/logcat.log" 2>&1
   kill "$PID_VEILLE" 2>/dev/null
 }

@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { Localisateur, Releve } from './localisateur';
@@ -53,6 +54,17 @@ export function cheminDuTrace(traits: readonly (readonly Point[])[], largeur: nu
 export function segmentsDuChemin(chemin: string): number {
   return chemin ? chemin.split(' L ').length - 1 : 0;
 }
+
+/**
+ * Vrai sur un appareil dont le pointeur principal est le doigt ou le stylet (`pointer: coarse`) — téléphone,
+ * tablette —, comme le pavé de VinaSign (VS-051) : le pavé s'y ouvre en grand, prêt à tracer (US-626, ADR-0262).
+ */
+export function pointeurTactile(fenetre: Pick<Window, 'matchMedia'> | null | undefined): boolean {
+  return fenetre?.matchMedia?.('(pointer: coarse)').matches === true;
+}
+
+/** L'épaisseur du trait, plus forte au doigt qu'à la souris : le tracé reste lisible sur un grand pavé. */
+export const EPAISSEUR_DU_TRAIT = { souris: 4, doigt: 6 } as const;
 
 /** Ce que la personne a saisi de la preuve, tel que l'écran le tient. */
 export interface SaisieDeLaPreuve {
@@ -151,6 +163,22 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve, tra
       cursor: crosshair;
     }
 
+    /* Au doigt : toute la largeur, pour signer comme sur papier (US-626). */
+    .zone--tactile {
+      max-width: none;
+      min-height: 10rem;
+    }
+
+    .paysage {
+      display: none;
+    }
+
+    @media (orientation: portrait) and (max-width: 40rem) {
+      .paysage {
+        display: block;
+      }
+    }
+
     .choix {
       display: flex;
       flex-wrap: wrap;
@@ -219,7 +247,10 @@ export function preuveDepuis(mode: Mecanisme | '', saisie: SaisieDeLaPreuve, tra
             <p class="avis">{{ s('ecran.signature-sur-place.au-nom-de', { usager: usager() }) }}</p>
           }
         } @else if (saisie().moyen === 'TRACE') {
-          <canvas #zone class="zone" width="600" height="300" role="img"
+          @if (tactile) {
+            <p class="avis paysage">{{ t('ecran.preuves-de-confirmation.tournez-l-appareil-a-l-horizontale') }}</p>
+          }
+          <canvas #zone class="zone" [class.zone--tactile]="tactile" width="600" height="300" role="img"
                   [attr.aria-label]="t('ecran.preuves-de-confirmation.zone-de-signature-tracez-avec-le-doigt')"
                   (pointerdown)="commencer($event)" (pointermove)="prolonger($event)" (pointerup)="terminer()"
                   (pointerleave)="terminer()" (pointercancel)="terminer()"></canvas>
@@ -280,6 +311,8 @@ export class SaisieDeLaPreuveEncart {
   /** La saisie du formulaire parent, complétée en place comme le reste du constat. */
   readonly saisie = input.required<SaisieDeLaPreuve>();
   private readonly localisateur = inject(Localisateur);
+  /** Le pavé au doigt ou au stylet (`pointer: coarse`) : en grand, trait épais; à la souris, les deux façons restent offertes. */
+  protected readonly tactile = pointeurTactile(inject(DOCUMENT).defaultView);
 
   private readonly zone = viewChild<ElementRef<HTMLCanvasElement>>('zone');
   private readonly traits: Point[][] = [];
@@ -313,7 +346,7 @@ export class SaisieDeLaPreuveEncart {
     trait.push(point);
     const contexte = this.zone()?.nativeElement.getContext('2d');
     if (contexte) {
-      contexte.lineWidth = 4;
+      contexte.lineWidth = this.tactile ? EPAISSEUR_DU_TRAIT.doigt : EPAISSEUR_DU_TRAIT.souris;
       contexte.lineCap = 'round';
       contexte.strokeStyle = '#1a1a1a';
       contexte.beginPath();

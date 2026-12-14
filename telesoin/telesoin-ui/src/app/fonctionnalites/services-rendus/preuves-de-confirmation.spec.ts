@@ -2,10 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Localisateur, Releve, raisonSansPosition } from './localisateur';
 import {
+  EPAISSEUR_DU_TRAIT,
   PreuveDeLaVersion,
   SaisieDeLaPreuve,
   SaisieDeLaPreuveEncart,
   cheminDuTrace,
+  pointeurTactile,
   preuveDepuis,
   saisieDeLaPreuveVide,
   segmentsDuChemin,
@@ -27,6 +29,16 @@ describe('Preuves de confirmation', () => {
       expect(segmentsDuChemin(chemin)).toBe(2);
       expect(segmentsDuChemin('')).toBe(0);
       expect(cheminDuTrace([[{ x: 1, y: 1 }]], 0, 0)).toBe('M 300 150');
+    });
+
+    it('US-626 : le pointeur tactile se lit à « pointer: coarse », jamais supposé', () => {
+      const media = (matches: boolean) => ({ matchMedia: (requete: string) =>
+        ({ matches: matches && requete === '(pointer: coarse)' }) as MediaQueryList });
+      expect(pointeurTactile(media(true))).toBeTrue();
+      expect(pointeurTactile(media(false))).toBeFalse();
+      expect(pointeurTactile(null)).toBeFalse();
+      expect(pointeurTactile(undefined)).toBeFalse();
+      expect(pointeurTactile({} as Window)).toBeFalse();
     });
 
     it('le refus de la permission se distingue de la position introuvable', () => {
@@ -118,6 +130,43 @@ describe('Preuves de confirmation', () => {
     function pointeur(zone: Element, type: string, x: number, y: number): void {
       zone.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true }));
     }
+
+    function tracerSixSegments(zone: HTMLCanvasElement): void {
+      const cadre = zone.getBoundingClientRect();
+      pointeur(zone, 'pointerdown', cadre.left + 5, cadre.top + 5);
+      for (let pas = 1; pas <= 6; pas++) {
+        pointeur(zone, 'pointermove', cadre.left + 5 + pas * 20, cadre.top + 5 + (pas % 2) * 20);
+      }
+      pointeur(zone, 'pointerup', cadre.left + 140, cadre.top + 30);
+    }
+
+    it('US-626 : au doigt, le pavé s’ouvre en « Tracer », en grand, trait épais; le nom tapé reste offert', async () => {
+      spyOn(window, 'matchMedia').and.callFake((requete: string) =>
+        ({ matches: requete === '(pointer: coarse)' }) as MediaQueryList);
+      const page = monter('SIGNATURE_DE_L_USAGER');
+      const zone = page.querySelector('canvas')!;
+      expect(saisie.moyen).toBe('TRACE');
+      expect(zone.classList).toContain('zone--tactile');
+      expect(getComputedStyle(zone).touchAction).toBe('none');
+      expect(page.querySelector('.paysage')?.textContent).toContain('tournez-le à l’horizontale');
+      expect(page.querySelector('input[value="NOM_TAPE"]')).not.toBeNull();
+      tracerSixSegments(zone);
+      fixture.detectChanges();
+      expect(zone.getContext('2d')!.lineWidth).toBe(EPAISSEUR_DU_TRAIT.doigt);
+      expect(segmentsDuChemin(saisie.trace)).toBe(6);
+    });
+
+    it('US-626 : à la souris, le pavé garde sa taille et son trait, et les deux façons sont offertes', () => {
+      spyOn(window, 'matchMedia').and.callFake(() => ({ matches: false }) as unknown as MediaQueryList);
+      const page = monter('SIGNATURE_DE_L_USAGER');
+      const zone = page.querySelector('canvas')!;
+      expect(zone.classList).not.toContain('zone--tactile');
+      expect(page.querySelector('.paysage')).toBeNull();
+      expect(page.querySelector('input[value="TRACE"]')).not.toBeNull();
+      expect(page.querySelector('input[value="NOM_TAPE"]')).not.toBeNull();
+      tracerSixSegments(zone);
+      expect(zone.getContext('2d')!.lineWidth).toBe(EPAISSEUR_DU_TRAIT.souris);
+    });
 
     it('la signature : récapitulatif, tracé dans la zone, effacement, nom tapé en alternative', async () => {
       const page = monter('SIGNATURE_DE_L_USAGER');

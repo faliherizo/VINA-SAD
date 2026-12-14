@@ -1,0 +1,43 @@
+# CP-M-01 (US-626, critère 7.6, ADR-0103) : sur l'appareil, l'usager signe au doigt — le pavé s'ouvre en « Tracer » —,
+# la signature tracée part avec la confirmation, en ligne. La doublure garde la preuve reçue (contrôle du script).
+appId: ca.vinaitsolution.telesoin
+name: CP-M-01 signature tracée au doigt
+tags: [us-626]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+  SIGNATAIRE: Louise Tremblay
+---
+- runFlow: sous-parcours/ouvrir-les-preuves.yaml
+- tapOn: "Signature de l.usager"
+- scrollUntilVisible:
+    element: "Récapitulatif que l.usager confirme"
+    direction: DOWN
+- assertVisible: ".*Usager : Tremblay, Louise.*"
+- runFlow: sous-parcours/ecrire-le-signataire.yaml
+# Le pavé est ouvert en « Tracer » par défaut, sur un écran tactile.
+- scrollUntilVisible:
+    element: "Zone de signature.*"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Zone de signature vide ou tracé trop court\\."
+- swipe:
+    from: "Zone de signature.*"
+    direction: RIGHT
+    duration: 900
+- swipe:
+    from: "Zone de signature.*"
+    direction: UP
+    duration: 600
+- extendedWaitUntil:
+    visible: "Signature tracée\\."
+    timeout: 10000
+- takeScreenshot: CP-M-01-trace
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+- tapOn: "Confirmer maintenant"
+- extendedWaitUntil:
+    visible: "Service confirmé, avec sa preuve\\."
+    timeout: 30000
+- takeScreenshot: CP-M-01-confirme

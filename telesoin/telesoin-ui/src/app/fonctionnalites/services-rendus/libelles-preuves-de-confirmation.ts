@@ -17,6 +17,8 @@ export const LIBELLES_PREUVES_DE_CONFIRMATION = {
   'ecran.preuves-de-confirmation.taper-son-nom-sans-tracer': 'Taper son nom (sans tracer)',
   'ecran.preuves-de-confirmation.zone-de-signature-tracez-avec-le-doigt':
     'Zone de signature : tracez avec le doigt, le stylet ou la souris. Sans pointage, choisissez « Taper son nom ».',
+  'ecran.preuves-de-confirmation.tournez-l-appareil-a-l-horizontale':
+    'Pour signer plus à l’aise sur un téléphone, tournez-le à l’horizontale : la zone s’élargit.',
   'ecran.preuves-de-confirmation.effacer-le-trace': 'Effacer le tracé',
   'ecran.preuves-de-confirmation.en-confirmant-la-personne-atteste-par-son-nom':
     'En confirmant, la personne atteste par son nom tapé ci-dessus, faute de pouvoir tracer.',

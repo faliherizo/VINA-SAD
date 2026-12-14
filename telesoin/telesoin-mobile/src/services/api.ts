@@ -33,6 +33,7 @@ import { FILE_DES_MESURES } from './file-envoi';
 import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
+import { SessionSurPlace } from '../intervenant/signature-sur-place';
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { PageDeTaches, PortDesTaches, compterLesTaches, lireMesTachesOuvertes } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
@@ -949,6 +950,45 @@ export async function confirmerLOccurrence(
     throw new ErreurApi(detail || `Confirmation refusée (${reponse.status})`, reponse.status);
   }
   return (await reponse.json()) as OccurrenceEnLigne;
+}
+
+/**
+ * Ouvre la signature de l'usager sur place dans une session intégrée du fournisseur (critère 7.6, ADR-0209,
+ * ADR-0262) : le corps est la confirmation telle qu'elle sera envoyée, dont le serveur fait l'empreinte. Le refus
+ * garde son explication (fournisseur indisponible, offre retirée).
+ */
+export async function ouvrirLaSignatureSurPlace(occurrence: string, commande: CommandeConstatEnLigne)
+  : Promise<SessionSurPlace> {
+  const reponse = await appeler(cheminDeLaSignatureSurPlace(occurrence),
+    { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify(commande) });
+  if (!reponse.ok) {
+    throw new ErreurApi(await detailDuRefus(reponse, 'Signature sur place refusée'), reponse.status);
+  }
+  return (await reponse.json()) as SessionSurPlace;
+}
+
+/** Annule chez le fournisseur une enveloppe abandonnée sans signature (ADR-0209). */
+export async function annulerLaSignatureSurPlace(occurrence: string, enveloppe: string,
+  commande: CommandeConstatEnLigne): Promise<void> {
+  const reponse = await appeler(`${cheminDeLaSignatureSurPlace(occurrence)}/${encodeURIComponent(enveloppe)}/annulation`,
+    { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify(commande) });
+  if (!reponse.ok) {
+    throw new ErreurApi(await detailDuRefus(reponse, 'Annulation refusée'), reponse.status);
+  }
+}
+
+function cheminDeLaSignatureSurPlace(occurrence: string): string {
+  return `${configuration.racineApi}/api/services-rendus/occurrences/${encodeURIComponent(occurrence)}/signature-sur-place`;
+}
+
+/** L'explication du refus (« detail » du problème RFC 9457), ou le libellé donné suivi du code. */
+async function detailDuRefus(reponse: Response, libelle: string): Promise<string> {
+  try {
+    const detail = String(((await reponse.json()) as { detail?: unknown }).detail ?? '');
+    return detail || `${libelle} (${reponse.status})`;
+  } catch {
+    return `${libelle} (${reponse.status})`;
+  }
 }
 
 /**

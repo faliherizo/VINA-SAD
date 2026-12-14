@@ -47,6 +47,10 @@
           "texte": "La visite s'ouvre par-dessus la tournée; « ‹ Ma tournée » y ramène. Touchez « Je suis sur place » en arrivant : l'heure devient le début proposé du service, corrigeable avant la confirmation. Cochez au fil de la visite les interventions prévues au plan; elles restent cochées jusqu'à l'effacement de la tournée, et « Ajouter les interventions cochées à la note » les reprend dans votre note."
         },
         {
+          "titre": "Confirmer avec une preuve",
+          "texte": "Si l'établissement les a activés, « Confirmer en ligne avec une preuve » offre la signature de l'usager et la confirmation géolocalisée. Pour la signature, l'usager ou son représentant relit le récapitulatif, vous écrivez son nom, puis il trace sa signature au doigt ou au stylet : la zone s'ouvre prête à tracer, « Effacer le tracé » recommence, et tourner le téléphone à l'horizontale l'élargit. Qui ne peut tracer choisit « Taper son nom ». Si l'établissement l'a retenue, « Signer sur place dans une session VinaSign » ouvre la session de VinaSign dans l'application : remettez l'appareil, la personne signe, et la confirmation part d'elle-même; touchez « La personne a signé : confirmer » si elle ne part pas, ou « Fermer sans signer » pour abandonner. VinaSign ne reçoit que le nom de qui signe et l'empreinte du récapitulatif. Sans réseau, la signature tracée ou le nom tapé se gardent en file avec la confirmation; la session VinaSign, elle, exige le réseau."
+        },
+        {
           "titre": "Saisir sans réseau",
           "texte": "Confirmez le service rendu (statut, période ou motif) et rédigez votre note d'intervention, même sans réseau. Chaque saisie s'inscrit dans la file de l'appareil avec son état : en attente, envoyée, en conflit ou refusée."
         },

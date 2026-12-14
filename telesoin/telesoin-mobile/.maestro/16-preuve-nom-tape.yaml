@@ -1,0 +1,27 @@
+# CP-M-02 (US-626, critère 7.6) : la personne qui ne peut tracer atteste par son nom tapé — l'alternative accessible.
+appId: ca.vinaitsolution.telesoin
+name: CP-M-02 nom tapé, sans tracer
+tags: [us-626]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+  SIGNATAIRE: Louise Tremblay
+---
+- runFlow: sous-parcours/ouvrir-les-preuves.yaml
+- tapOn: "Signature de l.usager"
+- runFlow: sous-parcours/ecrire-le-signataire.yaml
+- scrollUntilVisible:
+    element: "Taper son nom \\(sans tracer\\)"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Taper son nom \\(sans tracer\\)"
+- assertVisible: "En confirmant, la personne atteste par son nom tapé, faute de pouvoir tracer\\."
+- assertNotVisible: "Zone de signature.*"
+- takeScreenshot: CP-M-02-nom-tape
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+- tapOn: "Confirmer maintenant"
+- extendedWaitUntil:
+    visible: "Service confirmé, avec sa preuve\\."
+    timeout: 30000

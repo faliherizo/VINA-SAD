@@ -1,0 +1,58 @@
+# CP-M-04, CP-M-05 (US-626, critère 7.6, ADR-0209, ADR-0262) : signature sur place dans une session intégrée de
+# VinaSign — ici le simulateur de la doublure, qui avise l'application par le pont de la vue native comme l'interface
+# du signataire de VinaSign. D'abord un refus, puis la fermeture sans signature : rien n'est confirmé et l'enveloppe
+# est annulée. Ensuite la signature : la confirmation part avec l'enveloppe, que la doublure relit avant d'accepter.
+appId: ca.vinaitsolution.telesoin
+name: CP-M-04 CP-M-05 signature sur place dans VinaSign
+tags: [us-626]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+  SIGNATAIRE: Louise Tremblay
+---
+- runFlow: sous-parcours/ouvrir-les-preuves.yaml
+- tapOn: "Signature de l.usager"
+- runFlow: sous-parcours/ecrire-le-signataire.yaml
+- scrollUntilVisible:
+    element: "Signer sur place dans une session VinaSign"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Signer sur place dans une session VinaSign"
+- assertVisible: "À « Confirmer maintenant », la session de VinaSign s’ouvre sur cet appareil.*"
+- takeScreenshot: CP-M-04-choix
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+- tapOn: "Confirmer maintenant"
+# CP-M-04 : la session s'ouvre à la place du formulaire; la personne refuse, puis l'intervenant ferme.
+- extendedWaitUntil:
+    visible: "Signature sur place avec VinaSign"
+    timeout: 30000
+- assertVisible: "Remettez l’appareil à Louise Tremblay.*"
+- extendedWaitUntil:
+    visible: "Refuser de signer"
+    timeout: 30000
+- takeScreenshot: CP-M-04-session
+- tapOn: "Refuser de signer"
+- extendedWaitUntil:
+    visible: "La personne a refusé de signer : rien n’est confirmé\\. Fermez la session\\."
+    timeout: 20000
+- tapOn: "Fermer sans signer"
+- extendedWaitUntil:
+    visible: "Signature sur place abandonnée : rien n’est confirmé\\."
+    timeout: 20000
+- assertVisible: "Confirmer maintenant"
+- takeScreenshot: CP-M-04-abandon
+# CP-M-05 : nouvelle session (adresse à usage unique), la personne signe; la confirmation part d'elle-même.
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+- tapOn: "Confirmer maintenant"
+- extendedWaitUntil:
+    visible: "Signer le récapitulatif"
+    timeout: 30000
+- tapOn: "Signer le récapitulatif"
+- extendedWaitUntil:
+    visible: "Service confirmé, avec sa preuve\\."
+    timeout: 30000
+- takeScreenshot: CP-M-05-confirme

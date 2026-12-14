@@ -1,0 +1,13 @@
+# Le nom de qui signe, écrit puis le clavier fermé en touchant un libellé que rien ne capte.
+appId: ca.vinaitsolution.telesoin
+---
+- scrollUntilVisible:
+    element: "Nom de qui signe"
+    direction: DOWN
+    centerElement: true
+# Le libellé et le champ portent le même nom : le second est le champ.
+- tapOn:
+    text: "Nom de qui signe"
+    index: 1
+- inputText: ${SIGNATAIRE}
+- tapOn: "Qui signe"
