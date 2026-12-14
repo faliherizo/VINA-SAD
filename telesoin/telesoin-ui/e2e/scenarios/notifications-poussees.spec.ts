@@ -13,9 +13,10 @@ import { simulerLeTempsReel } from '../librairie/temps-reel-simule';
 
 /**
  * Notification poussée au répartiteur (critère 6.7, ADR-0095; E-16) : une intervention reste impossible à planifier,
- * le serveur la pousse sur la file individuelle STOMP de la personne, et la zone des notifications l'affiche sur
- * l'écran où elle se trouve — annoncée sans déplacer le focus, sans nom d'usager, avec un lien vers les routes.
- * Chaque état est contrôlé : axe-core sans violation, aucun débordement ni recouvrement, aux quatre largeurs.
+ * le serveur la pousse sur la file individuelle STOMP de la personne, et la cloche de la barre la compte sur
+ * l'écran où elle se trouve (ADR-0268) — annoncée sans déplacer le focus, sans nom d'usager, avec un lien vers les
+ * routes dans son panneau. Chaque état est contrôlé : axe-core sans violation, aucun débordement ni recouvrement,
+ * aux quatre largeurs. La cloche elle-même est éprouvée à toutes les largeurs par `notifications-en-cloche.spec.ts`.
  */
 const LARGEURS = [
   { nom: 'téléphone', largeur: 390, hauteur: 844 },
@@ -57,11 +58,14 @@ test.describe('Notifications poussées (E-16)', () => {
     await expect(page.getByRole('heading', { name: 'Routes de l\'équipe', level: 1 })).toBeVisible();
     await courtier.attendreLAbonnement(FILE);
 
-    const zone = page.getByRole('region', { name: 'Notifications' });
+    const zone = page.getByRole('region', { name: 'Notifications', exact: true });
+    const cloche = page.locator('#bouton-notifications');
     await expect(zone).toHaveCount(0);
     await verifierLEtat(page, 'Notifications — aucune');
 
     await courtier.publier(FILE, ANOMALIE);
+    await expect(cloche).toHaveAccessibleName('Notifications, 1 nouvelle');
+    await cloche.click();
     await expect(zone).toContainText('Une intervention reste à planifier');
     await expect(zone).toContainText("Ouvrez l'écran des routes pour voir les anomalies.");
     await expect(zone).toContainText('24 novembre, 9 h 15');
@@ -73,18 +77,22 @@ test.describe('Notifications poussées (E-16)', () => {
     // La même notification, reçue deux fois (reprise de la boîte d'envoi), ne s'affiche qu'une fois.
     await courtier.publier(FILE, ANOMALIE);
     await expect(zone.getByRole('listitem')).toHaveCount(1);
+    await expect(page.locator('.cloche__pastille')).toHaveText('1');
 
     // Elle suit la personne d'un écran à l'autre, sans rechargement, et ramène aux routes.
     // Depuis US-573, l'accueil du pilotage est la rubrique « Coordination » du rail.
     await page.getByRole('navigation', { name: 'Navigation principale' })
       .getByRole('link', { name: 'Coordination', exact: true }).click();
     await expect(page).toHaveURL(/\/accueil$/);
+    await cloche.click();
     await expect(zone).toContainText('Une intervention reste à planifier');
     await zone.getByRole('link', { name: 'Ouvrir : Une intervention reste à planifier' }).click();
     await expect(page).toHaveURL(/\/routes$/);
 
+    await cloche.click();
     await zone.getByRole('button', { name: 'Masquer : Une intervention reste à planifier' }).click();
-    await expect(zone).toHaveCount(0);
+    await expect(zone).toContainText('Aucune notification');
+    await expect(page.locator('.cloche__pastille')).toHaveCount(0);
     await verifierLEtat(page, 'Notifications — masquée');
   });
 });

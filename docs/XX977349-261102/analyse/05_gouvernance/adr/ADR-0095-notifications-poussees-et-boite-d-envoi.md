@@ -64,7 +64,8 @@ Option 1.
   Offert seulement si `telesoin.notifications.expo.adresse` est fixé (choix par environnement). Relais
   `OrdonnanceurDesNotifications` toutes les 10 s, hors cloisonnement (motif ORDONNANCEUR), sous verrou ShedLock.
   `GET /api/notifications`, `PUT /api/notifications/appareils` (OpenAPI engendrée des contrôleurs).
-- **Interfaces** : web — zone « Notifications » de la coquille (`role="status"`, `aria-live="polite"`), active pour
+- **Interfaces** : web — zone « Notifications » de la coquille (`role="status"`, `aria-live="polite"`; depuis ADR-0268, une
+  cloche de la barre et son panneau déroulant), active pour
   qui a l'écran des routes ou l'agenda, relecture à l'ouverture puis voie STOMP, repli silencieux en relecture
   périodique; mobile (Expo) — `expo-notifications` : permission, jeton Expo enregistré après connexion de
   l'intervenant, affichage au premier plan, toucher → onglet « tournée ».

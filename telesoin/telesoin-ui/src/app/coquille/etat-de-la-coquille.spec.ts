@@ -30,9 +30,20 @@ describe('État de la coquille', () => {
     expect(etat.recherche()).toBeFalse();
   });
 
-  it('referme tout d’un coup', () => {
+  it('bascule le panneau des notifications, qui referme le compte et que le compte referme (ADR-0268)', () => {
     etat.basculerLeCompte();
+    etat.basculerLesNotifications();
+    expect([etat.compte(), etat.notifications()]).toEqual([false, true]);
+    etat.basculerLesNotifications();
+    expect(etat.notifications()).toBeFalse();
+    etat.basculerLesNotifications();
+    etat.basculerLeMenu();
+    expect([etat.menu(), etat.notifications()]).toEqual([true, false]);
+  });
+
+  it('referme tout d’un coup', () => {
+    etat.basculerLesNotifications();
     etat.fermerTout();
-    expect([etat.menu(), etat.compte(), etat.recherche()]).toEqual([false, false, false]);
+    expect([etat.menu(), etat.compte(), etat.recherche(), etat.notifications()]).toEqual([false, false, false, false]);
   });
 });

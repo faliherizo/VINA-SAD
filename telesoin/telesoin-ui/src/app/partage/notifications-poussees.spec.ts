@@ -258,3 +258,23 @@ describe('NotificationsPoussees', () => {
     expect(parDefaut('ws://localhost/ws/telesoin')).toBeInstanceOf(Client);
   });
 });
+
+/** La cloche ne paraît qu'à qui un écran avisé est ouvert (ADR-0268) : l'offre suit l'identité et le serveur. */
+describe('NotificationsPoussees › offre de la cloche', () => {
+  it('suit la personne connectée et les écrans que le serveur lui ouvre', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(NotificationsPoussees);
+    const contexte = TestBed.inject(ContexteUtilisateur);
+    const serveur = TestBed.inject(HttpTestingController);
+    expect(service.offertes()).toBeFalse();
+
+    contexte.definir({ identifiant: 'u', nomAffichage: 'Julie', etablissement: 'E', nomEtablissement: 'CISSS', roles: [] });
+    const chargement = TestBed.inject(EcransOuverts).charger();
+    serveur.expectOne((requete) => requete.url.endsWith('/api/navigation')).flush([{ chemin: '/agenda', module: 'AGENDA' }]);
+    await chargement;
+    expect(service.offertes()).toBeTrue();
+
+    contexte.effacer();
+    expect(service.offertes()).toBeFalse();
+  });
+});

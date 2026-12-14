@@ -5,6 +5,10 @@
  */
 export const LIBELLES_ZONE_DES_NOTIFICATIONS = {
   'ecran.zone-des-notifications.notifications': 'Notifications',
+  'ecran.zone-des-notifications.cloche-aucune': 'Notifications, aucune nouvelle',
+  'ecran.zone-des-notifications.cloche-une': 'Notifications, 1 nouvelle',
+  'ecran.zone-des-notifications.cloche-plusieurs': 'Notifications, {{nombre}} nouvelles',
+  'ecran.zone-des-notifications.aucune-notification': 'Aucune notification',
   'ecran.zone-des-notifications.ouvrir': 'Ouvrir : {{notification}}',
   'ecran.zone-des-notifications.ouvrir-2': 'Ouvrir',
   'ecran.zone-des-notifications.masquer': 'Masquer : {{notification}}',
