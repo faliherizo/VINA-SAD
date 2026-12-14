@@ -174,6 +174,11 @@ public enum ActeJournalise {
     // Critère 18.8 (ADR-0082) : séparation des tâches et matrice des rôles.
     ADMINISTRER_LA_SEPARATION_DES_TACHES("Incompatibilité de permissions déclarée ou levée", false),
     EXPORTER_LA_MATRICE_DES_ROLES("Matrice des rôles et des permissions exportée", false),
+    /**
+     * Liaison institutionnelle préparée ou révoquée par l'administration de l'établissement (ADR-0261) : elle dit
+     * quelle identité fédérée ouvrira un compte à la première connexion. Non clinique, mais c'est une porte d'entrée.
+     */
+    PREPARER_UNE_LIAISON_INSTITUTIONNELLE("Liaison institutionnelle préparée ou révoquée par l'administration", false),
 
     /** Valeur d'un paramètre de l'établissement fixée, avec sa date d'effet (DYN-05). */
     FIXER_UN_PARAMETRE("Paramètre de l'établissement fixé", false),

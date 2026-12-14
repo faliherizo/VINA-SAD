@@ -228,4 +228,63 @@ public interface ContratDeLaFederationEntra {
         assertThat(enBase("select decidee_par from proposition_de_role where compte = ?", String.class,
                 infirmiere())).isEqualTo("adm.entra");
     }
+
+    /** L'oid que le fournisseur à la forme d'Entra ID attribue à cette personne, tel que le portail le montrerait. */
+    private static String oidDe(String personne) {
+        return UUID.nameUUIDFromBytes(("oid:" + personne).getBytes()).toString();
+    }
+
+    @Test
+    @DisplayName("ADR-0261 — une personne de deux établissements : l'UPN lie le premier, la liaison préparée le second")
+    default void personneDeDeuxEtablissements() throws Exception {
+        String comptes = "/api/administration/comptes/";
+        assertThat(seConnecter(capitale(), infirmiere())).isEqualTo("/connexion?federation=ok");
+        assertThat(mvc().perform(sous(post(comptes + infirmier() + "/liaison-preparee"), abitibi(),
+                        "ROLE_TS_INTERVENANT").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"objet\":\"%s\"}".formatted(oidDe(infirmiere()))))
+                .andReturn().getResponse().getStatus()).as("refus par défaut").isEqualTo(403);
+        assertThat(mvc().perform(sous(post(comptes + infirmiere() + "/liaison-preparee"), abitibi(),
+                        "ROLE_TS_ADMINISTRATION").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"objet\":\"%s\"}".formatted(oidDe(infirmiere()))))
+                .andReturn().getResponse().getStatus()).as("compte d'un autre établissement").isEqualTo(404);
+
+        MvcResult preparee = mvc().perform(sous(post(comptes + infirmier() + "/liaison-preparee"), abitibi(),
+                "ROLE_TS_ADMINISTRATION").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"objet\":\"%s\"}".formatted(oidDe(infirmiere()).toUpperCase()))).andReturn();
+        assertThat(preparee.getResponse().getStatus()).as(preparee.getResponse().getContentAsString()).isEqualTo(201);
+        assertThat(lire(sous(get(comptes + "liaisons-preparees"), abitibi(), "ROLE_TS_ADMINISTRATION"))
+                .findValuesAsText("objet")).containsExactly(oidDe(infirmiere()));
+        assertThat(lire(sous(get(comptes + infirmier() + "/liaison-institutionnelle"), abitibi(),
+                "ROLE_TS_ADMINISTRATION")).get("preparee").get("expireLe").asText()).isNotBlank();
+
+        assertThat(seConnecter(abitibi(), infirmiere())).as("même identité, second établissement")
+                .isEqualTo("/connexion?federation=ok");
+        assertThat(listeEnBase("select compte from liaison_institutionnelle where objet = ? order by compte",
+                String.class, oidDe(infirmiere()))).containsExactlyInAnyOrder(infirmiere(), infirmier());
+        assertThat(enBase("select issue from liaison_preparee where compte = ?", String.class, infirmier()))
+                .isEqualTo("CONSOMMEE");
+        JsonNode etat = lire(sous(get(comptes + infirmier() + "/liaison-institutionnelle"), abitibi(),
+                "ROLE_TS_ADMINISTRATION"));
+        assertThat(etat.get("liee").asBoolean()).isTrue();
+        assertThat(etat.path("preparee").isNull() || etat.path("preparee").isMissingNode()).isTrue();
+        assertThat(mvc().perform(sous(post(comptes + infirmier() + "/liaison-preparee"), abitibi(),
+                        "ROLE_TS_ADMINISTRATION").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"objet\":\"%s\"}".formatted(oidDe("autre"))))
+                .andReturn().getResponse().getStatus()).as("jamais par-dessus une liaison").isEqualTo(422);
+    }
+
+    @Test
+    @DisplayName("ADR-0261 — révoquée, la liaison préparée n'ouvre plus rien")
+    default void liaisonRevoquee() throws Exception {
+        String comptes = "/api/administration/comptes/";
+        assertThat(mvc().perform(sous(post(comptes + infirmier() + "/liaison-preparee"), abitibi(),
+                        "ROLE_TS_ADMINISTRATION").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"objet\":\"%s\"}".formatted(oidDe(infirmiere()))))
+                .andReturn().getResponse().getStatus()).isEqualTo(201);
+        assertThat(mvc().perform(sous(post(comptes + infirmier() + "/liaison-preparee/revocation"), abitibi(),
+                "ROLE_TS_ADMINISTRATION")).andReturn().getResponse().getStatus()).isEqualTo(204);
+        assertThat(seConnecter(abitibi(), infirmiere())).isEqualTo("/connexion?federation=refus");
+        assertThat(enBase("select issue from liaison_preparee where compte = ?", String.class, infirmier()))
+                .isEqualTo("REVOQUEE");
+    }
 }

@@ -1323,4 +1323,11 @@ public final class Repositories {
 
         Optional<PropositionDeRoleJpa> findByIdentifiantAndEtablissement(UUID identifiant, String etablissement);
     }
+
+    /** Les liaisons institutionnelles préparées par l'administration (ADR-0261). */
+    public interface LiaisonPrepareeRepository extends JpaRepository<LiaisonPrepareeJpa, UUID> {
+
+        List<LiaisonPrepareeJpa> findByEtablissementAndIssueIsNullOrderByPrepareeLeAscIdentifiantAsc(
+                String etablissement);
+    }
 }

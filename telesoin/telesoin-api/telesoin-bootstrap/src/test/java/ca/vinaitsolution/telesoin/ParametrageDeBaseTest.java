@@ -185,6 +185,7 @@ class ParametrageDeBaseTest {
                 .containsEntry(PolitiquesParParametres.INACTIVITE_MINUTES, "30")
                 .containsEntry(PolitiquesParParametres.REAUTHENTIFICATION_MINUTES, "15")
                 .containsEntry(PolitiquesParParametres.REVALIDATION_MINUTES, "240")
+                .containsEntry(PolitiquesParParametres.LIAISON_PREPAREE_JOURS, "30")
                 .containsEntry(PolitiquesParParametres.CONNEXION_INSTITUTIONNELLE_OBLIGATOIRE, "false");
         assertThat(champ(modules.moduleIdentite(), PolitiquesParParametres.INACTIVITE_MINUTES)).isNotNull();
     }

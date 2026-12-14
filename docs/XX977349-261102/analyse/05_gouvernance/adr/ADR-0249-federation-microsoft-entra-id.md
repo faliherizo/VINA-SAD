@@ -1,6 +1,6 @@
 # ADR-0249 — Fédération Microsoft Entra ID : certificat du client, locataire vérifié, groupes qui proposent
 
-- **Statut** : Accepté
+- **Statut** : Accepté — amendé par ADR-0261 (liaison préparée par l'administration)
 - **Date** : 2026-12-13
 - **Story** : US-629 (critères 18.1, 18.8, 18.12)
 - **S'appuie sur** : ADR-0025 (fédération OIDC par établissement), ADR-0158 (identité stable `iss` + `sub`),
@@ -100,7 +100,8 @@ Un échec n'interrompt pas les vérifications suivantes.
   comptes.
 - La personne est liée sans difficulté dans l'établissement où son identifiant égale son UPN. Dans le second, il faut
   une revendication de rattachement différente, ou une liaison préparée par l'administration. Cette seconde voie est
-  proposée en suite (voir Conséquences).
+  réalisée par [ADR-0261](ADR-0261-liaison-entra-preparee-par-l-administration.md) : l'administration du second
+  établissement saisit l'`oid` attendu, et la première connexion confirme la liaison.
 
 **Simulateur.** `bac-a-sable/entra-simule` est le « VINA Annuaire simulé ». Il émet des jetons v2.0 (`tid`, `oid`,
 `groups`, `amr`), connaît un locataire discordant, et accepte `client_secret_post` comme `private_key_jwt`. Il porte
@@ -136,7 +137,8 @@ l'infrastructure.
 - Six nouvelles opérations sous `/api/administration/roles` (groupes du fournisseur, propositions) et une sous
   `/api/exploitation` (essai). Toutes sont authentifiées, et appelées par l'interface.
 - La configuration existante ne change pas : `SECRET_PARTAGE`, sans locataire ni groupes.
-- **Suite proposée** : liaison préparée par l'administration pour une personne affectée à plusieurs établissements du
-  même locataire. La première connexion la confirmerait au lieu de la chercher par la revendication.
+- **Suite réalisée** ([ADR-0261](ADR-0261-liaison-entra-preparee-par-l-administration.md), Liquibase 392/397) :
+  liaison préparée par l'administration pour une personne affectée à plusieurs établissements du même locataire. La
+  première connexion la confirme au lieu de la chercher par la revendication.
 - ⛔ L'essai sur un vrai locataire reste à faire à l'implantation (`e2e/scenarios/connexion-entra-reelle.spec.ts`).
   Il exige le Tenant ID, le consentement administrateur et le certificat inscrit.

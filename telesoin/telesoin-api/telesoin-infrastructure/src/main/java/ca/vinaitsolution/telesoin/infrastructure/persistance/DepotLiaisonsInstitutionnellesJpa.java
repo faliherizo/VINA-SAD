@@ -41,6 +41,14 @@ public class DepotLiaisonsInstitutionnellesJpa implements DepotLiaisonsInstituti
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<LiaisonInstitutionnelle> deLObjet(IdentifiantEtablissement etablissement, String emetteur,
+                                                      String objet) {
+        return liaisons.findFirstByEtablissementAndEmetteurAndObjetAndRetireeLeIsNullOrderByLieeAAsc(
+                etablissement.code(), emetteur, objet).map(LiaisonInstitutionnelleJpa::versDomaine);
+    }
+
+    @Override
     @Transactional
     public void lier(LiaisonInstitutionnelle liaison) {
         liaisons.saveAndFlush(LiaisonInstitutionnelleJpa.de(liaison));

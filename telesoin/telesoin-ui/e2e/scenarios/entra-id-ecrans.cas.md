@@ -23,3 +23,6 @@
 | EI-07 | Groupe `9a8b…`, nom « SAD — Infirmières CN », rôle « Soins à domicile — infirmière »; déclarer | La correspondance apparaît au tableau paginé |
 | EI-08 | « Confirmer le rôle … pour inf.tremblay », puis « Refuser le rôle … pour inf.cote » | Chaque proposition quitte la file; « Aucune proposition en attente. » |
 | EI-09 | « Retirer la correspondance du groupe SAD — Infirmières CN vers … » | « Aucune correspondance déclarée. »; axe-core sans violation |
+| EI-10 | Administration › Comptes; « Liaison Entra ID — inf.tremblay »; identifiant d'objet « julie.tremblay@sante.quebec »; « Préparer la liaison » | Alerte « … doit être un GUID … » près du champ (`aria-invalid`, `aria-describedby`), focus rendu au champ; axe-core sans violation à chaque largeur (ADR-0261) |
+| EI-11 | Identifiant d'objet `2222…` (déjà lié à un autre compte); préparer | Refus du serveur affiché près du champ : « … ouvre déjà un autre compte de l'établissement … » |
+| EI-12 | Identifiant d'objet `1111…`; préparer; puis « Révoquer la liaison préparée »; fermer | « Liaison en attente de la première connexion », oid et « Expire le »; révoquée, le formulaire revient; fermé, le focus revient au bouton du compte. Dans la liste, un compte dont la liaison attend porte l'étiquette « Liaison Entra ID en attente » |

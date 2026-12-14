@@ -53,17 +53,17 @@ test.describe('Connexion institutionnelle contre le VINA Annuaire simulé (forme
   let correspondance: string | undefined;
 
   /** ES-01 : l'exploitation déclare le fournisseur, par certificat, locataire et groupes compris (ou le retire). */
-  async function declarer(requete: APIRequestContext, active: boolean): Promise<void> {
-    const reponse = await requete.put(`${API}/api/exploitation/etablissements/${etablissement.code}/federation`, {
+  async function declarer(requete: APIRequestContext, active: boolean, cible = etablissement): Promise<void> {
+    const reponse = await requete.put(`${API}/api/exploitation/etablissements/${cible.code}/federation`, {
       headers: EXPLOITATION,
       data: {
-        libelle: etablissement.libelle,
+        libelle: cible.libelle,
         emetteur: `${donnees.fournisseur}/${donnees.locataire}/v2.0`,
         identifiantClient: etablissement.identifiantClient,
         referenceDuSecret: etablissement.referenceDuSecret,
         methodeDuClient: etablissement.methodeDuClient,
         locataire: donnees.locataire,
-        lireLesGroupes: true,
+        lireLesGroupes: cible === etablissement,
         revendicationDIdentifiant: 'preferred_username',
         portees: [],
         approbationDesAttributs: etablissement.approbationDesAttributs,
@@ -122,9 +122,10 @@ test.describe('Connexion institutionnelle contre le VINA Annuaire simulé (forme
   });
 
   /** Ce que fait la personne : le bouton de son établissement, puis son compte sur la page du simulateur. */
-  async function parLeSimulateur(page: Page, nom: string, utilisateur: string, verifier = false): Promise<void> {
+  async function parLeSimulateur(page: Page, nom: string, utilisateur: string, verifier = false,
+                                 libelle = etablissement.libelle): Promise<void> {
     await page.goto('/connexion');
-    await page.getByRole('button', { name: `Se connecter avec ${etablissement.libelle}` }).click();
+    await page.getByRole('button', { name: `Se connecter avec ${libelle}` }).click();
     await page.waitForURL((adresse) => adresse.origin === donnees.fournisseur);
     // Le simulateur se dit simulateur : jamais présenté comme Entra ID.
     await expect(page.getByText('Ce n’est pas Microsoft Entra ID', { exact: false })).toBeVisible();
@@ -202,5 +203,78 @@ test.describe('Connexion institutionnelle contre le VINA Annuaire simulé (forme
     await expect(page).toHaveURL(/\/connexion\?federation=refus/);
     await expect(page.getByRole('alert')).toContainText('Réessayez');
     expect((await page.request.get('/api/session')).status()).toBe(401);
+  });
+
+  test.describe('ES-08 — une personne de deux établissements du même locataire (ADR-0261)', () => {
+    const second = donnees.secondEtablissement;
+    const cible = { ...etablissement, code: second.code, libelle: second.libelle };
+    const ADMINISTRATION_AT = {
+      'X-Telesoin-Utilisateur': second.administration,
+      'X-Telesoin-Etablissement': second.code,
+      'X-Telesoin-Roles': 'ROLE_TS_ADMINISTRATION',
+    };
+
+    /** SQ-AT déclare le même émetteur; son administration ouvre le compte de la personne et prépare sa liaison. */
+    test.beforeAll(async ({ playwright }) => {
+      const requete = await playwright.request.newContext();
+      await declarer(requete, true, cible);
+      const comptes: { identifiant: string }[] = await (
+        await requete.get(`${API}/api/administration/comptes`, { headers: ADMINISTRATION_AT })
+      ).json();
+      if (!comptes.some((compte) => compte.identifiant === second.compte)) {
+        const creation = await requete.post(`${API}/api/administration/comptes`, {
+          headers: ADMINISTRATION_AT,
+          data: { identifiant: second.compte, nomAffichage: second.nomAffichage, roles: second.roles,
+            motDePasseInitial: second.motDePasseInitial },
+        });
+        expect(creation.status(), await creation.text()).toBe(201);
+      }
+      const adresse = `${API}/api/administration/comptes/${second.compte}`;
+      const etat = await (await requete.get(`${adresse}/liaison-institutionnelle`, { headers: ADMINISTRATION_AT })).json();
+      // Une exécution précédente a pu consommer la liaison : le compte est alors déjà lié, il n'y a rien à préparer.
+      if (!etat.liee && !etat.preparee) {
+        const preparation = await requete.post(`${adresse}/liaison-preparee`, {
+          headers: ADMINISTRATION_AT,
+          data: { objet: second.objet.toUpperCase(), sujet: null },
+        });
+        expect(preparation.status(), await preparation.text()).toBe(201);
+      }
+      await requete.dispose();
+    });
+
+    test.afterAll(async ({ playwright }) => {
+      const requete = await playwright.request.newContext();
+      await declarer(requete, false, cible);
+      await requete.dispose();
+    });
+
+    test('liée à SQ-CN par son UPN, puis à SQ-AT par la liaison préparée sur son oid : un seul sujet, deux comptes', async ({
+      page,
+      request,
+    }) => {
+      const { rattache } = donnees;
+      await parLeSimulateur(page, rattache.nom, rattache.utilisateur);
+      await expect(page).toHaveURL(/\/(accueil|tableau-bord)/);
+      const premiere = await (await page.request.get('/api/session')).json();
+      expect(premiere.identifiant).toBe(rattache.utilisateur);
+      expect(premiere.etablissementFederation).toBe(etablissement.code);
+
+      await page.context().clearCookies();
+      await parLeSimulateur(page, rattache.nom, rattache.utilisateur, false, second.libelle);
+      await expect(page).toHaveURL(/\/(accueil|tableau-bord)/);
+      const seconde = await (await page.request.get('/api/session')).json();
+      expect(seconde.identifiant).toBe(second.compte);
+      expect(seconde.etablissementFederation).toBe(second.code);
+      expect(seconde.roles).toEqual(second.roles);
+      await verifierLAccessibilite(page, 'accueil après connexion au second établissement');
+
+      const etat = await (
+        await request.get(`${API}/api/administration/comptes/${second.compte}/liaison-institutionnelle`, {
+          headers: ADMINISTRATION_AT,
+        })
+      ).json();
+      expect(etat.liee).toBe(true);
+      expect(etat.preparee).toBeNull();
+    });
   });
 });

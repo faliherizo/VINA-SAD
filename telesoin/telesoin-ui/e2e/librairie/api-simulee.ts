@@ -2557,6 +2557,37 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
   await page.route('**/api/administration/comptes/*/**', async (route) => {
     await route.fulfill({ status: 204, body: '' });
   });
+  // ADR-0261 — liaison Entra ID préparée par l'administration (données : e2e/donnees/entra-id-ecrans.json,
+  // « liaisonPreparee »). Déclarée après l'adresse générique des comptes, qu'elle précise.
+  const liaisonsPrepareesSimulees = new Map<string, Record<string, unknown>>();
+  const { liaisonPreparee } = donneesEntra;
+  await page.route('**/api/administration/comptes/liaisons-preparees', async (route) => {
+    await route.fulfill({ json: [...liaisonsPrepareesSimulees.values()] as object });
+  });
+  await page.route(/\/api\/administration\/comptes\/[^/]+\/liaison-(institutionnelle|preparee(\/revocation)?)$/, async (route) => {
+    const morceaux = new URL(route.request().url()).pathname.split('/');
+    const compte = decodeURIComponent(morceaux[4] ?? '');
+    if (morceaux[5] === 'liaison-institutionnelle') {
+      await route.fulfill({ json: { compte, emetteur: liaisonPreparee.emetteur, liee: false, lieeLe: null,
+        preparee: liaisonsPrepareesSimulees.get(compte) ?? null } });
+      return;
+    }
+    if (morceaux[6] === 'revocation') {
+      liaisonsPrepareesSimulees.delete(compte);
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+    const { objet } = route.request().postDataJSON() as { objet: string };
+    if (objet.toLowerCase() === liaisonPreparee.objetDejaLie) {
+      await route.fulfill({ status: 422, contentType: 'application/problem+json',
+        json: { title: 'Règle métier', status: 422, detail: liaisonPreparee.refusDejaLie } });
+      return;
+    }
+    const nouvelle = { compte, objet: objet.toLowerCase(), sujet: null, prepareePar: liaisonPreparee.prepareePar,
+      prepareeLe: liaisonPreparee.prepareeLe, expireLe: liaisonPreparee.expireLe };
+    liaisonsPrepareesSimulees.set(compte, nouvelle);
+    await route.fulfill({ status: 201, json: nouvelle });
+  });
 
   await page.route('**/api/objets-connectes/contrat-d-integration', async (route) => {
     await route.fulfill({

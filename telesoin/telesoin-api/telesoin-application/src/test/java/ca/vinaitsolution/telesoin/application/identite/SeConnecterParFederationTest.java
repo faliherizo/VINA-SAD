@@ -10,7 +10,15 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
+import ca.vinaitsolution.telesoin.application.doubles.LiaisonsPrepareesEnMemoire;
+import ca.vinaitsolution.telesoin.domain.identite.AttenteDeLiaison;
 import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
+import ca.vinaitsolution.telesoin.domain.identite.IssueDeLiaisonPreparee;
+import ca.vinaitsolution.telesoin.domain.identite.LiaisonPreparee;
+import ca.vinaitsolution.telesoin.domain.identite.LocataireEntra;
+import ca.vinaitsolution.telesoin.domain.identite.ObjetEntra;
+import ca.vinaitsolution.telesoin.domain.partage.SignatureDeVersion;
+import java.util.UUID;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
 import ca.vinaitsolution.telesoin.domain.identite.LiaisonInstitutionnelle;
 import ca.vinaitsolution.telesoin.domain.identite.SujetInstitutionnel;
@@ -120,7 +128,8 @@ class SeConnecterParFederationTest {
         configurations.enregistrer(configuration(SQ_CN, "Entra ID du CIUSSS", false, true));
         AtomicInteger tirage = new AtomicInteger();
         seConnecter = new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
-                () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons), memoire.comptes,
+                () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons,
+                PremiereConnexionInstitutionnelle.SANS_SUITE, new LiaisonsPrepareesEnMemoire()), memoire.comptes,
                 memoire.ouvrirUneSession(horloge), memoire.encadrement(horloge));
     }
 
@@ -159,6 +168,13 @@ class SeConnecterParFederationTest {
                                                           String compte) {
             return contenu.stream().filter(l -> l.etablissement().equals(etablissement)
                     && l.sujet().emetteur().equals(emetteur) && l.compte().equals(compte)).findFirst();
+        }
+
+        @Override
+        public Optional<LiaisonInstitutionnelle> deLObjet(IdentifiantEtablissement etablissement, String emetteur,
+                                                          String objet) {
+            return contenu.stream().filter(l -> l.etablissement().equals(etablissement)
+                    && l.sujet().emetteur().equals(emetteur) && objet.equals(l.objet())).findFirst();
         }
 
         @Override
@@ -482,6 +498,7 @@ class SeConnecterParFederationTest {
         private static final String EMETTEUR = "https://login.microsoftonline.com/" + LOCATAIRE + "/v2.0";
 
         private final List<String> constats = new ArrayList<>();
+        private final LiaisonsPrepareesEnMemoire preparees = new LiaisonsPrepareesEnMemoire();
 
         @BeforeEach
         void partager() {
@@ -494,7 +511,7 @@ class SeConnecterParFederationTest {
             PremiereConnexionInstitutionnelle constat = (etablissement, compte, groupes, instant) ->
                     constats.add(etablissement.code() + "|" + compte + "|" + groupes);
             seConnecter = new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations,
-                    protocole, () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons, constat),
+                    protocole, () -> "alea-%040d".formatted(tirage.incrementAndGet()), liaisons, constat, preparees),
                     memoire.comptes, memoire.ouvrirUneSession(horloge), memoire.encadrement(horloge));
         }
 
@@ -547,6 +564,80 @@ class SeConnecterParFederationTest {
             seConnecter.achever("code", demande.etat(), demande);
             assertThat(liaisons.contenu.get(0).locataire()).isNull();
             assertThat(constats).containsExactly("SQ-CN|inf.tremblay|[]");
+        }
+
+        private static final String OID = "11111111-1111-4111-8111-111111111111";
+
+        /** L'administration d'Abitibi prépare la liaison de « inf.tremblay.at » pour l'oid de la personne. */
+        private LiaisonPreparee preparer(String compte, String objet, Duration validite) {
+            return preparer(compte, objet, MAINTENANT, validite);
+        }
+
+        private LiaisonPreparee preparer(String compte, String objet, Instant le, Duration validite) {
+            LiaisonPreparee liaison = LiaisonPreparee.preparer(UUID.randomUUID(), compte,
+                    new AttenteDeLiaison(EMETTEUR, new LocataireEntra(LOCATAIRE), new ObjetEntra(objet), null),
+                    new LiaisonPreparee.Preparation(SQ_AT, new SignatureDeVersion("adm.abitibi", le), validite));
+            preparees.enregistrer(liaison);
+            return liaison;
+        }
+
+        @Test
+        @DisplayName("ADR-0261 — une personne de deux établissements : l'UPN lie l'un, la liaison préparée l'autre")
+        void personneDeDeuxEtablissements() {
+            compte("inf.tremblay.at", SQ_AT, Role.ROLE_TS_INTERVENANT);
+            preparer("inf.tremblay.at", OID, Duration.ofDays(30));
+            assertThat(connecter("SQ-CN", "inf.tremblay", OID, List.of()).etape().session().identifiant())
+                    .isEqualTo("inf.tremblay");
+            assertThat(connecter("SQ-AT", "inf.tremblay", OID, List.of("grp")).etape().session().identifiant())
+                    .as("même identité, second établissement : le compte préparé").isEqualTo("inf.tremblay.at");
+            assertThat(liaisons.contenu).extracting(LiaisonInstitutionnelle::compte)
+                    .containsExactly("inf.tremblay", "inf.tremblay.at");
+            assertThat(preparees.ouvertes(SQ_AT)).as("consommée, elle ne sert qu'une fois").isEmpty();
+            assertThat(preparees.toutes().get(0).close().orElseThrow().issue())
+                    .isEqualTo(IssueDeLiaisonPreparee.CONSOMMEE);
+            assertThat(memoire.journal.contient("liaison institutionnelle préparée confirmée")).isTrue();
+            assertThat(constats).containsExactly("SQ-CN|inf.tremblay|[]", "SQ-AT|inf.tremblay.at|[grp]");
+            assertThat(connecter("SQ-AT", "inf.tremblay", OID, List.of()).etape().session().identifiant())
+                    .as("ensuite, c'est la liaison réelle qui désigne le compte").isEqualTo("inf.tremblay.at");
+        }
+
+        @Test
+        @DisplayName("ADR-0261 — échue, ou attestée par un autre oid, la liaison préparée n'ouvre rien")
+        void echueOuAutreObjet() {
+            compte("inf.tremblay.at", SQ_AT, Role.ROLE_TS_INTERVENANT);
+            compte("inf.cote.at", SQ_AT, Role.ROLE_TS_INTERVENANT);
+            preparer("inf.tremblay.at", OID, MAINTENANT.minus(Duration.ofDays(2)), Duration.ofDays(1));
+            preparer("inf.cote.at", "55555555-5555-4555-8555-555555555555", Duration.ofDays(30));
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.tremblay", OID, List.of()))
+                    .as("échue").isInstanceOf(AccesRefuse.class);
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.tremblay", "66666666-6666-4666-8666-666666666666",
+                    List.of())).as("un autre oid").isInstanceOf(AccesRefuse.class);
+            assertThat(preparees.ouvertes(SQ_AT)).hasSize(2);
+            assertThat(liaisons.contenu).isEmpty();
+        }
+
+        @Test
+        @DisplayName("ADR-0261 — jamais par-dessus une liaison existante, ni pour un compte d'ailleurs ou fermé")
+        void gardeFous() {
+            compte("inf.tremblay.at", SQ_AT, Role.ROLE_TS_INTERVENANT);
+            preparer("inf.tremblay.at", OID, Duration.ofDays(30));
+            liaisons.contenu.add(new LiaisonInstitutionnelle(SQ_AT, new SujetInstitutionnel(EMETTEUR, "sub-ancien"),
+                    "inf.tremblay.at", MAINTENANT));
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.tremblay", OID, List.of()))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("liaison préparée pour un compte déjà lié")).isTrue();
+
+            preparer("inf.cn", "33333333-3333-4333-8333-333333333333", Duration.ofDays(30));
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.x", "33333333-3333-4333-8333-333333333333", List.of()))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(memoire.journal.contient("liaison préparée sans compte de l'établissement")).isTrue();
+
+            compte("inf.ferme.at", SQ_AT, Role.ROLE_TS_INTERVENANT);
+            memoire.comptes.parIdentifiantDeConnexion("inf.ferme.at").orElseThrow().desactiver();
+            preparer("inf.ferme.at", "44444444-4444-4444-8444-444444444444", Duration.ofDays(30));
+            assertThatThrownBy(() -> connecter("SQ-AT", "inf.y", "44444444-4444-4444-8444-444444444444", List.of()))
+                    .isInstanceOf(AccesRefuse.class);
+            assertThat(preparees.ouvertes(SQ_AT)).as("rien n'est consommé sur un refus").hasSize(3);
         }
     }
 }

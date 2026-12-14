@@ -83,6 +83,8 @@ class ListesMetierArchitectureTest {
             Map.entry("identite/MethodeDAuthentificationDuClient", "méthodes d'authentification du client que le "
                     + "protocole OpenID Connect sait employer (ADR-0249)"),
             Map.entry("identite/DecisionSurProposition", "issues fermées d'une proposition de rôle (ADR-0249)"),
+            Map.entry("identite/IssueDeLiaisonPreparee", "issues fermées d'une liaison préparée — consommée, révoquée, "
+                    + "échue — que le code sait produire (ADR-0261)"),
             Map.entry("identite/VerificationDuFournisseur", "vérifications que l'essai du fournisseur sait faire "
                     + "(ADR-0249)"),
             // ADR-0040 : des calculs du domaine, non des listes de l'établissement — qui configure la gravité de

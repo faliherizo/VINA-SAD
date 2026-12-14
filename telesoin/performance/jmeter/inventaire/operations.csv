@@ -7,7 +7,11 @@ POST,/api/administration/clients-externes,ecriture,SLO-4,clients-externes,creati
 POST,/api/administration/clients-externes/{client}/revocation,ecriture,SLO-4,clients-externes,donnee-creee-par-le-plan
 GET,/api/administration/comptes,lecture,SLO-3,administration-comptes,identifiants-recenses
 POST,/api/administration/comptes,ecriture,SLO-4,administration-comptes,creation
+GET,/api/administration/comptes/liaisons-preparees,lecture,SLO-3,liaisons-preparees,identifiants-recenses
 POST,/api/administration/comptes/{identifiant}/desactivation,ecriture,SLO-4,administration-comptes,donnee-creee-par-le-plan
+GET,/api/administration/comptes/{identifiant}/liaison-institutionnelle,lecture,SLO-3,liaisons-preparees,identifiants-recenses
+POST,/api/administration/comptes/{identifiant}/liaison-preparee,ecriture,SLO-4,liaisons-preparees,donnee-creee-par-le-plan
+POST,/api/administration/comptes/{identifiant}/liaison-preparee/revocation,ecriture,SLO-4,liaisons-preparees,donnee-creee-par-le-plan
 POST,/api/administration/comptes/{identifiant}/reactivation,ecriture,SLO-4,administration-comptes,donnee-creee-par-le-plan
 POST,/api/administration/comptes/{identifiant}/reinitialisation,ecriture,SLO-4,administration-comptes,donnee-creee-par-le-plan
 GET,/api/administration/cycles-de-vie,lecture,SLO-3,cycles-de-vie,identifiants-recenses

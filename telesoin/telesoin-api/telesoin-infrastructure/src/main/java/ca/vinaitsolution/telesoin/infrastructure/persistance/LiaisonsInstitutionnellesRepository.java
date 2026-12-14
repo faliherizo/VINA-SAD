@@ -12,4 +12,7 @@ public interface LiaisonsInstitutionnellesRepository
 
     Optional<LiaisonInstitutionnelleJpa> findByEtablissementAndEmetteurAndCompteAndRetireeLeIsNull(
             String etablissement, String emetteur, String compte);
+
+    Optional<LiaisonInstitutionnelleJpa> findFirstByEtablissementAndEmetteurAndObjetAndRetireeLeIsNullOrderByLieeAAsc(
+            String etablissement, String emetteur, String objet);
 }

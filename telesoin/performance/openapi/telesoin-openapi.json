@@ -11953,6 +11953,21 @@
     },
     "type": "object"
    },
+   "LiaisonsPrepareesController.DemandeDePreparation": {
+    "properties": {
+     "objet": {
+      "maxLength": 64,
+      "minLength": 0,
+      "type": "string"
+     },
+     "sujet": {
+      "maxLength": 255,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "LibellesDeLInterfaceController.DemandeDeLibelle": {
     "properties": {
      "valeur": {
@@ -15164,6 +15179,52 @@
       "type": "array"
      },
      "texte": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "PreparerLesLiaisonsInstitutionnelles.VueLiaisonDuCompte": {
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "emetteur": {
+      "type": "string"
+     },
+     "liee": {
+      "type": "boolean"
+     },
+     "lieeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "preparee": {
+      "$ref": "#/components/schemas/PreparerLesLiaisonsInstitutionnelles.VueLiaisonPreparee"
+     }
+    },
+    "type": "object"
+   },
+   "PreparerLesLiaisonsInstitutionnelles.VueLiaisonPreparee": {
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "expireLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "objet": {
+      "type": "string"
+     },
+     "prepareeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "prepareePar": {
+      "type": "string"
+     },
+     "sujet": {
       "type": "string"
      }
     },
@@ -27223,7 +27284,7 @@
   },
   "/api/administration/clients-externes/{client}/revocation": {
    "post": {
-    "operationId": "revoquer_3",
+    "operationId": "revoquer_4",
     "parameters": [
      {
       "in": "path",
@@ -27312,6 +27373,31 @@
     ]
    }
   },
+  "/api/administration/comptes/liaisons-preparees": {
+   "get": {
+    "description": "Permission identite.comptes.gerer. Les liaisons ouvertes, ni consommées ni révoquées (ADR-0261).",
+    "operationId": "enAttente_1",
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PreparerLesLiaisonsInstitutionnelles.VueLiaisonPreparee"
+         },
+         "type": "array"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "Liaisons Entra ID préparées en attente dans l'établissement",
+    "tags": [
+     "liaisons-preparees-controller"
+    ]
+   }
+  },
   "/api/administration/comptes/{identifiant}/desactivation": {
    "post": {
     "operationId": "desactiver_5",
@@ -27332,6 +27418,105 @@
     },
     "tags": [
      "administration-comptes-controller"
+    ]
+   }
+  },
+  "/api/administration/comptes/{identifiant}/liaison-institutionnelle": {
+   "get": {
+    "description": "Permission identite.comptes.gerer. 404 si le compte n'est pas de l'établissement (ADR-0261).",
+    "operationId": "consulter_33",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PreparerLesLiaisonsInstitutionnelles.VueLiaisonDuCompte"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "summary": "État de la liaison institutionnelle d'un compte : liée, préparée en attente, ou aucune",
+    "tags": [
+     "liaisons-preparees-controller"
+    ]
+   }
+  },
+  "/api/administration/comptes/{identifiant}/liaison-preparee": {
+   "post": {
+    "description": "Permission identite.comptes.gerer. 422 si le compte est déjà lié, si l'identité ouvre ou est attendue pour un autre compte, ou si une liaison attend déjà; échéance liaisonPrepareeJours (ADR-0261).",
+    "operationId": "preparer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LiaisonsPrepareesController.DemandeDePreparation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PreparerLesLiaisonsInstitutionnelles.VueLiaisonPreparee"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "summary": "Préparer la liaison Entra ID d'un compte (identifiant d'objet oid, ou sujet attendu)",
+    "tags": [
+     "liaisons-preparees-controller"
+    ]
+   }
+  },
+  "/api/administration/comptes/{identifiant}/liaison-preparee/revocation": {
+   "post": {
+    "description": "Permission identite.comptes.gerer. 422 si aucune liaison préparée n'attend (ADR-0261).",
+    "operationId": "revoquer_3",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "summary": "Révoquer la liaison Entra ID préparée d'un compte",
+    "tags": [
+     "liaisons-preparees-controller"
     ]
    }
   },
@@ -52193,7 +52378,7 @@
   },
   "/api/suivis/consentements/{identifiantConsentement}": {
    "delete": {
-    "operationId": "revoquer_4",
+    "operationId": "revoquer_5",
     "parameters": [
      {
       "in": "path",

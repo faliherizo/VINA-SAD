@@ -15,6 +15,9 @@ import { LIBELLES_ADMINISTRATION } from './libelles-administration';
 import { Pagination } from '../../partage/pagination';
 import { PaginationLocale } from '../../partage/pagination-locale';
 import { ChampAutocompletion, Suggestion } from '../../partage/champ-autocompletion';
+import { LiaisonEntra } from './liaison-entra';
+import { LIBELLES_LIAISON_ENTRA } from './libelles-liaison-entra';
+import { ServiceLiaisonsEntra } from './service-liaisons-entra';
 
 /**
  * Rôles qu'une administration ouvre. Deux n'en font pas partie, et le serveur les refuserait de toute façon :
@@ -43,7 +46,7 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
 @Component({
   selector: 'ts-administration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pagination, Dialogue, ChampAutocompletion],
+  imports: [Pagination, Dialogue, ChampAutocompletion, LiaisonEntra],
   template: `
     <header class="ts-entete-page">
       <div class="ts-entete-page__titre">
@@ -173,6 +176,9 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
                       @if (compte.verrouille) {
                         <span class="ts-badge ts-badge--urgente">{{ t('ecran.administration.verrouille') }}</span>
                       }
+                      @if (liaisons.estEnAttente(compte.identifiant)) {
+                        <span class="ts-badge">{{ tl('ecran.liaison-entra.badge-en-attente') }}</span>
+                      }
                     </td>
                     <td class="actions">
                       @if (compte.actif) {
@@ -234,6 +240,21 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
                         (click)="ouvrirLaVerification(compte.identifiant)"
                       >
                         {{ t('ecran.administration.verifier-l-identite') }}<span class="ts-lecteur-ecran">
+                          — {{ compte.identifiant }}</span
+                        >
+                      </button>
+
+                      <!--
+                        ADR-0261 : la personne qui travaille aussi dans un autre établissement du même locataire
+                        Entra ID; son UPN y désigne déjà son autre compte. L'administration prépare ici l'identité
+                        qui ouvrira celui-ci.
+                      -->
+                      <button
+                        type="button"
+                        class="ts-bouton ts-bouton--compact"
+                        (click)="liaisonOuverte.set(compte.identifiant)"
+                      >
+                        {{ tl('ecran.liaison-entra.ouvrir') }}<span class="ts-lecteur-ecran">
                           — {{ compte.identifiant }}</span
                         >
                       </button>
@@ -306,6 +327,17 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
                     {{ t(resultat === 'concordent' ? 'ecran.administration.les-reponses-concordent-la-verification' : 'ecran.administration.les-reponses-ne-concordent-pas-n-ouvrez-pas') }}
                   </p>
                 }
+              }
+            </ts-dialogue>
+
+            <ts-dialogue
+              [titre]="tl('ecran.liaison-entra.titre')"
+              [ouvert]="liaisonOuverte() !== null"
+              (ferme)="liaisonOuverte.set(null)"
+            >
+              @if (liaisonOuverte(); as identifiant) {
+                <p class="dialogue__contexte">{{ identifiant }}</p>
+                <ts-liaison-entra [compte]="identifiant" />
               }
             </ts-dialogue>
 
@@ -459,6 +491,10 @@ const ROLES_ACCORDABLES = (traduire: Traduction<keyof typeof LIBELLES_ADMINISTRA
 })
 export class Administration implements OnInit {
   protected readonly t = libellesDeLEcran(LIBELLES_ADMINISTRATION);
+  protected readonly tl = libellesDeLEcran(LIBELLES_LIAISON_ENTRA);
+  protected readonly liaisons = inject(ServiceLiaisonsEntra);
+  /** Le compte dont la liaison Entra ID se prépare, ou rien (ADR-0261). */
+  protected readonly liaisonOuverte = signal<string | null>(null);
   protected readonly pagesDesComptes = new PaginationLocale(() => this.service.comptes());
   protected readonly service = inject(ServiceComptes);
   private readonly contexte = inject(ContexteUtilisateur);
@@ -487,6 +523,7 @@ export class Administration implements OnInit {
 
   ngOnInit(): void {
     void this.service.charger();
+    void this.liaisons.charger();
   }
 
   protected nomEtablissement(): string {

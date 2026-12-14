@@ -281,12 +281,16 @@ class AdministrationDesIdentitesTest {
         ParametresDEssai parametres = new ParametresDEssai(HORLOGE);
         PolitiquesParParametres politiques = new PolitiquesParParametres(parametres.lecture());
         assertThat(politiques.de(SQ_CN)).isEqualTo(PolitiqueDAuthentification.PAR_DEFAUT);
+        assertThat(politiques.validiteDesLiaisonsPreparees(SQ_CN)).as("ADR-0261 : 30 jours par défaut")
+                .isEqualTo(Duration.ofDays(30));
         parametres.avec(SQ_CN, "identite", PolitiquesParParametres.CONNEXION_INSTITUTIONNELLE_OBLIGATOIRE, "true")
                 .avec(SQ_CN, "identite", PolitiquesParParametres.VERROUILLAGE_APRES_ECHECS, "3")
                 .avec(SQ_CN, "identite", PolitiquesParParametres.VERROUILLAGE_DUREE_MINUTES, "60")
                 .avec(SQ_CN, "identite", PolitiquesParParametres.INACTIVITE_MINUTES, "10")
                 .avec(SQ_CN, "identite", PolitiquesParParametres.REAUTHENTIFICATION_MINUTES, "5")
-                .avec(SQ_CN, "identite", PolitiquesParParametres.REVALIDATION_MINUTES, "120");
+                .avec(SQ_CN, "identite", PolitiquesParParametres.REVALIDATION_MINUTES, "120")
+                .avec(SQ_CN, "identite", PolitiquesParParametres.LIAISON_PREPAREE_JOURS, "7");
+        assertThat(politiques.validiteDesLiaisonsPreparees(SQ_CN)).isEqualTo(Duration.ofDays(7));
         PolitiqueDAuthentification politique = politiques.de(SQ_CN);
         assertThat(politique.connexionInstitutionnelleObligatoire()).isTrue();
         assertThat(politique.verrouillage().echecs()).isEqualTo(3);
