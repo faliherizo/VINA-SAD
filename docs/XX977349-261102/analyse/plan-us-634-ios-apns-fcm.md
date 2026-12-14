@@ -50,6 +50,13 @@ plan (LiveKit natif, CallKit déclenché par l'application) l'est.
 
 Pour la production (Azure) : les comptes de l'organisme remplacent ceux de VINA, sans changement de code.
 
+## Avancement
+
+- 2026-12-14 : projet EAS `@vina-it-solution-inc/telesoin-mobile` créé; profil `simulateur-ovh` (API OVH).
+  **Construction iOS réussie dans le nuage** (build `b66bc2c4-fdc4-4e78-9ef2-2af7fb32a6e5`) : l'application compile
+  pour iOS avec LiveKit natif, CallKit et le module `sonnerie-voip`. Pour l'**exécuter**, il faut un simulateur iOS :
+  Xcode 26 sur ce Mac, ou un simulateur hébergé (Appetize, avec accord). Étape 1 (Firebase) en attente des fichiers.
+
 ## Ce qui reste écrit comme ⛔ au dépôt si les comptes manquent
 
 - Sonnerie iOS application fermée sur appareil réel (compte Apple Developer, clé VoIP).
