@@ -104,13 +104,15 @@ public class DepotInvitationsAuPortailDeLUsagerJpa implements DepotInvitationsAu
         ligne.setConsultation(proche.portee().consultationMesures());
         ligne.setSaisie(proche.portee().saisieMesures());
         ligne.setNotifications(proche.portee().receptionNotifications());
+        ligne.setRepresentation(proche.portee().representation());
         ligne.setTypeBeneficiaireId(proche.type().valeur());
     }
 
     private static InvitationAuPortailDeLUsager versDomaine(InvitationAuPortailDeLUsagerJpa ligne) {
         Optional<ProcheInvite> proche = NatureDInvitation.valueOf(ligne.getNature()) == NatureDInvitation.PROCHE
                 ? Optional.of(new ProcheInvite(ligne.getNomDuProche(), new PorteeConsentement(ligne.getConsultation(),
-                        ligne.getSaisie(), ligne.getNotifications()), new IdentifiantValeur(ligne.getTypeBeneficiaireId())))
+                        ligne.getSaisie(), ligne.getNotifications(), Boolean.TRUE.equals(ligne.getRepresentation())),
+                        new IdentifiantValeur(ligne.getTypeBeneficiaireId())))
                 : Optional.empty();
         return InvitationAuPortailDeLUsager.reconstituer(ligne.getIdentifiant(),
                 new InvitationAuPortailDeLUsager.Destination(new IdentifiantUsager(ligne.getUsagerId()),

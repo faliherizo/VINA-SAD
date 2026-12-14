@@ -51,7 +51,7 @@ public final class DemandesDAccesDEssai {
                     portail.declarations, portail.horloge, () -> new UUID(0x651, compteur.incrementAndGet())),
                     new ConsentementAuPortailParFinalite(portail.referentiels.consultation(), portail.declarations),
                     etablissement -> portail.duree.get(), alea(), etablissement -> libreService.get(),
-                    portail.horloge), portail.remettre);
+                    portail.horloge, portail.situations), portail.remettre);
     public final GererLesDemandesDAcces gerer = new GererLesDemandesDAcces(demandes, portail.usagers, accorder,
             portail.horloge);
     public final TraiterLesDemandesDAcces traiter = new TraiterLesDemandesDAcces(demandes,

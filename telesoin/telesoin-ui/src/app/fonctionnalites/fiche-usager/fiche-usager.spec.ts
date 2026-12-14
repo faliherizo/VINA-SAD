@@ -12,6 +12,7 @@ import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
 import { NamDeLaFiche } from './nam-de-la-fiche';
 import { PortailDeLUsager } from './portail-de-l-usager';
+import { RepresentationDeLUsager } from './representation-de-l-usager';
 import { FicheUsager as Fiche, ListesDeLaFiche, ServiceFicheUsager } from './service-fiche-usager';
 
 @Component({ selector: 'ts-milieu-de-vie', template: '<p class="milieu">{{ adresseDePrestation() }}</p>' })
@@ -32,6 +33,11 @@ class EvaluationsFactices {
 
 @Component({ selector: 'ts-portail-de-l-usager', template: '<p class="portail">{{ usager() }}</p>' })
 class PortailFactice {
+  readonly usager = input('');
+}
+
+@Component({ selector: 'ts-representation-de-l-usager', template: '<p class="representation">{{ usager() }}</p>' })
+class RepresentationFactice {
   readonly usager = input('');
 }
 
@@ -167,8 +173,10 @@ describe('FicheUsager — onglet Fiche', () => {
       ],
     });
     TestBed.overrideComponent(FicheUsager, {
-      remove: { imports: [MilieuDeVie, HeuresAutorisees, EvaluationsRsipa, NamDeLaFiche, PortailDeLUsager] },
-      add: { imports: [MilieuFactice, HeuresFactices, EvaluationsFactices, NamFactice, PortailFactice] },
+      remove: { imports: [MilieuDeVie, HeuresAutorisees, EvaluationsRsipa, NamDeLaFiche, PortailDeLUsager,
+        RepresentationDeLUsager] },
+      add: { imports: [MilieuFactice, HeuresFactices, EvaluationsFactices, NamFactice, PortailFactice,
+        RepresentationFactice] },
     });
   });
 
@@ -192,10 +200,12 @@ describe('FicheUsager — onglet Fiche', () => {
   it('montre l’accès au portail à qui peut inviter (US-642), et à personne d’autre', async () => {
     await ouvrir();
     expect(racine().querySelector('.portail')).withContext('sans usager.comptes.inviter').toBeNull();
+    expect(racine().querySelector('.representation')).withContext('US-646, sans usager.comptes.inviter').toBeNull();
 
     permissions.add('usager.comptes.inviter');
     await ouvrir();
     expect(racine().querySelector('.portail')?.textContent).toBe('u-1');
+    expect(racine().querySelector('.representation')?.textContent).withContext('US-646').toBe('u-1');
   });
 
   it('lit la fiche SAD : langue, préférences, adresses, personnes-ressources, identifiants, lieu de prestation', async () => {

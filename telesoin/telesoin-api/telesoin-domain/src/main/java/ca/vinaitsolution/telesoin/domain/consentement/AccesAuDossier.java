@@ -22,6 +22,13 @@ import java.util.Set;
  *       consentement actif dont la portée couvre l'action demandée.</li>
  * </ol>
  *
+ * <p>Le <strong>représentant</strong> de l'usager (US-646, ADR-0263) — tuteur, mandataire, titulaire de l'autorité
+ * parentale — est un tiers de la troisième voie, jamais l'usager lui-même : il agit par son propre compte de proche,
+ * au titre d'un consentement de portée « représentation ». Ce consentement ne vaut que pour un compte de proche, pas
+ * pour le personnel d'un milieu de vie. Deux règles bornent en amont la première voie et la représentation :
+ * {@link #exigerQueLUsagerAgisseLuiMeme} (inaptitude, seuil d'âge) et {@link #exigerQueLaQualiteRepresente}
+ * (autorité parentale au-delà du seuil).
+ *
  * <p>La troisième voie est réévaluée à chaque requête à partir des consentements en base. Une
  * révocation produit donc un effet immédiat, sans attendre l'expiration d'une session ni le
  * rafraîchissement d'un cache : c'est ce qui rend tenable l'engagement pris au document 6 de la
@@ -142,6 +149,8 @@ public final class AccesAuDossier {
                 .filter(consentement -> consentement.usager().equals(usager))
                 .filter(consentement -> consentement.beneficiaire().equals(contexte.identifiantUtilisateur()))
                 .filter(consentement -> consentement.etablissement().equals(contexte.etablissement()))
+                .filter(consentement -> !consentement.portee().representation()
+                        || contexte.possede(Role.ROLE_TS_PROCHE))
                 .anyMatch(consentement -> switch (action) {
                     // Écrire à l'équipe et rejoindre un appel relèvent de la consultation du
                     // dossier, non de la saisie : la portée « saisie » vise les mesures, et exiger
@@ -155,5 +164,45 @@ public final class AccesAuDossier {
                     // cliniques nouvelles au nom de quelqu'un d'autre.
                     case DEMANDER_UNE_SYNTHESE -> false;
                 });
+    }
+
+    /**
+     * La première voie — l'usager agissant lui-même, par son propre compte — n'est ouverte qu'à l'usager apte qui a
+     * atteint le seuil d'âge de l'établissement (US-646, ADR-0263). C'est ce qu'exigent l'invitation de l'usager, sa
+     * réémission et l'accord de sa demande d'accès. L'inaptitude l'emporte : elle se dit d'abord.
+     *
+     * @throws UsagerInapte          si une inaptitude est consignée à la fiche
+     * @throws UsagerSousLeSeuilDAge si l'usager n'a pas atteint le seuil d'âge
+     */
+    public static void exigerQueLUsagerAgisseLuiMeme(SituationDeLUsager situation) {
+        if (situation.inapte()) {
+            throw new UsagerInapte();
+        }
+        if (situation.sousLeSeuil()) {
+            throw new UsagerSousLeSeuilDAge(situation.seuil());
+        }
+    }
+
+    /**
+     * Vrai si une qualité de représentant vaut encore pour cet usager (US-646, ADR-0263) : une qualité liée à la
+     * minorité — l'autorité parentale — cesse de valoir au seuil d'âge, sauf si l'établissement maintient l'accès du
+     * parent au-delà (paramètre DYN-05; réponse de l'organisme attendue, Q-638b). Les autres qualités — tutelle,
+     * mandat, proche aidant désigné — ne dépendent pas de l'âge.
+     */
+    public static boolean laQualiteRepresente(SituationDeLUsager situation, boolean qualiteLieeALaMinorite,
+                                              boolean accesDuParentApresLeSeuil) {
+        return !qualiteLieeALaMinorite || situation.sousLeSeuil() || accesDuParentApresLeSeuil;
+    }
+
+    /**
+     * La même décision que {@link #laQualiteRepresente}, en refus.
+     *
+     * @throws RepresentationParentaleApresLeSeuil si la qualité ne représente plus cet usager
+     */
+    public static void exigerQueLaQualiteRepresente(SituationDeLUsager situation, boolean qualiteLieeALaMinorite,
+                                                    boolean accesDuParentApresLeSeuil) {
+        if (!laQualiteRepresente(situation, qualiteLieeALaMinorite, accesDuParentApresLeSeuil)) {
+            throw new RepresentationParentaleApresLeSeuil();
+        }
     }
 }

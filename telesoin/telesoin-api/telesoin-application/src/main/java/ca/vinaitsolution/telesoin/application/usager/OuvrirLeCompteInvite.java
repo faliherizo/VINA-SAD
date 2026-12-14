@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotRepresentations;
 import ca.vinaitsolution.telesoin.domain.usager.IdentifiantDeConnexionAttribue;
 import ca.vinaitsolution.telesoin.domain.usager.InvitationAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.NatureDInvitation;
@@ -34,9 +35,12 @@ public class OuvrirLeCompteInvite {
     private final PolitiqueDesMotsDePasse politique;
     private final Clock horloge;
 
-    /** Ce que l'ouverture écrit. */
+    /**
+     * Ce que l'ouverture écrit; la représentation qu'une invitation de représentant tient en attente (US-646) se lie au
+     * compte ouvert.
+     */
     public record Sources(DepotComptes comptes, DepotConsentements consentements,
-                          DepotInvitationsAuPortailDeLUsager invitations) {
+                          DepotInvitationsAuPortailDeLUsager invitations, DepotRepresentations representations) {
     }
 
     /** L'invitation vérifiée, le nom affiché, le mot de passe choisi, et si le second facteur est imposé. */
@@ -76,7 +80,8 @@ public class OuvrirLeCompteInvite {
         sources.comptes().enregistrer(CompteUtilisateur.ouvrir(new CompteUtilisateur.Ouverture(identifiant.valeur(),
                 identiteMetier(usager, invitation, identifiant), invitation.etablissement(), ouverture.nomAffichage(),
                 Set.of(roleDe(invitation.nature())), empreinte, false), maintenant));
-        invitation.proche().ifPresent(proche -> consentir(invitation, proche, identifiant, maintenant));
+        invitation.proche().ifPresent(proche -> consentir(compteOuvert, invitation, proche,
+                new Ouvert(identifiant, maintenant)));
         invitation.consommer(maintenant, identifiant, ouverture.secondFacteurImpose());
         sources.invitations().enregistrer(invitation);
     }
@@ -87,11 +92,26 @@ public class OuvrirLeCompteInvite {
         return invitation.nature() == NatureDInvitation.USAGER ? usager.toString() : identifiant.valeur();
     }
 
-    /** Le consentement que l'usager a donné à l'invitation, recueilli par qui l'a émise. */
-    private void consentir(InvitationAuPortailDeLUsager invitation, ProcheInvite proche,
-                           IdentifiantDeConnexionAttribue identifiant, Instant maintenant) {
-        sources.consentements().enregistrer(Consentement.accorder(invitation.usager(), invitation.etablissement(),
-                new Consentement.Beneficiaire(identifiant.valeur(), proche.type(), proche.portee()), maintenant,
-                invitation.cycle().emisePar()));
+    /** Le compte ouvert, et quand. */
+    private record Ouvert(IdentifiantDeConnexionAttribue identifiant, Instant le) {
+    }
+
+    /**
+     * Le consentement que l'usager a donné à l'invitation, recueilli par qui l'a émise; s'il est de portée
+     * « représentation », la représentation qui l'attendait se lie au compte ouvert (US-646).
+     */
+    private void consentir(ContexteAutorisation compteOuvert, InvitationAuPortailDeLUsager invitation,
+                           ProcheInvite proche, Ouvert ouvert) {
+        Consentement consentement = Consentement.accorder(invitation.usager(), invitation.etablissement(),
+                new Consentement.Beneficiaire(ouvert.identifiant().valeur(), proche.type(), proche.portee()),
+                ouvert.le(), invitation.cycle().emisePar());
+        sources.consentements().enregistrer(consentement);
+        if (proche.portee().representation()) {
+            sources.representations().enAttenteDeLInvitation(compteOuvert, invitation.identifiant())
+                    .ifPresent(representation -> {
+                        representation.lier(ouvert.identifiant().valeur(), consentement.identifiant());
+                        sources.representations().enregistrer(representation);
+                    });
+        }
     }
 }

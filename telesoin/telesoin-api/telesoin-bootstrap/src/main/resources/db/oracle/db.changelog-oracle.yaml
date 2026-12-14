@@ -36,3 +36,5 @@ databaseChangeLog:
   # Changements de schéma postérieurs au socle (les 400 à 403 ne se réécrivent plus, ADR-0260).
   - include:
       file: db/oracle/404-liaison-preparee.sql
+  - include:
+      file: db/oracle/405-representation-de-l-usager.sql

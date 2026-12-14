@@ -3090,6 +3090,174 @@
     },
     "type": "object"
    },
+   "ConsulterLaRepresentation.Regles": {
+    "properties": {
+     "accesDuParentApresLeSeuil": {
+      "type": "boolean"
+     },
+     "delaiDeRevueEnMois": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "preavisDeRevueEnJours": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "retraitALEcheance": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "ConsulterLaRepresentation.VueGestes": {
+    "properties": {
+     "designeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "designePar": {
+      "type": "string"
+     },
+     "finLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "finPar": {
+      "type": "string"
+     },
+     "revueLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "revuePar": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConsulterLaRepresentation.VueInaptitude": {
+    "properties": {
+     "consigneeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consigneePar": {
+      "type": "string"
+     },
+     "constateeLe": {
+      "format": "date",
+      "type": "string"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "leveeLe": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "leveePar": {
+      "type": "string"
+     },
+     "precision": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConsulterLaRepresentation.VuePiece": {
+    "properties": {
+     "nature": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConsulterLaRepresentation.VueRepresentant": {
+    "properties": {
+     "compte": {
+      "type": "string"
+     },
+     "echeanceDeRevue": {
+      "format": "date",
+      "type": "string"
+     },
+     "etat": {
+      "enum": [
+       "EN_ATTENTE_DE_L_ACTIVATION",
+       "EN_VIGUEUR",
+       "A_REVISER",
+       "REVUE_ECHUE",
+       "TERMINEE"
+      ],
+      "type": "string"
+     },
+     "gestes": {
+      "$ref": "#/components/schemas/ConsulterLaRepresentation.VueGestes"
+     },
+     "identifiant": {
+      "type": "string"
+     },
+     "motifDeFin": {
+      "enum": [
+       "RETRAIT_PAR_L_EQUIPE",
+       "ECHEANCE_DE_REVUE_DEPASSEE",
+       "SEUIL_D_AGE_ATTEINT"
+      ],
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "piece": {
+      "$ref": "#/components/schemas/ConsulterLaRepresentation.VuePiece"
+     },
+     "qualite": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConsulterLaRepresentation.VueRepresentation": {
+    "properties": {
+     "age": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "echeanceProposee": {
+      "format": "date",
+      "type": "string"
+     },
+     "inaptitude": {
+      "$ref": "#/components/schemas/ConsulterLaRepresentation.VueInaptitude"
+     },
+     "inaptitudesLevees": {
+      "items": {
+       "$ref": "#/components/schemas/ConsulterLaRepresentation.VueInaptitude"
+      },
+      "type": "array"
+     },
+     "regles": {
+      "$ref": "#/components/schemas/ConsulterLaRepresentation.Regles"
+     },
+     "representants": {
+      "items": {
+       "$ref": "#/components/schemas/ConsulterLaRepresentation.VueRepresentant"
+      },
+      "type": "array"
+     },
+     "seuil": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "sousLeSeuil": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "ConsulterLaVueDEnsembleDesEtablissements.VueDEnsemble": {
     "properties": {
      "lignes": {
@@ -5212,6 +5380,28 @@
      "ouvertes": {
       "format": "int64",
       "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "DesignerUnRepresentant.Designation": {
+    "properties": {
+     "consentement": {
+      "type": "string"
+     },
+     "representation": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DesignerUnRepresentant.InvitationDuRepresentant": {
+    "properties": {
+     "invitation": {
+      "$ref": "#/components/schemas/InviterAuPortail.InvitationRemise"
+     },
+     "representation": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -17566,6 +17756,114 @@
     },
     "type": "object"
    },
+   "RepresentationDeLUsagerController.DemandeDesignation": {
+    "properties": {
+     "compte": {
+      "maxLength": 128,
+      "minLength": 0,
+      "type": "string"
+     },
+     "titre": {
+      "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeTitre"
+     }
+    },
+    "required": [
+     "compte",
+     "titre"
+    ],
+    "type": "object"
+   },
+   "RepresentationDeLUsagerController.DemandeInaptitude": {
+    "properties": {
+     "constateeLe": {
+      "format": "date",
+      "type": "string"
+     },
+     "precision": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "constateeLe",
+     "precision"
+    ],
+    "type": "object"
+   },
+   "RepresentationDeLUsagerController.DemandeInvitation": {
+    "properties": {
+     "canalDuCode": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "canalDuLien": {
+      "enum": [
+       "COURRIEL",
+       "TEXTO",
+       "LETTRE",
+       "EN_PERSONNE"
+      ],
+      "type": "string"
+     },
+     "langue": {
+      "pattern": "(?i)(fr|en)(-CA)?",
+      "type": "string"
+     },
+     "nom": {
+      "maxLength": 128,
+      "minLength": 0,
+      "type": "string"
+     },
+     "titre": {
+      "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeTitre"
+     }
+    },
+    "required": [
+     "nom",
+     "titre"
+    ],
+    "type": "object"
+   },
+   "RepresentationDeLUsagerController.DemandeTitre": {
+    "properties": {
+     "echeanceDeRevue": {
+      "format": "date",
+      "type": "string"
+     },
+     "natureDeLaPiece": {
+      "maxLength": 200,
+      "minLength": 0,
+      "type": "string"
+     },
+     "qualite": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "referenceDeLaPiece": {
+      "maxLength": 200,
+      "minLength": 0,
+      "type": "string"
+     }
+    },
+    "required": [
+     "qualite"
+    ],
+    "type": "object"
+   },
+   "RepresentationDeLUsagerController.Inaptitude": {
+    "properties": {
+     "inaptitude": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "RetenirUneRecommandation.Resultat": {
     "properties": {
      "dejaOuverte": {
@@ -19413,7 +19711,8 @@
        "QUESTIONNAIRE",
        "INTERPRETATION",
        "SYNCHRONISATION",
-       "MEDICATION"
+       "MEDICATION",
+       "REPRESENTATION"
       ],
       "type": "string"
      },
@@ -50656,6 +50955,260 @@
     },
     "tags": [
      "rattachements-des-usagers-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation": {
+   "get": {
+    "operationId": "lireLaRepresentation",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsulterLaRepresentation.VueRepresentation"
+        }
+       }
+      },
+      "description": "OK"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/inaptitude": {
+   "post": {
+    "operationId": "consignerLInaptitude",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeInaptitude"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/RepresentationDeLUsagerController.Inaptitude"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/inaptitude/levee": {
+   "post": {
+    "operationId": "leverLInaptitude",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/representants": {
+   "post": {
+    "operationId": "designerUnRepresentant",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeDesignation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DesignerUnRepresentant.Designation"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/representants/invitations": {
+   "post": {
+    "operationId": "inviterUnRepresentant",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeInvitation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/DesignerUnRepresentant.InvitationDuRepresentant"
+        }
+       }
+      },
+      "description": "Created"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/representants/{representation}/fin": {
+   "post": {
+    "operationId": "mettreFinALaRepresentation",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "representation",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
+    ]
+   }
+  },
+  "/api/registre-usagers/{identifiant}/representation/representants/{representation}/revue": {
+   "post": {
+    "operationId": "reviserLeTitre",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "identifiant",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "representation",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RepresentationDeLUsagerController.DemandeTitre"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     }
+    },
+    "tags": [
+     "representation-de-l-usager-controller"
     ]
    }
   },

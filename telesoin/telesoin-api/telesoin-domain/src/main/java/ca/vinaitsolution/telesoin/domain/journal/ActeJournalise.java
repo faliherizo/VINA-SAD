@@ -914,6 +914,17 @@ public enum ActeJournalise {
     SUSPENDRE_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager suspendu, avec motif", false),
     REACTIVER_LE_COMPTE_DE_L_USAGER("Compte du portail de l'usager réactivé, sa suspension levée", false),
     /*
+     * US-646 (ADR-0263) : la représentation de l'usager — inaptitude consignée ou levée, représentant désigné (par son
+     * compte ou par invitation), représentation révisée ou terminée —, et la consultation de cette carte au dossier.
+     */
+    CONSULTER_LA_REPRESENTATION("Consultation de la représentation et de l'aptitude d'un usager", false),
+    CONSIGNER_L_INAPTITUDE("Inaptitude de l'usager consignée à sa fiche, son compte suspendu", false),
+    LEVER_L_INAPTITUDE("Inaptitude de l'usager levée, la suspension de son compte levée", false),
+    DESIGNER_UN_REPRESENTANT("Représentant de l'usager désigné, consentement de portée représentation accordé", false),
+    INVITER_UN_REPRESENTANT("Représentant de l'usager invité au portail, consentement promis à l'activation", false),
+    REVISER_LA_REPRESENTATION("Représentation de l'usager révisée : pièce et échéance de revue", false),
+    METTRE_FIN_A_LA_REPRESENTATION("Représentation de l'usager terminée, son consentement révoqué", false),
+    /*
      * US-630 (ADR-0250) : la facturation des usagers. La grille de prix, la clôture d'un mois, ses avoirs et ses exports
      * relèvent de l'exploitation de la plateforme, sous l'établissement visé; la consultation du détail pseudonymisé, de
      * l'administration de l'établissement. Le type de suivi d'un épisode se déclare dans la prise en charge. Non

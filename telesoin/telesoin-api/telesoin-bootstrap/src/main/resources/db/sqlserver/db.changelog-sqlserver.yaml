@@ -111,6 +111,9 @@ databaseChangeLog:
   # US-629, suite (ADR-0261) : liaison institutionnelle préparée par l'administration (pendant PostgreSQL : 392).
   - include:
       file: db/sqlserver/397-liaison-preparee.sql
+  # US-646 (ADR-0263) : représentation de l'usager inapte ou mineur, inaptitude consignée (pendant PostgreSQL : 394).
+  - include:
+      file: db/sqlserver/395-representation-de-l-usager.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

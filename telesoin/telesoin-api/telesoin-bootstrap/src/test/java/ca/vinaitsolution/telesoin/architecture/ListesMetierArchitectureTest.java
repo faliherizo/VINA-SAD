@@ -441,8 +441,12 @@ class ListesMetierArchitectureTest {
             Map.entry("usager/PartDeLInvitation", "parts d'une invitation qu'un message porte — le lien ou le code —, "
                     + "chacune avec son gabarit et sa règle de canal (US-644)"),
             Map.entry("identite/MotifDeSuspension", "motifs de suspension d'un compte que le code sait lever ou "
-                    + "maintenir — fusion de dossiers, fin du suivi, décès —, chacun lié à son geste de rétablissement "
-                    + "(US-647, US-645)"),
+                    + "maintenir — fusion de dossiers, fin du suivi, décès, inaptitude —, chacun lié à son geste de "
+                    + "rétablissement (US-647, US-645, US-646)"),
+            Map.entry("usager/MotifDeFinDeRepresentation", "motifs de fin d'une représentation que le code pose — "
+                    + "retrait par l'équipe, échéance de revue dépassée, seuil d'âge atteint (US-646)"),
+            Map.entry("usager/EtatDeLaRepresentation", "états d'une représentation que le code calcule de son lien, "
+                    + "de son échéance de revue et de sa fin (US-646)"),
             Map.entry("identite/ModeDeVerificationDIdentite", "modes de vérification d'identité que le code sait "
                     + "exiger avant la réinitialisation du second facteur — en personne, par questions (US-645)"),
             Map.entry("usager/FinDuSuiviDuCompte.Decision", "décisions que le calcul de la fin du suivi produit — "

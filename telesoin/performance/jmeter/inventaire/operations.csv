@@ -674,6 +674,13 @@ POST,/api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revoca
 POST,/api/registre-usagers/{identifiant}/portail/proches,ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 DELETE,/api/registre-usagers/{identifiant}/portail/proches/{consentement},ecriture,SLO-4,portail-de-l-usager,donnee-creee-par-le-plan
 PUT,/api/registre-usagers/{identifiant}/rattachement,ecriture,SLO-4,rattachements-des-usagers,donnee-creee-par-le-plan
+GET,/api/registre-usagers/{identifiant}/representation,lecture,SLO-3,representation-de-l-usager,identifiants-recenses
+POST,/api/registre-usagers/{identifiant}/representation/inaptitude,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/representation/inaptitude/levee,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/representation/representants,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/representation/representants/invitations,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/representation/representants/{representation}/fin,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
+POST,/api/registre-usagers/{identifiant}/representation/representants/{representation}/revue,ecriture,SLO-4,representation-de-l-usager,donnee-creee-par-le-plan
 GET,/api/sante/volets-permis,lecture,SLO-3,volets-permis,identifiants-recenses
 GET,/api/second-facteur,authentification,SLO-14,second-facteur,identifiants-recenses
 POST,/api/second-facteur,authentification,SLO-14,second-facteur,refus-de-validation

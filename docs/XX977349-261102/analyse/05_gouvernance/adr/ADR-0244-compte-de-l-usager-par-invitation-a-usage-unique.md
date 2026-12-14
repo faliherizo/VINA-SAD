@@ -285,3 +285,19 @@ Le journal garde les deux canaux, jamais le jeton, le code ni la coordonnée. Le
 - **Reste** : la réémission et la réinitialisation du second facteur ne visent que le compte de l'usager, non celui
   d'un proche (à traiter avec US-646). La levée des suspensions de fusion (US-647) suit désormais la même règle : le
   compte ne se réactive que si aucune autre suspension (un décès, par exemple) ne le tient encore.
+
+## Avenant US-646 (2026-12-14) — représentation, inaptitude et mineur
+
+Décidé dans [ADR-0263](ADR-0263-representation-inaptitude-et-mineur.md). En résumé, pour ce qui touche au compte de
+l'usager :
+
+- **Inaptitude** consignée à la fiche (`POST /api/registre-usagers/{usager}/representation/inaptitude`) : l'usager
+  n'est plus invité ni accepté par la demande d'accès (`UsagerInapte`, 422), son compte est suspendu au motif
+  `INAPTITUDE` (contrainte de `suspension_de_compte` élargie), ses invitations à lui révoquées, celles des proches
+  gardées. Levée, elle lève cette suspension seule (règle commune de l'avenant US-645).
+- **Mineur** sous le seuil d'âge (DYN-05 `seuilDAgeDuCompteDeLUsager`, 14 ans) : même refus (`UsagerSousLeSeuilDAge`);
+  c'est le titulaire de l'autorité parentale ou le tuteur qui est invité, comme représentant.
+- **Représentant** : son propre compte `ROLE_TS_PROCHE`, ouvert par une invitation de portée « représentation »
+  (colonne `invitation_au_portail_usager.representation`) ou lié s'il existe déjà; le consentement de portée
+  « représentation » (colonne `consentement.representation`) naît à l'activation ou à la liaison. Jamais le compte de
+  l'usager.
