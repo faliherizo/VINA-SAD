@@ -84,9 +84,7 @@
 | 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `dr.gagnon` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | Le docteur Gagnon, pilote clinique, se connecte. Son tableau de bord s'ouvre. |
 | 2 | Laisser l'accueil se charger, sans aucun geste | Son tableau de bord : la file des alertes, ses compteurs et ses filtres | Voici ce qui l'attend en arrivant. |
 | 3 | Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap) | Les menus du profil, en français, et seulement eux | La navigation ne propose que ce que son rôle lui ouvre, en français. |
-| 4 | Menu du compte → langue « English » ; puis Suivi → « Services rendus », puis « Demandes » | « Services rendered », puis « Service requests » | Il choisit l'anglais : l'interface le suit, d'un écran à l'autre. |
-| 5 | Menu du compte → « Français » | « Demandes de services » | Il revient au français, et toute l'interface le suit. |
-| 6 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
+| 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 

@@ -77,18 +77,6 @@
           "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
           "voir": "Les menus du profil, en français, et seulement eux",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
-        },
-        {
-          "cle": "anglais",
-          "geste": "Menu du compte → langue « English » ; puis Suivi → « Services rendus », puis « Demandes »",
-          "voir": "« Services rendered », puis « Service requests »",
-          "narration": "Il choisit l'anglais : l'interface le suit, d'un écran à l'autre."
-        },
-        {
-          "cle": "francais",
-          "geste": "Menu du compte → « Français »",
-          "voir": "« Demandes de services »",
-          "narration": "Il revient au français, et toute l'interface le suit."
         }
       ],
       "controles": [

@@ -52,6 +52,10 @@ Contrôles · Fin et suite
   (menu, onglet du dossier, fil d'Ariane, bouton), jamais par la vitrine ni par une adresse tapée — la seule adresse
   tapée après la connexion est celle que montre une diapositive de refus.
 
+**Jamais de passage à l'anglais dans le film** (consigne du 2026-12-14) : les contenus de la base de
+démonstration sont en français ; une interface en anglais autour de données en français donnerait une
+image incohérente. Le critère 1.1 se montre en français seulement.
+
 ### 2.2 Données et narration en JSON, source unique
 
 `donnees/profil-*.json` porte **tout** le scénario : pour chaque diapositive, ses critères, son écran, son état de
