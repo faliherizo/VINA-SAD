@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Notifications } from './notifications';
+import { DUREE_D_AFFICHAGE_MS, Notifications } from './notifications';
 
 /**
  * La pile de messages présentés à l'utilisateur.
@@ -67,36 +67,50 @@ describe('Notifications', () => {
     expect(notifications.messages().length).toBe(1);
   });
 
-  it('efface un succès au bout de six secondes', () => {
-    notifications.succes('Enregistré');
+  for (const ton of ['succes', 'information', 'avertissement', 'erreur'] as const) {
+    it(`ferme seul un message « ${ton} » au bout de trois secondes, sans qu'on ait à le fermer`, () => {
+      notifications.publier(ton, 'Message');
 
-    jasmine.clock().tick(5_999);
-    expect(notifications.messages().length)
-      .withContext('un message qui part trop tôt n’a pas été lu')
-      .toBe(1);
+      jasmine.clock().tick(DUREE_D_AFFICHAGE_MS - 1);
+      expect(notifications.messages().length)
+        .withContext('un message qui part trop tôt n’a pas été lu')
+        .toBe(1);
 
+      jasmine.clock().tick(1);
+      expect(notifications.messages()).toEqual([]);
+    });
+  }
+
+  it('ne dépasse jamais trois secondes', () => {
+    expect(DUREE_D_AFFICHAGE_MS).toBe(3_000);
+  });
+
+  it('garde affiché le message suspendu, puis le ferme trois secondes après la reprise', () => {
+    notifications.erreur('Enregistrement refusé');
+    const identifiant = notifications.messages()[0].identifiant;
+
+    jasmine.clock().tick(2_000);
+    notifications.suspendre(identifiant);
+    jasmine.clock().tick(600_000);
+    expect(notifications.messages().length).withContext('survolé ou focalisé, il reste').toBe(1);
+
+    notifications.reprendre(identifiant);
+    jasmine.clock().tick(DUREE_D_AFFICHAGE_MS - 1);
+    expect(notifications.messages().length).withContext('le compte repart entier').toBe(1);
     jasmine.clock().tick(1);
     expect(notifications.messages()).toEqual([]);
   });
 
-  it("laisse une erreur affichée jusqu'à ce qu'on la ferme", () => {
-    // Une erreur demande souvent une action : disparaître avant d'avoir été lue serait pire
-    // qu'encombrer l'écran.
-    notifications.erreur('Enregistrement refusé');
+  it('reprendre un message déjà fermé ne le fait pas revenir ni ne ferme un autre', () => {
+    notifications.erreur('Fermé');
+    const ferme = notifications.messages()[0].identifiant;
+    notifications.fermer(ferme);
+    notifications.erreur('Ouvert');
 
-    jasmine.clock().tick(600_000);
+    notifications.reprendre(ferme);
+    jasmine.clock().tick(DUREE_D_AFFICHAGE_MS - 1);
 
-    expect(notifications.messages().length).toBe(1);
-  });
-
-  it('garde un avertissement deux fois plus longtemps qu’un succès', () => {
-    notifications.avertissement('Caméra absente');
-
-    jasmine.clock().tick(6_000);
-    expect(notifications.messages().length).toBe(1);
-
-    jasmine.clock().tick(6_000);
-    expect(notifications.messages()).toEqual([]);
+    expect(notifications.messages().map((m) => m.titre)).toEqual(['Ouvert']);
   });
 
   it("un avis qui mène quelque part porte son chemin et le libellé de l'action", () => {
@@ -111,9 +125,6 @@ describe('Notifications', () => {
     expect(avis.lien).toBe('/messagerie');
     expect(avis.libelleDuLien).toBe('Ouvrir la conversation');
     expect(avis.ton)
-      .withContext('un avis actionnable qui s’efface en six secondes disparaît avant la décision')
       .toBe('avertissement');
-
-    jasmine.clock().tick(12_000);
   });
 });
