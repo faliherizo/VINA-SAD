@@ -47,7 +47,8 @@ async function ouvrir(page: Page, adresse = '/services-rendus'): Promise<void> {
 }
 
 const vues = (page: Page) => page.getByRole('navigation', { name: 'Vues de la page Services rendus' });
-const panneau = (page: Page) => page.locator('section.panneau');
+// Par son nom accessible : la cloche de la barre porte aussi une « section.panneau », cachée tant qu'elle est fermée.
+const panneau = (page: Page) => page.getByRole('region', { name: DONNEES.panneau });
 const titreDuPanneau = (page: Page) => panneau(page).getByRole('heading', { level: 2, name: DONNEES.panneau });
 
 test.describe('File des écarts et occurrence choisie (E12)', () => {

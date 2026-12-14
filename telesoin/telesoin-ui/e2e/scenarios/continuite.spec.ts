@@ -107,7 +107,7 @@ test.describe('Continuité des suivis (critères 2.7, 5.5, 5.11, 5.12)', () => {
 
     await page.getByLabel('À compter du').first().fill('2026-11-20');
     await page.getByRole('button', { name: 'Suspendre les services' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'motif-de-suspension' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Motifs de suspension des services' })).toBeVisible();
     await page.locator('#suspension-motif').selectOption({ label: 'Hospitalisation' });
     await page.getByRole('button', { name: 'Suspendre les services' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'ne commence pas dans le passé' })).toBeVisible();
