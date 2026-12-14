@@ -36,6 +36,8 @@ async function prendreEnCharge(page: Page): Promise<void> {
   await page.getByRole('toolbar', { name: 'Traiter la demande' }).getByRole('button', { name: 'Prendre en charge' }).click();
   await confirmer(page);
   await expect(historique(page)).toContainText('Prendre en charge');
+  // Signalé le 2026-12-14 : une lecture facultative refusée (répertoire, équipes) annonçait « Opération refusée ».
+  await expect(page.getByText('Opération refusée')).toHaveCount(0);
 }
 
 /** Le bouton d'une catégorie de la file : « Urgentes (12) ». */

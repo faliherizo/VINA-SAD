@@ -133,17 +133,56 @@ interface VueModule {
       margin-top: var(--ts-espace-3);
     }
 
+    /* Une colonne sur téléphone : intitulé, valeur, aide, date, bouton, dans l'ordre de lecture. */
     .parametre {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--ts-espace-2);
-      align-items: end;
       padding-bottom: var(--ts-espace-3);
     }
 
-    @media (max-width: 40rem) {
+    /*
+     * Dès 40 rem, une rangée par paramètre (signalé le 2026-12-14 : les champs s'empilaient). Les intitulés, les
+     * contrôles et l'aide occupent trois rangées communes : l'aide sous la valeur ne décale plus la valeur par rapport
+     * à la date et au bouton, qui partagent la rangée des contrôles. « display: contents » ne retire aucune sémantique :
+     * les enveloppes sont des div sans rôle.
+     */
+    @media (min-width: 40.0625rem) {
       .parametre {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+        column-gap: var(--ts-espace-2);
+        row-gap: var(--ts-espace-1);
+        align-items: end;
+      }
+
+      .parametre > .ts-champ {
+        display: contents;
+      }
+
+      .parametre > .ts-champ > .ts-champ__intitule {
+        grid-row: 1;
+      }
+
+      .parametre > .ts-champ > .ts-champ__controle,
+      .parametre > button {
+        grid-row: 2;
+      }
+
+      .parametre > .ts-champ > .precision {
+        grid-row: 3;
+        grid-column: 1;
+      }
+
+      .parametre > .ts-champ:first-child > * {
+        grid-column: 1;
+      }
+
+      .parametre > .ts-champ:nth-child(2) > * {
+        grid-column: 2;
+      }
+
+      .parametre > button {
+        grid-column: 3;
       }
     }
 

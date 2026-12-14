@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import {
   CATEGORIES,
   EvenementDeDemande,
@@ -151,8 +152,26 @@ describe('Demandes de services', () => {
     expect(await lus).toEqual([{ identifiant: 'p1', nom: 'EÉSAD' }]);
 
     const refuses = service.partenairesPour('soins');
-    http.expectOne(urlApi('/api/partenaires')).flush({}, { status: 403, statusText: 'Forbidden' });
+    const refus = http.expectOne(urlApi('/api/partenaires'));
+    expect(refus.request.context.get(SANS_ANNONCE)).withContext('un refus du répertoire ne s’annonce pas').toBeTrue();
+    refus.flush({}, { status: 403, statusText: 'Forbidden' });
     expect(await refuses).toEqual([]);
+  });
+
+  it('lit équipes et référentiels sans annoncer leur échec quand l’écran s’en passe, et l’annonce sinon', async () => {
+    const lectures: [() => Promise<unknown>, string, boolean][] = [
+      [() => service.equipes(true), '/api/organisation/equipes', true],
+      [() => service.options('priorite-de-demande', true), '/api/referentiels/priorite-de-demande', true],
+      [() => service.equipes(), '/api/organisation/equipes', false],
+      [() => service.options('priorite-de-demande'), '/api/referentiels/priorite-de-demande', false],
+    ];
+    for (const [lire, adresse, facultative] of lectures) {
+      const promesse = lire();
+      const requete = http.expectOne(urlApi(adresse));
+      expect(requete.request.context.get(SANS_ANNONCE)).withContext(adresse).toBe(facultative);
+      requete.flush([]);
+      await promesse;
+    }
   });
 
   it('dit à qui une orientation est adressée : équipe, partenaire, ou destinataire retiré', () => {

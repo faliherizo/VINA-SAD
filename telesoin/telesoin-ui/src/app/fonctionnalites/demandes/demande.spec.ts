@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Notifications } from '../../noyau/notifications';
 import { DemandeDeServices } from './demande';
@@ -111,12 +112,18 @@ describe('Demande de services', () => {
   }
 
   async function servirLesListes(): Promise<void> {
-    http.expectOne(urlApi('/api/organisation/equipes')).flush([
+    // Lectures facultatives de l'écran : leur refus ne s'annonce jamais (« Opération refusée » à la prise en charge).
+    const facultative = (adresse: string) => {
+      const requete = http.expectOne(urlApi(adresse));
+      expect(requete.request.context.get(SANS_ANNONCE)).withContext(adresse).toBeTrue();
+      return requete;
+    };
+    facultative('/api/organisation/equipes').flush([
       { identifiant: 'e1', codePointDeService: 'C', libelle: 'SAD Nord', membres: ['inf.roy', 'inf.cote'], active: true },
       { identifiant: 'e2', codePointDeService: 'C', libelle: 'SAD Sud', membres: [], active: true },
     ]);
-    http.expectOne(urlApi('/api/referentiels/priorite-de-demande')).flush([{ id: 'r2', code: 'P', libelle: 'Prioritaire', active: true }]);
-    http.expectOne(urlApi('/api/partenaires')).flush([
+    facultative('/api/referentiels/priorite-de-demande').flush([{ id: 'r2', code: 'P', libelle: 'Prioritaire', active: true }]);
+    facultative('/api/partenaires').flush([
       { identifiant: 'p9', fiche: { nom: 'Coop de services' }, recoitDesOrientations: true, servicesCouverts: [{ identifiant: 's1' }] },
     ]);
     await stabiliser();

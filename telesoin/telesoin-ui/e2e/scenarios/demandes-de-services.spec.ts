@@ -128,6 +128,8 @@ test.describe('Traitement d’une demande (critères 2.2 et 2.3)', () => {
     await page.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await expect(page.getByText('« Prendre en charge » enregistré.').first()).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Prendre en charge' })).toBeVisible();
+    // Signalé le 2026-12-14 : une lecture facultative refusée (répertoire, équipes) annonçait « Opération refusée ».
+    await expect(page.getByText('Opération refusée')).toHaveCount(0);
 
     await barre.getByRole('button', { name: 'Autres gestes' }).click();
     await page.locator('#autres-gestes').getByRole('button', { name: 'Suspendre' }).click();

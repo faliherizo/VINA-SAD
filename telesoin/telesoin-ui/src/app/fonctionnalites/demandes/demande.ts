@@ -882,8 +882,10 @@ export class DemandeDeServices {
     }
     if (this.peutTraiter() && this.equipes().length === 0) {
       try {
-        const [equipes, priorites, partenaires] = await Promise.all([this.service.equipes(),
-          this.service.options(PRIORITE), this.service.partenairesPour(this.detail()?.demande.service.id ?? '')]);
+        // Lectures facultatives : un refus ici (rôle qui ne lit pas les équipes ou le répertoire) n'est pas celui du
+        // geste posé, et ne s'annonce donc pas.
+        const [equipes, priorites, partenaires] = await Promise.all([this.service.equipes(true),
+          this.service.options(PRIORITE, true), this.service.partenairesPour(this.detail()?.demande.service.id ?? '')]);
         this.equipes.set(equipes);
         this.priorites.set(priorites);
         this.partenaires.set(partenaires);

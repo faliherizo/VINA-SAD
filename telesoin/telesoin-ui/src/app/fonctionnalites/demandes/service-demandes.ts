@@ -1,8 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from '../../noyau/configuration';
+import { SANS_ANNONCE } from '../../noyau/sans-annonce';
 import { Page } from '../../partage/modeles-pagination';
 import { LIGNES_PAR_PAGE } from '../../partage/pagination-locale';
 import { Choix, Equipe, Territoire } from '../organisation/service-organisation';
@@ -310,11 +311,14 @@ export class ServiceDemandes {
 
   /**
    * Les partenaires qui reçoivent une orientation pour ce service : actifs, d'un type qui ouvre le portail, sous
-   * une entente en vigueur. Sans le module ni la permission de lire le répertoire, aucun.
+   * une entente en vigueur. Sans le module ni la permission de lire le répertoire, aucun — et sans le dire : un refus
+   * ici n'est pas celui du geste que la personne vient de poser (la prise en charge d'une demande ouvrait sinon un
+   * « Opération refusée » à chaque fois, pour un rôle qui ne lit pas le répertoire).
    */
   async partenairesPour(service: string): Promise<PartenaireDestinataire[]> {
     try {
-      const partenaires = await firstValueFrom(this.http.get<PartenaireDuRepertoire[]>(urlApi('/api/partenaires')));
+      const partenaires = await firstValueFrom(this.http.get<PartenaireDuRepertoire[]>(urlApi('/api/partenaires'),
+        { context: facultative() }));
       return partenaires
         .filter((p) => p.recoitDesOrientations && p.servicesCouverts.some((s) => s.identifiant === service))
         .map((p) => ({ identifiant: p.identifiant, nom: p.fiche.nom }));
@@ -384,14 +388,18 @@ export class ServiceDemandes {
     );
   }
 
-  /** Les valeurs actives d'un référentiel, pour un choix nouveau. */
-  options(type: string): Promise<Choix[]> {
-    return firstValueFrom(this.http.get<Choix[]>(urlApi(`/api/referentiels/${encodeURIComponent(type)}`)));
+  /**
+   * Les valeurs actives d'un référentiel, pour un choix nouveau. Lecture {@code facultative} : l'appelant sait s'en
+   * passer, et son échec ne s'annonce pas.
+   */
+  options(type: string, facultative = false): Promise<Choix[]> {
+    return firstValueFrom(this.http.get<Choix[]>(urlApi(`/api/referentiels/${encodeURIComponent(type)}`),
+      { context: contexte(facultative) }));
   }
 
-  /** Les équipes de l'établissement : à qui confier, ou orienter, une demande. */
-  equipes(): Promise<Equipe[]> {
-    return firstValueFrom(this.http.get<Equipe[]>(urlApi('/api/organisation/equipes')));
+  /** Les équipes de l'établissement : à qui confier, ou orienter, une demande. Même sens de {@code facultative}. */
+  equipes(facultative = false): Promise<Equipe[]> {
+    return firstValueFrom(this.http.get<Equipe[]>(urlApi('/api/organisation/equipes'), { context: contexte(facultative) }));
   }
 
   /**
@@ -472,4 +480,13 @@ export function natureEnClair(evenement: EvenementDeDemande, traduire: Traductio
     default:
       return traduire('ecran.service-demandes.orientation-acceptee');
   }
+}
+
+/** Le contexte d'une lecture dont l'échec ne s'annonce pas (SANS_ANNONCE) : l'écran s'en passe. */
+function facultative(): HttpContext {
+  return new HttpContext().set(SANS_ANNONCE, true);
+}
+
+function contexte(estFacultative: boolean): HttpContext {
+  return estFacultative ? facultative() : new HttpContext();
 }
