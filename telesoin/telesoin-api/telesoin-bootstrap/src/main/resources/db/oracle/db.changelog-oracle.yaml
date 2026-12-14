@@ -38,3 +38,6 @@ databaseChangeLog:
       file: db/oracle/404-liaison-preparee.sql
   - include:
       file: db/oracle/405-representation-de-l-usager.sql
+  # US-649 (ADR-0264) : identité numérique citoyenne (pendant PostgreSQL : 396, SQL Server : 398).
+  - include:
+      file: db/oracle/406-identite-numerique.sql

@@ -1,0 +1,31 @@
+{
+  "_commentaire": "Cas e2e identite-numerique (US-649, ADR-0264), sur l'API simulée dans le navigateur. Fournisseur citoyen SIMULÉ, valeurs fictives et non confidentielles : ce n'est pas le service gouvernemental.",
+  "etablissement": "SQ-CN",
+  "offre": { "etablissement": "SQ-CN", "libelle": "Identité numérique (simulation VINA)" },
+  "reglage": {
+    "libelle": "Identité numérique (simulation VINA)",
+    "emetteur": "https://id.vinasign.vinaitsolution.com/realms/telesoin-citoyen",
+    "identifiantClient": "telesoin",
+    "referenceDuSecret": "env:TELESOIN_OIDC_DEMO_CITOYEN",
+    "niveauxDeGarantie": "urn:vina:sqin-simule:garantie:1 urn:vina:sqin-simule:garantie:2 urn:vina:sqin-simule:garantie:3",
+    "garantieMinimale": "urn:vina:sqin-simule:garantie:2"
+  },
+  "jeton": "q3V8kZ2mR7tY1wX9pL4nB6cD0fH5jK8sA2eG7uI3oQw",
+  "saisie": { "code": "k7mq 3pxw", "dateDeNaissance": "1948-05-31" },
+  "departDuFournisseur": "https://identite.exemple.invalid/autoriser?state=etat-d-essai",
+  "francais": {
+    "titreAdministration": "Identité numérique des usagers et des proches",
+    "nonConfiguree": "Non configurée",
+    "offerte": "Offerte aux usagers et aux proches",
+    "sectionConnexion": "Usagers et proches",
+    "nonLiee": "Aucun compte n’est lié à cette identité numérique",
+    "garantieConnexion": "Le niveau de garantie de votre identité numérique ne suffit pas",
+    "voie": "Comment voulez-vous vous connecter?",
+    "voieIdentite": "Avec l’identité numérique",
+    "activer": "Activer avec l’identité numérique",
+    "activee": "Votre compte est ouvert et lié à votre identité numérique",
+    "garantieActivation": "votre compte n’a pas été activé",
+    "dejaLiee": "déjà liée à un compte de l’établissement",
+    "reprendre": "Ouvrez de nouveau le lien d’activation reçu"
+  }
+}

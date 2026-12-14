@@ -195,6 +195,11 @@ telesoin:
     # RFC 8705 : en-tête où le relais TLS transmet le certificat client (PEM encodé pour l'URL). Vide : seul le
     # certificat de la connexion TLS terminée par le serveur est lu. Le relais doit effacer toute valeur du client.
     en-tete-du-certificat: ${TELESOIN_API_EXTERNE_EN_TETE_CERTIFICAT:}
+  identite-numerique:
+    # US-649 (ADR-0264) : adresse de retour du fournisseur d'identité citoyenne (SQIN, simulé en démonstration),
+    # déclarée à l'identique chez lui. Vide : dérivée de telesoin.federation.retour (…/identite-numerique/retour).
+    retour: ${TELESOIN_IDENTITE_NUMERIQUE_RETOUR:}
+    retour-activation: ${TELESOIN_IDENTITE_NUMERIQUE_RETOUR_ACTIVATION:/activation}
   federation:
     # Adresse de retour de la plateforme, déclarée à l'identique chez chaque fournisseur d'identités
     # (ADR-0025). Les fournisseurs eux-mêmes se déclarent par établissement, à l'écran d'exploitation.

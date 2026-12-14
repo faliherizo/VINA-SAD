@@ -1,5 +1,6 @@
 methode,chemin,classe,slo,domaine,strategie
 POST,/api/activation,public,SLO-15,activation,refus-de-validation
+POST,/api/activation/identite-numerique,public,SLO-15,identite-numerique,refus-de-validation
 POST,/api/activation/second-facteur,public,SLO-15,activation,refus-de-validation
 POST,/api/activation/second-facteur/confirmation,public,SLO-15,activation,refus-de-validation
 GET,/api/administration/clients-externes,lecture,SLO-3,clients-externes,identifiants-recenses
@@ -252,6 +253,8 @@ POST,/api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/
 POST,/api/exploitation/etablissements/{code}/evenements-de-securite/{evenement}/signalement,ecriture,SLO-4,evenements-de-securite,cible-inexistante
 GET,/api/exploitation/etablissements/{code}/federation,lecture,SLO-3,identites-des-etablissements,identifiants-recenses
 PUT,/api/exploitation/etablissements/{code}/federation,ecriture,SLO-4,identites-des-etablissements,cible-inexistante
+GET,/api/exploitation/etablissements/{code}/federation-citoyenne,lecture,SLO-3,federation-citoyenne,identifiants-recenses
+PUT,/api/exploitation/etablissements/{code}/federation-citoyenne,ecriture,SLO-4,federation-citoyenne,cible-inexistante
 GET,/api/exploitation/etablissements/{code}/federation/essai,lecture,SLO-3,identites-des-etablissements,identifiants-recenses
 GET,/api/exploitation/etablissements/{code}/fin-de-contrat,lecture,SLO-3,fin-de-contrat,identifiants-recenses
 GET,/api/exploitation/etablissements/{code}/fin-de-contrat/paquet,export,SLO-13,fin-de-contrat,identifiants-recenses
@@ -708,6 +711,9 @@ DELETE,/api/session,authentification,SLO-14,session,refus-de-validation
 GET,/api/session/federation,public,SLO-15,federation,identifiants-recenses
 GET,/api/session/federation/depart,public,SLO-15,federation,identifiants-recenses
 GET,/api/session/federation/retour,public,SLO-15,federation,identifiants-recenses
+GET,/api/session/identite-numerique,public,SLO-15,identite-numerique,identifiants-recenses
+GET,/api/session/identite-numerique/depart,public,SLO-15,identite-numerique,identifiants-recenses
+GET,/api/session/identite-numerique/retour,public,SLO-15,identite-numerique,identifiants-recenses
 POST,/api/session/mot-de-passe,authentification,SLO-14,session,refus-de-validation
 POST,/api/session/reauthentification,authentification,SLO-14,session,creation
 POST,/api/session/second-facteur,authentification,SLO-14,session,creation

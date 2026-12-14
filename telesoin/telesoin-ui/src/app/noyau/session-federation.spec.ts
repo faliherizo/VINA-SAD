@@ -49,6 +49,20 @@ describe('Session — fédération et second facteur', () => {
     expect(await panne).toEqual([]);
   });
 
+  it('US-649 : les offres d’identité numérique et l’adresse de départ viennent du serveur', async () => {
+    const offres = service.offresDIdentiteNumerique();
+    http.expectOne('/api/session/identite-numerique').flush([{ etablissement: 'SQ-CN', libelle: 'SQIN' }]);
+    expect(await offres).toEqual([{ etablissement: 'SQ-CN', libelle: 'SQIN' }]);
+    const panne = service.offresDIdentiteNumerique();
+    http.expectOne('/api/session/identite-numerique').flush(null, REFUS);
+    expect(await panne).toEqual([]);
+    const adresse = service.adresseDIdentiteNumerique('SQ-CN');
+    const requete = http.expectOne((r) => r.url === '/api/session/identite-numerique/depart');
+    expect(requete.request.params.get('etablissement')).toBe('SQ-CN');
+    requete.flush({ adresse: 'https://citoyen/depart' });
+    expect(await adresse).toBe('https://citoyen/depart');
+  });
+
   it('l’adresse de départ vient du serveur; elle n’invite à se réauthentifier que sur demande', async () => {
     for (const reauthentification of [false, true]) {
       const adresse = service.adresseDeFederation('SQ-CN', reauthentification);

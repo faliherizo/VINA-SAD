@@ -14,6 +14,23 @@ export interface DemandeDActivation {
   readonly motDePasse: string;
 }
 
+/** US-649 : ce que la personne prouve avant de s'authentifier par l'identité numérique, sans mot de passe. */
+export type PreuveDeLInvitation = Omit<DemandeDActivation, 'motDePasse'>;
+
+/**
+ * L'issue d'une activation par l'identité numérique, que le serveur écrit dans l'adresse de retour
+ * ({@code ?identite-numerique=…}) : un mot, jamais un motif. Toute autre valeur se lit comme un refus.
+ */
+export type IssueParLIdentiteNumerique = 'activee' | 'garantie-insuffisante' | 'deja-liee' | 'non-offerte' | 'refus';
+
+export function issueParLIdentiteNumerique(valeur: string | null): IssueParLIdentiteNumerique | null {
+  if (valeur === null) {
+    return null;
+  }
+  return (['activee', 'garantie-insuffisante', 'deja-liee', 'non-offerte'] as const).find((issue) => issue === valeur)
+    ?? 'refus';
+}
+
 /**
  * Le compte ouvert : l'identifiant attribué, et si le second facteur est imposé ou seulement proposé; « INSCRIT » pour
  * un compte repris par une invitation réémise (US-645) qui a déjà le sien : rien n'est à enrôler.
@@ -103,6 +120,19 @@ export class ServiceActivation {
     return firstValueFrom(
       this.http.post<CompteActive>(urlApi('/api/activation'), demande, { context: this.contexte }),
     );
+  }
+
+  /**
+   * US-649 (ADR-0264) : la preuve de l'invitation, sans mot de passe, et l'adresse où s'authentifier par l'identité
+   * numérique. Rien n'est ouvert ici : le compte s'ouvre, lié à l'identité attestée, au retour du fournisseur.
+   */
+  async partirParLIdentiteNumerique(preuve: PreuveDeLInvitation): Promise<string> {
+    const depart = await firstValueFrom(
+      this.http.post<{ adresse: string }>(urlApi('/api/activation/identite-numerique'), preuve, {
+        context: this.contexte,
+      }),
+    );
+    return depart.adresse;
   }
 
   amorcerLeSecondFacteur(): Promise<AmorceDuSecondFacteur> {

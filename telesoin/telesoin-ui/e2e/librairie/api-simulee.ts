@@ -710,6 +710,11 @@ interface Options {
    */
   readonly federation?: readonly { readonly etablissement: string; readonly libelle: string }[];
   /**
+   * Établissements qui offrent l'identité numérique citoyenne (US-649, ADR-0264). Aucun par défaut, comme en
+   * production : l'identité numérique est désactivée tant que l'exploitation ne l'a pas déclarée et offerte.
+   */
+  readonly identiteNumerique?: readonly { readonly etablissement: string; readonly libelle: string }[];
+  /**
    * Écrans que le serveur déclare fermés — module inactif pour l'établissement (US-105).
    *
    * <p>Par défaut aucun : tous les modules sont actifs, comme dans l'établissement de démonstration,
@@ -1036,6 +1041,14 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     await route.fulfill({
       json: (options.federation ?? []) as object,
     });
+  });
+
+  // US-649 (ADR-0264) — identité numérique des usagers et des proches; l'adresse rendue reste dans le double.
+  await page.route('**/api/session/identite-numerique', async (route) => {
+    await route.fulfill({ json: (options.identiteNumerique ?? []) as object });
+  });
+  await page.route('**/api/session/identite-numerique/depart**', async (route) => {
+    await route.fulfill({ json: { adresse: 'https://identite.exemple.invalid/autoriser?state=etat-d-essai' } });
   });
 
   await page.route('**/api/session/federation/depart**', async (route) => {
@@ -2107,6 +2120,19 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
     certificatBientotEchu: false,
   };
   const accesLocauxSimules: Record<string, unknown>[] = [];
+  // US-649 (ADR-0264) — identité numérique citoyenne de l'établissement, non configurée au départ (DYN-05).
+  let identiteNumeriqueSimulee: Record<string, unknown> = {
+    etablissement: 'SQ-CN', configure: false, libelle: null, emetteur: null, identifiantClient: null,
+    referenceDuSecret: null, secretDisponible: false, portees: [], approbationDesAttributs: null, niveauxDeGarantie: [],
+    garantieMinimale: null, active: false, modifieePar: null, modifieeA: null,
+  };
+  await page.route('**/api/exploitation/etablissements/*/federation-citoyenne', async (route) => {
+    if (route.request().method() === 'PUT') {
+      identiteNumeriqueSimulee = { ...identiteNumeriqueSimulee, ...(route.request().postDataJSON() as object),
+        configure: true, secretDisponible: true, modifieePar: 'exploitation', modifieeA: '2026-12-14T14:00:00Z' };
+    }
+    await route.fulfill({ json: identiteNumeriqueSimulee });
+  });
   await page.route('**/api/exploitation/etablissements/*/federation', async (route) => {
     if (route.request().method() === 'PUT') {
       const reglage = route.request().postDataJSON() as Record<string, unknown>;

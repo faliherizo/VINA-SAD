@@ -114,6 +114,9 @@ databaseChangeLog:
   # US-646 (ADR-0263) : représentation de l'usager inapte ou mineur, inaptitude consignée (pendant PostgreSQL : 394).
   - include:
       file: db/sqlserver/395-representation-de-l-usager.sql
+  # US-649 (ADR-0264) : identité numérique citoyenne (pendant PostgreSQL : 396, Oracle : 406).
+  - include:
+      file: db/sqlserver/398-identite-numerique.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).

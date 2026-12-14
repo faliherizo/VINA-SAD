@@ -6,7 +6,6 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.usager.ActivationRefusee;
 import ca.vinaitsolution.telesoin.domain.usager.AleaDesInvitations;
-import ca.vinaitsolution.telesoin.domain.usager.AucunIdentifiantLibre;
 import ca.vinaitsolution.telesoin.domain.usager.CodeDeRemise;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
@@ -21,7 +20,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * L'activation d'une invitation au portail par l'usager ou son proche (US-643, ADR-0244), sans session : le lien, le
@@ -47,14 +45,10 @@ public class ActiverLeCompteDuPortail {
     /** La voie consignée au registre des tentatives et au journal des authentifications. */
     static final String VOIE = "activation";
 
-    /** Tirages d'un identifiant libre avant d'abandonner : à 50 bits, un seul suffit toujours. */
-    static final int TIRAGES = 3;
-
-    /** Empreinte comparée quand le jeton est inconnu : le code est vérifié comme s'il y avait une invitation. */
-    private static final EmpreinteDeSecret LEURRE = EmpreinteDeSecret.de("activation:leurre");
-
     private final Sources sources;
     private final Regles regles;
+    private final PreuveDeLInvitation preuves;
+    private final IdentifiantsLibres identifiants;
 
     /** Ce que l'activation lit. */
     public record Sources(DepotInvitationsAuPortailDeLUsager invitations, DepotUsagers usagers, DepotComptes comptes) {
@@ -87,6 +81,9 @@ public class ActiverLeCompteDuPortail {
     public ActiverLeCompteDuPortail(Sources sources, Regles regles) {
         this.sources = sources;
         this.regles = regles;
+        this.preuves = new PreuveDeLInvitation(sources.invitations(), sources.usagers(), regles.journal(),
+                regles.horloge());
+        this.identifiants = new IdentifiantsLibres(sources.comptes(), regles.alea());
     }
 
     /** @throws ActivationRefusee pour toute preuve refusée, toujours la même */
@@ -98,24 +95,12 @@ public class ActiverLeCompteDuPortail {
     }
 
     private Optional<CompteActive> tenter(EmpreinteDeSecret jeton, PreuveDeRemise preuve, String motDePasse) {
-        Optional<InvitationAuPortailDeLUsager> trouvee = sources.invitations().verrouilleePourLActivation(jeton);
-        if (trouvee.isEmpty()) {
-            preuve.code().correspondA(LEURRE, new UUID(0, 0));
-            regles.journal().compteInconnu(jeton.hexadecimal(), VOIE);
+        Optional<PreuveDeLInvitation.Verifiee> verifiee = preuves.verifier(jeton, preuve, VOIE);
+        if (verifiee.isEmpty()) {
             return Optional.empty();
         }
-        InvitationAuPortailDeLUsager invitation = trouvee.get();
-        Optional<Usager> fiche = sources.usagers().parIdentifiant(
-                ContexteAutorisation.systeme(invitation.etablissement()), invitation.usager());
-        boolean acceptee = invitation.tenterLActivation(preuve, fiche.map(Usager::dateDeNaissance).orElse(null),
-                regles.horloge().instant());
-        if (!acceptee) {
-            sources.invitations().enregistrer(invitation);
-            regles.journal().refus(invitation.etablissement(), "invitation " + invitation.identifiant(),
-                    VOIE + " : preuve refusée ou invitation close");
-            return Optional.empty();
-        }
-        String nom = nomAffiche(invitation, fiche.orElseThrow());
+        InvitationAuPortailDeLUsager invitation = verifiee.get().invitation();
+        String nom = nomAffiche(invitation, verifiee.get().fiche());
         Optional<CompteUtilisateur> existant = invitation.nature() == NatureDInvitation.USAGER
                 ? regles.reprise().compteDeLaFiche(invitation) : Optional.empty();
         if (existant.isEmpty()) {
@@ -146,7 +131,7 @@ public class ActiverLeCompteDuPortail {
     }
 
     private CompteActive ouvrir(InvitationAuPortailDeLUsager invitation, String nom, String motDePasse) {
-        IdentifiantDeConnexionAttribue identifiant = identifiantLibre();
+        IdentifiantDeConnexionAttribue identifiant = identifiants.tirer();
         boolean impose = imposeParLesRegles(invitation);
         ContexteAutorisation compte = new ContexteAutorisation(identifiant.valeur(), invitation.etablissement(),
                 Set.of(), Set.of(OuvrirLeCompteInvite.roleDe(invitation.nature())));
@@ -157,17 +142,7 @@ public class ActiverLeCompteDuPortail {
     }
 
     /** Le proche est nommé par l'invitation; l'usager, par sa fiche, prénom d'abord, comme il se présente. */
-    private static String nomAffiche(InvitationAuPortailDeLUsager invitation, Usager fiche) {
+    static String nomAffiche(InvitationAuPortailDeLUsager invitation, Usager fiche) {
         return invitation.proche().map(ProcheInvite::nom).orElseGet(() -> fiche.prenom() + " " + fiche.nom());
-    }
-
-    private IdentifiantDeConnexionAttribue identifiantLibre() {
-        for (int tirage = 0; tirage < TIRAGES; tirage++) {
-            IdentifiantDeConnexionAttribue identifiant = IdentifiantDeConnexionAttribue.tirer(regles.alea());
-            if (!sources.comptes().identifiantDeConnexionPris(identifiant.valeur())) {
-                return identifiant;
-            }
-        }
-        throw new AucunIdentifiantLibre();
     }
 }

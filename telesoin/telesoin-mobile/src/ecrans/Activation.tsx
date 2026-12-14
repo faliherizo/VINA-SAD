@@ -1,10 +1,15 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
-import { criteresDuMotDePasse, demandeDActivation } from '../local/activation';
+import {
+  OffreDIdentiteNumerique,
+  adresseDActivationWeb,
+  criteresDuMotDePasse,
+  demandeDActivation,
+} from '../local/activation';
 import { useContenuBorne } from '../navigation';
-import { CompteActive, activerLeCompte } from '../services/api';
+import { CompteActive, activerLeCompte, lireLesOffresDIdentiteNumerique } from '../services/api';
 import { theme } from '../theme';
 
 /**
@@ -14,6 +19,9 @@ import { theme } from '../theme';
  * et sa confirmation, puis l'identifiant attribué et le retour à la connexion. Le second facteur, imposé ou proposé,
  * s'active à la connexion ou dans « Mon compte » : le jeton n'est jamais écrit sur l'appareil, et l'écran l'oublie
  * dès qu'on le quitte.
+ *
+ * <p>Si un établissement l'offre, l'activation avec l'identité numérique gouvernementale (US-649, ADR-0264) ouvre le
+ * même lien dans le navigateur de l'appareil : le retour du fournisseur d'identité est une adresse web exacte.
  */
 
 interface Proprietes {
@@ -31,6 +39,15 @@ export function Activation({ jeton, racine, onTermine }: Proprietes) {
   const [enCours, setEnCours] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
   const [compte, setCompte] = useState<CompteActive | null>(null);
+  const [offres, setOffres] = useState<readonly OffreDIdentiteNumerique[]>([]);
+
+  useEffect(() => {
+    let actif = true;
+    void lireLesOffresDIdentiteNumerique(racine).then((lues) => { if (actif) setOffres(lues); });
+    return () => { actif = false; };
+  }, [racine]);
+
+  const adresseWeb = offres.length > 0 ? adresseDActivationWeb(racine, jeton) : null;
 
   const demande = demandeDActivation(jeton, { code, dateDeNaissance, motDePasse, confirmation });
 
@@ -94,6 +111,19 @@ export function Activation({ jeton, racine, onTermine }: Proprietes) {
       {echec ? <Text style={styles.echec} accessibilityRole="alert">{echec}</Text> : null}
 
       <GrosBouton libelle="Activer mon compte" enCours={enCours} desactive={!demande} onPress={() => void activer()} />
+
+      {adresseWeb ? (
+        <View style={styles.champBloc}>
+          <Text accessibilityRole="header" style={styles.etiquette}>Ou avec votre identité numérique</Text>
+          <Text style={styles.precision}>
+            Sans choisir de mot de passe : la page d'activation s'ouvre dans votre navigateur. Vous y saisissez le
+            même code de remise et la même date de naissance, puis vous vous identifiez auprès du service d'identité
+            numérique.
+          </Text>
+          <GrosBouton libelle="Activer avec l'identité numérique" variante="efface"
+                      onPress={() => void Linking.openURL(adresseWeb)} />
+        </View>
+      ) : null}
       <GrosBouton libelle="Retour à la connexion" variante="efface" onPress={onTermine} />
     </ScrollView>
   );

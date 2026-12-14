@@ -4,7 +4,14 @@ import { TestBed } from '@angular/core/testing';
 
 import { urlApi } from '../../noyau/configuration';
 import { SANS_ANNONCE } from '../../noyau/sans-annonce';
-import { LienDActivation, ServiceActivation, demandeDuFragment, jetonDuFragment, motifDEchec } from './service-activation';
+import {
+  LienDActivation,
+  ServiceActivation,
+  demandeDuFragment,
+  issueParLIdentiteNumerique,
+  jetonDuFragment,
+  motifDEchec,
+} from './service-activation';
 
 /** US-643 — le jeton pris au fragment, les trois adresses publiques, et ce que dit chaque échec. */
 describe('Activation du compte : service', () => {
@@ -101,6 +108,27 @@ describe('Activation du compte : service', () => {
       expect(seconde.request.context.get(SANS_ANNONCE)).toBeTrue();
       seconde.flush(['AAAA-BBBB']);
       expect(await confirmation).toEqual(['AAAA-BBBB']);
+    });
+
+    it('US-649 : part par l’identité numérique avec la preuve seule, sans mot de passe ni annonce', async () => {
+      const preuve = { jeton: JETON, code: 'ABCD2345', dateDeNaissance: '1948-05-31' };
+      const depart = service.partirParLIdentiteNumerique(preuve);
+      const requete = http.expectOne(urlApi('/api/activation/identite-numerique'));
+      expect(requete.request.method).toBe('POST');
+      expect(requete.request.body).toEqual(preuve);
+      expect(requete.request.context.get(SANS_ANNONCE)).toBeTrue();
+      requete.flush({ adresse: 'https://citoyen/autoriser' });
+      expect(await depart).toBe('https://citoyen/autoriser');
+    });
+  });
+
+  describe('l’issue d’un retour de l’identité numérique (US-649)', () => {
+    it('se lit telle quelle si elle est connue; toute autre valeur est un refus; absente, rien', () => {
+      for (const issue of ['activee', 'garantie-insuffisante', 'deja-liee', 'non-offerte', 'refus'] as const) {
+        expect(issueParLIdentiteNumerique(issue)).toBe(issue);
+      }
+      expect(issueParLIdentiteNumerique('<script>')).toBe('refus');
+      expect(issueParLIdentiteNumerique(null)).toBeNull();
     });
   });
 });

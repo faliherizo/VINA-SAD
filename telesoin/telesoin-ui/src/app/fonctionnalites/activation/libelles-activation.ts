@@ -59,4 +59,22 @@ export const LIBELLES_ACTIVATION = {
   'ecran.connexion.activation.termine.aide':
     "Notez-le : c'est lui, avec votre mot de passe, qui vous connecte. Il ne vous nomme pas, pour protéger votre vie privée.",
   'ecran.connexion.activation.termine.connexion': 'Aller à la connexion',
+  'ecran.connexion.activation.voie': 'Comment voulez-vous vous connecter?',
+  'ecran.connexion.activation.voie.mot-de-passe': 'Avec un mot de passe que je choisis',
+  'ecran.connexion.activation.voie.identite-numerique': 'Avec l’identité numérique',
+  'ecran.connexion.activation.voie.identite-numerique.aide':
+    'Vous vous authentifierez sur le site du service d’identité numérique; votre compte y sera lié, et vous vous connecterez ensuite par ce service, sans mot de passe ici.',
+  'ecran.connexion.activation.activer-avec-l-identite-numerique': 'Activer avec l’identité numérique',
+  'ecran.connexion.activation.identite-numerique.activee':
+    'Votre compte est ouvert et lié à votre identité numérique. Pour vous connecter, choisissez « Se connecter avec » le service d’identité numérique sur la page de connexion.',
+  'ecran.connexion.activation.identite-numerique.garantie-insuffisante':
+    'Le niveau de garantie de votre identité numérique ne suffit pas pour ce service : votre compte n’a pas été activé.',
+  'ecran.connexion.activation.identite-numerique.deja-liee':
+    'Cette identité numérique est déjà liée à un compte de l’établissement, ou ce compte à une autre identité : rien n’a été modifié.',
+  'ecran.connexion.activation.identite-numerique.non-offerte':
+    'Votre établissement n’offre pas l’identité numérique. Activez votre compte en choisissant un mot de passe.',
+  'ecran.connexion.activation.identite-numerique.refus':
+    'Le service d’identité numérique n’a pas confirmé votre identité : votre compte n’a pas été activé.',
+  'ecran.connexion.activation.identite-numerique.reprendre':
+    'Ouvrez de nouveau le lien d’activation reçu pour réessayer, ou pour choisir un mot de passe.',
 } as const;

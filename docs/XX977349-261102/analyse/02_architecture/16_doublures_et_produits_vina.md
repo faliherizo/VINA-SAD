@@ -40,7 +40,7 @@ Documents liés : [`05_securite_donnees_interoperabilite.md`](05_securite_donnee
 Chemins relatifs à `telesoin/telesoin-api/` sauf mention. `inf` = `telesoin-infrastructure/src/test/java/…/infrastructure`,
 `app` = `telesoin-application/src/test/java/…/application`.
 
-### 2.1 Classe (a) — couvert par un logiciel libre (14)
+### 2.1 Classe (a) — couvert par un logiciel libre (15)
 
 | # | Doublure | Système réel imité | Protocole / format | Fonctionnalités attendues (source) | Inconnu | Logiciel libre |
 |---|---|---|---|---|---|---|
@@ -58,6 +58,7 @@ Chemins relatifs à `telesoin/telesoin-api/` sauf mention. `inf` = `telesoin-inf
 | A12 | Metabase (ADR-0139) | Outil de BI de l'organisme (Power BI) | PostgreSQL en lecture, OData v4 | Création autonome de rapports — ADR-0098, 0139 | Outil de l'organisme (D-08) | Metabase |
 | A13 | `PasserelleJournalSeul` (repli, aucun envoi) | Relais SMTP de l'établissement | SMTP | Invitations, notifications sans contenu clinique — ADR-0059 | Relais réel | Mailpit pour le bac à sable (aucune doublure SMTP aujourd'hui : à ajouter) |
 | A14 | Serveur SFTP embarqué (Apache MINA SSHD) dans `DepotDeFichiersSftpTest`, `SourceDeFichiersSftpTest`, `TransmissionICLSCSurPostgresTest` | Serveur de dépôt de fichiers | SFTP, empreinte de clé d'hôte, dépôt atomique | Dépôt, lecture, classement — ADR-0064, 0112 | Serveur, compte, clé (E-01) | OpenSSH `sftp-server` |
+| A15 | `app/doubles/IdentiteNumeriqueEnMemoire`; `bac-a-sable/keycloak-entra/citoyen-simule-realm.json`; `deploiement/ovh/keycloak/royaumes/telesoin-citoyen.json` (ajout du 2026-12-14, US-649, US-651) | Service québécois d'identité numérique (SQIN), public citoyen | OIDC code + PKCE S256, `acr` porteur du niveau de garantie | Activation par l'invitation puis liaison `iss` + `sub`, garantie tenant lieu de second facteur, refus non liée / insuffisante / déjà liée — ADR-0264 | Entente MCN, protocole, attributs et valeurs d'`acr` réels (⛔) | Keycloak, royaume « citoyen » à marque VINA affiché « SIMULATION » |
 
 ### 2.2 Classe (b) — produit existant : VinaSign (2)
 
@@ -251,6 +252,22 @@ passage de Mirth Connect 4.6 en licence propriétaire ([NextGen](https://www.nex
 fourche [Open Integration Engine](https://github.com/openintegrationengine/engine).
 
 ## 7. Évaluations menées
+
+### 2026-12-14 — Royaume Keycloak « citoyen » comme doublure du SQIN (A15) : **retenu, classe (a)**
+
+`IdentiteNumeriqueSurKeycloakTest` lance Keycloak 26.8.2 (Testcontainers) avec le royaume
+`bac-a-sable/keycloak-entra/citoyen-simule-realm.json`, et PostgreSQL réel. L'adaptateur OIDC de production
+(`FederationOidc`) y est branché, avec le secret lu par référence. Quatre cas sur quatre passent :
+
+- le départ (PKCE S256, adresse de retour exacte);
+- l'activation par l'invitation, qui lie `iss` + `sub` sans liaison du personnel, puis la connexion du compte lié
+  (rôle `ROLE_TS_USAGER` seul), puis le refus d'une seconde activation avec la même identité;
+- le refus d'une garantie insuffisante et d'une identité non liée;
+- la forme du jeton : `sub` et `acr` présents, ni courriel, ni nom, ni `preferred_username`.
+
+Aucun produit VINA n'est nécessaire : le même adaptateur sert le réel et la doublure. Le royaume de démonstration OVH
+(`telesoin-citoyen`, guide de déploiement § 12.4) est **préparé, non déployé**. ⛔ ne désigne plus que l'entente et
+les valeurs réelles.
 
 ### 2026-12-04 — HAPI FHIR JPA comme annuaire du dossier clinique (C5) : **retenu, classe (a)**
 

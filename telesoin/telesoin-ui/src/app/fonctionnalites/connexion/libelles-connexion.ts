@@ -22,6 +22,17 @@ export const LIBELLES_CONNEXION = {
     'Avec le compte que vous utilisez dans votre établissement.',
   'ecran.connexion.se-connecter': 'Se connecter avec {{offre}}',
   'ecran.connexion.ou': 'ou',
+  'ecran.connexion.identite-numerique': 'Usagers et proches',
+  'ecran.connexion.identite-numerique.aide':
+    'Avec l’identité numérique liée à votre compte lors de son activation.',
+  'ecran.connexion.identite-numerique.garantie-insuffisante':
+    'Le niveau de garantie de votre identité numérique ne suffit pas pour ce service. Connectez-vous avec votre identifiant et votre mot de passe, s’il y a lieu.',
+  'ecran.connexion.identite-numerique.non-liee':
+    'Aucun compte n’est lié à cette identité numérique. Activez d’abord votre compte avec le lien reçu de votre équipe de soins, en choisissant l’identité numérique.',
+  'ecran.connexion.identite-numerique.refus':
+    'La connexion par l’identité numérique n’a pas abouti. Réessayez, ou adressez-vous à votre équipe de soins.',
+  'ecran.connexion.identite-numerique.injoignable':
+    'Le service d’identité numérique n’est pas joignable. Réessayez dans quelques minutes.',
   'ecran.connexion.compte-local-autorise': 'Compte local autorisé',
   'ecran.connexion.reserve-aux-comptes-que-l-etablissement':
     "Réservé aux comptes que l'établissement autorise expressément (accès d'urgence, exploitation), aux usagers et à leurs proches.",

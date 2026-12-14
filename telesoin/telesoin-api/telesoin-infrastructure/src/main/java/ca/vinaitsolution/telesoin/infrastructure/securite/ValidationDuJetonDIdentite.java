@@ -41,6 +41,10 @@ import java.util.Set;
  * doit le nommer : défense en profondeur de l'émetteur, qui le contient déjà. {@code tid} et {@code oid} sont rendus
  * comme attributs, pour être conservés avec la liaison; ils n'identifient jamais.
  *
+ * <p><strong>Niveau de garantie (US-649, ADR-0264).</strong> La revendication {@code acr} (OpenID Connect Core 1.0,
+ * § 2) est rendue telle quelle : seule la fédération citoyenne la compare à l'échelle de l'établissement, pour juger
+ * si elle tient lieu du second facteur. Elle ne donne aucun droit par elle-même.
+ *
  * <p>L'horloge est injectée : la validité d'un jeton est une affaire d'instant, et un essai qui ne
  * peut pas fixer l'instant ne peut pas éprouver l'expiration.
  */
@@ -83,7 +87,8 @@ public class ValidationDuJetonDIdentite {
         return new IdentiteAttestee(identifiant, sujet(revendications),
                 authentifieeA == null ? null : authentifieeA.toInstant(), mfaAttestee(revendications),
                 new IdentiteAttestee.AttributsDuLocataire(texte(revendications, "tid"), texte(revendications, "oid"),
-                        configuration.lireLesGroupes() ? listeDeTextes(revendications, "groups") : List.of()));
+                        configuration.lireLesGroupes() ? listeDeTextes(revendications, "groups") : List.of()),
+                texte(revendications, "acr"));
     }
 
     /**

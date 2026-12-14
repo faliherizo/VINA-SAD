@@ -12,6 +12,7 @@ import ca.vinaitsolution.telesoin.application.usager.TraiterLesRepresentations;
 import ca.vinaitsolution.telesoin.domain.usager.PolitiqueDeRepresentation;
 import ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation;
 import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
+import ca.vinaitsolution.telesoin.application.usager.ActiverParIdentiteNumerique;
 import ca.vinaitsolution.telesoin.application.usager.LireLeCompteDuPortail;
 import ca.vinaitsolution.telesoin.application.usager.ReinitialiserLeSecondFacteurDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.ReprendreLeCompteParLInvitation;
@@ -144,6 +145,17 @@ public final class PortailDeLUsagerDEssai {
     public final ActiverLeCompteDuPortail activer = new ActiverLeCompteDuPortail(
             new ActiverLeCompteDuPortail.Sources(invitations, usagers, comptes),
             new ActiverLeCompteDuPortail.Regles(ouverture, reprise, etablissement -> secondFacteurImpose.get(),
+                    nombre -> aleaDesIdentifiants.get().octets(nombre), UNITE, journal(authentifications), horloge));
+
+    /** US-649 : l'identité numérique citoyenne — fournisseurs, liaisons et fournisseur simulé — en mémoire. */
+    public final IdentiteNumeriqueEnMemoire identiteNumerique = new IdentiteNumeriqueEnMemoire();
+    /** US-649 : l'aléa des demandes de fédération, distinct à chaque tirage. */
+    private final AtomicLong tirages = new AtomicLong();
+    public final ActiverParIdentiteNumerique activerParIdentiteNumerique = new ActiverParIdentiteNumerique(
+            new ActiverParIdentiteNumerique.Sources(invitations, usagers, comptes),
+            new ActiverParIdentiteNumerique.Federation(identiteNumerique, identiteNumerique.fournisseur(),
+                    () -> "etat-%040d".formatted(tirages.incrementAndGet()), identiteNumerique),
+            new ActiverParIdentiteNumerique.Regles(ouverture, reprise, etablissement -> secondFacteurImpose.get(),
                     nombre -> aleaDesIdentifiants.get().octets(nombre), UNITE, journal(authentifications), horloge));
 
     /** US-645 : la réinitialisation du second facteur, après vérification d'identité. */
