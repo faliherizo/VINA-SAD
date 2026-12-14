@@ -104,9 +104,9 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
         <h2 id="titre-remplacer">{{ t('ecran.continuite.remplacer-un-intervenant') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="barre" (ngSubmit)="chercherARemplacer()" [attr.aria-label]="t('ecran.continuite.interventions-a-venir-d-un-intervenant')">
+        <form class="ts-formulaire formulaire-en-tete" (ngSubmit)="chercherARemplacer()" [attr.aria-label]="t('ecran.continuite.interventions-a-venir-d-un-intervenant')">
           <ts-champ-autocompletion
-            class="champ"
+            class="ts-champ"
             identifiant="remplacer-sortant"
             nom="sortant"
             [intitule]="t('ecran.continuite.intervenant-a-remplacer')"
@@ -114,15 +114,17 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
             [rechercher]="chercherUnMembre"
             [(valeur)]="sortant"
           />
-          <div class="champ">
-            <label for="remplacer-du">{{ t('ecran.continuite.du') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="remplacer-du">{{ t('ecran.continuite.du') }}</label>
             <input id="remplacer-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" />
           </div>
-          <div class="champ">
-            <label for="remplacer-au">{{ t('ecran.continuite.au') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="remplacer-au">{{ t('ecran.continuite.au') }}</label>
             <input id="remplacer-au" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" />
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.afficher-ses-interventions') }}</button>
+          <div class="ts-formulaire__actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.continuite.afficher-ses-interventions') }}</button>
+          </div>
         </form>
         @if (erreurARemplacer()) {
           <p class="erreur" role="alert" [tsRefusDuServeur]="erreurARemplacer()">{{ erreurARemplacer() }}</p>
@@ -184,9 +186,9 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                 <li class="vide">{{ t('ecran.continuite.aucun-remplacant-dans-vos-equipes') }}</li>
               }
             </ul>
-            <div class="grille">
+            <div class="ts-formulaire">
               <ts-champ-autocompletion
-                class="champ"
+                class="ts-champ"
                 identifiant="remplacement-entrant"
                 nom="entrant"
                 [intitule]="t('ecran.continuite.remplacant')"
@@ -194,8 +196,8 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                 [rechercher]="chercherUnRemplacant"
                 [(valeur)]="entrant"
               />
-              <div class="champ">
-                <label for="remplacement-motif">{{ t('ecran.continuite.motif') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="remplacement-motif">{{ t('ecran.continuite.motif') }}</label>
                 <select id="remplacement-motif" class="ts-champ__controle" name="motif" [(ngModel)]="motifDeRemplacement"
                         required>
                   <option value="">{{ t('ecran.continuite.choisir') }}</option>
@@ -204,8 +206,8 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                   }
                 </select>
               </div>
-              <div class="champ">
-                <label for="remplacement-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="remplacement-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
                 <input id="remplacement-precision" class="ts-champ__controle" name="precision" maxlength="500"
                        [(ngModel)]="precisionDeRemplacement" />
               </div>
@@ -220,16 +222,16 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                   <li>{{ conflit.libelle }} : {{ conflit.detail }}</li>
                 }
               </ul>
-              <div class="champ">
-                @if (remplacementDerogeable()) {
-                  <p id="aide-derogation-remplacement" class="detail">{{ t('ecran.continuite.derogation-possible') }}</p>
-                }
-                <label for="remplacement-acceptation">
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="remplacement-acceptation">
                   {{ t(remplacementDerogeable() ? 'ecran.continuite.motif-de-la-derogation' : 'ecran.continuite.motif-d-acceptation-des-avertissements') }}
                 </label>
                 <textarea id="remplacement-acceptation" class="ts-champ__controle" name="acceptation" maxlength="500"
                           [(ngModel)]="acceptationDeRemplacement"
                           [attr.aria-describedby]="remplacementDerogeable() ? 'aide-derogation-remplacement' : null"></textarea>
+                @if (remplacementDerogeable()) {
+                  <p id="aide-derogation-remplacement" class="detail">{{ t('ecran.continuite.derogation-possible') }}</p>
+                }
               </div>
             }
             @if (erreurDeRemplacement()) {
@@ -254,8 +256,8 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
       </div>
       <div class="ts-carte__corps">
         <form class="barre" (ngSubmit)="rechercher()" [attr.aria-label]="t('ecran.continuite.rechercher-un-usager-au-registre')">
-          <div class="champ">
-            <label for="continuite-terme">{{ t('ecran.continuite.nom-de-l-usager') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="continuite-terme">{{ t('ecran.continuite.nom-de-l-usager') }}</label>
             <input id="continuite-terme" class="ts-champ__controle" name="terme" [(ngModel)]="terme"
                    autocomplete="off" />
           </div>
@@ -281,9 +283,9 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
         @if (usager(); as u) {
           <form class="formulaire" (ngSubmit)="suspendre(u)" aria-labelledby="titre-suspension">
             <h3 id="titre-suspension">{{ t('ecran.continuite.suspendre-les-services', { nomAffichage: u.nomAffichage }) }}</h3>
-            <div class="grille">
-              <div class="champ">
-                <label for="suspension-motif">{{ t('ecran.continuite.motif') }}</label>
+            <div class="ts-formulaire">
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="suspension-motif">{{ t('ecran.continuite.motif') }}</label>
                 <select id="suspension-motif" class="ts-champ__controle" name="motif" [(ngModel)]="motifDeSuspension"
                         required>
                   <option value="">{{ t('ecran.continuite.choisir') }}</option>
@@ -292,17 +294,17 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                   }
                 </select>
               </div>
-              <div class="champ">
-                <label for="suspension-du">{{ t('ecran.continuite.a-compter') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="suspension-du">{{ t('ecran.continuite.a-compter') }}</label>
                 <input id="suspension-du" class="ts-champ__controle" type="date" name="du" [(ngModel)]="suspenduDu"
                        required />
               </div>
-              <div class="champ">
-                <label for="suspension-au">{{ t('ecran.continuite.jusqu-au-facultatif') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="suspension-au">{{ t('ecran.continuite.jusqu-au-facultatif') }}</label>
                 <input id="suspension-au" class="ts-champ__controle" type="date" name="au" [(ngModel)]="suspenduAu" />
               </div>
-              <div class="champ">
-                <label for="suspension-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="suspension-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
                 <input id="suspension-precision" class="ts-champ__controle" name="precision" maxlength="500"
                        [(ngModel)]="precisionDeSuspension" />
               </div>
@@ -345,14 +347,14 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                 @if (suspension.enCours) {
                   <form class="formulaire" (ngSubmit)="reprendre(suspension)"
                         [attr.aria-label]="t('ecran.continuite.reprendre-les-services-suspendus', { du: suspension.du })">
-                    <div class="grille">
-                      <div class="champ">
-                        <label [for]="'reprise-le-' + suspension.identifiant">{{ t('ecran.continuite.reprise-2') }}</label>
+                    <div class="ts-formulaire">
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'reprise-le-' + suspension.identifiant">{{ t('ecran.continuite.reprise-2') }}</label>
                         <input [id]="'reprise-le-' + suspension.identifiant" class="ts-champ__controle" type="date"
                                name="le" [(ngModel)]="reprises[suspension.identifiant]" [min]="suspension.du" />
                       </div>
-                      <div class="champ">
-                        <label [for]="'reprise-note-' + suspension.identifiant">{{ t('ecran.continuite.note-facultative') }}</label>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'reprise-note-' + suspension.identifiant">{{ t('ecran.continuite.note-facultative') }}</label>
                         <input [id]="'reprise-note-' + suspension.identifiant" class="ts-champ__controle" name="note"
                                maxlength="500" [(ngModel)]="notes[suspension.identifiant]" />
                       </div>
@@ -380,9 +382,9 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
       </div>
       <div class="ts-carte__corps">
         <form class="formulaire" (ngSubmit)="apercevoir()" [attr.aria-label]="t('ecran.continuite.preparer-un-transfert-de-charge')">
-          <div class="grille">
+          <div class="ts-formulaire">
             <ts-champ-autocompletion
-              class="champ"
+              class="ts-champ"
               identifiant="transfert-sortant"
               nom="sortant"
               [intitule]="t('ecran.continuite.intervenant-qui-part')"
@@ -391,7 +393,7 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               [(valeur)]="cedant"
             />
             <ts-champ-autocompletion
-              class="champ"
+              class="ts-champ"
               identifiant="transfert-entrant"
               nom="entrant"
               [intitule]="t('ecran.continuite.intervenant-qui-recoit')"
@@ -399,17 +401,17 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               [rechercher]="chercherUnMembre"
               [(valeur)]="recevant"
             />
-            <div class="champ">
-              <label for="transfert-date">{{ t('ecran.continuite.a-compter') }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="transfert-date">{{ t('ecran.continuite.a-compter') }}</label>
               <input id="transfert-date" class="ts-champ__controle" type="date" name="date" [(ngModel)]="dateDEffet"
                      required />
             </div>
-            <div class="champ">
-              <label for="transfert-jusqu-au">{{ t('ecran.continuite.jusqu-au-temporaire') }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="transfert-jusqu-au">{{ t('ecran.continuite.jusqu-au-temporaire') }}</label>
               <input id="transfert-jusqu-au" class="ts-champ__controle" type="date" name="jusquAu" [(ngModel)]="jusquAu" />
             </div>
-            <div class="champ">
-              <label for="transfert-motif">{{ t('ecran.continuite.motif') }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="transfert-motif">{{ t('ecran.continuite.motif') }}</label>
               <select id="transfert-motif" class="ts-champ__controle" name="motif" [(ngModel)]="motifDeTransfert"
                       required>
                 <option value="">{{ t('ecran.continuite.choisir') }}</option>
@@ -418,8 +420,8 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                 }
               </select>
             </div>
-            <div class="champ">
-              <label for="transfert-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="transfert-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
               <input id="transfert-precision" class="ts-champ__controle" name="precision" maxlength="500"
                      [(ngModel)]="precisionDeTransfert" />
             </div>
@@ -485,8 +487,8 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               <p id="aide-derogation-transfert" class="detail">{{ t('ecran.continuite.derogation-au-transfert') }}</p>
             }
             @if (avertissements().length) {
-              <div class="champ">
-                <label for="transfert-acceptation">
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="transfert-acceptation">
                   {{ t(derogationDeTransfert() ? 'ecran.continuite.motif-de-la-derogation' : 'ecran.continuite.motif-d-acceptation-des-avertissements') }}
                 </label>
                 <textarea id="transfert-acceptation" class="ts-champ__controle" name="acceptation" maxlength="500"
@@ -529,9 +531,9 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
               <li class="ligne">
                 <form [id]="'retour-' + fait.identifiant" class="formulaire" (ngSubmit)="rendre(fait)"
                       [attr.aria-label]="t('ecran.continuite.rendre-la-charge', { sortant: fait.sortant, entrant: fait.entrant })">
-                  <div class="grille">
-                    <div class="champ">
-                      <label for="retour-motif">{{ t('ecran.continuite.motif') }}</label>
+                  <div class="ts-formulaire">
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" for="retour-motif">{{ t('ecran.continuite.motif') }}</label>
                       <select id="retour-motif" class="ts-champ__controle" name="motifDeRetour" [(ngModel)]="motifDeRetour" required>
                         <option value="">{{ t('ecran.continuite.choisir') }}</option>
                         @for (choix of motifsDeTransfert(); track choix.id) {
@@ -539,13 +541,13 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
                         }
                       </select>
                     </div>
-                    <div class="champ">
-                      <label for="retour-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" for="retour-precision">{{ t('ecran.continuite.precision-facultative') }}</label>
                       <input id="retour-precision" class="ts-champ__controle" name="precisionDeRetour" maxlength="500"
                              [(ngModel)]="precisionDeRetour" />
                     </div>
-                    <div class="champ">
-                      <label for="retour-acceptation">{{ t('ecran.continuite.motif-d-acceptation-s-il-y-a-des-avertissements') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" for="retour-acceptation">{{ t('ecran.continuite.motif-d-acceptation-s-il-y-a-des-avertissements') }}</label>
                       <input id="retour-acceptation" class="ts-champ__controle" name="acceptationDeRetour" maxlength="500"
                              [(ngModel)]="acceptationDeRetour" />
                     </div>

@@ -8,6 +8,7 @@ import {
   verifierAucunRecouvrementGeneral,
   verifierAucunTexteRecouvert,
   verifierAucuneCarteSansMarge,
+  verifierLesChampsAlignes,
 } from '../../librairie/mise-en-page';
 
 // Sonde (hors campagne, OVH_SONDES=1) : balaye chaque écran ouvert sur OVH et note les recouvrements.
@@ -21,6 +22,8 @@ test('sonde des recouvrements sur OVH', async ({ page }) => {
   const constats: { role: string; chemin: string; largeur: number; defaut: string }[] = [];
   for (const role of ROLES) {
     try {
+      // La session du rôle précédent ferait sauter l'écran de connexion : chaque rôle repart sans témoin.
+      await page.context().clearCookies();
       await seConnecter(page, role);
     } catch (erreur) {
       constats.push({ role, chemin: '(connexion)', largeur: 0, defaut: String(erreur).slice(0, 300) });
@@ -38,7 +41,7 @@ test('sonde des recouvrements sur OVH', async ({ page }) => {
         await page.waitForLoadState('networkidle').catch(() => undefined);
         await page.waitForTimeout(800);
         for (const verifier of [verifierAucunRecouvrementGeneral, verifierAucunTexteRecouvert, verifierAucunDebordement,
-          verifierAucunAvisColle, verifierAucuneCarteSansMarge]) {
+          verifierAucunAvisColle, verifierAucuneCarteSansMarge, verifierLesChampsAlignes]) {
           try {
             await verifier(page, chemin);
           } catch (erreur) {

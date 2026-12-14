@@ -202,7 +202,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
           <h3 id="titre-historique">{{ t('ecran.charges-de-cas.attributions', { h: h.nom }) }}</h3>
           <form class="formulaire" (ngSubmit)="attribuer(h)" aria-labelledby="titre-nouvelle">
             <p id="titre-nouvelle" class="ligne__titre">{{ t('ecran.charges-de-cas.nouvelle-attribution') }}</p>
-            <div class="grille">
+            <div class="ts-formulaire">
               <!-- US-635 : l'intervenant se choisit dès trois caractères, parmi ceux de la charge déjà lue. -->
               <ts-champ-autocompletion
                 class="champ"
@@ -213,8 +213,8 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                 [rechercher]="chercherUnIntervenant"
                 [(valeur)]="intervenant"
               />
-              <div class="champ">
-                <label for="cas-role">{{ t('ecran.charges-de-cas.role-aupres-de-l-usager') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="cas-role">{{ t('ecran.charges-de-cas.role-aupres-de-l-usager') }}</label>
                 <select id="cas-role" class="ts-champ__controle" name="role" [(ngModel)]="role" required>
                   <option value="">{{ t('ecran.charges-de-cas.choisir') }}</option>
                   @for (choix of h.roles; track choix.id) {
@@ -222,8 +222,8 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                   }
                 </select>
               </div>
-              <div class="champ">
-                <label for="cas-debut">{{ t('ecran.charges-de-cas.a-compter') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="cas-debut">{{ t('ecran.charges-de-cas.a-compter') }}</label>
                 <input id="cas-debut" class="ts-champ__controle" type="date" name="debut" [(ngModel)]="debut"
                        [max]="h.le" />
               </div>
@@ -254,15 +254,15 @@ import { PaginationLocale } from '../../partage/pagination-locale';
                 @if (!attribution.fin) {
                   <form class="formulaire" (ngSubmit)="terminer(attribution)"
                         [attr.aria-label]="t('ecran.charges-de-cas.terminer-l-attribution', { intervenant: attribution.intervenant })">
-                    <div class="grille">
-                      <div class="champ">
-                        <label [for]="'fin-' + attribution.identifiant">{{ t('ecran.charges-de-cas.fin-a-compter') }}</label>
+                    <div class="ts-formulaire">
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'fin-' + attribution.identifiant">{{ t('ecran.charges-de-cas.fin-a-compter') }}</label>
                         <input [id]="'fin-' + attribution.identifiant" class="ts-champ__controle" type="date"
                                name="fin" [(ngModel)]="fins[attribution.identifiant]" [min]="attribution.debut"
                                [max]="h.le" />
                       </div>
-                      <div class="champ">
-                        <label [for]="'motif-' + attribution.identifiant">{{ t('ecran.charges-de-cas.motif-de-la-fin') }}</label>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'motif-' + attribution.identifiant">{{ t('ecran.charges-de-cas.motif-de-la-fin') }}</label>
                         <textarea [id]="'motif-' + attribution.identifiant" class="ts-champ__controle" name="motif"
                                   maxlength="500" [(ngModel)]="motifs[attribution.identifiant]"></textarea>
                       </div>

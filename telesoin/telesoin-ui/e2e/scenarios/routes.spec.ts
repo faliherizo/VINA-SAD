@@ -7,6 +7,7 @@ import {
   verifierAucunDebordement,
   verifierAucunRecouvrementGeneral,
   verifierAucunTexteRecouvert,
+  verifierLesChampsAlignes,
   verifierLesCibles,
 } from '../librairie/mise-en-page';
 
@@ -40,6 +41,7 @@ async function verifierLEtat(page: Page, ecran: string): Promise<void> {
     await verifierAucunRecouvrementGeneral(page, `${ecran} — ${nom}`);
     await verifierAucunTexteRecouvert(page, `${ecran} — ${nom}`);
     await verifierLesCibles(page, `${ecran} — ${nom}`, 24);
+    await verifierLesChampsAlignes(page, `${ecran} — ${nom}`);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 }

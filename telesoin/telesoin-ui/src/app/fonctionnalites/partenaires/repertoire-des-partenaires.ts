@@ -191,19 +191,19 @@ function texte(valeur: string): string | null {
                     }
                     @if (estOuvert('entente')) {
                       <form class="formulaire" (ngSubmit)="inscrireUneEntente(partenaire.identifiant)" [attr.aria-label]="t('ecran.repertoire-des-partenaires.nouvelle-entente')">
-                        <div class="grille">
-                          <div class="champ">
-                            <label for="entente-reference">{{ t('ecran.repertoire-des-partenaires.reference-de-l-entente') }}</label>
+                        <div class="ts-formulaire">
+                          <div class="ts-champ">
+                            <label class="ts-champ__intitule" for="entente-reference">{{ t('ecran.repertoire-des-partenaires.reference-de-l-entente') }}</label>
                             <input id="entente-reference" class="ts-champ__controle" name="reference" maxlength="100"
                                    [(ngModel)]="entente.reference" required />
                           </div>
-                          <div class="champ">
-                            <label for="entente-debut">{{ t('ecran.repertoire-des-partenaires.premier-jour') }}</label>
+                          <div class="ts-champ">
+                            <label class="ts-champ__intitule" for="entente-debut">{{ t('ecran.repertoire-des-partenaires.premier-jour') }}</label>
                             <input id="entente-debut" class="ts-champ__controle" type="date" name="debut"
                                    [(ngModel)]="entente.debut" required />
                           </div>
-                          <div class="champ">
-                            <label for="entente-fin">{{ t('ecran.repertoire-des-partenaires.dernier-jour-facultatif') }}</label>
+                          <div class="ts-champ">
+                            <label class="ts-champ__intitule" for="entente-fin">{{ t('ecran.repertoire-des-partenaires.dernier-jour-facultatif') }}</label>
                             <input id="entente-fin" class="ts-champ__controle" type="date" name="fin" [(ngModel)]="entente.fin" />
                           </div>
                         </div>
@@ -302,13 +302,13 @@ function texte(valeur: string): string | null {
 
     <ng-template #formulaireDeFiche>
       <form class="formulaire" (ngSubmit)="enregistrerLaFiche()" [attr.aria-label]="t('ecran.repertoire-des-partenaires.fiche-du-partenaire')">
-        <div class="grille">
-          <div class="champ">
-            <label for="fiche-nom">{{ t('ecran.repertoire-des-partenaires.nom') }}</label>
+        <div class="ts-formulaire">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-nom">{{ t('ecran.repertoire-des-partenaires.nom') }}</label>
             <input id="fiche-nom" class="ts-champ__controle" name="nom" maxlength="200" [(ngModel)]="saisie.nom" required />
           </div>
-          <div class="champ">
-            <label for="fiche-type">{{ t('ecran.repertoire-des-partenaires.type-de-partenaire') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-type">{{ t('ecran.repertoire-des-partenaires.type-de-partenaire') }}</label>
             <select id="fiche-type" class="ts-champ__controle" name="type" [(ngModel)]="saisie.type" required>
               <option value="">—</option>
               @for (type of types(); track type.id) {
@@ -316,20 +316,20 @@ function texte(valeur: string): string | null {
               }
             </select>
           </div>
-          <div class="champ">
-            <label for="fiche-telephone">{{ t('ecran.repertoire-des-partenaires.telephone') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-telephone">{{ t('ecran.repertoire-des-partenaires.telephone') }}</label>
             <input id="fiche-telephone" class="ts-champ__controle" name="telephone" maxlength="40" [(ngModel)]="saisie.telephone" />
           </div>
-          <div class="champ">
-            <label for="fiche-courriel">{{ t('ecran.repertoire-des-partenaires.courriel') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-courriel">{{ t('ecran.repertoire-des-partenaires.courriel') }}</label>
             <input id="fiche-courriel" class="ts-champ__controle" type="email" name="courriel" maxlength="200" [(ngModel)]="saisie.courriel" />
           </div>
-          <div class="champ">
-            <label for="fiche-adresse">{{ t('ecran.repertoire-des-partenaires.adresse-facultative') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-adresse">{{ t('ecran.repertoire-des-partenaires.adresse-facultative') }}</label>
             <input id="fiche-adresse" class="ts-champ__controle" name="adresse" maxlength="300" [(ngModel)]="saisie.adresse" />
           </div>
-          <div class="champ">
-            <label for="fiche-capacite">{{ t('ecran.repertoire-des-partenaires.capacite-en-mandats-facultative') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-capacite">{{ t('ecran.repertoire-des-partenaires.capacite-en-mandats-facultative') }}</label>
             <input id="fiche-capacite" class="ts-champ__controle" type="number" min="1" name="capacite" [(ngModel)]="saisie.capacite" />
           </div>
         </div>
@@ -366,24 +366,24 @@ function texte(valeur: string): string | null {
           @for (responsable of saisie.responsables; track responsable; let rang = $index) {
             <fieldset class="responsable">
               <legend>{{ t('ecran.repertoire-des-partenaires.responsable-numero', { numero: rang + 1 }) }}</legend>
-              <div class="grille">
-                <div class="champ">
-                  <label [for]="'responsable-nom-' + rang">{{ t('ecran.repertoire-des-partenaires.nom-du-responsable') }}</label>
+              <div class="ts-formulaire">
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" [for]="'responsable-nom-' + rang">{{ t('ecran.repertoire-des-partenaires.nom-du-responsable') }}</label>
                   <input [id]="'responsable-nom-' + rang" class="ts-champ__controle" [name]="'responsableNom' + rang" maxlength="200"
                          [(ngModel)]="responsable.nom" />
                 </div>
-                <div class="champ">
-                  <label [for]="'responsable-fonction-' + rang">{{ t('ecran.repertoire-des-partenaires.fonction') }}</label>
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" [for]="'responsable-fonction-' + rang">{{ t('ecran.repertoire-des-partenaires.fonction') }}</label>
                   <input [id]="'responsable-fonction-' + rang" class="ts-champ__controle" [name]="'responsableFonction' + rang"
                          maxlength="200" [(ngModel)]="responsable.fonction" />
                 </div>
-                <div class="champ">
-                  <label [for]="'responsable-telephone-' + rang">{{ t('ecran.repertoire-des-partenaires.telephone-du-responsable') }}</label>
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" [for]="'responsable-telephone-' + rang">{{ t('ecran.repertoire-des-partenaires.telephone-du-responsable') }}</label>
                   <input [id]="'responsable-telephone-' + rang" class="ts-champ__controle" [name]="'responsableTelephone' + rang"
                          maxlength="40" [(ngModel)]="responsable.telephone" />
                 </div>
-                <div class="champ">
-                  <label [for]="'responsable-courriel-' + rang">{{ t('ecran.repertoire-des-partenaires.courriel-du-responsable') }}</label>
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" [for]="'responsable-courriel-' + rang">{{ t('ecran.repertoire-des-partenaires.courriel-du-responsable') }}</label>
                   <input [id]="'responsable-courriel-' + rang" class="ts-champ__controle" type="email" [name]="'responsableCourriel' + rang"
                          maxlength="200" [(ngModel)]="responsable.courriel" />
                 </div>
@@ -406,16 +406,16 @@ function texte(valeur: string): string | null {
             </div>
           }
         </fieldset>
-        <div class="grille">
-          <div class="champ">
-            <label for="fiche-statut">{{ t('ecran.repertoire-des-partenaires.statut') }}</label>
+        <div class="ts-formulaire">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-statut">{{ t('ecran.repertoire-des-partenaires.statut') }}</label>
             <select id="fiche-statut" class="ts-champ__controle" name="statut" [(ngModel)]="saisie.statut">
               <option value="ACTIF">{{ t('ecran.repertoire-des-partenaires.actif') }}</option>
               <option value="SUSPENDU">{{ t('ecran.repertoire-des-partenaires.suspendu') }}</option>
             </select>
           </div>
-          <div class="champ">
-            <label for="fiche-motif">{{ t('ecran.repertoire-des-partenaires.motif-de-la-suspension') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="fiche-motif">{{ t('ecran.repertoire-des-partenaires.motif-de-la-suspension') }}</label>
             <input id="fiche-motif" class="ts-champ__controle" name="motif" maxlength="500" [(ngModel)]="saisie.motif" />
           </div>
         </div>

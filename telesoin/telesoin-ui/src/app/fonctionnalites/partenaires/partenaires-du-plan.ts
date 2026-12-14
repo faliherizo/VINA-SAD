@@ -150,7 +150,7 @@ const BADGES: Record<EtatDeLAcces, { readonly classe: string; readonly cle: 'ecr
                 </ul>
 
                 @if (peutOuvrir(v, nomination)) {
-                  <form class="formulaire" (submit)="$event.preventDefault(); ouvrir(nomination.identifiant)"
+                  <form class="formulaire ts-formulaire" (submit)="$event.preventDefault(); ouvrir(nomination.identifiant)"
                         [attr.aria-label]="t('ecran.partenaires-du-plan.ouvrir-a', { nom: nomination.partenaire.libelle })">
                     <div class="ts-champ">
                       <label class="ts-champ__intitule" [for]="'portee-' + nomination.identifiant">{{ t('ecran.partenaires-du-plan.portee') }}</label>
@@ -169,9 +169,11 @@ const BADGES: Record<EtatDeLAcces, { readonly classe: string; readonly cle: 'ecr
                              [value]="finChoisie()" (input)="finChoisie.set($any($event.target).value)" />
                       <p class="attenue" [id]="'fin-aide-' + nomination.identifiant">{{ t('ecran.partenaires-du-plan.jusqu-au-aide', { jours: v.dureeMaximaleEnJours }) }}</p>
                     </div>
-                    <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!finChoisie() || envoi()">
-                      {{ t('ecran.partenaires-du-plan.ouvrir') }}
-                    </button>
+                    <div class="ts-formulaire__actions">
+                      <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!finChoisie() || envoi()">
+                        {{ t('ecran.partenaires-du-plan.ouvrir') }}
+                      </button>
+                    </div>
                   </form>
                 }
 
@@ -195,8 +197,8 @@ const BADGES: Record<EtatDeLAcces, { readonly classe: string; readonly cle: 'ecr
           </ul>
 
           @if (peutRediger() && v.possibles.length) {
-            <form class="formulaire" aria-labelledby="titre-nommer" (submit)="$event.preventDefault(); nommer()">
-              <h3 id="titre-nommer" class="pleine">{{ t('ecran.partenaires-du-plan.nommer') }}</h3>
+            <form class="formulaire ts-formulaire" aria-labelledby="titre-nommer" (submit)="$event.preventDefault(); nommer()">
+              <h3 id="titre-nommer">{{ t('ecran.partenaires-du-plan.nommer') }}</h3>
               <div class="ts-champ">
                 <label class="ts-champ__intitule" for="nommer-partenaire">{{ t('ecran.partenaires-du-plan.partenaire') }}</label>
                 <select id="nommer-partenaire" class="ts-champ__controle" required [value]="partenaireChoisi()"
@@ -222,9 +224,11 @@ const BADGES: Record<EtatDeLAcces, { readonly classe: string; readonly cle: 'ecr
                   }
                 </select>
               </div>
-              <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!partenaireChoisi() || !role().trim() || envoi()">
-                {{ t('ecran.partenaires-du-plan.nommer-au-plan') }}
-              </button>
+              <div class="ts-formulaire__actions">
+                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!partenaireChoisi() || !role().trim() || envoi()">
+                  {{ t('ecran.partenaires-du-plan.nommer-au-plan') }}
+                </button>
+              </div>
             </form>
           }
 
@@ -250,11 +254,11 @@ const BADGES: Record<EtatDeLAcces, { readonly classe: string; readonly cle: 'ecr
     .entete-ligne { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: baseline; }
     .ligne { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; justify-content: space-between; }
     .sous-titre { font-weight: 600; margin: var(--ts-espace-3) 0 var(--ts-espace-2); }
-    .formulaire, .retrait { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; margin-top: var(--ts-espace-3); min-width: 0; }
-    .formulaire .ts-champ, .retrait .ts-champ { flex: 1 1 14rem; min-width: 0; }
+    .formulaire, .retrait { margin-top: var(--ts-espace-3); min-width: 0; }
+    .retrait { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; }
+    .retrait .ts-champ { flex: 1 1 14rem; min-width: 0; }
     .formulaire select, .formulaire input, .retrait input { width: 100%; max-width: 100%; min-width: 0; min-height: 44px; }
     .formulaire .ts-bouton, .retrait .ts-bouton { min-height: 44px; }
-    .pleine { flex: 1 1 100%; margin: 0; }
     .attenue { color: var(--ts-texte-attenue); }
     .avertissement { border-left: 4px solid var(--ts-vigilance); padding-left: var(--ts-espace-2); }
   `,

@@ -415,8 +415,9 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
                   son motif. Qu'il soit exigé ou non est une règle de l'établissement, que la file
                   transmet ; le champ le dit en toutes lettres, et non par un astérisque seul.
                 -->
-                <form class="reassignation__forme" (submit)="reassigner($event, tache)">
+                <form class="reassignation__forme ts-formulaire" (submit)="reassigner($event, tache)">
                   <ts-champ-autocompletion
+                    class="ts-champ"
                     identifiant="qui-reassignation"
                     nom="assigneA"
                     [intitule]="t('ecran.taches.confier')"
@@ -426,10 +427,10 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
                     [valeur]="destinataire()"
                     (valeurChange)="destinataireSaisi.set($event)"
                   />
-                  <label class="ts-champ reassignation__motif">
-                    <span class="ts-champ__intitule">
+                  <div class="ts-champ ts-champ--large">
+                    <label class="ts-champ__intitule" for="motif-reassignation">
                       {{ t(tache.motifDeReassignationExige ? 'ecran.taches.motif-obligatoire' : 'ecran.taches.motif-facultatif') }}
-                    </span>
+                    </label>
                     <textarea
                       id="motif-reassignation"
                       class="ts-champ__controle"
@@ -441,17 +442,19 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
                       [value]="motifSaisi()"
                       (input)="changerLeMotif($event)"
                     ></textarea>
-                  </label>
-                  <p id="aide-motif-reassignation" class="reassignation__aide">
-                    {{ t('ecran.taches.le-motif-est-consigne-a-l-historique') }}
-                  </p>
-                  <button
-                    type="submit"
-                    class="ts-bouton ts-bouton--principal"
-                    [disabled]="!reassignationPrete(tache)"
-                  >
-                    {{ t('ecran.taches.reassigner-2') }}
-                  </button>
+                    <p id="aide-motif-reassignation" class="reassignation__aide">
+                      {{ t('ecran.taches.le-motif-est-consigne-a-l-historique') }}
+                    </p>
+                  </div>
+                  <div class="ts-formulaire__actions">
+                    <button
+                      type="submit"
+                      class="ts-bouton ts-bouton--principal"
+                      [disabled]="!reassignationPrete(tache)"
+                    >
+                      {{ t('ecran.taches.reassigner-2') }}
+                    </button>
+                  </div>
                 </form>
               }
             </ts-dialogue>
@@ -741,26 +744,10 @@ import { ChampDeSaisie, SaisieDansLeFlux, ValeursSaisies } from '../../partage/s
     }
 
     .reassignation__forme {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--ts-espace-3);
       padding: var(--ts-espace-3) 0;
     }
 
-    .reassignation__forme .ts-champ {
-      flex: 1 1 18rem;
-      min-width: 0;
-    }
-
-    /* Le motif prend toute la largeur : une phrase ne tient pas dans un demi-champ. */
-    .reassignation__forme .reassignation__motif {
-      flex-basis: 100%;
-    }
-
     .reassignation__aide {
-      flex-basis: 100%;
-      margin: 0;
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
     }

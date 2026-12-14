@@ -44,7 +44,7 @@ interface Liste {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="edition" novalidate (submit)="$event.preventDefault(); enregistrer()">
-      <div class="grille">
+      <div class="ts-formulaire">
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="format-nom">{{ t('ecran.formats-de-factures.nom') }}</label>
           <input id="format-nom" class="ts-champ__controle" maxlength="80" required [value]="nom()"
@@ -63,7 +63,7 @@ interface Liste {
 
       <fieldset>
         <legend>{{ t('ecran.formats-de-factures.fichier') }}</legend>
-        <div class="grille">
+        <div class="ts-formulaire">
           @for (liste of listesDuFichier; track liste.attribut) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="'format-' + liste.attribut">{{ tt(liste.attribut) }}</label>
@@ -100,7 +100,7 @@ interface Liste {
       <fieldset aria-describedby="format-colonnes-aide">
         <legend>{{ t('ecran.formats-de-factures.colonnes') }}</legend>
         <p id="format-colonnes-aide" class="precision">{{ t('ecran.formats-de-factures.colonnes.aide') }}</p>
-        <div class="grille">
+        <div class="ts-formulaire">
           @for (champ of champs; track champ) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="'format-colonne-' + champ">{{ tt('champ.' + champ) }}</label>
@@ -113,7 +113,7 @@ interface Liste {
 
       <fieldset>
         <legend>{{ t('ecran.formats-de-factures.valeurs') }}</legend>
-        <div class="grille">
+        <div class="ts-formulaire">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="format-date">{{ t('ecran.formats-de-factures.date') }}</label>
             <input id="format-date" class="ts-champ__controle" maxlength="10" aria-describedby="format-date-aide"
@@ -140,7 +140,7 @@ interface Liste {
       <fieldset aria-describedby="format-codes-aide">
         <legend>{{ t('ecran.formats-de-factures.codes') }}</legend>
         <p id="format-codes-aide" class="precision">{{ t('ecran.formats-de-factures.codes.aide', { unites: nomsDesUnites() }) }}</p>
-        <div class="grille">
+        <div class="ts-formulaire">
           @for (table of tables; track table) {
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="'format-codes-' + table">{{ tt('codes.' + table) }}</label>
@@ -161,7 +161,6 @@ interface Liste {
   `,
   styles: `
     .edition { display: grid; gap: var(--ts-espace-3); }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--ts-espace-3); align-items: end; }
     fieldset { border: 1px solid var(--ts-bordure); border-radius: var(--ts-rayon-s); padding: var(--ts-espace-3); margin: 0; min-width: 0;
       display: grid; gap: var(--ts-espace-2); }
     legend { font-weight: 600; padding: 0 var(--ts-espace-1); }

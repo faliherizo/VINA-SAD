@@ -114,6 +114,10 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
       margin-bottom: var(--ts-espace-4);
     }
 
+    .formulaire-de-rattachement {
+      margin-bottom: var(--ts-espace-4);
+    }
+
     .champ {
       display: flex;
       flex-direction: column;
@@ -323,10 +327,10 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
         <p class="aide">
           {{ t('ecran.rattachements.les-equipes-se-reglent-a-l-ecran') }} <a routerLink="/organisation">{{ t('ecran.rattachements.organisation') }}</a>{{ t('ecran.rattachements.le-port-d-attache-situe-l-intervenant') }}
         </p>
-        <form class="recherche" (ngSubmit)="attacherUnAutre()">
+        <form class="ts-formulaire formulaire-de-rattachement" (ngSubmit)="attacherUnAutre()">
           <!-- US-635 : le compte se choisit dès trois caractères, plutôt que par son identifiant exact. -->
           <ts-champ-autocompletion
-            class="champ"
+            class="ts-champ"
             identifiant="intervenant-identifiant"
             nom="identifiant"
             [intitule]="t('ecran.rattachements.identifiant-de-connexion')"
@@ -334,8 +338,8 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
             [rechercher]="intervenantsConnus.chercher"
             [(valeur)]="formAutre.identifiant"
           />
-          <div class="champ">
-            <label for="intervenant-unite">{{ t('ecran.rattachements.port-d-attache') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="intervenant-unite">{{ t('ecran.rattachements.port-d-attache') }}</label>
             <select id="intervenant-unite" class="ts-champ__controle" name="unite" [(ngModel)]="formAutre.unite" required>
               <option value="">—</option>
               @for (unite of unitesActives(); track unite.code) {
@@ -343,7 +347,9 @@ import { LIBELLES_SERVICE_RATTACHEMENTS } from './libelles-service-rattachements
               }
             </select>
           </div>
-          <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.rattacher-l-intervenant') }}</button>
+          <div class="ts-formulaire__actions">
+            <button type="submit" class="ts-bouton">{{ t('ecran.rattachements.rattacher-l-intervenant') }}</button>
+          </div>
         </form>
         <ul class="liste">
           @for (intervenant of intervenants(); track intervenant.identifiant) {

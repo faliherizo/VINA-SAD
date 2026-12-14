@@ -121,13 +121,6 @@ export const STYLES_DES_HORAIRES = `
     padding: 0 var(--ts-espace-1);
   }
 
-  .grille {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-    gap: var(--ts-espace-3);
-    min-width: 0;
-  }
-
   .champ {
     display: flex;
     flex-direction: column;

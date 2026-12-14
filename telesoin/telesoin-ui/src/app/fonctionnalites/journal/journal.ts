@@ -84,7 +84,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
         <h2 id="titre-periode">{{ t('ecran.journal.periode') }}</h2>
       </div>
       <div class="ts-carte__corps">
-        <form class="rangee" (submit)="afficher($event)">
+        <form class="ts-formulaire" (submit)="afficher($event)">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="journal-du">{{ t('ecran.journal.du') }}</label>
             <input id="journal-du" class="ts-champ__controle" type="date" [value]="du()"
@@ -95,7 +95,7 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
             <input id="journal-au" class="ts-champ__controle" type="date" [value]="au()"
                    (input)="au.set($any($event.target).value)" />
           </div>
-          <div class="actions">
+          <div class="ts-formulaire__actions">
             <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.journal.afficher') }}</button>
             <button type="button" class="ts-bouton" [disabled]="exportEnCours()" (click)="exporter()">
               {{ t(exportEnCours() ? 'ecran.journal.export-en-cours' : 'ecran.journal.exporter-la-periode-csv') }}
@@ -273,24 +273,6 @@ type EtatIntegrite = { readonly etat: 'en-cours' } | { readonly etat: 'indisponi
       color: var(--ts-texte-attenue);
       font-size: var(--ts-taille-s);
       overflow-wrap: anywhere;
-    }
-
-    .rangee {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--ts-espace-3);
-    }
-
-    .rangee .ts-champ {
-      flex: 1 1 12rem;
-      min-width: 0;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ts-espace-2);
     }
 
     .precision,

@@ -121,29 +121,29 @@ interface Annulation {
               @for (quart of quarts(); track $index; let rang = $index) {
                 <fieldset>
                   <legend>{{ t('ecran.horaires.quart', { rang: rang + 1 }) }}</legend>
-                  <div class="grille">
-                    <div class="champ">
-                      <label [for]="'quart-jour-' + rang">{{ t('ecran.horaires.jour') }}</label>
+                  <div class="ts-formulaire">
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" [for]="'quart-jour-' + rang">{{ t('ecran.horaires.jour') }}</label>
                       <select [id]="'quart-jour-' + rang" class="ts-champ__controle" [name]="'jour' + rang" [(ngModel)]="quart.jour">
                         @for (jour of jours; track jour.code) {
                           <option [value]="jour.code">{{ jour.libelle }}</option>
                         }
                       </select>
                     </div>
-                    <div class="champ">
-                      <label [for]="'quart-debut-' + rang">{{ t('ecran.horaires.debut') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" [for]="'quart-debut-' + rang">{{ t('ecran.horaires.debut') }}</label>
                       <input [id]="'quart-debut-' + rang" class="ts-champ__controle" type="time" [name]="'debut' + rang" [(ngModel)]="quart.debut" />
                     </div>
-                    <div class="champ">
-                      <label [for]="'quart-fin-' + rang">{{ t('ecran.horaires.fin-plus-tot-que-le-debut-le-lendemain') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" [for]="'quart-fin-' + rang">{{ t('ecran.horaires.fin-plus-tot-que-le-debut-le-lendemain') }}</label>
                       <input [id]="'quart-fin-' + rang" class="ts-champ__controle" type="time" [name]="'fin' + rang" [(ngModel)]="quart.fin" />
                     </div>
-                    <div class="champ">
-                      <label [for]="'quart-pause-debut-' + rang">{{ t('ecran.horaires.debut-de-la-pause') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" [for]="'quart-pause-debut-' + rang">{{ t('ecran.horaires.debut-de-la-pause') }}</label>
                       <input [id]="'quart-pause-debut-' + rang" class="ts-champ__controle" type="time" [name]="'debutPause' + rang" [(ngModel)]="quart.debutPause" />
                     </div>
-                    <div class="champ">
-                      <label [for]="'quart-pause-fin-' + rang">{{ t('ecran.horaires.fin-de-la-pause') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" [for]="'quart-pause-fin-' + rang">{{ t('ecran.horaires.fin-de-la-pause') }}</label>
                       <input [id]="'quart-pause-fin-' + rang" class="ts-champ__controle" type="time" [name]="'finPause' + rang" [(ngModel)]="quart.finPause" />
                     </div>
                   </div>
@@ -178,9 +178,9 @@ interface Annulation {
 
           @if (edition() === 'exception') {
             <form class="formulaire" (ngSubmit)="prevoirUneException()" [attr.aria-label]="t('ecran.horaires.prevoir-une-exception')">
-              <div class="grille">
-                <div class="champ">
-                  <label for="exception-date">{{ t('ecran.horaires.jour') }}</label>
+              <div class="ts-formulaire">
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" for="exception-date">{{ t('ecran.horaires.jour') }}</label>
                   <input id="exception-date" class="ts-champ__controle" type="date" name="date" [(ngModel)]="dateException" required />
                 </div>
               </div>
@@ -189,13 +189,13 @@ interface Annulation {
                 {{ t('ecran.horaires.jour-non-travaille') }}
               </label>
               @if (!nonTravaille) {
-                <div class="grille">
-                  <div class="champ">
-                    <label for="exception-debut">{{ t('ecran.horaires.debut') }}</label>
+                <div class="ts-formulaire">
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="exception-debut">{{ t('ecran.horaires.debut') }}</label>
                     <input id="exception-debut" class="ts-champ__controle" type="time" name="debut" [(ngModel)]="debutException" />
                   </div>
-                  <div class="champ">
-                    <label for="exception-fin">{{ t('ecran.horaires.fin') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="exception-fin">{{ t('ecran.horaires.fin') }}</label>
                     <input id="exception-fin" class="ts-champ__controle" type="time" name="fin" [(ngModel)]="finException" />
                   </div>
                 </div>

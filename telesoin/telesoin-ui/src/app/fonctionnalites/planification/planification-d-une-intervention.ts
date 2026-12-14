@@ -47,9 +47,9 @@ const JOURS = [
     <form class="formulaire" (ngSubmit)="planifier()" [attr.aria-label]="t('ecran.planification-d-une-intervention.titre')">
       <fieldset>
         <legend>{{ t('ecran.planification-d-une-intervention.quoi') }}</legend>
-        <div class="grille">
-          <div class="champ">
-            <label for="plan-equipe">{{ t('ecran.planification-d-une-intervention.equipe-responsable') }}</label>
+        <div class="ts-formulaire">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-equipe">{{ t('ecran.planification-d-une-intervention.equipe-responsable') }}</label>
             <select id="plan-equipe" #premierChamp class="ts-champ__controle" name="equipe" [(ngModel)]="saisie.equipe" required>
               <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (equipe of equipes(); track equipe.identifiant) {
@@ -57,8 +57,8 @@ const JOURS = [
               }
             </select>
           </div>
-          <div class="champ">
-            <label for="plan-mode">{{ t('ecran.planification-d-une-intervention.mode') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-mode">{{ t('ecran.planification-d-une-intervention.mode') }}</label>
             <select id="plan-mode" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
               <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (mode of modes(); track mode.id) {
@@ -66,8 +66,8 @@ const JOURS = [
               }
             </select>
           </div>
-          <div class="champ">
-            <label for="plan-service">{{ t('ecran.planification-d-une-intervention.service') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-service">{{ t('ecran.planification-d-une-intervention.service') }}</label>
             <select id="plan-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service" required>
               <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (service of services(); track service.id) {
@@ -75,8 +75,8 @@ const JOURS = [
               }
             </select>
           </div>
-          <div class="champ">
-            <label for="plan-priorite">{{ t('ecran.planification-d-une-intervention.priorite') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-priorite">{{ t('ecran.planification-d-une-intervention.priorite') }}</label>
             <select id="plan-priorite" class="ts-champ__controle" name="priorite" [(ngModel)]="saisie.priorite" required>
               <option value="">{{ t('ecran.planification-d-une-intervention.choisissez') }}</option>
               @for (priorite of priorites(); track priorite.id) {
@@ -102,7 +102,7 @@ const JOURS = [
 
       <fieldset>
         <legend>{{ t('ecran.planification-d-une-intervention.pour-qui-et-ou') }}</legend>
-        <div class="grille">
+        <div class="ts-formulaire">
           <!-- US-635 : l'usager se choisit dès trois caractères; sans choix, l'intervention n'en a pas. -->
           <ts-champ-autocompletion
             class="champ"
@@ -115,8 +115,8 @@ const JOURS = [
             (valeurChange)="oublierLUsager()"
             (choisie)="choisirLUsager($event)"
           />
-          <div class="champ">
-            <label for="plan-lieu">{{ t('ecran.planification-d-une-intervention.lieu') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-lieu">{{ t('ecran.planification-d-une-intervention.lieu') }}</label>
             <input id="plan-lieu" class="ts-champ__controle" type="text" name="lieu" [(ngModel)]="saisie.lieu"
                    required maxlength="300" [attr.aria-describedby]="lieuPropose() ? 'aide-plan-lieu' : null" />
             @if (lieuPropose(); as propose) {
@@ -130,33 +130,33 @@ const JOURS = [
 
       <fieldset>
         <legend>{{ t('ecran.planification-d-une-intervention.quand') }}</legend>
-        <div class="grille">
-          <div class="champ">
-            <label for="plan-jour">{{ t('ecran.planification-d-une-intervention.premier-jour') }}</label>
+        <div class="ts-formulaire">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-jour">{{ t('ecran.planification-d-une-intervention.premier-jour') }}</label>
             <input id="plan-jour" class="ts-champ__controle" type="date" name="premierJour"
                    [(ngModel)]="saisie.premierJour" (ngModelChange)="proposerLeLieu()" required />
           </div>
-          <div class="champ">
-            <label for="plan-fenetre-debut">{{ t('ecran.planification-d-une-intervention.fenetre-debut') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-fenetre-debut">{{ t('ecran.planification-d-une-intervention.fenetre-debut') }}</label>
             <input id="plan-fenetre-debut" class="ts-champ__controle" type="time" name="fenetreDebut"
                    [(ngModel)]="saisie.fenetreDebut" required />
           </div>
-          <div class="champ">
-            <label for="plan-fenetre-fin">{{ t('ecran.planification-d-une-intervention.fenetre-fin') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-fenetre-fin">{{ t('ecran.planification-d-une-intervention.fenetre-fin') }}</label>
             <input id="plan-fenetre-fin" class="ts-champ__controle" type="time" name="fenetreFin"
                    [(ngModel)]="saisie.fenetreFin" required />
           </div>
-          <div class="champ">
-            <label for="plan-duree">{{ t('ecran.planification-d-une-intervention.duree-minutes') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" for="plan-duree">{{ t('ecran.planification-d-une-intervention.duree-minutes') }}</label>
             <input id="plan-duree" class="ts-champ__controle" type="number" min="5" name="duree"
                    [(ngModel)]="saisie.dureeMinutes" required />
           </div>
         </div>
         <fieldset>
           <legend>{{ t('ecran.planification-d-une-intervention.recurrence') }}</legend>
-          <div class="grille">
-            <div class="champ">
-              <label for="plan-frequence">{{ t('ecran.planification-d-une-intervention.se-repete') }}</label>
+          <div class="ts-formulaire">
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="plan-frequence">{{ t('ecran.planification-d-une-intervention.se-repete') }}</label>
               <select id="plan-frequence" class="ts-champ__controle" name="frequence" [(ngModel)]="saisie.frequence">
                 <option value="">{{ t('ecran.planification-d-une-intervention.intervention-unique') }}</option>
                 <option value="QUOTIDIENNE">{{ t('ecran.planification-d-une-intervention.chaque-jour') }}</option>
@@ -164,18 +164,18 @@ const JOURS = [
               </select>
             </div>
             @if (saisie.frequence) {
-              <div class="champ">
-                <label for="plan-intervalle">{{ t('ecran.planification-d-une-intervention.intervalle') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="plan-intervalle">{{ t('ecran.planification-d-une-intervention.intervalle') }}</label>
                 <input id="plan-intervalle" class="ts-champ__controle" type="number" min="1" name="intervalle"
                        [(ngModel)]="saisie.intervalle" />
               </div>
-              <div class="champ">
-                <label for="plan-nombre">{{ t('ecran.planification-d-une-intervention.nombre-d-occurrences') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="plan-nombre">{{ t('ecran.planification-d-une-intervention.nombre-d-occurrences') }}</label>
                 <input id="plan-nombre" class="ts-champ__controle" type="number" min="1" max="200" name="nombre"
                        [(ngModel)]="saisie.nombre" />
               </div>
-              <div class="champ">
-                <label for="plan-jusqu-au">{{ t('ecran.planification-d-une-intervention.jusqu-au') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="plan-jusqu-au">{{ t('ecran.planification-d-une-intervention.jusqu-au') }}</label>
                 <input id="plan-jusqu-au" class="ts-champ__controle" type="date" name="jusquAu" [(ngModel)]="saisie.jusquAu" />
               </div>
             }
@@ -183,7 +183,7 @@ const JOURS = [
           @if (saisie.frequence === 'HEBDOMADAIRE') {
             <fieldset>
               <legend>{{ t('ecran.planification-d-une-intervention.jours-de-la-semaine') }}</legend>
-              <div class="grille">
+              <div class="ts-formulaire">
                 @for (jour of jours; track jour[0]) {
                   <label class="case">
                     <input type="checkbox" [name]="'jour-' + jour[0]" [checked]="saisie.jours.includes(jour[0])"

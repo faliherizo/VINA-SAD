@@ -235,27 +235,10 @@
 }
 
 .demande {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ts-espace-4);
-  align-items: flex-end;
   padding: var(--ts-espace-4);
   border: 1px dashed var(--ts-bordure-forte);
   border-radius: var(--ts-rayon-m);
   margin-bottom: var(--ts-espace-4);
-}
-
-.demande .champ {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ts-espace-1);
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.demande label {
-  font-size: var(--ts-taille-s);
-  font-weight: var(--ts-graisse-moyenne);
 }
 
 .vide {

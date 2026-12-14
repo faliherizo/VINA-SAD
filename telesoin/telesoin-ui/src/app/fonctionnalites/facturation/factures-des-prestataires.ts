@@ -101,7 +101,7 @@ export function enDollars(cents: number | null | undefined): string {
 
     <section class="ts-carte" aria-labelledby="titre-prestataire">
       <div class="ts-carte__entete"><h2 id="titre-prestataire">{{ t('ecran.factures-des-prestataires.choix-du-prestataire') }}</h2></div>
-      <div class="ts-carte__corps grille">
+      <div class="ts-carte__corps ts-formulaire">
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="facturation-partenaire">{{ t('ecran.factures-des-prestataires.prestataire') }}</label>
           <select id="facturation-partenaire" class="ts-champ__controle" (change)="choisir($any($event.target).value)">
@@ -126,7 +126,7 @@ export function enDollars(cents: number | null | undefined): string {
               <li>{{ t(tarif.unite === 'HEURE' ? 'ecran.factures-des-prestataires.par-heure' : 'ecran.factures-des-prestataires.par-visite', { nomDuService: nomDuService(tarif.service), dollars: dollars(tarif.prixEnCents), du: tarif.du, au: tarif.au ? (' ' + t('ecran.factures-des-prestataires.au', { au: tarif.au })) : '' }) }}</li>
             }
           </ul>
-          <form class="grille" (submit)="$event.preventDefault(); ajouterUnTarif()">
+          <form class="ts-formulaire" (submit)="$event.preventDefault(); ajouterUnTarif()">
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="tarif-entente">{{ t('ecran.factures-des-prestataires.entente') }}</label>
               <select id="tarif-entente" class="ts-champ__controle" (change)="entente.set($any($event.target).value)">
@@ -162,7 +162,7 @@ export function enDollars(cents: number | null | undefined): string {
               <input id="tarif-du" type="date" class="ts-champ__controle" [value]="tarifDu()"
                      (input)="tarifDu.set($any($event.target).value)" />
             </div>
-            <div class="actions">
+            <div class="ts-formulaire__actions">
               <button type="submit" class="ts-bouton" [disabled]="!entente() || !service() || !prixEnCents() || !tarifDu()">
                 {{ t('ecran.factures-des-prestataires.ajouter-le-tarif') }}
               </button>
@@ -174,7 +174,7 @@ export function enDollars(cents: number | null | undefined): string {
 
       <section class="ts-carte" aria-labelledby="titre-import">
         <div class="ts-carte__entete"><h2 id="titre-import">{{ t('ecran.factures-des-prestataires.importer-une-facture') }}</h2></div>
-        <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); importer()">
+        <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); importer()">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="facture-numero">{{ t('ecran.factures-des-prestataires.numero-de-la-facture') }}</label>
             <input id="facture-numero" class="ts-champ__controle" maxlength="60" [value]="numero()"
@@ -199,7 +199,7 @@ export function enDollars(cents: number | null | undefined): string {
               <p role="alert">{{ t('ecran.factures-des-prestataires.fichier.trop-gros') }}</p>
             }
           </div>
-          <div class="actions">
+          <div class="ts-formulaire__actions">
             <button type="submit" class="ts-bouton ts-bouton--principal"
                     [disabled]="!numero().trim() || !du() || !au() || !fichier()">{{ t('ecran.factures-des-prestataires.importer-et-rapprocher') }}</button>
           </div>
@@ -257,7 +257,7 @@ export function enDollars(cents: number | null | undefined): string {
           @if (f.decision) {
             <p role="status">{{ t(f.decision === 'APPROUVEE' ? 'ecran.factures-des-prestataires.approuvee-2' : 'ecran.factures-des-prestataires.contestee-2', { decideePar: f.decideePar, motif: f.motif ? ' — ' + f.motif : '' }) }}</p>
           } @else {
-            <form class="grille decision" (submit)="$event.preventDefault(); decider(f)">
+            <form class="ts-formulaire decision" (submit)="$event.preventDefault(); decider(f)">
               <div class="ts-champ">
                 <label class="ts-champ__intitule" for="decision-issue">{{ t('ecran.factures-des-prestataires.decision') }}</label>
                 <select id="decision-issue" class="ts-champ__controle" (change)="issue.set($any($event.target).value)">
@@ -270,7 +270,7 @@ export function enDollars(cents: number | null | undefined): string {
                 <input id="decision-motif" class="ts-champ__controle" maxlength="500" [value]="motif()"
                        (input)="motif.set($any($event.target).value)" />
               </div>
-              <div class="actions"><button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.factures-des-prestataires.decider') }}</button></div>
+              <div class="ts-formulaire__actions"><button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.factures-des-prestataires.decider') }}</button></div>
             </form>
           }
         </div>
@@ -279,8 +279,6 @@ export function enDollars(cents: number | null | undefined): string {
   `,
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
-    .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .tarifs, .factures { list-style: none; margin: 0 0 var(--ts-espace-3); padding: 0; display: grid; gap: var(--ts-espace-2); }
     .facture { border-bottom: 1px solid var(--ts-bordure); padding-bottom: var(--ts-espace-2); }
     .facture__titre { margin: 0 0 var(--ts-espace-1); overflow-wrap: anywhere; }

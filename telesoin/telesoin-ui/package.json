@@ -25,6 +25,7 @@
     "verifier-acces": "node outils/verifier-acces-offerts.mjs",
     "verifier-libelles": "node outils/verifier-libelles.mjs",
     "verifier-fenetres": "node outils/verifier-fenetres-natives.mjs",
+    "verifier-champs-alignes": "node outils/verifier-champs-alignes.mjs",
     "e2e:exigences": "playwright test --project=exigences",
     "e2e:ovh": "E2E_OVH=1 playwright test --project=ovh --reporter=list,./e2e/ovh/rapporteur-ovh.ts",
     "e2e:ovh:sondes": "E2E_OVH=1 OVH_SONDES=1 playwright test --project=ovh --reporter=list e2e/ovh/sondes/",
