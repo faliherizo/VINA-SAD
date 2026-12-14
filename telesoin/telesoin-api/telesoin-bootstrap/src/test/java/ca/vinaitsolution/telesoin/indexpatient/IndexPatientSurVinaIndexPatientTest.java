@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.indexpatient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ca.vinaitsolution.telesoin.application.interfacage.ContratDeLEmetteurHl7;
+import ca.vinaitsolution.telesoin.domain.interfacage.EmetteurHl7;
 import ca.vinaitsolution.telesoin.domain.interfacage.IdentiteRecue;
 import ca.vinaitsolution.telesoin.domain.interfacage.InterrogationQbp;
 import ca.vinaitsolution.telesoin.domain.interfacage.ReglesDesSituations.IdentifiantDuPatient;
@@ -17,6 +19,7 @@ import javax.net.SocketFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.testcontainers.DockerClientFactory;
@@ -123,5 +126,22 @@ class IndexPatientSurVinaIndexPatientTest {
                 "Côté-Tremblay", "Élodie", Optional.empty()));
         assertThat(elodie.personnes()).hasSize(1);
         assertThat(elodie.personnes().getFirst().enIdentite()).isEmpty();
+    }
+
+    /** Le contrat de l'émetteur HL7, joué contre le produit (US-651) : c'est la doublure de l'index du réseau. */
+    @Nested
+    @DisplayName("contrat de l'émetteur HL7 contre VINA Index patient")
+    class ContratDuPort extends ContratDeLEmetteurHl7 {
+
+        @Override
+        protected EmetteurHl7 emetteur() {
+            return emetteur;
+        }
+
+        @Override
+        protected EmetteurHl7 emetteurSansReponse() {
+            return new EmetteurMllp(new EmetteurMllp.Destination(INDEX.getHost(), 1, StandardCharsets.UTF_8,
+                    Duration.ofSeconds(2), SocketFactory.getDefault(), EmetteurMllp.ACCUSE_MAXIMAL_PAR_DEFAUT));
+        }
     }
 }

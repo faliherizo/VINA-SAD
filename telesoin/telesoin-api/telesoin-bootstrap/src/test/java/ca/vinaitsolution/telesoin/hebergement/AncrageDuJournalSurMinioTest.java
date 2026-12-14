@@ -15,6 +15,7 @@ import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.journal.NatureDAncrage;
 import ca.vinaitsolution.telesoin.domain.journal.TeteDeChaine;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.infrastructure.journal.CoffreDesAncragesS3;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -121,8 +122,9 @@ class AncrageDuJournalSurMinioTest extends ContratDuCoffreDesAncrages {
                 + "MC_HOST_t=https://temoins:temoins-secret-essai@coffre:9000 " + commande);
     }
 
-    private CoffreDesAncrages adaptateur(String seau) throws Exception {
-        return new ConfigurationDesAncrages().coffreDesAncrages(new ConfigurationDesAncrages.Coffre(
+    /** L'adaptateur S3 tel que la configuration le monte : le contrat se joue contre lui, nommément. */
+    private CoffreDesAncragesS3 adaptateur(String seau) throws Exception {
+        return (CoffreDesAncragesS3) new ConfigurationDesAncrages().coffreDesAncrages(new ConfigurationDesAncrages.Coffre(
                 "https://localhost:" + coffre.getMappedPort(9000), seau, "ca-central-1", "temoins",
                 "temoins-secret-essai", autorite.toString(), Period.ofDays(366), "s3",
                 java.time.Duration.ofMinutes(15)), Clock.systemUTC());

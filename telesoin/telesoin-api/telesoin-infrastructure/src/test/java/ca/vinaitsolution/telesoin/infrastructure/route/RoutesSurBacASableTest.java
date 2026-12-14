@@ -66,8 +66,8 @@ import org.testcontainers.utility.DockerImageName;
  * domicile avec fenêtres et compétences, un verrou, une visite impossible.
  */
 @EssaiDIntegration
-@DisplayName("Routes sur le bac à sable OSRM + VROOM (critères 6.1, 6.2, 6.3, 6.7) — contrat du moteur d'itinéraires")
-class RoutesSurBacASableTest extends ContratDuMoteurDItineraires {
+@DisplayName("Routes sur le bac à sable OSRM + VROOM (critères 6.1, 6.2, 6.3, 6.7) — contrats du moteur d'itinéraires et de l'optimiseur")
+class RoutesSurBacASableTest extends ContratDuMoteurDItineraires implements ContratDeLOptimiseurDeRoutes {
 
     private static final Coordonnees POINTE_AU_PERE = new Coordonnees(48.4550, -68.4800);
     private static final Coordonnees LE_BIC = new Coordonnees(48.3700, -68.6900);
@@ -120,6 +120,21 @@ class RoutesSurBacASableTest extends ContratDuMoteurDItineraires {
     @Override
     protected TraceDeRoute.Calcul traces() {
         return traces;
+    }
+
+    @Override
+    public PlanDeRoutes.Optimiseur optimiseur() {
+        return optimiseur;
+    }
+
+    @Override
+    public PlanDeRoutes.Optimiseur optimiseurInjoignable() {
+        return new OptimiseurVroom(URI.create("http://127.0.0.1:1"), HttpClient.newHttpClient());
+    }
+
+    @Override
+    public MatriceDeDeplacements.Calcul calculDesMatrices() {
+        return matrices;
     }
 
     @Test

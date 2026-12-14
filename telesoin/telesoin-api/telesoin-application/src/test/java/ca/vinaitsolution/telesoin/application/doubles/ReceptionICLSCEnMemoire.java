@@ -36,7 +36,12 @@ public final class ReceptionICLSCEnMemoire {
 
         @Override
         public byte[] lire(String nom) {
-            return fichiers.get(nom);
+            byte[] contenu = fichiers.get(nom);
+            if (contenu == null) {
+                // Comme la source SFTP : un lot absent est refusé, jamais rendu vide (contrat, US-651).
+                throw new IllegalStateException("Lot absent du dépôt : " + nom);
+            }
+            return contenu;
         }
 
         @Override

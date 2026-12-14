@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * destinataire; une part par message, et jamais le code par courriel. C'est ce qui garantit qu'on remplace le
  * simulateur de textos par le fournisseur de l'organisme sans rien changer d'autre.
  */
-interface ContratDeLaMessagerieDesInvitations {
+public interface ContratDeLaMessagerieDesInvitations {
 
     String DESTINATAIRE_COURRIEL = "rita.tremblay@exemple.invalid";
     String DESTINATAIRE_TEXTO = "+1 418 555-0142";

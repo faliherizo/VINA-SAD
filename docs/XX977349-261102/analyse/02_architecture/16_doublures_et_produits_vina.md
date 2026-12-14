@@ -15,6 +15,10 @@
 > l'application mobile; puis lecture des ADR qui fixent les fonctionnalités attendues et des essais de contrat. Le
 > registre des dépendances est [`../dependances-externes-pour-finaliser.md`](../dependances-externes-pour-finaliser.md).
 
+> **Révisé le 2026-12-14 (US-651, ADR-0266)** : l'inventaire courant, tiré du code et vérifié par un essai
+> d'architecture, est au [§ 8](#8-inventaire-révisé--2026-12-14-us-651--chaque-dépendance-externe-sa-doublure-et-son-contrat);
+> les § 1 à 7 restent l'analyse du 2026-11-27 et les évaluations qui l'ont suivie.
+
 Documents liés : [`05_securite_donnees_interoperabilite.md`](05_securite_donnees_interoperabilite.md),
 [`15_hebergement_de_production_azure.md`](15_hebergement_de_production_azure.md),
 [`../05_gouvernance/10_gouvernance_raci_tiers_et_composantes.md`](../05_gouvernance/10_gouvernance_raci_tiers_et_composantes.md) § 3 (tiers).
@@ -280,3 +284,95 @@ par Télésoin lui-même : `IndexPatientSurVinaIndexPatientTest` lance l'image a
 production (NAM, nom sans accents, identifiant de l'index, NF, identité incomplète) passe. La surcharge
 `telesoin/docker-compose.index-patient.yml` branche la pile de démonstration sur le produit (autorité `IPM`, le code
 du système d'identifiants du jeu de démonstration).
+
+## 8. Inventaire révisé — 2026-12-14 (US-651) : chaque dépendance externe, sa doublure et son contrat
+
+> **Tiré du code, non de mémoire.** Depuis US-651 (ADR-0266), l'inventaire des adaptateurs sortants est **exécutable** :
+> `telesoin-bootstrap/src/test/java/…/architecture/RegistreDesDependancesExternes.java`, confronté au code compilé par
+> `DependancesExternesArchitectureTest`. Un adaptateur sortant — classe de `telesoin-infrastructure` qui tient un port du
+> domaine ou de l'application et emprunte une voie sortante (client HTTP, prise réseau, SMTP, SFTP, kit Azure ou
+> Anthropic, client TCP Netty), directement ou par un auxiliaire — ne peut plus entrer sans doublure ni suite de
+> contrat jouée contre lui **et** contre la doublure. Le tableau ci-dessous en est la lecture humaine. Un ⛔ ne désigne
+> que l'**accès réel** (compte, entente, identifiants de l'organisme).
+
+Où tourne le contrat : **U** = essais unitaires (sans Docker), **I** = essais d'intégration (Testcontainers),
+**OVH** = la doublure est celle de la démonstration OVH.
+
+### 8.1 Adaptateurs sortants de `telesoin-infrastructure` (33 entrées, 31 adaptateurs)
+
+| Système tiers | Port | Adaptateur réel | Doublure(s) | Suite de contrat → exécuteurs | ⛔ accès réel |
+|---|---|---|---|---|---|
+| Antivirus (clamd) | `AnalyseurDeFichiers` | `AnalyseurClamAv` | `AnalyseurDeFichiersSimule` (U); `clamav/clamav` (I, pile démo) | `ContratDeLAnalyseurDeFichiers` → `AnalyseurDeFichiersSimuleTest` (U), `AnalyseurClamAvSurClamdTest` (I) | produit et signatures de l'organisme (D-11) |
+| Fournisseur d'IA distant | `AssistantConversationnel` | `AssistantClaude` | `AssistantLocal` (U, OVH) | `ContratDAssistantTest` → `AssistantLocal` (U); **lacune** : adaptateur non joué (§ 8.4) | fournisseur, entente, clé |
+| Moteur d'IA ouvert | `AssistantConversationnel` | `AssistantOuvert` | `AssistantLocal` (U, OVH) | idem, **lacune** | moteur retenu |
+| Moteur d'IA ouvert | `GuideDeLApplication` | `GuideOuvert` | `GuideLocal` (U, OVH) | `ContratDuGuideTest` → `GuideLocal` (U); **lacune** | moteur retenu |
+| Fournisseur d'IA distant | `InterpreteClinique` | `InterpreteCliniqueClaude` | `InterpreteCliniqueLocal` (U, OVH) | **nouveau** `ContratDeLInterpreteClinique` → `InterpreteCliniqueLocalContratTest` (U); **lacune** | fournisseur, entente, clé |
+| Coffre OpenBao | `ServiceDeCles` | `ServiceDeClesOpenBao` (+ auxiliaire `ClientOpenBao`) | `ServiceDeClesEnMemoire` (U); `SimulateurOpenBao` (U); OpenBao en conteneur (I, OVH) | `ContratDuServiceDeCles` → `ServiceDeClesEnMemoireTest`, `ServiceDeClesOpenBaoTest` (U), `ServiceDeClesSurOpenBaoTest` (I) | aucun (auto-hébergé) |
+| Azure Key Vault | `ServiceDeCles` | `ServiceDeClesAzureKeyVault` | `ServiceDeClesEnMemoire` (U); `nagyesta/lowkey-vault` (I) | `ContratDuServiceDeCles` → `ServiceDeClesAzureKeyVaultTest` (I) | abonnement Azure (E-12) |
+| Relais SMTP | `PasserelleDEnvoi` | `PasserelleCourrielSmtp` | `RelaisDEssai` (U); `axllent/mailpit` (I, OVH) | **nouveau** `ContratDeLaPasserelleDEnvoi` → `PasserelleCourrielSmtpContratTest` (U), `RelaisSmtpSurMailpitContratTest` (I) | relais de l'établissement |
+| Relais SMTP | `CourrierDesPartenaires` | `CourrierDesPartenairesSmtp` | idem | **nouveau** `ContratDuCourrierDesPartenaires` → `CourrierDesPartenairesSmtpContratTest` (U), Mailpit (I) | idem |
+| Relais SMTP | `CourrierDesTravaux` | `CourrierDesTravauxSmtp` | idem | **nouveau** `ContratDuCourrierDesTravaux` → `CourrierDesTravauxSmtpContratTest` (U), Mailpit (I) | idem |
+| Relais SMTP | `MessagerieDesInvitations` | `MessagerieDesInvitationsParCourriel` | idem | `ContratDeLaMessagerieDesInvitations` → `MessageriesDesInvitationsContratTest` (U), **ajout** Mailpit (I) | idem |
+| Fournisseur de textos (SMS) | `MessagerieDesInvitations` | *aucun encore* — `MessagerieDesInvitationsParTextoSimule` tient la place (US-644, ADR-0265) | `RelaisDEssai` (U); texto remis à Mailpit (I, OVH) | idem | fournisseur, entente, numéro d'expéditeur |
+| Azure Blob (pièces) | `EntrepotDeDocuments` | `EntrepotDeDocumentsAzureBlob` | `EntrepotDeDocumentsEnMemoire` (U); `BacASableAzurite` (I) | `ContratDeLEntrepotDeDocuments` → `EntrepotDeDocumentsEnMemoireTest` (U), `EntrepotDeDocumentsAzureBlobTest` (I) | compte Azure (E-10) |
+| Stockage S3 (pièces) | `EntrepotDeDocuments` | `EntrepotDeDocumentsS3` | `EntrepotDeDocumentsEnMemoire`, `SimulateurS3` (U); MinIO (I, OVH) | → `EntrepotDeDocumentsS3Test` (U), `EntrepotDeDocumentsSurMinioTest` (I) | aucun (MinIO) |
+| DCI — annuaire FHIR R4 | `AnnuaireDossierClinique` | `AnnuaireFhirDossierClinique` | **nouveau** `ServeurFhirLocal` (U); `hapiproject/hapi` (I, compose `dossier-clinique`) | **nouveau** `ContratDeLAnnuaireDuDossierClinique` → `AnnuaireFhirDossierCliniqueContratTest` (U), `AnnuaireDossierCliniqueSurHapiFhirTest.ContratDuPort` (I) | point FHIR du DCI (E-04) |
+| Serveur SFTP (I-CLSC sortant) | `DepotDeFichiers` | `DepotDeFichiersSftp` | **nouveau** `ServeurSftpEmbarque` (U) | **nouveau** `ContratDuDepotDeFichiers` → `DepotDeFichiersSftpContratTest` (U) | serveur, compte, clé (E-01) |
+| Serveur SFTP (I-CLSC entrant) | `SourceDeFichiers` | `SourceDeFichiersSftp` | `ServeurSftpEmbarque`, `ReceptionICLSCEnMemoire` (U) | **nouveau** `ContratDeLaSourceDeFichiers` → `SourceDeFichiersSftpContratTest`, `SourceDeFichiersEnMemoireContratTest` (U) | idem |
+| Systèmes HL7 v2 (DCI, index) | `EmetteurHl7` | `EmetteurMllp` (+ `ChiffrementMllp`) | `IndexPatientSimule`, **nouveau** `RecepteurMllpDEssai` (U); `vina-index-patient` (I, compose `index-patient`) | **nouveau** `ContratDeLEmetteurHl7` → `IndexPatientSimuleContratTest`, `EmetteurMllpContratTest` (U), `IndexPatientSurVinaIndexPatientTest.ContratDuPort` (I) | points MLLP/TLS (E-02, E-04) |
+| Azure Blob immuable (témoins) | `CoffreDesAncrages` | `CoffreDesAncragesAzureBlob` (+ `ImmuabiliteVerrouilleeAzure`) | `JournalChaineEnMemoire` (U); `BacASableAzurite` (I) | `ContratDuCoffreDesAncrages` → `CoffreDesAncragesEnMemoireTest` (U), `CoffreDesAncragesAzureBlobSurAzuriteTest` (I) | compte Azure à immuabilité (E-10) |
+| S3 à verrou (témoins) | `CoffreDesAncrages` | `CoffreDesAncragesS3` | `JournalChaineEnMemoire` (U); MinIO COMPLIANCE (I, OVH) | → `AncrageDuJournalSurMinioTest` (I) | aucun (MinIO) |
+| Notifications poussées (contrat Expo) | `CanalDeNotification`, `PasserelleDesRecus` | `CanalExpoPush` | `SimulateurExpoPush` (U); `vina-poussee` (I, compose `poussee`) | `ContratDuCanalDeNotification`, `ContratDeLaPasserelleDesRecus` → `CanalExpoPushTest`, `RecusExpoPushTest` (U), `CanalExpoPushSurVinaPousseeTest` (I) | comptes Apple et Firebase (E-16) |
+| APNs VoIP (US-634) | `PasserelleDeSonnerie` | `PasserelleApnsVoip` | `SimulateurDeVoie` (U); `PasserelleDeSonnerieSimulee` (U, OVH : `telesoin.sonnerie.mode=simulee`) | `ContratDeLaPasserelleDeSonnerie` → `PasserelleApnsVoipTest`, `PasserelleDeSonnerieSimuleeTest` (U) | clé `.p8`, droit VoIP (E-16) |
+| FCM HTTP v1 (US-634) | `PasserelleDeSonnerie` | `PasserelleFcm` | idem | → `PasserelleFcmTest`, `PasserelleDeSonnerieSimuleeTest` (U) | projet Firebase (E-16) |
+| Géocodeur (Nominatim) | `Geocodeur` | `GeocodeurNominatim` | `SimulateurNominatim` (U) | **nouveau** `ContratDuGeocodeur` → `GeocodeurNominatimTest` (U) | aucun (auto-hébergé); hébergement canadien (E-11) |
+| OSRM (matrices, tracés) | `MatriceDeDeplacements.Calcul`, `TraceDeRoute.Calcul` | `MatriceOsrm`, `TraceOsrm` | `RoutesEnMemoire` (U); `osrm-backend` (I, OVH) | `ContratDuMoteurDItineraires` → `ItinerairesEnMemoireTest` (U), `RoutesSurBacASableTest` (I) | aucun |
+| VROOM | `PlanDeRoutes.Optimiseur` | `OptimiseurVroom` | `vroom-docker` (I, OVH) | **nouveau** `ContratDeLOptimiseurDeRoutes` → `RoutesSurBacASableTest` (I) | aucun |
+| OIDC (Entra ID multi-locataire US-629, SQIN US-649) | `ProtocoleDeFederation` | `FederationOidc` (+ `MetadonneesOidc`) | `FournisseurOidcSimule` (U); Keycloak, royaumes `entra-simule-*` (I, OVH US-631) | **nouveau** `ContratDuProtocoleDeFederation` → `FederationOidcContratTest` (U), `FederationOidcSurKeycloakContratTest` (I) | locataire Entra de l'organisme; entente SQIN (US-649) |
+| OIDC (essai de connexion) | `EssaiDuFournisseur` | `EssaiDuFournisseurOidc` | `FournisseurOidcSimule` (U); Keycloak `entra-simule-sq-cn` (I, OVH) | **nouveau** `ContratDeLEssaiDuFournisseur` → `EssaiDuFournisseurOidcContratTest` (U), `EssaiDuFournisseurSurKeycloakContratTest` (I) | locataire Entra |
+| VinaSign (sceau, US-636) | `ServiceDeSignatureElectronique` | `SignatureElectroniqueVinaSign` (+ `JetonsVinaSign`) | `SimulateurVinaSign` (U); `BacASableVinaSign` — le vrai VinaSign en conteneurs (I) | `ContratDuServiceDeSignatureElectronique` → `SignatureVinaSignSimuleeTest` (U), `SignatureVinaSignContratTest` (I) | compte client sur `vinasign.vinaitsolution.com` |
+| VinaSign (signature personnelle; mobile ADR-0262) | `ServiceDeSignaturePersonnelle` | `SignaturePersonnelleVinaSign` | idem | `ContratDuServiceDeSignaturePersonnelle` → `SignaturePersonnelleVinaSignSimuleeTest` (U), `SignaturePersonnelleVinaSignContratTest` (I) | idem |
+
+**Auxiliaires réseau nommés** (12) : `ClientOpenBao`, `ImmuabiliteVerrouilleeAzure`, `ExigenceDImmuabilite`,
+`JetonsVinaSign`, `MetadonneesOidc`, `ChiffrementMllp`, `CanalVersLeService`, `CanalTls`, `CanalEnClair` (rattachés à
+leur adaptateur); `GardeDesAdressesSortantes` (garde, non appel); `EcouteurMllp` (entrant : les systèmes du réseau
+appellent Télésoin, banc `vina-banc-hl7`); `RelaisVersUnCourtierExterne` (composant hébergé : Artemis, comme la base).
+
+### 8.2 Composants hébergés et dépendances hors adaptateur
+
+| Dépendance | Rôle | Doublure / mise en œuvre | ⛔ |
+|---|---|---|---|
+| PostgreSQL 16 | Base de production | Conteneur (`SurPostgresReel`, OVH) | — |
+| Oracle 23ai (US-609-i, ADR-0260) | SGBD de rechange | Conteneur (`SurOracleReel`, `ContratJpaSurOracle`) | licence et base de l'organisme |
+| SQL Server | SGBD de rechange | Conteneur (`ContratJpaSurSqlServer`) | idem |
+| Courtier STOMP (ActiveMQ Artemis) | Temps réel multi-instances | Conteneur derrière relais TLS (`TempsReelSurPlusieursInstancesTest`, profil `courtier`) | — |
+| LiveKit (SFU) et Redis | Visioconférence, grappe | Conteneurs (`docker-compose.deux-instances.yml`, `ServeurMediaEnGrappeSurRedisTest`) | — |
+| coturn (TURN) | Relais média | Conteneur (`docker-compose.relais.yml`) | — |
+| Metabase | BI de l'organisme (Power BI) | Conteneur (`docker-compose.bi.yml`) | outil de l'organisme (D-08) |
+| Prometheus, Alertmanager, Grafana | Supervision | Conteneurs (profil `supervision`) | supervision Azure (E-15) |
+| Tuiles PMTiles, Nominatim, OSRM, VROOM | Cartographie | Conteneurs; démo OVH par OpenStreetMap (ADR-0212) | hébergement canadien (E-11) |
+| Objets connectés | Mesures au domicile | `vina-banc-objets` (compose `banc-objets`) | appareils retenus |
+| Émetteurs ADT du réseau | Changements de situation | `vina-banc-hl7` (compose `banc-hl7`) | codes réels (E-03) |
+| SQIN (US-649) | Identité citoyenne | **Construite par US-649** (branche `us-649-sqin`, ADR-0264) : royaume Keycloak « citoyen », `IdentiteNumeriqueEnMemoire`; même adaptateur `FederationOidc`, donc même contrat | entente MCN |
+
+### 8.3 Application mobile et interface web
+
+| Côté | Dépendance tierce appelée directement | Doublure | ⛔ |
+|---|---|---|---|
+| Mobile | Service de jetons Expo (`getExpoPushTokenAsync`, avis de tournée) | Port `PasserelleDeNotifications`; doublure Node des essais; sur émulateur, `Device.isDevice` faux : aucun jeton demandé; API de démonstration (ADR-0132) | projet EAS (E-21) |
+| Mobile | APNs/FCM natifs (`getDevicePushTokenAsync`, sonnerie US-634) | Port de la sonnerie de l'appareil; voie `PasserelleDeSonnerieSimulee` côté serveur | E-16 |
+| Mobile | LiveKit (`livekit-client`) | SFU hébergé (conteneur) | — |
+| Mobile | Fond de carte MapLibre | Tuiles servies par la pile (PMTiles) | — |
+| Mobile | Trousseau, stockage, localisation, appareil photo du système | `src/intervenant/essais/doublures.ts` (classe h) | — |
+| Web | Aucun tiers appelé directement : STOMP, LiveKit, tuiles PMTiles et OSM passent par la pile; `login.microsoftonline.com` n'est qu'un modèle d'adresse d'émetteur à l'écran des identités | — | — |
+
+### 8.4 Lacunes et suites
+
+| # | Lacune | Pourquoi | Suite |
+|---|---|---|---|
+| L1 | `AssistantClaude`, `AssistantOuvert`, `GuideOuvert`, `InterpreteCliniqueClaude` : contrat joué contre la doublure locale seulement (`LACUNES_ADMISES`) | Les suites portent sur le comportement d'un modèle de langage; un serveur à réponse préparée ne le prouverait pas. Les adaptateurs restent éprouvés contre `ServeurAnthropicLocal` et un serveur local au protocole ouvert (conversion, refus, indisponibilité) | Moteur local ouvert (Ollama, petit modèle) en essai d'intégration; aucun fournisseur n'est retenu par défaut |
+| L2 | Serveur SFTP sur la démo OVH | Les contrats tournent contre `ServeurSftpEmbarque`; la pile OVH n'expose aucun serveur SFTP, et le format I-CLSC reste une hypothèse (D1, D2) | Service SFTP dans la composition OVH quand l'organisme confirme le transport (E-01) |
+
+**Écart corrigé en rédigeant les suites** : le dépôt I-CLSC en mémoire (`ReceptionICLSCEnMemoire.Depot`) rendait `null`
+pour un lot absent, là où la source SFTP lève une erreur; le double suit désormais le réel (contrat
+`ContratDeLaSourceDeFichiers`).
