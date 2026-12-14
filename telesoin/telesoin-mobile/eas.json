@@ -37,6 +37,17 @@
         "EXPO_PUBLIC_RACINE_API": "https://telesoin.vinaitsolution.ca",
         "EXPO_PUBLIC_FOND_DE_CARTE": "/tuiles/rimouski.pmtiles"
       }
+    },
+    "simulateur-ovh": {
+      "distribution": "internal",
+      "channel": "simulateur-ovh",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_RACINE_API": "https://telesoin.vinaitsolution.com",
+        "EXPO_PUBLIC_FOND_DE_CARTE": "/tuiles/rimouski.pmtiles"
+      }
     }
   },
   "submit": {

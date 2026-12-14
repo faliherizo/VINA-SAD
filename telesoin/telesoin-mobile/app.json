@@ -52,7 +52,8 @@
             ]
           }
         ]
-      }
+      },
+      "bitcode": false
     },
     "android": {
       "package": "ca.vinaitsolution.telesoin",
@@ -66,7 +67,12 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WAKE_LOCK",
+        "android.permission.BLUETOOTH"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
@@ -123,8 +129,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "à-renseigner-par-eas-init"
+        "projectId": "89a11b92-cc48-4c4c-a172-b68ff9f4a17b"
       }
-    }
+    },
+    "owner": "vina-it-solution-inc"
   }
 }
