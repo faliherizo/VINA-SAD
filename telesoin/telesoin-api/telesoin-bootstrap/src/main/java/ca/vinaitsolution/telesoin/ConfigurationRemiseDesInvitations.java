@@ -10,6 +10,7 @@ import ca.vinaitsolution.telesoin.domain.usager.MessagerieDesInvitations;
 import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvitationsIndisponible;
 import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvitationsParCourriel;
 import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvitationsParTextoSimule;
+import java.util.Arrays;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,13 +26,20 @@ import org.springframework.mail.javamail.JavaMailSender;
  * Les canaux à distance des invitations au portail (US-644, ADR-0244). Le courriel suit le canal des notifications :
  * relais SMTP de l'établissement. Le texto n'a pas de fournisseur tant que l'organisme n'en a pas choisi (⛔ Q-638e) :
  * il se dit indisponible, et le démarrage l'écrit une fois au journal technique. En démonstration, un simulateur le
- * dépose dans la boîte Mailpit; le profil prod refuse ce simulateur, pour qu'aucun établissement ne croie texter ses
+ * dépose dans la boîte Mailpit; une production refuse ce simulateur, pour qu'aucun établissement ne croie texter ses
  * usagers.
+ *
+ * <p>Une production, c'est le profil prod <strong>sans</strong> le jeu de démonstration (ADR-0265) : la démonstration
+ * OVH tourne sous le profil prod — TLS, coffre, comptes séparés — mais porte le contexte Liquibase {@code demo}, que
+ * nulle production ne charge (Devis 16.12, ADR-0086). Ses usagers sont fictifs; le simulateur y est admis (US-651).
  */
 @Configuration
 public class ConfigurationRemiseDesInvitations {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(ConfigurationRemiseDesInvitations.class);
+
+    /** Les contextes Liquibase de l'instance : {@code demo} y nomme le jeu de démonstration. */
+    static final String CONTEXTES = "spring.liquibase.contexts";
 
     /** Les réglages de l'environnement qui décident des canaux. */
     record Reglages(String canalDesNotifications, String expediteur, String texto, boolean production) {
@@ -45,7 +53,7 @@ public class ConfigurationRemiseDesInvitations {
                                                    @Value("${telesoin.invitations.adresse-publique:}") String adresse,
                                                    ObjectProvider<JavaMailSender> relais,
                                                    ParametresDEtablissement parametres, Environment environnement) {
-        Reglages reglages = new Reglages(canal, expediteur, texto, environnement.acceptsProfiles(Profiles.of("prod")));
+        Reglages reglages = new Reglages(canal, expediteur, texto, estUneProduction(environnement));
         JavaMailSender relaisConfigure = relais.getIfAvailable();
         List<MessagerieDesInvitations> messageries = List.of(courriel(reglages, relaisConfigure),
                 texto(reglages, relaisConfigure));
@@ -70,6 +78,17 @@ public class ConfigurationRemiseDesInvitations {
         return new AvisDeFusionParCourriel(courriel(new Reglages(canal, expediteur, "aucun", false),
                 relais.getIfAvailable()), new AdresseDActivation(adresse),
                 new ExpediteurDesInvitationsParParametre(parametres));
+    }
+
+    /** Le profil prod sans le jeu de démonstration : une instance qui sert de vrais usagers (ADR-0086, ADR-0265). */
+    static boolean estUneProduction(Environment environnement) {
+        return environnement.acceptsProfiles(Profiles.of("prod"))
+                && !porteLeJeuDeDemonstration(environnement.getProperty(CONTEXTES, ""));
+    }
+
+    /** Vrai si les contextes Liquibase nomment {@code demo}, quelle qu'en soit la casse ou la place dans la liste. */
+    static boolean porteLeJeuDeDemonstration(String contextes) {
+        return Arrays.stream(contextes.split(",")).map(String::strip).anyMatch("demo"::equalsIgnoreCase);
     }
 
     /** Le courriel, si le canal des notifications est le courriel et qu'un relais est configuré. */
@@ -97,8 +116,9 @@ public class ConfigurationRemiseDesInvitations {
 
     private static MessagerieDesInvitations simulateur(Reglages reglages, JavaMailSender relais) {
         if (reglages.production()) {
-            throw new IllegalStateException("telesoin.invitations.texto=simule est refusé avec le profil prod : un "
-                    + "établissement croirait texter ses usagers alors que rien ne part (⛔ Q-638e).");
+            throw new IllegalStateException("telesoin.invitations.texto=simule est refusé avec le profil prod hors "
+                    + "démonstration (contexte Liquibase demo absent) : un établissement croirait texter ses usagers "
+                    + "alors que rien ne part (⛔ Q-638e).");
         }
         MessagerieDesInvitationsParTextoSimule simulateur = new MessagerieDesInvitationsParTextoSimule(relais,
                 reglages.expediteur());

@@ -24,6 +24,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mock.env.MockEnvironment;
 
 /**
  * Le choix des canaux à distance des invitations (US-644) : aucun repli silencieux, aucun simulateur en production,
@@ -76,6 +77,50 @@ class ConfigurationRemiseDesInvitationsTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("boîte de démonstration");
         assertThatThrownBy(() -> ConfigurationRemiseDesInvitations.texto(reglages("aucun", "twilio", false), RELAIS))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("valeur inconnue");
+    }
+
+    @Test
+    @DisplayName("une production, c'est le profil prod sans le jeu de démonstration (ADR-0265)")
+    void production() {
+        assertThat(ConfigurationRemiseDesInvitations.estUneProduction(new MockEnvironment())).isFalse();
+        assertThat(ConfigurationRemiseDesInvitations.estUneProduction(prod(null))).isTrue();
+        assertThat(ConfigurationRemiseDesInvitations.estUneProduction(prod("production"))).isTrue();
+        assertThat(ConfigurationRemiseDesInvitations.estUneProduction(prod("production, DEMO"))).isFalse();
+        assertThat(ConfigurationRemiseDesInvitations.estUneProduction(prod("demonstration"))).isTrue();
+    }
+
+    @Test
+    @DisplayName("la démonstration OVH (prod, contextes production,demo) simule le texto vers la boîte de démonstration")
+    void textoSimuleSurLaDemonstrationOvh() {
+        RemettreLInvitation remettre = new ConfigurationRemiseDesInvitations().remettreLInvitation("courriel",
+                EXPEDITEUR, "simule", "https://telesoin.exemple", fournisseur(RELAIS),
+                mock(ParametresDEtablissement.class), prod("production,demo"));
+
+        remettre.exigerPossible(new RemiseDeLInvitation(CanalDeRemise.COURRIEL, CanalDeRemise.TEXTO),
+                new CoordonneesDeRemise(NatureDInvitation.USAGER, Optional.of("rita@exemple.invalid"),
+                        Optional.of("+15145550123")));
+    }
+
+    @Test
+    @DisplayName("une vraie production refuse de démarrer avec le simulateur de textos")
+    void textoSimuleRefuseEnProduction() {
+        ConfigurationRemiseDesInvitations configuration = new ConfigurationRemiseDesInvitations();
+        ParametresDEtablissement parametres = mock(ParametresDEtablissement.class);
+        ObjectProvider<JavaMailSender> relais = fournisseur(RELAIS);
+        MockEnvironment production = prod("production");
+
+        assertThatThrownBy(() -> configuration.remettreLInvitation("courriel", EXPEDITEUR, "simule",
+                "https://telesoin.exemple", relais, parametres, production))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("hors démonstration");
+    }
+
+    private static MockEnvironment prod(String contextes) {
+        MockEnvironment environnement = new MockEnvironment();
+        environnement.setActiveProfiles("prod");
+        if (contextes != null) {
+            environnement.setProperty(ConfigurationRemiseDesInvitations.CONTEXTES, contextes);
+        }
+        return environnement;
     }
 
     @Test

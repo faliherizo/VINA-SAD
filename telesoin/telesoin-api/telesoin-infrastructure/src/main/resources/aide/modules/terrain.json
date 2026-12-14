@@ -51,6 +51,10 @@
           "texte": "Si l'établissement les a activés, « Confirmer en ligne avec une preuve » offre la signature de l'usager et la confirmation géolocalisée. Pour la signature, l'usager ou son représentant relit le récapitulatif, vous écrivez son nom, puis il trace sa signature au doigt ou au stylet : la zone s'ouvre prête à tracer, « Effacer le tracé » recommence, et tourner le téléphone à l'horizontale l'élargit. Qui ne peut tracer choisit « Taper son nom ». Si l'établissement l'a retenue, « Signer sur place dans une session VinaSign » ouvre la session de VinaSign dans l'application : remettez l'appareil, la personne signe, et la confirmation part d'elle-même; touchez « La personne a signé : confirmer » si elle ne part pas, ou « Fermer sans signer » pour abandonner. VinaSign ne reçoit que le nom de qui signe et l'empreinte du récapitulatif. Sans réseau, la signature tracée ou le nom tapé se gardent en file avec la confirmation; la session VinaSign, elle, exige le réseau."
         },
         {
+          "titre": "Remettre l'invitation au portail en personne",
+          "texte": "Dans la fiche de la visite, « Remettre l’invitation au portail en personne » émet l'invitation de l'usager à ouvrir son compte du portail, si l'établissement le permet à votre rôle et que l'usager a consenti au portail. Le code QR du lien et le code de remise s'affichent une seule fois : la personne lit le code QR avec l'appareil photo de son téléphone, puis entre le code et sa date de naissance. Touchez « Invitation remise » ensuite : tout disparaît, et rien n'est gardé sur l'appareil; quitter la fiche ou l'application les efface aussi. Si une invitation est déjà active, ou le compte déjà ouvert, l'action la réémet et révoque la précédente. Sans réseau, l'action n'est pas offerte : remettez l'invitation au retour du réseau, ou depuis le poste."
+        },
+        {
           "titre": "Saisir sans réseau",
           "texte": "Confirmez le service rendu (statut, période ou motif) et rédigez votre note d'intervention, même sans réseau. Chaque saisie s'inscrit dans la file de l'appareil avec son état : en attente, envoyée, en conflit ou refusée."
         },

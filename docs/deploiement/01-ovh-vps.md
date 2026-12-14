@@ -457,6 +457,13 @@ TELESOIN_PORT_UI=4300                     # 4200 est pris par le CMS sur ce serv
 # ── Origines autorisées (CORS + politique de sécurité de contenu) ──
 TELESOIN_ORIGINES_APPLICATION=https://telesoin.vinaitsolution.com
 
+# ── Boîte de démonstration (US-644, US-651, ADR-0265) ──
+# Courriels et textos simulés partent dans le Mailpit « courriel » de la pile (docker-compose.production.yml), jamais
+# vers Internet. Les liens d'activation pointent vers TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE, à défaut vers
+# TELESOIN_ORIGINES_APPLICATION (à déclarer ici si celle-ci énumère plusieurs origines). Boîte : tunnel SSH vers
+# 127.0.0.1:18025 (TELESOIN_PORT_BOITE_DE_DEMONSTRATION).
+# TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE=https://telesoin.vinaitsolution.com
+
 # ── Serveur média ──
 # L'IP PUBLIQUE du VPS, non 127.0.0.1 (§4.4).
 TELESOIN_MEDIA_IP=51.222.86.37

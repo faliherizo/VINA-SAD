@@ -1,8 +1,9 @@
 import * as Location from 'expo-location';
 
-import { annulerLaSignatureSurPlace, confirmerLOccurrence, consulterLOccurrence, ouvrirLaSignatureSurPlace }
-  from '../services/api';
+import { annulerLaSignatureSurPlace, confirmerLOccurrence, consulterLOccurrence, inviterAuPortail, lireLePortailDeLUsager,
+  ouvrirLaSignatureSurPlace, reemettreLInvitation } from '../services/api';
 import { ConfirmationsEnLigne, Localisateur, localisateurSur } from './preuves';
+import { PortailEnLigne } from './remise-en-personne';
 import { SignaturesSurPlaceEnLigne } from './signature-sur-place';
 
 /**
@@ -27,4 +28,11 @@ export const CONFIRMATIONS_EN_LIGNE: ConfirmationsEnLigne = {
 export const SIGNATURES_SUR_PLACE_EN_LIGNE: SignaturesSurPlaceEnLigne = {
   ouvrir: (occurrence, commande) => ouvrirLaSignatureSurPlace(occurrence, commande),
   annuler: (occurrence, enveloppe, commande) => annulerLaSignatureSurPlace(occurrence, enveloppe, commande),
+};
+
+/** Le portail de l'usager, pour la remise de l'invitation en personne (US-644, ADR-0265). */
+export const PORTAIL_EN_LIGNE: PortailEnLigne = {
+  lire: (usager) => lireLePortailDeLUsager(usager),
+  inviter: (usager, demande) => inviterAuPortail(usager, demande),
+  reemettre: (usager, demande) => reemettreLInvitation(usager, demande),
 };

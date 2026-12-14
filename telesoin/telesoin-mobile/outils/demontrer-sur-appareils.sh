@@ -10,7 +10,8 @@
 # Usage : outils/demontrer-sur-appareils.sh [ios|android|tous] [--reconstruire]
 # (--reconstruire : reconstruit l'application; les projets natifs ne sont produits que s'ils manquent.)
 # Réglages : APPAREIL_IOS (défaut « iPhone 16 Pro »), AVD (défaut TelesoinDemo), MAESTRO, ANDROID_HOME;
-# PARCOURS=preuve ne joue que la confirmation avec preuve (US-626, parcours 15 à 18).
+# PARCOURS=preuve ne joue que la confirmation avec preuve (US-626, parcours 15 à 18); PARCOURS=remise, la remise de
+# l'invitation au portail en personne (US-644, parcours 19 et 20).
 set -uo pipefail
 
 ICI=$(cd "$(dirname "$0")/.." && pwd)
@@ -171,6 +172,38 @@ confirmation_avec_preuve() {
   hierarchie "$plateforme" "$appareil" preuve-confirmee "$densite"
 }
 
+# US-644 : la doublure a reçu une invitation puis une réémission, toutes deux en personne; son état n'en garde aucun
+# secret hors de « secretsEmis ».
+remises_recues() {
+  doublure GET etat | node -e '
+    const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const gestes = etat.remises.map((r) => `${r.geste}:${r.lien}:${r.code}`);
+    const attendus = ["INVITER_AU_PORTAIL:EN_PERSONNE:EN_PERSONNE", "REEMETTRE_L_INVITATION:EN_PERSONNE:EN_PERSONNE"];
+    if (JSON.stringify(gestes) !== JSON.stringify(attendus)) throw new Error(JSON.stringify(gestes));
+    const texte = JSON.stringify(etat.remises);
+    if (etat.secretsEmis.some((s) => texte.includes(s.code) || texte.includes(s.jeton))) throw new Error("secret retenu");
+    console.log(gestes.join(" "));'
+}
+
+# US-644 : aucun code ni jeton montré n'est écrit dans le stockage de l'application (copié dans $1).
+secrets_absents() {
+  local chemin=$1 secret
+  for secret in $(doublure GET etat | node -e '
+      const etat = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      console.log(etat.secretsEmis.flatMap((s) => [s.code, s.jeton]).join("\n"));'); do
+    if LC_ALL=C grep -r -a -q -F "$secret" "$chemin"; then echo "secret écrit : $secret"; return 1; fi
+  done
+}
+
+# US-644 : la remise de l'invitation au portail en personne (parcours 19), puis hors ligne (parcours 20).
+remise_en_personne() {
+  local plateforme=$1 appareil=$2 racine=$3 densite=$4
+  doublure POST reinitialiser >/dev/null
+  jouer "$plateforme" "$appareil" 19-remise-de-l-invitation-en-personne.yaml "RACINE=$racine"
+  controler "[$plateforme] RP-M-01 à 03 : invitation puis réémission reçues en personne, sans secret retenu" remises_recues
+  hierarchie "$plateforme" "$appareil" remise-en-personne "$densite"
+}
+
 # Les écrans de l'intervenante (US-589 à US-593, US-597) : les cinq onglets ouverts à la doublure le temps des
 # parcours 10 à 12.
 ecrans_de_l_intervenante() {
@@ -253,6 +286,7 @@ demontrer_sur_ios() {
   oublier
   ecrans_de_l_intervenante ios "$udid" "$racine" 1
   confirmation_avec_preuve ios "$udid" "$racine" 1
+  remise_en_personne ios "$udid" "$racine" 1
   xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "VINATLSOIN"' >"$SORTIES/ios/journal.log" 2>&1
 }
 
@@ -303,6 +337,20 @@ demontrer_sur_android() {
   local densite; densite=$("$ADB" -s "$serie" shell wm density | awk '{d=$NF} END {print d/160}')
   # L'émulateur joint l'hôte par 10.0.2.2 : ce chemin passe par son réseau, que le mode avion coupe vraiment.
   local racine="http://10.0.2.2:$PORT_API"
+  if [[ "${PARCOURS:-tous}" == remise ]]; then
+    avion() { "$ADB" -s "$serie" shell cmd connectivity airplane-mode "$1"; }
+    avion disable
+    remise_en_personne android "$serie" "$racine" "$densite"
+    avion enable
+    jouer android "$serie" 20-remise-hors-ligne.yaml
+    avion disable
+    local copie="$SORTIES/android/stockage-remise"
+    sleep 3; mkdir -p "$copie"
+    "$ADB" -s "$serie" exec-out run-as "$PAQUET" tar -c databases shared_prefs files 2>/dev/null | tar -x -C "$copie" 2>/dev/null
+    controler "[android] RP-M-05 : aucun code ni jeton dans le stockage de l'application" secrets_absents "$copie"
+    kill "$PID_VEILLE" 2>/dev/null
+    return
+  fi
   if [[ "${PARCOURS:-tous}" == preuve ]]; then
     avion() { "$ADB" -s "$serie" shell cmd connectivity airplane-mode "$1"; }
     avion disable
@@ -380,6 +428,7 @@ demontrer_sur_android() {
   oublier
   ecrans_de_l_intervenante android "$serie" "$racine" "$densite"
   confirmation_avec_preuve android "$serie" "$racine" "$densite"
+  remise_en_personne android "$serie" "$racine" "$densite"
   "$ADB" -s "$serie" logcat -d >"$SORTIES/android/logcat.log" 2>&1
   kill "$PID_VEILLE" 2>/dev/null
 }

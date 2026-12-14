@@ -281,5 +281,8 @@
     },
     "signataire": "Louise Tremblay",
     "refusPasSignee": "Le fournisseur ne dit pas cette signature faite : elle est encore en cours, refusée, expirée ou annulée. Faites signer de nouveau."
+  },
+  "portail": {
+    "refusInvitationActive": "Une invitation est déjà active pour cet usager : réémettez-la."
   }
 }

@@ -1,0 +1,13 @@
+# RP-M-04 (US-644, ADR-0265) : sans réseau, la remise en personne ne s'offre pas, et l'écran dit pourquoi. Joué juste
+# après le parcours 19, sur la fiche restée ouverte : le script met l'émulateur en mode avion entre les deux.
+appId: ca.vinaitsolution.telesoin
+name: RP-M-04 remise de l'invitation hors ligne
+tags: [us-644]
+---
+- scrollUntilVisible:
+    element: "Sans réseau, l’invitation ne peut pas être émise.*"
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- assertNotVisible: "Remettre l’invitation au portail en personne"
+- takeScreenshot: RP-M-04-hors-ligne

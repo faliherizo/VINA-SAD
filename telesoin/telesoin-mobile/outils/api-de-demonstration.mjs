@@ -19,6 +19,11 @@
  * `correctifs-telesoin`). La confirmation nommant une enveloppe est refusée tant que le simulateur ne la dit pas
  * signée — la relecture que fait le vrai serveur chez VinaSign.
  *
+ * US-644 (ADR-0265) : le portail de l'usager vu du personnel (`GET /api/registre-usagers/{u}/portail`) et l'invitation
+ * remise en personne (`POST …/portail/invitations`, `POST …/invitations/reemission`). Le contrôle (`GET
+ * /__controle/etat`) garde les canaux de chaque remise, jamais le code ni le jeton — comme le journal du serveur —;
+ * à part, `secretsEmis` les retient pour le seul contrôle qui les cherche ensuite dans le stockage de l'appareil.
+ *
  * Usage : node outils/api-de-demonstration.mjs [port] [fichier de données]. N'écoute que 127.0.0.1.
  */
 import { createServer } from 'node:http';
@@ -44,7 +49,8 @@ function datesDuJour(valeur, maintenant) {
 
 function nouvelEtat() {
   return { horsLigne: false, sessionOuverte: false, saisies: [], requetes: [], navigation: null, messages: [],
-    transitions: [], consultees: [], enveloppes: {}, confirmations: [], serviceRendu: null };
+    transitions: [], consultees: [], enveloppes: {}, confirmations: [], serviceRendu: null, remises: [],
+    invitationActive: {}, secretsEmis: [] };
 }
 
 let etat = nouvelEtat();
@@ -204,7 +210,48 @@ const ROUTES = {
  * `POST /api/taches/{id}/consultation` : la tâche ouverte, qui cesse d'être « à voir » (US-632).
  */
 function routeAParametres(methode, chemin) {
-  return routeDeLaConfirmation(methode, chemin) ?? routeDeLEquipe(methode, chemin);
+  return routeDeLaConfirmation(methode, chemin) ?? routeDuPortail(methode, chemin) ?? routeDeLEquipe(methode, chemin);
+}
+
+/** Un secret d'essai de la forme émise par le serveur : 8 caractères pour le code, 22 pour le jeton. */
+function secret(longueur, alphabet) {
+  return Array.from({ length: longueur }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
+}
+
+/** US-644 : le portail de l'usager, et l'invitation remise en personne (lien et code par la même main). */
+function routeDuPortail(methode, chemin) {
+  const trouve = chemin.match(/^\/api\/registre-usagers\/([^/]+)\/portail(\/invitations(\/reemission)?)?$/);
+  if (!trouve) {
+    return undefined;
+  }
+  const usager = decodeURIComponent(trouve[1]);
+  if (methode === 'GET' && !trouve[2]) {
+    return (_requete, reponse) => repondre(reponse, 200, { compte: null, invitationsDeProches: [], prochesLies: [],
+      invitationDeLUsager: etat.invitationActive[usager] ?? null });
+  }
+  if (methode !== 'POST' || !trouve[2]) {
+    return undefined;
+  }
+  return async (requete, reponse) => {
+    const corps = await lireLeCorps(requete);
+    const reemission = Boolean(trouve[3]);
+    if (!reemission && etat.invitationActive[usager]) {
+      return repondre(reponse, 409, { detail: DONNEES.portail.refusInvitationActive });
+    }
+    const maintenant = Date.now();
+    const invitation = { identifiant: `inv-${etat.remises.length + 1}`, nature: 'USAGER', etat: 'ACTIVE',
+      emiseA: new Date(maintenant).toISOString(), echeance: new Date(maintenant + 7 * 86_400_000).toISOString(),
+      emisePar: DONNEES.compte.identifiant, revoqueeA: null, nomDuProche: null };
+    etat.invitationActive[usager] = invitation;
+    // Comme le journal du serveur (INVITER_AU_PORTAIL) : les canaux, jamais le code ni le jeton.
+    etat.remises.push({ usager, geste: reemission ? 'REEMETTRE_L_INVITATION' : 'INVITER_AU_PORTAIL',
+      lien: corps?.canalDuLien, code: corps?.canalDuCode, langue: corps?.langue, recueA: invitation.emiseA });
+    const code = secret(8, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+    const jeton = secret(22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-');
+    etat.secretsEmis.push({ code, jeton });
+    return repondre(reponse, 201, { invitation, codeDeRemise: code, lienDActivation: `/activation#jeton=${jeton}`,
+      remise: { lien: corps?.canalDuLien, code: corps?.canalDuCode } });
+  };
 }
 
 /** Critère 7.6 (US-626) : occurrence, confirmation, session sur place et simulateur de VinaSign. */

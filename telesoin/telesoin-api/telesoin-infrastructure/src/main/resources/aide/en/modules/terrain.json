@@ -51,6 +51,10 @@
           "texte": "If the establishment has enabled them, “Confirm online with proof” offers the client's signature and the geolocated confirmation. For the signature, the client or their representative reads the summary, you type their name, then they draw their signature with a finger or stylus: the area opens ready to draw, “Clear the drawing” starts over, and turning the phone sideways makes it wider. Anyone who cannot draw chooses “Type their name”. If the establishment has chosen it, “Sign on site in a VinaSign session” opens the VinaSign session inside the application: hand over the device, the person signs, and the confirmation is sent by itself; tap “The person has signed: confirm” if it is not, or “Close without signing” to give up. VinaSign only receives the signer's name and the fingerprint of the summary. Without a network, the drawn signature or typed name are kept in the queue with the confirmation; the VinaSign session needs the network."
         },
         {
+          "titre": "Hand over the portal invitation in person",
+          "texte": "In the visit record, “Hand over the portal invitation in person” issues the client's invitation to open their portal account, if the establishment allows it for your role and the client has consented to the portal. The QR code of the link and the delivery code are shown only once: the person scans the QR code with their phone's camera, then enters the code and their date of birth. Then tap “Invitation handed over”: everything disappears, and nothing is kept on the device; leaving the record or the application also erases them. If an invitation is already active, or the account already open, the action reissues it and revokes the previous one. Without a network, the action is not offered: hand over the invitation when the network is back, or from a workstation."
+        },
+        {
           "titre": "Enter data without a network",
           "texte": "Confirm the service rendered (status, period or reason) and write your intervention note, even without a network. Each entry goes into the device's queue with its status: pending, sent, in conflict or refused."
         },
