@@ -114,7 +114,7 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
         }
 
         @if (peutDeposer()) {
-          <form class="formulaire depot" (submit)="$event.preventDefault(); deposer()" [attr.aria-label]="t('ecran.pieces-jointes.joindre-une-piece-au-dossier')">
+          <form class="ts-formulaire depot" (submit)="$event.preventDefault(); deposer()" [attr.aria-label]="t('ecran.pieces-jointes.joindre-une-piece-au-dossier')">
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="piece-categorie">{{ t('ecran.pieces-jointes.type-de-piece') }}</label>
               <select id="piece-categorie" class="ts-champ__controle" required
@@ -138,10 +138,12 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
                 {{ t('ecran.pieces-jointes.pdf-jpeg-png-mp3-ou-mp4-selon-la-categorie-8') }}
               </p>
             </div>
-            <button type="submit" class="ts-bouton ts-bouton--principal"
-                    [disabled]="!categorie() || !titre().trim() || !fichier() || envoi()">
-              {{ t('ecran.pieces-jointes.joindre-au-dossier') }}
-            </button>
+            <div class="ts-formulaire__actions">
+              <button type="submit" class="ts-bouton ts-bouton--principal"
+                      [disabled]="!categorie() || !titre().trim() || !fichier() || envoi()">
+                {{ t('ecran.pieces-jointes.joindre-au-dossier') }}
+              </button>
+            </div>
           </form>
         }
       </div>
@@ -187,13 +189,8 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
       min-width: 0;
     }
 
-    /* Le sélecteur de fichier a une largeur intrinsèque qui déborde sur un téléphone de 320 px. */
-    .formulaire input[type='file'] {
-      inline-size: 100%;
-      max-inline-size: 100%;
-    }
-
     .depot {
+      margin-top: var(--ts-espace-2);
       border-top: 1px solid var(--ts-bordure);
       padding-top: var(--ts-espace-3);
     }
