@@ -24,8 +24,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
- * Contrat de {@link DialecteSql}, exécuté contre chaque implantation sur son SGBD réel (ADR-0213) : PostgreSQL et
- * SQL Server, dans le module d'assemblage. Une interface, pour que l'essai qui hérite déjà d'un socle de conteneur
+ * Contrat de {@link DialecteSql}, exécuté contre chaque implantation sur son SGBD réel (ADR-0213) : PostgreSQL,
+ * SQL Server et Oracle (ADR-0260), dans le module d'assemblage. Une interface, pour que l'essai qui hérite déjà d'un socle de conteneur
  * puisse la signer en plus.
  */
 public interface ContratDuDialecteSql {
@@ -33,7 +33,8 @@ public interface ContratDuDialecteSql {
     /** Relit la valeur liée, convertie dans le type UUID natif du SGBD. */
     SqlParSgbd RELIRE_UN_UUID = SqlParSgbd.selon("relire un UUID", Map.of(
             Sgbd.POSTGRESQL, "select cast(? as uuid) as id",
-            Sgbd.SQL_SERVER, "select cast(? as uniqueidentifier) as id"));
+            Sgbd.SQL_SERVER, "select cast(? as uniqueidentifier) as id",
+            Sgbd.ORACLE, "select cast(? as raw(16)) as id from dual"));
 
     DialecteSql dialecte();
 

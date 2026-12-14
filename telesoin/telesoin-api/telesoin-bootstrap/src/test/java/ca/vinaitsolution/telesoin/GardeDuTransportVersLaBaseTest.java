@@ -75,6 +75,7 @@ class GardeDuTransportVersLaBaseTest {
     void parSgbd() {
         assertThat(TransportVersLaBase.pour(Sgbd.POSTGRESQL)).isEqualTo(TransportVersLaBase.POSTGRESQL);
         assertThat(TransportVersLaBase.pour(Sgbd.SQL_SERVER)).isEqualTo(TransportVersLaBase.SQL_SERVER);
+        assertThat(TransportVersLaBase.pour(Sgbd.ORACLE)).isEqualTo(TransportVersLaBase.ORACLE);
     }
 
     @Nested
@@ -166,6 +167,59 @@ class GardeDuTransportVersLaBaseTest {
             for (DataSource source : List.of(sqlServer("jdbc:sqlserver://b:1433;encrypt=False;databaseName=t;"),
                     sqlServer(null))) {
                 assertThatThrownBy(() -> garde(source, CHIFFREE, transport).run(null)).hasMessageContaining("TLS 1.2");
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Oracle")
+    class SurOracle {
+
+        private static final String TCPS = "jdbc:oracle:thin:@tcps://base:2484/FREEPDB1";
+
+        private final TransportVersLaBase transport = TransportVersLaBase.ORACLE;
+
+        private static DataSource oracle(String protocole) throws Exception {
+            ResultSet resultat = mock(ResultSet.class);
+            when(resultat.next()).thenReturn(protocole != null);
+            when(resultat.getString(1)).thenReturn(protocole);
+            return source(resultat);
+        }
+
+        @Test
+        @DisplayName("tcps, en adresse courte ou en descripteur, sans désactiver la vérification du nom")
+        void adresses() {
+            assertThat(transport.verifieLeNom(TCPS)).isTrue();
+            assertThat(transport.verifieLeNom("jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL = TCPS)(HOST=b)"
+                    + "(PORT=2484))(CONNECT_DATA=(SERVICE_NAME=t)))")).isTrue();
+            assertThat(transport.verifieLeNom(TCPS + "?oracle.net.ssl_server_dn_match=true")).isTrue();
+            assertThat(transport.verifieLeNom(TCPS + "?oracle.net.ssl_server_dn_match=false")).isFalse();
+            assertThat(transport.verifieLeNom("jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCPS)(HOST=b))"
+                    + "(SECURITY=(SSL_SERVER_DN_MATCH=OFF)))")).isFalse();
+            assertThat(transport.verifieLeNom("jdbc:oracle:thin:@//base:1521/FREEPDB1")).isFalse();
+            assertThat(transport.verifieLeNom("jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=b)))"))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("une adresse en clair refuse le démarrage avant toute connexion, en disant quoi changer")
+        void adresseRefusee() {
+            DataSource source = mock(DataSource.class);
+            assertThatThrownBy(() -> garde(source, "jdbc:oracle:thin:@//base:1521/FREEPDB1", transport).run(null))
+                    .hasMessageContaining("tcps").hasMessageContaining("ssl_server_dn_match");
+            verifyNoInteractions(source);
+        }
+
+        @Test
+        @DisplayName("le chiffrement se lit dans le contexte de la session; tcp ou illisible, refus")
+        void chiffrementDeLaConnexion() throws Exception {
+            DataSource chiffree = oracle("TCPS");
+            garde(chiffree, TCPS, transport).run(null);
+            verify(chiffree.getConnection().createStatement())
+                    .executeQuery("select sys_context('USERENV', 'NETWORK_PROTOCOL') from dual");
+            verify(chiffree.getConnection()).close();
+            for (DataSource source : List.of(oracle("tcp"), oracle(null))) {
+                assertThatThrownBy(() -> garde(source, TCPS, transport).run(null)).hasMessageContaining("TLS 1.2");
             }
         }
     }

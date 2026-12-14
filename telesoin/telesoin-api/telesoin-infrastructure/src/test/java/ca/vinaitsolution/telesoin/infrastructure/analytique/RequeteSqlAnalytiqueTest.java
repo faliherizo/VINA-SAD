@@ -93,7 +93,10 @@ class RequeteSqlAnalytiqueTest {
     void sgbdSansFragments() {
         assertThat(ExpressionsAnalytiques.pour(Sgbd.POSTGRESQL)).isInstanceOf(ExpressionsAnalytiquesPostgres.class);
         assertThat(ExpressionsAnalytiques.pour(Sgbd.SQL_SERVER)).isInstanceOf(ExpressionsAnalytiquesSqlServer.class);
-        assertThat(ExpressionsAnalytiques.IMPLANTATIONS).containsOnlyKeys(Sgbd.values());
+        // Oracle n'a pas encore ses fragments : refusé par son nom (sous-lot i-6, inventaire 21, ADR-0260).
+        assertThat(ExpressionsAnalytiques.IMPLANTATIONS).containsOnlyKeys(Sgbd.POSTGRESQL, Sgbd.SQL_SERVER);
+        assertThatThrownBy(() -> ExpressionsAnalytiques.pour(Sgbd.ORACLE)).isInstanceOf(SgbdNonPrisEnCharge.class)
+                .hasMessageContaining("oracle");
         assertThatThrownBy(() -> ExpressionsAnalytiques.pour(null)).isInstanceOf(NullPointerException.class);
     }
 

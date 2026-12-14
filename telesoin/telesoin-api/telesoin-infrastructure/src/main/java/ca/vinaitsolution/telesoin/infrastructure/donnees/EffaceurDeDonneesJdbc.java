@@ -58,7 +58,6 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
     private final Clock horloge;
     private final CloisonnementDeLaBase cloisonnement;
     private final DialecteSql dialecte;
-    private final EffacementParSgbd effacement;
 
     public EffaceurDeDonneesJdbc(NamedParameterJdbcTemplate jdbc, SchemaDeLaBase schema,
                                  PlatformTransactionManager transactions, Clock horloge,
@@ -69,7 +68,6 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
         this.horloge = horloge;
         this.cloisonnement = cloisonnement;
         this.dialecte = dialecte;
-        this.effacement = EffacementParSgbd.pour(dialecte.sgbd());
     }
 
     @Override
@@ -101,20 +99,20 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
                                                       MapSqlParameterSource parametres,
                                                       Function<Effacement, JournalDEffacement> consigner) {
         Instant debut = horloge.instant();
-        jdbc.queryForObject(effacement.annonce(), parametres, String.class);
+        jdbc.queryForObject(effacement().annonce(), parametres, String.class);
         List<Relation> relations = relations();
         Plan plan = new PerimetreDeLaDestruction().planifier(instruction.termes().cible().portee(),
                 schema.tables(), relations);
         List<OperationDEffacement> operations = new ArrayList<>();
         for (List<TableAEffacer> lot : OrdreDeDestruction.lots(plan.effacees(), relations)) {
-            operations.addAll(effacement.effacer(jdbc, lot, relations, parametres));
+            operations.addAll(effacement().effacer(jdbc, lot, relations, parametres));
         }
         List<OperationDEffacement> verifiees = operations.stream()
                 .sorted(Comparator.comparing(OperationDEffacement::table))
                 .map(operation -> recompter(operation, plan, parametres)).toList();
         JournalDEffacement journal = consigner.apply(new Effacement(verifiees, plan.conservees(), debut,
                 horloge.instant()));
-        jdbc.queryForObject(effacement.retraitDeLAnnonce(), parametres, String.class);
+        jdbc.queryForObject(effacement().retraitDeLAnnonce(), parametres, String.class);
         return journal;
     }
 
@@ -129,7 +127,7 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
     }
 
     private List<Relation> relations() {
-        return jdbc.getJdbcTemplate().query(effacement.relations(), (ligne, rang) -> new Relation(
+        return jdbc.getJdbcTemplate().query(effacement().relations(), (ligne, rang) -> new Relation(
                 ligne.getString("table_fille"), ligne.getString("colonne"), ligne.getString("table_parente"),
                 ligne.getString("colonne_parente")));
     }
@@ -140,5 +138,13 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
         Long restantes = jdbc.queryForObject("select count(*) from " + EffacementParSgbd.cite(operation.table())
                 + " where " + filtre, parametres, Long.class);
         return new OperationDEffacement(operation.table(), operation.lignes(), operation.empreinte(), restantes);
+    }
+
+    /**
+     * L'effacement du SGBD servi, résolu à l'usage et non à la construction : un SGBD qui n'en a pas encore (Oracle,
+     * sous-lot i-5, ADR-0260) refuse la destruction en se nommant, sans empêcher l'application de démarrer.
+     */
+    private EffacementParSgbd effacement() {
+        return EffacementParSgbd.pour(dialecte.sgbd());
     }
 }

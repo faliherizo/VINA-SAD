@@ -75,6 +75,34 @@ public enum TransportVersLaBase {
             return reglages != null && CHIFFREE.matcher(reglages.toLowerCase(Locale.ROOT)).matches()
                     ? Optional.of(TLS_DU_PILOTE) : Optional.empty();
         }
+    },
+
+    /**
+     * Protocole {@code tcps} dans l'adresse ({@code @tcps://} ou {@code (protocol=tcps)}), sans
+     * {@code ssl_server_dn_match=false} : le pilote {@code ojdbc11} 23 vérifie par défaut le nom du serveur contre son
+     * certificat en {@code tcps}, et seul ce réglage le désactive (US-609-i-1, ADR-0260). Le chiffrement effectif se lit
+     * côté serveur, sans droit particulier, par {@code sys_context('USERENV', 'NETWORK_PROTOCOL')}, qui vaut
+     * {@code tcps} pour une session chiffrée. La version de TLS est celle que négocie le pilote, comme sur SQL Server.
+     */
+    ORACLE("le protocole « tcps » sans « ssl_server_dn_match=false »") {
+        private static final Pattern CHIFFREE = Pattern.compile(".*(@tcps://|\\(protocol\\s*=\\s*tcps\\)).*");
+        private static final Pattern SANS_VERIFICATION = Pattern.compile(".*ssl_server_dn_match\\s*=\\s*(false|no|off).*");
+
+        @Override
+        boolean verifieLeNom(String adresse) {
+            String texte = adresse.toLowerCase(Locale.ROOT);
+            return CHIFFREE.matcher(texte).matches() && !SANS_VERIFICATION.matcher(texte).matches();
+        }
+
+        @Override
+        Optional<String> protocole(Connection connexion) throws SQLException {
+            try (Statement instruction = connexion.createStatement();
+                    ResultSet resultat = instruction.executeQuery(
+                            "select sys_context('USERENV', 'NETWORK_PROTOCOL') from dual")) {
+                return resultat.next() && "tcps".equalsIgnoreCase(resultat.getString(1))
+                        ? Optional.of(TLS_DU_PILOTE) : Optional.empty();
+            }
+        }
     };
 
     static final List<String> PROTOCOLES_ADMIS = List.of("TLSv1.2", "TLSv1.3");

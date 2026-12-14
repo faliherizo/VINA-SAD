@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# VINA TÉLÉSOIN — journal des changements de schéma, Oracle Database 23ai (US-609-i, ADR-0213, ADR-0260)
+#
+# Troisième journal, à côté de db/changelog/db.changelog-master.yaml (PostgreSQL) et de
+# db/sqlserver/db.changelog-sqlserver.yaml (SQL Server). Comme sur SQL Server, l'historique PostgreSQL n'est pas
+# rejoué : une base Oracle part de l'état final du schéma, rédigé par RedacteurDuJournalOracle (400 à 403), plus les
+# fichiers portables communs (251). Numérotation à partir de 400, après la dernière migration SQL Server (393).
+#
+# Choisi par spring.liquibase.change-log=classpath:db/oracle/db.changelog-oracle.yaml quand
+# telesoin.persistance.sgbd=oracle (profil « oracle »). Sous-lot i-1 : tables, contraintes, données et index. Le
+# cloisonnement par VPD, l'ajout seul, les gardes et les vues analytiques suivent (inventaire 02_architecture/21) :
+# d'ici là, l'application refuse de servir Oracle (aucun contexte de session Oracle au catalogue, ADR-0260).
+# ---------------------------------------------------------------------------
+databaseChangeLog:
+  # Types divergents des fichiers portables (ADR-0213) : une propriété Liquibase se fixe à sa première déclaration.
+  # Celle-ci, lue avant le 251, l'emporte donc sur la valeur « oracle » qu'il déclare, sans toucher au fichier ni à sa
+  # somme de contrôle. Oracle refuse un « timestamp with time zone » dans une clé primaire ou unique (ORA-02329), et la
+  # clé du compteur de débit porte sa fenêtre : « with local time zone » garde l'instant absolu — rangé dans le fuseau
+  # de la base, relu dans celui de la session — et s'indexe (ADR-0260).
+  - property:
+      name: horodatage
+      value: timestamp(6) with local time zone
+      dbms: oracle
+  - include:
+      file: db/changelog/251-compteur-de-debit-portable.yaml
+  # Schéma métier (US-609-i-1, ADR-0260) : tables rédigées depuis l'état final de l'historique PostgreSQL, données de
+  # référence, cohorte de démonstration (contexte demo), puis clés étrangères et index.
+  - include:
+      file: db/oracle/400-schema-metier.sql
+  - include:
+      file: db/oracle/401-donnees-de-reference.sql
+  - include:
+      file: db/oracle/402-donnees-de-demonstration.sql
+  - include:
+      file: db/oracle/403-cles-etrangeres-et-index.sql
