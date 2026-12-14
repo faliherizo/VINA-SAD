@@ -21,7 +21,7 @@ Le résultat n'est donc **pas encore 100 %** : les huit partiels deviennent les 
 
 | Critère | Écart vérifié | Story |
 |---|---|---|
-| 1.3 | Seuls 4 paramètres se règlent par territoire ou unité (charge de cas cible, 3 règles de travail) | US-613 |
+| 1.3 | Seuls 4 paramètres se règlent par territoire ou unité (charge de cas cible, 3 règles de travail) — **comblé le 2026-12-11** : délais cibles de prise en charge, tolérance d'écart de route, sévérité des conflits, seuil de note tardive et conservation hors ligne déclarés localisables et lus au lieu de l'objet (ADR-0214) | US-613 ✅ |
 | 4.4 | Le préremplissage ne fournit que 3 champs de la fiche (naissance, nom, téléphone) — **comblé le 2026-12-11** : prénom, NAM, langue, lieu de prestation, adresses, personnes-ressources, milieu de vie, plan en vigueur, dernière note (ADR-0217) | US-614 ✅ |
 | 4.10 | Les gabarits de note n'ont ni essai ni retrait daté et motivé (simple drapeau `actif`) | US-615 ✅ 2026-12-11 (ADR-0219) |
 | 9.1 | La conciliation compte tout service rendu de l'usager le même jour, même fait par le CLSC (`FaitsDeFacturationJdbc`) | US-616 — ✅ corrigé le 2026-12-11 (ADR-0216 : seul le réalisé du prestataire, sous son mandat, concorde; écart `REALISE_HORS_MANDAT`) |
@@ -32,7 +32,7 @@ Le résultat n'est donc **pas encore 100 %** : les huit partiels deviennent les 
 
 ## Matrice à réaligner sur le code
 
-- 1.3 : la limitation de l'accès par territoire est livrée (US-600).
+- 1.3 : la limitation de l'accès par territoire est livrée (US-600). **Corrigé le 2026-12-14** : la matrice cite US-600 (ADR-0197) et US-613 (ADR-0214), sans plus dire l'accès territorial « pas fait ».
 - 3.8 : `DocumentPdfA` et la validation veraPDF existent; retirer « non PDF/A ».
 - 4.2 : `GabaritsDePlanSurPostgresTest` est exécuté et vert.
 - 12.2 : les demandes ont aussi leur cycle de vie (`CycleDeVieDesDemandes`).
@@ -69,7 +69,7 @@ Abréviations : `D/` domaine, `A/` application, `W/` = `telesoin-infrastructure/
 |---|---|---|---|
 | 1.1 | ✅ | UI et mobile en français ; aide par module `GET /api/aide` ; `ModeDEmploiCouvreLaNavigationTest` (bootstrap) ; EF-1.1-1..3 | — |
 | 1.2 | ✅ | Libellés : `A/libelle/GererLesLibellesDeLInterface.java`, écran `/libelles-de-l-interface` ; listes `/referentiels` ; règles `/cycles-de-vie`, `/protocoles` ; formulaires `/questionnaires` ; paramètres `/parametres` ; EF-1.2-1..7 | — (la mention « textes restés en français » de la matrice relève de l'anglais, pas de 1.2) |
-| 1.3 | ⚠️ | `D/organisation/ParametresLocaux.java`, `A/organisation/GererLesParametresLocaux.java`, écran `/parametres-locaux` ; seuls **4 paramètres** déclarés localisables : charge de cas cible (`ConfigurationModules.java:293`) et 3 règles de travail (`ConfigurationModules.java:389`) ; accès au dossier par territoire (US-600) livré ; EF-1.3-1..2 | Story : « Déclarer localisables par territoire/unité les paramètres SAD lus par lieu » (délais cibles de prise en charge, tolérance d'écart de route, sévérité des conflits de planification, seuil de note tardive, conservation hors ligne). La matrice se contredit : son écart dit l'accès territorial « pas fait » alors qu'US-600 l'a livré — à corriger. |
+| 1.3 | ✅ (⚠️ au 2026-12-10, comblé par US-613 le 2026-12-11) | `D/organisation/ParametresLocaux.java`, `A/organisation/GererLesParametresLocaux.java`, `A/organisation/ParametresDesLieux.java`, écran `/parametres-locaux` ; **9 paramètres** déclarés localisables dans `ConfigurationModules.java` : charge de cas cible, 3 règles de travail, et depuis US-613 (ADR-0214) sévérité des conflits, tolérance d'écart de route, conservation hors ligne du paquet de tournée, délais cibles de prise en charge, seuil de note tardive — lus au lieu de l'objet (équipe → unité, intervenante → port d'attache, usager → territoire) ; accès au dossier limité au territoire, réglable (US-600, ADR-0197) ; essais `ParametresAuLieuTest`, `LecteursDesParametresParLieuTest`, BDD US-613 CE-01 à CE-08 ; EF-1.3-1..2 | — (contradiction de la matrice sur l'accès territorial corrigée : US-600 y est cité comme livré) |
 | 2.1 | ✅ | `D/demande/CategorieDeFile.java:10-22` (ouvertes, nouvelles, urgentes, incomplètes, assignées, en attente, échues) ; `GET /api/demandes`, `/compteurs` (`W/DemandesController.java:82,93`) ; écran `/demandes` ; EF-2.1-1..2 | Facultatif : filtre par territoire (hors texte du critère). |
 | 2.2 | ✅ | `D/demande/CycleDeVieDesDemandes.java:39-48` (prendre en charge, suspendre, reprendre, refuser, fermer, rouvrir, motif exigé) ; `W/DemandesController.java:110,116,122` (transitions, assignation/réassignation, priorité) ; UI `demandes/demande.ts` (spec l.277-305) ; EF-2.2-1..4 | — |
 | 2.3 | ✅ | `D/demande/JalonsDeLaDemande.java`, `D/rapport/StatistiquesDeDelais.java`, `POST …/premiere-intervention` (`W/DemandesController.java:140`) ; rapport `delais_des_demandes` ; EF-2.3-1,2,4 | — |
@@ -133,6 +133,7 @@ Abréviations : `D/` domaine, `A/` application, `W/` = `telesoin-infrastructure/
 1. **1.3 — Paramètres localisables** : seuls 4 paramètres (charge de cas cible, 3 règles de travail) se règlent
    par territoire/unité ; déclarer localisables les paramètres SAD lus par lieu (délais cibles, tolérance de route,
    sévérité des conflits, seuil de note tardive, durée hors ligne).
+   **Fait le 2026-12-11 (US-613, ADR-0214).**
 2. **4.4 — Sources de préremplissage** : la fiche n'offre que naissance, nom, téléphone ; ajouter adresse/lieu de
    prestation, prénom, NAM, langue, personnes-ressources, milieu de vie, plan en vigueur, dernière note.
    **Fait le 2026-12-11 (US-614, ADR-0217).**
@@ -144,7 +145,7 @@ dérivé du déplacement (5.6) ; continuité de l'intervenant habituel dans l'op
 
 ## Corrections à faire dans la matrice `10_exigences_du_devis.md`
 
-- 1.3 : l'écart dit « limitation de l'accès par territoire pas faite » alors qu'US-600 l'a livrée.
+- 1.3 : l'écart dit « limitation de l'accès par territoire pas faite » alors qu'US-600 l'a livrée. **Corrigé** (2026-12-14) : la ligne 1.3 de la matrice cite US-600 et US-613 comme livrés.
 - 4.2 : « `GabaritsDePlanSurPostgresTest` écrit, non exécuté » — exécuté et vert (6/6).
 - 3.8 : la preuve dit encore « non PDF/A » alors que `DocumentPdfA` et la validation veraPDF existent.
 - Section 6 et 3.7, 3.8, 4.1, 4.2, 4.5, 4.8, 4.9 sont marqués 🟡 pour des raisons uniquement externes ou de
