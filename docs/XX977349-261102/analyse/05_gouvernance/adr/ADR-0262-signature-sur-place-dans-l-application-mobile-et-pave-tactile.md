@@ -101,14 +101,19 @@ JSON; dans une iframe, rien ne change. L'avis ne porte ni donnée personnelle ni
 
 ## Vérification
 
-- Unitaires mobile : `signature-sur-place.test.ts` (SP-01 à SP-09), `preuves.test.ts`; cas d'essai
+- Unitaires mobile : `signature-sur-place.test.ts` (SP-01 à SP-10), `preuves.test.ts`; cas d'essai
   `telesoin-mobile/src/intervenant/essais/cas-d-essai-signature-sur-place.md`.
 - Karma : `preuves-de-confirmation.spec.ts` (pointeur tactile, pavé en grand, trait, souris).
 - Playwright (émulation tactile `hasTouch`) : `telesoin-ui/e2e/mobile-natif/signature-sur-place-mobile.spec.ts`
   (rendu web de l'application, session VinaSign simulée) et `telesoin-ui/e2e/scenarios/pave-de-signature-tactile.spec.ts`
   (écran web); axe-core dans chaque état, cibles de 44 px, aucun recouvrement à 360, 390, 768, 1280 et 1680 px.
-- Maestro sur l'émulateur Android (`TelesoinDemo`, Android 14) : `.maestro/15-preuve-signature-tracee.yaml` à
-  `18-preuve-session-vinasign.yaml`, cas d'essai `.maestro/cas-d-essai/US-626-confirmation-avec-preuve-sur-appareil.md`.
+- Maestro sur l'émulateur Android (`TelesoinDemo`, Android 14, x86_64), contre la doublure de l'API
+  (`outils/api-de-demonstration.mjs`, simulateur de VinaSign compris) : `.maestro/15-preuve-signature-tracee.yaml` à
+  `18-preuve-session-vinasign.yaml`, cas d'essai `.maestro/cas-d-essai/US-626-confirmation-avec-preuve-sur-appareil.md`;
+  joués le 2026-12-14, chacun vérifié par ce que la doublure a reçu (tracé, nom tapé sans tracé, position, enveloppe
+  refusée puis annulée, enveloppe signée jointe à la confirmation). Sur l'hôte très chargé, le pilote de Maestro a
+  parfois manqué son démarrage : délai porté à 4 minutes (`MAESTRO_DRIVER_STARTUP_TIMEOUT`) dans
+  `outils/demontrer-sur-appareils.sh`. Restent la passe sur appareil physique et contre l'API OVH (US-652 b).
 - Contrat du port de signature personnelle (sur place compris) contre `SimulateurVinaSign` et le vrai VinaSign en
   conteneurs (`BacASableVinaSign`) : `SignaturePersonnelleVinaSignSimuleeTest`, `SignaturePersonnelleVinaSignContratTest`.
 - VinaSign : `avis-parent.spec.ts` (pont de la vue native).

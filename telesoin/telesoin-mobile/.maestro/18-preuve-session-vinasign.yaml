@@ -25,14 +25,11 @@ env:
     direction: DOWN
 - tapOn: "Confirmer maintenant"
 # CP-M-04 : la session s'ouvre à la place du formulaire; la personne refuse, puis l'intervenant ferme.
-# Le bloc de la session remplace le formulaire, plus haut que lui : son titre peut être passé au-dessus de l'écran.
-- extendedWaitUntil:
-    visible: "La personne a signé : confirmer"
-    timeout: 30000
+# Le bloc de la session remplace le formulaire, au-dessus du bouton touché : on remonte jusqu'à son titre.
 - scrollUntilVisible:
     element: "Signature sur place avec VinaSign"
     direction: UP
-    timeout: 20000
+    timeout: 60000
 - assertVisible: "Remettez l’appareil à Louise Tremblay.*"
 - scrollUntilVisible:
     element: "Refuser de signer"
@@ -46,10 +43,11 @@ env:
     timeout: 20000
 - tapOn: "Fermer sans signer"
 # Le formulaire revient; le message est sous lui, juste après le bouton. L'hôte chargé ralentit chaque pas de
-# défilement : on attend le retour du bouton, puis on descend sans hâte jusqu'au message.
-- extendedWaitUntil:
-    visible: "Confirmer maintenant"
-    timeout: 30000
+# défilement : on descend sans hâte jusqu'au bouton, puis jusqu'au message.
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+    timeout: 60000
 - scrollUntilVisible:
     element: "Signature sur place abandonnée : rien n’est confirmé\\."
     direction: DOWN
@@ -62,15 +60,12 @@ env:
     element: "Confirmer maintenant"
     direction: DOWN
 - tapOn: "Confirmer maintenant"
-- extendedWaitUntil:
-    visible: "La personne a signé : confirmer"
-    timeout: 30000
 # D'abord le titre du bloc, puis le bouton centré : sinon le haut de la vue web reste sous l'en-tête fixé de l'état
 # des envois, qui reçoit le toucher.
 - scrollUntilVisible:
     element: "Signature sur place avec VinaSign"
     direction: UP
-    timeout: 20000
+    timeout: 60000
 - scrollUntilVisible:
     element: "Signer le récapitulatif"
     direction: DOWN
