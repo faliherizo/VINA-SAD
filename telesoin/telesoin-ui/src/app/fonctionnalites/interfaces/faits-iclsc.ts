@@ -44,7 +44,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
                 {{ t(fait.issue === 'ACCEPTE' ? 'ecran.faits-iclsc.accepte' : 'ecran.faits-iclsc.ecarte', { par: fait.decidePar, le: (fait.decideLe | date: 'medium'), motif: fait.motif ? ' — ' + fait.motif : '' }) }}
               </p>
             } @else {
-              <form class="grille" (submit)="$event.preventDefault()">
+              <form class="ts-formulaire" (submit)="$event.preventDefault()">
                 <div class="ts-champ">
                   <label class="ts-champ__intitule" [for]="'motif-' + fait.identifiant">{{ t('ecran.faits-iclsc.motif') }}</label>
                   <input [id]="'motif-' + fait.identifiant" class="ts-champ__controle" maxlength="500"
@@ -52,7 +52,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
                          [value]="motif()" (input)="motif.set($any($event.target).value)" />
                   <span [id]="'aide-' + fait.identifiant" class="ts-champ__aide">{{ t('ecran.faits-iclsc.aide-motif') }}</span>
                 </div>
-                <div class="actions">
+                <div class="ts-formulaire__actions">
                   <button type="button" class="ts-bouton ts-bouton--principal" (click)="accepter(fait)">
                     {{ t(fait.nature === 'IDENTIFIANT' ? 'ecran.faits-iclsc.porter-a-la-fiche' : 'ecran.faits-iclsc.accepter') }}
                   </button>
@@ -71,9 +71,6 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
   `,
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--ts-espace-3);
-      align-items: end; }
-    .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .ts-champ--case { display: flex; gap: var(--ts-espace-2); align-items: center; margin: var(--ts-espace-3) 0; }
     .ts-champ--case input { inline-size: 1.5rem; block-size: 1.5rem; }
     .etat { margin: var(--ts-espace-3) 0; }
