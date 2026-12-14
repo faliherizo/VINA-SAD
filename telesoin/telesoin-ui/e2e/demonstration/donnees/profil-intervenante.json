@@ -1863,6 +1863,73 @@
       "donnees": {}
     },
     {
+      "id": "DEMO-INT-36B",
+      "numero": 36,
+      "variante": "bis",
+      "criteres": [
+        "6.5"
+      ],
+      "titre": "Notifications de la tournée modifiée, par la cloche",
+      "sujet": "L'intervenante est avisée que sa tournée a changé : la cloche porte le nombre, son panneau mène à l'écran concerné, et se range quand l'avis est lu (ADR-0268).",
+      "ecran": {
+        "route": "/agenda",
+        "titre": "Agenda",
+        "menu": "Suivi"
+      },
+      "depart": "Agenda, ouvert à la diapositive 36.",
+      "reprend": [
+        "OVH-6.5-2"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "cloche",
+          "geste": "Pointer la cloche, sans cliquer",
+          "voir": "La pastille rouge et son nombre (« Notifications, n nouvelles »)",
+          "narration": "En haut à droite, la cloche porte une pastille : le nombre de notifications qui l'attendent."
+        },
+        {
+          "cle": "ouvrir",
+          "geste": "Cliquer la cloche",
+          "voir": "Le panneau « Notifications » se déroule sous la cloche",
+          "narration": "Elle ouvre la cloche : le panneau des notifications se déroule."
+        },
+        {
+          "cle": "lire",
+          "geste": "Pointer l'avis « Votre tournée a changé »",
+          "voir": "Son titre, son texte et son heure, avec « Ouvrir » et « Masquer »",
+          "narration": "Votre tournée a changé : le plan de routes appliqué par le pilote lui confie de nouvelles visites."
+        },
+        {
+          "cle": "aller",
+          "geste": "« Ouvrir »",
+          "voir": "L'agenda s'affiche, le panneau se referme",
+          "narration": "Elle choisit Ouvrir : l'agenda s'affiche, et le panneau se referme."
+        },
+        {
+          "cle": "masquer",
+          "geste": "Rouvrir la cloche, « Masquer » sur l'avis",
+          "voir": "L'avis quitte la liste, la pastille diminue d'un",
+          "narration": "Déjà lu, elle le masque : la pastille diminue d'autant."
+        },
+        {
+          "cle": "fermer",
+          "geste": "Échap",
+          "voir": "Le panneau se ferme, le focus revient sur la cloche",
+          "narration": "Échap referme le panneau; le focus revient sur la cloche."
+        }
+      ],
+      "controles": [
+        "La pastille est visible avant le premier geste, et le nom de la cloche dit le nombre.",
+        "Panneau ouvert : il tient dans la fenêtre, sous la cloche, sans la recouvrir; axe-core sans violation panneau ouvert."
+      ],
+      "suite": "L'agenda reste ouvert; la diapositive 37 part de lui par le menu.",
+      "donnees": {
+        "sujet": "Votre tournée a changé"
+      }
+    },
+    {
       "id": "DEMO-INT-37",
       "numero": 37,
       "criteres": [

@@ -67,6 +67,7 @@
 | 34 | Horaires, disponibilités et absences | 5.1 | `/mon-horaire` | 70 s |
 | 35 | Agenda unique des visites, appels et rencontres | 5.8 | `/agenda` | 60 s |
 | 36 | Horaire, route et renseignements transmis à l'intervenant | 6.4 | `/agenda` | 45 s |
+| 36 bis | Notifications de la tournée modifiée, par la cloche | 6.5 | `/agenda` | 60 s |
 | 37 | Confirmation du service rendu | 7.1, 7.6 | `/services-rendus` | 65 s |
 | 38 | États de réalisation distingués | 7.2 | `/services-rendus` | 55 s |
 | 39 | Justification d'un service non entièrement réalisé | 7.3 | `/services-rendus` | 55 s |
@@ -966,6 +967,32 @@
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
 **Fin et suite** : L'agenda reste ouvert.
+
+## Diapositive 36 bis — Notifications de la tournée modifiée, par la cloche (critère 6.5)
+
+**Ce que montre la diapositive** : L'intervenante est avisée que sa tournée a changé : la cloche de la barre porte le nombre de notifications, son panneau les présente, mène à l'écran concerné, et se range quand l'avis est lu (ADR-0268).
+
+- **Carton-titre** (4 s, README § 4.1) : « 6.5 — Notifications de la tournée modifiée » — profil intervenante — DEMO-INT-36B.
+- **Écran** : `/agenda` — titre « Agenda »; la cloche, en haut à droite de la barre.
+- **État de départ** : Agenda, ouvert à la diapositive 36.
+- **Reprend** : `OVH-6.5-2` (gestes et données éprouvés sur OVH le 2026-12-14).
+
+| # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
+|---:|---|---|---|
+| 1 | Pointer la cloche, sans cliquer | La pastille rouge et son nombre (« Notifications, n nouvelles ») | En haut à droite, la cloche porte une pastille : le nombre de notifications qui l'attendent. |
+| 2 | Cliquer la cloche | Le panneau « Notifications » se déroule sous la cloche; rien de la page n'est masqué hors du panneau | Elle ouvre la cloche : le panneau des notifications se déroule. |
+| 3 | Pointer l'avis « Votre tournée a changé » | Son titre, son texte et son heure, avec « Ouvrir » et « Masquer » | Votre tournée a changé : le plan de routes appliqué par le pilote lui confie de nouvelles visites. |
+| 4 | « Ouvrir » | L'agenda s'affiche, le panneau se referme | Elle choisit Ouvrir : l'agenda s'affiche, et le panneau se referme. |
+| 5 | Rouvrir la cloche, « Masquer » sur l'avis | L'avis quitte la liste, la pastille diminue d'un | Déjà lu, elle le masque : la pastille diminue d'autant. |
+| 6 | Échap | Le panneau se ferme, le focus revient sur la cloche | Échap referme le panneau; le focus revient sur la cloche. |
+
+**Contrôles** :
+
+- La pastille est visible avant le premier geste, et le nom de la cloche dit le nombre.
+- Panneau ouvert : il tient dans la fenêtre, sous la cloche, sans la recouvrir; axe-core sans violation panneau ouvert.
+- Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
+
+**Fin et suite** : L'agenda reste ouvert; la diapositive 37 part de lui par le menu.
 
 ## Diapositive 37 — Confirmation du service rendu (critères 7.1 et 7.6)
 

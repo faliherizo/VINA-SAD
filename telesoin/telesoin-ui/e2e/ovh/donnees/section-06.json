@@ -99,6 +99,18 @@
     },
     "avis": "Avis d'affectation"
   },
+  "OVH-6.5-2": {
+    "titre": "L'intervenante est avisée par la cloche : ouvrir l'avis, puis le masquer",
+    "etapes": {
+      "cloche": "En haut à droite, la cloche porte une pastille : le nombre de notifications qui l'attendent.",
+      "ouvrir": "Elle ouvre la cloche : le panneau des notifications se déroule, sans rien cacher de la page.",
+      "lire": "Votre tournée a changé : le plan de routes appliqué par le pilote lui confie de nouvelles visites.",
+      "aller": "Elle choisit Ouvrir : l'agenda s'affiche, et le panneau se referme.",
+      "masquer": "De retour dans la cloche, elle masque cet avis, déjà lu : la pastille diminue d'autant.",
+      "fermer": "Échap referme le panneau; le focus revient sur la cloche."
+    },
+    "sujet": "Votre tournée a changé"
+  },
   "OVH-6.6-1": {
     "titre": "Route exécutée comparée à la route planifiée",
     "etapes": {
