@@ -607,6 +607,14 @@ export const ECRANS: readonly Ecran[] = [
     cibleMinimale: 44,
   },
   {
+    // Critères 6.1 à 6.7 — « Équipe et jour » : équipe, jour et motif sur une même ligne, aide comprise.
+    nom: "Routes de l'équipe",
+    compte: 'pilote' as const,
+    chemin: '/routes',
+    pret: '#routes-equipe',
+    rangees: [],
+  },
+  {
     // Critère 3.4 — historique de la fiche, champ par champ.
     nom: 'Historique de la fiche',
     compte: 'pilote' as const,

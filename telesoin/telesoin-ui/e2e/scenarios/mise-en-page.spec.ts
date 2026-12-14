@@ -10,6 +10,7 @@ import {
   verifierAucunAvisColle,
   verifierAucuneCarteSansMarge,
   verifierAucunTexteRecouvert,
+  verifierLesChampsAlignes,
   verifierLesCibles,
 } from '../librairie/mise-en-page';
 import { simulerLApi } from '../librairie/api-simulee';
@@ -50,6 +51,7 @@ for (const ecran of ECRANS) {
         await verifierAucunAvisColle(page, intitule);
         await verifierAucuneCarteSansMarge(page, intitule);
         await verifierLesCibles(page, intitule, ecran.cibleMinimale);
+        await verifierLesChampsAlignes(page, intitule);
 
         /*
          * Puis le même écran, menus déployés.

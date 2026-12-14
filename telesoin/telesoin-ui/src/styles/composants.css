@@ -282,6 +282,92 @@ textarea.ts-champ__controle {
   color: var(--ts-texte-discret);
 }
 
+/* -------------------------------------------------------------- Formulaires */
+
+/*
+ * Formulaire en rangées (ADR-0269) : autant de colonnes que la largeur en admet, une seule sur
+ * téléphone, et des contrôles alignés sur une même ligne quelle que soit la longueur de l'intitulé
+ * ou la présence d'une aide.
+ *
+ * Chaque champ occupe cinq pistes de la grille du formulaire (intitulé, contrôle, aide, erreur ou
+ * état, suggestions d'une autocomplétion) et s'y range par sous-grille : la piste des contrôles est commune à toute la rangée. Une grille
+ * alignée par le bas (`align-items: end`) remontait au contraire le champ suivi d'une aide — le
+ * motif de « Routes de l'équipe » flottait 43 px plus haut que l'équipe et le jour.
+ *
+ * L'espacement vertical vient du bas de chaque enfant, non de `row-gap` : un écart de grille
+ * s'appliquerait aussi entre les pistes vides d'un champ sans aide, et l'espacerait du triple.
+ * Tout ce qui n'est pas un champ (actions, précision, case à cocher) prend la largeur entière.
+ */
+.ts-formulaire {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ts-formulaire-colonne, 14rem)), 1fr));
+  column-gap: var(--ts-espace-4);
+  row-gap: 0;
+  align-items: start;
+}
+
+/*
+ * Sélecteurs volontairement plus précis qu'une règle d'écran (`.precision[_ngcontent-…]`, 0-2-0) : un
+ * `margin: 0` local, courant sur les paragraphes d'aide, effaçait sinon l'espacement commun.
+ */
+.ts-formulaire > :not(.ts-champ):not(.ts-champ--large) {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--ts-espace-3);
+}
+
+/* Un bouton posé directement dans le formulaire garde sa largeur : la rangée entière n'est pas sa cible. */
+.ts-formulaire > :is(button, a.ts-bouton) {
+  justify-self: start;
+}
+
+.ts-formulaire > :not(.ts-champ):not(.ts-champ--large):last-child {
+  margin-bottom: 0;
+}
+
+.ts-formulaire > .ts-champ {
+  grid-row: span 5;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding-bottom: var(--ts-espace-3);
+}
+
+/*
+ * Une option de liste plus longue que la colonne élargissait la piste à son contenu (`min-width: auto`
+ * d'un élément de grille) : la page débordait sur téléphone et les intitulés voisins se chevauchaient.
+ */
+.ts-formulaire > .ts-champ > .ts-champ__controle {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.ts-formulaire > .ts-champ.ts-champ--large {
+  grid-column: 1 / -1;
+}
+
+.ts-formulaire > .ts-champ > :first-child:not(:only-child) {
+  align-self: end;
+  margin: 0 0 var(--ts-espace-1);
+}
+
+.ts-formulaire > .ts-champ > :nth-child(2) {
+  margin: 0;
+}
+
+.ts-formulaire > .ts-champ > :nth-child(n + 3) {
+  margin: var(--ts-espace-1) 0 0;
+}
+
+.ts-formulaire__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-espace-2);
+}
+
 /* ------------------------------------------------------------------- États */
 
 .ts-etat-vide {

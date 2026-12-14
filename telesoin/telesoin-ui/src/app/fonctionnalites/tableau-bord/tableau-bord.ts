@@ -277,17 +277,19 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
                  par l'administration paraît ici sans livraison, un motif désactivé n'est plus offert.
                  La fermeture est un geste distinct du choix : un clic sur une liste de boutons
                  fermait l'alerte au premier motif effleuré. -->
-            <form class="fermeture-alerte" (submit)="fermer($event, alerte.identifiant)">
+            <form class="ts-formulaire" (submit)="fermer($event, alerte.identifiant)">
               <ts-selection-referentiel
-                class="fermeture-alerte__motif"
+                class="ts-champ fermeture-alerte__motif"
                 type="motif-de-fermeture-d-alerte"
                 [libelle]="t('ecran.tableau-bord.disposition-a-documenter')"
                 [aide]="t('ecran.tableau-bord.ce-qui-a-ete-fait-ou-constate-un-faux-positif')"
                 [(valeur)]="motifChoisi"
               />
-              <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifChoisi()">
-                {{ t('ecran.tableau-bord.fermer-l-alerte') }}
-              </button>
+              <div class="ts-formulaire__actions">
+                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifChoisi()">
+                  {{ t('ecran.tableau-bord.fermer-l-alerte') }}
+                </button>
+              </div>
             </form>
           }
         </ts-dialogue>
@@ -495,13 +497,6 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
       border-top: 1px solid var(--ts-bordure);
     }
 
-    .fermeture-alerte {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--ts-espace-3);
-    }
-
     /*
      * Classe propre au sélecteur du motif de fermeture (ADR-0146) : il portait « .motif », la classe du
      * lien d'alerte (« inline-flex », centré, marges verticales). Le sélecteur en héritait, et sa liste
@@ -509,7 +504,6 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
      * l'alerte » à 7 px.
      */
     .fermeture-alerte__motif {
-      flex: 1 1 16rem;
       min-width: 0;
     }
 

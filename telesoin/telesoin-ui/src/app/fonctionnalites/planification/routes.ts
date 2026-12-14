@@ -151,7 +151,7 @@ const MARGE = 24;
 
     <section class="ts-carte" aria-labelledby="titre-choix">
       <div class="ts-carte__entete"><h2 id="titre-choix">{{ t('ecran.routes.equipe-et-jour') }}</h2></div>
-      <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); lire()">
+      <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); lire()">
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="routes-equipe">{{ t('ecran.routes.equipe') }}</label>
           <select id="routes-equipe" class="ts-champ__controle" (change)="equipe.set($any($event.target).value)">
@@ -170,7 +170,7 @@ const MARGE = 24;
                  (input)="motif.set($any($event.target).value)" aria-describedby="routes-motif-aide" />
           <p id="routes-motif-aide" class="precision">{{ t('ecran.routes.absence-urgence-ou-imprevu-la-nouvelle-version') }}</p>
         </div>
-        <div class="actions">
+        <div class="ts-formulaire__actions">
           <button type="submit" class="ts-bouton" [disabled]="!equipe()">{{ t('ecran.routes.lire-le-plan') }}</button>
           <button type="button" class="ts-bouton ts-bouton--principal" [disabled]="!equipe() || enCours()" (click)="optimiser()">
             {{ t(plan() ? 'ecran.routes.relancer-l-optimisation' : 'ecran.routes.optimiser-les-routes') }}
@@ -209,8 +209,8 @@ const MARGE = 24;
       } @else {
       <section class="ts-carte" aria-labelledby="titre-application">
         <div class="ts-carte__entete"><h2 id="titre-application">{{ t('ecran.routes.appliquer-le-plan-aux-assignations') }}</h2></div>
-        <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); appliquer()">
-          <p class="precision plein">
+        <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); appliquer()">
+          <p class="precision">
             {{ t('ecran.routes.chaque-intervention-revient-a-l-intervenant') }}
           </p>
           <div class="ts-champ">
@@ -237,9 +237,9 @@ const MARGE = 24;
             </p>
           </div>
           @if (sansMotifDeDerogation()) {
-            <p class="precision plein" role="alert">{{ t('ecran.routes.motif-de-derogation-obligatoire') }}</p>
+            <p class="precision" role="alert">{{ t('ecran.routes.motif-de-derogation-obligatoire') }}</p>
           }
-          <div class="actions">
+          <div class="ts-formulaire__actions">
             <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motifDApplication() || enCours()">
               {{ t('ecran.routes.appliquer-aux-assignations') }}
             </button>
@@ -443,8 +443,6 @@ const MARGE = 24;
   `,
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
-    .plein { grid-column: 1 / -1; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-3) 0; }
     .refus { margin: 0 0 var(--ts-espace-2); }

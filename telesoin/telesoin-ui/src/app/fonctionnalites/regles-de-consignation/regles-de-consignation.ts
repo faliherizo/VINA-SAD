@@ -87,9 +87,9 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
 
         <form class="formulaire" (ngSubmit)="definir()" aria-labelledby="titre-definition">
           <h3 id="titre-definition">{{ t('ecran.regles-de-consignation.definir-une-regle') }}</h3>
-          <div class="grille">
-            <div class="champ">
-              <label for="nature-de-la-regle">{{ t('ecran.regles-de-consignation.type-d-information') }}</label>
+          <div class="ts-formulaire">
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="nature-de-la-regle">{{ t('ecran.regles-de-consignation.type-d-information') }}</label>
               <select id="nature-de-la-regle" class="ts-champ__controle" name="nature" [ngModel]="nature"
                       (ngModelChange)="changerLaNature($event)">
                 @for (option of natures; track option.valeur) {
@@ -97,8 +97,8 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
                 }
               </select>
             </div>
-            <div class="champ">
-              <label for="reference-de-la-regle">{{ libelleDeLaNature(nature) }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="reference-de-la-regle">{{ libelleDeLaNature(nature) }}</label>
               <select id="reference-de-la-regle" class="ts-champ__controle" name="reference" required
                       aria-describedby="aide-reference" [(ngModel)]="reference">
                 <option value="">{{ t('ecran.regles-de-consignation.choisir') }}</option>
@@ -260,11 +260,6 @@ const NATURES = (traduire: Traduction<keyof typeof LIBELLES_REGLES_DE_CONSIGNATI
     }
     .recherche {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .grille {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-      gap: var(--ts-espace-3);
     }
     .champ {
       display: grid;

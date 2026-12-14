@@ -540,3 +540,58 @@ export async function verifierAucuneCarteSansMarge(page: Page, ecran: string): P
 
   expect(collees, `Carte sans marge intérieure sur « ${ecran} »`).toEqual([]);
 }
+
+/**
+ * Les champs d'une même rangée partagent leur ligne : même haut, même hauteur.
+ *
+ * <p>{@link verifierAlignement} regroupe les éléments par tranches de 8 px : un champ remonté de
+ * 43 px par l'aide qui le suit tombe dans une autre tranche et passe pour une autre rangée. C'est
+ * exactement le défaut relevé sur « Routes de l'équipe » : une grille alignée par le bas
+ * (`align-items: end`), et le motif, suivi de son aide, posé plus haut que l'équipe et le jour.
+ *
+ * <p>Deux contrôles d'un même formulaire sont « de la même rangée » quand ils sont côte à côte
+ * (aucun recouvrement horizontal) et que leurs hauts diffèrent de moins que leur hauteur : empilés,
+ * ils seraient séparés d'au moins une hauteur. Un bouton posé à côté d'un champ s'aligne sur son
+ * haut ou sur son bas. Les cases à cocher et boutons radio suivent leur libellé, non la rangée.
+ */
+export async function verifierLesChampsAlignes(page: Page, ecran: string): Promise<void> {
+  const desalignes = await page.evaluate(() => {
+    const TOLERANCE = 2;
+    const visible = (element: Element) => {
+      const boite = element.getBoundingClientRect();
+      return boite.width > 0 && boite.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+    };
+    const nommer = (element: Element) =>
+      element.id ||
+      (element as HTMLInputElement).labels?.[0]?.textContent?.trim().slice(0, 25) ||
+      (element.textContent ?? '').trim().slice(0, 25) ||
+      element.tagName.toLowerCase();
+    const trouves: string[] = [];
+    for (const formulaire of document.querySelectorAll('form, [role="search"], .ts-formulaire')) {
+      const champs = Array.from(
+        formulaire.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea'),
+      ).filter(visible);
+      const boutons = Array.from(formulaire.querySelectorAll('button, a.ts-bouton')).filter(visible);
+      const comparer = (a: Element, b: Element, champContreChamp: boolean) => {
+        const ba = a.getBoundingClientRect();
+        const bb = b.getBoundingClientRect();
+        const coteACote = Math.min(ba.right, bb.right) - Math.max(ba.left, bb.left) <= 0;
+        const ecart = Math.abs(ba.top - bb.top);
+        if (!coteACote || ecart >= Math.min(ba.height, bb.height)) return;
+        const hautAligne = ecart <= TOLERANCE;
+        const basAligne = Math.abs(ba.bottom - bb.bottom) <= TOLERANCE;
+        const memesHauteurs = a.tagName === 'TEXTAREA' || b.tagName === 'TEXTAREA' || basAligne;
+        if (champContreChamp ? hautAligne && memesHauteurs : hautAligne || basAligne) return;
+        trouves.push(`« ${nommer(a)} » ↔ « ${nommer(b)} » : haut ${Math.round(ba.top - bb.top)} px, ` +
+          `bas ${Math.round(ba.bottom - bb.bottom)} px`);
+      };
+      for (let i = 0; i < champs.length; i++) {
+        for (let j = i + 1; j < champs.length; j++) comparer(champs[i], champs[j], true);
+        for (const bouton of boutons) comparer(champs[i], bouton, false);
+      }
+    }
+    return [...new Set(trouves)];
+  });
+
+  expect(desalignes, `Champs désalignés sur « ${ecran} »`).toEqual([]);
+}
