@@ -39,7 +39,7 @@ export interface VueDisponibilites {
           <p class="precision">
             {{ t('ecran.disponibilites-du-partenaire.combien-de-nouvelles-prises-en-charge-pouvez') }}
           </p>
-          <form class="grille" (submit)="$event.preventDefault(); declarer()">
+          <form class="ts-formulaire" (submit)="$event.preventDefault(); declarer()">
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="dispo-du">{{ t('ecran.disponibilites-du-partenaire.du') }}</label>
               <input id="dispo-du" type="date" class="ts-champ__controle" [value]="du()"
@@ -60,7 +60,7 @@ export interface VueDisponibilites {
               <input id="dispo-precision" class="ts-champ__controle" maxlength="500" [value]="precision()"
                      (input)="precision.set($any($event.target).value)" />
             </div>
-            <div class="actions">
+            <div class="ts-formulaire__actions">
               <button type="submit" class="ts-bouton ts-bouton--principal"
                       [disabled]="!du() || !au() || places() === '' || enCours()">{{ t('ecran.disponibilites-du-partenaire.declarer') }}</button>
             </div>
@@ -94,8 +94,6 @@ export interface VueDisponibilites {
   `,
   styles: `
     .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0 0 var(--ts-espace-2); }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
-    .actions { display: flex; gap: var(--ts-espace-2); }
     .etat { margin: var(--ts-espace-2) 0 0; }
     .declarees { margin: var(--ts-espace-2) 0 0; padding-left: var(--ts-espace-4); overflow-wrap: anywhere; }
     section { margin: var(--ts-espace-3) 0; }

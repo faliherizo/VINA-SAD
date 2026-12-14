@@ -65,7 +65,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
               @if (ouvert(version, 'essayer')) {
                 <section class="panneau" aria-labelledby="titre-essai">
                   <h3 id="titre-essai">{{ t('ecran.formats-de-factures.essai.titre', { version: nommer(version) }) }}</h3>
-                  <form class="grille" novalidate (submit)="$event.preventDefault(); essayer(version)">
+                  <form class="ts-formulaire" novalidate (submit)="$event.preventDefault(); essayer(version)">
                     @if (!version.prestataire) {
                       <div class="ts-champ">
                         <label class="ts-champ__intitule" for="essai-prestataire">{{ t('ecran.formats-de-factures.essai.prestataire') }}</label>
@@ -83,7 +83,7 @@ type Geste = 'essayer' | 'activer' | 'retablir';
                              aria-describedby="essai-fichier-aide" (change)="lireLeFichier($any($event.target).files)" />
                       <p id="essai-fichier-aide" class="precision">{{ t('ecran.formats-de-factures.essai.fichier.aide') }}</p>
                     </div>
-                    <div class="actions">
+                    <div class="ts-formulaire__actions">
                       <button type="submit" class="ts-bouton ts-bouton--principal"
                               [disabled]="!fichier() || (!version.prestataire && !prestataire())">
                         {{ t('ecran.formats-de-factures.essai.lancer') }}</button>
@@ -140,13 +140,13 @@ type Geste = 'essayer' | 'activer' | 'retablir';
               @if (ouvert(version, 'activer') || ouvert(version, 'retablir')) {
                 <section class="panneau" aria-labelledby="titre-motif">
                   <h3 id="titre-motif">{{ precis(geste()!, version) }}</h3>
-                  <form class="grille" novalidate (submit)="$event.preventDefault(); changer(version)">
+                  <form class="ts-formulaire" novalidate (submit)="$event.preventDefault(); changer(version)">
                     <div class="ts-champ">
                       <label class="ts-champ__intitule" for="changement-motif">{{ t('ecran.formats-de-factures.motif') }}</label>
                       <input id="changement-motif" class="ts-champ__controle" maxlength="300" required [value]="motif()"
                              (input)="motif.set($any($event.target).value)" />
                     </div>
-                    <div class="actions">
+                    <div class="ts-formulaire__actions">
                       <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
                         {{ t('ecran.formats-de-factures.confirmer') }}</button>
                       <button type="button" class="ts-bouton" (click)="fermer()">{{ t('ecran.formats-de-factures.annuler') }}</button>
@@ -196,7 +196,6 @@ type Geste = 'essayer' | 'activer' | 'retablir';
     .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ts-espace-3); }
     .version { border-bottom: 1px solid var(--ts-bordure); padding-bottom: var(--ts-espace-3); min-width: 0; }
     .nom { margin: 0; overflow-wrap: anywhere; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .panneau { border: 1px solid var(--ts-bordure); padding: var(--ts-espace-3); min-width: 0; }
     .panneau h3, .panneau h4 { margin: 0 0 var(--ts-espace-2); overflow-wrap: anywhere; }

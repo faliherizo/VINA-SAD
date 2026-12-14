@@ -70,7 +70,7 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
               </form>
             } @else if (changement.aDecider) {
               @if (changement.proposeUneSuspension) {
-                <form class="grille" (submit)="$event.preventDefault(); suspendre(changement)">
+                <form class="ts-formulaire" (submit)="$event.preventDefault(); suspendre(changement)">
                   <div class="ts-champ">
                     <label class="ts-champ__intitule" [for]="'motif-' + changement.identifiant">{{ t('ecran.changements-de-situation.motif-de-suspension') }}</label>
                     <select [id]="'motif-' + changement.identifiant" class="ts-champ__controle" required
@@ -96,7 +96,7 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
                     <input [id]="'precision-' + changement.identifiant" class="ts-champ__controle" maxlength="500"
                            [value]="precision()" (input)="precision.set($any($event.target).value)" />
                   </div>
-                  <div class="actions">
+                  <div class="ts-formulaire__actions">
                     <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif() || !du()">
                       {{ t('ecran.changements-de-situation.suspendre-les-services') }}
                     </button>
@@ -126,6 +126,7 @@ import { LIBELLES_CHANGEMENTS_DE_SITUATION } from './libelles-changements-de-sit
     .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--ts-espace-3);
       align-items: end; margin-bottom: var(--ts-espace-3); }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
+    .ts-formulaire { margin-bottom: var(--ts-espace-3); }
     .ts-champ--case { display: flex; gap: var(--ts-espace-2); align-items: center; margin: var(--ts-espace-3) 0; }
     .ts-champ--case input { inline-size: 1.5rem; block-size: 1.5rem; }
     .etat { margin: var(--ts-espace-3) 0; }

@@ -75,7 +75,7 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
 
     <section class="ts-carte" aria-labelledby="titre-capture">
       <div class="ts-carte__entete"><h2 id="titre-capture">{{ t('ecran.modeles.capturer-un-modele') }}</h2></div>
-      <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); capturer()">
+      <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); capturer()">
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="modele-code">{{ t('ecran.modeles.code') }}</label>
           <input id="modele-code" class="ts-champ__controle" required pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*"
@@ -97,7 +97,9 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
             }
           </select>
         </div>
-        <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.modeles.capturer') }}</button>
+        <div class="ts-formulaire__actions">
+          <button type="submit" class="ts-bouton ts-bouton--principal">{{ t('ecran.modeles.capturer') }}</button>
+        </div>
       </form>
     </section>
 
@@ -193,7 +195,6 @@ export const ISSUES = (traduire: Traduction<keyof typeof LIBELLES_MODELES> = liv
       margin-top: var(--ts-espace-3);
     }
 
-    .grille,
     .application {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

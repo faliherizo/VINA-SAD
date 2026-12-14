@@ -28,7 +28,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
 
     <section class="ts-carte" aria-labelledby="titre-periode">
       <div class="ts-carte__entete"><h2 id="titre-periode">{{ t('ecran.suivi-des-interfaces.periode') }}</h2></div>
-      <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); charger()">
+      <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); charger()">
         <div class="ts-champ">
           <label class="ts-champ__intitule" for="interfaces-jours">{{ t('ecran.suivi-des-interfaces.derniers-jours') }}</label>
           <select id="interfaces-jours" class="ts-champ__controle" (change)="jours.set(+$any($event.target).value)">
@@ -37,7 +37,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
             }
           </select>
         </div>
-        <div class="actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.actualiser') }}</button></div>
+        <div class="ts-formulaire__actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.actualiser') }}</button></div>
       </form>
     </section>
 
@@ -98,7 +98,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
 
       <section class="ts-carte" aria-labelledby="titre-messages">
         <div class="ts-carte__entete"><h2 id="titre-messages">{{ t('ecran.suivi-des-interfaces.messages') }}</h2></div>
-        <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); chargerLesMessages()">
+        <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); chargerLesMessages()">
           <div class="ts-champ">
             <label class="ts-champ__intitule" for="interfaces-flux">{{ t('ecran.suivi-des-interfaces.flux-2') }}</label>
             <select id="interfaces-flux" class="ts-champ__controle" (change)="flux.set($any($event.target).value)">
@@ -117,7 +117,7 @@ import { PaginationLocale } from '../../partage/pagination-locale';
               <option value="TRAITE" [selected]="statut() === 'TRAITE'">{{ t('ecran.suivi-des-interfaces.traites') }}</option>
             </select>
           </div>
-          <div class="actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.afficher-les-messages') }}</button></div>
+          <div class="ts-formulaire__actions"><button type="submit" class="ts-bouton">{{ t('ecran.suivi-des-interfaces.afficher-les-messages') }}</button></div>
         </form>
         @if (messages(); as liste) {
           <div class="ts-carte__corps">
@@ -182,7 +182,6 @@ import { PaginationLocale } from '../../partage/pagination-locale';
   styles: `
     .introduction, .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0; }
     .bloc { display: block; }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .alertes, .messages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ts-espace-2); }
     .message { border-bottom: 1px solid var(--ts-bordure); padding-bottom: var(--ts-espace-3); }

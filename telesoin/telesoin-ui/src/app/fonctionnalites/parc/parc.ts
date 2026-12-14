@@ -79,7 +79,7 @@ type Action =
       }
     </section>
 
-    <section class="barre-outils" [attr.aria-label]="t('ecran.parc.filtres-du-parc')">
+    <section class="ts-formulaire" [attr.aria-label]="t('ecran.parc.filtres-du-parc')">
       <label class="ts-champ">
         <span class="ts-champ__intitule">{{ t('ecran.parc.etat') }}</span>
         <select
@@ -108,15 +108,17 @@ type Action =
         </select>
       </label>
 
-      <button
-        type="button"
-        class="ts-bouton ts-bouton--principal"
-        [attr.aria-expanded]="formulaireOuvert()"
-        aria-controls="formulaire-entree"
-        (click)="basculerLeFormulaire()"
-      >
-        {{ t('ecran.parc.entrer-un-appareil') }}
-      </button>
+      <div class="ts-formulaire__actions">
+        <button
+          type="button"
+          class="ts-bouton ts-bouton--principal"
+          [attr.aria-expanded]="formulaireOuvert()"
+          aria-controls="formulaire-entree"
+          (click)="basculerLeFormulaire()"
+        >
+          {{ t('ecran.parc.entrer-un-appareil') }}
+        </button>
+      </div>
     </section>
 
     @if (formulaireOuvert()) {
@@ -376,17 +378,6 @@ type Action =
       gap: var(--ts-espace-3);
     }
 
-    .barre-outils {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: var(--ts-espace-3);
-    }
-
-    .barre-outils .ts-bouton {
-      margin-left: auto;
-    }
-
     .formulaire {
       display: flex;
       flex-direction: column;
@@ -499,13 +490,6 @@ type Action =
     .squelette-ligne {
       height: 3rem;
       margin-bottom: var(--ts-espace-2);
-    }
-
-    @media (max-width: 48rem) {
-      .barre-outils .ts-bouton {
-        margin-left: 0;
-        width: 100%;
-      }
     }
   `,
 })
