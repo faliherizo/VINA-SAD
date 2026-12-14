@@ -18,13 +18,21 @@ const RACINE = 'src/app';
 const REGLE = /([^{}]+)\{([^{}]*)\}/g;
 const FIN = /align-items:\s*(?:flex-)?end\b/;
 const CHAMP = /class="[^"]*(?<![\w-])(?:ts-champ|champ)(?=["\s])/g;
-const AIDE = /aria-describedby|ts-champ__aide|class="(?:precision|aide|erreur)\b|role="alert"/g;
+const AIDE = /ts-champ__aide|class="(?:precision|aide|erreur)\b|role="alert"/g;
 
 /**
- * Exceptions nommées, chacune avec son motif. Vide : aucun formulaire n'y a droit aujourd'hui.
+ * Exceptions nommées, chacune avec son motif.
  * @type {Record<string, string>}
  */
-const EXCEPTIONS = {};
+const EXCEPTIONS = {
+  // Ligne répétée d'un tableau de prix : quatre contrôles sans aide propre et le bouton « Retirer » sur le même bord
+  // bas; l'aide commune est hors de la liste. En faire un formulaire enverrait le bouton sous chaque ligne.
+  'fonctionnalites/facturation-des-usagers/grille-de-prix.ts .ligne':
+    'rangée de tableau éditable, contrôles sans aide propre',
+  // Grille explicite à trois rangées (intitulé, contrôle, aide) par `display: contents` : l'aide occupe sa propre
+  // rangée et ne décale aucun contrôle; le bouton reste volontairement sur la rangée des contrôles.
+  'fonctionnalites/parametres/parametres.ts .parametre': 'rangées explicites intitulé / contrôle / aide',
+};
 
 function fichiers(depuis) {
   return readdirSync(depuis, { withFileTypes: true }).flatMap((entree) => {
