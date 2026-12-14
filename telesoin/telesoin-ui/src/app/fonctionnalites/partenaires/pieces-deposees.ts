@@ -82,7 +82,7 @@ type Geste = 'accepter' | 'refuser';
                 }
               </div>
               @if (estOuvert('accepter', un)) {
-                <form class="formulaire" novalidate (submit)="$event.preventDefault(); accepter(un)">
+                <form class="formulaire ts-formulaire" novalidate (submit)="$event.preventDefault(); accepter(un)">
                   @if (un.analyse === 'NON_ANALYSE') {
                     <p class="avertissement" [id]="'depot-avertissement-' + un.identifiant">
                       {{ t('ecran.pieces-deposees.cette-piece-n-a-pas-ete-analysee') }}
@@ -99,21 +99,25 @@ type Geste = 'accepter' | 'refuser';
                       }
                     </select>
                   </div>
-                  <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!categorie()">
-                    {{ t('ecran.pieces-deposees.verser-au-dossier') }}
-                  </button>
+                  <div class="ts-formulaire__actions">
+                    <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!categorie()">
+                      {{ t('ecran.pieces-deposees.verser-au-dossier') }}
+                    </button>
+                  </div>
                 </form>
               }
               @if (estOuvert('refuser', un)) {
-                <form class="formulaire" novalidate (submit)="$event.preventDefault(); refuser(un)">
+                <form class="formulaire ts-formulaire" novalidate (submit)="$event.preventDefault(); refuser(un)">
                   <div class="ts-champ">
                     <label class="ts-champ__intitule" [for]="'depot-motif-' + un.identifiant">{{ t('ecran.pieces-deposees.motif-du-refus') }}</label>
                     <input [id]="'depot-motif-' + un.identifiant" class="ts-champ__controle" maxlength="500"
                            [value]="motif()" (input)="motif.set($any($event.target).value)" />
                   </div>
-                  <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
-                    {{ t('ecran.pieces-deposees.refuser-la-piece') }}
-                  </button>
+                  <div class="ts-formulaire__actions">
+                    <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">
+                      {{ t('ecran.pieces-deposees.refuser-la-piece') }}
+                    </button>
+                  </div>
                 </form>
               }
             }
@@ -123,7 +127,7 @@ type Geste = 'accepter' | 'refuser';
         }
       </ul>
       @if (mode() === 'portail' && enCours()) {
-        <form class="formulaire" novalidate (submit)="$event.preventDefault(); deposer()">
+        <form class="formulaire ts-formulaire" novalidate (submit)="$event.preventDefault(); deposer()">
           <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="'depot-titre-' + mandat()">{{ t('ecran.pieces-deposees.titre-de-la-piece') }}</label>
             <input [id]="'depot-titre-' + mandat()" class="ts-champ__controle" maxlength="200" [value]="titre()"
@@ -137,8 +141,10 @@ type Geste = 'accepter' | 'refuser';
               {{ t('ecran.pieces-deposees.pdf-jpeg-ou-png-8-mo-au-plus-la-piece-attend') }}
             </p>
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal"
-                  [disabled]="!titre().trim() || !fichier() || envoi()">{{ t('ecran.pieces-deposees.deposer-la-piece') }}</button>
+          <div class="ts-formulaire__actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal"
+                    [disabled]="!titre().trim() || !fichier() || envoi()">{{ t('ecran.pieces-deposees.deposer-la-piece') }}</button>
+          </div>
         </form>
       }
     </div>
@@ -150,13 +156,10 @@ type Geste = 'accepter' | 'refuser';
     .liste > li { min-width: 0; overflow-wrap: anywhere; }
     .ligne-texte, .precision, .avertissement { margin: 0 0 var(--ts-espace-1); overflow-wrap: anywhere; }
     .precision { font-size: var(--ts-taille-s); color: var(--ts-texte-attenue); }
-    .avertissement { flex: 1 1 100%; font-weight: 600; }
+    .avertissement { font-weight: 600; }
     .boutons { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .ts-bouton { min-height: 44px; }
-    .formulaire { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; margin-top: var(--ts-espace-2); width: 100%; }
-    .formulaire .ts-champ { flex: 1 1 12rem; min-width: 0; }
-    .formulaire .ts-champ--large { flex: 2 1 14rem; }
-    .formulaire input, .formulaire select { width: 100%; max-width: 100%; min-width: 0; }
+    .formulaire { margin-top: var(--ts-espace-2); width: 100%; }
     /* Le sélecteur de fichier a une largeur intrinsèque qui déborde sur un téléphone. */
     .formulaire input[type='file'] { inline-size: 100%; max-inline-size: 100%; }
   `,

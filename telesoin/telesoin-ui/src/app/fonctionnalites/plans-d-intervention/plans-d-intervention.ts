@@ -141,8 +141,7 @@ export type SectionDesPlans =
     }
 
     .recherche,
-    .actions,
-    .comparer {
+    .actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--ts-espace-2);
@@ -608,24 +607,26 @@ export type SectionDesPlans =
 
           @if (lu.chronologie.length > 1) {
             <h3 id="titre-comparer">{{ t('ecran.plans-d-intervention.comparer-deux-versions') }}</h3>
-            <form class="comparer" aria-labelledby="titre-comparer" (ngSubmit)="comparer(lu)">
-              <div class="champ">
-                <label for="comparer-de">{{ t('ecran.plans-d-intervention.version-la-plus-ancienne') }}</label>
+            <form class="ts-formulaire" aria-labelledby="titre-comparer" (ngSubmit)="comparer(lu)">
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="comparer-de">{{ t('ecran.plans-d-intervention.version-la-plus-ancienne') }}</label>
                 <select id="comparer-de" class="ts-champ__controle" name="de" [(ngModel)]="de">
                   @for (version of lu.chronologie; track version.numero) {
                     <option [ngValue]="version.numero">{{ t('ecran.plans-d-intervention.version-3', { numero: version.numero }) }}</option>
                   }
                 </select>
               </div>
-              <div class="champ">
-                <label for="comparer-a">{{ t('ecran.plans-d-intervention.version-la-plus-recente') }}</label>
+              <div class="ts-champ">
+                <label class="ts-champ__intitule" for="comparer-a">{{ t('ecran.plans-d-intervention.version-la-plus-recente') }}</label>
                 <select id="comparer-a" class="ts-champ__controle" name="a" [(ngModel)]="a">
                   @for (version of lu.chronologie; track version.numero) {
                     <option [ngValue]="version.numero">{{ t('ecran.plans-d-intervention.version-3', { numero: version.numero }) }}</option>
                   }
                 </select>
               </div>
-              <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.comparer') }}</button>
+              <div class="ts-formulaire__actions">
+                <button type="submit" class="ts-bouton">{{ t('ecran.plans-d-intervention.comparer') }}</button>
+              </div>
             </form>
           }
 

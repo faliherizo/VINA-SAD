@@ -17,7 +17,7 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DateRegionale, FormsModule, MasqueNam],
   template: `
-    <form class="grille" (ngSubmit)="chercher()">
+    <form class="ts-formulaire" style="--ts-formulaire-colonne: 11rem" (ngSubmit)="chercher()">
       <div class="ts-champ">
         <label class="ts-champ__intitule" for="index-nam">{{ t('ecran.index-patient.nam') }}</label>
         <input tsMasqueNam id="index-nam" name="nam" class="ts-champ__controle" autocomplete="off"
@@ -35,9 +35,11 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
         <label class="ts-champ__intitule" for="index-naissance">{{ t('ecran.index-patient.naissance') }}</label>
         <input id="index-naissance" name="naissance" type="date" class="ts-champ__controle" [(ngModel)]="naissance" />
       </div>
-      <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours() || !complete()">
-        {{ t('ecran.index-patient.interroger') }}
-      </button>
+      <div class="ts-formulaire__actions">
+        <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="enCours() || !complete()">
+          {{ t('ecran.index-patient.interroger') }}
+        </button>
+      </div>
     </form>
     <p id="index-aide" class="precision">{{ t('ecran.index-patient.aide') }}</p>
 
@@ -83,8 +85,6 @@ import { DateRegionale } from '../../noyau/formats-regionaux';
     }
   `,
   styles: `
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--ts-espace-3);
-      align-items: end; }
     .precision { margin: 0; font-size: var(--ts-taille-s); color: var(--ts-texte-attenue); }
     .personnes { display: flex; flex-direction: column; gap: var(--ts-espace-2); margin: 0; padding: 0;
       list-style: none; }

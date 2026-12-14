@@ -52,13 +52,15 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES>): R
               </span>
             }
             @if (contestation() === un.identifiant) {
-              <form class="formulaire" (submit)="$event.preventDefault(); decider(un, false)">
+              <form class="formulaire ts-formulaire" (submit)="$event.preventDefault(); decider(un, false)">
                 <div class="ts-champ">
                   <label class="ts-champ__intitule" [for]="'service-motif-' + un.identifiant">{{ t('ecran.services-declares.motif-de-la-contestation') }}</label>
                   <input [id]="'service-motif-' + un.identifiant" class="ts-champ__controle" maxlength="2000" [value]="motif()"
                          (input)="motif.set($any($event.target).value)" />
                 </div>
-                <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">{{ t('ecran.services-declares.contester') }}</button>
+                <div class="ts-formulaire__actions">
+                  <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!motif().trim()">{{ t('ecran.services-declares.contester') }}</button>
+                </div>
               </form>
             }
           </li>
@@ -67,7 +69,7 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES>): R
         }
       </ul>
       @if (mode() === 'portail' && enCours()) {
-        <form class="formulaire" (submit)="$event.preventDefault(); declarer()">
+        <form class="formulaire ts-formulaire" (submit)="$event.preventDefault(); declarer()">
           <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="'service-rendu-' + mandat()">{{ t('ecran.services-declares.jour-du-service') }}</label>
             <input [id]="'service-rendu-' + mandat()" type="date" class="ts-champ__controle" [value]="rendu()"
@@ -83,8 +85,10 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES>): R
             <input [id]="'service-description-' + mandat()" class="ts-champ__controle" maxlength="2000" [value]="description()"
                    (input)="description.set($any($event.target).value)" />
           </div>
-          <button type="submit" class="ts-bouton ts-bouton--principal"
-                  [disabled]="!rendu() || !duree() || !description().trim() || enCoursDEnvoi()">{{ t('ecran.services-declares.declarer-le-service') }}</button>
+          <div class="ts-formulaire__actions">
+            <button type="submit" class="ts-bouton ts-bouton--principal"
+                    [disabled]="!rendu() || !duree() || !description().trim() || enCoursDEnvoi()">{{ t('ecran.services-declares.declarer-le-service') }}</button>
+          </div>
         </form>
       }
     </div>
@@ -97,10 +101,7 @@ const ETATS = (traduire: Traduction<keyof typeof LIBELLES_SERVICES_DECLARES>): R
     .ligne { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: center; justify-content: space-between; }
     .boutons { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .ts-bouton { min-height: 44px; }
-    .formulaire { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); align-items: end; margin-top: var(--ts-espace-2); width: 100%; }
-    .formulaire .ts-champ { flex: 1 1 10rem; min-width: 0; }
-    .formulaire .ts-champ--large { flex: 2 1 14rem; }
-    .formulaire input { width: 100%; max-width: 100%; min-width: 0; }
+    .formulaire { margin-top: var(--ts-espace-2); width: 100%; }
   `,
 })
 export class ServicesDeclares implements OnInit {
