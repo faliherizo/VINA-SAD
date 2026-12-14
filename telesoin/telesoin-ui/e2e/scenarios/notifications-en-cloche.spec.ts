@@ -222,4 +222,50 @@ test.describe('Notifications en cloche (ADR-0268)', () => {
     const defile = await panneau(page).evaluate((element) => element.scrollHeight > element.clientHeight);
     expect(defile, 'le panneau défile en lui-même').toBe(true);
   });
+
+  test('NC-12 — un message éphémère paraît, panneau ouvert : le panneau s\'arrête au-dessus, sans se recouvrir', async ({ page }) => {
+    test.slow();
+    const courtier = await arriver(page);
+    for (let rang = 0; rang < SERIE.nombre; rang++) {
+      await courtier.publier(FILE, {
+        ...ANOMALIE,
+        identifiant: `b2680000-0000-4000-8000-0000000002${String(rang).padStart(2, '0')}`,
+        titre: `${SERIE.titre} ${rang + 1}`,
+        corps: SERIE.corps,
+        lien: SERIE.lien,
+      });
+    }
+    for (const { nom, largeur, hauteur } of [
+      { nom: 'S21', largeur: 360, hauteur: 800 },
+      { nom: 'portable', largeur: 1280, hauteur: 800 },
+    ]) {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await cloche(page).click();
+      await expect(panneau(page)).toBeVisible();
+      await page.evaluate((texte) => {
+        const racine = document.querySelector('ts-racine');
+        // Le crochet de développement d'Angular : le message part comme d'un écran, par le service de la coquille.
+        (window as unknown as { ng: { getComponent(e: Element | null): { notifications: { erreur(t: string): void } } } })
+          .ng.getComponent(racine).notifications.erreur(texte);
+      }, LIBELLES.message);
+      const message = page.getByRole('region', { name: 'Messages' }).locator('.message');
+      await expect(message).toHaveCount(1);
+      // Survolé, le message ne part pas (WCAG 2.2.1) : le temps de mesurer.
+      await message.hover();
+      await expect.poll(async () => {
+        const boiteDuPanneau = (await panneau(page).boundingBox())!;
+        const boiteDuMessage = (await message.boundingBox())!;
+        return boiteDuPanneau.y + boiteDuPanneau.height <= boiteDuMessage.y + 0.5;
+      }, { message: `NC-12 — ${nom} : le bas du panneau reste au-dessus du message` }).toBe(true);
+      await verifierLePanneauOuvert(page, `NC-12 — ${nom}`);
+      await verifierAucunTexteRecouvert(page, `NC-12 — ${nom}`);
+      await verifierLAccessibilite(page, `NC-12 — ${nom}`);
+      await page.getByRole('button', { name: 'Fermer le message' }).click();
+      await expect(message).toHaveCount(0);
+      // Sans message, le panneau reprend toute la hauteur disponible.
+      await expect.poll(() => page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--ts-reserve-des-messages').trim())).toBe('0px');
+      await page.keyboard.press('Escape');
+    }
+  });
 });

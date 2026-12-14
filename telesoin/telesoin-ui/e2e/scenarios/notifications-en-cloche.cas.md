@@ -25,3 +25,4 @@
 | NC-9 | pilote | une notification; passer à `/accueil` par le rail | ouvrir la cloche, « Ouvrir » | `/routes` s'affiche, le panneau est fermé, la notification reste comptée |
 | NC-10 | pilote | une notification | ouvrir la cloche, « Masquer » | la liste dit « Aucune notification », la pastille disparaît, le focus revient au titre du panneau |
 | NC-11 | pilote | douze notifications arrivées | — | la pastille dit « 9+ », la cloche « Notifications, 12 nouvelles »; ouvert, le panneau défile en lui-même, sans faire déborder la page |
+| NC-12 | pilote | douze notifications, panneau ouvert, S21 (360 × 800) puis portable (1280 × 800) | un message éphémère paraît (erreur), survolé | le bas du panneau reste au-dessus du message (il défile en lui-même), rien ne se recouvre, axe sans violation; message fermé, le panneau reprend toute la hauteur (`--ts-reserve-des-messages` à `0px`) |

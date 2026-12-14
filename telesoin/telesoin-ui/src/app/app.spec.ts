@@ -221,6 +221,27 @@ describe('Coquille de l’application', () => {
     expect(cloche.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('publie la hauteur réservée par la pile des messages, et la rend à zéro quand elle se vide', async () => {
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    const reserve = () => document.documentElement.style.getPropertyValue('--ts-reserve-des-messages');
+    const image = () => new Promise((resolution) => requestAnimationFrame(() => resolution(undefined)));
+    const notifications = TestBed.inject(Notifications);
+
+    notifications.erreur('Refus', 'Écran non accessible');
+    fixture.detectChanges();
+    await image();
+    await image();
+    const message = element().querySelector<HTMLElement>('.messages')!;
+    const attendue = Math.ceil(window.innerHeight - message.getBoundingClientRect().top) + 8;
+    expect(reserve()).withContext('le panneau des notifications s’arrête au-dessus de la pile').toBe(`${attendue}px`);
+
+    notifications.fermer(notifications.messages()[0].identifiant);
+    fixture.detectChanges();
+    await image();
+    await image();
+    expect(reserve()).toBe('0px');
+  });
+
   it('le lien d’évitement porte le focus sur le contenu, sans navigation par ancre', async () => {
     await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
     const clic = new MouseEvent('click', { cancelable: true });

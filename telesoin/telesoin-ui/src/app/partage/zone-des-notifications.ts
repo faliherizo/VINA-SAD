@@ -216,7 +216,7 @@ const FENETRE_COMPACTE = '(max-width: 599.98px)';
         [hidden]="!ouvert()"
         [style.top.px]="position().haut"
         [style.right.px]="position().droite"
-        [style.max-height]="'calc(100dvh - ' + (position().haut + ecart) + 'px)'"
+        [style.max-height]="'calc(100dvh - ' + (position().haut + ecart) + 'px - var(--ts-reserve-des-messages, 0px))'"
       >
         <h2 #titre id="titre-des-notifications" class="panneau__titre" tabindex="-1">
           {{ t('ecran.zone-des-notifications.notifications') }}

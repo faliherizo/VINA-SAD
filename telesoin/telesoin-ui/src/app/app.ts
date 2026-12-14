@@ -56,6 +56,9 @@ const MARGE_SOUS_L_ENTETE = 8;
  * par-dessus la page (ADR-0195, ADR-0268). Le bandeau d'environnement
  * ne s'affiche qu'en dehors de la production, pour qu'on ne saisisse jamais de données réelles en formation.
  */
+/** L'espace laissé entre le bas du panneau des notifications et le haut de la pile des messages. */
+const ECART_AU_DESSUS_DES_MESSAGES = 8;
+
 @Component({
   selector: 'ts-racine',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -239,7 +242,7 @@ const MARGE_SOUS_L_ENTETE = 8;
     <!-- Confirmation d'identité avant une action sensible (devis 18.9) : ouverte par l'intercepteur. -->
     <ts-dialogue-reauthentification />
 
-    <div class="messages" role="region" aria-live="polite" [attr.aria-label]="t('coquille.messages.region')">
+    <div #pileDesMessages class="messages" role="region" aria-live="polite" [attr.aria-label]="t('coquille.messages.region')">
       @for (message of notifications.messages(); track message.identifiant) {
         <!-- Fermeture automatique en 3 s, suspendue tant que le message est survolé ou a le focus (WCAG 2.2.1). -->
         <div
@@ -727,6 +730,7 @@ export class App implements OnInit {
   private readonly routeur = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly entete = viewChild<ElementRef<HTMLElement>>('entete');
+  private readonly pileDesMessages = viewChild<ElementRef<HTMLElement>>('pileDesMessages');
 
   /**
    * Décalage appliqué à la navigation par ancre, mesuré sur l'en-tête réel.
@@ -829,6 +833,26 @@ export class App implements OnInit {
       racine.style.setProperty('--ts-hauteur-entete', `${entete.getBoundingClientRect().height}px`),
     );
     observateur.observe(entete);
+    nettoyer(() => observateur.disconnect());
+  });
+
+  /*
+   * La hauteur qu'occupe la pile des messages au bas de la fenêtre, publiée sur le document : le panneau des
+   * notifications s'arrête au-dessus (« --ts-reserve-des-messages ») au lieu de passer dessous — les deux
+   * partagent le coin droit de l'écran (signalé le 2026-12-14).
+   */
+  private readonly mesureDesMessages = effect((nettoyer) => {
+    const pile = this.pileDesMessages()?.nativeElement;
+    if (pile === undefined) {
+      return;
+    }
+    const racine = this.document.documentElement;
+    const observateur = new ResizeObserver(() => {
+      const boite = pile.getBoundingClientRect();
+      const reserve = boite.height > 0 ? Math.ceil(window.innerHeight - boite.top) + ECART_AU_DESSUS_DES_MESSAGES : 0;
+      racine.style.setProperty('--ts-reserve-des-messages', `${reserve}px`);
+    });
+    observateur.observe(pile);
     nettoyer(() => observateur.disconnect());
   });
 

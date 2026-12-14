@@ -21,6 +21,7 @@
     "douze": "Notifications, 12 nouvelles",
     "vide": "Aucune notification",
     "heure": "14 décembre, 9 h 15",
-    "annonce": "Nouvelle notification : Une intervention reste à planifier. Ouvrez l'écran des routes pour voir les anomalies."
+    "annonce": "Nouvelle notification : Une intervention reste à planifier. Ouvrez l'écran des routes pour voir les anomalies.",
+    "message": "Enregistrement refusé : vérifiez les champs signalés."
   }
 }
