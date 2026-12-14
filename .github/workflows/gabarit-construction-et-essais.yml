@@ -297,6 +297,10 @@ jobs:
       - name: Dépendances
         working-directory: telesoin/telesoin-ui
         run: npm ci
+      # ADR-0269 : aucun formulaire aligné par le bas, y compris ceux qu'aucun scénario n'ouvre.
+      - name: Champs de formulaire alignés
+        working-directory: telesoin/telesoin-ui
+        run: npm run verifier-champs-alignes
       - name: Essais unitaires (ChromeHeadless) et construction
         working-directory: telesoin/telesoin-ui
         run: |
