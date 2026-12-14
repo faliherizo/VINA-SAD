@@ -1,0 +1,72 @@
+# RP-M-01 à RP-M-03 (US-644, ADR-0244, ADR-0265) : dans la fiche de la visite, l'intervenante remet l'invitation au
+# portail en personne. Le code QR du lien et le code de remise s'affichent une seule fois, avec l'avis qui le dit, puis
+# disparaissent à « Invitation remise ». Une seconde remise est une réémission (l'invitation précédente est révoquée).
+# La doublure garde les canaux reçus (EN_PERSONNE, EN_PERSONNE); le script cherche ensuite le code dans le stockage.
+appId: ca.vinaitsolution.telesoin
+name: RP-M-01 RP-M-03 remise de l'invitation en personne
+tags: [us-644]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: sous-parcours/se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Tournée à jour, téléchargée à l’instant\\."
+    timeout: 60000
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+# RP-M-01 : l'action s'offre en ligne, avec ce qu'elle fera.
+- scrollUntilVisible:
+    element: "Remettre l’invitation au portail en personne"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- assertVisible: "Accès au portail de l’usager"
+- takeScreenshot: RP-M-01-action
+- tapOn: "Remettre l’invitation au portail en personne"
+# RP-M-02 : code QR et code montrés une fois, l'avis en tête.
+- scrollUntilVisible:
+    element: "Affiché une seule fois.*"
+    direction: UP
+    timeout: 60000
+- assertVisible:
+    id: "code-qr"
+- assertVisible: "Code de remise"
+- takeScreenshot: RP-M-02-montree
+- scrollUntilVisible:
+    element: "Invitation remise"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- assertVisible: "Valable jusqu’au.*"
+- tapOn: "Invitation remise"
+- scrollUntilVisible:
+    element: "Invitation remise : le code et le code QR ne sont plus affichés\\."
+    direction: UP
+    timeout: 30000
+- assertNotVisible:
+    id: "code-qr"
+- takeScreenshot: RP-M-02-retiree
+# RP-M-03 : l'invitation est active; une nouvelle remise est une réémission.
+- scrollUntilVisible:
+    element: "Remettre l’invitation au portail en personne"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Remettre l’invitation au portail en personne"
+- scrollUntilVisible:
+    element: "L’invitation précédente est révoquée\\."
+    direction: UP
+    timeout: 60000
+- assertVisible:
+    id: "code-qr"
+- takeScreenshot: RP-M-03-reemise
+- scrollUntilVisible:
+    element: "Invitation remise"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Invitation remise"

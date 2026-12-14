@@ -1,0 +1,120 @@
+{
+  "session": {
+    "identifiant": "22222222-2222-4222-8222-222222222222",
+    "nomAffichage": "Anne Roy",
+    "etablissement": "SQ-CN",
+    "nomEtablissement": "Capitale-Nationale",
+    "roles": [
+      "ROLE_TS_INTERVENANT"
+    ],
+    "motDePasseAChanger": false,
+    "jetonAntiRejeu": "jeton-d-essai"
+  },
+  "tournee": {
+    "intervenant": "inf.roy",
+    "du": "2026-11-20",
+    "au": "2026-11-20",
+    "telechargeA": "2026-11-20T08:00:00Z",
+    "expireA": "2099-01-01T00:00:00Z",
+    "visites": [
+      {
+        "occurrence": "o-1",
+        "jour": "2026-11-20",
+        "debut": "09:00",
+        "fin": "09:45",
+        "mode": "Domicile",
+        "service": "Soins infirmiers",
+        "lieu": null,
+        "usager": "u-1",
+        "annulee": false,
+        "versionDuService": 0
+      }
+    ],
+    "dossiers": [
+      {
+        "usager": "u-1",
+        "nom": "Tremblay, Louise",
+        "adresse": "12 rue des Érables",
+        "consignes": [],
+        "plans": []
+      }
+    ],
+    "listes": {
+      "statuts": [
+        {
+          "id": "st-1",
+          "libelle": "Réalisé",
+          "nature": "REALISE",
+          "precisionExigee": false
+        }
+      ],
+      "motifs": [],
+      "typesDeNote": [
+        {
+          "id": "tn-1",
+          "libelle": "Visite",
+          "nature": null,
+          "precisionExigee": false
+        }
+      ]
+    },
+    "trajet": null
+  },
+  "remise": {
+    "invitation": {
+      "identifiant": "inv-1",
+      "nature": "USAGER",
+      "etat": "ACTIVE",
+      "emiseA": "2026-12-14T14:00:00Z",
+      "echeance": "2026-12-21T15:00:00Z",
+      "emisePar": "inf.roy",
+      "revoqueeA": null,
+      "nomDuProche": null
+    },
+    "codeDeRemise": "K7QP2M9X",
+    "lienDActivation": "/activation#jeton=AbCdEfGhIjKlMnOpQrStUv",
+    "remise": {
+      "lien": "EN_PERSONNE",
+      "code": "EN_PERSONNE"
+    }
+  },
+  "portail": {
+    "jamaisInvite": {
+      "compte": null,
+      "invitationDeLUsager": null,
+      "invitationsDeProches": [],
+      "prochesLies": []
+    },
+    "invitationActive": {
+      "compte": null,
+      "invitationDeLUsager": {
+        "identifiant": "inv-0",
+        "nature": "USAGER",
+        "etat": "ACTIVE",
+        "emiseA": "2026-12-13T14:00:00Z",
+        "echeance": "2026-12-20T15:00:00Z",
+        "emisePar": "inf.roy",
+        "revoqueeA": null,
+        "nomDuProche": null
+      },
+      "invitationsDeProches": [],
+      "prochesLies": []
+    },
+    "compteSuspendu": {
+      "compte": {
+        "identifiant": "c-1",
+        "actif": false,
+        "secondFacteurConfigure": false,
+        "questionsDefinies": false,
+        "suspension": {
+          "motif": "FIN_DU_SUIVI",
+          "depuis": "2026-12-01T00:00:00Z"
+        }
+      },
+      "invitationDeLUsager": null,
+      "invitationsDeProches": [],
+      "prochesLies": []
+    }
+  },
+  "refus": "Le consentement « portail » de l’usager n’est pas accordé : recueillez-le avant d’inviter."
+}

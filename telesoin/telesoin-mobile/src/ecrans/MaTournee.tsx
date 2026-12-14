@@ -6,6 +6,7 @@ import { GrosBouton } from '../composants/GrosBouton';
 import { CaseACocher } from '../composants/Saisie';
 import { ConfirmerAvecPreuve } from './ConfirmerAvecPreuve';
 import { FormulairesDeVisite } from './FormulairesDeVisite';
+import { RemiseEnPersonne } from './RemiseEnPersonne';
 import { Ecran } from '../navigation';
 import { TourneeDeLAppareil } from '../intervenant/appareil';
 import { Choix, ListesDeSaisie, PaquetDeTournee, PlanDeTournee, VisiteDeTournee } from '../intervenant/contrats';
@@ -347,6 +348,8 @@ function Fiche({ paquet, visite, dossier, tournee, apresSaisie, enCours, changer
       {dossier.plans.length === 0 ? <Text style={styles.texte}>{libelles.aucunPlan}</Text> : null}
       {dossier.plansALire ? dossier.plansALire.map((plan) => <PlanALire key={plan.type + plan.titre} plan={plan} />)
         : dossier.plans.map((plan) => <Text key={plan} style={styles.texte}>{plan}</Text>)}
+      {/* US-644 (ADR-0265) : l'invitation au portail remise en personne, code QR et code montrés une seule fois. */}
+      <RemiseEnPersonne usager={dossier.usager} suivreLeReseau={tournee.suivreLeReseau} fuseau={paquet.fuseau} />
       <Saisies
         visite={visite}
         usager={dossier.nom}

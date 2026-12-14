@@ -10,7 +10,9 @@
 #   - la rotation des journaux (§ 9.3) et le réseau de contact avec le nginx central (§ 10.1);
 #   - le coffre de clés OpenBao et l'entrepôt de documents MinIO du profil « auto-heberge » comme fournisseurs, avec
 #     leurs secrets EXIGÉS du .env : OVH n'a ni Azure Key Vault ni Azure Blob (incident du 2026-11-27);
-#   - le contexte Liquibase « production,demo » : le serveur de démonstration porte le jeu de démonstration.
+#   - le contexte Liquibase « production,demo » : le serveur de démonstration porte le jeu de démonstration;
+#   - la boîte de démonstration Mailpit (« courriel ») : courriels et textos simulés de la démonstration (US-644,
+#     US-651, ADR-0265), gardés dans la boîte, jamais relayés vers Internet.
 # ---------------------------------------------------------------------------
 services:
   api:
@@ -26,6 +28,8 @@ services:
         condition: service_healthy
       documents-preparation:
         condition: service_completed_successfully
+      courriel:
+        condition: service_healthy
     environment:
       TELESOIN_CONTEXTES_BD: ${TELESOIN_CONTEXTES_BD:-production,demo}
       TELESOIN_CLES_FOURNISSEUR: openbao
@@ -44,6 +48,17 @@ services:
       # la connexion fédérée de l'établissement est refusée (secret introuvable), le compte local reste ouvert.
       TELESOIN_OIDC_DEMO_SQ_CN: ${TELESOIN_OIDC_DEMO_SQ_CN:-}
       TELESOIN_OIDC_DEMO_SQ_AT: ${TELESOIN_OIDC_DEMO_SQ_AT:-}
+      # Courriels et textos de la DÉMONSTRATION (US-644, US-651, ADR-0265) : tout part dans la boîte Mailpit du service
+      # « courriel », jamais chez un relais ni chez un opérateur. Le texto simulé n'est admis sous le profil prod que
+      # parce que l'instance porte le jeu de démonstration (contexte Liquibase « demo ») : une production le refuse au
+      # démarrage. Le fournisseur de textos de l'organisme reste ⛔ (Q-638e). L'adresse publique des liens est celle de
+      # l'interface : TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE, sinon TELESOIN_ORIGINES_APPLICATION (une seule origine).
+      TELESOIN_NOTIFICATIONS_CANAL: courriel
+      TELESOIN_NOTIFICATIONS_EXPEDITEUR: ${TELESOIN_NOTIFICATIONS_EXPEDITEUR:-telesoin@demonstration.invalid}
+      SPRING_MAIL_HOST: courriel
+      SPRING_MAIL_PORT: "1025"
+      TELESOIN_INVITATIONS_TEXTO: simule
+      TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE: ${TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE:-${TELESOIN_ORIGINES_APPLICATION:-}}
   ui:
     mem_limit: 128m
     logging: *journaux
@@ -63,6 +78,27 @@ services:
     logging: *journaux
   cles:
     logging: *journaux
+  # Boîte de démonstration (US-651) : relais SMTP auto-hébergé qui garde chaque message et n'en relaie aucun. Sa page
+  # se lit sur la boucle locale du serveur seulement (tunnel SSH vers 127.0.0.1:18025, réglable), comme en local.
+  courriel:
+    image: axllent/mailpit:v1.34.1
+    mem_limit: 96m
+    logging: *journaux
+    environment:
+      MP_MAX_MESSAGES: "2000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "false"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "false"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "127.0.0.1:${TELESOIN_PORT_BOITE_DE_DEMONSTRATION:-18025}:8025"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
   documents:
     logging: *journaux
     environment:

@@ -34,6 +34,7 @@ import { RACINE_PAR_DEFAUT } from './serveur';
 import { PaquetDeTournee, ReponseDeSynchronisation, SaisieDeTerrain } from '../intervenant/contrats';
 import { CommandeConstatEnLigne, OccurrenceEnLigne } from '../intervenant/preuves';
 import { SessionSurPlace } from '../intervenant/signature-sur-place';
+import { DemandeDeRemise, InvitationRemise, VuePortail } from '../intervenant/remise-en-personne';
 import { VERSION_DU_LANGAGE } from '../intervenant/langage/expression';
 import { PageDeTaches, PortDesTaches, compterLesTaches, lireMesTachesOuvertes } from '../intervenant/taches';
 import { PortDeLaJournee } from '../intervenant/journee';
@@ -975,6 +976,47 @@ export async function annulerLaSignatureSurPlace(occurrence: string, enveloppe: 
   if (!reponse.ok) {
     throw new ErreurApi(await detailDuRefus(reponse, 'Annulation refusée'), reponse.status);
   }
+}
+
+/**
+ * Le portail de l'usager vu du personnel (US-642, US-644) : son état, puis l'invitation remise en personne par
+ * l'intervenante. Les mêmes points d'entrée que l'écran web; le code et le lien ne sortent qu'une fois, dans la
+ * réponse de l'émission, et ne sont écrits nulle part sur l'appareil.
+ */
+export async function lireLePortailDeLUsager(usager: string): Promise<VuePortail> {
+  const reponse = await appeler(cheminDuPortail(usager), { ...AVEC_SESSION, headers: entetes() });
+  if (!reponse.ok) {
+    throw new ErreurApi(await detailDuRefus(reponse, 'Portail de l’usager illisible'), reponse.status);
+  }
+  return (await reponse.json()) as VuePortail;
+}
+
+/** Émet l'invitation de l'usager, lien et code remis en personne (US-644). */
+export function inviterAuPortail(usager: string, demande: DemandeDeRemise): Promise<InvitationRemise> {
+  return emettreLInvitation(`${cheminDuPortail(usager)}/invitations`, { nature: 'USAGER', ...demande });
+}
+
+/** Réémet l'invitation de l'usager (US-645) : la précédente est révoquée une fois la nouvelle remise. */
+export function reemettreLInvitation(usager: string, demande: DemandeDeRemise): Promise<InvitationRemise> {
+  return emettreLInvitation(`${cheminDuPortail(usager)}/invitations/reemission`, demande);
+}
+
+async function emettreLInvitation(adresse: string, corps: object): Promise<InvitationRemise> {
+  const reponse = await appeler(adresse,
+    { ...AVEC_SESSION, method: 'POST', headers: entetesDEcriture(), body: JSON.stringify(corps) });
+  if (!reponse.ok) {
+    throw new ErreurApi(await detailDuRefus(reponse, 'Invitation refusée'), reponse.status);
+  }
+  return (await reponse.json()) as InvitationRemise;
+}
+
+function cheminDuPortail(usager: string): string {
+  return `${configuration.racineApi}/api/registre-usagers/${encodeURIComponent(usager)}/portail`;
+}
+
+/** La racine de la plateforme jointe : le lien d'activation se complète sur son origine. */
+export function racineDeLaPlateforme(): string {
+  return configuration.racineApi;
 }
 
 function cheminDeLaSignatureSurPlace(occurrence: string): string {
