@@ -49,6 +49,11 @@ export const PARAMETRE_INTERVENANT = 'intervenant';
   styles: [
     STYLES_DES_HORAIRES,
     `
+      /* Le bouton clôt le formulaire : sans cette marge, il touchait le titre des absences affiché dessous. */
+      .formulaire-en-tete {
+        margin-bottom: var(--ts-espace-4);
+      }
+
       .conflits {
         margin: 0;
         padding-left: var(--ts-espace-4);

@@ -149,6 +149,11 @@ const RETOUR_DU_FORMULAIRE: Readonly<Record<Formulaire, string>> = {
       margin-top: var(--ts-espace-3);
     }
 
+    /* L'aide sous « Inviter au portail » : à 1 px, elle se lisait collée au bouton. */
+    .actions + .aide {
+      margin-top: var(--ts-espace-2);
+    }
+
     .ts-bouton {
       min-height: 44px;
     }
