@@ -99,7 +99,7 @@ test.describe('Seuil de durée par type d’absence (US-584)', () => {
     await expect(rendre).toHaveAttribute('aria-expanded', 'true');
     const retour = page.getByRole('form', { name: ATTENDU.rendre });
     await retour.getByRole('button', { name: 'Rendre', exact: true }).click();
-    await expect(retour.getByRole('alert')).toContainText('motif-de-transfert');
+    await expect(retour.getByRole('alert')).toContainText('Motifs de remplacement et de transfert');
     await verifierLEtat(page, 'US-584 — retour refusé sans motif');
 
     await retour.getByLabel('Motif', { exact: true }).selectOption({ label: 'Absence de l\'intervenant' });

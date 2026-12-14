@@ -639,6 +639,14 @@ const ECART_AU_DESSUS_DES_MESSAGES = 8;
         .entete__marque {
           display: none;
         }
+
+        /*
+         * À 320 px, six cibles de 44 px espacées de 8 demandent 304 px : avec 12 px de marge de chaque côté, il n'en
+         * restait que 296, et la barre écrasait à zéro l'écart entre la recherche et les tâches. 8 px de marge suffisent.
+         */
+        .entete {
+          padding-inline: var(--ts-espace-2);
+        }
       }
 
       /* Avec la cloche, sept cibles de 44 px espacées de 8 : le sigle cède sa place jusqu'à 380 px (S21 compris). */

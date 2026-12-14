@@ -62,7 +62,8 @@ test.describe('Fiche synthèse (critère 3.2)', () => {
     await expect(page.getByText('D-2026-0173')).toBeVisible();
     await expect(page.getByText('Français')).toBeVisible();
     await expect(page.getByText('Lieu de prestation')).toBeVisible();
-    await expect(page.getByText('Julie Boucher')).toBeVisible();
+    // Dans la fiche SAD : le bloc « Accès au portail » (US-642) nomme aussi la proche aidante liée.
+    await expect(page.getByLabel('Fiche SAD').getByText('Julie Boucher')).toBeVisible();
     await expect(page.getByText('ICLSC-0173')).toBeVisible();
     // Les allergies et les problèmes de santé ne vivent plus qu'à l'onglet Santé (US-570, une seule source).
     await expect(page.getByRole('heading', { name: 'Allergies et problèmes de santé' })).toHaveCount(0);
