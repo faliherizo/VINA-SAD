@@ -1,21 +1,19 @@
 # Accès JDBC admis à demeure (US-609-h, ADR-0229) : la couche de sécurité de la base, écrite en SQL par SGBD.
 # Une classe n'entre ici qu'avec son motif, de la liste fermée de l'ADR-0229 (contexte de session, cloisonnement,
 # comptes et vues de lecture analytique, destruction et épuration face aux verrous en ajout seul, chaîne
-# d'empreintes du journal, verrouillage et compteurs atomiques, schéma d'une bibliothèque tierce), et, depuis
-# l'ADR-0258, l'export de réversibilité générique piloté par le catalogue de la base.
+# d'empreintes du journal, schéma d'une bibliothèque tierce), et, depuis l'ADR-0258, l'export de réversibilité
+# générique piloté par le catalogue de la base. Depuis l'ADR-0267 (US-609-h13), les compteurs, l'épuration du journal
+# (hors son annonce) et les codes des autres établissements sont en JPQL : la liste fermée finale y est arrêtée.
 
-AgregateurAnalytiqueJdbc         # Agrégats sur les vues du schéma analytique (filtrage par établissement de session), SQL généré depuis la définition de graphique de l'utilisateur.
-AmorceDeLaTeteDeChaineJdbc       # Tête de la chaîne d'empreintes du journal d'utilisation (preuve d'intégrité) amorcée par upsert ne-rien-faire sur la connexion et sous la restriction d'établissement de DepotJournalJpa.
-CodesDesAutresEtablissements     # Cloisonnement : lit sous le contournement VERIFICATION_D_UNICITE les seuls codes partagés avec d'autres établissements (aucune ligne), faute d'équivalent SQL Server aux fonctions PostgreSQL hors RLS (ADR-0230).
-CompteurDeBilletsJdbc            # Compteur atomique des numéros de référence des demandes de soutien (ADR-0105, ADR-0258) : upsert incrémenter-et-renvoyer (on conflict … returning / merge with (updlock, holdlock) … output), un rang par année sans doublon ni trou sous concurrence.
-CompteurParFenetreJdbc           # Compteur atomique sous concurrence : upsert incrémenter-et-renvoyer (on conflict … returning / merge with holdlock … output), l'incrément atomique est le contrat.
-ConfigurationHauteDisponibilite  # Câble CompteurParFenetreJdbc et EchecsDuFluxJpa, mais déclare aussi le JdbcTemplateLockProvider de ShedLock (schéma tiers d'une bibliothèque) qui reste en JDBC.
+AmorceDeLaTeteDeChaineJdbc       # Tête de la chaîne d'empreintes du journal (ADR-0013) amorcée par merge … with (updlock, holdlock) sur SQL Server, on conflict do nothing sur PostgreSQL : en JPQL, des premiers actes simultanés s'interbloquent sur SQL Server (ADR-0267).
+AgregateurAnalytiqueJdbc         # Agrégats sur les vues du schéma analytique (filtrage par établissement de session), SQL généré depuis la définition de graphique de l'utilisateur, sur des vues que découvre le catalogue (ADR-0267 : pas d'entité par vue).
+AnnonceDeLEpurationJdbc          # Épuration du journal : set_config / sp_set_session_context, l'annonce que lit la garde en ajout seul (Liquibase 082, 305), dans la transaction JPQL de l'épurateur (ADR-0267).
+ConfigurationHauteDisponibilite  # Déclare le JdbcTemplateLockProvider de ShedLock, schéma tiers d'une bibliothèque qui exige un JdbcTemplate; le compteur de quotas qu'elle câble est en JPQL (ADR-0267).
 EffacementParSgbd                # Destruction : table des effacements par SGBD d'EffaceurDeDonneesJdbc (annonce de destruction, catalogue des clés étrangères, lot avec empreinte), ADR-0230.
 EffacementSurPostgres            # Destruction sur PostgreSQL : set_config local à la transaction et delete … returning avec empreinte sha256, pour franchir l'ajout seul (ADR-0230).
 EffacementSurSqlServer           # Destruction sur SQL Server : SESSION_CONTEXT, bilan for json + empreinte puis suppression table par table dans l'ordre des clés (ADR-0230).
 EffaceurDeDonneesJdbc            # Destruction sur instruction : set_config('telesoin.destruction_en_cours') pour franchir les déclencheurs d'ajout seul, parcours des clés étrangères dans pg_*, delete … returning avec empreinte sha256 des lignes effacées.
-EpurateurDuJournalJdbc           # Purge du journal d'utilisation : set_config / sp_set_session_context pour franchir l'ajout seul, delete et pose de l'ancre (empreinte de chaîne) dans la même transaction.
-LecteurAnalytiqueJdbc            # Lit le catalogue du schéma analytique par SGBD (dialecte.vuesDuSchema) et ses vues, qui filtrent elles-mêmes sur l'établissement du contexte de session; SQL dynamique construit depuis la requête de l'utilisateur.
+LecteurAnalytiqueJdbc            # Lit le catalogue du schéma analytique par SGBD (dialecte.vuesDuSchema) et ses vues, qui filtrent elles-mêmes sur l'établissement du contexte de session; SQL dynamique construit depuis la requête de l'utilisateur, sur des vues sans entité (ADR-0267).
 ProducteurDePaquetZip            # Export de réversibilité d'un établissement (ADR-0014, ADR-0258) : chaque table du catalogue, mappée ou non, lue en flux dans une transaction en lecture répétable; le métamodèle JPA ne voit pas les tables non mappées, un export par lui en omettrait en silence.
 RegistreDesComptesDeLectureJdbc  # Comptes de lecture analytique : routines analytique.ouvrir_compte / revoquer_compte (rôles/logins) et vérification dans pg_roles / sys.database_principals.
 SchemaDeLaBase                   # Catalogue de la base par SGBD (dialecte.tablesDuSchemaCourant : information_schema et pg_class / INFORMATION_SCHEMA et MS_Description, ADR-0258) : la source du périmètre de l'export et du dictionnaire, toutes tables comprises.

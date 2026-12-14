@@ -13,7 +13,8 @@ import ca.vinaitsolution.telesoin.infrastructure.analytique.EchecsDuFluxEnMemoir
 import ca.vinaitsolution.telesoin.infrastructure.debit.CompteurParFenetreEnMemoire;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
-import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJdbc;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurDeDebitRepository;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CompteurParFenetreJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxJpa;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.EchecsDuFluxRepository;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CompteurDeTentativesEnMemoire;
@@ -32,6 +33,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.session.MapSession;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /** Câblage de la haute disponibilité (Devis 17.5, 19.2; ADR-0049). */
 @DisplayName("Câblage de la haute disponibilité")
@@ -57,7 +59,8 @@ class ConfigurationHauteDisponibiliteTest {
                 new EmpreinteSha256(), Clock.systemUTC());
 
         assertThat(configuration.compteurDeLInstance()).isInstanceOf(CompteurParFenetreEnMemoire.class);
-        assertThat(configuration.compteurPartage(mock(JdbcTemplate.class), new DialectePostgres())).isInstanceOf(CompteurParFenetreJdbc.class);
+        assertThat(configuration.compteurPartage(mock(CompteurDeDebitRepository.class),
+                mock(PlatformTransactionManager.class))).isInstanceOf(CompteurParFenetreJpa.class);
         assertThat(configuration.tentativesPartagees(quotas)).isInstanceOf(CompteurDeTentativesParQuota.class);
         assertThat(configuration.tentativesDeLInstance(Clock.systemUTC()))
                 .isInstanceOf(CompteurDeTentativesEnMemoire.class);

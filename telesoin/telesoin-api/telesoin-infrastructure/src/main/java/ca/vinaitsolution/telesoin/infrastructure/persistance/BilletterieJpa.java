@@ -22,8 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Billetterie du soutien (Liquibase 145; ADR-0105, ADR-0229, ADR-0258) : une ligne par demande, son historique en
- * ajout seul, et les numéros de référence réservés par {@link CompteurDeBilletsJdbc}, seul à écrire du SQL (couche
- * SQL par SGBD) parce que son incrément atomique en est le contrat.
+ * ajout seul, et les numéros de référence réservés par {@link ReservationDesNumerosDeBillets}, en JPQL (ADR-0267).
  *
  * <p>Un fait porte son rang dans l'historique. Un fait déjà consigné (même identifiant) n'est pas réécrit; un geste
  * fait sur un état périmé trouve son rang pris et est refusé, plutôt que de s'écrire sur un état qu'il n'a pas lu.
@@ -42,11 +41,11 @@ public class BilletterieJpa implements Billetterie, SuiviDesBillets {
 
     private final BilletsDeSoutienRepository billets;
     private final EvenementsDeBilletRepository faits;
-    private final CompteurDeBilletsJdbc compteur;
+    private final ReservationDesNumerosDeBillets compteur;
     private final CloisonnementDeLaBase cloisonnement;
 
     public BilletterieJpa(BilletsDeSoutienRepository billets, EvenementsDeBilletRepository faits,
-                          CompteurDeBilletsJdbc compteur, CloisonnementDeLaBase cloisonnement) {
+                          ReservationDesNumerosDeBillets compteur, CloisonnementDeLaBase cloisonnement) {
         this.billets = billets;
         this.faits = faits;
         this.compteur = compteur;

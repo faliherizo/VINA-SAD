@@ -3,9 +3,10 @@ package ca.vinaitsolution.telesoin.infrastructure.donnees;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CodesDesAutresEtablissementsRepository;
 import java.util.List;
-import java.util.Map;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import java.util.function.Supplier;
+import org.springframework.stereotype.Component;
 
 /**
  * Les codes de protocole et de questionnaire que possèdent d'autres établissements (critère 13.9, ADR-0090, ADR-0230) :
@@ -13,38 +14,36 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  *
  * <p>Sous le cloisonnement, une sous-requête ne verrait pas les autres établissements, et la garde serait vide. Les
  * codes sont donc lus avant, sous le contournement {@link MotifDeContournement#VERIFICATION_D_UNICITE} — qui l'emporte
- * sur l'identité de l'administrateur —, et liés à la sélection comme une liste. Même lecture sur chaque SGBD; les
- * fonctions {@code telesoin_*_d_autres_etablissements} de PostgreSQL (133), du propriétaire hors RLS, n'ont pas
- * d'équivalent sur SQL Server, dont la Security Policy vise aussi le propriétaire. Seuls des codes sortent, jamais une
- * ligne.
+ * sur l'identité de l'administrateur —, et liés à la sélection comme une liste. Même lecture JPQL sur chaque SGBD
+ * (US-609-h13, ADR-0267); les fonctions {@code telesoin_*_d_autres_etablissements} de PostgreSQL (133), du
+ * propriétaire hors RLS, n'ont pas d'équivalent sur SQL Server, dont la Security Policy vise aussi le propriétaire.
+ * Seuls des codes sortent, jamais une ligne.
  */
-public final class CodesDesAutresEtablissements {
-
-    private static final String PROTOCOLES = "select code from protocole_version where etablissement <> :etablissement "
-            + "union select code from protocole_brouillon where etablissement <> :etablissement";
-    private static final String QUESTIONNAIRES =
-            "select code from questionnaire_brouillon where etablissement <> :etablissement";
+@Component
+public class CodesDesAutresEtablissements {
 
     /* Une liste SQL n'est jamais vide; aucun protocole ni questionnaire ne porte un code vide. */
     private static final List<String> AUCUN = List.of("");
 
-    private CodesDesAutresEtablissements() {
+    private final CodesDesAutresEtablissementsRepository codes;
+    private final CloisonnementDeLaBase cloisonnement;
+
+    public CodesDesAutresEtablissements(CodesDesAutresEtablissementsRepository codes,
+                                        CloisonnementDeLaBase cloisonnement) {
+        this.codes = codes;
+        this.cloisonnement = cloisonnement;
     }
 
-    public static List<String> protocoles(NamedParameterJdbcTemplate jdbc, CloisonnementDeLaBase cloisonnement,
-                                   IdentifiantEtablissement etablissement) {
-        return lire(PROTOCOLES, jdbc, cloisonnement, etablissement);
+    public List<String> protocoles(IdentifiantEtablissement etablissement) {
+        return lire(() -> codes.protocoles(etablissement.code()));
     }
 
-    public static List<String> questionnaires(NamedParameterJdbcTemplate jdbc, CloisonnementDeLaBase cloisonnement,
-                                       IdentifiantEtablissement etablissement) {
-        return lire(QUESTIONNAIRES, jdbc, cloisonnement, etablissement);
+    public List<String> questionnaires(IdentifiantEtablissement etablissement) {
+        return lire(() -> codes.questionnaires(etablissement.code()));
     }
 
-    private static List<String> lire(String requete, NamedParameterJdbcTemplate jdbc,
-                                     CloisonnementDeLaBase cloisonnement, IdentifiantEtablissement etablissement) {
-        List<String> codes = cloisonnement.contourner(MotifDeContournement.VERIFICATION_D_UNICITE, () ->
-                jdbc.queryForList(requete, Map.of("etablissement", etablissement.code()), String.class));
-        return codes.isEmpty() ? AUCUN : codes;
+    private List<String> lire(Supplier<List<String>> lecture) {
+        List<String> lus = cloisonnement.contourner(MotifDeContournement.VERIFICATION_D_UNICITE, lecture);
+        return lus.isEmpty() ? AUCUN : lus;
     }
 }

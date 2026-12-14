@@ -75,6 +75,17 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             + "donnée qui situe un employé, sans usager ni donnée clinique; ancrée sur l'établissement du contexte";
 
     /*
+     * US-609-h13 (ADR-0267) : le compteur de quotas et l'épuration du journal, écrits hier en SQL (JDBC), sont
+     * aujourd'hui des requêtes JPQL; même double admission, au dépôt qui les écrit et à l'adaptateur qui les appelle.
+     */
+    private static final String FENETRES_OUBLIEES = "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque "
+            + "minute; compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée clinique";
+    private static final String JOURNAL_EPURE = "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
+            + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les entrées "
+            + "antérieures au seuil et de rang au plus celui de l'ancre posée dans la même transaction (Liquibase 082, "
+            + "305), et la chaîne restante se vérifie depuis cette ancre";
+
+    /*
      * US-609-h10 : motifs des suppressions des définitions de rapports, écrites hier en SQL (JDBC) et aujourd'hui en
      * JPQL; chacune admise au dépôt Spring Data qui l'écrit et à l'adaptateur qui l'appelle.
      */
@@ -131,6 +142,9 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("RegistreDePresenceEnBase.oublierCetteInstance", PRESENCE_OUBLIEE),
             Map.entry("EchecsDuFluxJpa.noter", ECHECS_OUBLIES),
             Map.entry("EchecsDuFluxJpa.effacer", ECHECS_OUBLIES),
+            Map.entry("CompteurParFenetreJpa.oublierLesFenetresCloses", FENETRES_OUBLIEES),
+            Map.entry("EpurateurDuJournalJpa.epurerDansLaTransaction", JOURNAL_EPURE),
+            Map.entry("EpurationDuJournalRepository.deleteLesVisees", JOURNAL_EPURE),
             Map.entry("DepotNotesDeVersionJpa.reecrireLesElements", "Devis 15.3 (ADR-0038) : éléments d'un brouillon de "
                     + "note de version remplacés en bloc; documentation de la plateforme, non clinique; la base refuse de "
                     + "toucher aux éléments d'une note publiée (Liquibase 084), et la rédaction est journalisée "
@@ -172,13 +186,8 @@ class AucuneSuppressionPhysiqueArchitectureTest {
             Map.entry("DemandesDAccesAuPortailRepository", "US-650 (ADR-0244) : demande d'accès au portail échue, oubliée au "
                     + "délai de l'établissement (DYN-05, 30 j); saisie publique non vérifiée, jamais versée au dossier, "
                     + "ancrée sur l'établissement; l'épuration est journalisée (EPURER_LES_DEMANDES_D_ACCES)"),
-            Map.entry("CompteurParFenetreJdbc", "Devis 19.2 (ADR-0049) : fenêtres de quota closes oubliées chaque minute; "
-                    + "compteurs techniques (empreinte d'un client et nombre de requêtes), sans usager ni donnée "
-                    + "clinique"),
-            Map.entry("EpurateurDuJournalJdbc", "Devis 16.14, 16.19 (ADR-0036) : épuration approuvée du début du journal "
-                    + "d'utilisation, au-delà de sa durée de conservation (au moins 12 mois); la base n'ouvre que les "
-                    + "entrées antérieures au seuil et de rang au plus celui de l'ancre posée dans la même "
-                    + "transaction (Liquibase 082), et la chaîne restante se vérifie depuis cette ancre"),
+            Map.entry("CompteurDeDebitRepository", FENETRES_OUBLIEES),
+            Map.entry("EpurationDuJournalRepository", JOURNAL_EPURE),
             Map.entry("VuesDeRapportRepository", VUES_SUPPRIMEES),
             Map.entry("FiltresDeVuesDeRapportRepository", VUES_SUPPRIMEES),
             Map.entry("RapportsAnalytiquesRepository", RAPPORTS_SUPPRIMES),

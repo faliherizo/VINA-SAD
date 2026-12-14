@@ -19,6 +19,7 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
+import ca.vinaitsolution.telesoin.infrastructure.persistance.CodesDesAutresEtablissementsRepository;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction.Relation;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLaDestruction.TableAEffacer;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
@@ -208,7 +209,8 @@ class EffacementParSgbdTest {
 
         private final CloisonnementDeLaBase cloisonnement =
                 new CloisonnementDeLaBase(new ContexteSessionPostgres("telesoin_application"));
-        private final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+        private final CodesDesAutresEtablissementsRepository depot = mock(CodesDesAutresEtablissementsRepository.class);
+        private final CodesDesAutresEtablissements codes = new CodesDesAutresEtablissements(depot, cloisonnement);
         private final IdentifiantEtablissement ici = new IdentifiantEtablissement("ICI");
 
         @AfterEach
@@ -219,14 +221,11 @@ class EffacementParSgbdTest {
         @Test
         @DisplayName("lus hors du cloisonnement, en liste jamais vide")
         void lus() {
-            when(jdbc.queryForList(anyString(), anyMap(), eq(String.class))).thenReturn(List.of("MPOC"), List.of());
+            when(depot.protocoles("ICI")).thenReturn(List.of("MPOC"), List.of());
 
-            assertThat(CodesDesAutresEtablissements.protocoles(jdbc, cloisonnement, ici)).containsExactly("MPOC");
-            assertThat(CodesDesAutresEtablissements.protocoles(jdbc, cloisonnement, ici)).containsExactly("");
-            verify(jdbc, org.mockito.Mockito.times(2)).queryForList(
-                    eq("select code from protocole_version where etablissement <> :etablissement union select code "
-                            + "from protocole_brouillon where etablissement <> :etablissement"),
-                    eq(Map.of("etablissement", "ICI")), eq(String.class));
+            assertThat(codes.protocoles(ici)).containsExactly("MPOC");
+            assertThat(codes.protocoles(ici)).containsExactly("");
+            verify(depot, org.mockito.Mockito.times(2)).protocoles("ICI");
         }
 
         @Test
@@ -235,16 +234,16 @@ class EffacementParSgbdTest {
             SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                     new UtilisateurTelesoin("admin", ici, Set.of(Role.ROLE_TS_ADMINISTRATION)), null, List.of()));
             List<Object> portees = new java.util.ArrayList<>();
-            when(jdbc.queryForList(anyString(), anyMap(), eq(String.class))).thenAnswer(appel -> {
+            when(depot.questionnaires("ICI")).thenAnswer(appel -> {
                 portees.add(cloisonnement.courante());
                 return List.of("Q1");
             });
 
-            assertThat(CodesDesAutresEtablissements.questionnaires(jdbc, cloisonnement, ici)).containsExactly("Q1");
+            assertThat(codes.questionnaires(ici)).containsExactly("Q1");
             assertThat(portees).containsExactly(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement
                     .PorteeDeLaBase.HorsCloisonnement(MotifDeContournement.VERIFICATION_D_UNICITE));
-            verify(jdbc).queryForList(eq("select code from questionnaire_brouillon where etablissement <> :etablissement"),
-                    eq(Map.of("etablissement", "ICI")), eq(String.class));
+            assertThat(cloisonnement.courante()).as("le contournement se referme après la lecture")
+                    .isNotEqualTo(portees.get(0));
         }
     }
 }

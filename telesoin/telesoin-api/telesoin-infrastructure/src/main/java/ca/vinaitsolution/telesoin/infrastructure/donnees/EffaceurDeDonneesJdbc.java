@@ -58,16 +58,25 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
     private final Clock horloge;
     private final CloisonnementDeLaBase cloisonnement;
     private final DialecteSql dialecte;
+    private final CodesDesAutresEtablissements codes;
 
+    /*
+     * Sept paramètres, au-delà du seuil de quatre : des collaborateurs injectés par Spring, chacun d'une nature distincte
+     * (JDBC, catalogue, transactions, horloge, cloisonnement, SGBD, codes possédés ailleurs); les grouper ne créerait
+     * qu'un sac sans comportement.
+     */
+    @SuppressWarnings("java:S107")
     public EffaceurDeDonneesJdbc(NamedParameterJdbcTemplate jdbc, SchemaDeLaBase schema,
                                  PlatformTransactionManager transactions, Clock horloge,
-                                 CloisonnementDeLaBase cloisonnement, DialecteSql dialecte) {
+                                 CloisonnementDeLaBase cloisonnement, DialecteSql dialecte,
+                                 CodesDesAutresEtablissements codes) {
         this.jdbc = jdbc;
         this.schema = schema;
         this.transaction = new TransactionTemplate(transactions);
         this.horloge = horloge;
         this.cloisonnement = cloisonnement;
         this.dialecte = dialecte;
+        this.codes = codes;
     }
 
     @Override
@@ -90,7 +99,7 @@ public class EffaceurDeDonneesJdbc implements EffaceurDeDonnees {
                                       Function<Effacement, JournalDEffacement> consigner) {
         IdentifiantEtablissement etablissement = instruction.consignation().etablissement();
         MapSqlParameterSource parametres = parametres(instruction).addValue("protocolesDAutresEtablissements",
-                CodesDesAutresEtablissements.protocoles(jdbc, cloisonnement, etablissement));
+                codes.protocoles(etablissement));
         return cloisonnement.restreindreA(etablissement,
                 () -> transaction.execute(etat -> effacerSousRestriction(instruction, parametres, consigner)));
     }

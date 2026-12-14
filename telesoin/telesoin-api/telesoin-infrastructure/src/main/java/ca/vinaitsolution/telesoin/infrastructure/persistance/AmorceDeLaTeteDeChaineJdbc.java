@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.persistance;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.Upsert;
 import java.util.List;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -31,9 +32,18 @@ public class AmorceDeLaTeteDeChaineJdbc {
     /**
      * Amorce la tête si elle manque, sans jamais l'écraser : deux premiers actes simultanés d'un établissement ne
      * doivent ni échouer sur la clé ni repartir de l'origine.
+     *
+     * <p>Sur Oracle, le {@code merge} ne sérialise pas deux insertions simultanées de la même clé : le second attend le
+     * premier puis heurte la clé (ORA-00001). Oracle n'annule que l'instruction fautive, et la tête existe alors, posée
+     * par l'acte gagnant : le refus vaut amorce faite (US-609-h13, ADR-0267). PostgreSQL ({@code on conflict do
+     * nothing}) et SQL Server ({@code merge … with (updlock, holdlock)}) ne le lèvent pas.
      */
     public void amorcer(String etablissement, String origine) {
-        jdbc.update(dialecte.upsert(AMORCER), new MapSqlParameterSource("etablissement", etablissement)
-                .addValue("origine", origine));
+        try {
+            jdbc.update(dialecte.upsert(AMORCER), new MapSqlParameterSource("etablissement", etablissement)
+                    .addValue("origine", origine));
+        } catch (DuplicateKeyException amorceeParUnActeSimultane) {
+            // La tête existe : l'acte se scelle sur elle, sous le verrou que DepotJournalJpa pose ensuite.
+        }
     }
 }

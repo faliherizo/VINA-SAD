@@ -171,3 +171,13 @@ le dictionnaire, le manifeste et son sceau s'écrivent après la photographie. L
 versions des lignes dans `tempdb` le temps de l'export : à surveiller pour un très grand établissement. Une base
 SQL Server où l'instantané ne serait pas permis fait échouer l'export (erreur 3952), au lieu de le bloquer.
 
+
+## Amendement du 2026-12-14 — le compteur des billets en JPQL (ADR-0267)
+
+`CompteurDeBilletsJdbc` est remplacé par `ReservationDesNumerosDeBillets` en JPQL
+([ADR-0267](ADR-0267-residu-sql-en-jpql-et-liste-fermee-finale-de-la-couche-sql-par-sgbd.md)) : `update … set dernier =
+dernier + 1` sous le verrou de la ligne de l'année, lecture dans la même transaction, ouverture de l'année par `insert …
+on conflict do nothing`. L'objection de l'option 2 ci-dessus (la première ouverture d'une année n'a rien à verrouiller)
+est levée par cette insertion, que Hibernate 6.6 rend sans erreur pour la transaction sur chaque SGBD. Le contrat
+(seize ouvertures simultanées : numéros 1 à 16 de l'année) est inchangé; la partie « export de réversibilité » de cette
+décision demeure.

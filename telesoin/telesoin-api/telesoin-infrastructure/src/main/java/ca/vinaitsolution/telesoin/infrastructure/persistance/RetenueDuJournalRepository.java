@@ -9,7 +9,7 @@ import org.springframework.data.repository.query.Param;
 /**
  * Ce que le gel d'usagers retient au journal d'utilisation : tout, depuis la première entrée scellée qui les désigne
  * (ADR-0115; ADR-0229). Une seule lecture, servie au relevé des faits de conservation ({@link FaitsDeConservationJpa})
- * et à l'épuration du journal ({@code EpurateurDuJournalJdbc}), qui la fait dans sa propre transaction.
+ * et à l'épuration du journal ({@code EpurateurDuJournalJpa}), qui la fait dans sa propre transaction.
  */
 public interface RetenueDuJournalRepository extends Repository<EntreeJournalJpa, UUID> {
 
