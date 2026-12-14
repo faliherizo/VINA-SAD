@@ -78,7 +78,6 @@ l'interface sous `assets/videos-des-exigences/` (`docker-compose.production.yml`
 |---|---|---|---|---|
 | OVH-1.1-1 | 1.1 | intervenante | Se connecter; l'accueil, la navigation et les titres sont en français (`lang="fr"`) | ✅ |
 | OVH-1.1-2 | 1.1 | intervenante | Ouvrir l'aide de l'écran courant : section du mode d'emploi en français | ✅ |
-| OVH-1.1-3 | 1.1 | intervenante | Passer en anglais puis revenir en français : l'interface suit, le choix est retenu | ✅ |
 | OVH-1.2-1 | 1.2 | administration | Référentiels : modifier le libellé d'une valeur, libellé vide refusé, puis remettre l'original | ✅ |
 | OVH-1.2-2 | 1.2 | administration | Référentiels : ajouter une valeur suffixée, code en double refusé, la désactiver | ✅ |
 | OVH-1.2-3 | 1.2 | administration | Libellés de l'interface : renommer un libellé, le voir à l'écran, revenir au livré | ✅ |

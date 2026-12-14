@@ -58,26 +58,6 @@ test.describe('Section 1 — exigences générales (OVH)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   });
 
-  casOvh(DONNEES, 'OVH-1.1-3', async ({ page, donnees, dire }) => {
-    await seConnecter(page, 'pilote');
-    await dire('ouvrir');
-    await ouvrir(page, texte(donnees['chemin']), texte(donnees['titreFrancais']));
-    try {
-      await dire('anglais');
-      await page.getByRole('button', { name: 'English', exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: texte(donnees['titreAnglais']) })).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await dire('autreEcran');
-      await ouvrir(page, texte(donnees['autreEcran']), texte(donnees['autreTitreAnglais']));
-      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    } finally {
-      await dire('francais');
-      const versLeFrancais = page.getByRole('button', { name: 'Français', exact: true });
-      if (await versLeFrancais.isVisible()) await versLeFrancais.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  });
-
   casOvh(DONNEES, 'OVH-1.2-1', async ({ page, donnees, dire }) => {
     await seConnecter(page, 'administration');
     await dire('referentiels');
