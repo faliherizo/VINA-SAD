@@ -6,6 +6,19 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { Administration } from './administration';
 import { ServiceComptes, VueCompte } from './service-comptes';
+import { ServiceLiaisonsEntra } from './service-liaisons-entra';
+
+/** Double des liaisons Entra ID préparées (ADR-0261) : la liste en attente est réglée par chaque essai. */
+class ServiceLiaisonsEntraDouble {
+  readonly comptesEnAttente = signal<readonly string[]>([]);
+  readonly charger = jasmine.createSpy('charger').and.resolveTo();
+  readonly consulter = jasmine.createSpy('consulter').and.resolveTo({
+    compte: 'inf.gagnon', emetteur: 'https://idp', liee: true, lieeLe: '2026-12-13T14:00:00Z', preparee: null,
+  });
+  estEnAttente(compte: string): boolean {
+    return this.comptesEnAttente().includes(compte);
+  }
+}
 
 /** Double du service : la liste est un signal que chaque essai règle, chaque geste un espion. */
 class ServiceComptesDouble {
@@ -47,6 +60,7 @@ const compte = (identifiant: string, nomAffichage: string, roles: string[], etat
  */
 describe('Administration des comptes', () => {
   let service: ServiceComptesDouble;
+  let liaisons: ServiceLiaisonsEntraDouble;
   let fixture: ComponentFixture<Administration>;
   let page: HTMLElement;
   const tic = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -75,9 +89,11 @@ describe('Administration des comptes', () => {
 
   beforeEach(() => {
     service = new ServiceComptesDouble();
+    liaisons = new ServiceLiaisonsEntraDouble();
     TestBed.configureTestingModule({
       imports: [Administration],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ServiceComptes, useValue: service }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ServiceComptes, useValue: service },
+        { provide: ServiceLiaisonsEntra, useValue: liaisons }],
     });
     TestBed.inject(ContexteUtilisateur).definir({
       identifiant: 'admin.capitale', nomAffichage: 'Administratrice', etablissement: 'SQ-CN',
@@ -242,5 +258,31 @@ describe('Administration des comptes', () => {
     fixture.detectChanges();
     expect(composant.reponsesDeVerification()).toEqual([]);
     expect(page.querySelector('form.verification')).toBeNull();
+  });
+
+  it('ADR-0261 — signale la liaison Entra ID en attente et ouvre sa préparation dans un dialogue', async () => {
+    liaisons.comptesEnAttente.set(['inf.gagnon']);
+    ouvrir(compte('inf.gagnon', 'Émilie Gagnon', ['ROLE_TS_INTERVENANT']),
+      compte('inf.roy', 'Anne Roy', ['ROLE_TS_INTERVENANT']));
+    expect(liaisons.charger).toHaveBeenCalled();
+
+    const lignes = [...page.querySelectorAll('tbody tr')];
+    expect(lignes[0].textContent).toContain('Liaison Entra ID en attente');
+    expect(lignes[1].textContent).not.toContain('Liaison Entra ID en attente');
+
+    const ouvrirLaLiaison = [...lignes[0].querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Liaison Entra ID'))!;
+    expect(ouvrirLaLiaison.textContent).withContext('le bouton nomme le compte').toContain('inf.gagnon');
+    ouvrirLaLiaison.click();
+    fixture.detectChanges();
+    await tic();
+    fixture.detectChanges();
+    expect(liaisons.consulter).toHaveBeenCalledWith('inf.gagnon');
+    expect(page.querySelector('ts-liaison-entra')?.textContent).toContain('Il n’y a rien à préparer');
+
+    const composant = fixture.componentInstance as unknown as { liaisonOuverte: { set(v: string | null): void } };
+    composant.liaisonOuverte.set(null);
+    fixture.detectChanges();
+    expect(page.querySelector('ts-liaison-entra')).toBeNull();
   });
 });

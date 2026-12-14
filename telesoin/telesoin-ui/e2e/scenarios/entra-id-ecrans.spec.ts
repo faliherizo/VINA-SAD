@@ -145,4 +145,60 @@ test.describe('Entra ID — écrans du fournisseur et des groupes (US-629)', () 
     await expect(section).toContainText('Aucune correspondance déclarée.');
     await verifierLEtat(page, 'Rôles — groupes vides');
   });
+
+  test('EI-10 à EI-12 — liaison Entra ID préparée pour un compte : format refusé, identité déjà liée, attente, révocation', async ({
+    page,
+  }) => {
+    const liaison = donnees.liaisonPreparee;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.goto('/administration');
+    await page.getByRole('button', { name: `Liaison Entra ID — ${liaison.compte}` }).click();
+    const dialogue = page.getByRole('dialog', { name: 'Préparer la liaison Entra ID' });
+    await expect(dialogue).toBeVisible();
+    const champ = dialogue.getByLabel('Identifiant d’objet (Object ID)');
+    await expect(champ).toBeVisible();
+    await expect(dialogue).toContainText('ID d’objet');
+    await verifierLEtat(page, 'Comptes — préparation de la liaison Entra ID ouverte');
+
+    // EI-10 : un identifiant qui n'est pas un GUID est refusé près du champ, qui garde le focus.
+    await champ.fill(liaison.objetInvalide);
+    await dialogue.getByRole('button', { name: 'Préparer la liaison' }).click();
+    await expect(dialogue.getByRole('alert')).toContainText('doit être un GUID');
+    await expect(champ).toHaveAttribute('aria-invalid', 'true');
+    await expect(champ).toBeFocused();
+    await verifierLEtat(page, 'Comptes — identifiant d’objet mal formé');
+
+    // EI-11 : une identité qui ouvre déjà un autre compte est refusée par le serveur, motif affiché près du champ.
+    await champ.fill(liaison.objetDejaLie);
+    await dialogue.getByRole('button', { name: 'Préparer la liaison' }).click();
+    await expect(dialogue.getByRole('alert')).toContainText('ouvre déjà un autre compte');
+    await verifierLEtat(page, 'Comptes — identité déjà liée ailleurs');
+
+    // EI-12 : préparée, la liaison attend avec son échéance; le compte est signalé; elle se révoque.
+    await champ.fill(liaison.objet);
+    await dialogue.getByRole('button', { name: 'Préparer la liaison' }).click();
+    await expect(dialogue).toContainText('Liaison en attente de la première connexion');
+    await expect(dialogue).toContainText(liaison.objet);
+    await expect(dialogue).toContainText('Expire le');
+    await verifierLEtat(page, 'Comptes — liaison Entra ID en attente');
+    await dialogue.getByRole('button', { name: 'Révoquer la liaison préparée' }).click();
+    await expect(dialogue.getByLabel('Identifiant d’objet (Object ID)')).toBeVisible();
+    await dialogue.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await expect(dialogue).toBeHidden();
+    await expect(page.getByRole('button', { name: `Liaison Entra ID — ${liaison.compte}` })).toBeFocused();
+  });
+
+  test('EI-12 (suite) — le compte dont la liaison attend est signalé dans la liste', async ({ page }) => {
+    const liaison = donnees.liaisonPreparee;
+    await seConnecter(page, 'administration');
+    await simulerLApi(page);
+    await page.route('**/api/administration/comptes/liaisons-preparees', async (route) => {
+      await route.fulfill({ json: [{ compte: liaison.compte, objet: liaison.objet, sujet: null,
+        prepareePar: liaison.prepareePar, prepareeLe: liaison.prepareeLe, expireLe: liaison.expireLe }] });
+    });
+    await page.goto('/administration');
+    await expect(page.getByRole('row', { name: new RegExp(liaison.compte) })).toContainText('Liaison Entra ID en attente');
+    await verifierLEtat(page, 'Comptes — compte signalé, liaison en attente');
+  });
 });

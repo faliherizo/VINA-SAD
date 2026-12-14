@@ -98,8 +98,24 @@ Une même personne qui travaille dans deux établissements a toutefois **deux co
 de connexion sont uniques sur toute la plateforme. À la première connexion, le compte est retrouvé par la
 revendication de rattachement (l'UPN), qui ne peut désigner qu'un seul de ces comptes.
 
-Pour le second établissement, convenez avec VINA d'une autre revendication de rattachement, ou attendez la liaison
-préparée par l'administration, proposée en suite d'ADR-0249.
+Pour le second établissement, **l'administration de cet établissement prépare la liaison** (ADR-0261) :
+
+1. Vous lui transmettez l'**ID d'objet** de la personne : centre d'administration Microsoft Entra › Utilisateurs ›
+   la personne › Vue d'ensemble, valeur « ID d'objet » (un GUID, par exemple
+   `3f2504e0-4f89-41d3-9a0c-0305e82c3301`).
+2. Dans Télésoin, l'administration de l'établissement ouvre Administration › Comptes, choisit « Liaison Entra ID » sur
+   le compte de la personne, saisit l'ID d'objet, puis « Préparer la liaison ». Le compte porte alors l'étiquette
+   « Liaison Entra ID en attente ».
+3. À sa première connexion à cet établissement, la personne s'authentifie comme d'habitude. Télésoin reconnaît son
+   ID d'objet et votre locataire, et lie ce compte à son identité. La personne garde **une seule identité** Entra ID,
+   avec un compte et des rôles dans chaque établissement.
+
+La liaison préparée expire si la personne ne s'est pas connectée dans le délai fixé par l'établissement (30 jours par
+défaut, paramètre « liaisonPrepareeJours »). Elle se révoque au même endroit. Elle ne donne aucun rôle : le compte
+garde les siens. Elle est refusée si le compte est déjà lié, ou si cette identité ouvre déjà un autre compte du même
+établissement. Préparation et révocation sont journalisées.
+
+Une autre revendication de rattachement, convenue avec VINA, reste possible.
 
 ## 8. Renouvellement et retrait
 

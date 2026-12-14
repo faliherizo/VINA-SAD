@@ -10,10 +10,44 @@
     "referenceDuSecret": "env:TELESOIN_OIDC_ENTRA_SIMULE_CERT",
     "approbationDesAttributs": "ESSAI-E2E-US-629 — lecture des groupes approuvée (fictif)"
   },
-  "administration": { "utilisateur": "admin.capitale", "etablissement": "SQ-CN" },
-  "groupe": { "id": "a1a1a1a1-0000-4000-8000-000000000001", "libelle": "SAD — Infirmières" },
-  "role": { "code": "INF_GROUPE_ENTRA", "libelle": "Infirmière (groupe de l'annuaire)" },
-  "rattache": { "utilisateur": "inf.tremblay", "nom": "Julie Tremblay", "rolesAttendus": ["ROLE_TS_INTERVENANT"] },
-  "nonRattache": { "utilisateur": "stagiaire", "nom": "Stagiaire sans compte Télésoin" },
-  "autreLocataire": { "utilisateur": "inf.ailleurs", "nom": "Jeton d'un autre locataire (essai)" }
+  "administration": {
+    "utilisateur": "admin.capitale",
+    "etablissement": "SQ-CN"
+  },
+  "groupe": {
+    "id": "a1a1a1a1-0000-4000-8000-000000000001",
+    "libelle": "SAD — Infirmières"
+  },
+  "role": {
+    "code": "INF_GROUPE_ENTRA",
+    "libelle": "Infirmière (groupe de l'annuaire)"
+  },
+  "rattache": {
+    "utilisateur": "inf.tremblay",
+    "nom": "Julie Tremblay",
+    "rolesAttendus": [
+      "ROLE_TS_INTERVENANT"
+    ]
+  },
+  "nonRattache": {
+    "utilisateur": "stagiaire",
+    "nom": "Stagiaire sans compte Télésoin"
+  },
+  "autreLocataire": {
+    "utilisateur": "inf.ailleurs",
+    "nom": "Jeton d'un autre locataire (essai)"
+  },
+  "secondEtablissement": {
+    "_commentaire": "ES-08 (ADR-0261) : la même personne, liée à SQ-CN par son UPN, l'est à SQ-AT par une liaison préparée sur son oid (celui de bac-a-sable/entra-simule/config.exemple.json).",
+    "code": "SQ-AT",
+    "libelle": "VINA Annuaire simulé — Abitibi-Témiscamingue",
+    "administration": "admin.abitibi",
+    "compte": "inf.tremblay.at",
+    "nomAffichage": "Julie Tremblay (Abitibi-Témiscamingue)",
+    "roles": [
+      "ROLE_TS_INTERVENANT"
+    ],
+    "motDePasseInitial": "Essai-E2E-US629-fictif!",
+    "objet": "11111111-1111-4111-8111-111111111111"
+  }
 }

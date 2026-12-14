@@ -17,7 +17,7 @@ import java.util.List;
  * <p>Les clés sont déclarées ici, et le module les déclare à partir d'ici : un paramètre renommé
  * d'un seul côté laisserait la politique retomber en silence sur sa valeur par défaut.
  */
-public class PolitiquesParParametres implements SourceDesPolitiquesDAuthentification {
+public class PolitiquesParParametres implements SourceDesPolitiquesDAuthentification, ValiditeDesLiaisonsPreparees {
 
     public static final String MODULE = "identite";
     public static final String CONNEXION_INSTITUTIONNELLE_OBLIGATOIRE = "connexionInstitutionnelleObligatoire";
@@ -26,6 +26,9 @@ public class PolitiquesParParametres implements SourceDesPolitiquesDAuthentifica
     public static final String INACTIVITE_MINUTES = "sessionInactiviteMinutes";
     public static final String REAUTHENTIFICATION_MINUTES = "reauthentificationApresMinutes";
     public static final String REVALIDATION_MINUTES = "revalidationInstitutionnelleMinutes";
+    /** ADR-0261 : jours pendant lesquels une liaison préparée attend la première connexion (1 à 90, défaut 30). */
+    public static final String LIAISON_PREPAREE_JOURS = "liaisonPrepareeJours";
+    static final long LIAISON_PREPAREE_JOURS_PAR_DEFAUT = 30;
 
     private final ParametresDEtablissement parametres;
 
@@ -56,7 +59,8 @@ public class PolitiquesParParametres implements SourceDesPolitiquesDAuthentifica
                 ChampDeConfiguration.entier(REAUTHENTIFICATION_MINUTES, 1, 60,
                         politique.fenetreDeReauthentification().toMinutes()),
                 ChampDeConfiguration.entier(REVALIDATION_MINUTES, 15, 720,
-                        politique.revalidationInstitutionnelle().toMinutes()));
+                        politique.revalidationInstitutionnelle().toMinutes()),
+                ChampDeConfiguration.entier(LIAISON_PREPAREE_JOURS, 1, 90, LIAISON_PREPAREE_JOURS_PAR_DEFAUT));
     }
 
     @Override
@@ -67,6 +71,12 @@ public class PolitiquesParParametres implements SourceDesPolitiquesDAuthentifica
                         minutes(valeurs, VERROUILLAGE_DUREE_MINUTES)),
                 minutes(valeurs, INACTIVITE_MINUTES), minutes(valeurs, REAUTHENTIFICATION_MINUTES),
                 minutes(valeurs, REVALIDATION_MINUTES));
+    }
+
+    /** Une liaison préparée qui n'a pas servi dans ce délai cesse d'attendre : une identité saisie ne reste pas ouverte. */
+    @Override
+    public Duration validiteDesLiaisonsPreparees(IdentifiantEtablissement etablissement) {
+        return Duration.ofDays(parametres.enVigueur(etablissement, MODULE).entier(LIAISON_PREPAREE_JOURS));
     }
 
     private static Duration minutes(ConfigurationDeModule valeurs, String cle) {

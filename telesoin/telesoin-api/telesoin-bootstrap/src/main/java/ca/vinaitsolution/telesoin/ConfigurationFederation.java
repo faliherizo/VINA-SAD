@@ -11,6 +11,7 @@ import ca.vinaitsolution.telesoin.application.identite.GererLesAccesLocaux;
 import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
 import ca.vinaitsolution.telesoin.application.identite.PolitiquesParParametres;
+import ca.vinaitsolution.telesoin.application.identite.PreparerLesLiaisonsInstitutionnelles;
 import ca.vinaitsolution.telesoin.application.identite.ProposerDesRolesParGroupes;
 import ca.vinaitsolution.telesoin.application.identite.ReglesDeConnexion;
 import ca.vinaitsolution.telesoin.application.identite.SeConnecterParFederation;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotCorrespondancesDeGroupes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsPreparees;
 import ca.vinaitsolution.telesoin.domain.identite.DepotPropositionsDeRoles;
 import ca.vinaitsolution.telesoin.domain.identite.EssaiDuFournisseur;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
@@ -156,12 +158,13 @@ public class ConfigurationFederation {
                                                              GenerateurDEtat generateurDEtat,
                                                              DepotLiaisonsInstitutionnelles liaisons,
                                                              ProposerDesRolesParGroupes proposer,
+                                                             DepotLiaisonsPreparees preparees,
                                                              DepotComptes comptes,
                                                              OuvrirUneSession ouvrirUneSession,
                                                              ReglesDeConnexion regles,
                                                              JournalDesAuthentifications journal, Clock horloge) {
         return new SeConnecterParFederation(new SeConnecterParFederation.Federation(configurations, protocole,
-                generateurDEtat, liaisons, proposer), comptes, ouvrirUneSession,
+                generateurDEtat, liaisons, proposer, preparees), comptes, ouvrirUneSession,
                 new OuvrirUneSession.Encadrement(regles, journal, horloge));
     }
 
@@ -172,6 +175,17 @@ public class ConfigurationFederation {
                                                                  DepotAttributionsDeRoles attributions,
                                                                  ChargementDesRoles roles) {
         return new ProposerDesRolesParGroupes(correspondances, propositions, attributions, roles::nouvelIdentifiant);
+    }
+
+    /** ADR-0261 : l'administration prépare la liaison d'un compte; l'échéance est un paramètre du module « identite ». */
+    @Bean
+    public PreparerLesLiaisonsInstitutionnelles preparerLesLiaisonsInstitutionnelles(
+            DepotLiaisonsPreparees preparees, DepotLiaisonsInstitutionnelles liaisons, DepotComptes comptes,
+            DepotConfigurationsDeFederation configurations, ParametresDEtablissement parametres,
+            ChargementDesRoles roles, Clock horloge) {
+        return new PreparerLesLiaisonsInstitutionnelles(new PreparerLesLiaisonsInstitutionnelles.Depots(preparees,
+                liaisons, comptes, configurations), new PolitiquesParParametres(parametres), roles::nouvelIdentifiant,
+                horloge);
     }
 
     @Bean

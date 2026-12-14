@@ -17,6 +17,12 @@ public interface DepotLiaisonsInstitutionnelles {
     /** La liaison en vigueur de ce compte avec cet émetteur, quel qu'en soit le sujet. */
     Optional<LiaisonInstitutionnelle> duCompte(IdentifiantEtablissement etablissement, String emetteur, String compte);
 
+    /**
+     * La liaison en vigueur, dans cet établissement et auprès de cet émetteur, qui a conservé cet identifiant d'objet
+     * ({@code oid}) : l'identité qu'une liaison préparée attend ne doit pas déjà ouvrir un autre compte (ADR-0261).
+     */
+    Optional<LiaisonInstitutionnelle> deLObjet(IdentifiantEtablissement etablissement, String emetteur, String objet);
+
     /** Inscrit une liaison; un sujet ou un compte déjà lié auprès du même émetteur est refusé par la base. */
     void lier(LiaisonInstitutionnelle liaison);
 }

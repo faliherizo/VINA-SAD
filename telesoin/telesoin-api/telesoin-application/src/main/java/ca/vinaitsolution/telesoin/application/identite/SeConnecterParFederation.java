@@ -8,9 +8,12 @@ import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.identite.DepotConfigurationsDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsInstitutionnelles;
+import ca.vinaitsolution.telesoin.domain.identite.DepotLiaisonsPreparees;
 import ca.vinaitsolution.telesoin.domain.identite.GenerateurDEtat;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
 import ca.vinaitsolution.telesoin.domain.identite.LiaisonInstitutionnelle;
+import ca.vinaitsolution.telesoin.domain.identite.LiaisonPreparee;
+import ca.vinaitsolution.telesoin.domain.identite.LiaisonsPreparees;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
@@ -41,6 +44,11 @@ import java.util.Optional;
  * c'est le sujet qui désigne le compte : un UPN renommé suit la même personne, et un UPN — ou un courriel — réattribué à
  * une autre personne ne lui ouvre pas le compte de la première.
  *
+ * <p><strong>Liaison préparée (ADR-0261).</strong> Avant la revendication, une liaison que l'administration a préparée
+ * pour un compte de l'établissement, et que le jeton atteste ({@code oid} ou {@code sub}, même locataire), désigne le
+ * compte : c'est ce qui permet à une personne de deux établissements du même locataire d'ouvrir son second compte,
+ * que son UPN ne désigne pas. Elle sert une fois, et jamais par-dessus une liaison existante.
+ *
  * <p><strong>Second facteur.</strong> Si l'établissement exige que son fournisseur atteste une
  * authentification multifacteur, cette attestation — signée, donc vérifiable — en tient lieu. Sinon
  * le facteur local reste exigé s'il est actif, et imposé aux comptes privilégiés.
@@ -59,6 +67,7 @@ public class SeConnecterParFederation {
     private final GenerateurDEtat generateur;
     private final DepotLiaisonsInstitutionnelles liaisons;
     private final PremiereConnexionInstitutionnelle premiereConnexion;
+    private final DepotLiaisonsPreparees preparees;
     private final DepotComptes comptes;
     private final OuvrirUneSession ouvrirUneSession;
     private final ReglesDeConnexion regles;
@@ -66,18 +75,12 @@ public class SeConnecterParFederation {
     private final Clock horloge;
 
     /**
-     * Le fournisseur, son protocole, la source d'aléa, les liaisons des sujets aux comptes et ce qui suit une première
-     * connexion, réunis pour garder la signature lisible.
+     * Le fournisseur, son protocole, la source d'aléa, les liaisons des sujets aux comptes, ce qui suit une première
+     * connexion et les liaisons préparées par l'administration, réunis pour garder la signature lisible.
      */
     public record Federation(DepotConfigurationsDeFederation configurations, ProtocoleDeFederation protocole,
                              GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons,
-                             PremiereConnexionInstitutionnelle premiereConnexion) {
-
-        /** Sans suite à la première connexion : aucun groupe ne propose de rôle. */
-        public Federation(DepotConfigurationsDeFederation configurations, ProtocoleDeFederation protocole,
-                          GenerateurDEtat generateur, DepotLiaisonsInstitutionnelles liaisons) {
-            this(configurations, protocole, generateur, liaisons, PremiereConnexionInstitutionnelle.SANS_SUITE);
-        }
+                             PremiereConnexionInstitutionnelle premiereConnexion, DepotLiaisonsPreparees preparees) {
     }
 
     public SeConnecterParFederation(Federation federation, DepotComptes comptes, OuvrirUneSession ouvrirUneSession,
@@ -87,6 +90,7 @@ public class SeConnecterParFederation {
         this.generateur = federation.generateur();
         this.liaisons = federation.liaisons();
         this.premiereConnexion = federation.premiereConnexion();
+        this.preparees = federation.preparees();
         this.comptes = comptes;
         this.ouvrirUneSession = ouvrirUneSession;
         this.regles = encadrement.regles();
@@ -237,8 +241,11 @@ public class SeConnecterParFederation {
     private CompteUtilisateur compteDe(IdentiteAttestee identite, DemandeDeFederation demande, Instant maintenant) {
         IdentifiantEtablissement etablissement = demande.etablissement();
         Optional<LiaisonInstitutionnelle> liaison = liaisons.duSujet(etablissement, identite.sujet());
-        CompteUtilisateur compte = liaison.isPresent() ? compteLie(liaison.get(), identite)
-                : compteARattacher(identite, etablissement);
+        Optional<LiaisonPreparee> preparee = liaison.isPresent() ? Optional.empty()
+                : new LiaisonsPreparees(preparees.ouvertes(etablissement)).attesteePar(identite, maintenant);
+        CompteUtilisateur compte = liaison.map(existante -> compteLie(existante, identite))
+                .or(() -> preparee.map(attendue -> comptePrepare(attendue, identite)))
+                .orElseGet(() -> compteARattacher(identite, etablissement));
         if (!compte.peutSeConnecterA(maintenant)) {
             // Un compte désactivé ou verrouillé le reste, quelle que soit la porte empruntée.
             throw refuser(etablissement, compte.identifiant(), "compte désactivé ou verrouillé");
@@ -247,11 +254,41 @@ public class SeConnecterParFederation {
             throw refuser(etablissement, compte.identifiant(), "réauthentification d'un autre compte");
         }
         if (liaison.isEmpty()) {
-            IdentiteAttestee.AttributsDuLocataire attributs = identite.attributs();
-            liaisons.lier(new LiaisonInstitutionnelle(etablissement, identite.sujet(), compte.identifiant(), maintenant,
-                    attributs.locataire(), attributs.objet()));
-            // Les groupes ne proposent un rôle qu'ici, à la première connexion; jamais recalculés ensuite (ADR-0249).
-            premiereConnexion.constater(etablissement, compte.identifiant(), attributs.groupes(), maintenant);
+            lier(identite, etablissement, compte, maintenant);
+            preparee.ifPresent(attendue -> consommer(attendue, maintenant));
+        }
+        return compte;
+    }
+
+    /** La première connexion de ce sujet : la liaison s'inscrit, et les groupes proposent leurs rôles. */
+    private void lier(IdentiteAttestee identite, IdentifiantEtablissement etablissement, CompteUtilisateur compte,
+                      Instant maintenant) {
+        IdentiteAttestee.AttributsDuLocataire attributs = identite.attributs();
+        liaisons.lier(new LiaisonInstitutionnelle(etablissement, identite.sujet(), compte.identifiant(), maintenant,
+                attributs.locataire(), attributs.objet()));
+        // Les groupes ne proposent un rôle qu'ici, à la première connexion; jamais recalculés ensuite (ADR-0249).
+        premiereConnexion.constater(etablissement, compte.identifiant(), attributs.groupes(), maintenant);
+    }
+
+    /** La liaison préparée a servi : elle se clôt, et la trace dit que la personne l'a confirmée en se connectant. */
+    private void consommer(LiaisonPreparee preparee, Instant maintenant) {
+        preparees.enregistrer(preparee.consommer(maintenant));
+        journal.reussite(preparee.etablissement(), preparee.compte(), "liaison institutionnelle préparée confirmée");
+    }
+
+    /**
+     * Le compte que l'administration a préparé pour cette identité — à condition qu'il soit toujours de
+     * l'établissement, et qu'aucun sujet de cet émetteur n'y soit déjà lié : une liaison préparée ne remplace jamais
+     * une liaison existante.
+     */
+    private CompteUtilisateur comptePrepare(LiaisonPreparee preparee, IdentiteAttestee identite) {
+        IdentifiantEtablissement etablissement = preparee.etablissement();
+        CompteUtilisateur compte = comptes.parIdentifiantDeConnexion(preparee.compte())
+                .filter(trouve -> trouve.etablissement().equals(etablissement))
+                .orElseThrow(() -> refuser(etablissement, identite.identifiant(),
+                        "liaison préparée sans compte de l'établissement"));
+        if (liaisons.duCompte(etablissement, identite.sujet().emetteur(), compte.identifiant()).isPresent()) {
+            throw refuser(etablissement, compte.identifiant(), "liaison préparée pour un compte déjà lié");
         }
         return compte;
     }

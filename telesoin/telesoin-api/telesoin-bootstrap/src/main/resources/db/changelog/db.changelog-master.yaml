@@ -452,3 +452,6 @@ databaseChangeLog:
   # US-634 (ADR-0251) : appareils inscrits à la sonnerie des appels par notification poussée (pendant SQL Server : 391).
   - include:
       file: db/changelog/390-appareils-de-sonnerie.sql
+  # US-629, suite (ADR-0261) : liaison institutionnelle préparée par l'administration (pendant SQL Server : 397).
+  - include:
+      file: db/changelog/392-liaison-preparee.sql

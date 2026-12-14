@@ -135,6 +135,8 @@ http DELETE /api/session
 http DELETE /api/suivis/consentements/{identifiantConsentement}
 http GET /api/administration/clients-externes
 http GET /api/administration/comptes
+http GET /api/administration/comptes/liaisons-preparees
+http GET /api/administration/comptes/{identifiant}/liaison-institutionnelle
 http GET /api/administration/cycles-de-vie
 http GET /api/administration/cycles-de-vie/permissions-exigibles
 http GET /api/administration/cycles-de-vie/{objet}
@@ -503,6 +505,8 @@ http POST /api/administration/clients-externes
 http POST /api/administration/clients-externes/{client}/revocation
 http POST /api/administration/comptes
 http POST /api/administration/comptes/{identifiant}/desactivation
+http POST /api/administration/comptes/{identifiant}/liaison-preparee
+http POST /api/administration/comptes/{identifiant}/liaison-preparee/revocation
 http POST /api/administration/comptes/{identifiant}/reactivation
 http POST /api/administration/comptes/{identifiant}/reinitialisation
 http POST /api/administration/cycles-de-vie/{objet}/versions

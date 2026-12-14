@@ -173,7 +173,7 @@ public interface ContratDesComptesEtDeLaFederation extends IdentiteEtAccesDuCont
     }
 
     @Test
-    @DisplayName("liaisons : relues par sujet et par compte; un sujet en vigueur ne se lie qu'une fois")
+    @DisplayName("liaisons : relues par sujet, par compte et par objet; un sujet en vigueur ne se lie qu'une fois")
     default void liaisonsInstitutionnelles() {
         IdentifiantEtablissement ici = etablissementNeuf();
         IdentifiantEtablissement ailleurs = etablissementNeuf();
@@ -189,6 +189,9 @@ public interface ContratDesComptesEtDeLaFederation extends IdentiteEtAccesDuCont
         assertThat(depot.duCompte(ici, sujet.emetteur(), "inf.roy")).contains(liaison);
         assertThat(depot.duCompte(ici, "https://autre.exemple.ca", "inf.roy")).isEmpty();
         assertThat(depot.duSujet(ailleurs, sujet)).isEmpty();
+        assertThat(depot.deLObjet(ici, sujet.emetteur(), "objet-entra-roy")).as("ADR-0261").contains(liaison);
+        assertThat(depot.deLObjet(ici, "https://autre.exemple.ca", "objet-entra-roy")).isEmpty();
+        assertThat(depot.deLObjet(ailleurs, sujet.emetteur(), "objet-entra-roy")).isEmpty();
         assertThatThrownBy(() -> depot.lier(new LiaisonInstitutionnelle(ici, sujet, "autre.compte", LE.plusSeconds(1),
                 null, null))).as("même sujet, deux comptes").isInstanceOf(DataIntegrityViolationException.class);
         assertThat(depot.duSujet(ici, sujet)).contains(liaison);

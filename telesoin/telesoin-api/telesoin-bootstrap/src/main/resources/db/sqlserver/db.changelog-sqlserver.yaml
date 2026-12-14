@@ -108,6 +108,9 @@ databaseChangeLog:
   # US-609-h-4 (ADR-0229) : remplacement unique des heures autorisées hors valeurs nulles (PostgreSQL : 214, inchangée).
   - include:
       file: db/sqlserver/393-remplacement-unique-des-heures-autorisees.sql
+  # US-629, suite (ADR-0261) : liaison institutionnelle préparée par l'administration (pendant PostgreSQL : 392).
+  - include:
+      file: db/sqlserver/397-liaison-preparee.sql
 
   # -----------------------------------------------------------------------------------------------------------------
   # TOUJOURS EN DERNIER : cloisonne toute table à colonne etablissement créée plus haut (runAlways, ADR-0223).
