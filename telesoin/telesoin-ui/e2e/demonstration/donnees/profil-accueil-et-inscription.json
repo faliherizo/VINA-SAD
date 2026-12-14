@@ -1,0 +1,465 @@
+{
+  "_description": "Démonstration US-628, profil accueil et inscription : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-accueil-et-inscription.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "accueil et inscription",
+  "compte": "inscription",
+  "identifiant": "agent.inscription",
+  "roles": [
+    "ROLE_TS_INSCRIPTION"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 3 du film : une personne entre au registre, et sa demande dans la file",
+      "premiere": "DEMO-INS-01",
+      "derniere": "DEMO-INS-09"
+    }
+  ],
+  "prealables": [],
+  "remise": [
+    "La fiche créée (suffixée) reste au registre : un dossier ne s'efface pas. Elle sert à l'acte 6 (liste d'attente, diapositive du pilote)."
+  ],
+  "partage": {
+    "nouvelleUsagere": {
+      "nom": "Lavoie",
+      "prenom": "Rose",
+      "dateDeNaissance": "1948-03-14"
+    },
+    "demande": {
+      "usager": "Lavoie",
+      "service": "Soins infirmiers",
+      "provenance": "Médecin",
+      "equipe": "Soutien à domicile — secteur Nord",
+      "priorite": "Régulière",
+      "objet": "Évaluation à domicile après congé de l'hôpital",
+      "elementsManquants": "Résumé de congé"
+    }
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-INS-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "L'agent d'inscription se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/accueil"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `agent.inscription` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "L'agent d'inscription se connecte. C'est par lui qu'une personne entre au registre, et que sa demande arrive."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "L'accueil de l'agent d'inscription : le registre, les demandes, les listes d'attente",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-02",
+      "numero": 2,
+      "criteres": [
+        "3.3"
+      ],
+      "titre": "Recherche d'usager multicritère",
+      "sujet": "Avant de créer, on cherche : la recherche détaillée dit clairement qu'aucun usager ne répond.",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Usagers",
+        "menu": "Suivi"
+      },
+      "depart": "Accueil de l'agent d'inscription.",
+      "reprend": [
+        "OVH-3.3-1"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Usagers », puis « Recherche détaillée »",
+          "voir": "Les critères : nom, prénom, date de naissance, NAM, numéro de dossier, adresse, identifiant source",
+          "narration": "Le registre des usagers. Avant toute création, l'agent cherche la personne, par tous les critères que l'écran offre."
+        },
+        {
+          "cle": "chercher",
+          "geste": "Taper « Lavoie » et « Rose » (caractère par caractère), « Rechercher »",
+          "voir": "« Aucun usager ne répond »",
+          "narration": "Rose Lavoie n'est pas encore au registre : l'écran le dit clairement."
+        }
+      ],
+      "controles": [
+        "Le message « aucun usager » est visible.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La recherche reste affichée ; la création part d'ici.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-03",
+      "numero": 3,
+      "criteres": [
+        "3.1"
+      ],
+      "titre": "Création ou rapprochement du dossier, prévention des doublons",
+      "sujet": "Une fiche se crée : un NAM à clé de contrôle fausse est refusé, puis la fiche est créée.",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Usagers",
+        "menu": "Suivi"
+      },
+      "depart": "Recherche sans résultat, laissée par la diapositive 2.",
+      "reprend": [
+        "OVH-3.1-1"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "saisir",
+          "geste": "« Nouvelle fiche » ; taper nom, prénom, date de naissance, et un NAM dont la clé est fausse",
+          "voir": "Le formulaire rempli champ par champ",
+          "narration": "Il commence une nouvelle fiche : nom, prénom, date de naissance, et un numéro d'assurance maladie dont la clé de contrôle est fausse."
+        },
+        {
+          "cle": "refus",
+          "geste": "Quitter le champ du NAM",
+          "voir": "« ne passe pas la clé de contrôle » ; « Créer » inactif",
+          "narration": "L'écran le dit aussitôt, et le bouton de création reste inactif."
+        },
+        {
+          "cle": "corriger",
+          "geste": "Corriger le NAM (clé valide, calculée pour l'exécution)",
+          "voir": "« Créer » s'active",
+          "narration": "Il corrige le numéro : la création devient possible."
+        },
+        {
+          "cle": "creer",
+          "geste": "« Créer »",
+          "voir": "La fiche de Rose Lavoie, au registre",
+          "narration": "Il crée la fiche : Rose Lavoie entre au registre."
+        }
+      ],
+      "controles": [
+        "Le refus de la clé est visible et « Créer » est inactif tant qu'il dure.",
+        "La fiche créée s'ouvre sur son titre.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La fiche de Rose Lavoie reste ouverte.",
+      "donnees": {
+        "nom": "Lavoie",
+        "prenom": "Rose",
+        "refus": "ne passe pas la clé de contrôle"
+      }
+    },
+    {
+      "id": "DEMO-INS-04",
+      "numero": 4,
+      "criteres": [
+        "3.1"
+      ],
+      "titre": "Création ou rapprochement du dossier, prévention des doublons",
+      "sujet": "Une seconde saisie au même NAM reprend la fiche existante : une personne, un seul dossier.",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Usagers",
+        "menu": "Suivi"
+      },
+      "depart": "Fiche de Rose Lavoie.",
+      "reprend": [
+        "OVH-3.1-2"
+      ],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "encore",
+          "geste": "Revenir au registre (fil d'Ariane), « Nouvelle fiche », ressaisir la même personne au même NAM, « Créer »",
+          "voir": "Aucun second dossier : la fiche existante est reprise",
+          "narration": "Il saisit de nouveau la même personne, au même numéro : aucun second dossier n'est créé, la fiche existante est reprise."
+        },
+        {
+          "cle": "fiche",
+          "geste": "Ouvrir la fiche reprise",
+          "voir": "Le même identifiant de dossier qu'à la diapositive 3",
+          "narration": "C'est bien le dossier unique de Rose Lavoie."
+        }
+      ],
+      "controles": [
+        "L'identifiant du dossier est celui créé à la diapositive 3.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La fiche reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-05",
+      "numero": 5,
+      "criteres": [
+        "2.1"
+      ],
+      "titre": "File de travail filtrable des demandes",
+      "sujet": "Une demande se reçoit pour la nouvelle usagère, incomplète : l'élément manquant est inscrit.",
+      "ecran": {
+        "route": "/demandes",
+        "titre": "Demandes de services",
+        "menu": "Suivi"
+      },
+      "depart": "Fiche de Rose Lavoie.",
+      "reprend": [
+        "OVH-2.1-1"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Demandes », « Recevoir une demande »",
+          "voir": "Le formulaire de réception",
+          "narration": "Une demande de services arrive pour Rose Lavoie. L'agent ouvre la file des demandes et la reçoit."
+        },
+        {
+          "cle": "usager",
+          "geste": "Chercher « Lavoie » au registre, choisir Rose Lavoie",
+          "voir": "L'usagère choisie",
+          "narration": "Il cherche l'usagère au registre : Rose Lavoie est trouvée."
+        },
+        {
+          "cle": "service",
+          "geste": "Service « Soins infirmiers », provenance « Médecin », priorité « Régulière », équipe du secteur Nord",
+          "voir": "Les listes remplies",
+          "narration": "Les soins infirmiers, demandés par un médecin, pour l'équipe de soutien à domicile du secteur Nord."
+        },
+        {
+          "cle": "objet",
+          "geste": "Taper l'objet, puis l'élément manquant « Résumé de congé », « Enregistrer »",
+          "voir": "« Demande de Lavoie, Rose reçue. »",
+          "narration": "Il en décrit l'objet ; le résumé de congé manque : il l'inscrit comme élément manquant, et enregistre."
+        },
+        {
+          "cle": "fiche",
+          "geste": "Ouvrir la demande reçue",
+          "voir": "Sa fiche : priorité, provenance, élément manquant",
+          "narration": "La fiche de la demande dit ce qui manque."
+        }
+      ],
+      "controles": [
+        "La demande est listée dans « Incomplètes ».",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La demande reste ouverte.",
+      "donnees": {
+        "usager": "Lavoie",
+        "service": "Soins infirmiers",
+        "provenance": "Médecin",
+        "equipe": "Soutien à domicile — secteur Nord",
+        "priorite": "Régulière",
+        "objet": "Évaluation à domicile après congé de l'hôpital",
+        "elementsManquants": "Résumé de congé"
+      }
+    },
+    {
+      "id": "DEMO-INS-06",
+      "numero": 6,
+      "criteres": [
+        "2.5"
+      ],
+      "titre": "Listes d'attente par service",
+      "sujet": "Aucune place n'est libre : la demande s'inscrit en liste d'attente du service ; une seconde inscription est refusée.",
+      "ecran": {
+        "route": "/demandes",
+        "titre": "Demandes de services",
+        "menu": "Suivi"
+      },
+      "depart": "La demande de Rose Lavoie, ouverte.",
+      "reprend": [
+        "OVH-2.5-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "inscrire",
+          "geste": "« Inscrire en liste d'attente », confirmer",
+          "voir": "« Demande inscrite en liste d'attente. »",
+          "narration": "Aucune place n'est libre : il inscrit la demande en liste d'attente du service."
+        },
+        {
+          "cle": "encore",
+          "geste": "« Inscrire en liste d'attente » de nouveau",
+          "voir": "« déjà inscrite » : refusé",
+          "narration": "Une seconde inscription est refusée : la demande est déjà inscrite."
+        },
+        {
+          "cle": "liste",
+          "geste": "Menu Suivi → « Listes d'attente », service « Soins infirmiers »",
+          "voir": "L'inscription, avec sa date et sa priorité",
+          "narration": "La liste d'attente du service la montre, avec sa date d'inscription et sa priorité."
+        }
+      ],
+      "controles": [
+        "L'inscription est listée une seule fois.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La liste d'attente reste ouverte ; le pilote la reprendra à l'acte 6.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-07",
+      "numero": 7,
+      "criteres": [
+        "2.1"
+      ],
+      "titre": "File de travail filtrable des demandes",
+      "sujet": "La file des demandes se filtre : nouvelles, urgentes, incomplètes, assignées, en attente, échues.",
+      "ecran": {
+        "route": "/demandes",
+        "titre": "Demandes de services",
+        "menu": "Suivi"
+      },
+      "depart": "Listes d'attente.",
+      "reprend": [
+        "OVH-2.1-2"
+      ],
+      "dureeCibleS": 55,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Demandes »",
+          "voir": "Les compteurs par catégorie",
+          "narration": "La file des demandes compte chaque catégorie."
+        },
+        {
+          "cle": "incompletes",
+          "geste": "Filtre « Incomplètes »",
+          "voir": "La demande de Rose Lavoie y figure",
+          "narration": "Les incomplètes : la demande de Rose Lavoie y figure."
+        },
+        {
+          "cle": "autres",
+          "geste": "Filtres « Assignées », « En attente », « Échues », un à un",
+          "voir": "Le décompte change à chaque filtre",
+          "narration": "La file se filtre aussi sur les demandes assignées, en attente, et échues."
+        },
+        {
+          "cle": "pagination",
+          "geste": "Avancer d'une page dans la file, puis revenir",
+          "voir": "« Lignes x à y sur n »",
+          "narration": "Elle se pagine, sans rien perdre des filtres."
+        }
+      ],
+      "controles": [
+        "Chaque filtre change le décompte affiché.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La file reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-08",
+      "numero": 8,
+      "criteres": [
+        "3.1"
+      ],
+      "titre": "Création ou rapprochement du dossier, prévention des doublons",
+      "sujet": "Les doublons signalés par l'index patient arrivent dans une file ; aucune fusion sans motif.",
+      "ecran": {
+        "route": "/doublons-d-usagers",
+        "titre": "Doublons d'usagers",
+        "menu": "Suivi"
+      },
+      "depart": "File des demandes.",
+      "reprend": [
+        "OVH-3.1-3"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Doublons d'usagers »",
+          "voir": "La file et son état réel",
+          "narration": "Les doublons signalés par l'index patient arrivent dans une file."
+        },
+        {
+          "cle": "etat",
+          "geste": "Lire l'état de la file",
+          "voir": "L'index patient régional n'est pas branché (⛔ E-01) : l'écran le dit, sans rien inventer",
+          "narration": "Sur la démonstration, l'index patient régional n'est pas branché : la file dit ce qu'elle contient, et aucune fusion ne se fait sans motif."
+        },
+        {
+          "cle": "decides",
+          "geste": "« Afficher aussi les doublons décidés »",
+          "voir": "Les décisions passées, ou la file vide annoncée",
+          "narration": "Il affiche aussi les doublons déjà décidés."
+        }
+      ],
+      "controles": [
+        "L'état réel de la file est affiché (aucune donnée simulée).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La file des doublons reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-INS-09",
+      "numero": 9,
+      "criteres": [
+        "3.1"
+      ],
+      "titre": "Création ou rapprochement du dossier, prévention des doublons",
+      "sujet": "Ce que le profil accueil et inscription ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/doublons-d-usagers"
+      },
+      "depart": "Doublons d'usagers.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/rapports` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "L'agent d'inscription tente d'ouvrir les rapports de l'établissement : l'accès lui est refusé."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/rapports`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/rapports` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/exploitation/billetterie` et `GET /api/administration/parametres` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour le pilote clinique (acte 4).",
+      "donnees": {}
+    }
+  ]
+}

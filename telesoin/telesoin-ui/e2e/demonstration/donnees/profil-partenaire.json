@@ -1,0 +1,242 @@
+{
+  "_description": "Démonstration US-628, profil partenaire : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-partenaire.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "partenaire",
+  "compte": "partenaire",
+  "identifiant": "partenaire.demonstration",
+  "roles": [
+    "ROLE_TS_PARTENAIRE"
+  ],
+  "surface": "Application web, 1280 × 800 — portail partenaire",
+  "parties": [
+    {
+      "place": "Acte 7 du film : le partenaire reçoit, accepte, confirme et signale",
+      "premiere": "DEMO-PAR-01",
+      "derniere": "DEMO-PAR-05"
+    }
+  ],
+  "prealables": [
+    "Le compte est rattaché au partenaire inscrit par le pilote à l'acte 4 (fait par l'API, comme dans la section 8 de la campagne OVH).",
+    "La demande « Soins de plaie confiés au partenaire » lui a été orientée par l'intervenante à l'acte 5 (diapositive 14) : rien n'est préparé d'autre."
+  ],
+  "remise": [
+    "Le mandat, le service déclaré et le signalement restent : ils sont la trace des échanges avec le partenaire."
+  ],
+  "partage": {
+    "partenaire": "VINA Aide à domicile",
+    "usager": "Boucher, Sophie"
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-PAR-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Le partenaire se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/portail-partenaire",
+        "titre": "Portail partenaire"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `partenaire.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "Le prestataire partenaire se connecte. Il n'a qu'un écran : son portail."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "Son portail, en français : ses avis, ses demandes, ses mandats — rien d'autre",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PAR-02",
+      "numero": 2,
+      "criteres": [
+        "8.6"
+      ],
+      "titre": "Notifications aux partenaires",
+      "sujet": "Les partenaires sont notifiés : la nouvelle demande, action requise, vient en premier.",
+      "ecran": {
+        "route": "/portail-partenaire",
+        "titre": "Portail partenaire"
+      },
+      "depart": "Portail ouvert.",
+      "reprend": [
+        "OVH-8.6-1"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "avis",
+          "geste": "Pointer la liste des avis",
+          "voir": "« Action requise » en tête : la nouvelle demande à accepter",
+          "narration": "Ses avis mettent d'abord les actions requises, dont la nouvelle demande à accepter."
+        },
+        {
+          "cle": "suivre",
+          "geste": "Suivre l'avis",
+          "voir": "La demande orientée, pour Sophie Boucher",
+          "narration": "Il suit l'avis : il mène à la demande orientée."
+        }
+      ],
+      "controles": [
+        "L'avis en tête porte « Action requise ».",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision."
+      ],
+      "suite": "La demande orientée reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PAR-03",
+      "numero": 3,
+      "criteres": [
+        "8.2",
+        "8.4"
+      ],
+      "titre": "Portail partenaire sécurisé",
+      "sujet": "Le portail ne montre que ce que son type lui ouvre ; le partenaire commente, ne refuse pas sans motif, accepte : un mandat lui est confié.",
+      "ecran": {
+        "route": "/portail-partenaire",
+        "titre": "Portail partenaire"
+      },
+      "depart": "Demande orientée.",
+      "reprend": [
+        "OVH-8.2-1"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "demande",
+          "geste": "Lire la demande",
+          "voir": "Nom de l'usager, objet, motif de l'orientation, échéance — rien d'autre",
+          "narration": "Il n'y voit que ce que son type lui ouvre : la demande, son objet, le motif de l'orientation."
+        },
+        {
+          "cle": "commenter",
+          "geste": "« Commenter » : « Nous pouvons commencer lundi. »",
+          "voir": "Le commentaire au fil de la demande",
+          "narration": "Il commente la demande : le commentaire s'ajoute au fil."
+        },
+        {
+          "cle": "refuser",
+          "geste": "« Refuser » sans motif ; puis renoncer",
+          "voir": "Refus : motif exigé",
+          "narration": "Refuser sans motif n'est pas possible ; il y renonce."
+        },
+        {
+          "cle": "accepter",
+          "geste": "« Accepter »",
+          "voir": "« Demande acceptée : un mandat vous est confié. »",
+          "narration": "Il accepte : un mandat lui est confié, pour Sophie Boucher."
+        }
+      ],
+      "controles": [
+        "Aucun NAM, aucune adresse complète, aucun dossier clinique dans `main`.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision."
+      ],
+      "suite": "Le mandat reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PAR-04",
+      "numero": 4,
+      "criteres": [
+        "8.5",
+        "7.6"
+      ],
+      "titre": "Confirmation des services et signalement d'écarts par le partenaire",
+      "sujet": "Le partenaire confirme le service dispensé et signale un écart ; l'établissement reconnaîtra l'un et prendra l'autre en charge.",
+      "ecran": {
+        "route": "/portail-partenaire",
+        "titre": "Portail partenaire"
+      },
+      "depart": "Mandat ouvert.",
+      "reprend": [
+        "OVH-8.5-1"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "service",
+          "geste": "« Déclarer un service rendu » : aujourd'hui, 45 min, « Réfection du pansement », « Déclarer »",
+          "voir": "« en attente de l'établissement »",
+          "narration": "Il déclare le service rendu aujourd'hui : il attend la reconnaissance de l'établissement."
+        },
+        {
+          "cle": "signaler",
+          "geste": "« Signaler un écart » : « Écart de service », « Matériel de pansement manquant au domicile », « Envoyer »",
+          "voir": "« en attente de prise en charge »",
+          "narration": "Il signale aussi un écart : du matériel de pansement manque au domicile."
+        }
+      ],
+      "controles": [
+        "Le service et le signalement paraissent au mandat.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision."
+      ],
+      "suite": "Le mandat reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PAR-05",
+      "numero": 5,
+      "criteres": [
+        "8.3",
+        "8.2"
+      ],
+      "titre": "Types de prestataires et règles propres à chacun",
+      "sujet": "Ce que le profil partenaire ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/portail-partenaire"
+      },
+      "depart": "Portail partenaire.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/taches` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "Les écrans de l'établissement lui restent fermés : la séparation des données est stricte."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/taches`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/taches` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/taches` et `GET /api/tableau-bord/cohorte` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour l'usagère (acte 8).",
+      "donnees": {}
+    }
+  ]
+}

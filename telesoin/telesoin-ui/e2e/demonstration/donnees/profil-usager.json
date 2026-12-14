@@ -1,0 +1,372 @@
+{
+  "_description": "Démonstration US-628, profil usager : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-usager.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "usager",
+  "compte": "usagere",
+  "identifiant": "louise.tremblay",
+  "roles": [
+    "ROLE_TS_USAGER"
+  ],
+  "surface": "Portail web 1280 × 800 (diapositives 1 à 5), puis application mobile (export web d'Expo, API relayée vers OVH), 360 × 800 (diapositives 6 à 9)",
+  "parties": [
+    {
+      "place": "Acte 8 du film : la personne suivie, chez elle",
+      "premiere": "DEMO-USA-01",
+      "derniere": "DEMO-USA-09"
+    }
+  ],
+  "prealables": [
+    "Le suivi de Louise Tremblay a au moins une mesure attendue aujourd'hui (protocole de démonstration) ; sinon la diapositive 2 montre « rien à faire aujourd'hui » et la narration le dit."
+  ],
+  "remise": [
+    "Aucun accès n'est retiré pendant le film (le proche aidant de l'acte 9 en dépend) : l'écran « Mon compte » est lu, non modifié."
+  ],
+  "partage": {
+    "equipe": "Soutien à domicile — secteur Nord",
+    "proche": "proche.demonstration"
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-USA-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Louise Tremblay, usagère se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/mon-suivi",
+        "titre": "Mon suivi"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `louise.tremblay` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "Louise Tremblay, la personne suivie, se connecte à son portail. Son espace s'affiche en français, une chose à la fois."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "« Mon suivi » : une chose à la fois, en français",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-USA-02",
+      "numero": 2,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Ce qui est demandé aujourd'hui : transmettre une mesure (valeur nulle refusée), dans des mots simples.",
+      "ecran": {
+        "route": "/mon-suivi",
+        "titre": "Mon suivi",
+        "menu": "Mon suivi"
+      },
+      "depart": "Mon suivi.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "saisir",
+          "geste": "« Saisir ma mesure » ; taper 0",
+          "voir": "« Envoyer » reste inactif",
+          "narration": "Elle saisit sa mesure : tant que la valeur n'est pas supérieure à zéro, l'envoi reste inactif."
+        },
+        {
+          "cle": "envoyer",
+          "geste": "Taper la valeur du jour (protocole), « Envoyer »",
+          "voir": "La mesure transmise, à la liste de ce qui est déjà transmis",
+          "narration": "Avec la bonne valeur, elle l'envoie : la mesure rejoint ce qu'elle a déjà transmis."
+        }
+      ],
+      "controles": [
+        "« Envoyer » inactif à 0 ; la mesure apparaît à « déjà transmis ».",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "Mon suivi reste ouvert.",
+      "donnees": {
+        "valeurRefusee": "0"
+      }
+    },
+    {
+      "id": "DEMO-USA-03",
+      "numero": 3,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Elle écrit à son équipe de soins : le message reste dans l'application, partagé avec l'équipe seulement.",
+      "ecran": {
+        "route": "/messagerie",
+        "titre": "Messagerie et appels",
+        "menu": "Mon suivi"
+      },
+      "depart": "Mon suivi.",
+      "reprend": [],
+      "dureeCibleS": 55,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Mon suivi → « Messagerie »",
+          "voir": "Son fil avec l'équipe",
+          "narration": "Elle ouvre sa messagerie : un seul destinataire possible, son équipe de soins."
+        },
+        {
+          "cle": "ecrire",
+          "geste": "Taper « Ma tension était plus basse ce matin. », « Envoyer »",
+          "voir": "Le message au fil, avec son nom",
+          "narration": "Elle écrit à son équipe : le message s'affiche au fil, à son nom."
+        },
+        {
+          "cle": "urgence",
+          "geste": "Pointer le rappel d'urgence",
+          "voir": "« Composez le 911 »",
+          "narration": "En cas d'urgence, la messagerie ne remplace pas un appel : l'écran le rappelle."
+        }
+      ],
+      "controles": [
+        "Aucun champ de destinataire libre n'est offert.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "La messagerie reste ouverte.",
+      "donnees": {
+        "message": "Ma tension était plus basse ce matin."
+      }
+    },
+    {
+      "id": "DEMO-USA-04",
+      "numero": 4,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Qui voit son suivi : elle le lit dans son compte, et sait qu'elle peut retirer un accès elle-même.",
+      "ecran": {
+        "route": "/mon-suivi",
+        "titre": "Mon suivi",
+        "menu": "Mon suivi"
+      },
+      "depart": "Messagerie.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "compte",
+          "geste": "Menu du compte → « Mon compte »",
+          "voir": "Les personnes qui ont accès : son proche aidant, et la portée accordée",
+          "narration": "Dans son compte, elle voit qui a accès à son suivi : son proche aidant, et ce qu'il peut faire."
+        },
+        {
+          "cle": "retrait",
+          "geste": "Pointer « Retirer cet accès » sans cliquer",
+          "voir": "Le bouton, offert à elle seule",
+          "narration": "Elle peut retirer cet accès elle-même ; le retrait prend effet immédiatement."
+        }
+      ],
+      "controles": [
+        "Le bouton de retrait est visible ; il n'est pas cliqué (l'acte 9 en dépend).",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "Mon compte reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-USA-05",
+      "numero": 5,
+      "criteres": [
+        "2.1",
+        "10.1"
+      ],
+      "titre": "File de travail filtrable des demandes",
+      "sujet": "Ce que le profil usager ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/mon-suivi"
+      },
+      "depart": "Mon compte.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/demandes` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "Elle tente d'ouvrir la file des demandes de services, réservée aux intervenants : l'application la ramène à son espace."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/demandes`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/demandes` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/taches`, `GET /api/tableau-bord/cohorte`, `GET /api/administration/comptes` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » ; la diapositive suivante passe sur le téléphone de Louise Tremblay.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-USA-06",
+      "numero": 6,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Sur le téléphone : l'application de l'usagère, en français ; ses onglets.",
+      "ecran": {
+        "route": "mobile : accueil",
+        "titre": "Accueil"
+      },
+      "depart": "Écran de connexion de l'application mobile (360 × 800).",
+      "reprend": [],
+      "dureeCibleS": 55,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter (`louise.tremblay`)",
+          "voir": "L'accueil, en français",
+          "narration": "Sur son téléphone, Louise Tremblay ouvre l'application : tout est en français."
+        },
+        {
+          "cle": "onglets",
+          "geste": "Parcourir les onglets : accueil, tâches, questionnaires, messages, santé, fiches, compte",
+          "voir": "Chaque onglet s'ouvre, sans débordement à 360 px",
+          "narration": "Ses onglets : ses tâches, ses questionnaires, ses messages, sa santé, ses fiches, son compte."
+        }
+      ],
+      "controles": [
+        "Aucun débordement horizontal à 360 px ; cibles ≥ 44 px.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "L'onglet « Messages » s'ouvre ensuite.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-USA-07",
+      "numero": 7,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Sur le téléphone : un message à l'infirmière, reçu par l'équipe seulement.",
+      "ecran": {
+        "route": "mobile : messages",
+        "titre": "Messages"
+      },
+      "depart": "Onglets parcourus.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ecrire",
+          "geste": "Onglet « Messages », écrire « Merci pour la visite d'hier. », « Envoyer »",
+          "voir": "Le message au fil",
+          "narration": "Elle écrit à l'infirmière depuis son téléphone."
+        },
+        {
+          "cle": "recu",
+          "geste": "Rester sur le fil",
+          "voir": "Le message marqué envoyé",
+          "narration": "Le message part à son équipe de soins, et à elle seule."
+        }
+      ],
+      "controles": [
+        "Lecture API hors champ (compte de l'intervenante) : le message est au fil du dossier, auteur « Louise Tremblay ».",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "Les messages restent ouverts.",
+      "donnees": {
+        "message": "Merci pour la visite d'hier."
+      }
+    },
+    {
+      "id": "DEMO-USA-08",
+      "numero": 8,
+      "criteres": [
+        "3.2"
+      ],
+      "titre": "Fiche usager complète",
+      "sujet": "Sur le téléphone : ce que l'équipe partage de son dossier de santé, à elle seule.",
+      "ecran": {
+        "route": "mobile : santé",
+        "titre": "Santé"
+      },
+      "depart": "Messages.",
+      "reprend": [],
+      "dureeCibleS": 35,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "sante",
+          "geste": "Onglet « Santé »",
+          "voir": "Ce que l'équipe partage avec elle",
+          "narration": "Son onglet Santé : ce que son équipe partage avec elle, et rien du dossier d'une autre personne."
+        }
+      ],
+      "controles": [
+        "Aucun nom d'un autre usager à l'écran.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "L'onglet « Compte » s'ouvre ensuite.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-USA-09",
+      "numero": 9,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Sur le téléphone : qui a accès à son suivi.",
+      "ecran": {
+        "route": "mobile : compte",
+        "titre": "Compte"
+      },
+      "depart": "Santé.",
+      "reprend": [],
+      "dureeCibleS": 35,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "compte",
+          "geste": "Onglet « Compte »",
+          "voir": "Son proche aidant et sa portée",
+          "narration": "Dans son compte, sur le téléphone aussi, elle voit qui a accès à son suivi."
+        }
+      ],
+      "controles": [
+        "La portée du proche est la même que sur le portail web.",
+        "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "Fin de l'acte 8 ; retour à l'écran de connexion web pour le proche aidant (acte 9).",
+      "donnees": {}
+    }
+  ]
+}
