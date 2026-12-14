@@ -2,6 +2,15 @@ package ca.vinaitsolution.telesoin.application.doubles;
 
 import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
 import ca.vinaitsolution.telesoin.application.identite.PolitiqueDesMotsDePasse;
+import ca.vinaitsolution.telesoin.application.usager.AvisALEquipe;
+import ca.vinaitsolution.telesoin.application.usager.ConsignerLInaptitude;
+import ca.vinaitsolution.telesoin.application.usager.ConsulterLaRepresentation;
+import ca.vinaitsolution.telesoin.application.usager.DesignerUnRepresentant;
+import ca.vinaitsolution.telesoin.application.usager.SituationsDesUsagers;
+import ca.vinaitsolution.telesoin.application.usager.TenirLaRepresentation;
+import ca.vinaitsolution.telesoin.application.usager.TraiterLesRepresentations;
+import ca.vinaitsolution.telesoin.domain.usager.PolitiqueDeRepresentation;
+import ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation;
 import ca.vinaitsolution.telesoin.application.usager.ActiverLeCompteDuPortail;
 import ca.vinaitsolution.telesoin.application.usager.LireLeCompteDuPortail;
 import ca.vinaitsolution.telesoin.application.usager.ReinitialiserLeSecondFacteurDeLUsager;
@@ -96,12 +105,21 @@ public final class PortailDeLUsagerDEssai {
     /** US-644 : l'adresse d'expédition de l'établissement, absente par défaut. */
     public final AtomicReference<String> expediteur = new AtomicReference<>();
 
+    /** US-646 : les inaptitudes, les représentations, la politique de l'établissement et les avis à l'équipe. */
+    public final InaptitudesEnMemoire inaptitudes = new InaptitudesEnMemoire();
+    public final RepresentationsEnMemoire representations = new RepresentationsEnMemoire();
+    public final AtomicReference<PolitiqueDeRepresentation> politique = new AtomicReference<>(
+            PolitiqueDeRepresentation.parDefaut());
+    public final SituationsDesUsagers situations = new SituationsDesUsagers(inaptitudes,
+            etablissement -> politique.get(), etablissement -> horloge);
+    public final List<AvisALEquipe.Avis> avis = new ArrayList<>();
+
     public final RemettreLInvitation remettre = new RemettreLInvitation(List.of(courriels, textos),
             new AdresseDActivation(ORIGINE), etablissement -> Optional.ofNullable(expediteur.get()));
     public final InviterAuPortail inviter = new InviterAuPortail(
             new InviterAuPortail.Sources(invitations, usagers, comptes, referentiels.consultation()),
             new InviterAuPortail.Regles(new ConsentementAuPortailParFinalite(referentiels.consultation(), declarations),
-                    etablissement -> duree.get(), alea(), horloge), remettre);
+                    etablissement -> duree.get(), alea(), horloge, situations), remettre);
     public final RevoquerLInvitationAuPortail revoquer = new RevoquerLInvitationAuPortail(invitations, horloge);
     public final ConsulterLePortailDeLUsager consulter = new ConsulterLePortailDeLUsager(
             new ConsulterLePortailDeLUsager.Sources(invitations, usagers, consentements, comptes,
@@ -117,7 +135,7 @@ public final class PortailDeLUsagerDEssai {
     public final List<String> authentifications = new ArrayList<>();
 
     public final OuvrirLeCompteInvite ouverture = new OuvrirLeCompteInvite(
-            new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations),
+            new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations, representations),
             new PolitiqueDesMotsDePasse(new ParametresDEssai(horloge).lecture(), EMPREINTES), horloge);
     /** US-645 : la reprise du compte existant par une invitation réémise. */
     public final ReprendreLeCompteParLInvitation reprise = new ReprendreLeCompteParLInvitation(
@@ -142,6 +160,20 @@ public final class PortailDeLUsagerDEssai {
     public final TraiterLaFinDesSuivis finDesSuivis = new TraiterLaFinDesSuivis(new TraiterLaFinDesSuivis.Sources(
             comptes, suspensions, (contexte, usager) -> suivis.getOrDefault(usager, SuiviDeLaFiche.jamaisSuivie()),
             etablissement -> delaiApresLeSuivi.get()), suspendre, horloge);
+
+    /** US-646 : la représentation — désignation, tenue, inaptitude, consultation, traitement quotidien. */
+    public final DesignerUnRepresentant designer = new DesignerUnRepresentant(new DesignerUnRepresentant.Sources(
+            usagers, comptes, consentements, representations, referentiels.consultation()), situations, inviter,
+            () -> new UUID(0x646, compteur.incrementAndGet()));
+    public final TenirLaRepresentation tenir = new TenirLaRepresentation(new TenirLaRepresentation.Sources(usagers,
+            representations, consentements, invitations, referentiels.consultation()), situations);
+    public final ConsignerLInaptitude inaptitude = new ConsignerLInaptitude(new ConsignerLInaptitude.Sources(usagers,
+            inaptitudes), suspendre, situations, () -> new UUID(0x647, compteur.incrementAndGet()));
+    public final ConsulterLaRepresentation consulterLaRepresentation = new ConsulterLaRepresentation(
+            new ConsulterLaRepresentation.Sources(usagers, representations, inaptitudes), situations);
+    public final TraiterLesRepresentations traiterLesRepresentations = new TraiterLesRepresentations(
+            new TraiterLesRepresentations.Sources(representations, usagers, consentements, invitations,
+                    referentiels.consultation()), situations, (systeme, un) -> avis.add(un));
 
     /** Empreinte d'essai d'un mot de passe : lisible, pour qu'un essai voie ce qui a été retenu. */
     public static final EmpreinteMotDePasse EMPREINTES = new EmpreinteMotDePasse() {
@@ -212,6 +244,17 @@ public final class PortailDeLUsagerDEssai {
     public IdentifiantUsager inscrire(IdentifiantEtablissement etablissement, String nom, String prenom) {
         return inscrire(etablissement, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), nom, prenom,
                 LocalDate.of(1948, 5, 31), null, null));
+    }
+
+    /** US-646 : une fiche née ce jour — un mineur, pour le seuil d'âge. */
+    public IdentifiantUsager inscrireNeLe(LocalDate naissance, String nom, String prenom) {
+        return inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("TREL48531216"), nom, prenom, naissance,
+                null, null));
+    }
+
+    /** US-646 : la valeur du référentiel des qualités de représentant qui porte ce code. */
+    public UUID qualite(String code) {
+        return referentiels.valeur(ICI, QualiteDeRepresentation.REFERENTIEL, code);
     }
 
     /** US-644 : une fiche qui porte ce téléphone et ce courriel, l'un ou l'autre pouvant manquer. */

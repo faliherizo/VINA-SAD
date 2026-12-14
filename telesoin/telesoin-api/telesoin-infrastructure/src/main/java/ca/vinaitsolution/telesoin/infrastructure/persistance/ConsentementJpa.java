@@ -37,6 +37,10 @@ public class ConsentementJpa {
     @Column(name = "reception_notifications", nullable = false)
     private boolean receptionNotifications;
 
+    /** Consentement de représentation (US-646, ADR-0263) : le proche agit pour l'usager inapte ou mineur. */
+    @Column(name = "representation", nullable = false)
+    private boolean representation;
+
     @Column(name = "accorde_a", nullable = false)
     private Instant accordeA;
 
@@ -65,6 +69,8 @@ public class ConsentementJpa {
     public void setSaisieMesures(boolean valeur) { this.saisieMesures = valeur; }
     public boolean isReceptionNotifications() { return receptionNotifications; }
     public void setReceptionNotifications(boolean valeur) { this.receptionNotifications = valeur; }
+    public boolean isRepresentation() { return representation; }
+    public void setRepresentation(boolean valeur) { this.representation = valeur; }
     public Instant getAccordeA() { return accordeA; }
     public void setAccordeA(Instant accordeA) { this.accordeA = accordeA; }
     public String getRecueilliPar() { return recueilliPar; }

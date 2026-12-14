@@ -1330,4 +1330,24 @@ public final class Repositories {
         List<LiaisonPrepareeJpa> findByEtablissementAndIssueIsNullOrderByPrepareeLeAscIdentifiantAsc(
                 String etablissement);
     }
+
+    /** Les représentations des usagers inaptes ou mineurs (US-646, ADR-0263). */
+    public interface RepresentationDeLUsagerRepository extends JpaRepository<RepresentationDeLUsagerJpa, UUID> {
+
+        List<RepresentationDeLUsagerJpa> findByEtablissementAndUsagerIdOrderByDesigneeLeDescIdentifiantDesc(
+                String etablissement, UUID usagerId);
+
+        Optional<RepresentationDeLUsagerJpa> findFirstByEtablissementAndInvitationIdAndCompteIsNullAndMotifDeFinIsNull(
+                String etablissement, UUID invitationId);
+
+        List<RepresentationDeLUsagerJpa> findByEtablissementAndMotifDeFinIsNullOrderByDesigneeLeAscIdentifiantAsc(
+                String etablissement);
+    }
+
+    /** Les inaptitudes consignées aux fiches des usagers (US-646, ADR-0263). */
+    public interface InaptitudeDeLUsagerRepository extends JpaRepository<InaptitudeDeLUsagerJpa, UUID> {
+
+        List<InaptitudeDeLUsagerJpa> findByEtablissementAndUsagerIdOrderByConsigneeLeDescIdentifiantDesc(
+                String etablissement, UUID usagerId);
+    }
 }

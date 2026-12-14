@@ -200,6 +200,14 @@ class LecturesJournaliseesArchitectureTest {
             + "ConsulterLaChronologie, qui journalise la lecture du dossier";
 
     private static final Map<String, String> EXCEPTIONS = Map.ofEntries(
+            // US-646 (ADR-0263) : la situation de l'usager et l'avis à l'équipe servent aussi le traitement quotidien
+            // des représentations, sous le contexte système; les gestes des personnes qui les appellent journalisent.
+            Map.entry("SituationsDesUsagers.de", "âge et inaptitude de la fiche, lus par des gestes journalisés et par "
+                    + "le traitement quotidien des représentations, qu'aucune personne ne déclenche (US-646)"),
+            Map.entry("SituationsDesUsagers.geste", "horodate le geste au jour de l'établissement, sans rien lire "
+                    + "du dossier (US-646)"),
+            Map.entry("TachesDesAvisDeRepresentation.aviser", "ouvre la tâche de l'équipe sous le contexte système, "
+                    + "appelée seulement par le traitement quotidien des représentations (US-646)"),
             // US-647 : le réseau des fusions ne rend que des identifiants de dossiers liés, sans renseignement de
             // santé; ses appelants (session, décision sur un doublon, consultation de la fusion) journalisent.
             Map.entry("LectureDuReseauDesFusions.autourDe", "lecture du réseau des fusions, appelée seulement par "

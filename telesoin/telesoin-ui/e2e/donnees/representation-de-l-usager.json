@@ -1,0 +1,64 @@
+{
+  "source": "US-646 (ADR-0263) — représentation, inaptitude et mineur : qualité, pièce et échéance de revue du représentant; inaptitude consignée et levée; seuil d'âge",
+  "usager": "9629ae7d-c43e-47d5-bb40-74b3af9d01a8",
+  "qualites": [
+    { "id": "64600000-0000-4000-8000-0000000000a1", "code": "TUTEUR", "libelle": "Tuteur ou tutrice", "active": true, "ordre": 1,
+      "attributs": { "exigeUnePieceJustificative": "true", "lieeALaMinorite": "false" } },
+    { "id": "64600000-0000-4000-8000-0000000000a2", "code": "AUTORITE_PARENTALE", "libelle": "Titulaire de l'autorité parentale", "active": true, "ordre": 2,
+      "attributs": { "exigeUnePieceJustificative": "true", "lieeALaMinorite": "true" } },
+    { "id": "64600000-0000-4000-8000-0000000000a3", "code": "PROCHE_AIDANT", "libelle": "Proche aidant désigné", "active": true, "ordre": 3,
+      "attributs": { "exigeUnePieceJustificative": "false", "lieeALaMinorite": "false" } }
+  ],
+  "regles": { "delaiDeRevueEnMois": 12, "preavisDeRevueEnJours": 30, "accesDuParentApresLeSeuil": true, "retraitALEcheance": true },
+  "echeanceProposee": "2027-12-14",
+  "majeur": { "age": 82, "seuil": 14 },
+  "mineur": { "age": 12, "seuil": 14 },
+  "inaptitude": {
+    "identifiant": "64600000-0000-4000-8000-0000000000b1",
+    "constateeLe": "2026-12-10",
+    "precision": "Évaluation de l'aptitude par la Dre Gagnon; jugement d'ouverture de tutelle attendu.",
+    "consigneePar": "inf.tremblay",
+    "consigneeLe": "2026-12-14T14:00:00Z",
+    "leveePar": null,
+    "leveeLe": null
+  },
+  "tuteur": {
+    "identifiant": "64600000-0000-4000-8000-0000000000c1",
+    "nom": "Hélène Côté",
+    "qualite": "64600000-0000-4000-8000-0000000000a1",
+    "compte": "helene.cote",
+    "piece": { "nature": "Jugement de tutelle", "reference": "500-14-012345-267" },
+    "echeanceDeRevue": "2027-01-05",
+    "etat": "A_REVISER",
+    "gestes": { "designePar": "inf.tremblay", "designeLe": "2026-01-05T15:00:00Z", "revuePar": null, "revueLe": null, "finPar": null, "finLe": null },
+    "motifDeFin": null
+  },
+  "procheConnu": { "identifiant": "helene.cote", "nom": "Hélène Côté" },
+  "saisieDuProche": "Hél",
+  "invitation": {
+    "representation": "64600000-0000-4000-8000-0000000000c2",
+    "nom": "Paul Roy",
+    "piece": { "nature": "Acte de naissance", "reference": "AN-2014-778" },
+    "codeDeRemise": "K7MQ3PXW",
+    "lienDActivation": "/activation#jeton=Zm9vYmFyYmF6cXV4NjQ2",
+    "echeance": "2026-12-17T15:00:00Z"
+  },
+  "refusDeLaPiece": "Une pièce justificative est exigée pour cette qualité de représentant.",
+  "textes": {
+    "region": "Représentation et inaptitude",
+    "aucuneInaptitude": "Aucune inaptitude n'est consignée à la fiche.",
+    "aucunRepresentant": "Aucun représentant n'est désigné.",
+    "regles": "À l'échéance de revue dépassée, la représentation prend fin. Au seuil d'âge, l'accès du parent est maintenu jusqu'à la décision de l'équipe.",
+    "sousLeSeuil": "L'usager n'a pas encore 14 ans : il n'a pas son propre compte.",
+    "inaptitudeIncomplete": "Inscrivez le jour du constat et sa précision.",
+    "inaptitudeConsignee": "Inaptitude consignée : le compte de l'usager est suspendu.",
+    "questionLever": "Lever l'inaptitude ? L'usager peut de nouveau être invité au portail",
+    "inaptitudeLevee": "Inaptitude levée.",
+    "designe": "Hélène Côté représente l’usager.",
+    "invitationEmise": "Invitation émise. Ce qui reste à remettre ne sera plus affiché.",
+    "code": "K7MQ 3PXW",
+    "revueEnregistree": "Revue enregistrée.",
+    "questionFin": "Mettre fin à la représentation de Hélène Côté ? Son consentement est révoqué",
+    "finPrononcee": "La représentation de Hélène Côté a pris fin."
+  }
+}

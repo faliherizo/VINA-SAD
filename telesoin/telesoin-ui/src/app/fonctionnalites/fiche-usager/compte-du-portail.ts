@@ -34,8 +34,8 @@ const RETOUR_DU_FORMULAIRE: Readonly<Record<Formulaire, string>> = {
 };
 
 /** La clé de libellé de chaque motif de suspension. */
-const MOTIFS: Readonly<Record<MotifDeSuspension, 'fin-du-suivi' | 'deces' | 'fusion-de-dossiers'>> = {
-  FIN_DU_SUIVI: 'fin-du-suivi', DECES: 'deces', FUSION_DE_DOSSIERS: 'fusion-de-dossiers',
+const MOTIFS: Readonly<Record<MotifDeSuspension, 'fin-du-suivi' | 'deces' | 'fusion-de-dossiers' | 'inaptitude'>> = {
+  FIN_DU_SUIVI: 'fin-du-suivi', DECES: 'deces', FUSION_DE_DOSSIERS: 'fusion-de-dossiers', INAPTITUDE: 'inaptitude',
 };
 
 /**

@@ -141,6 +141,7 @@ describe('Compte du portail de l’usager', () => {
     ['FIN_DU_SUIVI', 'fin du suivi', 'clôture du dernier épisode'],
     ['DECES', 'décès signalé', 'invitations révoquées'],
     ['FUSION_DE_DOSSIERS', 'fusion de dossiers', 'dossier conservé'],
+    ['INAPTITUDE', 'inaptitude consignée', 'son représentant agit'],
   ] as const) {
     it(`suspendu (${motif}) : la suspension est dite, avec son motif, et aucun geste n’est offert`, async () => {
       await monter(compte({ actif: false, suspension: { motif, depuis: '2026-12-01T15:00:00Z' } }));

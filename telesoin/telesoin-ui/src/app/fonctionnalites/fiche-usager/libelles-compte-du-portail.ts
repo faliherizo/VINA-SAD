@@ -17,12 +17,15 @@ export const LIBELLES_COMPTE_DU_PORTAIL = {
   'ecran.compte-du-portail.motif.fin-du-suivi': 'fin du suivi',
   'ecran.compte-du-portail.motif.deces': 'décès signalé',
   'ecran.compte-du-portail.motif.fusion-de-dossiers': 'fusion de dossiers',
+  'ecran.compte-du-portail.motif.inaptitude': 'inaptitude consignée',
   'ecran.compte-du-portail.aide.fin-du-suivi':
     "Le compte a été suspendu après la clôture du dernier épisode. Il sera réactivé à la réinscription de l'usager.",
   'ecran.compte-du-portail.aide.deces':
     "Le décès de l'usager a été signalé par un système source : le compte est suspendu et ses invitations révoquées.",
   'ecran.compte-du-portail.aide.fusion-de-dossiers':
     "Le dossier a été versé dans un autre lors d'une fusion : l'usager se connecte par le compte du dossier conservé.",
+  'ecran.compte-du-portail.aide.inaptitude':
+    "Une inaptitude est consignée à la fiche : son représentant agit pour l'usager par son propre compte. La levée de l'inaptitude réactive le compte.",
   'ecran.compte-du-portail.reemettre': "Réémettre l'invitation",
   'ecran.compte-du-portail.aide-reemettre':
     "Pour un lien échu, un code perdu ou un mot de passe oublié : l'invitation précédente est révoquée et une nouvelle part.",

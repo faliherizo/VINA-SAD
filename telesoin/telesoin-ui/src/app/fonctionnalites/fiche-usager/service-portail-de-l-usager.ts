@@ -50,8 +50,8 @@ export interface ProcheLie extends Readonly<PorteeDuProche> {
   readonly accordeA: string;
 }
 
-/** Pourquoi le compte de l'usager est suspendu (US-645, US-647, ADR-0244). */
-export type MotifDeSuspension = 'FIN_DU_SUIVI' | 'DECES' | 'FUSION_DE_DOSSIERS';
+/** Pourquoi le compte de l'usager est suspendu (US-645, US-646, US-647, ADR-0244). */
+export type MotifDeSuspension = 'FIN_DU_SUIVI' | 'DECES' | 'FUSION_DE_DOSSIERS' | 'INAPTITUDE';
 
 /** Le compte du portail de l'usager, vu du personnel (US-645) : jamais de secret, seulement son état. */
 export interface CompteDuPortail {

@@ -305,8 +305,11 @@ public class ConfigurationModules {
                         ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE,
                         // Addenda 1, Q15 (ADR-0172) : le milieu de vie au dossier.
                         ReferentielsDeLaFiche.MILIEU_DE_VIE,
-                        "finalite-de-consentement", "moyen-de-recueil-du-consentement")
-                .avecParametres(ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0),
+                        "finalite-de-consentement", "moyen-de-recueil-du-consentement",
+                        // US-646 (ADR-0263) : la qualité du représentant (tuteur, mandataire, autorité parentale…).
+                        ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation.REFERENTIEL)
+                .avecParametres(java.util.stream.Stream.concat(java.util.stream.Stream.of(
+                        ChampDeConfiguration.entier(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE, 0, 500, 0),
                         // QR-06, US-600 (ADR-0197) : l'accès au dossier limité au territoire, éteint par défaut.
                         ca.vinaitsolution.telesoin.application.usager.BorneTerritorialeParReglage.champ(),
                         // Critère 19.7, US-637 (ADR-0243) : redirection vers le dossier conservé, par défaut, ou vue
@@ -323,7 +326,11 @@ public class ConfigurationModules {
                         // US-645 (ADR-0244) : la suspension du compte après le dernier épisode, et la réémission
                         // en libre-service du « mot de passe oublié », désactivée par défaut.
                         ca.vinaitsolution.telesoin.application.usager.DelaiDeSuspensionApresLeSuiviParParametre.champ(),
-                        ca.vinaitsolution.telesoin.application.usager.ReemissionEnLibreServiceParParametre.champ())
+                        ca.vinaitsolution.telesoin.application.usager.ReemissionEnLibreServiceParParametre.champ()),
+                        // US-646 (ADR-0263) : seuil d'âge (14 ans, CCQ art. 14), délai et préavis de revue de la
+                        // représentation, accès du parent après le seuil, retrait à l'échéance — défauts modifiables.
+                        ca.vinaitsolution.telesoin.application.usager.ReglesDeLaRepresentationParParametres.champs()
+                                .stream()).toArray(ChampDeConfiguration[]::new))
                 .localisables(ConsulterLaChargeDesTerritoires.CHARGE_CIBLE);
     }
 

@@ -284,7 +284,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
                                 ReferentielsDeLaFiche.TYPE_D_ADRESSE, ReferentielsDeLaFiche.LIEN_AVEC_L_USAGER,
                                 ReferentielsDeLaFiche.ROLE_DE_PERSONNE_RESSOURCE, ReferentielsDeLaFiche.SYSTEME_SOURCE,
                                 ReferentielsDeLaFiche.CATEGORIE_DE_CONSIGNE, ReferentielsDeLaFiche.MILIEU_DE_VIE,
-                                FinaliteDeConsentement.REFERENTIEL, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN),
+                                FinaliteDeConsentement.REFERENTIEL, FinaliteDeConsentement.REFERENTIEL_DU_MOYEN,
+                                ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation.REFERENTIEL),
                 DescripteurDeModule.declarer("organisation", "1", Set.of(), Set.of("organisation"), false)
                         .avecReferentiels(ReferentielsDeLOrganisation.PROGRAMME,
                                 ReferentielsDeLOrganisation.SERVICE_OFFERT, ReferentielsDeLOrganisation.TYPE_D_UNITE),
@@ -343,6 +344,8 @@ public final class ReferentielsDEssai implements DepotReferentiels {
         declares.addAll(FICHE_USAGER);
         declares.addAll(DEMANDES);
         declares.add(TYPES_DE_PLAN);
+        // US-646 (ADR-0263) : les qualités de représentant, déclaration même de la production.
+        declares.add(ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation.declaration());
         declares.add(ca.vinaitsolution.telesoin.domain.piecejointe.CategorieDePieceJointe.declaration());
         declares.add(TYPES_D_ABSENCE);
         // Addenda 1, Q40 (ADR-0176) : la déclaration même de la production.

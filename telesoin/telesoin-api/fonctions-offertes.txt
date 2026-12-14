@@ -451,6 +451,7 @@ http GET /api/registre-usagers/{identifiant}/mes-consentements
 http GET /api/registre-usagers/{identifiant}/milieux-de-vie
 http GET /api/registre-usagers/{identifiant}/portail
 http GET /api/registre-usagers/{identifiant}/portail/compte/questions
+http GET /api/registre-usagers/{identifiant}/representation
 http GET /api/sante/volets-permis
 http GET /api/second-facteur
 http GET /api/services-rendus/corrections
@@ -796,6 +797,12 @@ http POST /api/registre-usagers/{identifiant}/portail/invitations
 http POST /api/registre-usagers/{identifiant}/portail/invitations/reemission
 http POST /api/registre-usagers/{identifiant}/portail/invitations/{invitation}/revocation
 http POST /api/registre-usagers/{identifiant}/portail/proches
+http POST /api/registre-usagers/{identifiant}/representation/inaptitude
+http POST /api/registre-usagers/{identifiant}/representation/inaptitude/levee
+http POST /api/registre-usagers/{identifiant}/representation/representants
+http POST /api/registre-usagers/{identifiant}/representation/representants/invitations
+http POST /api/registre-usagers/{identifiant}/representation/representants/{representation}/fin
+http POST /api/registre-usagers/{identifiant}/representation/representants/{representation}/revue
 http POST /api/second-facteur
 http POST /api/second-facteur/codes-de-secours
 http POST /api/second-facteur/confirmation

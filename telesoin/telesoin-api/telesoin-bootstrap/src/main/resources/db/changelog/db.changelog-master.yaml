@@ -455,3 +455,6 @@ databaseChangeLog:
   # US-629, suite (ADR-0261) : liaison institutionnelle préparée par l'administration (pendant SQL Server : 397).
   - include:
       file: db/changelog/392-liaison-preparee.sql
+  # US-646 (ADR-0263) : représentation de l'usager inapte ou mineur, inaptitude consignée (pendant SQL Server : 395).
+  - include:
+      file: db/changelog/394-representation-de-l-usager.sql

@@ -40,6 +40,10 @@ public class InvitationAuPortailDeLUsagerJpa {
     @Column(name = "notifications")
     private Boolean notifications;
 
+    /** Portée de représentation promise au proche (US-646, ADR-0263); nulle pour l'usager. */
+    @Column(name = "representation")
+    private Boolean representation;
+
     @Column(name = "type_beneficiaire_id")
     private UUID typeBeneficiaireId;
 
@@ -95,6 +99,8 @@ public class InvitationAuPortailDeLUsagerJpa {
     public void setSaisie(Boolean saisie) { this.saisie = saisie; }
     public Boolean getNotifications() { return notifications; }
     public void setNotifications(Boolean notifications) { this.notifications = notifications; }
+    public Boolean getRepresentation() { return representation; }
+    public void setRepresentation(Boolean representation) { this.representation = representation; }
     public UUID getTypeBeneficiaireId() { return typeBeneficiaireId; }
     public void setTypeBeneficiaireId(UUID typeBeneficiaireId) { this.typeBeneficiaireId = typeBeneficiaireId; }
     public String getEmpreinteDuJeton() { return empreinteDuJeton; }

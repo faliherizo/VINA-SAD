@@ -24,5 +24,21 @@ public enum MotifDeSuspension {
      * Le système source a signalé le décès de l'usager (ADT, {@code DECES}, US-645) : le compte est suspendu sans délai
      * et ses invitations révoquées. Seule l'annulation du signalement par sa source lève la suspension.
      */
-    DECES
+    DECES,
+
+    /**
+     * Une inaptitude est consignée à la fiche de l'usager (US-646, ADR-0263) : son compte est suspendu, son représentant
+     * agit pour lui par son propre compte. Seule la levée de l'inaptitude lève la suspension. Les invitations des proches
+     * restent : c'est par l'une d'elles que le représentant peut recevoir son compte.
+     */
+    INAPTITUDE;
+
+    /**
+     * Vrai si la suspension révoque aussi les invitations des proches de la fiche, et non seulement celles de l'usager.
+     * Le décès, la fin du suivi et la fusion ferment tout l'accès au dossier; l'inaptitude ne ferme que celui de
+     * l'usager.
+     */
+    public boolean revoqueLesInvitationsDesProches() {
+        return this != INAPTITUDE;
+    }
 }

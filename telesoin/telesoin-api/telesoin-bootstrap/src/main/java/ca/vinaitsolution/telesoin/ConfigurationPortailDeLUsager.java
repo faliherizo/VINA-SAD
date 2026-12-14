@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.application.usager.ReprendreLeCompteParLInvita
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsager;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurDeLUsagerParParametre;
 import ca.vinaitsolution.telesoin.application.usager.SecondFacteurImposeALActivation;
+import ca.vinaitsolution.telesoin.application.usager.SituationsDesUsagers;
 import ca.vinaitsolution.telesoin.application.usager.UniteDeLActivation;
 import ca.vinaitsolution.telesoin.application.referentiel.ConsulterLesReferentiels;
 import ca.vinaitsolution.telesoin.application.usager.ConsentementAuPortail;
@@ -29,6 +30,7 @@ import ca.vinaitsolution.telesoin.domain.consentement.DepotConsentements;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.usager.AleaDesInvitations;
 import ca.vinaitsolution.telesoin.domain.usager.DepotInvitationsAuPortailDeLUsager;
+import ca.vinaitsolution.telesoin.domain.usager.DepotRepresentations;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.infrastructure.securite.AleaCryptographiqueDesInvitations;
 import java.time.Clock;
@@ -67,9 +69,10 @@ public class ConfigurationPortailDeLUsager {
     public InviterAuPortail inviterAuPortail(DepotInvitationsAuPortailDeLUsager invitations, DepotUsagers usagers,
                                              DepotComptes comptes, ConsulterLesReferentiels referentiels,
                                              ConsentementAuPortail consentement, DureesDesInvitations durees,
-                                             AleaDesInvitations alea, Clock horloge, RemettreLInvitation remettre) {
+                                             AleaDesInvitations alea, Clock horloge, RemettreLInvitation remettre,
+                                             SituationsDesUsagers situations) {
         return new InviterAuPortail(new InviterAuPortail.Sources(invitations, usagers, comptes, referentiels),
-                new InviterAuPortail.Regles(consentement, durees, alea, horloge), remettre);
+                new InviterAuPortail.Regles(consentement, durees, alea, horloge, situations), remettre);
     }
 
     @Bean
@@ -110,9 +113,10 @@ public class ConfigurationPortailDeLUsager {
     @Bean
     public OuvrirLeCompteInvite ouvrirLeCompteInvite(DepotComptes comptes, DepotConsentements consentements,
                                                      DepotInvitationsAuPortailDeLUsager invitations,
+                                                     DepotRepresentations representations,
                                                      PolitiqueDesMotsDePasse politique, Clock horloge) {
-        return new OuvrirLeCompteInvite(new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations), politique,
-                horloge);
+        return new OuvrirLeCompteInvite(new OuvrirLeCompteInvite.Sources(comptes, consentements, invitations,
+                representations), politique, horloge);
     }
 
     /** Une transaction par activation : l'essai faux compté s'écrit, la réussite s'écrit tout entière ou pas du tout. */

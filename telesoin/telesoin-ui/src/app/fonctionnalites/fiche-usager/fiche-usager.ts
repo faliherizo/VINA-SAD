@@ -11,6 +11,7 @@ import { HeuresAutorisees } from './heures-autorisees';
 import { MilieuDeVie } from './milieu-de-vie';
 import { NamDeLaFiche } from './nam-de-la-fiche';
 import { PortailDeLUsager } from './portail-de-l-usager';
+import { RepresentationDeLUsager } from './representation-de-l-usager';
 import {
   CategorieDeConsigne,
   ConsigneDeSecurite,
@@ -60,6 +61,7 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
     HeuresAutorisees,
     EvaluationsRsipa,
     PortailDeLUsager,
+    RepresentationDeLUsager,
     ChampAutocompletion,
   ],
   styles: `
@@ -67,7 +69,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
     ts-milieu-de-vie + .ts-carte,
     ts-heures-autorisees + .ts-carte,
     ts-evaluations-rsipa + .ts-carte,
-    ts-portail-de-l-usager + .ts-carte {
+    ts-portail-de-l-usager + .ts-carte,
+    ts-representation-de-l-usager + .ts-carte {
       margin-top: var(--ts-espace-5);
     }
 
@@ -78,7 +81,8 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
     ts-milieu-de-vie,
     ts-heures-autorisees,
     ts-evaluations-rsipa,
-    ts-portail-de-l-usager {
+    ts-portail-de-l-usager,
+    ts-representation-de-l-usager {
       display: block;
       margin-top: var(--ts-espace-5);
     }
@@ -523,6 +527,7 @@ import { LIBELLES_SERVICE_CONSIGNES } from '../../partage/libelles-service-consi
 
       @if (peutInviterAuPortail()) {
         <ts-portail-de-l-usager [usager]="identifiant()" />
+        <ts-representation-de-l-usager [usager]="identifiant()" />
       }
 
       <section class="ts-carte" aria-labelledby="titre-consignes">

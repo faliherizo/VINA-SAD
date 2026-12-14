@@ -46,9 +46,13 @@ public class AccorderLAccesDeLaDemande {
                           DepotComptes comptes) {
     }
 
-    /** Ce qui la décide : l'accord à consigner, le consentement à relire, la durée, l'aléa et l'horloge. */
+    /**
+     * Ce qui la décide : l'accord à consigner, le consentement à relire, la durée, l'aléa et l'horloge; et la situation
+     * de l'usager (US-646) — un usager inapte ou sous le seuil d'âge n'a pas son propre compte.
+     */
     public record Regles(AccordDeLaDemande accord, ConsentementAuPortail consentement, DureesDesInvitations durees,
-                         AleaDesInvitations alea, ReemissionEnLibreService libreService, Clock horloge) {
+                         AleaDesInvitations alea, ReemissionEnLibreService libreService, Clock horloge,
+                         SituationsDesUsagers situations) {
     }
 
     public AccorderLAccesDeLaDemande(Sources sources, Regles regles, RemettreLInvitation remettre) {
@@ -73,6 +77,7 @@ public class AccorderLAccesDeLaDemande {
 
     /** Accepte la demande pour cette fiche : accord, invitation envoyée, demande acceptée; ou réémission (US-645). */
     public VueInvitation accorder(ContexteAutorisation contexte, Usager fiche, DemandeDAccesAuPortail demande) {
+        regles.situations().exigerQueLUsagerAgisseLuiMeme(contexte, fiche);
         Instant maintenant = regles.horloge().instant();
         Optional<CompteUtilisateur> compte = AccesAuPortail.compteDeLaFiche(sources.comptes(), contexte,
                 fiche.identifiant());

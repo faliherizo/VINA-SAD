@@ -757,6 +757,15 @@ public class ConfigurationReferentiels {
                         de("EVENEMENT_A_SUIVRE", "Événement nécessitant un suivi").enAnglais("Event requiring follow-up"));
     }
 
+    /**
+     * Qualités du représentant d'un usager inapte ou mineur (US-646, ADR-0263) : l'exigence d'une pièce
+     * justificative et le lien à la minorité sont des attributs que l'établissement ajuste.
+     */
+    @Bean
+    public TypeDeReferentiel qualiteDuRepresentant() {
+        return ca.vinaitsolution.telesoin.domain.usager.QualiteDeRepresentation.declaration();
+    }
+
     /** Catégories de pièces jointes au dossier (critère 3.7, ADR-0061) : formats acceptés et taille maximale. */
     @Bean
     public TypeDeReferentiel categorieDePieceJointe() {

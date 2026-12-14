@@ -55,9 +55,12 @@ public class InviterAuPortail {
                           ConsulterLesReferentiels referentiels) {
     }
 
-    /** Ce qui la décide : le consentement « portail », la durée de l'établissement, l'aléa, l'horloge. */
+    /**
+     * Ce qui la décide : le consentement « portail », la durée de l'établissement, l'aléa, l'horloge; et la situation
+     * de l'usager — inaptitude, seuil d'âge (US-646) —, qui ferme son invitation à lui.
+     */
     public record Regles(ConsentementAuPortail consentement, DureesDesInvitations durees, AleaDesInvitations alea,
-                         Clock horloge) {
+                         Clock horloge, SituationsDesUsagers situations) {
     }
 
     /** Le nouveau proche aidant et la portée du consentement que l'usager lui accorde. */
@@ -91,6 +94,7 @@ public class InviterAuPortail {
                                            CommandeDeRemise remise) {
         AccesAuPortail.exigerLaPermission(contexte);
         Usager fiche = AccesAuPortail.exigerLaFiche(sources.usagers(), contexte, usager);
+        regles.situations().exigerQueLUsagerAgisseLuiMeme(contexte, fiche);
         regles.consentement().exigerAccorde(contexte.etablissement(), usager);
         AccesAuPortail.exigerAucunCompteSuspendu(sources.comptes(), contexte, usager);
         AccesAuPortail.exigerAucunCompte(sources.comptes(), contexte, usager);
@@ -110,6 +114,7 @@ public class InviterAuPortail {
                                               CommandeDeRemise remise) {
         AccesAuPortail.exigerLaPermission(contexte);
         Usager fiche = AccesAuPortail.exigerLaFiche(sources.usagers(), contexte, usager);
+        regles.situations().exigerQueLUsagerAgisseLuiMeme(contexte, fiche);
         regles.consentement().exigerAccorde(contexte.etablissement(), usager);
         AccesAuPortail.exigerAucunCompteSuspendu(sources.comptes(), contexte, usager);
         Instant maintenant = regles.horloge().instant();
@@ -133,10 +138,24 @@ public class InviterAuPortail {
     @Journalise(ActeJournalise.INVITER_AU_PORTAIL)
     public InvitationRemise inviterUnProche(ContexteAutorisation contexte, IdentifiantUsager usager,
                                             CommandeProche commande, CommandeDeRemise remise) {
+        return inviterUnTiers(contexte, usager, commande.nom(),
+                new PorteeConsentement(commande.consultation(), commande.saisie(), commande.notifications()), remise);
+    }
+
+    /**
+     * Invite le représentant de l'usager (US-646) : un proche dont le consentement, à l'activation, aura la portée
+     * « représentation ». Journalisé par {@link DesignerUnRepresentant}, qui seul l'appelle et tient la représentation.
+     */
+    public InvitationRemise inviterUnRepresentant(ContexteAutorisation contexte, IdentifiantUsager usager, String nom,
+                                                  CommandeDeRemise remise) {
+        return inviterUnTiers(contexte, usager, nom, PorteeConsentement.deRepresentation(), remise);
+    }
+
+    private InvitationRemise inviterUnTiers(ContexteAutorisation contexte, IdentifiantUsager usager, String nom,
+                                            PorteeConsentement portee, CommandeDeRemise remise) {
         AccesAuPortail.exigerLesPermissionsDeLiaison(contexte);
         AccesAuPortail.exigerLaFiche(sources.usagers(), contexte, usager);
-        ProcheInvite proche = new ProcheInvite(commande.nom(),
-                new PorteeConsentement(commande.consultation(), commande.saisie(), commande.notifications()),
+        ProcheInvite proche = new ProcheInvite(nom, portee,
                 ProchesAidantsDuReferentiel.premierActif(sources.referentiels(), contexte.etablissement()));
         return emettre(contexte, new InvitationAuPortailDeLUsager.Destination(usager, contexte.etablissement(),
                 Optional.of(proche)), new Remise(remise, CoordonneesDeRemise.duProche()), regles.horloge().instant(),

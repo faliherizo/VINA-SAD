@@ -186,6 +186,7 @@ public final class DepotsEspaceUsagerJpa {
         entite.setConsultationMesures(consentement.portee().consultationMesures());
         entite.setSaisieMesures(consentement.portee().saisieMesures());
         entite.setReceptionNotifications(consentement.portee().receptionNotifications());
+        entite.setRepresentation(consentement.portee().representation());
         entite.setAccordeA(consentement.accordeA());
         entite.setRecueilliPar(consentement.recueilliPar());
         entite.setRevoqueA(consentement.revoqueA().orElse(null));
@@ -201,7 +202,7 @@ public final class DepotsEspaceUsagerJpa {
                 new Consentement.Beneficiaire(entite.getBeneficiaire(),
                         new IdentifiantValeur(entite.getTypeBeneficiaireValeurId()),
                         new PorteeConsentement(entite.isConsultationMesures(), entite.isSaisieMesures(),
-                                entite.isReceptionNotifications())),
+                                entite.isReceptionNotifications(), entite.isRepresentation())),
                 new Consentement.Octroi(entite.getAccordeA(), entite.getRecueilliPar(),
                         entite.getRevoqueA(), entite.getMotifRevocation()));
     }

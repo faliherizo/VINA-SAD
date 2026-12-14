@@ -33,7 +33,12 @@ public enum OrigineTache {
      * Suite d'un suivi infirmier de la médication (addenda 1, Q40; ADR-0176) : un écart d'adhésion, un effet ou une
      * réaction observés appellent un suivi que l'équipe porte. Le fait déclencheur est l'observation.
      */
-    MEDICATION("Dérivée du suivi de la médication");
+    MEDICATION("Dérivée du suivi de la médication"),
+    /*
+     * Avis de la représentation de l'usager (US-646, ADR-0263) : une revue de représentation qui approche ou dont
+     * l'échéance est passée, un usager qui atteint le seuil d'âge du compte. L'équipe décide; rien ne bascule seul.
+     */
+    REPRESENTATION("Dérivée de la représentation de l'usager");
 
     private final String libelle;
 
