@@ -75,7 +75,7 @@ const AUCUNE: Selection = {
       </p>
 
       @for (section of sections(); track $index; let rang = $index) {
-        <fieldset class="ligne">
+        <fieldset class="ligne ts-formulaire">
           <legend>{{ t('ecran.conception-enrichie.section', { rang: rang + 1 }) }}</legend>
           <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-section-code-' + rang">{{ t('ecran.conception-enrichie.code') }}</label>
@@ -87,7 +87,7 @@ const AUCUNE: Selection = {
               (input)="majSection(rang, 'code', $event)"
             />
           </div>
-          <div class="ts-champ large">
+          <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-section-libelle-' + rang">{{ t('ecran.conception-enrichie.intitule') }}</label>
             <input
               type="text"
@@ -121,9 +121,11 @@ const AUCUNE: Selection = {
               />
             </div>
           }
-          <button type="button" class="ts-bouton" (click)="retirerSection(rang)">
-            {{ t('ecran.conception-enrichie.retirer-la-section', { rang: rang + 1 }) }}
-          </button>
+          <div class="ts-formulaire__actions">
+            <button type="button" class="ts-bouton" (click)="retirerSection(rang)">
+              {{ t('ecran.conception-enrichie.retirer-la-section', { rang: rang + 1 }) }}
+            </button>
+          </div>
         </fieldset>
       }
       <button
@@ -136,7 +138,7 @@ const AUCUNE: Selection = {
       </button>
 
       @for (validation of validations(); track $index; let rang = $index) {
-        <fieldset class="ligne">
+        <fieldset class="ligne ts-formulaire">
           <legend>{{ t('ecran.conception-enrichie.validation-croisee', { rang: rang + 1 }) }}</legend>
           <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-validation-code-' + rang">{{ t('ecran.conception-enrichie.code') }}</label>
@@ -148,7 +150,7 @@ const AUCUNE: Selection = {
               (input)="majValidation(rang, 'code', $event)"
             />
           </div>
-          <div class="ts-champ large">
+          <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-validation-expression-' + rang">
               {{ t('ecran.conception-enrichie.ce-qui-doit-etre-vrai-expression') }}
             </label>
@@ -164,7 +166,7 @@ const AUCUNE: Selection = {
               {{ t('ecran.conception-enrichie.par-exemple-fin-debut-une-reponse-manquante') }}
             </span>
           </div>
-          <div class="ts-champ large">
+          <div class="ts-champ">
             <label class="ts-champ__intitule" [for]="p() + '-validation-message-' + rang">
               {{ t('ecran.conception-enrichie.message-ce-qu-il-faut-corriger') }}
             </label>
@@ -193,9 +195,11 @@ const AUCUNE: Selection = {
               }
             </select>
           </div>
-          <button type="button" class="ts-bouton" (click)="retirerValidation(rang)">
-            {{ t('ecran.conception-enrichie.retirer-la-validation', { rang: rang + 1 }) }}
-          </button>
+          <div class="ts-formulaire__actions">
+            <button type="button" class="ts-bouton" (click)="retirerValidation(rang)">
+              {{ t('ecran.conception-enrichie.retirer-la-validation', { rang: rang + 1 }) }}
+            </button>
+          </div>
         </fieldset>
       }
       <div class="actions">
@@ -325,7 +329,7 @@ const AUCUNE: Selection = {
           </ul>
         }
         @if (versionsRetirables().length > 0) {
-          <div class="retrait">
+          <div class="ts-formulaire">
             <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="p() + '-retrait-version'">{{ t('ecran.conception-enrichie.version-a-retirer') }}</label>
               <select
@@ -339,7 +343,7 @@ const AUCUNE: Selection = {
                 }
               </select>
             </div>
-            <div class="ts-champ large">
+            <div class="ts-champ">
               <label class="ts-champ__intitule" [for]="p() + '-retrait-motif'">{{ t('ecran.conception-enrichie.motif-obligatoire') }}</label>
               <textarea
                 class="ts-champ__controle"
@@ -365,15 +369,17 @@ const AUCUNE: Selection = {
                 {{ t('ecran.conception-enrichie.vide-maintenant-jamais-dans-le-passe') }}
               </span>
             </div>
-            <button
-              type="button"
-              class="ts-bouton ts-bouton--principal"
-              [id]="p() + '-retirer-version'"
-              [disabled]="!versionARetirer() || !motif().trim()"
-              (click)="retirer()"
-            >
-              {{ t('ecran.conception-enrichie.retirer-la-version') }}
-            </button>
+            <div class="ts-formulaire__actions">
+              <button
+                type="button"
+                class="ts-bouton ts-bouton--principal"
+                [id]="p() + '-retirer-version'"
+                [disabled]="!versionARetirer() || !motif().trim()"
+                (click)="retirer()"
+              >
+                {{ t('ecran.conception-enrichie.retirer-la-version') }}
+              </button>
+            </div>
           </div>
         }
       </section>
@@ -409,25 +415,18 @@ const AUCUNE: Selection = {
       border-radius: 0.5rem;
       padding: var(--ts-espace-3);
       margin: 0;
+      min-width: 0;
+    }
+    .dimension {
       display: flex;
       flex-wrap: wrap;
       gap: var(--ts-espace-3);
       align-items: flex-end;
-      min-width: 0;
     }
     .ligne legend,
     .dimension legend {
       font-weight: 600;
       padding: 0 var(--ts-espace-1);
-    }
-    .ligne .ts-champ,
-    .retrait .ts-champ {
-      min-width: 0;
-      flex: 1 1 12rem;
-    }
-    .ligne .large,
-    .retrait .large {
-      flex: 2 1 18rem;
     }
     .dimensions {
       display: grid;
@@ -448,8 +447,7 @@ const AUCUNE: Selection = {
       block-size: 1.5rem;
       flex: none;
     }
-    .actions,
-    .retrait {
+    .actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--ts-espace-3);

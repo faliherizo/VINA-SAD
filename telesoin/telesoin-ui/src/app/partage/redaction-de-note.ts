@@ -74,7 +74,7 @@ const DUREE_PAR_DEFAUT = '10';
       </section>
     }
 
-    <div class="gabarits">
+    <div class="ts-formulaire" style="--ts-formulaire-colonne: 12rem">
       <label class="ts-champ">
         <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.contexte-d-intervention') }}</span>
         <select id="contexte-de-note" class="ts-champ__controle" (change)="choisirLeContexte($event)">
@@ -102,15 +102,17 @@ const DUREE_PAR_DEFAUT = '10';
           }
         </select>
       </label>
-      <button
-        id="partir-du-gabarit"
-        type="button"
-        class="ts-bouton"
-        [disabled]="gabaritChoisi() === ''"
-        (click)="partirDuGabarit()"
-      >
-        {{ t('ecran.redaction-de-note.partir-du-gabarit') }}
-      </button>
+      <div class="ts-formulaire__actions">
+        <button
+          id="partir-du-gabarit"
+          type="button"
+          class="ts-bouton"
+          [disabled]="gabaritChoisi() === ''"
+          (click)="partirDuGabarit()"
+        >
+          {{ t('ecran.redaction-de-note.partir-du-gabarit') }}
+        </button>
+      </div>
     </div>
     <p id="aide-gabarits" class="precision">
       @if (gabarits().length === 0) {
@@ -120,7 +122,7 @@ const DUREE_PAR_DEFAUT = '10';
       }
     </p>
 
-    <div class="saisie">
+    <div class="ts-formulaire" style="--ts-formulaire-colonne: 12rem">
       <!-- Devis 4.1 : seuls les types que les champs d'exercice de la personne permettent; le serveur le
            revérifie à l'inscription. -->
       <label class="ts-champ">
@@ -170,7 +172,7 @@ const DUREE_PAR_DEFAUT = '10';
         />
       </label>
 
-      <label class="ts-champ large">
+      <label class="ts-champ ts-champ--large">
         <span class="ts-champ__intitule">{{ t('ecran.redaction-de-note.ce-qui-a-ete-fait') }}</span>
         <textarea
           id="texte-de-note"
@@ -294,19 +296,7 @@ const DUREE_PAR_DEFAUT = '10';
       flex: 1 1 16rem;
     }
 
-    .gabarits,
-    .saisie {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-      align-items: end;
-      gap: var(--ts-espace-3);
-    }
-
-    .saisie .large {
-      grid-column: 1 / -1;
-    }
-
-    .saisie .court {
+    .court {
       max-width: 10rem;
     }
 

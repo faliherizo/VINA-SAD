@@ -118,7 +118,7 @@ export interface VueExecution {
           }
         }
         @if (aMotiver().length) {
-          <form class="ts-carte__corps grille" (submit)="$event.preventDefault(); justifier()">
+          <form class="ts-carte__corps ts-formulaire" (submit)="$event.preventDefault(); justifier()">
             <div class="ts-champ">
               <label class="ts-champ__intitule" for="ecart-visite">{{ t('ecran.route-executee.visite') }}</label>
               <select id="ecart-visite" class="ts-champ__controle" (change)="visite.set($any($event.target).value)">
@@ -144,7 +144,7 @@ export interface VueExecution {
               <input id="ecart-precision" class="ts-champ__controle" maxlength="600" [value]="precision()"
                      (input)="precision.set($any($event.target).value)" />
             </div>
-            <div class="actions">
+            <div class="ts-formulaire__actions">
               <button type="submit" class="ts-bouton ts-bouton--principal" [disabled]="!visite() || !motif() || enCours()">
                 {{ t('ecran.route-executee.motiver-l-ecart') }}
               </button>
@@ -156,7 +156,6 @@ export interface VueExecution {
   `,
   styles: `
     .precision { color: var(--ts-texte-attenue); font-size: var(--ts-taille-s); margin: 0 0 var(--ts-espace-2); }
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--ts-espace-3); align-items: end; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--ts-espace-2); }
     .etat { margin: 0; }
     .trace-eteinte { color: var(--ts-texte-attenue); }

@@ -189,7 +189,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
               </div>
             }
 
-            <div class="ajout" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-un-parametre')">
+            <div class="ajout ts-formulaire" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-un-parametre')">
               <label class="ts-champ">
                 <span class="ts-champ__intitule">{{ t('ecran.protocoles.parametre') }}</span>
                 <select #pParametre class="ts-champ__controle">
@@ -214,13 +214,15 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
                 <span class="ts-champ__intitule">{{ t('ecran.protocoles.seuil-haut') }}</span>
                 <input #pHaut type="number" step="0.1" class="ts-champ__controle" />
               </label>
-              <button
-                type="button"
-                class="ts-bouton"
-                (click)="ajouterParametre(pParametre, pFrequence, pTolerance, pBas, pHaut)"
-              >
-                {{ t('ecran.protocoles.ajouter') }}
-              </button>
+              <div class="ts-formulaire__actions">
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  (click)="ajouterParametre(pParametre, pFrequence, pTolerance, pBas, pHaut)"
+                >
+                  {{ t('ecran.protocoles.ajouter') }}
+                </button>
+              </div>
             </div>
 
             <h3>{{ t('ecran.protocoles.regles-d-alerte') }}</h3>
@@ -272,7 +274,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
               </div>
             }
 
-            <div class="ajout" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-une-regle')">
+            <div class="ajout ts-formulaire" role="group" [attr.aria-label]="t('ecran.protocoles.ajouter-une-regle')">
               <label class="ts-champ">
                 <span class="ts-champ__intitule">{{ t('ecran.protocoles.code') }}</span>
                 <input #rCode type="text" class="ts-champ__controle" autocomplete="off" />
@@ -377,7 +379,7 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
                     {{ t('ecran.protocoles.au-dela-la-reponse-est-trop-ancienne') }}
                   </span>
                 </label>
-                <label class="ts-champ interrupteur">
+                <label class="interrupteur">
                   <input
                     type="checkbox"
                     [checked]="exigeMesureHorsSeuil()"
@@ -387,13 +389,15 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
                 </label>
               }
 
-              <button
-                type="button"
-                class="ts-bouton"
-                (click)="ajouterRegle(rCode, rType, rParametre, rNiveau, rReglage, rFenetre)"
-              >
-                {{ t('ecran.protocoles.ajouter') }}
-              </button>
+              <div class="ts-formulaire__actions">
+                <button
+                  type="button"
+                  class="ts-bouton"
+                  (click)="ajouterRegle(rCode, rType, rParametre, rNiveau, rReglage, rFenetre)"
+                >
+                  {{ t('ecran.protocoles.ajouter') }}
+                </button>
+              </div>
             </div>
 
             <footer class="bloc__actions">
@@ -665,13 +669,17 @@ import { LIBELLES_SERVICE_PROTOCOLES } from './libelles-service-protocoles';
     }
 
     .ajout {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-      align-items: end;
-      gap: var(--ts-espace-3);
+      --ts-formulaire-colonne: 9rem;
       padding: var(--ts-espace-3);
       background: var(--ts-surface-attenuee);
       border-radius: var(--ts-rayon-m);
+    }
+
+    .interrupteur {
+      display: flex;
+      align-items: center;
+      gap: var(--ts-espace-2);
+      min-height: var(--ts-cible-min);
     }
 
     /* Le tableau défile dans son propre cadre : la page ne défile jamais latéralement.

@@ -93,10 +93,7 @@ const GENERALE = '*';
       gap: var(--ts-espace-3);
     }
     .etape {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-      gap: var(--ts-espace-2) var(--ts-espace-3);
-      align-items: end;
+      --ts-formulaire-colonne: 12rem;
       padding: var(--ts-espace-3);
       border: 1px solid var(--ts-bordure);
       border-radius: var(--ts-rayon-m);
@@ -104,12 +101,7 @@ const GENERALE = '*';
       min-width: 0;
     }
     .etape h4 {
-      grid-column: 1 / -1;
-      margin: 0;
       font-size: var(--ts-taille-s);
-    }
-    .etape .actions {
-      grid-column: 1 / -1;
     }
     /* « Aucune étape » puis « Ajouter une étape » : le texte touchait le bouton (ADR-0146). */
     .vide + .actions {
@@ -226,18 +218,18 @@ const GENERALE = '*';
               } @else {
                 <ol class="etapes">
                   @for (etape of saisie.etapes; track etape.cle; let rang = $index) {
-                    <li class="etape" [attr.aria-labelledby]="'etape-' + etape.cle + '-titre'">
+                    <li class="etape ts-formulaire" [attr.aria-labelledby]="'etape-' + etape.cle + '-titre'">
                       <h4 [id]="'etape-' + etape.cle + '-titre'">{{ t('ecran.regles-de-signature.etape-n', { rang: rang + 1 }) }}</h4>
-                      <div class="champ">
-                        <label [for]="'etape-' + etape.cle + '-nature'">{{ t('ecran.regles-de-signature.nature-de-l-etape') }}</label>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'etape-' + etape.cle + '-nature'">{{ t('ecran.regles-de-signature.nature-de-l-etape') }}</label>
                         <select [id]="'etape-' + etape.cle + '-nature'" class="ts-champ__controle"
                                 [name]="'nature-' + etape.cle" [(ngModel)]="etape.nature">
                           <option value="COSIGNATURE">{{ natures.COSIGNATURE }}</option>
                           <option value="APPROBATION">{{ natures.APPROBATION }}</option>
                         </select>
                       </div>
-                      <div class="champ">
-                        <label [for]="'etape-' + etape.cle + '-groupe'">{{ t('ecran.regles-de-signature.role-ou-equipe') }}</label>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'etape-' + etape.cle + '-groupe'">{{ t('ecran.regles-de-signature.role-ou-equipe') }}</label>
                         <select [id]="'etape-' + etape.cle + '-groupe'" class="ts-champ__controle"
                                 [name]="'groupe-' + etape.cle" [(ngModel)]="etape.groupe">
                           <option value="">{{ t('ecran.regles-de-signature.choisir') }}</option>
@@ -255,13 +247,13 @@ const GENERALE = '*';
                           }
                         </select>
                       </div>
-                      <div class="champ">
-                        <label [for]="'etape-' + etape.cle + '-nombre'">{{ t('ecran.regles-de-signature.signatures-requises') }}</label>
+                      <div class="ts-champ">
+                        <label class="ts-champ__intitule" [for]="'etape-' + etape.cle + '-nombre'">{{ t('ecran.regles-de-signature.signatures-requises') }}</label>
                         <input [id]="'etape-' + etape.cle + '-nombre'" class="ts-champ__controle" type="number" min="1"
                                [max]="auPlusDeSignatures" step="1" [name]="'nombre-' + etape.cle"
                                [(ngModel)]="etape.signaturesRequises" />
                       </div>
-                      <div class="actions">
+                      <div class="ts-formulaire__actions">
                         <button type="button" class="ts-bouton ts-bouton--discret" [disabled]="rang === 0"
                                 [attr.aria-label]="t('ecran.regles-de-signature.monter-l-etape', { rang: rang + 1 })"
                                 (click)="deplacer(rang, -1)">{{ t('ecran.regles-de-signature.monter') }}</button>
