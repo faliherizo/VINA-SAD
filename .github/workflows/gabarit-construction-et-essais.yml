@@ -50,11 +50,17 @@ jobs:
       # telesoin-domain n'est installé dans aucun dépôt (échec du 2026-12-12 sur telesoin-application).
       # Le profil vulnerabilites porte dependency-check-maven : la porte de sécurité restaure ce cache, et le greffon
       # absent la faisait échouer sur un 429 de Maven Central (2026-12-13, ADR-0257).
+      # Hors ligne d'abord : le cache restauré contient d'ordinaire tout, et en ligne Maven revérifie les métadonnées
+      # des greffons auprès de Maven Central, dont les 429 (réessayés, ADR-0257) ont tenu l'étape jusqu'au délai du
+      # job (2026-12-14, exécution 49187466297). En ligne seulement si un artefact manque vraiment.
       - name: Préchauffage du cache Maven (fournisseurs d'essais, plugins des profils)
         working-directory: telesoin/telesoin-api
         run: |
-          mvn -B -ntp -q -P essais-unitaires,essais-integration,essais-bdd,sbom,vulnerabilites dependency:resolve-plugins
-          mvn -B -ntp -q -pl telesoin-domain surefire:test -Dtest=DerniersCheminsNonEprouvesTest -Dsurefire.failIfNoSpecifiedTests=false
+          profils=essais-unitaires,essais-integration,essais-bdd,sbom,vulnerabilites
+          mvn -o -B -ntp -q -P "$profils" dependency:resolve-plugins \
+            || mvn -B -ntp -q -P "$profils" dependency:resolve-plugins
+          mvn -o -B -ntp -q -pl telesoin-domain surefire:test -Dtest=DerniersCheminsNonEprouvesTest -Dsurefire.failIfNoSpecifiedTests=false \
+            || mvn -B -ntp -q -pl telesoin-domain surefire:test -Dtest=DerniersCheminsNonEprouvesTest -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@v4
         with:
           name: api-classes
