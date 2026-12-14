@@ -302,7 +302,9 @@ services:
       SPRING_MAIL_PORT: "1025"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "false"
       VHP_NOTIFICATION_COURRIEL_DE: ne-pas-repondre@${VHP_DOMAINE_TENANTS:?}
-      VHP_NOTIFICATION_POUSSEE_URL: http://vhp-poussee:8080
+      # Pas de VHP_NOTIFICATION_POUSSEE_URL ici : le banc vina-poussee est en vague 6 (différée, 03 § 3), et
+      # notification-api refuse une adresse http:// hors boucle locale (ProprietesNotification). Sans ce réglage, le
+      # canal de poussée n'a pas d'expéditeur et n'est jamais retenu. La vague 6 l'ajoute, en https://.
     volumes: ["${VHP_SECRETS:?}/notification-api:/mnt/secrets:ro"]
     networks:
       donnees: {}
