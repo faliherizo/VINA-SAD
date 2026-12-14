@@ -158,6 +158,9 @@ async function connecteApresLeFournisseur(page: Page, compte: { utilisateur: str
 }
 
 async function seDeconnecterDeTelesoin(page: Page): Promise<void> {
+  // Depuis la refonte de l'en-tête (ADR-0200), la fermeture de session est à l'écran « Mon compte », comme dans
+  // les scénarios locaux (connexion-et-mon-compte, connexion-federee-keycloak).
+  await page.goto('/mon-compte');
   await page.getByRole('button', { name: 'Se déconnecter' }).first().click();
   await expect(page).toHaveURL(/\/connexion/);
   expect((await page.request.get('/api/session')).status()).toBe(401);
