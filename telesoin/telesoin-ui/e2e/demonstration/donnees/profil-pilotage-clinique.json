@@ -1,0 +1,1883 @@
+{
+  "_description": "Démonstration US-628, profil pilotage clinique : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-pilotage-clinique.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "pilotage clinique",
+  "compte": "pilote",
+  "identifiant": "dr.gagnon",
+  "roles": [
+    "ROLE_TS_PILOTAGE",
+    "ROLE_TS_EXTRACTION"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Partie A, acte 4 du film : le pilote prépare (partenaire, outils cliniques, planification, routes)",
+      "premiere": "DEMO-PIL-01",
+      "derniere": "DEMO-PIL-15"
+    },
+    {
+      "place": "Partie B, acte 6 du film : le pilote supervise ce que l'intervenante vient de faire, puis analyse",
+      "premiere": "DEMO-PIL-16",
+      "derniere": "DEMO-PIL-36"
+    }
+  ],
+  "prealables": [
+    "Les visites de la journée des routes (équipe de Rimouski, quatre adresses publiques et une adresse introuvable) sont planifiées par l'API avant la diapositive 11, comme `OVH-6.1-1`.",
+    "La cartographie auto-hébergée de la démonstration répond (`OVH_CARTOGRAPHIE` ≠ 0) ; sinon les diapositives 11 à 15 ne sont pas tournées et le spec le dit (jamais de route inventée).",
+    "Reconnexion du pilote par l'écran réel au début de la partie B (diapositive 16, première de la partie) : la session de la partie A a plus de 12 minutes.",
+    "La facture du jour du partenaire (CSV conforme au format de l'entente) est préparée dans `e2e/resultats/` à partir des données de la diapositive 32 ; aucun fichier n'est versionné."
+  ],
+  "remise": [
+    "Les interventions planifiées (diapositives 7 à 10) sont annulées, motif « Nettoyage de la démonstration », après le film, hors champ.",
+    "Le ciblage du type de plan (diapositive 5) est rétabli à la partie B (diapositive « rétablir »), filmé.",
+    "Le ciblage du type de plan est rétabli (diapositive « rétablir », filmée).",
+    "La vue enregistrée est supprimée dans sa diapositive ; la suspension des services est reprise dans la sienne."
+  ],
+  "partage": {
+    "equipe": "Soutien à domicile — secteur Nord",
+    "equipeDesRoutes": "Soutien à domicile — Rimouski (démonstration des routes)",
+    "usager": {
+      "recherche": "Bouch",
+      "nom": "Boucher, Sophie"
+    },
+    "intervenante": "inf.tremblay",
+    "collegue": "inf.cote"
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-PIL-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Le pilote clinique se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/tableau-bord",
+        "titre": "Tableau de bord populationnel"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `dr.gagnon` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "Le docteur Gagnon, pilote clinique, se connecte. Son tableau de bord s'ouvre."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "Son tableau de bord : la file des alertes, ses compteurs et ses filtres",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        },
+        {
+          "cle": "anglais",
+          "geste": "Menu du compte → langue « English » ; puis Suivi → « Services rendus », puis « Demandes »",
+          "voir": "« Services rendered », puis « Service requests »",
+          "narration": "Il choisit l'anglais : l'interface le suit, d'un écran à l'autre."
+        },
+        {
+          "cle": "francais",
+          "geste": "Menu du compte → « Français »",
+          "voir": "« Demandes de services »",
+          "narration": "Il revient au français, et toute l'interface le suit."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-02",
+      "numero": 2,
+      "criteres": [
+        "8.1"
+      ],
+      "titre": "Répertoire des partenaires",
+      "sujet": "Le répertoire des partenaires : inscrire (type manquant refusé), fiche complète, entente, capacité modifiée.",
+      "ecran": {
+        "route": "/partenaires",
+        "titre": "Répertoire des partenaires",
+        "menu": "Suivi"
+      },
+      "depart": "Demandes de services, en français.",
+      "reprend": [
+        "OVH-8.1-1"
+      ],
+      "dureeCibleS": 110,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Répertoire des partenaires »",
+          "voir": "Le répertoire, paginé",
+          "narration": "Le pilote clinique ouvre le répertoire des partenaires."
+        },
+        {
+          "cle": "inscrire",
+          "geste": "« Inscrire un partenaire »",
+          "voir": "Le formulaire vide",
+          "narration": "Il inscrit un nouveau partenaire."
+        },
+        {
+          "cle": "sansType",
+          "geste": "Taper seulement le nom « VINA Aide à domicile », « Enregistrer »",
+          "voir": "« Une valeur de « Types de partenaires et de prestataires » est obligatoire. »",
+          "narration": "Il ne donne que le nom, VINA Aide à domicile, et enregistre : la fiche est refusée, l'écran dit que le type manque."
+        },
+        {
+          "cle": "type",
+          "geste": "Type EÉSAD, téléphone 418-555-0190",
+          "voir": "Les champs remplis",
+          "narration": "Il choisit le type, entreprise d'économie sociale, et donne le téléphone."
+        },
+        {
+          "cle": "territoires",
+          "geste": "Cocher « Territoire Nord », services « Soins infirmiers » et « Aide à domicile »",
+          "voir": "Les cases cochées",
+          "narration": "Il coche le territoire desservi, le territoire Nord, et les services offerts : soins infirmiers et aide à domicile."
+        },
+        {
+          "cle": "responsable",
+          "geste": "Responsable « Martine Côté », 418-555-0191",
+          "voir": "Les champs remplis",
+          "narration": "Il nomme la responsable, Martine Côté, avec son téléphone."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer »",
+          "voir": "« Partenaire inscrit au répertoire. »",
+          "narration": "Il enregistre : le partenaire est inscrit au répertoire."
+        },
+        {
+          "cle": "fiche",
+          "geste": "Ouvrir la fiche",
+          "voir": "Territoire, services, responsable, statut « Actif »",
+          "narration": "Il ouvre la fiche : territoire, services, responsable, et statut actif."
+        },
+        {
+          "cle": "entente",
+          "geste": "« Ajouter une entente » : à compter d'aujourd'hui, soins infirmiers, « Enregistrer »",
+          "voir": "« Entente inscrite. »",
+          "narration": "Il ajoute une entente, à compter d'aujourd'hui, qui couvre les soins infirmiers."
+        },
+        {
+          "cle": "modifier",
+          "geste": "« Modifier » la fiche : capacité 12, « Enregistrer »",
+          "voir": "Au répertoire, la capacité 12",
+          "narration": "Il modifie ensuite la fiche, et lui donne une capacité de douze mandats."
+        }
+      ],
+      "controles": [
+        "Le refus du type manquant est visible.",
+        "La fiche finale porte le statut « Actif » et la capacité 12.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La fiche du partenaire reste ouverte ; c'est vers lui que l'intervenante orientera une demande (acte 5).",
+      "donnees": {
+        "nom": "VINA Aide à domicile",
+        "telephone": "418-555-0190",
+        "territoire": "Territoire Nord",
+        "services": [
+          "Soins infirmiers",
+          "Aide à domicile"
+        ],
+        "responsable": "Martine Côté",
+        "telephoneResponsable": "418-555-0191",
+        "capacite": "12",
+        "compte": "partenaire.demonstration"
+      }
+    },
+    {
+      "id": "DEMO-PIL-03",
+      "numero": 3,
+      "criteres": [
+        "4.3"
+      ],
+      "titre": "Formulaires configurables avec validations",
+      "sujet": "Un questionnaire se conçoit sans programmation : code normalisé, doublon refusé, trois questions, validation croisée.",
+      "ecran": {
+        "route": "/questionnaires",
+        "titre": "Questionnaires",
+        "menu": "Configuration"
+      },
+      "depart": "Fiche du partenaire.",
+      "reprend": [
+        "OVH-4.3-1"
+      ],
+      "dureeCibleS": 95,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Configuration → « Questionnaires »",
+          "voir": "La conception des questionnaires",
+          "narration": "Le pilote ouvre la conception des questionnaires, sans aucune programmation."
+        },
+        {
+          "cle": "creer",
+          "geste": "« Nouveau brouillon » : titre « Prise de tension à domicile », code tapé en minuscules",
+          "voir": "Le code normalisé en majuscules",
+          "narration": "Il crée le brouillon d'une prise de tension à domicile : le code saisi en minuscules est aussitôt normalisé en majuscules."
+        },
+        {
+          "cle": "doublon",
+          "geste": "Second brouillon au même code",
+          "voir": "« Ce code est déjà pris par un brouillon existant » ; création impossible",
+          "narration": "Il tente un second questionnaire au même code : l'écran le refuse dès la saisie."
+        },
+        {
+          "cle": "annuler",
+          "geste": "« Annuler »",
+          "voir": "Retour à la liste",
+          "narration": "Il annule cette création."
+        },
+        {
+          "cle": "questions",
+          "geste": "Ouvrir le brouillon ; destination « L'intervenant, au dossier de l'usager » ; trois questions (nom prérempli depuis la fiche, systolique, diastolique)",
+          "voir": "Les trois questions ajoutées une à une",
+          "narration": "Il ajoute trois questions : le nom de l'usager, prérempli depuis sa fiche, puis les pressions systolique et diastolique."
+        },
+        {
+          "cle": "validation",
+          "geste": "Ajouter une validation croisée « systolique > diastolique », « Enregistrer la structure »",
+          "voir": "« Sections et validations enregistrées. »",
+          "narration": "Il ajoute une validation croisée : la pression systolique doit dépasser la diastolique."
+        }
+      ],
+      "controles": [
+        "Le refus du doublon est visible.",
+        "La validation croisée est listée.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "L'éditeur du brouillon reste ouvert.",
+      "donnees": {
+        "codeSaisi": "demo-tension",
+        "titre": "Prise de tension à domicile"
+      }
+    },
+    {
+      "id": "DEMO-PIL-04",
+      "numero": 4,
+      "criteres": [
+        "4.10"
+      ],
+      "titre": "Cycle de vie des outils cliniques",
+      "sujet": "Le cycle de vie d'un outil clinique : essai en bac à sable, publication, nouvelle version, retrait de la première.",
+      "ecran": {
+        "route": "/questionnaires",
+        "titre": "Questionnaires",
+        "menu": "Configuration"
+      },
+      "depart": "Éditeur du brouillon, laissé par la diapositive 3.",
+      "reprend": [
+        "OVH-4.10-1"
+      ],
+      "dureeCibleS": 90,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "essayer",
+          "geste": "« Essayer en bac à sable »",
+          "voir": "Le formulaire d'essai",
+          "narration": "Avant de publier, il l'essaie en bac à sable."
+        },
+        {
+          "cle": "saisir",
+          "geste": "Systolique 80, diastolique 90, « Vérifier »",
+          "voir": "Le message de la validation croisée, venu du serveur",
+          "narration": "Il saisit une tension incohérente : le serveur signale l'incohérence, avec le message de la validation."
+        },
+        {
+          "cle": "publier",
+          "geste": "« Publier la version 1 »",
+          "voir": "Version 1 publiée",
+          "narration": "Il publie la version 1."
+        },
+        {
+          "cle": "corriger",
+          "geste": "Modifier un libellé : « Pression systolique au repos (mm Hg) », enregistrer, « Publier la version 2 »",
+          "voir": "Version 2 publiée",
+          "narration": "Il modifie un libellé, et publie la version 2."
+        },
+        {
+          "cle": "retirer",
+          "geste": "« Retirer » la version 1, motif",
+          "voir": "Le retrait daté et motivé ; les fiches déjà remplies restent intactes",
+          "narration": "Il retire enfin la version 1, motif à l'appui : les fiches déjà remplies ne sont pas touchées."
+        }
+      ],
+      "controles": [
+        "Deux versions à l'historique ; la version 1 marquée retirée avec son motif.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La version 2 est en vigueur : l'intervenante la remplira à l'acte 5.",
+      "donnees": {
+        "systoliqueIncoherente": "80",
+        "diastoliqueIncoherente": "90",
+        "libelleCorrige": "Pression systolique au repos (mm Hg)",
+        "motifRetrait": "Libellé de la systolique corrigé en version 2"
+      }
+    },
+    {
+      "id": "DEMO-PIL-05",
+      "numero": 5,
+      "criteres": [
+        "4.9"
+      ],
+      "titre": "Outils configurables selon la profession, le service et le contexte",
+      "sujet": "Un type de plan se cible par contexte d'intervention : le plan de soins, réservé aux visites à domicile.",
+      "ecran": {
+        "route": "/parametrage/types-de-plan",
+        "titre": "Types et gabarits de plan",
+        "menu": "Administration"
+      },
+      "depart": "Questionnaires.",
+      "reprend": [
+        "OVH-4.9-1"
+      ],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Types et gabarits de plan »",
+          "voir": "Les types de plan et leur ciblage",
+          "narration": "Les outils se configurent selon le contexte. Le pilote ouvre les types de plan."
+        },
+        {
+          "cle": "cibler",
+          "geste": "Plan de soins → ciblage « Visite à domicile », enregistrer",
+          "voir": "Le ciblage affiché",
+          "narration": "Il réserve le plan de soins aux visites à domicile."
+        },
+        {
+          "cle": "ciblage",
+          "geste": "Relire la ligne",
+          "voir": "N'est plus « Proposé à tous »",
+          "narration": "Le ciblage le dit : le plan de soins n'est plus proposé à tous, mais aux visites à domicile."
+        }
+      ],
+      "controles": [
+        "Le ciblage « Visite à domicile » est affiché.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "L'intervenante verra l'effet à l'acte 5 ; le ciblage est rétabli à l'acte 6.",
+      "donnees": {
+        "type": "Plan de soins",
+        "contexteCible": "Visite à domicile"
+      }
+    },
+    {
+      "id": "DEMO-PIL-06",
+      "numero": 6,
+      "criteres": [
+        "5.1"
+      ],
+      "titre": "Horaires, disponibilités et absences",
+      "sujet": "Disponibilités de l'équipe et horaire d'un intervenant : exception prévue, puis annulée avec motif.",
+      "ecran": {
+        "route": "/disponibilites-de-l-equipe",
+        "titre": "Disponibilités de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Types de plan.",
+      "reprend": [
+        "OVH-5.1-2"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Disponibilités de l'équipe », équipe du secteur Nord",
+          "voir": "La semaine de l'équipe, jour par jour, statut de chacun",
+          "narration": "Le pilote ouvre les disponibilités de l'équipe : la semaine, jour par jour, avec le statut de chacun."
+        },
+        {
+          "cle": "horaires",
+          "geste": "Menu Configuration → « Horaires », choisir Julie Tremblay",
+          "voir": "Son horaire type : version 1, en vigueur, quarts et secteurs",
+          "narration": "Il passe à la gestion des horaires : l'horaire type de Julie Tremblay paraît, avec ses quarts et ses secteurs."
+        },
+        {
+          "cle": "exception",
+          "geste": "« Prévoir une exception » : un jeudi non travaillé, motif « Formation régionale », enregistrer",
+          "voir": "L'exception à sa date",
+          "narration": "Il prévoit une exception : un jeudi non travaillé, pour une formation régionale."
+        },
+        {
+          "cle": "annuler",
+          "geste": "« Annuler l'exception », motif « Formation reportée »",
+          "voir": "L'exception reste, marquée annulée",
+          "narration": "La formation est reportée : il annule l'exception ; elle reste à la liste, marquée annulée."
+        }
+      ],
+      "controles": [
+        "L'exception annulée reste listée (rien ne s'efface).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La gestion des horaires reste ouverte.",
+      "donnees": {
+        "motifException": "Formation régionale",
+        "motifAnnulation": "Formation reportée"
+      }
+    },
+    {
+      "id": "DEMO-PIL-07",
+      "numero": 7,
+      "criteres": [
+        "5.2"
+      ],
+      "titre": "Planification d'interventions uniques ou récurrentes",
+      "sujet": "Une intervention unique se planifie : service, durée, fenêtre, priorité, lieu, compétence ; durée hors fenêtre refusée.",
+      "ecran": {
+        "route": "/agenda",
+        "titre": "Agenda",
+        "menu": "Suivi"
+      },
+      "depart": "Gestion des horaires.",
+      "reprend": [
+        "OVH-5.2-1"
+      ],
+      "dureeCibleS": 95,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "planifier",
+          "geste": "Menu Suivi → « Agenda », « Planifier une intervention »",
+          "voir": "Le formulaire",
+          "narration": "Le pilote ouvre l'agenda et planifie une intervention."
+        },
+        {
+          "cle": "nature",
+          "geste": "Équipe du secteur Nord, visite à domicile, soins infirmiers, priorité régulière",
+          "voir": "Les listes remplies",
+          "narration": "Une visite à domicile en soins infirmiers, de priorité régulière."
+        },
+        {
+          "cle": "usager",
+          "geste": "Taper « Bouch », choisir Sophie Boucher",
+          "voir": "L'usagère choisie",
+          "narration": "Il cherche l'usagère par les premières lettres de son nom."
+        },
+        {
+          "cle": "moment",
+          "geste": "Lieu, jour (jeudi de la semaine suivante), fenêtre 09:00–11:00, compétence requise cochée",
+          "voir": "Les champs remplis",
+          "narration": "Il donne le lieu, le jour, une fenêtre de neuf à onze heures, et une compétence requise."
+        },
+        {
+          "cle": "tropLongue",
+          "geste": "Durée 180, « Planifier »",
+          "voir": "« La durée de l'intervention dépasse sa fenêtre horaire. »",
+          "narration": "Une durée de trois heures dépasse la fenêtre : elle est refusée."
+        },
+        {
+          "cle": "corriger",
+          "geste": "Durée 45, « Planifier »",
+          "voir": "« Intervention planifiée. »",
+          "narration": "Ramenée à quarante-cinq minutes, l'intervention est planifiée."
+        },
+        {
+          "cle": "agenda",
+          "geste": "Avancer l'agenda jusqu'à la semaine de la visite, l'ouvrir",
+          "voir": "Le panneau : « À assigner », compétence requise",
+          "narration": "À l'agenda de l'équipe, la visite paraît, encore à assigner."
+        }
+      ],
+      "controles": [
+        "Le refus de la durée est visible.",
+        "La visite paraît à l'agenda avec « À assigner ».",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le panneau de la visite reste ouvert.",
+      "donnees": {
+        "de": "09:00",
+        "a": "11:00",
+        "dureeTropLongue": "180",
+        "duree": "45"
+      }
+    },
+    {
+      "id": "DEMO-PIL-08",
+      "numero": 8,
+      "criteres": [
+        "5.2"
+      ],
+      "titre": "Planification d'interventions uniques ou récurrentes",
+      "sujet": "Une série hebdomadaire se planifie d'un coup : trois appels de suivi.",
+      "ecran": {
+        "route": "/agenda",
+        "titre": "Agenda",
+        "menu": "Suivi"
+      },
+      "depart": "Agenda, à la semaine de la visite.",
+      "reprend": [
+        "OVH-5.2-2"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "planifier",
+          "geste": "« Planifier une intervention » : appel, services psychosociaux, Sophie Boucher, 13:00–15:00, 30 min",
+          "voir": "Le formulaire rempli",
+          "narration": "Cette fois, un appel de suivi en services psychosociaux."
+        },
+        {
+          "cle": "repetition",
+          "geste": "Répéter : chaque semaine, le lundi, 3 fois ; « Planifier »",
+          "voir": "Trois occurrences créées",
+          "narration": "Il fait répéter l'appel chaque semaine, le lundi, trois fois."
+        },
+        {
+          "cle": "suivante",
+          "geste": "À l'agenda, lundi 13:00, puis semaine suivante",
+          "voir": "Le même appel, à la même heure",
+          "narration": "Le premier appel paraît le lundi, et revient la semaine suivante."
+        }
+      ],
+      "controles": [
+        "Deux semaines consécutives montrent l'appel à 13:00.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "L'agenda reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-09",
+      "numero": 9,
+      "criteres": [
+        "5.3"
+      ],
+      "titre": "Conflits d'horaire et assignations incompatibles signalés",
+      "sujet": "Une assignation hors disponibilité est signalée ; l'accepter exige un motif, consigné.",
+      "ecran": {
+        "route": "/agenda",
+        "titre": "Agenda",
+        "menu": "Suivi"
+      },
+      "depart": "Agenda.",
+      "reprend": [
+        "OVH-5.3-1"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "planifier",
+          "geste": "Planifier une visite prioritaire un samedi 10:00–12:00 chez Sophie Boucher",
+          "voir": "« Intervention planifiée. »",
+          "narration": "Il planifie une visite prioritaire, un samedi."
+        },
+        {
+          "cle": "assigner",
+          "geste": "Ouvrir la visite, « Assigner », cocher Julie Tremblay, « Envoyer »",
+          "voir": "L'avertissement « Hors de sa disponibilité »",
+          "narration": "À l'envoi, un avertissement : le samedi est hors de sa disponibilité."
+        },
+        {
+          "cle": "motif",
+          "geste": "Accepter l'avertissement avec le motif",
+          "voir": "Julie Tremblay assignée ; motif consigné au panneau",
+          "narration": "Il l'accepte en donnant son motif : il est consigné."
+        }
+      ],
+      "controles": [
+        "L'avertissement est visible avant l'acceptation.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le panneau reste ouvert.",
+      "donnees": {
+        "motif": "Visite de fin de semaine convenue avec l'intervenante"
+      }
+    },
+    {
+      "id": "DEMO-PIL-10",
+      "numero": 10,
+      "criteres": [
+        "5.8"
+      ],
+      "titre": "Agenda unique des visites, appels et rencontres",
+      "sujet": "Une intervention se déplace (pas dans le passé), puis s'annule avec motif, à l'agenda même.",
+      "ecran": {
+        "route": "/agenda",
+        "titre": "Agenda",
+        "menu": "Suivi"
+      },
+      "depart": "Agenda.",
+      "reprend": [
+        "OVH-5.8-2"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "planifier",
+          "geste": "Planifier une visite un vendredi 09:00–11:00, l'ouvrir",
+          "voir": "Le panneau",
+          "narration": "Il planifie une visite un vendredi, et l'ouvre."
+        },
+        {
+          "cle": "passe",
+          "geste": "« Déplacer » vers une date passée",
+          "voir": "« On ne déplace pas une occurrence dans le passé. »",
+          "narration": "Une date passée est refusée."
+        },
+        {
+          "cle": "deplacer",
+          "geste": "Déplacer à 13:30 le même jour",
+          "voir": "La mention « Déplacée »",
+          "narration": "Il la déplace à treize heures trente : elle porte la mention Déplacée."
+        },
+        {
+          "cle": "annuler",
+          "geste": "« Annuler », motif « Usagère hospitalisée »",
+          "voir": "Le motif affiché sur la visite",
+          "narration": "Il l'annule, motif à l'appui : le motif s'affiche à l'agenda."
+        }
+      ],
+      "controles": [
+        "« Déplacée » puis le motif d'annulation sont visibles.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "L'agenda reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-11",
+      "numero": 11,
+      "criteres": [
+        "6.1"
+      ],
+      "titre": "Génération et optimisation des routes",
+      "sujet": "Les routes se génèrent et s'optimisent ; une visite non localisée est nommée avec sa raison.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Agenda.",
+      "reprend": [
+        "OVH-6.1-1"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour préparé",
+          "voir": "La journée de cinq visites",
+          "narration": "Le pilote ouvre les routes de l'équipe de Rimouski, pour une journée de cinq visites."
+        },
+        {
+          "cle": "optimiser",
+          "geste": "« Optimiser »",
+          "voir": "Les adresses localisées puis réparties ; une nouvelle version « Optimisation »",
+          "narration": "Il lance l'optimisation : une nouvelle version du plan paraît."
+        },
+        {
+          "cle": "placees",
+          "geste": "Parcourir les routes",
+          "voir": "Quatre visites placées",
+          "narration": "Les quatre visites de Rimouski sont placées, chacune sur une route."
+        },
+        {
+          "cle": "nonAffectee",
+          "geste": "Pointer la section des non affectées",
+          "voir": "« n'a pas pu être localisée »",
+          "narration": "La cinquième, à une adresse inexistante, est nommée à part, avec sa raison."
+        }
+      ],
+      "controles": [
+        "La raison de la non-affectation est visible.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le plan reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-12",
+      "numero": 12,
+      "criteres": [
+        "6.3"
+      ],
+      "titre": "Routes sur une carte : séquence, distances et temps",
+      "sujet": "Les routes s'affichent sur une carte : séquence, distances et temps ; la carte se manipule au clavier.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Plan du jour.",
+      "reprend": [
+        "OVH-6.3-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "carte",
+          "geste": "Faire défiler jusqu'à la carte ; flèches et « + » au clavier",
+          "voir": "Le fond OpenStreetMap de la démonstration, déplacé et zoomé",
+          "narration": "La carte se dessine sur le fond OpenStreetMap hébergé par la démonstration ; elle se manipule aussi au clavier."
+        },
+        {
+          "cle": "distances",
+          "geste": "Faire défiler jusqu'au tableau des trajets",
+          "voir": "Séquence, distance et temps de chaque déplacement",
+          "narration": "Pour chaque intervenante, un tableau donne la séquence de ses visites, et la distance de chaque déplacement."
+        },
+        {
+          "cle": "retour",
+          "geste": "Pointer la dernière ligne d'une route",
+          "voir": "« Retour au point de départ »",
+          "narration": "Chaque route se clôt par le retour au point de départ."
+        }
+      ],
+      "controles": [
+        "La carte a le focus clavier et change après les touches.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le plan reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-13",
+      "numero": 13,
+      "criteres": [
+        "6.2"
+      ],
+      "titre": "Modifier, verrouiller et relancer une route",
+      "sujet": "Le répartiteur modifie une route, verrouille une visite et relance l'optimisation.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Plan du jour.",
+      "reprend": [
+        "OVH-6.2-1"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "descendre",
+          "geste": "« Descendre » la première visite d'une route",
+          "voir": "Nouvelle version « Modification à la main », distances recalculées",
+          "narration": "Il descend d'un cran la première visite : une nouvelle version paraît, faite à la main."
+        },
+        {
+          "cle": "verrouiller",
+          "geste": "« Verrouiller » une visite chez Julie Tremblay, motif",
+          "voir": "Le cadenas et le motif",
+          "narration": "Il verrouille une visite, motif à l'appui : à garder avec la même intervenante."
+        },
+        {
+          "cle": "relancer",
+          "geste": "« Optimiser » de nouveau",
+          "voir": "Une version de plus ; la visite verrouillée n'a pas bougé",
+          "narration": "Il relance l'optimisation : une version de plus paraît."
+        }
+      ],
+      "controles": [
+        "La visite verrouillée garde son intervenante après la relance.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le plan reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-14",
+      "numero": 14,
+      "criteres": [
+        "6.7"
+      ],
+      "titre": "Interventions impossibles, non assignées ou en chevauchement signalées",
+      "sujet": "Les interventions non assignées ou en chevauchement sont relevées et signalées.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Plan du jour.",
+      "reprend": [
+        "OVH-6.7-1"
+      ],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "relever",
+          "geste": "« Relever les anomalies » des sept prochains jours",
+          "voir": "La liste des anomalies et leur décompte",
+          "narration": "Il relève les anomalies de planification des sept prochains jours."
+        },
+        {
+          "cle": "anomalie",
+          "geste": "Pointer la visite de la rue Saint-Germain Est",
+          "voir": "Aucun intervenant ; son lieu",
+          "narration": "Une visite de cette semaine n'a aucun intervenant : elle paraît, avec son lieu."
+        }
+      ],
+      "controles": [
+        "Le décompte des anomalies est annoncé.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le plan reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-15",
+      "numero": 15,
+      "criteres": [
+        "6.5"
+      ],
+      "titre": "Réaffectation rapide d'une route",
+      "sujet": "La route se réaffecte vite : le plan s'applique aux assignations, motif exigé.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Plan du jour.",
+      "reprend": [
+        "OVH-6.5-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "inactif",
+          "geste": "Pointer « Appliquer aux assignations »",
+          "voir": "Inactif tant que le motif manque",
+          "narration": "Le bouton qui applique le plan reste inactif tant que le motif manque."
+        },
+        {
+          "cle": "motif",
+          "geste": "Motif « Répartition de la charge », précision « Tournée de démonstration », acceptation des avertissements motivée",
+          "voir": "Les champs remplis",
+          "narration": "Il choisit le motif et accepte d'avance les avertissements, motif à l'appui."
+        },
+        {
+          "cle": "appliquer",
+          "geste": "« Appliquer »",
+          "voir": "« appliquée »",
+          "narration": "Il applique le plan : chaque intervenante reçoit sa journée."
+        }
+      ],
+      "controles": [
+        "Le bouton passe d'inactif à actif.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour l'intervenante (acte 5), qui recevra cette journée.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-16",
+      "numero": 16,
+      "criteres": [
+        "4.8"
+      ],
+      "titre": "Signature, approbation et cosignature",
+      "sujet": "Le plan signé par l'intervenante attend la cosignature du pilotage : il cosigne depuis sa file.",
+      "ecran": {
+        "route": "/signatures",
+        "titre": "Documents à cosigner ou à approuver",
+        "menu": "Suivi"
+      },
+      "depart": "Écran de connexion : le pilote se reconnecte par l'écran réel (identifiant tapé), puis arrive à son tableau de bord.",
+      "reprend": [
+        "OVH-4.8-2"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter (`dr.gagnon`)",
+          "voir": "Le tableau de bord",
+          "narration": "Le docteur Gagnon revient. Un plan l'attend."
+        },
+        {
+          "cle": "file",
+          "geste": "Menu Suivi → « À cosigner ou approuver »",
+          "voir": "Le PTI de Sophie Boucher, signé par Julie Tremblay",
+          "narration": "Il trouve le plan dans sa file des documents à cosigner, et l'ouvre."
+        },
+        {
+          "cle": "cosigner",
+          "geste": "« Cosigner », confirmer l'identité au besoin",
+          "voir": "La cosignature, à son nom ; la file se vide de ce document",
+          "narration": "Il le cosigne : la cosignature est faite, à son nom."
+        }
+      ],
+      "controles": [
+        "La cosignature porte `dr.gagnon` ; le document quitte la file.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La file reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-17",
+      "numero": 17,
+      "criteres": [
+        "7.4",
+        "7.5"
+      ],
+      "titre": "Rapprochement autorisé, planifié, rendu et facturé",
+      "sujet": "Le rapprochement autorisé, planifié, rendu et facturé signale les écarts ; la correction de l'intervenante s'approuve ici.",
+      "ecran": {
+        "route": "/services-rendus",
+        "titre": "Services rendus",
+        "menu": "Suivi"
+      },
+      "depart": "File des cosignatures.",
+      "reprend": [
+        "OVH-7.4-1"
+      ],
+      "dureeCibleS": 85,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Services rendus », période d'aujourd'hui, « Afficher »",
+          "voir": "La file de rapprochement",
+          "narration": "Le pilote ouvre les services rendus, pour la période d'aujourd'hui."
+        },
+        {
+          "cle": "ecarts",
+          "geste": "Parcourir les pages (pas à pas)",
+          "voir": "La visite écourtée : « Service qui n'a pas été entièrement réalisé » ; « Sans autorisation »",
+          "narration": "La file rapproche ce qui était autorisé, planifié, rendu et facturé : les écarts sont signalés."
+        },
+        {
+          "cle": "inverse",
+          "geste": "Période dont la fin précède le début, « Afficher »",
+          "voir": "« La période va du premier au dernier jour »",
+          "narration": "Une période inversée est refusée."
+        },
+        {
+          "cle": "corrections",
+          "geste": "Onglet « Corrections à approuver »",
+          "voir": "La correction de Julie Tremblay (acte 5)",
+          "narration": "Celle de Julie Tremblay attend son approbation."
+        },
+        {
+          "cle": "approuver",
+          "geste": "« Approuver »",
+          "voir": "« Correction approuvée. » ; elle quitte la file",
+          "narration": "Il l'approuve : la correction est approuvée et quitte la file."
+        }
+      ],
+      "controles": [
+        "La correction approuvée est celle de la diapositive de l'intervenante (même occurrence).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les services rendus restent ouverts.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-18",
+      "numero": 18,
+      "criteres": [
+        "7.6"
+      ],
+      "titre": "Plusieurs mécanismes de confirmation selon le profil",
+      "sujet": "Un autre mécanisme de confirmation, propre à son profil : la saisie administrative a posteriori, provenance exigée.",
+      "ecran": {
+        "route": "/services-rendus",
+        "titre": "Services rendus",
+        "menu": "Suivi"
+      },
+      "depart": "Services rendus.",
+      "reprend": [
+        "OVH-7.6-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Ouvrir le service rendu d'une autre visite du jour",
+          "voir": "Un seul mécanisme offert : « Saisie administrative a posteriori »",
+          "narration": "Pour lui, un seul mécanisme : la saisie administrative a posteriori."
+        },
+        {
+          "cle": "sansProvenance",
+          "geste": "« Réalisé », « Confirmer » sans provenance",
+          "voir": "« cite sa provenance » : refusé",
+          "narration": "Sans provenance, c'est refusé."
+        },
+        {
+          "cle": "provenance",
+          "geste": "Provenance « Feuille de route du jour », « Confirmer »",
+          "voir": "« Saisie administrative a posteriori par dr.gagnon »",
+          "narration": "Avec sa provenance, la saisie est consignée comme administrative."
+        }
+      ],
+      "controles": [
+        "Le mécanisme affiché diffère de celui de l'intervenante (acte 5).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les services rendus restent ouverts.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-19",
+      "numero": 19,
+      "criteres": [
+        "6.6"
+      ],
+      "titre": "Route planifiée, route exécutée et motifs d'écart",
+      "sujet": "La route exécutée se compare à la route planifiée.",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes de l'équipe",
+        "menu": "Suivi"
+      },
+      "depart": "Services rendus.",
+      "reprend": [
+        "OVH-6.6-1"
+      ],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "lire",
+          "geste": "Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour du plan",
+          "voir": "Le plan appliqué",
+          "narration": "Le pilote relit le plan du jour."
+        },
+        {
+          "cle": "executee",
+          "geste": "« Route exécutée », « Comparer au réalisé »",
+          "voir": "La route exécutée de chaque intervenante, chaque visite placée",
+          "narration": "La route exécutée paraît, comparée à la planifiée."
+        }
+      ],
+      "controles": [
+        "« Route exécutée de » est visible pour chaque intervenante.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les routes restent ouvertes.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-20",
+      "numero": 20,
+      "criteres": [
+        "5.5",
+        "2.7"
+      ],
+      "titre": "Transfert ou réassignation d'une intervention avec traçabilité",
+      "sujet": "Une intervention se transfère à une collègue, avec motif, sans rien perdre : continuité des suivis.",
+      "ecran": {
+        "route": "/continuite",
+        "titre": "Continuité des suivis",
+        "menu": "Suivi"
+      },
+      "depart": "Routes de l'équipe.",
+      "reprend": [
+        "OVH-5.5-1"
+      ],
+      "dureeCibleS": 90,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "planifier",
+          "geste": "Agenda : planifier une visite un mercredi 10:00–12:00, l'assigner à Julie Tremblay",
+          "voir": "« Intervenants assignés » : Julie Tremblay",
+          "narration": "Une visite du mercredi est assignée à Julie Tremblay."
+        },
+        {
+          "cle": "continuite",
+          "geste": "Menu Suivi → « Continuité des suivis » ; interventions à venir de Julie Tremblay, ce mercredi",
+          "voir": "La visite de 10 h",
+          "narration": "Julie Tremblay sera absente : le pilote ouvre la continuité des suivis."
+        },
+        {
+          "cle": "remplacants",
+          "geste": "« Remplaçants possibles », choisir Marie Côté, motif « Absence de l'intervenant », « Remplacer »",
+          "voir": "La visite quitte la liste de Julie Tremblay",
+          "narration": "Il choisit sa collègue, Marie Côté, donne le motif, et remplace."
+        },
+        {
+          "cle": "verifier",
+          "geste": "Agenda de l'équipe, mercredi",
+          "voir": "La visite au nom de Marie Côté",
+          "narration": "À l'agenda, la visite porte maintenant le nom de sa collègue."
+        }
+      ],
+      "controles": [
+        "Le remplacement est visible à l'agenda.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La continuité reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-21",
+      "numero": 21,
+      "criteres": [
+        "5.12",
+        "2.7"
+      ],
+      "titre": "Transfert en bloc d'une charge de cas",
+      "sujet": "Un transfert en bloc se prépare : même intervenant refusé, aperçu de tout ce qui passerait, rien encore déplacé.",
+      "ecran": {
+        "route": "/continuite",
+        "titre": "Continuité des suivis",
+        "menu": "Suivi"
+      },
+      "depart": "Continuité des suivis.",
+      "reprend": [
+        "OVH-5.12-1",
+        "OVH-2.7-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "part",
+          "geste": "« Transfert de charge » : part Julie Tremblay ; reçoit Julie Tremblay (erreur) ; date, motif ; « Aperçu »",
+          "voir": "Refus : même personne des deux côtés",
+          "narration": "Par erreur, il la choisit des deux côtés : c'est refusé."
+        },
+        {
+          "cle": "collegue",
+          "geste": "Reçoit Marie Côté, « Aperçu »",
+          "voir": "Tâches, rendez-vous, plans et suivis listés ; « rien n'est encore transféré »",
+          "narration": "L'aperçu détaille ce qui passerait, tâches, rendez-vous, plans, suivis ; rien n'est encore transféré."
+        }
+      ],
+      "controles": [
+        "L'aperçu mentionne « rien n'est encore transféré ».",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La continuité reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-22",
+      "numero": 22,
+      "criteres": [
+        "5.11"
+      ],
+      "titre": "Suspendre, annuler, reporter ou reprendre les services",
+      "sujet": "Les services d'un usager se suspendent avec motif (pas dans le passé), puis reprennent ; l'historique garde tout.",
+      "ecran": {
+        "route": "/continuite",
+        "titre": "Continuité des suivis",
+        "menu": "Suivi"
+      },
+      "depart": "Continuité des suivis.",
+      "reprend": [
+        "OVH-5.11-1"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "chercher",
+          "geste": "Chercher « Boucher », choisir Sophie Boucher ; motif « Hospitalisation »",
+          "voir": "Le formulaire de suspension",
+          "narration": "Une hospitalisation est prévue : il suspend les services de Sophie Boucher."
+        },
+        {
+          "cle": "passe",
+          "geste": "Date de début passée, « Suspendre »",
+          "voir": "« ne commence pas dans le passé »",
+          "narration": "Une suspension qui commence dans le passé est refusée."
+        },
+        {
+          "cle": "suspendre",
+          "geste": "Date à venir, soins infirmiers seulement, précision « Chirurgie prévue », « Suspendre »",
+          "voir": "La suspension à l'historique",
+          "narration": "À compter d'une date à venir, les soins infirmiers seulement : la suspension paraît à l'historique."
+        },
+        {
+          "cle": "reprendre",
+          "geste": "« Reprendre », date, note « Retour à domicile »",
+          "voir": "Marquée reprise, avec la note",
+          "narration": "À son retour, il reprend les services : la suspension est marquée reprise."
+        }
+      ],
+      "controles": [
+        "Le refus de la date passée est visible ; l'historique garde suspension et reprise.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La continuité reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-23",
+      "numero": 23,
+      "criteres": [
+        "5.6"
+      ],
+      "titre": "Suivi des interventions par état",
+      "sujet": "Le suivi des interventions compte chaque état et se filtre.",
+      "ecran": {
+        "route": "/suivi-des-interventions",
+        "titre": "Services rendus",
+        "menu": "Suivi"
+      },
+      "depart": "Continuité des suivis.",
+      "reprend": [
+        "OVH-5.6-1"
+      ],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Suivi des interventions », son équipe, « Afficher »",
+          "voir": "Le décompte des dix états",
+          "narration": "Le décompte donne, pour chacun des dix états, le nombre d'interventions de la période."
+        },
+        {
+          "cle": "filtrer",
+          "geste": "Filtre état « Annulée », « Afficher »",
+          "voir": "Les annulées retenues sur le total",
+          "narration": "Il filtre les annulées : le suivi dit combien sont retenues, sur le total."
+        }
+      ],
+      "controles": [
+        "Le décompte change avec le filtre.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le suivi reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-24",
+      "numero": 24,
+      "criteres": [
+        "5.9"
+      ],
+      "titre": "Charge de travail de l'équipe et de chaque intervenant",
+      "sujet": "La charge de travail se lit par équipe et par intervenant : planifié contre réalisé, territoire, activité, heures directes.",
+      "ecran": {
+        "route": "/charge-de-travail",
+        "titre": "Charge de travail",
+        "menu": "Suivi"
+      },
+      "depart": "Suivi des interventions.",
+      "reprend": [
+        "OVH-5.9-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Charge de travail », son équipe, « Afficher »",
+          "voir": "Heures planifiées et réalisées par intervenant",
+          "narration": "Pour chaque intervenant, les heures planifiées en regard des heures réalisées."
+        },
+        {
+          "cle": "filtres",
+          "geste": "Territoire Nord, activité « Visite à domicile », « Afficher »",
+          "voir": "Les heures directes à part",
+          "narration": "Restreinte au territoire Nord et aux visites à domicile, les heures directes avec l'usager se lisent à part."
+        },
+        {
+          "cle": "inverser",
+          "geste": "Période inversée, « Afficher »",
+          "voir": "Le refus et ce qu'il faut corriger",
+          "narration": "Une période dont la fin précède le début est refusée."
+        }
+      ],
+      "controles": [
+        "Le refus de la période est visible.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La charge de travail reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-25",
+      "numero": 25,
+      "criteres": [
+        "5.10"
+      ],
+      "titre": "Charges de cas par programme et territoire",
+      "sujet": "Les charges de cas se gèrent par programme et territoire.",
+      "ecran": {
+        "route": "/charges-de-cas",
+        "titre": "Charges de cas",
+        "menu": "Suivi"
+      },
+      "depart": "Charge de travail.",
+      "reprend": [
+        "OVH-5.10-1"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Charges de cas »",
+          "voir": "Usagers attribués par intervenant, comparés à la cible",
+          "narration": "Pour chaque intervenant, les usagers attribués, comparés à sa cible."
+        },
+        {
+          "cle": "filtrer",
+          "geste": "Territoire Nord, programme SAPA, « Afficher »",
+          "voir": "« Charge de cas affichée. »",
+          "narration": "Filtrées par territoire et par programme."
+        }
+      ],
+      "controles": [
+        "Le message « Charge de cas affichée. » est visible.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les charges de cas restent ouvertes.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-26",
+      "numero": 26,
+      "criteres": [
+        "2.5"
+      ],
+      "titre": "Listes d'attente par service",
+      "sujet": "La liste d'attente : la priorité change avec motif, l'historique la garde, la demande sort de la liste.",
+      "ecran": {
+        "route": "/listes-d-attente",
+        "titre": "Listes d'attente",
+        "menu": "Suivi"
+      },
+      "depart": "Charges de cas.",
+      "reprend": [
+        "OVH-2.5-2"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liste",
+          "geste": "Menu Suivi → « Listes d'attente », soins infirmiers",
+          "voir": "L'inscription de Rose Lavoie (acte 3)",
+          "narration": "Le pilote retrouve l'inscription faite à l'accueil pour Rose Lavoie."
+        },
+        {
+          "cle": "priorite",
+          "geste": "Priorité « Prioritaire », « Enregistrer » sans motif",
+          "voir": "Refus : motif exigé",
+          "narration": "Il la rend prioritaire, sans motif : c'est refusé."
+        },
+        {
+          "cle": "motif",
+          "geste": "Motif « Proche aidant épuisé », « Enregistrer »",
+          "voir": "La priorité changée",
+          "narration": "Avec le motif, la priorité est changée."
+        },
+        {
+          "cle": "historique",
+          "geste": "Déplier l'historique des priorités",
+          "voir": "Le motif gardé",
+          "narration": "L'historique des priorités garde le motif."
+        },
+        {
+          "cle": "sortir",
+          "geste": "« Sortir de la liste », motif « Prise en charge »",
+          "voir": "L'inscription disparaît de la liste",
+          "narration": "Une place se libère : il sort la demande de la liste, motif à l'appui."
+        }
+      ],
+      "controles": [
+        "L'inscription traitée est celle créée par l'agent d'inscription.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les listes d'attente restent ouvertes.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-27",
+      "numero": 27,
+      "criteres": [
+        "2.3",
+        "11.1"
+      ],
+      "titre": "Délais entre réception, assignation, première intervention et prise en charge",
+      "sujet": "Les délais des demandes se mesurent : le rapport se produit et s'exporte.",
+      "ecran": {
+        "route": "/rapports",
+        "titre": "Rapports",
+        "menu": "Analyse"
+      },
+      "depart": "Listes d'attente.",
+      "reprend": [
+        "OVH-2.3-2",
+        "OVH-11.1-1"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Analyse → « Rapports », 90 jours",
+          "voir": "Les rapports offerts",
+          "narration": "Le pilote ouvre les rapports, sur les quatre-vingt-dix derniers jours."
+        },
+        {
+          "cle": "rapport",
+          "geste": "« Délais des demandes de services », « Produire »",
+          "voir": "Le tableau : délais par service et par territoire",
+          "narration": "Il produit le rapport des délais des demandes : réception, assignation, première intervention, prise en charge."
+        },
+        {
+          "cle": "exporter",
+          "geste": "« Exporter en CSV »",
+          "voir": "Le téléchargement ; mêmes lignes que le tableau",
+          "narration": "Il l'exporte : l'export porte les mêmes lignes que le tableau."
+        }
+      ],
+      "controles": [
+        "Le nombre de lignes du CSV égale celui du tableau.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le rapport reste affiché.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-28",
+      "numero": 28,
+      "criteres": [
+        "11.2"
+      ],
+      "titre": "Filtrer, trier, enregistrer des vues et voir le détail",
+      "sujet": "Le rapport se trie, se filtre, s'enregistre en vue, et donne le détail derrière l'indicateur.",
+      "ecran": {
+        "route": "/rapports",
+        "titre": "Rapports",
+        "menu": "Analyse"
+      },
+      "depart": "Rapport des délais.",
+      "reprend": [
+        "OVH-11.2-1"
+      ],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "trier",
+          "geste": "Trier une colonne, croissant puis décroissant",
+          "voir": "L'ordre change deux fois",
+          "narration": "Il trie le tableau, en ordre croissant, puis décroissant."
+        },
+        {
+          "cle": "filtrer",
+          "geste": "Filtre qu'aucune ligne ne satisfait, puis le retirer",
+          "voir": "Le tableau le dit, puis tout revient",
+          "narration": "Un filtre qu'aucune ligne ne satisfait : le tableau le dit. Il le retire."
+        },
+        {
+          "cle": "vue",
+          "geste": "« Enregistrer la vue » : « Délais de la démonstration »",
+          "voir": "La vue à ses vues",
+          "narration": "Il enregistre cette vue sous un nom."
+        },
+        {
+          "cle": "detail",
+          "geste": "Ouvrir le détail d'une ligne, puis le fermer",
+          "voir": "Le détail nominatif qui soutient l'indicateur",
+          "narration": "Il ouvre le détail qui soutient l'indicateur, puis le ferme."
+        },
+        {
+          "cle": "supprimer",
+          "geste": "Supprimer la vue",
+          "voir": "Elle quitte la liste",
+          "narration": "Puis il supprime la vue."
+        }
+      ],
+      "controles": [
+        "La vue est créée puis supprimée.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le rapport reste affiché.",
+      "donnees": {
+        "vue": "Délais de la démonstration"
+      }
+    },
+    {
+      "id": "DEMO-PIL-29",
+      "numero": 29,
+      "criteres": [
+        "11.3"
+      ],
+      "titre": "Dictionnaire de données et exploitation autonome",
+      "sujet": "Le dictionnaire de données est documenté, se cherche et se télécharge, pour l'exploitation autonome.",
+      "ecran": {
+        "route": "/dictionnaire-de-donnees",
+        "titre": "Dictionnaire de données",
+        "menu": "Analyse"
+      },
+      "depart": "Rapports.",
+      "reprend": [
+        "OVH-11.3-1"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Analyse → « Dictionnaire de données »",
+          "voir": "Chaque table décrite",
+          "narration": "Le dictionnaire de données : chaque table y est décrite."
+        },
+        {
+          "cle": "chercher",
+          "geste": "Chercher « usager »",
+          "voir": "Seules les tables concernées",
+          "narration": "Il cherche le mot usager : seules les tables qui en parlent restent."
+        },
+        {
+          "cle": "telecharger",
+          "geste": "« Télécharger en CSV »",
+          "voir": "Le téléchargement",
+          "narration": "Le dictionnaire se télécharge aussi."
+        }
+      ],
+      "controles": [
+        "Le téléchargement a lieu.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le dictionnaire reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-30",
+      "numero": 30,
+      "criteres": [
+        "3.3"
+      ],
+      "titre": "Recherche d'usager multicritère",
+      "sujet": "La recherche détaillée trouve un usager par nom, prénom, NAM et date de naissance, et dit quand rien ne répond.",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Usagers",
+        "menu": "Suivi"
+      },
+      "depart": "Dictionnaire de données.",
+      "reprend": [
+        "OVH-3.3-1"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Usagers », « Recherche détaillée »",
+          "voir": "Les critères",
+          "narration": "Le pilote ouvre le registre, en recherche détaillée."
+        },
+        {
+          "cle": "nom",
+          "geste": "Nom « Boucher »",
+          "voir": "Sophie Boucher trouvée",
+          "narration": "Par son nom, Sophie Boucher est trouvée."
+        },
+        {
+          "cle": "nam",
+          "geste": "Effacer ; NAM",
+          "voir": "Trouvée encore",
+          "narration": "Par son numéro d'assurance maladie, encore."
+        },
+        {
+          "cle": "naissance",
+          "geste": "Effacer ; date de naissance",
+          "voir": "Toujours elle",
+          "narration": "Par sa date de naissance : c'est toujours elle."
+        },
+        {
+          "cle": "introuvable",
+          "geste": "Nom « Zzyzx »",
+          "voir": "« aucun usager ne répond »",
+          "narration": "Un nom qui n'existe pas : l'écran dit qu'aucun usager ne répond."
+        }
+      ],
+      "controles": [
+        "Quatre critères mènent à la même fiche.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le résultat reste affiché ; la suite ouvre la fiche trouvée.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-31",
+      "numero": 31,
+      "criteres": [
+        "3.8"
+      ],
+      "titre": "Export complet du dossier",
+      "sujet": "Le dossier s'exporte en entier, en archive et au format FHIR R4, avec son empreinte.",
+      "ecran": {
+        "route": "/usagers/:identifiant/documents",
+        "titre": "Documents du dossier"
+      },
+      "depart": "Résultat de recherche : la fiche de Sophie Boucher.",
+      "reprend": [
+        "OVH-3.8-1"
+      ],
+      "dureeCibleS": 55,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Ouvrir Sophie Boucher, onglet « Documents »",
+          "voir": "Les documents du dossier",
+          "narration": "Le pilote ouvre les documents du dossier de Sophie Boucher."
+        },
+        {
+          "cle": "archive",
+          "geste": "« Exporter le dossier complet » (archive)",
+          "voir": "Le nom du fichier et son empreinte",
+          "narration": "Il exporte le dossier en archive : le fichier se télécharge, avec son empreinte."
+        },
+        {
+          "cle": "fhir",
+          "geste": "Format « FHIR R4 », « Exporter »",
+          "voir": "Le second téléchargement",
+          "narration": "Il l'exporte de nouveau, au format FHIR R4."
+        }
+      ],
+      "controles": [
+        "Deux téléchargements ; l'empreinte est affichée.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les documents restent ouverts.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-32",
+      "numero": 32,
+      "criteres": [
+        "9.1"
+      ],
+      "titre": "Concordance des services facturés",
+      "sujet": "Les services facturés se rapprochent des services autorisés et réalisés : tarif, facture, écart, contestation motivée.",
+      "ecran": {
+        "route": "/factures-des-prestataires",
+        "titre": "Services rendus",
+        "menu": "Suivi"
+      },
+      "depart": "Documents du dossier.",
+      "reprend": [
+        "OVH-9.1-1"
+      ],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Factures des prestataires », partenaire VINA Aide à domicile",
+          "voir": "Son entente",
+          "narration": "Le pilote ouvre les factures des prestataires, et choisit le partenaire inscrit à l'acte 4."
+        },
+        {
+          "cle": "tarif",
+          "geste": "Tarif : soins infirmiers, 40 $ l'heure, à compter d'aujourd'hui, « Ajouter »",
+          "voir": "Le tarif à l'entente",
+          "narration": "Il fixe le tarif de l'entente : quarante dollars l'heure."
+        },
+        {
+          "cle": "facture",
+          "geste": "Importer la facture du jour : 1 h facturée 60 $",
+          "voir": "La facture importée",
+          "narration": "Il importe la facture du jour : une heure, facturée soixante dollars."
+        },
+        {
+          "cle": "rapprocher",
+          "geste": "« Rapprocher »",
+          "voir": "La ligne non concordante ; l'écart au tarif signalé",
+          "narration": "Il la rapproche : l'écart au tarif est signalé."
+        },
+        {
+          "cle": "contester",
+          "geste": "« Contester », motif",
+          "voir": "La contestation, à son nom, avec son motif",
+          "narration": "Il conteste la facture, motif à l'appui."
+        }
+      ],
+      "controles": [
+        "L'écart est signalé avant la contestation.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les factures restent ouvertes.",
+      "donnees": {
+        "prix": "40",
+        "quantite": "1",
+        "montant": "60",
+        "motif": "Montant facturé au-delà du tarif de l'entente"
+      }
+    },
+    {
+      "id": "DEMO-PIL-33",
+      "numero": 33,
+      "criteres": [
+        "2.6"
+      ],
+      "titre": "Transmission à I-CLSC",
+      "sujet": "La transmission à I-CLSC se suit : l'écran montre l'état réel des flux (aucun destinataire réel sur la démonstration, ⛔ E-02).",
+      "ecran": {
+        "route": "/interfaces",
+        "titre": "Suivi des interfaces",
+        "menu": "Suivi"
+      },
+      "depart": "Factures des prestataires.",
+      "reprend": [
+        "OVH-2.6-1"
+      ],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Suivi des interfaces », période la plus large, « Actualiser »",
+          "voir": "Les flux et leur état",
+          "narration": "Les échanges avec I-CLSC : le suivi des interfaces."
+        },
+        {
+          "cle": "etat",
+          "geste": "Lire l'état ; puis « Reçus d'I-CLSC »",
+          "voir": "L'état réel, sans rien simuler",
+          "narration": "Aucun système I-CLSC réel n'est branché sur la démonstration : l'écran montre l'état réel des flux."
+        }
+      ],
+      "controles": [
+        "Aucune donnée simulée n'est affichée ; la narration nomme la dépendance externe.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Le suivi reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-34",
+      "numero": 34,
+      "criteres": [
+        "5.4"
+      ],
+      "titre": "Changements de situation venant des systèmes sources",
+      "sujet": "Les changements de situation venant des systèmes sources arrivent dans une file (aucun flux ADT réel, ⛔ E-03).",
+      "ecran": {
+        "route": "/changements-de-situation",
+        "titre": "Changements de situation",
+        "menu": "Suivi"
+      },
+      "depart": "Suivi des interfaces.",
+      "reprend": [
+        "OVH-5.4-1"
+      ],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Suivi → « Changements de situation »",
+          "voir": "La file réelle",
+          "narration": "Les changements de situation : hospitalisation, congé, décès, arrivent dans cette file."
+        },
+        {
+          "cle": "etat",
+          "geste": "Lire l'état de la file",
+          "voir": "File réelle, vide ou non, telle quelle",
+          "narration": "Sur la démonstration, aucun flux réel n'est branché : la file est montrée telle quelle."
+        }
+      ],
+      "controles": [
+        "Aucune donnée simulée ; la dépendance est nommée.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "La file reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-35",
+      "numero": 35,
+      "criteres": [
+        "4.9"
+      ],
+      "titre": "Outils configurables selon la profession, le service et le contexte",
+      "sujet": "Le ciblage du type de plan revient à son état d'origine : le plan de soins est de nouveau proposé à tous.",
+      "ecran": {
+        "route": "/parametrage/types-de-plan",
+        "titre": "Types et gabarits de plan",
+        "menu": "Administration"
+      },
+      "depart": "Changements de situation.",
+      "reprend": [
+        "OVH-4.9-1"
+      ],
+      "dureeCibleS": 35,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "retablir",
+          "geste": "Menu Administration → « Types et gabarits de plan », plan de soins → « Proposé à tous », enregistrer",
+          "voir": "« Proposé à tous. »",
+          "narration": "Le pilote rétablit le ciblage d'origine : le plan de soins est de nouveau proposé à tous."
+        }
+      ],
+      "controles": [
+        "« Proposé à tous. » est visible.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
+      ],
+      "suite": "Les types de plan restent ouverts.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PIL-36",
+      "numero": 36,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Ce que le profil pilotage clinique ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/parametrage/types-de-plan"
+      },
+      "depart": "Types de plan.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/exploitation` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "Le pilotage clinique n'administre pas la plateforme : l'adresse du registre des établissements lui est refusée."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/exploitation`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/exploitation` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/administration/roles` et `GET /api/exploitation/incidents` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour le partenaire (acte 7).",
+      "donnees": {}
+    }
+  ]
+}

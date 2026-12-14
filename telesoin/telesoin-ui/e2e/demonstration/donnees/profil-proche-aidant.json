@@ -1,0 +1,192 @@
+{
+  "_description": "Démonstration US-628, profil proche aidant : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-proche-aidant.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "proche aidant",
+  "compte": "proche",
+  "identifiant": "proche.demonstration",
+  "roles": [
+    "ROLE_TS_PROCHE"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 9 du film : le proche, dans la limite de ce qui est consenti",
+      "premiere": "DEMO-PRO-01",
+      "derniere": "DEMO-PRO-04"
+    }
+  ],
+  "prealables": [
+    "L'accès du proche au suivi de Louise Tremblay est actif (données de démonstration) ; il n'est pas modifié pendant le film."
+  ],
+  "remise": [
+    "Aucune écriture hors du message envoyé."
+  ],
+  "partage": {
+    "personneAccompagnee": "Louise Tremblay"
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-PRO-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "Le proche aidant se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/mes-acces",
+        "titre": "Les personnes que j'accompagne"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `proche.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "Le proche aidant de Louise Tremblay se connecte. Il voit les personnes qu'il accompagne."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "« Les personnes que j'accompagne » : Louise Tremblay, et ce qu'elle lui permet",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PRO-02",
+      "numero": 2,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Chaque portée est accordée séparément par la personne suivie ; ce qui n'est pas autorisé est dit aussi.",
+      "ecran": {
+        "route": "/mes-acces",
+        "titre": "Les personnes que j'accompagne",
+        "menu": "Mon suivi"
+      },
+      "depart": "Accueil du proche.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "portees",
+          "geste": "Pointer la carte de Louise Tremblay",
+          "voir": "Les portées accordées et « non autorisé » pour les autres",
+          "narration": "Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chaque portée est accordée séparément, et ce qui ne l'est pas est affiché."
+        },
+        {
+          "cle": "qui",
+          "geste": "Pointer « qui vous a autorisé »",
+          "voir": "Louise Tremblay elle-même",
+          "narration": "C'est Louise Tremblay qui a ouvert cet accès, depuis son propre compte."
+        },
+        {
+          "cle": "ouvrir",
+          "geste": "« Ouvrir son suivi »",
+          "voir": "Son espace, dans la limite consentie",
+          "narration": "Il ouvre son suivi : seulement ce qui est consenti."
+        }
+      ],
+      "controles": [
+        "Au moins une portée affichée « non autorisé ».",
+        "Tenue ≥ 1,2 s après chaque geste ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "Le suivi de Louise Tremblay reste ouvert.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-PRO-03",
+      "numero": 3,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Il écrit à l'équipe de Louise Tremblay : la messagerie reste bornée à l'équipe responsable.",
+      "ecran": {
+        "route": "/messagerie",
+        "titre": "Messagerie et appels",
+        "menu": "Mon suivi"
+      },
+      "depart": "Suivi de Louise Tremblay.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Mon suivi → « Messagerie »",
+          "voir": "Le fil de l'équipe de Louise Tremblay",
+          "narration": "Il ouvre la messagerie : le fil de l'équipe de Louise Tremblay."
+        },
+        {
+          "cle": "ecrire",
+          "geste": "Taper « Louise a bien pris ses médicaments ce matin. », « Envoyer »",
+          "voir": "Le message à son nom, avec sa qualité de proche",
+          "narration": "Son message s'affiche à son nom, comme proche aidant."
+        }
+      ],
+      "controles": [
+        "L'auteur est nommé, jamais par un identifiant.",
+        "Tenue ≥ 1,2 s après chaque geste ; cibles ≥ 44 px (grand public)."
+      ],
+      "suite": "La messagerie reste ouverte.",
+      "donnees": {
+        "message": "Louise a bien pris ses médicaments ce matin."
+      }
+    },
+    {
+      "id": "DEMO-PRO-04",
+      "numero": 4,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Ce que le profil proche aidant ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/messagerie"
+      },
+      "depart": "Messagerie.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/registre-usagers` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "Le registre des usagers lui est fermé : il ne voit que la personne qui l'a autorisé."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/registre-usagers`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/registre-usagers` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/taches` et `GET /api/tableau-bord/cohorte` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour le personnel de la résidence (acte 10).",
+      "donnees": {}
+    }
+  ]
+}

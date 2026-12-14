@@ -1,0 +1,799 @@
+{
+  "_description": "Démonstration US-628, profil administration : une entrée par diapositive (critères, écran, gestes, ce que l'on doit voir, narration dite au moment du geste, contrôles, données). Source unique du scénario profil-administration.md et du futur spec filmé. Les textes saisis reçoivent le suffixe de l'exécution (OVH_EXECUTION) ; aucune donnée personnelle réelle ; marque VINA seulement ; aucun secret (le mot de passe de démonstration reste dans e2e/ovh/donnees/comptes-ovh.json).",
+  "profil": "administration",
+  "compte": "administration",
+  "identifiant": "admin.capitale",
+  "roles": [
+    "ROLE_TS_ADMINISTRATION"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 2 du film : l'établissement se configure, sans développement",
+      "premiere": "DEMO-ADM-01",
+      "derniere": "DEMO-ADM-13"
+    }
+  ],
+  "prealables": [],
+  "remise": [
+    "Chaque libellé, valeur, paramètre et cycle de vie touché revient à son état d'origine dans la diapositive même (gestes filmés « remettre »).",
+    "La règle de cosignature des PTI (diapositive 12) reste publiée jusqu'à la cosignature du pilote (acte 6) ; elle est rétablie après le film, hors champ, par l'API (`motifDeRetour`).",
+    "La valeur, la profession et la correspondance ajoutées sont désactivées ou fermées dans la diapositive (rien ne se supprime : c'est l'historique qui le garde)."
+  ],
+  "partage": {
+    "listeDeValeurs": "Types d'absence",
+    "territoire": "Territoire Nord",
+    "unite": "CLSC du secteur Nord"
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-ADM-01",
+      "numero": 1,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "L'administratrice de l'établissement se connecte par l'écran réel et arrive à son accueil, en français.",
+      "ecran": {
+        "route": "/accueil"
+      },
+      "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `admin.capitale` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
+          "narration": "L'administratrice de l'établissement de la Capitale-Nationale se connecte. Elle configure l'établissement ; elle ne voit aucune donnée de santé."
+        },
+        {
+          "cle": "accueil",
+          "geste": "Laisser l'accueil se charger, sans aucun geste",
+          "voir": "L'accueil de l'administratrice : ses menus de configuration, aucun écran clinique",
+          "narration": "Voici ce qui l'attend en arrivant."
+        },
+        {
+          "cle": "navigation",
+          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
+          "voir": "Les menus du profil, en français, et seulement eux",
+          "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
+        }
+      ],
+      "controles": [
+        "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
+        "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
+        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+      ],
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ADM-02",
+      "numero": 2,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Une valeur de liste se renomme sans développement ; un libellé vide est refusé ; l'original revient.",
+      "ecran": {
+        "route": "/referentiels",
+        "titre": "Référentiels",
+        "menu": "Administration"
+      },
+      "depart": "Accueil de l'administratrice.",
+      "reprend": [
+        "OVH-1.2-1"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "referentiels",
+          "geste": "Menu Administration → « Référentiels », puis choisir la liste « Types d'absence »",
+          "voir": "Les valeurs de la liste, paginées",
+          "narration": "L'administratrice ouvre les référentiels, sans aucun développement, et choisit la liste des types d'absence."
+        },
+        {
+          "cle": "modifier",
+          "geste": "« Modifier » sur la première valeur",
+          "voir": "La fenêtre de modification, libellé prérempli",
+          "narration": "Elle ouvre la première valeur de la liste pour en modifier le libellé."
+        },
+        {
+          "cle": "vide",
+          "geste": "Effacer le libellé (touche par touche), « Enregistrer »",
+          "voir": "Le refus sous le champ ; la fenêtre reste ouverte",
+          "narration": "Elle efface le libellé et enregistre : un libellé vide est refusé, la fenêtre reste ouverte."
+        },
+        {
+          "cle": "renommer",
+          "geste": "Taper le libellé d'origine suivi de « (renommé) », « Enregistrer »",
+          "voir": "La liste affiche le nouveau nom",
+          "narration": "Elle écrit un nouveau libellé et enregistre : la liste affiche aussitôt le nouveau nom."
+        },
+        {
+          "cle": "retablir",
+          "geste": "« Modifier » de nouveau, remettre le libellé d'origine, « Enregistrer »",
+          "voir": "La liste comme au départ",
+          "narration": "Elle remet ensuite le libellé d'origine, et la liste revient comme avant."
+        }
+      ],
+      "controles": [
+        "Le refus du libellé vide est lu à l'écran, la fenêtre reste ouverte.",
+        "La valeur finale égale la valeur lue au départ.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "La liste « Types d'absence » reste ouverte pour la diapositive suivante.",
+      "donnees": {
+        "type": "Types d'absence",
+        "suffixe": "(renommé)"
+      }
+    },
+    {
+      "id": "DEMO-ADM-03",
+      "numero": 3,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Une valeur s'ajoute à une liste, un code en double est refusé, puis la valeur se désactive.",
+      "ecran": {
+        "route": "/referentiels",
+        "titre": "Référentiels",
+        "menu": "Administration"
+      },
+      "depart": "Liste « Types d'absence », laissée par la diapositive 2.",
+      "reprend": [
+        "OVH-1.2-2"
+      ],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ajouter",
+          "geste": "« Ajouter une valeur » ; taper le libellé français, le libellé anglais et le code (suffixés), « Enregistrer »",
+          "voir": "Le formulaire rempli, champ par champ, puis la confirmation",
+          "narration": "Elle ajoute une valeur : un libellé en français, un libellé en anglais et un code, puis elle enregistre."
+        },
+        {
+          "cle": "liste",
+          "geste": "Avancer dans la pagination jusqu'à la nouvelle valeur (pas à pas, tenue sur chaque page)",
+          "voir": "La nouvelle valeur, active",
+          "narration": "Elle retrouve la nouvelle valeur dans la liste."
+        },
+        {
+          "cle": "doublon",
+          "geste": "« Ajouter une valeur » avec le même code, « Enregistrer »",
+          "voir": "« existe déjà » : le doublon est refusé, avec la raison",
+          "narration": "Elle tente d'ajouter une seconde valeur avec le même code : l'écran refuse le doublon et dit pourquoi."
+        },
+        {
+          "cle": "annuler",
+          "geste": "« Annuler »",
+          "voir": "La fenêtre se referme ; rien n'a été ajouté",
+          "narration": "Elle annule ce second ajout."
+        },
+        {
+          "cle": "desactiver",
+          "geste": "« Désactiver » sur la nouvelle valeur, confirmer",
+          "voir": "La valeur marquée désactivée ; le bouton « Réactiver » paraît",
+          "narration": "Elle désactive enfin la nouvelle valeur : elle n'est plus proposée, et le bouton pour la réactiver paraît."
+        }
+      ],
+      "controles": [
+        "Le message « existe déjà » est visible.",
+        "La valeur ajoutée finit désactivée (jamais supprimée).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "La liste reste ouverte ; la suite passe par le menu.",
+      "donnees": {
+        "libelleFrancais": "Absence de démonstration",
+        "libelleAnglais": "Demonstration absence",
+        "code": "ABSENCE_DEMO",
+        "refus": "existe déjà"
+      }
+    },
+    {
+      "id": "DEMO-ADM-04",
+      "numero": 4,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Un libellé du menu se renomme, se voit aussitôt dans la navigation, puis revient au libellé livré.",
+      "ecran": {
+        "route": "/libelles-de-l-interface",
+        "titre": "Libellés de l'interface",
+        "menu": "Administration"
+      },
+      "depart": "Référentiels.",
+      "reprend": [
+        "OVH-1.2-3"
+      ],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Libellés de l'interface »",
+          "voir": "La liste des libellés et leur valeur livrée",
+          "narration": "Les libellés de l'interface aussi se configurent. L'administratrice ouvre leur écran."
+        },
+        {
+          "cle": "chercher",
+          "geste": "Taper « administration » dans la recherche",
+          "voir": "Le libellé `coquille.rubrique.administration`",
+          "narration": "Elle cherche le libellé de l'entrée Administration du menu."
+        },
+        {
+          "cle": "modifier",
+          "geste": "« Modifier » ; taper « Gestion » en français",
+          "voir": "Le champ rempli",
+          "narration": "Elle modifie son texte en français et écrit : Gestion."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer » ; pointer la barre de navigation",
+          "voir": "Le menu affiche « Gestion »",
+          "narration": "Elle enregistre : la navigation affiche aussitôt Gestion à la place d'Administration."
+        },
+        {
+          "cle": "historique",
+          "geste": "Ouvrir l'historique du libellé",
+          "voir": "Le changement consigné, avec l'auteure et la date",
+          "narration": "Elle ouvre l'historique du libellé : le changement y est consigné."
+        },
+        {
+          "cle": "revenir",
+          "geste": "« Revenir au libellé livré », confirmer",
+          "voir": "Le menu affiche de nouveau « Administration »",
+          "narration": "Elle revient au libellé livré, et le menu affiche de nouveau Administration."
+        }
+      ],
+      "controles": [
+        "Le menu montre « Gestion » puis « Administration ».",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "L'écran des libellés reste ouvert.",
+      "donnees": {
+        "cle": "coquille.rubrique.administration",
+        "libelle": "Gestion",
+        "livre": "Administration"
+      }
+    },
+    {
+      "id": "DEMO-ADM-05",
+      "numero": 5,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Les paramètres sont typés et bornés : une valeur hors bornes est refusée, rien ne part au serveur.",
+      "ecran": {
+        "route": "/parametres",
+        "titre": "Paramètres",
+        "menu": "Administration"
+      },
+      "depart": "Libellés de l'interface.",
+      "reprend": [
+        "OVH-1.2-4"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Paramètres »",
+          "voir": "Les paramètres, groupés par module, chacun avec son type et ses bornes",
+          "narration": "L'administratrice ouvre les paramètres de l'établissement. Chacun est typé, et borné."
+        },
+        {
+          "cle": "saisir",
+          "geste": "Dans « Note tardive au-delà de », taper 30",
+          "voir": "La valeur saisie sous le minimum de 60",
+          "narration": "Pour le délai d'une note tardive, elle saisit trente minutes, sous le minimum de soixante."
+        },
+        {
+          "cle": "fixer",
+          "geste": "« Fixer »",
+          "voir": "Le refus sous le champ ; aucune requête n'est envoyée",
+          "narration": "Elle tente de fixer la valeur : elle est refusée, et rien ne part au serveur."
+        },
+        {
+          "cle": "recharger",
+          "geste": "Recharger la page (F5)",
+          "voir": "La valeur en vigueur, inchangée",
+          "narration": "Elle recharge la page : la valeur en vigueur n'a pas changé."
+        }
+      ],
+      "controles": [
+        "Aucune requête `PUT`/`POST` vers `/api/administration/parametres` pendant le geste « fixer ».",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les paramètres restent ouverts.",
+      "donnees": {
+        "parametre": "Note tardive au-delà de (minutes après l'intervention)",
+        "valeurInvalide": "30"
+      }
+    },
+    {
+      "id": "DEMO-ADM-06",
+      "numero": 6,
+      "criteres": [
+        "1.3"
+      ],
+      "titre": "Paramètres distincts par territoire ou unité administrative",
+      "sujet": "Chaque territoire et chaque unité disent leur valeur et sa provenance.",
+      "ecran": {
+        "route": "/parametres-locaux",
+        "titre": "Paramètres par territoire",
+        "menu": "Administration"
+      },
+      "depart": "Paramètres.",
+      "reprend": [
+        "OVH-1.3-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Paramètres par territoire »",
+          "voir": "L'arbre établissement → territoires → unités",
+          "narration": "Des paramètres distincts par territoire : l'administratrice ouvre l'écran des paramètres par territoire."
+        },
+        {
+          "cle": "regle",
+          "geste": "Choisir la règle « repos minimal entre deux journées »",
+          "voir": "La règle et sa valeur par lieu",
+          "narration": "Elle s'arrête sur la règle du repos minimal entre deux journées."
+        },
+        {
+          "cle": "etablissement",
+          "geste": "Pointer la valeur de l'établissement",
+          "voir": "Valeur et provenance « établissement »",
+          "narration": "L'écran montre d'abord la valeur de l'établissement."
+        },
+        {
+          "cle": "territoire",
+          "geste": "Déplier le Territoire Nord",
+          "voir": "Sa valeur",
+          "narration": "Puis celle du Territoire Nord."
+        },
+        {
+          "cle": "unite",
+          "geste": "Déplier le CLSC du secteur Nord",
+          "voir": "Sa valeur",
+          "narration": "Puis celle du CLSC du secteur Nord, une unité de ce territoire."
+        },
+        {
+          "cle": "provenance",
+          "geste": "Pointer la colonne « Provenance »",
+          "voir": "Défaut du module, établissement, unité",
+          "narration": "Chaque valeur dit sa provenance : défaut du module, valeur de l'établissement, ou valeur fixée pour l'unité."
+        }
+      ],
+      "controles": [
+        "Trois niveaux visibles, chacun avec sa provenance.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "La règle reste ouverte pour la diapositive suivante.",
+      "donnees": {
+        "parametre": "regleReposMinimalHeures",
+        "territoire": "Territoire Nord",
+        "unite": "CLSC du secteur Nord"
+      }
+    },
+    {
+      "id": "DEMO-ADM-07",
+      "numero": 7,
+      "criteres": [
+        "1.3"
+      ],
+      "titre": "Paramètres distincts par territoire ou unité administrative",
+      "sujet": "Une unité reçoit sa propre valeur, puis revient à la valeur héritée ; l'historique garde les deux gestes.",
+      "ecran": {
+        "route": "/parametres-locaux",
+        "titre": "Paramètres par territoire",
+        "menu": "Administration"
+      },
+      "depart": "Règle du repos minimal, laissée par la diapositive 6.",
+      "reprend": [
+        "OVH-1.3-2"
+      ],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "modifier",
+          "geste": "« Modifier » la valeur du CLSC du secteur Nord",
+          "voir": "Le champ de l'unité",
+          "narration": "Elle modifie la valeur propre au CLSC du secteur Nord."
+        },
+        {
+          "cle": "saisir",
+          "geste": "Taper 11",
+          "voir": "11 heures saisies",
+          "narration": "Elle saisit onze heures."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer »",
+          "voir": "Provenance « unité »",
+          "narration": "Elle enregistre : la provenance de la valeur devient l'unité."
+        },
+        {
+          "cle": "revenir",
+          "geste": "« Revenir à la valeur héritée », confirmer",
+          "voir": "La valeur du territoire, provenance « territoire »",
+          "narration": "Puis elle revient à la valeur héritée du territoire."
+        },
+        {
+          "cle": "historique",
+          "geste": "Ouvrir l'historique de l'unité",
+          "voir": "Les deux gestes, datés et signés",
+          "narration": "L'historique de l'unité garde la trace de ces gestes."
+        }
+      ],
+      "controles": [
+        "La provenance passe à « unité » puis revient à l'héritage.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les paramètres par territoire restent ouverts.",
+      "donnees": {
+        "unite": "CLSC du secteur Nord",
+        "valeur": "11"
+      }
+    },
+    {
+      "id": "DEMO-ADM-08",
+      "numero": 8,
+      "criteres": [
+        "12.1",
+        "1.2"
+      ],
+      "titre": "Intégration progressive des professions, programmes et territoires",
+      "sujet": "Une profession s'ajoute au référentiel puis se désactive ; les paramètres des modules se lisent en mots.",
+      "ecran": {
+        "route": "/referentiels",
+        "titre": "Référentiels",
+        "menu": "Administration"
+      },
+      "depart": "Paramètres par territoire.",
+      "reprend": [
+        "OVH-12.1-1"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Référentiels », liste « Professions »",
+          "voir": "Les professions de l'établissement",
+          "narration": "L'administratrice ouvre les référentiels, et choisit celui des professions."
+        },
+        {
+          "cle": "ajouter",
+          "geste": "« Ajouter une valeur » : « Kinésiologue de la démonstration », code `KIN_DEMO`",
+          "voir": "Le formulaire rempli",
+          "narration": "Elle y ajoute une valeur : une nouvelle profession, kinésiologue, avec son code."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer »",
+          "voir": "La profession au référentiel, active",
+          "narration": "Elle l'enregistre : la profession paraît au référentiel, active."
+        },
+        {
+          "cle": "desactiver",
+          "geste": "« Désactiver », confirmer",
+          "voir": "La valeur reste, marquée désactivée",
+          "narration": "Elle la désactive : la valeur reste au référentiel, désactivée."
+        },
+        {
+          "cle": "parametres",
+          "geste": "Menu Administration → « Paramètres », module « Conservation, gel et épuration des données »",
+          "voir": "Chaque paramètre sous le nom de son module, en mots",
+          "narration": "Elle ouvre les paramètres des modules : chacun se lit en mots, sous le nom de son module, comme la durée de conservation des archives."
+        }
+      ],
+      "controles": [
+        "La profession finit désactivée.",
+        "Le paramètre « Durée de conservation des archives » est lisible sous son module.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les paramètres restent ouverts.",
+      "donnees": {
+        "profession": "Kinésiologue de la démonstration",
+        "code": "KIN_DEMO"
+      }
+    },
+    {
+      "id": "DEMO-ADM-09",
+      "numero": 9,
+      "criteres": [
+        "12.2"
+      ],
+      "titre": "Évolution du modèle sans compromettre l'historique",
+      "sujet": "Un cycle de vie évolue par version publiée ; la version précédente reste à l'historique.",
+      "ecran": {
+        "route": "/cycles-de-vie",
+        "titre": "Cycles de vie",
+        "menu": "Administration"
+      },
+      "depart": "Paramètres.",
+      "reprend": [
+        "OVH-12.2-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Cycles de vie »",
+          "voir": "La version en vigueur et ses états",
+          "narration": "L'administratrice ouvre les cycles de vie : la version en vigueur s'affiche."
+        },
+        {
+          "cle": "renommer",
+          "geste": "Renommer l'état « Prise en charge » en « Prise en charge (démonstration) », « Publier »",
+          "voir": "La version suivante, en vigueur",
+          "narration": "Elle renomme l'état Prise en charge et publie la version suivante : elle entre en vigueur."
+        },
+        {
+          "cle": "historique",
+          "geste": "Déplier l'historique des versions",
+          "voir": "La version précédente, intacte",
+          "narration": "La version précédente reste à l'historique."
+        },
+        {
+          "cle": "retablir",
+          "geste": "Remettre « Prise en charge », « Publier »",
+          "voir": "Une version de plus, avec le libellé d'origine",
+          "narration": "Elle republie ensuite le libellé d'origine, dans une version de plus."
+        }
+      ],
+      "controles": [
+        "Trois versions visibles à l'historique à la fin ; la dernière porte le libellé d'origine.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les cycles de vie restent ouverts.",
+      "donnees": {
+        "libelle": "Prise en charge (démonstration)"
+      }
+    },
+    {
+      "id": "DEMO-ADM-10",
+      "numero": 10,
+      "criteres": [
+        "11.4"
+      ],
+      "titre": "Dictionnaire configurable des interventions et services",
+      "sujet": "Le dictionnaire des interventions se configure : définition, correspondance à une nomenclature, fermeture.",
+      "ecran": {
+        "route": "/dictionnaire-des-interventions",
+        "titre": "Dictionnaire des interventions et des services",
+        "menu": "Analyse"
+      },
+      "depart": "Cycles de vie.",
+      "reprend": [
+        "OVH-11.4-1"
+      ],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Analyse → « Dictionnaire des interventions »",
+          "voir": "Les entrées du dictionnaire",
+          "narration": "L'administratrice ouvre le dictionnaire des interventions et des services."
+        },
+        {
+          "cle": "definir",
+          "geste": "Choisir le type « autre », taper sa définition",
+          "voir": "La définition saisie",
+          "narration": "Elle définit un type d'intervention : ce qu'il recouvre."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer »",
+          "voir": "La définition à l'entrée",
+          "narration": "Elle enregistre la définition."
+        },
+        {
+          "cle": "correspondance",
+          "geste": "« Ajouter une correspondance » : nomenclature de l'établissement, code `DEMO`, valide depuis hier",
+          "voir": "Le formulaire rempli",
+          "narration": "Elle lui ajoute une correspondance dans une nomenclature de l'établissement, avec son code, valide depuis hier."
+        },
+        {
+          "cle": "ajouter",
+          "geste": "« Ajouter »",
+          "voir": "La correspondance à l'entrée",
+          "narration": "Elle l'ajoute : la correspondance paraît à l'entrée."
+        },
+        {
+          "cle": "fermer",
+          "geste": "« Fermer » la correspondance, confirmer",
+          "voir": "Hors vigueur, sans bouton pour la fermer de nouveau",
+          "narration": "Elle ferme la correspondance : elle reste au dictionnaire, hors vigueur, et ne se ferme plus."
+        }
+      ],
+      "controles": [
+        "La correspondance fermée reste listée.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Le dictionnaire reste ouvert.",
+      "donnees": {
+        "definition": "Intervention qui n'entre dans aucun autre type; préciser la nature à la note",
+        "code": "DEMO"
+      }
+    },
+    {
+      "id": "DEMO-ADM-11",
+      "numero": 11,
+      "criteres": [
+        "8.3"
+      ],
+      "titre": "Types de prestataires et règles propres à chacun",
+      "sujet": "Chaque type de prestataire a ses règles : ce que son portail ouvre, versionné et motivé.",
+      "ecran": {
+        "route": "/regles-des-types-de-partenaires",
+        "titre": "Règles par type de prestataire",
+        "menu": "Administration"
+      },
+      "depart": "Dictionnaire des interventions.",
+      "reprend": [
+        "OVH-8.3-1"
+      ],
+      "dureeCibleS": 85,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Règles par type de prestataire »",
+          "voir": "Les types ; un type non réglé n'ouvre rien",
+          "narration": "L'administratrice ouvre les règles par type de prestataire : un type non réglé n'ouvre rien."
+        },
+        {
+          "cle": "type",
+          "geste": "Choisir « Entreprise d'économie sociale en aide à domicile (EÉSAD) »",
+          "voir": "Les règles du type",
+          "narration": "Elle choisit les entreprises d'économie sociale en aide à domicile."
+        },
+        {
+          "cle": "fonctions",
+          "geste": "Cocher les quatre fonctions du portail",
+          "voir": "Les cases cochées une à une",
+          "narration": "Elle coche les fonctions que leur portail ouvre : recevoir et traiter les orientations, écrire sur un mandat, signaler un écart, déclarer un service."
+        },
+        {
+          "cle": "renseignements",
+          "geste": "Cocher les quatre renseignements du dossier",
+          "voir": "Nom de l'usager, objet, motif, échéance ; rien d'autre",
+          "narration": "Du dossier, elle n'ouvre que le strict nécessaire : le nom de l'usager, l'objet, le motif et l'échéance de la demande."
+        },
+        {
+          "cle": "pieces",
+          "geste": "Basculer la catégorie de pièces « Enregistrement audio ou vidéo »",
+          "voir": "La bascule changée",
+          "narration": "Elle change une catégorie de pièces que l'équipe peut leur ouvrir."
+        },
+        {
+          "cle": "publier",
+          "geste": "Taper le motif, « Publier une nouvelle version »",
+          "voir": "La confirmation",
+          "narration": "Elle donne le motif du changement, et publie une nouvelle version des règles."
+        },
+        {
+          "cle": "versions",
+          "geste": "Déplier les versions publiées",
+          "voir": "La nouvelle version et son motif",
+          "narration": "Les versions publiées se consultent : la nouvelle porte son motif."
+        }
+      ],
+      "controles": [
+        "La nouvelle version porte le motif saisi.",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les règles restent ouvertes ; elles gouvernent le portail que le partenaire ouvrira à l'acte 7.",
+      "donnees": {
+        "type": "Entreprise d'économie sociale en aide à domicile (EÉSAD)",
+        "bascule": "Enregistrement audio ou vidéo",
+        "motif": "Entente de démonstration"
+      }
+    },
+    {
+      "id": "DEMO-ADM-12",
+      "numero": 12,
+      "criteres": [
+        "4.8"
+      ],
+      "titre": "Signature, approbation et cosignature",
+      "sujet": "La cosignature se règle par type de document et par rôle : les PTI exigeront celle du pilotage clinique.",
+      "ecran": {
+        "route": "/signatures/regles",
+        "titre": "Règles de signature",
+        "menu": "Administration"
+      },
+      "depart": "Règles par type de prestataire.",
+      "reprend": [
+        "OVH-4.8-2"
+      ],
+      "dureeCibleS": 55,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "Menu Administration → « Règles de signature »",
+          "voir": "Les règles en vigueur, par type de document",
+          "narration": "Le circuit de signatures se configure. L'administratrice ouvre les règles de signature."
+        },
+        {
+          "cle": "regle",
+          "geste": "Type « Version de plan d'intervention », type de plan PTI, nature « Cosignature », groupe « Pilotage clinique », motif",
+          "voir": "La règle remplie",
+          "narration": "Pour les plans thérapeutiques infirmiers, elle exige la cosignature du pilotage clinique."
+        },
+        {
+          "cle": "publier",
+          "geste": "« Publier »",
+          "voir": "La règle publiée, datée, avec son motif",
+          "narration": "Elle publie la règle : elle s'appliquera à la prochaine signature d'un PTI."
+        }
+      ],
+      "controles": [
+        "La règle publiée est visible avec son motif.",
+        "La règle d'origine est rétablie hors champ après l'acte 6 (`motifDeRetour`).",
+        "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
+      ],
+      "suite": "Les règles de signature restent ouvertes.",
+      "donnees": {
+        "typeDeDocument": "Version de plan d'intervention",
+        "typeDePlan": "Plan thérapeutique infirmier (PTI)",
+        "nature": "Cosignature",
+        "groupe": "Pilotage clinique",
+        "motif": "Démonstration : cosignature des PTI par le pilotage",
+        "motifDeRetour": "Démonstration : retour à la règle d'origine"
+      }
+    },
+    {
+      "id": "DEMO-ADM-13",
+      "numero": 13,
+      "criteres": [
+        "1.2"
+      ],
+      "titre": "Libellés, listes, règles, formulaires et paramètres configurables sans développement",
+      "sujet": "Ce que le profil administration ne voit pas : l'adresse d'un autre profil, tapée à la main, est refusée, et l'API refuse d'elle-même.",
+      "ecran": {
+        "route": "/signatures/regles"
+      },
+      "depart": "Règles de signature.",
+      "reprend": [],
+      "dureeCibleS": 40,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "tenter",
+          "geste": "Taper dans la barre d'adresse `/taches` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "narration": "Configurer n'est pas soigner : l'administratrice tente d'ouvrir les tâches de suivi, et l'accès lui est refusé."
+        },
+        {
+          "cle": "menu",
+          "geste": "Ouvrir les menus du profil",
+          "voir": "Aucune entrée ne mène à `/taches`",
+          "narration": "Et rien, dans ses menus, n'y mène."
+        }
+      ],
+      "controles": [
+        "L'adresse finale n'est pas `/taches` ; le titre de l'écran permis est visible.",
+        "Hors champ : `GET /api/taches` et `GET /api/exploitation/etablissements` répondent 403."
+      ],
+      "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour l'agent d'inscription (acte 3).",
+      "donnees": {}
+    }
+  ]
+}
