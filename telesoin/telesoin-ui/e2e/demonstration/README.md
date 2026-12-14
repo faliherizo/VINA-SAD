@@ -97,13 +97,13 @@ les sert (`telesoin-ui/src/app/noyau/plan-de-navigation.ts`, écrans vérifiés 
 | [profil-administration.md](profil-administration.md) | `admin.capitale` (`administration`) | `ROLE_TS_ADMINISTRATION` | Application web, 1280 × 800 | 13 | 13 min 55 s |
 | [profil-accueil-et-inscription.md](profil-accueil-et-inscription.md) | `agent.inscription` (`inscription`) | `ROLE_TS_INSCRIPTION` | Application web, 1280 × 800 | 9 | 8 min 05 s |
 | [profil-pilotage-clinique.md](profil-pilotage-clinique.md) | `dr.gagnon` (`pilote`) | `ROLE_TS_PILOTAGE`, `ROLE_TS_EXTRACTION` | Application web, 1280 × 800 | 36 | 39 min 10 s |
-| [profil-intervenante.md](profil-intervenante.md) | `inf.tremblay` (`intervenante`) | `ROLE_TS_INTERVENANT`, `ROLE_TS_INSCRIPTION` | web, puis mobile | 48 | 49 min 40 s |
+| [profil-intervenante.md](profil-intervenante.md) | `inf.tremblay` (`intervenante`) | `ROLE_TS_INTERVENANT`, `ROLE_TS_INSCRIPTION` | web, puis mobile | 49 | 50 min 40 s |
 | [profil-partenaire.md](profil-partenaire.md) | `partenaire.demonstration` (`partenaire`) | `ROLE_TS_PARTENAIRE` | Application web, 1280 × 800 — portail partenaire | 5 | 4 min 30 s |
 | [profil-usager.md](profil-usager.md) | `louise.tremblay` (`usagere`) | `ROLE_TS_USAGER` | web, puis mobile | 9 | 6 min 45 s |
 | [profil-proche-aidant.md](profil-proche-aidant.md) | `proche.demonstration` (`proche`) | `ROLE_TS_PROCHE` | Application web, 1280 × 800 | 4 | 3 min 15 s |
 | [profil-milieu-de-vie.md](profil-milieu-de-vie.md) | `rpa.demonstration` (`milieuDeVie`) | `ROLE_TS_MILIEU_VIE` | Application web, 1280 × 800 | 3 | 2 min 15 s |
 | [profil-parc.md](profil-parc.md) | `magasin.capitale` (`magasinier`) | `ROLE_TS_PARC` | Application web, 1280 × 800 | 3 | 2 min 10 s |
-| **Total** | | | | **134** | **2 h 13 min** |
+| **Total** | | | | **135** | **2 h 14 min** |
 
 Le rôle `ROLE_TS_EXTRACTION` n'a pas de compte à lui seul : il est porté par `dr.gagnon` avec le pilotage, et ses
 écrans (rapports, extraction, dictionnaires) sont montrés dans le profil pilotage clinique. `inf.tremblay` porte aussi
@@ -123,14 +123,14 @@ précédent peut le faire à l'écran ; les seuls préalables hors champ sont li
 | 2 | [administration](profil-administration.md) | l'établissement se configure, sans développement | `DEMO-ADM-01` → `DEMO-ADM-13` (13) | 13 min 55 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 3 | [accueil-et-inscription](profil-accueil-et-inscription.md) | une personne entre au registre, et sa demande dans la file | `DEMO-INS-01` → `DEMO-INS-09` (9) | 8 min 05 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 4 | [pilotage-clinique](profil-pilotage-clinique.md) | le pilote prépare (partenaire, outils cliniques, planification, routes) | `DEMO-PIL-01` → `DEMO-PIL-15` (15) | 18 min 10 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
-| 5 | [intervenante](profil-intervenante.md) | la journée de l'intervenante, du tableau de bord au service rendu, puis sur le téléphone | `DEMO-INT-01` → `DEMO-INT-48` (48) | 49 min 40 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
+| 5 | [intervenante](profil-intervenante.md) | la journée de l'intervenante, du tableau de bord au service rendu, puis sur le téléphone | `DEMO-INT-01` → `DEMO-INT-48`, dont `DEMO-INT-36B` (49) | 50 min 40 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 6 | [pilotage-clinique](profil-pilotage-clinique.md) | le pilote supervise ce que l'intervenante vient de faire, puis analyse | `DEMO-PIL-16` → `DEMO-PIL-36` (21) | 21 min 00 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 7 | [partenaire](profil-partenaire.md) | le partenaire reçoit, accepte, confirme et signale | `DEMO-PAR-01` → `DEMO-PAR-05` (5) | 4 min 30 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 8 | [usager](profil-usager.md) | la personne suivie, chez elle | `DEMO-USA-01` → `DEMO-USA-09` (9) | 6 min 45 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 9 | [proche-aidant](profil-proche-aidant.md) | le proche, dans la limite de ce qui est consenti | `DEMO-PRO-01` → `DEMO-PRO-04` (4) | 3 min 15 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 10 | [milieu-de-vie](profil-milieu-de-vie.md) | la résidence, dans la limite de ce que chaque résident consent | `DEMO-MDV-01` → `DEMO-MDV-03` (3) | 2 min 15 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 11 | [parc](profil-parc.md) | la logistique, sans aucune donnée de santé | `DEMO-PRC-01` → `DEMO-PRC-03` (3) | 2 min 10 s | fin du film (carton « Fin de la démonstration ») |
-| | | | | **2 h 13 min** | |
+| | | | | **2 h 14 min** | |
 
 La durée cible compte le carton-titre (4 s), les tenues après chaque geste et le défilement jusqu'en bas ; le film complet dépasse largement le minimum de 50 minutes. La partie mobile de l'intervenante (diapositives 44 à 48) et celle de l'usagère (6 à 9) se tournent dans un contexte à la taille d'un téléphone (360 × 800), dans le même acte.
 
@@ -202,7 +202,7 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 6.2 | Modifier, verrouiller et relancer une route | [pilotage clinique](profil-pilotage-clinique.md) D-13 | — |
 | 6.3 | Routes sur une carte : séquence, distances et temps | [pilotage clinique](profil-pilotage-clinique.md) D-12 | — |
 | 6.4 | Horaire, route et renseignements transmis à l'intervenant | [intervenante](profil-intervenante.md) D-36, D-44 | — |
-| 6.5 | Réaffectation rapide d'une route | [pilotage clinique](profil-pilotage-clinique.md) D-15 | — |
+| 6.5 | Réaffectation rapide d'une route | [pilotage clinique](profil-pilotage-clinique.md) D-15; [intervenante](profil-intervenante.md) D-36 bis (l'avis par la cloche, ADR-0268) | — |
 | 6.6 | Route planifiée, route exécutée et motifs d'écart | [pilotage clinique](profil-pilotage-clinique.md) D-19 | — |
 | 6.7 | Interventions impossibles, non assignées ou en chevauchement signalées | [pilotage clinique](profil-pilotage-clinique.md) D-14 | — |
 | 6.8 | Mode hors ligne sécurisé | [intervenante](profil-intervenante.md) D-47 | — |

@@ -291,4 +291,35 @@ test.describe('Campagne OVH — section 6 : la journée de l’intervenante', ()
     await dire('lu');
     await expect(aLire).toHaveCount(avant - 1);
   });
+
+  // Critère 6.5 par la cloche de la coquille (ADR-0268) : l'application du plan (6.5-1) a avisé l'intervenante.
+  casOvh(DONNEES, 'OVH-6.5-2', async ({ page, donnees, dire }) => {
+    await ouvrir(page, '/agenda', 'Agenda');
+    const cloche = page.locator('#bouton-notifications');
+    const pastille = page.locator('.cloche__pastille');
+    const panneau = page.getByRole('region', { name: 'Notifications', exact: true });
+    const sujet = texte(donnees['sujet']);
+    await dire('cloche');
+    await expect(pastille).toBeVisible({ timeout: 30_000 });
+    await expect(cloche).toHaveAccessibleName(/^Notifications, (1 nouvelle|\d+ nouvelles)$/);
+    await dire('ouvrir');
+    await cloche.click();
+    await expect(panneau).toBeVisible();
+    const avis = panneau.getByRole('listitem').filter({ hasText: sujet });
+    await dire('lire');
+    await expect(avis.first()).toBeVisible();
+    const avant = await avis.count();
+    await dire('aller');
+    await avis.first().getByRole('link', { name: `Ouvrir : ${sujet}` }).click();
+    await expect(page).toHaveURL(/\/agenda/);
+    await expect(panneau).toBeHidden();
+    await dire('masquer');
+    await cloche.click();
+    await avis.first().getByRole('button', { name: `Masquer : ${sujet}` }).click();
+    await expect(avis).toHaveCount(avant - 1);
+    await dire('fermer');
+    await page.keyboard.press('Escape');
+    await expect(panneau).toBeHidden();
+    await expect(cloche).toBeFocused();
+  });
 });

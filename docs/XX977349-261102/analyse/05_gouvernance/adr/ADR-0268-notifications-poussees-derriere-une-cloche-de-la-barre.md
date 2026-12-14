@@ -70,3 +70,13 @@ cloche qui en dit le nombre.
   axe-core dans chaque état, contraste calculé clair et sombre), `notifications-poussees.spec.ts` et EF-6.7-3 adaptés.
 - Le nom du composant (`ZoneDesNotifications`, sélecteur `ts-notifications-poussees`) et le préfixe de ses libellés
   sont gardés : les renommer toucherait le catalogue des libellés sans rien changer pour la personne.
+
+## Révision du 2026-12-14 — le panneau et les messages éphémères
+
+Le panneau et la pile des messages éphémères (bas droit, fermés seuls en 3 s) partagent le coin droit de l'écran :
+sur téléphone, un message passait sur le bas du panneau ouvert. La coquille publie désormais la hauteur occupée par
+la pile (`--ts-reserve-des-messages`, mesurée par `ResizeObserver`, `0px` quand elle est vide), et le panneau la
+retranche de sa hauteur maximale : il s'arrête au-dessus et défile en lui-même. Écarté : faire passer le message
+par-dessus le panneau (recouvrement admis), ou masquer les messages tant que le panneau est ouvert (une erreur
+annoncée resterait invisible). Vérifié par le cas e2e NC-12 (S21 et portable), qui échoue sans la correction.
+Le parcours de la cloche est filmé sur OVH (cas `OVH-6.5-2`) et repris à la diapositive 36 bis du profil intervenante.

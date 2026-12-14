@@ -204,6 +204,7 @@ l'état « Réalisée », affichée(s) ci-dessous ».
 | OVH-6.3-1 | 6.3 | pilote | Carte : séquence, distances, temps; tableau des trajets | ✅ |
 | OVH-6.4-1 | 6.4 | intervenante | Mon agenda et Mon horaire : la journée transmise, consignes | ✅ |
 | OVH-6.5-1 | 6.5 | pilote | Réaffecter une route (motif exigé) | ✅ |
+| OVH-6.5-2 | 6.5 | intervenante | La cloche : pastille, ouvrir l'avis « Votre tournée a changé » vers l'agenda, puis le masquer (ADR-0268) | ✅ |
 | OVH-6.6-1 | 6.6 | pilote | Route exécutée contre planifiée, motifs d'écart | ✅ |
 | OVH-6.7-1 | 6.7 | pilote | Anomalies : interventions non assignées ou en chevauchement | ✅ |
 | OVH-6.8-1 | M | intervenante | 📱 Hors ligne : bandeau, fiche lue sans réseau, confirmation mise en file | ✅ |

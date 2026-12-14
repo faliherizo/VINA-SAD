@@ -204,7 +204,7 @@ describe('Cloche des notifications poussées', () => {
     ouvrir();
     expect(panneau().style.top).toBe('62px');
     expect(panneau().style.right).toBe(`${Math.max(8, largeur - 944)}px`);
-    expect(panneau().style.maxHeight).toBe('calc(100dvh - 70px)');
+    expect(panneau().style.maxHeight).toBe('calc(100dvh - 70px - var(--ts-reserve-des-messages, 0px))');
 
     (cloche().getBoundingClientRect as jasmine.Spy).and.returnValue(new DOMRect(900, -20, 44, 44));
     window.dispatchEvent(new Event('scroll'));
