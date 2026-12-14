@@ -167,9 +167,9 @@ import { ChampDeSaisie, SaisieDansLeFlux } from '../../partage/saisie-dans-le-fl
         }
 
         @if (peutDemander() && service.decision()?.lectureActuellementPossible) {
-          <form class="demande" (ngSubmit)="demander()">
-            <div class="champ">
-              <label for="lecture-motif">{{ t('ecran.panneau-interpretation.motif-de-la-demande-facultatif') }}</label>
+          <form class="ts-formulaire demande" (ngSubmit)="demander()">
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="lecture-motif">{{ t('ecran.panneau-interpretation.motif-de-la-demande-facultatif') }}</label>
               <input
                 id="lecture-motif"
                 class="ts-champ__controle"
@@ -183,8 +183,8 @@ import { ChampDeSaisie, SaisieDansLeFlux } from '../../partage/saisie-dans-le-fl
               </span>
             </div>
 
-            <div class="champ">
-              <label for="lecture-fenetre">{{ t('ecran.panneau-interpretation.fenetre-lue') }}</label>
+            <div class="ts-champ">
+              <label class="ts-champ__intitule" for="lecture-fenetre">{{ t('ecran.panneau-interpretation.fenetre-lue') }}</label>
               <select id="lecture-fenetre" class="ts-champ__controle" name="jours" [(ngModel)]="jours">
                 <option [value]="7">{{ t('ecran.panneau-interpretation.7-derniers-jours') }}</option>
                 <option [value]="14">{{ t('ecran.panneau-interpretation.14-derniers-jours') }}</option>
@@ -193,9 +193,11 @@ import { ChampDeSaisie, SaisieDansLeFlux } from '../../partage/saisie-dans-le-fl
               </select>
             </div>
 
-            <button type="submit" class="ts-bouton" [disabled]="service.enRedaction()">
-              {{ t(service.enRedaction() ? 'ecran.panneau-interpretation.lecture-en-cours' : 'ecran.panneau-interpretation.demander-une-lecture') }}
-            </button>
+            <div class="ts-formulaire__actions">
+              <button type="submit" class="ts-bouton" [disabled]="service.enRedaction()">
+                {{ t(service.enRedaction() ? 'ecran.panneau-interpretation.lecture-en-cours' : 'ecran.panneau-interpretation.demander-une-lecture') }}
+              </button>
+            </div>
           </form>
         }
 

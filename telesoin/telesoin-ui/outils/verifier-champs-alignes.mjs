@@ -12,7 +12,7 @@
  * s'y aligne sur le bas du contrôle, et rien d'autre ne peut le déplacer.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const RACINE = 'src/app';
 const REGLE = /([^{}]+)\{([^{}]*)\}/g;
@@ -65,7 +65,10 @@ function contenuDe(source, ouverture) {
 const fautes = [];
 for (const fichier of fichiers(RACINE)) {
   const source = readFileSync(fichier, 'utf8');
-  const classes = classesAligneesEnBas(source);
+  // Les styles d'un composant vivent dans le fichier ou dans sa feuille `styleUrl` (panneau d'interprétation).
+  const feuille = /styleUrls?:\s*\[?\s*'([^']+\.css)'/.exec(source);
+  const styles = feuille ? source + readFileSync(join(dirname(fichier), feuille[1]), 'utf8') : source;
+  const classes = classesAligneesEnBas(styles);
   if (classes.size === 0) continue;
   for (const ouverture of source.matchAll(/<(\w[\w-]*)\s[^>]*class="([^"]*)"/g)) {
     const classe = ouverture[2].split(/\s+/).find((nom) => classes.has(nom));

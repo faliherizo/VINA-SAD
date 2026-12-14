@@ -19,9 +19,9 @@ import { LIBELLES_FORMULAIRE_D_ABSENCE } from './libelles-formulaire-d-absence';
   styles: [STYLES_DES_HORAIRES],
   template: `
     <form class="formulaire" (ngSubmit)="declarer()" [attr.aria-label]="t('ecran.formulaire-d-absence.declarer-une-absence')">
-      <div class="grille">
-        <div class="champ">
-          <label [for]="prefixe() + '-type'">{{ t('ecran.formulaire-d-absence.type-d-absence') }}</label>
+      <div class="ts-formulaire">
+        <div class="ts-champ">
+          <label class="ts-champ__intitule" [for]="prefixe() + '-type'">{{ t('ecran.formulaire-d-absence.type-d-absence') }}</label>
           <select [id]="prefixe() + '-type'" class="ts-champ__controle" name="type" [(ngModel)]="type" required>
             <option value="">{{ t('ecran.formulaire-d-absence.choisissez') }}</option>
             @for (valeur of types(); track valeur.id) {
@@ -29,12 +29,12 @@ import { LIBELLES_FORMULAIRE_D_ABSENCE } from './libelles-formulaire-d-absence';
             }
           </select>
         </div>
-        <div class="champ">
-          <label [for]="prefixe() + '-du'">{{ t('ecran.formulaire-d-absence.du') }}</label>
+        <div class="ts-champ">
+          <label class="ts-champ__intitule" [for]="prefixe() + '-du'">{{ t('ecran.formulaire-d-absence.du') }}</label>
           <input [id]="prefixe() + '-du'" class="ts-champ__controle" type="date" name="du" [(ngModel)]="du" required />
         </div>
-        <div class="champ">
-          <label [for]="prefixe() + '-au'">{{ t('ecran.formulaire-d-absence.au') }}</label>
+        <div class="ts-champ">
+          <label class="ts-champ__intitule" [for]="prefixe() + '-au'">{{ t('ecran.formulaire-d-absence.au') }}</label>
           <input [id]="prefixe() + '-au'" class="ts-champ__controle" type="date" name="au" [(ngModel)]="au" required />
         </div>
       </div>
@@ -43,13 +43,13 @@ import { LIBELLES_FORMULAIRE_D_ABSENCE } from './libelles-formulaire-d-absence';
         {{ t('ecran.formulaire-d-absence.journees-entieres') }}
       </label>
       @if (!journeeEntiere) {
-        <div class="grille">
-          <div class="champ">
-            <label [for]="prefixe() + '-debut'">{{ t('ecran.formulaire-d-absence.heure-de-debut') }}</label>
+        <div class="ts-formulaire">
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" [for]="prefixe() + '-debut'">{{ t('ecran.formulaire-d-absence.heure-de-debut') }}</label>
             <input [id]="prefixe() + '-debut'" class="ts-champ__controle" type="time" name="debut" [(ngModel)]="debut" />
           </div>
-          <div class="champ">
-            <label [for]="prefixe() + '-fin'">{{ t('ecran.formulaire-d-absence.heure-de-fin-non-comprise') }}</label>
+          <div class="ts-champ">
+            <label class="ts-champ__intitule" [for]="prefixe() + '-fin'">{{ t('ecran.formulaire-d-absence.heure-de-fin-non-comprise') }}</label>
             <input [id]="prefixe() + '-fin'" class="ts-champ__controle" type="time" name="fin" [(ngModel)]="fin" />
           </div>
         </div>

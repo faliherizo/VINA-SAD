@@ -119,7 +119,7 @@ export const ECRANS: readonly Ecran[] = [
     compte: 'exploitation' as const,
     chemin: '/exploitation/journal',
     pret: 'table',
-    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+    rangees: [{ conteneur: 'form.ts-formulaire', enfants: ':scope > .ts-champ' }],
   },
   {
     // Devis 13.8, 13.2 (US-587, ADR-0190) — vue d'ensemble des établissements, filtres et export.
@@ -127,7 +127,7 @@ export const ECRANS: readonly Ecran[] = [
     compte: 'exploitation' as const,
     chemin: '/exploitation/vue-d-ensemble',
     pret: 'table',
-    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+    rangees: [{ conteneur: 'form.ts-formulaire', enfants: ':scope > .ts-champ' }],
   },
   {
     // US-630 (ADR-0250) — facturation des usagers, totaux du mois par établissement.
@@ -221,7 +221,7 @@ export const ECRANS: readonly Ecran[] = [
     compte: 'exploitation' as const,
     chemin: '/exploitation/travaux-planifies',
     pret: '.ligne',
-    rangees: [{ conteneur: '.choix', enfants: '.champ' }],
+    rangees: [{ conteneur: 'form.ts-formulaire', enfants: ':scope > .ts-champ' }],
     cibleMinimale: 44,
   },
   {
@@ -666,7 +666,7 @@ export const ECRANS: readonly Ecran[] = [
     nom: "Parc d'appareils",
     compte: 'magasinier' as const,
     chemin: '/parc',
-    pret: '.barre-outils',
+    pret: 'section.ts-formulaire',
     rangees: [{ conteneur: '.indicateurs', enfants: 'ts-tuile-indicateur' }],
   },
   {

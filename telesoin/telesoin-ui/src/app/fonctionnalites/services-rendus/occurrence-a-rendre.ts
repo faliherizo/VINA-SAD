@@ -244,9 +244,9 @@ type Geste = 'confirmer' | 'corriger';
           <div class="ts-carte__corps">
             <form class="formulaire" (ngSubmit)="enregistrer(g)"
                   [attr.aria-label]="t(g === 'confirmer' ? 'ecran.occurrence-a-rendre.confirmer-le-service' : 'ecran.occurrence-a-rendre.proposer-une-correction')">
-              <div class="grille">
-                <div class="champ">
-                  <label for="saisie-mecanisme">{{ t('ecran.occurrence-a-rendre.mecanisme-de-confirmation') }}</label>
+              <div class="ts-formulaire">
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" for="saisie-mecanisme">{{ t('ecran.occurrence-a-rendre.mecanisme-de-confirmation') }}</label>
                   <select id="saisie-mecanisme" class="ts-champ__controle" name="mode" [(ngModel)]="saisie.mode" required>
                     @for (mode of (g === 'confirmer' ? occ.mecanismes : correctionsPossibles(occ)); track mode) {
                       <option [value]="mode">{{ libellesDesMecanismes[mode] }}</option>
@@ -254,14 +254,14 @@ type Geste = 'confirmer' | 'corriger';
                   </select>
                 </div>
                 @if (saisie.mode === 'SAISIE_ADMINISTRATIVE') {
-                  <div class="champ">
-                    <label for="saisie-provenance">{{ t('ecran.occurrence-a-rendre.provenance-feuille-de-route-appel') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-provenance">{{ t('ecran.occurrence-a-rendre.provenance-feuille-de-route-appel') }}</label>
                     <input id="saisie-provenance" class="ts-champ__controle" type="text" name="provenance"
                            maxlength="500" [(ngModel)]="saisie.provenance" required />
                   </div>
                 }
-                <div class="champ">
-                  <label for="saisie-statut">{{ t('ecran.occurrence-a-rendre.statut-de-realisation') }}</label>
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" for="saisie-statut">{{ t('ecran.occurrence-a-rendre.statut-de-realisation') }}</label>
                   <select id="saisie-statut" class="ts-champ__controle" name="statut" [ngModel]="saisie.statut"
                           (ngModelChange)="choisirLeStatut($event)" required>
                     <option value="">{{ t('ecran.occurrence-a-rendre.choisissez') }}</option>
@@ -270,8 +270,8 @@ type Geste = 'confirmer' | 'corriger';
                     }
                   </select>
                 </div>
-                <div class="champ">
-                  <label for="saisie-service">{{ t('ecran.occurrence-a-rendre.service-rendu') }}</label>
+                <div class="ts-champ">
+                  <label class="ts-champ__intitule" for="saisie-service">{{ t('ecran.occurrence-a-rendre.service-rendu') }}</label>
                   <select id="saisie-service" class="ts-champ__controle" name="service" [(ngModel)]="saisie.service">
                     @for (service of occ.choix.services; track service.id) {
                       <option [value]="service.id">{{ service.libelle }}</option>
@@ -281,29 +281,29 @@ type Geste = 'confirmer' | 'corriger';
               </div>
 
               @if (rendu()) {
-                <div class="grille">
-                  <div class="champ">
-                    <label for="saisie-debut">{{ t('ecran.occurrence-a-rendre.debut') }}</label>
+                <div class="ts-formulaire">
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-debut">{{ t('ecran.occurrence-a-rendre.debut') }}</label>
                     <input id="saisie-debut" class="ts-champ__controle" type="datetime-local" name="debut"
                            [(ngModel)]="saisie.debut" required />
                   </div>
-                  <div class="champ">
-                    <label for="saisie-fin">{{ t('ecran.occurrence-a-rendre.fin') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-fin">{{ t('ecran.occurrence-a-rendre.fin') }}</label>
                     <input id="saisie-fin" class="ts-champ__controle" type="datetime-local" name="fin"
                            [(ngModel)]="saisie.fin" required />
                   </div>
-                  <div class="champ">
-                    <label for="saisie-duree">{{ t('ecran.occurrence-a-rendre.duree-effective-minutes-facultative') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-duree">{{ t('ecran.occurrence-a-rendre.duree-effective-minutes-facultative') }}</label>
                     <input id="saisie-duree" class="ts-champ__controle" type="number" min="1" name="duree"
                            [(ngModel)]="saisie.dureeMinutes" />
                   </div>
-                  <div class="champ">
-                    <label for="saisie-lieu">{{ t('ecran.occurrence-a-rendre.lieu') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-lieu">{{ t('ecran.occurrence-a-rendre.lieu') }}</label>
                     <input id="saisie-lieu" class="ts-champ__controle" type="text" name="lieu" maxlength="300"
                            [(ngModel)]="saisie.lieu" required />
                   </div>
-                  <div class="champ">
-                    <label for="saisie-mode-de-realisation">{{ t('ecran.occurrence-a-rendre.mode-de-realisation') }}</label>
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-mode-de-realisation">{{ t('ecran.occurrence-a-rendre.mode-de-realisation') }}</label>
                     <select id="saisie-mode-de-realisation" class="ts-champ__controle" name="modeDeRealisation"
                             aria-describedby="aide-mode-de-realisation" [(ngModel)]="saisie.modeDeRealisation">
                       <option value="">{{ t('ecran.occurrence-a-rendre.mode-non-precise') }}</option>
@@ -329,9 +329,9 @@ type Geste = 'confirmer' | 'corriger';
               }
 
               @if (nature() && nature() !== 'REALISE') {
-                <div class="grille">
-                  <div class="champ">
-                    <label for="saisie-motif">{{ t(justificationExigee() ? 'ecran.occurrence-a-rendre.motif-exige' : 'ecran.occurrence-a-rendre.motif-facultatif') }}</label>
+                <div class="ts-formulaire">
+                  <div class="ts-champ">
+                    <label class="ts-champ__intitule" for="saisie-motif">{{ t(justificationExigee() ? 'ecran.occurrence-a-rendre.motif-exige' : 'ecran.occurrence-a-rendre.motif-facultatif') }}</label>
                     <select id="saisie-motif" class="ts-champ__controle" name="motif" [ngModel]="saisie.motif"
                             (ngModelChange)="choisirLeMotif($event)" [required]="justificationExigee()">
                       <option value="">{{ t('ecran.occurrence-a-rendre.aucun') }}</option>
@@ -341,8 +341,8 @@ type Geste = 'confirmer' | 'corriger';
                     </select>
                   </div>
                   @if (motifChoisi()?.precisionExigee) {
-                    <div class="champ">
-                      <label for="saisie-precision">{{ t('ecran.occurrence-a-rendre.precision-du-motif') }}</label>
+                    <div class="ts-champ">
+                      <label class="ts-champ__intitule" for="saisie-precision">{{ t('ecran.occurrence-a-rendre.precision-du-motif') }}</label>
                       <input id="saisie-precision" class="ts-champ__controle" type="text" name="precision"
                              maxlength="500" [(ngModel)]="saisie.precision" required />
                     </div>

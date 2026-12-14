@@ -320,7 +320,7 @@
       "nom": "Parc d'appareils",
       "compte": "magasinier",
       "chemin": "/parc",
-      "pret": ".barre-outils"
+      "pret": "section.ts-formulaire"
     },
     {
       "nom": "Accueil",
