@@ -25,12 +25,19 @@ env:
     direction: DOWN
 - tapOn: "Confirmer maintenant"
 # CP-M-04 : la session s'ouvre à la place du formulaire; la personne refuse, puis l'intervenant ferme.
+# Le bloc de la session remplace le formulaire, plus haut que lui : son titre peut être passé au-dessus de l'écran.
 - extendedWaitUntil:
-    visible: "Signature sur place avec VinaSign"
+    visible: "La personne a signé : confirmer"
     timeout: 30000
+- scrollUntilVisible:
+    element: "Signature sur place avec VinaSign"
+    direction: UP
+    timeout: 20000
 - assertVisible: "Remettez l’appareil à Louise Tremblay.*"
-- extendedWaitUntil:
-    visible: "Refuser de signer"
+- scrollUntilVisible:
+    element: "Refuser de signer"
+    direction: DOWN
+    centerElement: true
     timeout: 30000
 - takeScreenshot: CP-M-04-session
 - tapOn: "Refuser de signer"
@@ -38,9 +45,16 @@ env:
     visible: "La personne a refusé de signer : rien n’est confirmé\\. Fermez la session\\."
     timeout: 20000
 - tapOn: "Fermer sans signer"
+# Le formulaire revient; le message est sous lui, juste après le bouton. L'hôte chargé ralentit chaque pas de
+# défilement : on attend le retour du bouton, puis on descend sans hâte jusqu'au message.
 - extendedWaitUntil:
-    visible: "Signature sur place abandonnée : rien n’est confirmé\\."
-    timeout: 20000
+    visible: "Confirmer maintenant"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Signature sur place abandonnée : rien n’est confirmé\\."
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - assertVisible: "Confirmer maintenant"
 - takeScreenshot: CP-M-04-abandon
 # CP-M-05 : nouvelle session (adresse à usage unique), la personne signe; la confirmation part d'elle-même.
@@ -49,7 +63,18 @@ env:
     direction: DOWN
 - tapOn: "Confirmer maintenant"
 - extendedWaitUntil:
-    visible: "Signer le récapitulatif"
+    visible: "La personne a signé : confirmer"
+    timeout: 30000
+# D'abord le titre du bloc, puis le bouton centré : sinon le haut de la vue web reste sous l'en-tête fixé de l'état
+# des envois, qui reçoit le toucher.
+- scrollUntilVisible:
+    element: "Signature sur place avec VinaSign"
+    direction: UP
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Signer le récapitulatif"
+    direction: DOWN
+    centerElement: true
     timeout: 30000
 - tapOn: "Signer le récapitulatif"
 # Confirmé, le bloc se resserre au-dessus : on remonte jusqu'au message.

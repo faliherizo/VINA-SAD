@@ -1,4 +1,6 @@
-# Le nom de qui signe, écrit puis le clavier fermé en touchant un libellé que rien ne capte.
+# Le nom de qui signe, écrit puis le clavier fermé en touchant un libellé que rien ne capte : le libellé du champ
+# lui-même, seul à rester à l'écran quel que soit le défilement laissé par le clavier (« Qui signe », au-dessus, et
+# « Façon de signer », en dessous, peuvent en sortir).
 appId: ca.vinaitsolution.telesoin
 ---
 - scrollUntilVisible:
@@ -10,4 +12,6 @@ appId: ca.vinaitsolution.telesoin
     text: "Nom de qui signe"
     index: 1
 - inputText: ${SIGNATAIRE}
-- tapOn: "Qui signe"
+- tapOn:
+    text: "Nom de qui signe"
+    index: 0

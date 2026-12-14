@@ -28,6 +28,8 @@ SORTIES="$ICI/.maestro/resultats/$(date +%Y%m%d-%H%M%S)"
 BILAN="$SORTIES/bilan.txt"
 mkdir -p "$SORTIES"
 export LANG=en_US.UTF-8
+# Sur un hôte chargé, le pilote Android de Maestro dépasse son délai de démarrage par défaut (US-626) : 4 minutes.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-240000}"
 
 donnee() { node -e "const d=require(process.argv[1]); console.log(process.argv[2].split('.').reduce((o,k)=>o[k],d))" \
   "$DONNEES" "$1"; }
