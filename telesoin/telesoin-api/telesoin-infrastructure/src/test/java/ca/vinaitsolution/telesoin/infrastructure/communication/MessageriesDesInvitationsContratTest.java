@@ -17,7 +17,7 @@ class MessageriesDesInvitationsContratTest {
 
         @Override
         public void tomberEnPanne() {
-            relais.enPanne = true;
+            relais.tomberEnPanne();
         }
 
         @Override

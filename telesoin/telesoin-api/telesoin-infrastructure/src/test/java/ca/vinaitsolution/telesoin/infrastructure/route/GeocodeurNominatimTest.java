@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
+import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,9 +12,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Géocodeur au format de Nominatim contre son simulateur (bac à sable, ADR-0062). */
+/** Géocodeur au format de Nominatim contre son simulateur (bac à sable, ADR-0062) — contrat du port (US-651). */
 @DisplayName("Géocodeur Nominatim, sur son simulateur (critère 6.1, ADR-0062)")
-class GeocodeurNominatimTest {
+class GeocodeurNominatimTest extends ContratDuGeocodeur {
 
     private final SimulateurNominatim simulateur = new SimulateurNominatim("/bac-a-sable/adresses-rimouski.json");
     private final GeocodeurNominatim geocodeur = new GeocodeurNominatim(simulateur.adresse(), HttpClient.newHttpClient());
@@ -21,6 +22,26 @@ class GeocodeurNominatimTest {
     @AfterEach
     void arreter() {
         simulateur.close();
+    }
+
+    @Override
+    protected Geocodeur geocodeur() {
+        return geocodeur;
+    }
+
+    @Override
+    protected Geocodeur geocodeurInjoignable() {
+        return new GeocodeurNominatim(URI.create("http://127.0.0.1:1"), HttpClient.newHttpClient());
+    }
+
+    @Override
+    protected String lieuConnu() {
+        return "165, rue des Gouverneurs, Rimouski";
+    }
+
+    @Override
+    protected Coordonnees coordonneesDuLieuConnu() {
+        return new Coordonnees(48.4489, -68.5230);
     }
 
     @Test

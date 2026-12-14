@@ -3,9 +3,11 @@ package ca.vinaitsolution.telesoin.dossierclinique;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
+import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.dossierclinique.AnnuaireFhirDossierClinique;
+import ca.vinaitsolution.telesoin.infrastructure.dossierclinique.ContratDeLAnnuaireDuDossierClinique;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -16,6 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.testcontainers.DockerClientFactory;
@@ -109,5 +112,21 @@ class AnnuaireDossierCliniqueSurHapiFhirTest {
                 .hasValueSatisfying(identite -> assertThat(identite.nom()).isEqualTo("Tremblay"));
         assertThat(annuaire.parNam(new NumeroAssuranceMaladie("ROYN90101013")))
                 .hasValueSatisfying(identite -> assertThat(identite.prenom()).isEqualTo("Nathalie"));
+    }
+
+    /** Le contrat du port, joué contre HAPI FHIR JPA, la doublure de la démonstration (US-651). */
+    @Nested
+    @DisplayName("contrat de l'annuaire du dossier clinique contre HAPI FHIR JPA")
+    class ContratDuPort extends ContratDeLAnnuaireDuDossierClinique {
+
+        @Override
+        protected AnnuaireDossierClinique annuaire() {
+            return annuaire;
+        }
+
+        @Override
+        protected AnnuaireDossierClinique annuaireInjoignable() {
+            return new AnnuaireFhirDossierClinique(JSON, "http://127.0.0.1:1/fhir");
+        }
     }
 }
