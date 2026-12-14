@@ -76,6 +76,11 @@ export class NotificationsPoussees {
   /** Notifications à montrer, de la plus récente à la plus ancienne. */
   readonly visibles = computed(() => this.recues().filter((une) => !this.masquees().has(une.identifiant)));
 
+  /** La cloche ne paraît qu'à qui peut recevoir une notification : celle d'un écran avisé qui lui est ouvert. */
+  readonly offertes = computed(
+    () => !!this.contexte.utilisateur() && ECRANS_AVISES.some((chemin) => this.ecrans.ouvertParLeServeur(chemin) === true),
+  );
+
   /** Ce qu'annonce la région polie aux technologies d'assistance à l'arrivée d'une notification. */
   readonly annonce = this.annonceCourante.asReadonly();
 
@@ -96,7 +101,7 @@ export class NotificationsPoussees {
       return;
     }
     await this.ecrans.charger();
-    if (generation !== this.generation || !ECRANS_AVISES.some((chemin) => this.ecrans.ouvertParLeServeur(chemin) === true)) {
+    if (generation !== this.generation || !this.offertes()) {
       return;
     }
     this.masquees.set(this.lireLesMasquees());

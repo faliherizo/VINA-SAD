@@ -1,0 +1,26 @@
+{
+  "_description": "Notifications en cloche (notifications-en-cloche.cas.md, ADR-0268). Charges poussées sur la file individuelle STOMP, contenu minimisé (sans nom d'usager), et libellés attendus de la cloche.",
+  "file": "/user/queue/notifications",
+  "anomalie": {
+    "identifiant": "b2680000-0000-4000-8000-000000000001",
+    "sujet": "INTERVENTION_A_PLANIFIER",
+    "titre": "Une intervention reste à planifier",
+    "corps": "Ouvrez l'écran des routes pour voir les anomalies.",
+    "lien": "/routes",
+    "le": "2026-12-14T09:15:00"
+  },
+  "serie": {
+    "nombre": 12,
+    "titre": "Tournée modifiée",
+    "corps": "Ouvrez l'agenda pour voir vos interventions à jour.",
+    "lien": "/agenda"
+  },
+  "libelles": {
+    "aucune": "Notifications, aucune nouvelle",
+    "une": "Notifications, 1 nouvelle",
+    "douze": "Notifications, 12 nouvelles",
+    "vide": "Aucune notification",
+    "heure": "14 décembre, 9 h 15",
+    "annonce": "Nouvelle notification : Une intervention reste à planifier. Ouvrez l'écran des routes pour voir les anomalies."
+  }
+}

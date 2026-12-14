@@ -8,7 +8,9 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { ContexteUtilisateur, Role } from './noyau/contexte-utilisateur';
 import { LibellesDeLInterface } from './noyau/libelles';
+import { EcransOuverts } from './noyau/ecrans-ouverts';
 import { Notifications } from './noyau/notifications';
+import { NotificationsPoussees } from './partage/notifications-poussees';
 import { Session } from './noyau/session';
 import { ThemeDeLInterface } from './noyau/theme-de-l-interface';
 
@@ -196,6 +198,27 @@ describe('Coquille de l’application', () => {
     await TestBed.inject(Router).navigateByUrl('/taches');
     await stabiliser();
     expect(panneau.hidden).toBeTrue();
+  });
+
+  it('range les notifications derrière une cloche de la barre, que la navigation referme (ADR-0268)', async () => {
+    spyOn(TestBed.inject(EcransOuverts), 'ouvertParLeServeur').and.callFake((chemin: string) => chemin === '/agenda');
+    spyOn(TestBed.inject(NotificationsPoussees), 'demarrer').and.resolveTo();
+    await ouvrir('/accueil', 'ROLE_TS_INTERVENANT');
+    // Plus de liste en haut de page : la cloche est une commande de la barre, à côté du compte.
+    expect(element().querySelector('.entete__commandes > ts-notifications-poussees.avec-cloche')).not.toBeNull();
+    expect(element().querySelector('header ~ ts-notifications-poussees')).toBeNull();
+    const cloche = bouton('bouton-notifications');
+    cloche.click();
+    fixture.detectChanges();
+    expect(cloche.getAttribute('aria-expanded')).toBe('true');
+    bouton('bouton-compte').click();
+    fixture.detectChanges();
+    expect(cloche.getAttribute('aria-expanded')).toBe('false');
+
+    cloche.click();
+    await TestBed.inject(Router).navigateByUrl('/taches');
+    await stabiliser();
+    expect(cloche.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('le lien d’évitement porte le focus sur le contenu, sans navigation par ancre', async () => {

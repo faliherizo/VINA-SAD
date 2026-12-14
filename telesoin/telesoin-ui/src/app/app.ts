@@ -51,8 +51,9 @@ const MARGE_SOUS_L_ENTETE = 8;
  *
  * <p>La barre porte ce qu'on cherche de partout — un usager, ses tâches, ses messages, la langue, son compte;
  * le rail range les écrans par ce qu'on vient y faire (maquette du SAD, § 3), et le serveur reste maître de ce
- * qui est offert. Aucun panneau ne flotte au-dessus du contenu : le panneau du compte, la liste des résultats
- * et le rail replié du téléphone s'insèrent dans le flux et repoussent ce qui suit. Le bandeau d'environnement
+ * qui est offert. Le panneau du compte et la liste des résultats s'insèrent dans le flux et repoussent ce qui
+ * suit; seuls le tiroir du rail et le panneau des notifications, menus que l'on ouvre pour les lire, se posent
+ * par-dessus la page (ADR-0195, ADR-0268). Le bandeau d'environnement
  * ne s'affiche qu'en dehors de la production, pour qu'on ne saisisse jamais de données réelles en formation.
  */
 @Component({
@@ -126,6 +127,8 @@ const MARGE_SOUS_L_ENTETE = 8;
             @if (contexte.utilisateur()) {
               <ts-acces-rapides />
             }
+            <!-- Critères 6.5 et 6.7 (ADR-0095, ADR-0268) : notifications poussées, derrière une cloche et son panneau. -->
+            <ts-notifications-poussees />
 
             <!--
               Langue de l'interface (critère 1.2, ADR-0108) : le bouton porte le nom de l'autre langue, écrit
@@ -177,8 +180,6 @@ const MARGE_SOUS_L_ENTETE = 8;
       <ts-banniere-du-soutien />
       <!-- Devis 14.8 et 17.1 (US-586) : les travaux planifiés qui touchent l'établissement, annoncés en bandeau. -->
       <ts-banniere-des-travaux />
-      <!-- Critères 6.5 et 6.7 (ADR-0095) : notifications poussées, dans le flux de la page. -->
-      <ts-notifications-poussees />
     }
 
     <div
@@ -633,6 +634,13 @@ const MARGE_SOUS_L_ENTETE = 8;
       /* Sous 360 px (iPhone SE), le sigle décoratif cède sa place : six cibles de 44 px espacées de 8 n'y tiennent pas. */
       @media (max-width: 22.4999rem) {
         .entete__marque {
+          display: none;
+        }
+      }
+
+      /* Avec la cloche, sept cibles de 44 px espacées de 8 : le sigle cède sa place jusqu'à 380 px (S21 compris). */
+      @media (max-width: 23.7499rem) {
+        .entete__barre:has(.avec-cloche) .entete__marque {
           display: none;
         }
       }
