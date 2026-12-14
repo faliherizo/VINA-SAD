@@ -240,7 +240,15 @@ const MARGE_SOUS_L_ENTETE = 8;
 
     <div class="messages" role="region" aria-live="polite" [attr.aria-label]="t('coquille.messages.region')">
       @for (message of notifications.messages(); track message.identifiant) {
-        <div class="message" [attr.data-ton]="message.ton">
+        <!-- Fermeture automatique en 3 s, suspendue tant que le message est survolé ou a le focus (WCAG 2.2.1). -->
+        <div
+          class="message"
+          [attr.data-ton]="message.ton"
+          (mouseenter)="notifications.suspendre(message.identifiant)"
+          (focusin)="notifications.suspendre(message.identifiant)"
+          (mouseleave)="quitterLeMessage($event, message.identifiant)"
+          (focusout)="quitterLeMessage($event, message.identifiant)"
+        >
           <div class="message__texte">
             <!-- Un message vient de l'écran affiché : il parle sa langue (ADR-0108). -->
             <strong [attr.lang]="message.langue ?? langueDuContenu()">{{ message.titre }}</strong>
@@ -867,6 +875,21 @@ export class App implements OnInit {
   }
 
   /** Referme le tiroir et rend le focus au bouton qui l'avait ouvert (2.4.3). */
+  /**
+   * Le pointeur ou le focus quitte un message : son compte ne repart que si ni l'un ni l'autre n'y
+   * reste — sortir la souris d'un message dont un lien a le focus ne doit pas le fermer sous le clavier.
+   */
+  protected quitterLeMessage(evenement: Event, identifiant: number): void {
+    const message = evenement.currentTarget as HTMLElement;
+    const resteLu =
+      evenement.type === 'focusout'
+        ? message.contains((evenement as FocusEvent).relatedTarget as Node | null) || message.matches(':hover')
+        : message.contains(document.activeElement);
+    if (!resteLu) {
+      this.notifications.reprendre(identifiant);
+    }
+  }
+
   protected fermerLeMenu(): void {
     this.etat.fermerTout();
     setTimeout(() => this.document.getElementById('bouton-menu')?.focus());

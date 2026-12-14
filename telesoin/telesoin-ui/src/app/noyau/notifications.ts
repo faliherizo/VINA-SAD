@@ -24,18 +24,14 @@ export interface Notification {
 }
 
 /**
- * Durée d'affichage, par ton.
+ * Durée d'affichage maximale, quel que soit le ton (signalé le 2026-12-14).
  *
- * <p>Un message de succès a été lu au moment où il apparaît : le garder plus longtemps encombre
- * l'écran sans rien apprendre. Une erreur, elle, demande souvent une action, et disparaître avant
- * d'avoir été lue serait pire que d'encombrer — elle reste donc jusqu'à ce qu'on la ferme.
+ * <p>Un message qui ne part qu'à la main finit par masquer ce qu'il recouvre, et oblige à le fermer
+ * avant de continuer. Trois secondes suffisent à le lire ; qui a besoin de plus — lire un détail,
+ * suivre un lien — garde le message affiché en le survolant ou en y plaçant le focus (critère 2.2.1
+ * des WCAG : le délai se suspend), et le compte repart quand on le quitte.
  */
-const DUREES_MS: Readonly<Record<TonNotification, number | null>> = {
-  succes: 6_000,
-  information: 6_000,
-  avertissement: 12_000,
-  erreur: null,
-};
+export const DUREE_D_AFFICHAGE_MS = 3_000;
 
 /**
  * Au-delà, la pile couvre le coin de l'écran et ce qui s'y trouve.
@@ -57,6 +53,7 @@ const PILE_MAXIMALE = 3;
 export class Notifications {
   private compteur = 0;
   private readonly file = signal<readonly Notification[]>([]);
+  private readonly minuteries = new Map<number, ReturnType<typeof setTimeout>>();
 
   readonly messages = this.file.asReadonly();
 
@@ -77,13 +74,24 @@ export class Notifications {
       langue,
     };
     this.file.update((messages) => [...messages, notification].slice(-PILE_MAXIMALE));
+    this.reprendre(notification.identifiant);
+  }
 
-    const duree = DUREES_MS[ton];
-    if (duree !== null) {
-      // `setTimeout` et non un signal temporisé : le message doit partir même si l'écran qui l'a
-      // publié a été quitté entre-temps.
-      setTimeout(() => this.fermer(notification.identifiant), duree);
+  /** Le lecteur s'attarde sur le message (survol, focus) : il reste tant qu'il est lu. */
+  suspendre(identifiant: number): void {
+    clearTimeout(this.minuteries.get(identifiant));
+    this.minuteries.delete(identifiant);
+  }
+
+  /** Le lecteur a quitté le message : le compte repart, entier. */
+  reprendre(identifiant: number): void {
+    if (!this.messages().some((message) => message.identifiant === identifiant)) {
+      return;
     }
+    this.suspendre(identifiant);
+    // `setTimeout` et non un signal temporisé : le message doit partir même si l'écran qui l'a
+    // publié a été quitté entre-temps.
+    this.minuteries.set(identifiant, setTimeout(() => this.fermer(identifiant), DUREE_D_AFFICHAGE_MS));
   }
 
   succes(titre: string, detail?: string): void {
@@ -93,9 +101,8 @@ export class Notifications {
   /**
    * Un avis qui mène quelque part.
    *
-   * <p>C'est la forme qu'attend une arrivée de message : annoncer, puis conduire. Sa durée
-   * d'affichage est celle d'un avertissement — un avis actionnable qui s'efface en six secondes
-   * disparaît avant qu'on ait décidé d'agir.
+   * <p>C'est la forme qu'attend une arrivée de message : annoncer, puis conduire. Il porte le ton
+   * d'un avertissement ; le survoler pour suivre son lien suspend sa fermeture.
    */
   information(titre: string, detail: string, lien: { chemin: string; libelle: string }): void {
     this.publier('avertissement', titre, detail, lien);
@@ -114,6 +121,7 @@ export class Notifications {
   }
 
   fermer(identifiant: number): void {
+    this.suspendre(identifiant);
     this.file.update((messages) => messages.filter((message) => message.identifiant !== identifiant));
   }
 }

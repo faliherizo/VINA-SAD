@@ -359,10 +359,9 @@ test.describe('Section 3 — dossier de l’usager (OVH)', () => {
     await section.getByLabel('Fichier à joindre').setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: JPEG });
     await section.getByRole('button', { name: 'Joindre au dossier' }).click();
     await expect(page.getByText("n'accepte pas ce format de fichier").first()).toBeVisible();
-    // Le message d'erreur reste jusqu'à ce qu'on le ferme, et couvre le bouton « Joindre » (constat remonté) :
-    // la personne le ferme avant de recommencer.
+    // Le message d'erreur part seul au bout de trois secondes (signalé le 2026-12-14) : plus besoin de le fermer.
     await dire('fermer');
-    await page.getByRole('region', { name: 'Messages' }).getByRole('button', { name: 'Fermer le message' }).first().click();
+    await expect(page.getByRole('region', { name: 'Messages' }).getByRole('button', { name: 'Fermer le message' })).toHaveCount(0, { timeout: 10_000 });
     await dire('pdf');
     await section.getByLabel('Fichier à joindre').setInputFiles({ name: 'ordonnance.pdf', mimeType: 'application/pdf', buffer: PDF });
     await section.getByRole('button', { name: 'Joindre au dossier' }).click();

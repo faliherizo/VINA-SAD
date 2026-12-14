@@ -241,6 +241,26 @@ describe('Coquille de l’application', () => {
     const fermer = messages[1].querySelector<HTMLButtonElement>('.message__fermer')!;
     expect(fermer.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect(fermer.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    // Survolé ou focalisé, un message ne part pas ; quitté, il part trois secondes plus tard.
+    const notificationsDeLaCoquille = TestBed.inject(Notifications);
+    const suspendre = spyOn(notificationsDeLaCoquille, 'suspendre').and.callThrough();
+    const reprendre = spyOn(notificationsDeLaCoquille, 'reprendre').and.callThrough();
+    const [avis, refus] = notificationsDeLaCoquille.messages();
+    messages[0].dispatchEvent(new MouseEvent('mouseenter'));
+    expect(suspendre).toHaveBeenCalledWith(avis.identifiant);
+    messages[0].dispatchEvent(new MouseEvent('mouseleave'));
+    expect(reprendre).toHaveBeenCalledWith(avis.identifiant);
+
+    reprendre.calls.reset();
+    fermer.focus();
+    expect(suspendre).toHaveBeenCalledWith(refus.identifiant);
+    messages[1].dispatchEvent(new MouseEvent('mouseleave'));
+    expect(reprendre).withContext('le focus y reste : le compte ne repart pas').not.toHaveBeenCalled();
+    fermer.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: messages[1] }));
+    expect(reprendre).withContext('le focus passe à un autre élément du message').not.toHaveBeenCalled();
+    fermer.blur();
+    expect(reprendre).toHaveBeenCalledWith(refus.identifiant);
+
     messages[0].querySelector<HTMLAnchorElement>('a')!.click();
     messages[1].querySelector<HTMLButtonElement>('button')!.click();
     fixture.detectChanges();

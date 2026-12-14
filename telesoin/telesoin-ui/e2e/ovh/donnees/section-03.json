@@ -147,7 +147,7 @@
       "ouvrir": "Les pièces jointes. Julie Tremblay ouvre les documents du dossier.",
       "decrire": "Elle choisit le type de pièce, document clinique, et lui donne un titre.",
       "interdit": "Elle joint d'abord un fichier dont le contenu ne correspond à aucun format accepté : il est refusé, et l'écran le dit.",
-      "fermer": "Elle ferme le message.",
+      "fermer": "Le message se ferme seul au bout de trois secondes.",
       "pdf": "Elle joint cette fois l'ordonnance, en PDF : la pièce paraît dans la liste du dossier.",
       "telecharger": "Elle la télécharge."
     },
