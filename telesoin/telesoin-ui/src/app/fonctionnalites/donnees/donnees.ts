@@ -262,8 +262,8 @@ const PREFIXE = '/api/administration/donnees';
         <p class="precision">
           {{ t('ecran.donnees.contrat-10-23-03-d-vi-l-organisme-obtient-ses') }}
         </p>
-        <form class="formulaire" (submit)="consigner($event)">
-          <div class="ts-champ objet">
+        <form class="ts-formulaire" (submit)="consigner($event)">
+          <div class="ts-champ ts-champ--large">
             <label class="ts-champ__intitule" for="demande-objet">{{ t('ecran.donnees.objet-de-la-demande') }}</label>
             <input id="demande-objet" class="ts-champ__controle" type="text" maxlength="500" required
                    [value]="objet()" (input)="objet.set($any($event.target).value)" />
@@ -278,7 +278,9 @@ const PREFIXE = '/api/administration/donnees';
             <input id="demande-echeance" class="ts-champ__controle" type="date" required
                    [value]="echeance()" (input)="echeance.set($any($event.target).value)" />
           </div>
-          <button type="submit" class="ts-bouton" [disabled]="consignationEnCours()">{{ t('ecran.donnees.consigner-la-demande') }}</button>
+          <div class="ts-formulaire__actions">
+            <button type="submit" class="ts-bouton" [disabled]="consignationEnCours()">{{ t('ecran.donnees.consigner-la-demande') }}</button>
+          </div>
         </form>
         <p class="ts-lecteur-ecran" role="status">{{ annonce() }}</p>
 
@@ -335,22 +337,16 @@ const PREFIXE = '/api/administration/donnees';
       margin: 0 0 var(--ts-espace-3);
     }
 
-    .rangee,
-    .formulaire {
+    .rangee {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       gap: var(--ts-espace-3);
     }
 
-    .rangee .ts-champ,
-    .formulaire .ts-champ {
+    .rangee .ts-champ {
       flex: 1 1 12rem;
       min-width: 0;
-    }
-
-    .formulaire .objet {
-      flex: 3 1 18rem;
     }
 
     .precision,
