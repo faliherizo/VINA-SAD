@@ -1,0 +1,37 @@
+# CP-M-03 (US-626, critère 7.6, ADR-0103) : l'intervenant confirme sur place, sa position relevée une fois après
+# l'avis; la doublure reçoit la position, que le vrai serveur réduit au constat et à la distance arrondie.
+appId: ca.vinaitsolution.telesoin
+name: CP-M-03 constat de géolocalisation
+tags: [us-626]
+env:
+  IDENTIFIANT: inf.roy
+  MOT_DE_PASSE: Telesoin2026!
+---
+- setLocation:
+    latitude: 48.4490
+    longitude: -68.5240
+- runFlow: sous-parcours/ouvrir-les-preuves.yaml
+- tapOn: "Confirmation géolocalisée sur place"
+- scrollUntilVisible:
+    element: "Relever ma position"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "Avis : votre position sera relevée une seule fois.*"
+- assertVisible: "Position non relevée\\."
+- tapOn: "Relever ma position"
+- tapOn:
+    text: "While using the app|Lorsque vous utilisez l.application|Pendant l.utilisation de l.application"
+    optional: true
+- extendedWaitUntil:
+    visible: "Position relevée \\(incertitude .*"
+    timeout: 60000
+- takeScreenshot: CP-M-03-position
+- scrollUntilVisible:
+    element: "Confirmer maintenant"
+    direction: DOWN
+- tapOn: "Confirmer maintenant"
+# Confirmé, le bloc se resserre au-dessus : on remonte jusqu'au message.
+- scrollUntilVisible:
+    element: "Service confirmé, avec sa preuve\\."
+    direction: UP
+    timeout: 30000

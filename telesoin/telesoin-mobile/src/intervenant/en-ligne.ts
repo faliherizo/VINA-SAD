@@ -1,7 +1,9 @@
 import * as Location from 'expo-location';
 
-import { confirmerLOccurrence, consulterLOccurrence } from '../services/api';
+import { annulerLaSignatureSurPlace, confirmerLOccurrence, consulterLOccurrence, ouvrirLaSignatureSurPlace }
+  from '../services/api';
 import { ConfirmationsEnLigne, Localisateur, localisateurSur } from './preuves';
+import { SignaturesSurPlaceEnLigne } from './signature-sur-place';
 
 /**
  * Adaptateurs de l'appareil pour la confirmation en ligne avec preuve (ADR-0103) : `expo-location` pour la position,
@@ -19,4 +21,10 @@ export const LOCALISATEUR_DE_L_APPAREIL: Localisateur = localisateurSur({
 export const CONFIRMATIONS_EN_LIGNE: ConfirmationsEnLigne = {
   occurrence: (occurrence) => consulterLOccurrence(occurrence),
   confirmer: (occurrence, commande) => confirmerLOccurrence(occurrence, commande),
+};
+
+/** La session sur place chez le fournisseur, ouverte et annulée par le serveur de la plateforme (ADR-0209, ADR-0262). */
+export const SIGNATURES_SUR_PLACE_EN_LIGNE: SignaturesSurPlaceEnLigne = {
+  ouvrir: (occurrence, commande) => ouvrirLaSignatureSurPlace(occurrence, commande),
+  annuler: (occurrence, enveloppe, commande) => annulerLaSignatureSurPlace(occurrence, enveloppe, commande),
 };

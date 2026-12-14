@@ -1,0 +1,29 @@
+# Critère 7.6 (US-626) : connexion, fiche de la visite de Mme Tremblay, statut « Réalisé », puis « Confirmer en ligne
+# avec une preuve » : les mécanismes offerts par la doublure (intervenant, signature, géolocalisation) et l'offre de
+# signature sur place dans VinaSign (simulateur de la doublure).
+appId: ca.vinaitsolution.telesoin
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: se-connecter.yaml
+- extendedWaitUntil:
+    visible: "Tournée à jour, téléchargée à l’instant\\."
+    timeout: 60000
+- scrollUntilVisible:
+    element: ".*Tremblay, Louise.*Ouvrir la fiche"
+    direction: DOWN
+- tapOn: ".*Tremblay, Louise.*Ouvrir la fiche"
+- scrollUntilVisible:
+    element: "Réalisé"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Réalisé"
+- scrollUntilVisible:
+    element: "Confirmer en ligne avec une preuve"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Confirmer en ligne avec une preuve"
+- extendedWaitUntil:
+    visible: "Confirmer maintenant"
+    timeout: 30000

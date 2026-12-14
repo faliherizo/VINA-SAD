@@ -47,6 +47,10 @@
           "texte": "The visit opens on top of your rounds; “‹ My rounds” takes you back. Tap “I am on site” when you arrive: the time becomes the proposed start of the service, which you can correct before confirming. Check the interventions planned in the care plan as you go; they stay checked until the rounds are erased, and “Add the checked interventions to the note” copies them into your note."
         },
         {
+          "titre": "Confirm with proof",
+          "texte": "If the establishment has enabled them, “Confirm online with proof” offers the client's signature and the geolocated confirmation. For the signature, the client or their representative reads the summary, you type their name, then they draw their signature with a finger or stylus: the area opens ready to draw, “Clear the drawing” starts over, and turning the phone sideways makes it wider. Anyone who cannot draw chooses “Type their name”. If the establishment has chosen it, “Sign on site in a VinaSign session” opens the VinaSign session inside the application: hand over the device, the person signs, and the confirmation is sent by itself; tap “The person has signed: confirm” if it is not, or “Close without signing” to give up. VinaSign only receives the signer's name and the fingerprint of the summary. Without a network, the drawn signature or typed name are kept in the queue with the confirmation; the VinaSign session needs the network."
+        },
+        {
           "titre": "Enter data without a network",
           "texte": "Confirm the service rendered (status, period or reason) and write your intervention note, even without a network. Each entry goes into the device's queue with its status: pending, sent, in conflict or refused."
         },

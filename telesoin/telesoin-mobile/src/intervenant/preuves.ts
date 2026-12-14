@@ -1,5 +1,6 @@
 import { Choix, ContenuDeConfirmation, ListesDeSaisie } from './contrats';
 import { statutDe } from './synchroniseur';
+import type { OffreDeSignatureSurPlace } from './signature-sur-place';
 
 /**
  * Confirmation en ligne avec preuve (critère 7.6 du Devis, ADR-0103) : l'usager signe sur l'appareil de
@@ -57,10 +58,14 @@ export interface OccurrenceEnLigne {
   readonly lieu: string;
   readonly mecanismes: readonly string[];
   readonly serviceRendu: unknown | null;
+  /** La signature sur place qu'offre l'établissement (ADR-0209), si la personne peut faire signer l'usager. */
+  readonly signatureSurPlace?: OffreDeSignatureSurPlace | null;
 }
 
 export interface PreuveEnvoyee {
-  readonly signature?: { readonly signataire: string; readonly qualite: QualiteDuSignataire; readonly trace: string | null };
+  readonly signature?: { readonly signataire: string; readonly qualite: QualiteDuSignataire; readonly trace: string | null;
+    /** L'enveloppe du fournisseur, signée sur place dans sa session (ADR-0209); absente pour le tracé ou le nom. */
+    readonly enveloppe?: string | null };
   readonly position?: {
     readonly latitude: number | null;
     readonly longitude: number | null;
@@ -97,7 +102,8 @@ export interface ConfirmationsEnLigne {
 export interface SaisieDeLaPreuve {
   readonly signataire: string;
   readonly qualite: QualiteDuSignataire;
-  readonly moyen: 'TRACE' | 'NOM_TAPE';
+  /** `SUR_PLACE` : dans une session intégrée de VinaSign (ADR-0209, ADR-0262), en ligne seulement. */
+  readonly moyen: 'TRACE' | 'NOM_TAPE' | 'SUR_PLACE';
   readonly trace: string;
   readonly releve: Releve | null;
 }
@@ -134,6 +140,8 @@ export const libellesDesPreuves = {
   relever: 'Relever ma position',
   refuser: 'Confirmer sans partager ma position',
   positionNonRelevee: 'Position non relevée.',
+  surPlaceHorsLigne: 'La signature sur place exige le réseau : faites tracer la signature, ou taper le nom.',
+  paysage: 'Pour signer plus à l’aise, tournez l’appareil à l’horizontale : la zone s’élargit.',
   confirmer: 'Confirmer maintenant',
   confirme: 'Service confirmé, avec sa preuve.',
   refuse: 'Le serveur a refusé la confirmation.',
@@ -211,6 +219,10 @@ export function preuveDepuis(mode: MecanismeMobile, saisie: SaisieDeLaPreuve): {
   if (mode === 'SIGNATURE_DE_L_USAGER') {
     if (!saisie.signataire.trim()) {
       return { erreur: 'Écrivez le nom de qui signe.' };
+    }
+    if (saisie.moyen === 'SUR_PLACE') {
+      // La session de VinaSign se mène à part (signature-sur-place.ts) : seule la file arrive ici, sans réseau.
+      return { erreur: libellesDesPreuves.surPlaceHorsLigne };
     }
     if (saisie.moyen === 'TRACE' && (segmentsDuChemin(saisie.trace) < SEGMENTS_MINIMAUX
       || saisie.trace.length > LONGUEUR_MAXIMALE_DU_TRACE)) {

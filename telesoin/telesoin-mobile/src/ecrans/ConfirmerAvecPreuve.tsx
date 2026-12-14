@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native';
 
 import { GrosBouton } from '../composants/GrosBouton';
 import { ContenuDeConfirmation, ListesDeSaisie } from '../intervenant/contrats';
-import { CONFIRMATIONS_EN_LIGNE, LOCALISATEUR_DE_L_APPAREIL } from '../intervenant/en-ligne';
+import { CONFIRMATIONS_EN_LIGNE, LOCALISATEUR_DE_L_APPAREIL, SIGNATURES_SUR_PLACE_EN_LIGNE } from '../intervenant/en-ligne';
 import {
   LIBELLES_DES_MECANISMES,
   LIBELLES_DES_QUALITES,
@@ -25,6 +25,14 @@ import {
   segmentsDuChemin,
 } from '../intervenant/preuves';
 import { Construction } from '../intervenant/saisie';
+import {
+  OffreDeSignatureSurPlace,
+  SignatureOuverte,
+  libellesDeLaSignatureSurPlace,
+  ouvrirLaSignatureSurPlace,
+  signatureSurPlaceOfferte,
+} from '../intervenant/signature-sur-place';
+import { FenetreDeSignatureSurPlace } from '../composants/FenetreDeSignatureSurPlace';
 import { theme } from '../theme';
 
 /**
@@ -33,7 +41,9 @@ import { theme } from '../theme';
  * sa position relevée une fois après l'avis. Écran tendu à l'usager : cibles de 56 points, chaque état écrit.
  *
  * <p>Les mécanismes proposés sont ceux que le serveur offre pour cette visite : la signature et la géolocalisation
- * n'apparaissent que si l'établissement les a activées.
+ * n'apparaissent que si l'établissement les a activées. En ligne, et si l'établissement l'a retenue, la signature peut
+ * aussi se faire sur place dans une session intégrée de VinaSign (ADR-0209, ADR-0262); le tracé reste le geste
+ * principal, et le seul hors ligne (ADR-0118).
  */
 
 interface Proprietes {
@@ -52,8 +62,15 @@ interface Proprietes {
 
 type Etat = { readonly phase: 'ferme' } | { readonly phase: 'chargement' }
   | { readonly phase: 'pret'; readonly mecanismes: readonly MecanismeMobile[]; readonly dejaConfirme: boolean;
-      readonly usager: string | null; readonly horsLigne: boolean }
+      readonly usager: string | null; readonly horsLigne: boolean;
+      readonly offreSurPlace: OffreDeSignatureSurPlace | null }
   | { readonly phase: 'indisponible' };
+
+/**
+ * Au doigt, la zone trace au lieu de faire défiler l'écran (US-626) : sans effet en natif, où le répondeur garde le
+ * geste, mais nécessaire au rendu web, dont le navigateur prendrait sinon le glissé pour un défilement.
+ */
+const SANS_DEFILEMENT_TACTILE = { touchAction: 'none' } as unknown as ViewStyle;
 
 /** Pas, en points, entre deux points dessinés d'un même trait : un trait continu sans bibliothèque de dessin. */
 const PAS_DU_DESSIN = 3;
@@ -68,6 +85,7 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [reseauPerdu, setReseauPerdu] = useState(false);
+  const [ouverte, setOuverte] = useState<SignatureOuverte | null>(null);
   const emportes = mecanismesMobiles(mecanismesEmportes);
 
   const ouvrir = async () => {
@@ -76,7 +94,7 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
       const lue = await CONFIRMATIONS_EN_LIGNE.occurrence(occurrence);
       const mecanismes = mecanismesMobiles(lue.mecanismes);
       setEtat({ phase: 'pret', mecanismes, dejaConfirme: lue.serviceRendu !== null, usager: lue.usager,
-        horsLigne: false });
+        horsLigne: false, offreSurPlace: lue.signatureSurPlace ?? null });
       setReseauPerdu(false);
       setMessage(null);
       setMode(mecanismes[0] ?? null);
@@ -86,7 +104,9 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
   };
 
   const poursuivreHorsLigne = () => {
-    setEtat({ phase: 'pret', mecanismes: emportes, dejaConfirme: false, usager, horsLigne: true });
+    setEtat({ phase: 'pret', mecanismes: emportes, dejaConfirme: false, usager, horsLigne: true, offreSurPlace: null });
+    // Sans réseau, pas de session de VinaSign : le tracé reprend, geste principal (ADR-0118).
+    setSaisie((actuelle) => (actuelle.moyen === 'SUR_PLACE' ? { ...actuelle, moyen: 'TRACE', trace: '' } : actuelle));
     setMode(emportes[0] ?? null);
   };
 
@@ -102,6 +122,10 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
     setEnCours(true);
     try {
       const entree = { constat: construit.contenu, saisie };
+      if (!horsLigne && mode === 'SIGNATURE_DE_L_USAGER' && saisie.moyen === 'SUR_PLACE') {
+        await ouvrirLaSession(entree);
+        return;
+      }
       const resultat = horsLigne ? await confirmerHorsLigne(mettreEnFile, mode, entree)
         : await confirmerEnLigne(CONFIRMATIONS_EN_LIGNE, occurrence, mode, entree);
       setMessage(resultat.message);
@@ -113,6 +137,26 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
       setEnCours(false);
     }
   };
+
+  /** La confirmation telle qu'elle sera signée part chez VinaSign; la session s'ouvre à la place du formulaire. */
+  const ouvrirLaSession = async (entree: Parameters<typeof ouvrirLaSignatureSurPlace>[2]) => {
+    const resultat = await ouvrirLaSignatureSurPlace(SIGNATURES_SUR_PLACE_EN_LIGNE, occurrence, entree);
+    setMessage('erreur' in resultat ? resultat.erreur : null);
+    setOuverte('erreur' in resultat ? null : resultat);
+  };
+
+  const apresLaSession = (resultat: { readonly confirme: boolean; readonly message: string }) => {
+    setOuverte(null);
+    setMessage(resultat.message);
+    if (resultat.confirme && etat.phase === 'pret') {
+      setEtat({ ...etat, mecanismes: [], dejaConfirme: true });
+    }
+  };
+
+  if (ouverte) {
+    return <FenetreDeSignatureSurPlace occurrence={occurrence} ouverte={ouverte}
+      signataire={saisie.signataire.trim()} terminer={apresLaSession} />;
+  }
 
   if (etat.phase === 'ferme') {
     return (
@@ -163,6 +207,8 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
               recapitulatif={'erreur' in construit ? construit.erreur : recapitulatif(etat.usager, statut, construit.contenu, listes)}
               saisie={saisie}
               changer={completer}
+              surPlace={signatureSurPlaceOfferte(etat.offreSurPlace, etat.horsLigne)}
+              usager={etat.usager}
             />
           ) : null}
           {mode === 'GEOLOCALISATION' ? (
@@ -189,9 +235,18 @@ interface ProprietesDeSignature {
   readonly recapitulatif: string;
   readonly saisie: SaisieDeLaPreuve;
   readonly changer: (champs: Partial<SaisieDeLaPreuve>) => void;
+  /** La session de VinaSign est offerte : une façon de signer de plus (ADR-0209). */
+  readonly surPlace: boolean;
+  readonly usager: string | null;
 }
 
-function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignature) {
+const FACONS_DE_SIGNER = [{ valeur: 'TRACE' as const, libelle: 'Tracer sa signature' },
+  { valeur: 'NOM_TAPE' as const, libelle: 'Taper son nom (sans tracer)' }];
+const SUR_PLACE = { valeur: 'SUR_PLACE' as const, libelle: libellesDeLaSignatureSurPlace.moyen };
+
+function Signature({ recapitulatif: texte, saisie, changer, surPlace, usager }: ProprietesDeSignature) {
+  // Hors ligne, ou l'offre retirée : la session n'est plus proposée, le tracé reprend (geste principal).
+  const moyen = saisie.moyen === 'SUR_PLACE' && !surPlace ? 'TRACE' : saisie.moyen;
   return (
     <View style={styles.bloc}>
       <Text style={styles.texteFort}>{libellesDesPreuves.recapitulatif}</Text>
@@ -214,14 +269,16 @@ function Signature({ recapitulatif: texte, saisie, changer }: ProprietesDeSignat
       />
       <Options
         titre={libellesDesPreuves.moyen}
-        options={[{ valeur: 'TRACE' as const, libelle: 'Tracer sa signature' },
-          { valeur: 'NOM_TAPE' as const, libelle: 'Taper son nom (sans tracer)' }]}
-        valeur={saisie.moyen}
-        changer={(moyen) => changer({ moyen, trace: '' })}
+        options={surPlace ? [...FACONS_DE_SIGNER, SUR_PLACE] : FACONS_DE_SIGNER}
+        valeur={moyen}
+        changer={(choisi) => changer({ moyen: choisi, trace: '' })}
       />
-      {saisie.moyen === 'TRACE'
-        ? <Trace changer={(trace) => changer({ trace })} />
-        : <Text style={styles.texte}>{libellesDesPreuves.nomTape}</Text>}
+      {moyen === 'TRACE' ? <Trace changer={(trace) => changer({ trace })} /> : null}
+      {moyen === 'NOM_TAPE' ? <Text style={styles.texte}>{libellesDesPreuves.nomTape}</Text> : null}
+      {moyen === 'SUR_PLACE' ? <Text style={styles.texte}>{libellesDeLaSignatureSurPlace.avis}</Text> : null}
+      {moyen === 'SUR_PLACE' && saisie.qualite === 'REPRESENTANT' ? (
+        <Text style={styles.texte}>{libellesDeLaSignatureSurPlace.auNomDe(usager ?? '—')}</Text>
+      ) : null}
     </View>
   );
 }
@@ -232,6 +289,7 @@ function Trace({ changer }: { readonly changer: (trace: string) => void }) {
   const cadre = useRef({ largeur: 1, hauteur: 1 });
   const [points, setPoints] = useState<readonly Point[]>([]);
   const [segments, setSegments] = useState(0);
+  const fenetre = useWindowDimensions();
 
   const publier = () => {
     const chemin = cheminDuTrace(traits.current, cadre.current.largeur, cadre.current.hauteur);
@@ -277,7 +335,7 @@ function Trace({ changer }: { readonly changer: (trace: string) => void }) {
   return (
     <View style={styles.bloc}>
       <View
-        style={styles.zone}
+        style={[styles.zone, SANS_DEFILEMENT_TACTILE]}
         accessible
         accessibilityRole="image"
         accessibilityLabel={libellesDesPreuves.zone}
@@ -290,6 +348,7 @@ function Trace({ changer }: { readonly changer: (trace: string) => void }) {
           <View key={rang} pointerEvents="none" style={[styles.point, { left: point.x - 2, top: point.y - 2 }]} />
         ))}
       </View>
+      {fenetre.height > fenetre.width ? <Text style={styles.aide}>{libellesDesPreuves.paysage}</Text> : null}
       <Text style={styles.texte} accessibilityLiveRegion="polite">
         {segments >= SEGMENTS_MINIMAUX ? libellesDesPreuves.traceFait : libellesDesPreuves.traceVide}
       </Text>

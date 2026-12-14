@@ -36,7 +36,8 @@
     "livekit-client": "2.26.3",
     "react": "19.2.8",
     "react-native": "0.86.2",
-    "react-native-safe-area-context": "~5.7.0"
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-webview": "13.16.1"
   },
   "devDependencies": {
     "@expo/metro-runtime": "^57.0.13",

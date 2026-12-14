@@ -262,5 +262,24 @@
       }
     },
     "reponse": "Je serai chez Mme Tremblay à 15 h."
+  },
+  "confirmation": {
+    "occurrence": {
+      "occurrence": "o-1",
+      "usager": "Tremblay, Louise",
+      "lieu": "12 rue des Érables, Rimouski",
+      "mecanismes": [
+        "PAR_L_INTERVENANT",
+        "SIGNATURE_DE_L_USAGER",
+        "GEOLOCALISATION"
+      ],
+      "serviceRendu": null,
+      "signatureSurPlace": {
+        "fournisseur": "vinasign",
+        "origine": "ORIGINE"
+      }
+    },
+    "signataire": "Louise Tremblay",
+    "refusPasSignee": "Le fournisseur ne dit pas cette signature faite : elle est encore en cours, refusée, expirée ou annulée. Faites signer de nouveau."
   }
 }
