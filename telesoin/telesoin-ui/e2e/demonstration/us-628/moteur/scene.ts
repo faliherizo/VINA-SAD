@@ -17,6 +17,8 @@ const TENUE_AVANT_UN_CLIC_MS = 350;
 const FRAPPE_MS = 45;
 const PAS_DE_DEFILEMENT = 240;
 const INTERVALLE_DE_DEFILEMENT_MS = 150;
+const ATTRIBUT_DE_DEFILEMENT = 'data-film-defile';
+const CE_QUI_DEFILE = `[${ATTRIBUT_DE_DEFILEMENT}]`;
 
 /** Le scénario écrit « ' », l'interface « ’ » : même nom, entier, quelle que soit l'apostrophe ou l'espace. */
 export function nomExact(nom: string): RegExp {
@@ -201,22 +203,42 @@ export class Scene {
   /** Descend la page pas à pas jusqu'en bas, tient, puis remonte. */
   async descendreJusquEnBas(): Promise<void> {
     if (REPETITION) return;
-    const reste = (): Promise<number> => this.page.evaluate(() => {
-      const racine = document.scrollingElement ?? document.documentElement;
+    await this.marquerCeQuiDefile();
+    const reste = (): Promise<number> => this.page.evaluate((marque) => {
+      const racine = document.querySelector(marque) ?? document.documentElement;
       return racine.scrollHeight - racine.clientHeight - racine.scrollTop;
-    });
+    }, CE_QUI_DEFILE);
+    const defiler = (geste: { readonly de?: number; readonly a?: number }): Promise<void> => this.page.evaluate(({ marque, de, a }) => {
+      const racine = document.querySelector(marque) ?? document.documentElement;
+      if (a === undefined) racine.scrollBy({ top: de, behavior: 'smooth' });
+      else racine.scrollTo({ top: a, behavior: 'smooth' });
+    }, { marque: CE_QUI_DEFILE, ...geste });
     const total = await reste();
     if (total <= 2) return this.tenir(1500);
     // Une très longue liste se descend par pas plus grands : quarante pas au plus, toujours image par image.
     const pas = Math.max(PAS_DE_DEFILEMENT, Math.ceil(total / 40));
     for (let rang = 0; rang < 60 && (await reste()) > 2; rang += 1) {
-      await this.page.evaluate((hauteur) => window.scrollBy({ top: hauteur, behavior: 'smooth' }), pas);
+      await defiler({ de: pas });
       await this.page.waitForTimeout(INTERVALLE_DE_DEFILEMENT_MS);
     }
     await expect.poll(reste, 'le bas de la page est atteint').toBeLessThanOrEqual(2);
     await this.tenir(1500);
-    await this.page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    await defiler({ a: 0 });
     await this.tenir(900);
+  }
+
+  /** La page défile, sauf dans l'application mobile : c'est alors son plus grand cadre défilant, entre titre et onglets. */
+  private async marquerCeQuiDefile(): Promise<void> {
+    await this.page.evaluate((attribut) => {
+      document.querySelectorAll(`[${attribut}]`).forEach((ancien) => ancien.removeAttribute(attribut));
+      const page = document.scrollingElement ?? document.documentElement;
+      const cadres = [...document.querySelectorAll('body *')].filter((un) =>
+        un.scrollHeight - un.clientHeight > 2 && /auto|scroll/.test(getComputedStyle(un).overflowY) && un.getClientRects().length > 0);
+      const surface = (un: Element): number => un.clientHeight * un.clientWidth;
+      const retenu = page.scrollHeight - page.clientHeight > 2 ? page : cadres.sort((a, b) => surface(b) - surface(a))[0];
+      const assezGrand = retenu && surface(retenu) > 0.4 * window.innerHeight * window.innerWidth;
+      (assezGrand ? retenu : page).setAttribute(attribut, '');
+    }, ATTRIBUT_DE_DEFILEMENT);
   }
 
   private async attendreLImmobilite(element: Locator): Promise<void> {

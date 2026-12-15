@@ -763,7 +763,7 @@ rappelées ici parce qu'elles expliquent des messages qu'on prendrait autrement 
 | `read_only: true` sur l'API | composition | Toute écriture hors `/tmp` échoue — c'est voulu |
 | `no-new-privileges` | les trois services | Aucune escalade par binaire *setuid* |
 | Exécution sans root | images `api` et `ui` | L'interface écoute sur **8080**, jamais sur 80 |
-| `MaxRAMPercentage=75` | image `api` | La JVM suit la limite du conteneur — **si elle existe** (§2.2) |
+| `MaxRAMPercentage=58` | surcharge `docker-compose.production.yml` (l'image fixe 75) | La JVM suit la limite du conteneur — **si elle existe** (§2.2). À 1500 Mio, 75 % laissaient trop peu au hors-tas : le noyau a tué l'API sous charge (2026-12-15) |
 
 L'interface lit sa configuration — racine de l'API, environnement, version, origine du serveur média
 — **au démarrage du conteneur**, non à la compilation. La même image passe donc de la recette à la

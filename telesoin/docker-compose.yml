@@ -278,8 +278,10 @@ services:
     image: clamav/clamav:1.4
     # Devis 16.9 (ADR-0131) : clamd n'écoute en TCP que sur sa boucle locale; seul son relais TLS est joignable.
     entrypoint: ["/bin/sh", "/outils/clamd-sur-boucle-locale.sh"]
+    # Non « clamdcheck.sh » : il interroge « localhost », résolu d'abord en IPv6, où clamd n'écoute pas — la sonde le
+    # disait en panne alors qu'il analysait.
     healthcheck:
-      test: ["CMD", "clamdcheck.sh"]
+      test: ["CMD-SHELL", "echo PING | nc -w 5 127.0.0.1 3310 | grep -qx PONG"]
       interval: 30s
       timeout: 10s
       retries: 5
