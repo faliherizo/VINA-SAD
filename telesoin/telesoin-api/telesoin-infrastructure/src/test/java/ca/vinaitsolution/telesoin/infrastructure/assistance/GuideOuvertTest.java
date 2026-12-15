@@ -68,6 +68,22 @@ class GuideOuvertTest {
     }
 
     @Test
+    @DisplayName("une question de soin repérée est refusée sans partir vers le modèle")
+    void une_question_de_soin_ne_part_pas() {
+        QuestionDUsage deSoin = new QuestionDUsage("Une SATURATION de 88 %, est-ce grave ?",
+                "une intervenante qui suit une cohorte", question().modeDEmploi(),
+                Instant.parse("2026-08-25T12:00:00Z"));
+
+        // Aucune requête n'est attendue : le serveur d'essai échouerait au premier appel.
+        ReponseDUsage reponse = guide().repondre(deSoin);
+
+        assertThat(reponse.issue()).isEqualTo(ReponseDUsage.Issue.HORS_SUJET_CLINIQUE);
+        assertThat(reponse.texte()).contains("jugement clinique");
+        assertThat(reponse.sources()).isEmpty();
+        serveur.verify();
+    }
+
+    @Test
     @DisplayName("rend l'explication telle que le modèle l'a produite, avec sa source")
     void rend_une_explication_sourcee() {
         serveur.expect(requestTo(ADRESSE)).andRespond(withSuccess(enveloppe("""
