@@ -3,12 +3,15 @@ package ca.vinaitsolution.telesoin.infrastructure.securite.externe;
 import ca.vinaitsolution.telesoin.application.clientexterne.AuthentifierLesClientsExternes;
 import ca.vinaitsolution.telesoin.application.clientexterne.ConsignerLesAppelsExternes;
 import ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota;
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
 import ca.vinaitsolution.telesoin.domain.clientexterne.ScopeDEchange;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota;
 import ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota;
+import ca.vinaitsolution.telesoin.infrastructure.securite.FiltreDuModuleVhp;
 import java.time.Clock;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +24,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Chaîne de sécurité de l'API d'échange externe ({@code /api/externe/**}), serveur de ressources OAuth2 (critères 8.4
@@ -69,7 +73,10 @@ public class ConfigurationApiExterne {
                                                    AuthentifierLesClientsExternes authentifier,
                                                    CloisonnementDeLaBase cloisonnement,
                                                    ConsignerLesAppelsExternes consigner, ConsommerUnQuota quotas,
-                                                   ReglesDeQuota regles, Clock horloge) throws Exception {
+                                                   ReglesDeQuota regles, Clock horloge,
+                                                   GardeDuModuleVhp gardeVhp,
+                                                   @Qualifier("handlerExceptionResolver")
+                                                   HandlerExceptionResolver gestionnaire) throws Exception {
         RefusDeLApiExterne refus = new RefusDeLApiExterne();
         ConversionDuJetonExterne conversion = new ConversionDuJetonExterne(authentifier, cloisonnement,
                 new CertificatDuClient(reglages.enTeteDuCertificatExplicite()));
@@ -88,6 +95,8 @@ public class ConfigurationApiExterne {
                 .exceptionHandling(gestion -> gestion.authenticationEntryPoint(refus).accessDeniedHandler(refus))
                 .addFilterAfter(journal, BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new FiltreDeQuota(quotas, regles), FiltreDuJournalDesAppelsExternes.class)
+                // Après le journal : un appel refusé par VHP y laisse sa trace, comme les autres (ADR-0270).
+                .addFilterAfter(new FiltreDuModuleVhp(gardeVhp, gestionnaire), FiltreDeQuota.class)
                 .build();
     }
 

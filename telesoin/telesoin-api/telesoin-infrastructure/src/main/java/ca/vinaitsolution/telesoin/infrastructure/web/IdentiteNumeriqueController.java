@@ -13,6 +13,7 @@ import ca.vinaitsolution.telesoin.domain.identite.IdentiteNumeriqueNonOfferte;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
@@ -183,7 +184,11 @@ public class IdentiteNumeriqueController {
             requete.getSession(true).setAttribute(EtablirLaSessionHttp.COMPTE_EN_ATTENTE, etape.identifiantCompte());
             return vers(retours.connexion(), "second-facteur");
         }
-        etablir.deposer(requete, reponse, etape.session());
+        try {
+            etablir.deposer(requete, reponse, etape.session());
+        } catch (AccesVhpRefuse ferme) {
+            return vers(retours.connexion(), ferme.issue());
+        }
         return vers(retours.connexion(), "ok");
     }
 

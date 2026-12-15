@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.identite.FreinDesTentatives;
@@ -144,7 +145,11 @@ public class FederationController {
                     new EtablirLaSessionHttp.FederationEnAttente(fin.etablissement(), fin.valableJusqua()));
             return versLApplication("second-facteur");
         }
-        etablir.deposer(requete, reponse, etape.session());
+        try {
+            etablir.deposer(requete, reponse, etape.session());
+        } catch (AccesVhpRefuse ferme) {
+            return versLApplication(ferme.issue());
+        }
         return versLApplication("ok");
     }
 

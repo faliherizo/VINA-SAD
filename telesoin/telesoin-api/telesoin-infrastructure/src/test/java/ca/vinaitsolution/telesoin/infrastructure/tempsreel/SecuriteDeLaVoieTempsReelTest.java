@@ -10,6 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.EtatDuModuleVhp;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.LocataireVhp;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.RattachementsVhp;
 import ca.vinaitsolution.telesoin.application.communication.SuivreUnDossierEnDirect;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
@@ -268,7 +273,8 @@ class SecuriteDeLaVoieTempsReelTest {
                 questions.add(identite);
                 return comptesPresents.contains(identite);
             }, connexions, HORLOGE, new ValiditeDesSessionsDuConteneur(),
-                    (etablissement, dossier) -> fusionEnVigueur.get() ? "dossier-conserve" : dossier);
+                    (etablissement, dossier) -> fusionEnVigueur.get() ? "dossier-conserve" : dossier,
+                    GardeDuModuleVhp.eteinte());
             UtilisateurTempsReel usager = UtilisateurTempsReel.deLaSession(new UtilisateurTelesoin("dossier-conserve",
                     CAPITALE, Set.of(Role.ROLE_TS_USAGER), "Rita", "dossier-verse"), sessionHttp);
 
@@ -279,6 +285,28 @@ class SecuriteDeLaVoieTempsReelTest {
             fusionEnVigueur.set(false);
             assertThatThrownBy(() -> avecFusions.preSend(trame(StompCommand.SEND, usager, null), CANAL))
                     .isInstanceOf(AccesRefuse.class).hasMessageContaining("n'est plus en vigueur");
+        }
+
+        @Test
+        @DisplayName("l'établissement que VHP n'ouvre plus perd sa voie, même pour une identité de développement (US-639)")
+        void moduleVhpFerme() {
+            java.util.concurrent.atomic.AtomicBoolean ouvert = new java.util.concurrent.atomic.AtomicBoolean(true);
+            LocataireVhp tenant = new LocataireVhp(java.util.UUID.randomUUID());
+            IdentiteDeLaSessionStomp controle = new IdentiteDeLaSessionStomp((identite, etablissement) -> true,
+                    connexions, HORLOGE, new ValiditeDesSessionsDuConteneur(), (etablissement, dossier) -> dossier,
+                    new GardeDuModuleVhp(new RattachementsVhp(java.util.Map.of(CAPITALE, tenant)),
+                            locataire -> ouvert.get() ? EtatDuModuleVhp.ACTIF : EtatDuModuleVhp.INACTIF));
+            Message<byte[]> message = trame(StompCommand.SEND, deSession, null);
+            assertThat(controle.preSend(message, CANAL)).isSameAs(message);
+
+            ouvert.set(false);
+            for (UtilisateurTempsReel identite : List.of(deSession,
+                    UtilisateurTempsReel.deDeveloppement(utilisateur("inf.tremblay")))) {
+                // La même méthode garde la diffusion sortante (RevalidationDesDiffusions).
+                assertThatThrownBy(() -> controle.exigerEnVigueur(identite)).isInstanceOf(AccesVhpRefuse.class);
+                assertThatThrownBy(() -> controle.preSend(trame(StompCommand.CONNECT, identite, null), CANAL))
+                        .isInstanceOf(AccesVhpRefuse.class);
+            }
         }
 
         @Test

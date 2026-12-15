@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.application.analytique.LireLeFluxAnalytique;
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
 import ca.vinaitsolution.telesoin.domain.analytique.CatalogueAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.PageDeLecture;
 import ca.vinaitsolution.telesoin.domain.analytique.RequeteAnalytiqueInvalide;
@@ -54,6 +55,7 @@ public class FluxAnalytiqueODataController {
     private final LireLeFluxAnalytique flux;
     private final int page;
     private final boolean tlsExige;
+    private final GardeDuModuleVhp gardeVhp;
 
     /**
      * @param page     lignes par page servie avant le lien vers la suivante (1 000 par défaut)
@@ -62,10 +64,12 @@ public class FluxAnalytiqueODataController {
      */
     public FluxAnalytiqueODataController(LireLeFluxAnalytique flux,
                                          @Value("${telesoin.analytique.odata.page:1000}") int page,
-                                         @Value("${telesoin.analytique.odata.tls-exige:true}") boolean tlsExige) {
+                                         @Value("${telesoin.analytique.odata.tls-exige:true}") boolean tlsExige,
+                                         GardeDuModuleVhp gardeVhp) {
         this.flux = flux;
         this.page = page;
         this.tlsExige = tlsExige;
+        this.gardeVhp = gardeVhp;
     }
 
     /** Document de service : les ensembles, un par vue analytique. */
@@ -186,7 +190,11 @@ public class FluxAnalytiqueODataController {
         if (separateur < 0) {
             throw new LireLeFluxAnalytique.LectureRefusee();
         }
-        return flux.authentifier(decode.substring(0, separateur), decode.substring(separateur + 1));
+        LireLeFluxAnalytique.CompteAuthentifie compte =
+                flux.authentifier(decode.substring(0, separateur), decode.substring(separateur + 1));
+        // Ce flux s'authentifie hors de la chaîne de sécurité : le filtre du module VHP ne le voit pas (ADR-0270).
+        gardeVhp.exigerOuvert(compte.contexte().etablissement(), compte.contexte().roles());
+        return compte;
     }
 
     private static void exigerDesOptionsServies(Map<String, String> options) {
