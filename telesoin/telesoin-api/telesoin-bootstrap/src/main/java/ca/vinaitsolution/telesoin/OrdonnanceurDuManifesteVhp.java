@@ -41,8 +41,8 @@ public class OrdonnanceurDuManifesteVhp {
         try {
             PublierLeManifesteVhp.Bilan bilan = publier.executer();
             publie = true;
-            JOURNAL.info("Manifeste VHP {} {} : {}.", bilan.manifeste().identite().code(),
-                    bilan.manifeste().identite().version(), bilan.resultat());
+            String version = bilan.manifeste().identite().version();
+            JOURNAL.info("Manifeste VHP, version {} : {}.", version, bilan.resultat());
         } catch (PublicationVhpImpossible panne) {
             JOURNAL.warn("Manifeste VHP non publié, nouvel essai dans une minute : {}", panne.getMessage());
         }

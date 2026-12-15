@@ -15,7 +15,7 @@ Ils sont dans ce dépôt, sous `telesoin/deploiement/ovh/vhp/`, et se déposent 
 | `docker-compose.vague-1.yml` | SQL Server, sql-init, plateforme-migration, plateforme-api ; réseaux `vhp_donnees` (interne) et `vhp_partage` |
 | `docker-compose.vague-2.yml` | Redis, portail-bff, console-bff |
 | `docker-compose.vague-3.yml` | Kafka, Azurite, Mailpit, clamd, 6 services et leurs 6 migrations ; surcharge des événements de plateforme-api |
-| `docker-compose.vague-4-telesoin.yml` | Surcharge du projet `telesoin` (réseau `vhp_partage`, variables `TELESOIN_VHP_*`) — **ébauche**, écart G-1 |
+| `docker-compose.vague-4-telesoin.yml` | Surcharge du projet `telesoin` (réseau `vhp_partage`, variables `TELESOIN_VHP_*` lues par l'adaptateur de l'ADR-0271) |
 | `docker-compose.vague-5-vinamedic.yml` | VinaMedic — **ébauche**, bloquant B-07 |
 | `docker-compose.vague-6-bancs.yml` | index patient, poussée, banc HL7, banc d'objets (à la demande), vitrine |
 | `preparer-le-palier-vhp.sh` | Tire tous les secrets sur l'hôte (0600, rien affiché) |

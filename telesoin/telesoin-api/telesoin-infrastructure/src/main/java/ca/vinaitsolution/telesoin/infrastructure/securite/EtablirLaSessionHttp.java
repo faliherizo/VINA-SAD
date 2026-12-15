@@ -86,7 +86,7 @@ public class EtablirLaSessionHttp {
     }
 
     /**
-     * Dépose l'identité, si la plateforme VHP ouvre le module SAD à son établissement (US-639, ADR-0270) : refuser ici
+     * Dépose l'identité, si la plateforme VHP ouvre le module SAD à son établissement (US-639, ADR-0271) : refuser ici
      * le dit à l'écran de connexion, plutôt que d'ouvrir une session dont chaque requête serait refusée.
      *
      * @throws AccesVhpRefuse si l'établissement relève de VHP et que le module ne lui est pas ouvert; rien n'est déposé

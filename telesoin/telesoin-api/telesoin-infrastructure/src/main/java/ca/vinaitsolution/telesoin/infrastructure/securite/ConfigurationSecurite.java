@@ -595,7 +595,7 @@ public class ConfigurationSecurite {
                         FiltreIdentite.class)
                 .addFilterAfter(new ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota(quotas, regles),
                         FiltreIdentite.class)
-                // Après le quota : un établissement refusé par VHP reste compté comme un autre (ADR-0270).
+                // Après le quota : un établissement refusé par VHP reste compté comme un autre (ADR-0271).
                 .addFilterAfter(new FiltreDuModuleVhp(gardeVhp, gestionnaire),
                         ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota.class)
                 // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu

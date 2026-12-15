@@ -211,6 +211,15 @@ services:
       TELESOIN_API_EXTERNE_EMETTEUR: ${TELESOIN_API_EXTERNE_EMETTEUR:-}
       TELESOIN_API_EXTERNE_CLES: ${TELESOIN_API_EXTERNE_CLES:-}
       TELESOIN_API_EXTERNE_AUDIENCE: ${TELESOIN_API_EXTERNE_AUDIENCE:-telesoin-api-externe}
+      # Plateforme VHP (US-639, ADR-0271). Adresse vide : Télésoin fonctionne seul.
+      TELESOIN_VHP_PLATEFORME_URL: ${TELESOIN_VHP_PLATEFORME_URL:-}
+      TELESOIN_VHP_EMETTEUR: ${TELESOIN_VHP_EMETTEUR:-}
+      TELESOIN_VHP_CLIENT: ${TELESOIN_VHP_CLIENT:-vhp-sad-api}
+      TELESOIN_VHP_CLIENT_SECRET: ${TELESOIN_VHP_CLIENT_SECRET:-}
+      TELESOIN_VHP_MODULE: ${TELESOIN_VHP_MODULE:-SAD}
+      TELESOIN_VHP_RATTACHEMENTS: ${TELESOIN_VHP_RATTACHEMENTS:-}
+      TELESOIN_VHP_DELAI: ${TELESOIN_VHP_DELAI:-PT3S}
+      TELESOIN_VHP_CACHE: ${TELESOIN_VHP_CACHE:-PT1M}
       # Supervision (Devis 13.8, 14.4; ADR-0049, ADR-0100). Vides : les métriques et le récepteur d'alertes restent
       # fermés (401). Renseignés, le profil « supervision » les utilise : le collecteur lit les métriques, Alertmanager
       # alimente le registre des incidents. Deux jetons distincts : qui lit les métriques n'écrit pas au registre.

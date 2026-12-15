@@ -33,6 +33,10 @@ export const LIBELLES_CONNEXION = {
     'La connexion par l’identité numérique n’a pas abouti. Réessayez, ou adressez-vous à votre équipe de soins.',
   'ecran.connexion.identite-numerique.injoignable':
     'Le service d’identité numérique n’est pas joignable. Réessayez dans quelques minutes.',
+  'ecran.connexion.module-vhp-inactif':
+    'Le module Soutien à domicile n’est pas activé pour votre établissement sur la plateforme VHP. Adressez-vous à l’administration de votre établissement.',
+  'ecran.connexion.module-vhp-inverifiable':
+    'L’accès de votre établissement au module Soutien à domicile ne peut pas être vérifié pour le moment. Réessayez dans quelques minutes.',
   'ecran.connexion.compte-local-autorise': 'Compte local autorisé',
   'ecran.connexion.reserve-aux-comptes-que-l-etablissement':
     "Réservé aux comptes que l'établissement autorise expressément (accès d'urgence, exploitation), aux usagers et à leurs proches.",

@@ -196,7 +196,7 @@ telesoin:
     # certificat de la connexion TLS terminée par le serveur est lu. Le relais doit effacer toute valeur du client.
     en-tete-du-certificat: ${TELESOIN_API_EXTERNE_EN_TETE_CERTIFICAT:}
   vhp:
-    # US-639 (ADR-0270) : Télésoin comme module « SAD » de la plateforme VHP. Adresse vide : rien n'est branché, et
+    # US-639 (ADR-0271) : Télésoin comme module « SAD » de la plateforme VHP. Adresse vide : rien n'est branché, et
     # Télésoin fonctionne comme sans VHP.
     plateforme-url: ${TELESOIN_VHP_PLATEFORME_URL:}
     # Émetteur des jetons de service : le royaume « vhp ».

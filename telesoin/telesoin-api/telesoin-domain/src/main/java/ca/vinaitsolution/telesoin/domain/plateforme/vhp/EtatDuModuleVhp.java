@@ -1,6 +1,6 @@
 package ca.vinaitsolution.telesoin.domain.plateforme.vhp;
 
-/** Ce que la plateforme VHP dit du module SAD pour un tenant (US-639, ADR-0270). */
+/** Ce que la plateforme VHP dit du module SAD pour un tenant (US-639, ADR-0271). */
 public enum EtatDuModuleVhp {
 
     ACTIF,

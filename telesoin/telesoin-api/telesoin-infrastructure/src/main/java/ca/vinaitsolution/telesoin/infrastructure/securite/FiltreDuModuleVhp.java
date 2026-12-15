@@ -20,7 +20,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Refuse toute requête authentifiée d'un établissement dont la plateforme VHP n'ouvre pas le module SAD (US-639, écart
- * G-3, ADR-0270).
+ * G-3, ADR-0271).
  *
  * <p>Dans la chaîne de sécurité, juste après l'identité, et non dans chaque cas d'utilisation : une adresse ajoutée
  * demain est couverte sans que personne y pense, et toute session déjà ouverte l'est aussi, à la requête qui suit la

@@ -1,6 +1,5 @@
 package ca.vinaitsolution.telesoin.application.plateforme.vhp;
 
-import ca.vinaitsolution.telesoin.domain.identite.CatalogueDesPermissions;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeFonctionnalite;
@@ -17,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -37,8 +37,9 @@ public class ComposerLeManifesteVhp {
 
     private static final Set<Role> ADMINISTRATION = Set.of(Role.ROLE_TS_ADMINISTRATION, Role.ROLE_TS_PILOTAGE);
 
-    /** Ce que le code déployé déclare : ses modules, ses permissions attribuables, ses écrans, sa version. */
-    public record Declarations(CatalogueDesModules modules, CatalogueDesPermissions permissions,
+    /** Ce que le code déployé déclare : ses modules, les permissions qu'un rôle d'établissement peut porter, ses
+     * écrans, sa version. */
+    public record Declarations(CatalogueDesModules modules, SortedSet<String> permissions,
                                PlanDeNavigation navigation, SourceDeLaVersion version) {
     }
 
@@ -59,7 +60,7 @@ public class ComposerLeManifesteVhp {
         ManifesteVhp.Identite identite = new ManifesteVhp.Identite(module,
                 "module." + prefixe + "nom", version);
         TreeSet<String> permissions = new TreeSet<>(Set.of(identite.permissionDEntree()));
-        declarations.permissions().composables().forEach(permission -> permissions.add(permission(permission)));
+        declarations.permissions().forEach(permission -> permissions.add(permission(permission)));
         return new ManifesteVhp(identite, fonctionnalites(), permissions, sections());
     }
 
@@ -90,7 +91,7 @@ public class ComposerLeManifesteVhp {
         String code = ecran.chemin().substring(1).replace('/', '-');
         Optional<String> fonctionnalite = declarations.modules().estSocle(ecran.module()) ? Optional.empty()
                 : Optional.of(code(ecran.module()));
-        return ecran.permissions().stream().filter(declarations.permissions().composables()::contains).sorted()
+        return ecran.permissions().stream().filter(declarations.permissions()::contains).sorted()
                 .findFirst().map(permission -> new SectionVhp(code,
                         prefixe + "section." + code, ecran.chemin(), permission(permission),
                         fonctionnalite));

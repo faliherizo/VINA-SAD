@@ -124,7 +124,7 @@ public class GestionnaireErreurs {
     }
 
     /**
-     * Le module SAD de l'établissement n'est pas ouvert sur la plateforme VHP (US-639, ADR-0270) : 403 s'il faut
+     * Le module SAD de l'établissement n'est pas ouvert sur la plateforme VHP (US-639, ADR-0271) : 403 s'il faut
      * s'adresser à son administration, 503 et un délai s'il suffit de réessayer. La clé stable distingue les deux.
      */
     @ExceptionHandler(AccesVhpRefuse.class)

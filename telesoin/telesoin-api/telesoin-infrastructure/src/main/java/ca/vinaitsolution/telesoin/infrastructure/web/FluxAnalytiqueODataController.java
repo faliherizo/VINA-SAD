@@ -192,7 +192,7 @@ public class FluxAnalytiqueODataController {
         }
         LireLeFluxAnalytique.CompteAuthentifie compte =
                 flux.authentifier(decode.substring(0, separateur), decode.substring(separateur + 1));
-        // Ce flux s'authentifie hors de la chaîne de sécurité : le filtre du module VHP ne le voit pas (ADR-0270).
+        // Ce flux s'authentifie hors de la chaîne de sécurité : le filtre du module VHP ne le voit pas (ADR-0271).
         gardeVhp.exigerOuvert(compte.contexte().etablissement(), compte.contexte().roles());
         return compte;
     }

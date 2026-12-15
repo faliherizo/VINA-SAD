@@ -91,7 +91,7 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
 
     /**
      * Refuse une identité dont la session est close ou expirée, dont le compte n'est plus en
-     * vigueur, ou dont l'établissement n'a plus le module SAD ouvert sur la plateforme VHP (ADR-0270).
+     * vigueur, ou dont l'établissement n'a plus le module SAD ouvert sur la plateforme VHP (ADR-0271).
      *
      * @throws AccesRefuse si cette connexion ne doit plus rien demander ni recevoir
      */

@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Où joindre la plateforme VHP, et sous quelle identité (US-639, ADR-0270).
+ * Où joindre la plateforme VHP, et sous quelle identité (US-639, ADR-0271).
  *
  * @param plateforme l'adresse de {@code plateforme-api}
  * @param emetteur   l'émetteur OIDC des jetons de service : le royaume {@code vhp}

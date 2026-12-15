@@ -95,7 +95,7 @@ public class ConfigurationApiExterne {
                 .exceptionHandling(gestion -> gestion.authenticationEntryPoint(refus).accessDeniedHandler(refus))
                 .addFilterAfter(journal, BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new FiltreDeQuota(quotas, regles), FiltreDuJournalDesAppelsExternes.class)
-                // Après le journal : un appel refusé par VHP y laisse sa trace, comme les autres (ADR-0270).
+                // Après le journal : un appel refusé par VHP y laisse sa trace, comme les autres (ADR-0271).
                 .addFilterAfter(new FiltreDuModuleVhp(gardeVhp, gestionnaire), FiltreDeQuota.class)
                 .build();
     }

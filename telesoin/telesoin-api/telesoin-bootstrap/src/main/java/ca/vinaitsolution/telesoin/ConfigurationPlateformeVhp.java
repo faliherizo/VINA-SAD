@@ -20,12 +20,13 @@ import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * Télésoin comme module SAD de la plateforme VHP (US-639, ADR-0270).
+ * Télésoin comme module SAD de la plateforme VHP (US-639, ADR-0271).
  *
  * <p>Sans {@code TELESOIN_VHP_PLATEFORME_URL}, rien n'est branché : aucun appel, aucun ordonnanceur, aucun établissement
  * contrôlé. Avec elle, tout réglage manquant ou mal écrit fait refuser le démarrage, en nommant la variable : c'est une
@@ -67,7 +68,7 @@ public class ConfigurationPlateformeVhp {
                                                                          CatalogueDesPermissions permissions,
                                                                          PlanDeNavigation navigation,
                                                                          SourceDeLaVersion version) {
-        return new ComposerLeManifesteVhp.Declarations(modules, permissions, navigation, version);
+        return new ComposerLeManifesteVhp.Declarations(modules, permissions.composables(), navigation, version);
     }
 
     private static AppelsDeLaPlateformeVhp appels(Environment reglages, Clock horloge, String portee) {
@@ -81,7 +82,8 @@ public class ConfigurationPlateformeVhp {
     }
 
     private static Duration duree(Environment reglages, String nom, String parDefaut) {
-        Duration lue = reglages.getProperty(PREFIXE + nom, Duration.class, Duration.parse(parDefaut));
+        String reglage = lire(reglages, nom);
+        Duration lue = DurationStyle.detectAndParse(reglage.isEmpty() ? parDefaut : reglage);
         if (lue.isNegative() || lue.isZero()) {
             throw new IllegalStateException(variable(nom) + " doit être une durée positive.");
         }

@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * La forme JSON du manifeste, telle que la lit {@code plateforme-api} ({@code ManifesteDto} du contrat). Télésoin ne
- * déclare ni paramètre ni référentiel à VHP : il administre les siens (ADR-0270).
+ * déclare ni paramètre ni référentiel à VHP : il administre les siens (ADR-0271).
  */
 record ManifesteVhpJson(String code, String cleNom, String version, List<Fonctionnalite> fonctionnalites,
                         List<String> permissions, List<Section> sections, List<Object> parametres,

@@ -60,6 +60,9 @@ class ListesMetierArchitectureTest {
             Map.entry("journal/EcartDAncrage.Motif", "constats de la confrontation aux témoins externes, codés (ADR-0115)"),
             Map.entry("journal/NatureDAncrage", "nature technique du témoin déposé au coffre : tête ou ancre (ADR-0115)"),
             Map.entry("journal/MotifDeRupture", "constats de la vérification d'empreintes, codés"),
+            Map.entry("plateforme/vhp/EtatDuModuleVhp", "issues d'une lecture du contrat de la plateforme VHP (ADR-0271)"),
+            Map.entry("plateforme/vhp/PublicationDuManifesteVhp.Resultat", "résultats que le contrat de la plateforme "
+                    + "VHP énumère (ADR-0271)"),
             Map.entry("plateforme/Surface", "mécanique de la navigation"),
             Map.entry("plateforme/TypeDeChamp", "types du schéma de configuration"),
             Map.entry("objetconnecte/ProtocoleTransport", "protocoles de transport normalisés"),

@@ -69,7 +69,7 @@ public class SessionController {
     /** La déconnexion se consigne comme les autres fermetures de session (devis 18.13). */
     private final FermetureDeSession fermeture;
 
-    /** Le refus de la plateforme VHP se dit ici comme ailleurs : même statut, même forme, même langue (ADR-0270). */
+    /** Le refus de la plateforme VHP se dit ici comme ailleurs : même statut, même forme, même langue (ADR-0271). */
     private final GestionnaireErreurs erreurs;
 
     public SessionController(OuvrirUneSession ouvrirUneSession, GererLesComptes gererLesComptes,

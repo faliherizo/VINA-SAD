@@ -49,7 +49,7 @@ class PublierLeManifesteVhpTest {
 
     private PublierLeManifesteVhp publier(String version) {
         return new PublierLeManifesteVhp(new ComposerLeManifesteVhp("SAD", new ComposerLeManifesteVhp.Declarations(
-                MODULES, CatalogueDesPermissions.depuis(MODULES), ECRANS,
+                MODULES, CatalogueDesPermissions.depuis(MODULES).composables(), ECRANS,
                 () -> new VersionDeLApplication(version, Optional.empty(), Optional.empty()))), plateforme);
     }
 
