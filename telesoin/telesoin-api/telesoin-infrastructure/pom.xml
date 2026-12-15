@@ -179,12 +179,12 @@
       <artifactId>bcprov-jdk18on</artifactId>
       <version>${bouncycastle.version}</version>
     </dependency>
-    <!-- Essais des liens internes en TLS (ADR-0131) : autorité et certificats produits en mémoire, jamais versionnés. -->
+    <!-- Jetons d'horodatage RFC 3161 vérifiés par Télésoin (US-653, ADR-0273). Sert aussi aux essais des liens internes
+         en TLS (ADR-0131) : autorité et certificats produits en mémoire, jamais versionnés. -->
     <dependency>
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcpkix-jdk18on</artifactId>
       <version>${bouncycastle.version}</version>
-      <scope>test</scope>
     </dependency>
     <!-- Bac à sable du service de clés : l'émulateur Azure Key Vault « Lowkey Vault », en conteneur (ADR-0060). -->
     <dependency>

@@ -237,6 +237,22 @@ class ParametrageDeBaseTest {
     }
 
     @Test
+    @DisplayName("4.8 (US-653) — l'horodatage recommandé par l'analyse : plan, addenda et export si l'autorité répond; "
+            + "note, formulaire et signature de l'usager, la signature seule")
+    void horodatageDesDocuments() {
+        DescripteurDeModule plateforme = modules.modulePlateforme();
+
+        for (String parametre : List.of("horodatageVersionDePlan", "horodatageAddendaDeNote",
+                "horodatageManifesteDExport")) {
+            assertThat(champ(plateforme, parametre).defaut()).isEqualTo("si-offert");
+        }
+        for (String parametre : List.of("horodatageNoteDIntervention", "horodatageFicheDeFormulaire",
+                "horodatageConfirmationDeService")) {
+            assertThat(champ(plateforme, parametre).defaut()).isEqualTo("non-requis");
+        }
+    }
+
+    @Test
     @DisplayName("19.7 (US-637) — un dossier fusionné mène au dossier conservé par défaut; la vue regroupée se retient "
             + "par paramètre du module « usager »")
     void presentationDesDossiersFusionnes() {

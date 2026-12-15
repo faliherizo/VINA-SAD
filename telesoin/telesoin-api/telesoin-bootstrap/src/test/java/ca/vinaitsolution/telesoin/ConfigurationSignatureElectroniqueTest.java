@@ -3,6 +3,7 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ca.vinaitsolution.telesoin.application.signature.ExigencesDHorodatage;
 import ca.vinaitsolution.telesoin.application.signature.SignatureAuthentifieeInterne;
 import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureRetenues;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
@@ -35,7 +36,7 @@ class ConfigurationSignatureElectroniqueTest {
     @DisplayName("sans configuration : la signature authentifiée interne, seule offerte")
     void parDefaut() {
         assertThat(configuration.scellementDesSignatures(configuration.fournisseursDeSignatureElectronique(
-                new MockEnvironment(), Clock.systemUTC(), SELON), null, new TransactionTemplate(),
+                new MockEnvironment(), Clock.systemUTC(), SELON, ExigencesDHorodatage.recommandees()), null, new TransactionTemplate(),
                 configuration.signaturesPersonnelles(new MockEnvironment(), Clock.systemUTC(), SELON), null))
                 .isNotNull();
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(new MockEnvironment()), Clock.systemUTC()))
@@ -55,9 +56,43 @@ class ConfigurationSignatureElectroniqueTest {
 
         assertThat(ConfigurationSignatureElectronique.vinaSign(Binder.get(environnement), Clock.systemUTC()))
                 .map(ServiceDeSignatureElectronique::fournisseur).contains("vinasign");
-        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(), SELON)
-                .pour(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")).fournisseur())
+        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(), SELON,
+                ExigencesDHorodatage.recommandees()).pour(new ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement("CN")).fournisseur())
                 .isEqualTo("vinasign");
+    }
+
+    @Test
+    @DisplayName("US-653 — VinaSign Time n'est offert qu'avec l'adresse de VinaSign et le certificat de l'autorité")
+    void vinaSignTime() throws Exception {
+        String ancres = "telesoin.signature-electronique.vinasign.ancres-horodatage";
+        String certificat = certificat();
+        assertThat(ConfigurationSignatureElectronique.vinaSignTime(Binder.get(new MockEnvironment()
+                .withProperty(ancres, certificat)), Clock.systemUTC())).as("sans l'adresse de VinaSign").isEmpty();
+        MockEnvironment environnement = new MockEnvironment()
+                .withProperty("telesoin.signature-electronique.vinasign.serveur", "https://vinasign.test")
+                .withProperty("telesoin.signature-electronique.vinasign.emetteur", "https://vinasign.test")
+                .withProperty("telesoin.signature-electronique.vinasign.client-id", "telesoin")
+                .withProperty("telesoin.signature-electronique.vinasign.cle-privee", pem());
+        assertThat(ConfigurationSignatureElectronique.vinaSignTime(Binder.get(environnement), Clock.systemUTC()))
+                .as("sans certificat d'autorité").isEmpty();
+
+        environnement.withProperty(ancres, certificat);
+
+        assertThat(configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(), SELON,
+                ExigencesDHorodatage.recommandees()).de("vinasign-time").horodate()).isTrue();
+    }
+
+    /** Un certificat public quelconque, produit en mémoire : seule sa lecture compte ici. */
+    private static String certificat() throws Exception {
+        KeyPairGenerator generateur = KeyPairGenerator.getInstance("RSA");
+        generateur.initialize(2048);
+        var cles = generateur.generateKeyPair();
+        var nom = new org.bouncycastle.asn1.x500.X500Name("CN=Autorité d'essai");
+        byte[] der = new org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder(nom, java.math.BigInteger.ONE,
+                new java.util.Date(0), new java.util.Date(4_102_444_800_000L), nom, cles.getPublic())
+                .build(new org.bouncycastle.operator.jcajce.JcaContentSignerBuilder("SHA256withRSA")
+                        .build(cles.getPrivate())).getEncoded();
+        return "-----BEGIN CERTIFICATE-----" + Base64.getEncoder().encodeToString(der) + "-----END CERTIFICATE-----";
     }
 
     @Test
@@ -66,7 +101,7 @@ class ConfigurationSignatureElectroniqueTest {
         MockEnvironment environnement = new MockEnvironment()
                 .withProperty("telesoin.signature-electronique.fournisseur", "vinasign");
         assertThatThrownBy(() -> configuration.fournisseursDeSignatureElectronique(environnement, Clock.systemUTC(),
-                SELON))
+                SELON, ExigencesDHorodatage.recommandees()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("[vinasign]");
         List<ServiceDeSignatureElectronique> interne = List.of(new SignatureAuthentifieeInterne(Clock.systemUTC()));
         assertThatThrownBy(() -> ConfigurationSignatureElectronique.exigerDesFournisseursOfferts(interne, "interne",

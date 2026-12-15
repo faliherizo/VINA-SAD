@@ -38,6 +38,11 @@ public final class SignatureElectroniqueDEssai implements ServiceDeSignatureElec
     }
 
     @Override
+    public boolean horodate() {
+        return true;
+    }
+
+    @Override
     public SceauElectronique sceller(EmpreinteDuContenu empreinte) {
         exigerDisponible();
         return new SceauElectronique(FOURNISSEUR, empreinte, Optional.of(signature(empreinte)), true, horloge.instant());

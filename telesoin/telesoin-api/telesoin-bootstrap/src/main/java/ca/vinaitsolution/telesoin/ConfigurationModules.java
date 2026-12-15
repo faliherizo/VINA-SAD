@@ -14,6 +14,7 @@ import ca.vinaitsolution.telesoin.application.referentiel.ChargementDesReferenti
 import ca.vinaitsolution.telesoin.application.intervention.SeuilDeNoteTardive;
 import ca.vinaitsolution.telesoin.application.tache.MotifDeReassignation;
 import ca.vinaitsolution.telesoin.application.plateforme.ValeursOffertes;
+import ca.vinaitsolution.telesoin.application.signature.ExigencesDHorodatageParParametre;
 import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureParParametre;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignatureElectroniqueVinaSign;
 import ca.vinaitsolution.telesoin.application.tenant.GererLesEtablissements;
@@ -164,7 +165,10 @@ public class ConfigurationModules {
      */
     private static ChampDeConfiguration[] avecLesVoiesDeSignature(ChampDeConfiguration... autres) {
         return java.util.stream.Stream.concat(java.util.Arrays.stream(autres),
-                VoiesDeSignatureParParametre.champs(SignatureElectroniqueVinaSign.FOURNISSEUR).stream())
+                java.util.stream.Stream.concat(
+                        VoiesDeSignatureParParametre.champs(SignatureElectroniqueVinaSign.FOURNISSEUR).stream(),
+                        // US-653 (ADR-0273) : l'horodatage exigé de chaque document signé.
+                        ExigencesDHorodatageParParametre.champs().stream()))
                 .toArray(ChampDeConfiguration[]::new);
     }
 

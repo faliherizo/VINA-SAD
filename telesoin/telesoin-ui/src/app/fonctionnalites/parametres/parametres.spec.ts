@@ -177,6 +177,18 @@ describe('Écran des paramètres', () => {
         .toEqual(['— Choisissez —', 'Selon la configuration de la plateforme', 'Signature interne de Télésoin', 'VinaSign']);
     });
 
+    it('US-653 — dit en mots si un document est horodaté, ou simplement signé', async () => {
+      const plan = { ...sceau, cle: 'horodatageVersionDePlan', defaut: 'si-offert',
+        choix: ['non-requis', 'si-offert', 'requis'], libelle: 'Horodatage des versions de plan' };
+      ecran['charger']();
+      await charger([{ ...plateforme, champs: [plan], enVigueur: { horodatageVersionDePlan: 'si-offert' } }]);
+      expect(texte()).toContain(
+        "Horodatage des versions de plan — en vigueur : Horodaté si l'autorité d'horodatage répond");
+      const liste = (fixture.nativeElement as HTMLElement).querySelector('select') as HTMLSelectElement;
+      expect(Array.from(liste.options).map((option) => option.textContent?.trim())).toEqual(['— Choisissez —',
+        'Signature seule, sans horodatage', "Horodaté si l'autorité d'horodatage répond", 'Horodatage obligatoire']);
+    });
+
     it('fixe VinaSign, et l’avis le dit en mots', async () => {
       const succes = spyOn(TestBed.inject(Notifications), 'succes');
       const liste = (fixture.nativeElement as HTMLElement).querySelectorAll('select')[1];

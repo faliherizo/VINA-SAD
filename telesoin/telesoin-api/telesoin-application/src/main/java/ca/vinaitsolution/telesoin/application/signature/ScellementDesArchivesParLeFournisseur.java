@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.application.signature;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.signature.DocumentAHorodater;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.ScellementDesArchives;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
@@ -21,7 +22,7 @@ public final class ScellementDesArchivesParLeFournisseur implements ScellementDe
 
     @Override
     public Optional<SceauElectronique> sceller(IdentifiantEtablissement etablissement, byte[] manifeste) {
-        return Optional.of(fournisseurs.pour(etablissement)
-                .sceller(EmpreinteDuContenu.de(new String(manifeste, StandardCharsets.UTF_8))));
+        return Optional.of(fournisseurs.sceller(etablissement, DocumentAHorodater.MANIFESTE_D_EXPORT,
+                EmpreinteDuContenu.de(new String(manifeste, StandardCharsets.UTF_8))));
     }
 }

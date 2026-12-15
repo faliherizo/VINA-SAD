@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 final class SimulateurVinaSign implements AutoCloseable {
 
     enum Panne { AUCUNE, JETON_REFUSE, JETON_VIDE, JETON_REVOQUE, SERVEUR_EN_PANNE, SANS_SIGNATURE, CORPS_VIDE,
-        SANS_SIGNATAIRE, ATTESTATION_REFUSEE }
+        SANS_SIGNATAIRE, ATTESTATION_REFUSEE, AUTRE_EMPREINTE }
 
     /** Une enveloppe « empreinte » du simulateur (VS-020 à VS-046) : référence, signataire, statuts, événements. */
     private record Enveloppe(String id, String reference, String signataire, String sujet, String niveau, String statut,
@@ -43,11 +43,15 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     static final String EMETTEUR = "http://vinasign.simule";
     static final String CLIENT = "telesoin-essai";
+    /** L'instant qu'attestent les jetons d'horodatage du simulateur. */
+    static final Instant HORODATAGE = Instant.parse("2026-12-15T21:59:58Z");
+    private static final java.util.Set<String> PORTEES_DE_SERVICE = java.util.Set.of("empreintes-signer", "horodatage");
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final HttpServer serveur;
     private final RSAPublicKey clePublique;
+    private final AutoriteDHorodatageDEssai horodatage = new AutoriteDHorodatageDEssai("simulé");
     private final AtomicInteger jetonsEmis = new AtomicInteger();
     private volatile Panne panne = Panne.AUCUNE;
     private volatile String dernierKid;
@@ -62,6 +66,7 @@ final class SimulateurVinaSign implements AutoCloseable {
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serveur.createContext("/oauth2/token", this::jeton);
         serveur.createContext("/api/v1/empreintes/signature", this::signer);
+        serveur.createContext("/api/v1/timestamps", this::horodater);
         serveur.createContext("/api/v1/verifications", this::verifier);
         serveur.createContext("/api/v1/envelopes", this::enveloppes);
         serveur.start();
@@ -105,7 +110,7 @@ final class SimulateurVinaSign implements AutoCloseable {
             dernierKid = assertion.getHeader().getKeyID();
             return "client_credentials".equals(formulaire.get("grant_type"))
                     && CLIENT.equals(formulaire.get("client_id"))
-                    && java.util.Set.of(formulaire.get("scope").split(" ")).contains("empreintes-signer")
+                    && Arrays.stream(formulaire.get("scope").split(" ")).anyMatch(PORTEES_DE_SERVICE::contains)
                     && assertion.verify(new RSASSAVerifier(clePublique))
                     && CLIENT.equals(assertion.getJWTClaimsSet().getIssuer())
                     && CLIENT.equals(assertion.getJWTClaimsSet().getSubject())
@@ -116,19 +121,46 @@ final class SimulateurVinaSign implements AutoCloseable {
         }
     }
 
-    private void signer(HttpExchange echange) throws IOException {
+    /** L'autorité dont le simulateur rend les jetons : sa racine est l'ancre à déclarer. */
+    AutoriteDHorodatageDEssai horodatage() {
+        return horodatage;
+    }
+
+    /** VS-165 : le jeton RFC 3161 de l'empreinte reçue. */
+    private void horodater(HttpExchange echange) throws IOException {
+        if (!accueillir(echange)) {
+            return;
+        }
+        String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asText();
+        if (panne == Panne.SANS_SIGNATURE) {
+            repondre(echange, 200, Map.of("numeroSerie", "0a"));
+            return;
+        }
+        repondre(echange, 200, Map.of("jeton", horodatage.jeton(panne == Panne.AUTRE_EMPREINTE ? "0".repeat(64) : sha256,
+                HORODATAGE), "horodatage", HORODATAGE.toString(), "numeroSerie", "0a"));
+    }
+
+    /** Faux si la réponse est déjà partie : jeton d'accès refusé, panne ou corps vide. */
+    private boolean accueillir(HttpExchange echange) throws IOException {
         String autorisation = echange.getRequestHeaders().getFirst("Authorization");
         if (panne == Panne.JETON_REVOQUE || autorisation == null || !autorisation.matches("Bearer jeton-\\d+-\\d+")) {
             repondre(echange, 401, Map.of("status", 401));
-            return;
+            return false;
         }
         if (panne == Panne.SERVEUR_EN_PANNE) {
             repondre(echange, 503, Map.of("status", 503));
-            return;
+            return false;
         }
         if (panne == Panne.CORPS_VIDE) {
             echange.sendResponseHeaders(200, -1);
             echange.close();
+            return false;
+        }
+        return true;
+    }
+
+    private void signer(HttpExchange echange) throws IOException {
+        if (!accueillir(echange)) {
             return;
         }
         String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asText();
