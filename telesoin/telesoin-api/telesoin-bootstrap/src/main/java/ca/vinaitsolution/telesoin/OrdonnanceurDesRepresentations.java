@@ -1,8 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.usager.TraiterLesRepresentations;
-import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -22,10 +20,10 @@ public class OrdonnanceurDesRepresentations {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(OrdonnanceurDesRepresentations.class);
 
-    private final DepotEtablissements etablissements;
+    private final EtablissementsServis etablissements;
     private final TraiterLesRepresentations traiter;
 
-    public OrdonnanceurDesRepresentations(DepotEtablissements etablissements, TraiterLesRepresentations traiter) {
+    public OrdonnanceurDesRepresentations(EtablissementsServis etablissements, TraiterLesRepresentations traiter) {
         this.etablissements = etablissements;
         this.traiter = traiter;
     }
@@ -35,7 +33,7 @@ public class OrdonnanceurDesRepresentations {
             fixedDelayString = "${telesoin.ordonnanceur.representations-ms:3600000}")
     @SchedulerLock(name = "traiter-les-representations", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void traiterLesRepresentations() {
-        etablissements.tous().stream().filter(Etablissement::actif).forEach(etablissement -> {
+        etablissements.offrant(EtablissementsServis.USAGER).forEach(etablissement -> {
             TraiterLesRepresentations.Bilan bilan = traiter.traiter(etablissement.identifiant());
             if (bilan.avisDeRevue() + bilan.terminees() + bilan.avisDeSeuil() > 0) {
                 JOURNAL.info("Représentations de {} : {} avis de revue, {} terminée(s), {} avis de seuil.",
