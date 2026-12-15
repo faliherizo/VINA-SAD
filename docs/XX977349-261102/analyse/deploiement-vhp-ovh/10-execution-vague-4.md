@@ -37,8 +37,25 @@ Keycloak, retour), après l'expiration de la minute de cache :
 | inactif | refusée | **403**, « Le module Soutien à domicile n'est pas activé pour votre établissement… » |
 | réactivé | ouverte | 200, sans se reconnecter |
 
-Non éprouvés sur l'hôte : la panne de VHP (503, refus par défaut), couverte par les essais automatisés seulement, et
-l'affichage du refus à l'écran (contrôlé ici par l'adresse de retour et l'API, non dans un navigateur).
+Du portail vers Télésoin, dans un navigateur ([06](06-e2e-portail-vers-sad.md), critère d'acceptation de la story;
+`telesoin-ui/e2e/ovh/portail-vhp-vers-sad.spec.ts`, filmé) :
+
+| Cas | Résultat |
+|---|---|
+| PV-01 — le portail offre `SAD`, `/sad/` mène à Télésoin, la connexion aboutit **sans page de saisie** | réussi |
+| PV-02 — module inactif : la page de connexion dit de s'adresser à l'administration de l'établissement; réactivé, l'accès revient | réussi |
+| PV-03 — adresse de service de `plateforme-api` depuis l'Internet : 403 | réussi |
+
+Accessibilité (axe), débordements, recouvrements et cibles de 44 px sont contrôlés à 360, 390, 768, 1280 et 1680 px sur
+l'accueil ouvert depuis VHP et sur la page de refus.
+
+**Étape absente du plan** : activer le module pour le locataire ne suffit pas, le portail ne l'offre qu'à qui tient
+`sad.module.acceder`. `ouvrir-un-module-a-la-personne.py` crée le rôle `ACCES_SAD`, qui ne porte que cette permission,
+et l'attribue à `admin-tenant`.
+
+Non éprouvés sur l'hôte : la panne de VHP (503, refus par défaut), couverte par les essais automatisés seulement; la
+tuile à l'écran (B-03, le portail n'a pas d'interface : c'est `moi/modules` qui est lu); le refus d'un jeton sans
+second facteur, faute de compte de démonstration sans facteur.
 
 ## 4. Défaut trouvé pendant la vague
 
@@ -48,7 +65,5 @@ lien avec VHP. Corrigé : un établissement sans le module est passé (`Ordonnan
 
 ## 5. Reste
 
-- Contrôle de bout en bout du portail vers le module SAD ([06](06-e2e-portail-vers-sad.md)), critère d'acceptation de la
-  story : la tuile `SAD` du portail et le passage sans nouvelle saisie ne sont pas encore éprouvés.
 - Vague 6 : vitrine, puis bancs, selon la capacité (environ 2 Go de mémoire disponible, disque à 89 %).
 - Les écarts de la phase B de l'ADR-0241.

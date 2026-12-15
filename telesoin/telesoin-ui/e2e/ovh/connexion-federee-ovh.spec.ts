@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
 import { Page, expect, test } from '@playwright/test';
 
 import DONNEES from './donnees/connexion-federee-ovh.json' with { type: 'json' };
+import { codeFrais } from './librairie/totp';
 import { verifierLAccessibilite } from '../librairie/accessibilite';
 import {
   verifierAucunDebordement,
@@ -27,46 +28,6 @@ const REINITIALISATION_LOCALE = process.env['OVH_KEYCLOAK_REINITIALISATION_LOCAL
 const FOURNISSEUR = (process.env['OVH_KEYCLOAK_FOURNISSEUR'] ?? DONNEES.fournisseur).replace(/\/+$/, '');
 const RETOUR = process.env['OVH_KEYCLOAK_RETOUR'] ?? DONNEES.retour;
 const VIDEO = { width: 1280, height: 800 };
-
-// ---------------------------------------------------------------------------------------------------------------
-// TOTP (RFC 6238 : HMAC-SHA1, 6 chiffres, pas de 30 s), à partir de la clé base32 que lit l'application du téléphone.
-// ---------------------------------------------------------------------------------------------------------------
-
-function octetsBase32(texte: string): Buffer {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bits = '';
-  for (const lettre of texte.replace(/[\s=]/g, '').toUpperCase()) {
-    const rang = alphabet.indexOf(lettre);
-    if (rang < 0) throw new Error('Clé TOTP : caractère hors de l’alphabet base32.');
-    bits += rang.toString(2).padStart(5, '0');
-  }
-  const octets: number[] = [];
-  for (let debut = 0; debut + 8 <= bits.length; debut += 8) octets.push(parseInt(bits.slice(debut, debut + 8), 2));
-  return Buffer.from(octets);
-}
-
-export function codeTotp(cle: string, pas: number): string {
-  const compteur = Buffer.alloc(8);
-  compteur.writeBigUInt64BE(BigInt(pas));
-  const empreinte = createHmac('sha1', octetsBase32(cle)).update(compteur).digest();
-  const decalage = empreinte[empreinte.length - 1] & 0xf;
-  const nombre = ((empreinte[decalage] & 0x7f) << 24) | (empreinte[decalage + 1] << 16)
-    | (empreinte[decalage + 2] << 8) | empreinte[decalage + 3];
-  return String(nombre % 1_000_000).padStart(6, '0');
-}
-
-/** Un code ne sert qu'une fois par compte (« otpPolicyCodeReusable » à faux) : on attend au besoin le pas suivant. */
-const pasEmployes = new Map<string, number>();
-
-async function codeFrais(page: Page, compte: string, cle: string): Promise<string> {
-  let pas = Math.floor(Date.now() / 30_000);
-  if (pasEmployes.get(compte) === pas || Date.now() % 30_000 > 27_000) {
-    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
-    pas = Math.floor(Date.now() / 30_000);
-  }
-  pasEmployes.set(compte, pas);
-  return codeTotp(cle, pas);
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Contrôles d'un état d'écran, à chaque largeur (SGQRI 008 3.0 / WCAG 2.2 AA, aucune superposition, cibles 44 px).

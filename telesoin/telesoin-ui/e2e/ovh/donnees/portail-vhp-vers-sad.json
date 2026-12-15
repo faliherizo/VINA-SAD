@@ -1,0 +1,17 @@
+{
+  "portail": "https://cisss-demo.demo.sante.vinaitsolution.com",
+  "relaisInterne": "https://plateforme-api.demo.sante.vinaitsolution.com/api/v1/service/locataires/actifs",
+  "domaineDesTenants": "demo.sante.vinaitsolution.com",
+  "tenant": "01a26ae3-1c92-7de9-b2dd-9ecad9311fa9",
+  "fournisseur": "https://id.vinasign.vinaitsolution.com",
+  "bouton": "Se connecter avec VHP — CISSS de démonstration",
+  "compte": {
+    "identifiant": "admin-tenant",
+    "nomAffiche": "Administration du CISSS de démonstration",
+    "etablissement": "CISSS-DEMO"
+  },
+  "module": { "code": "SAD", "chemin": "/sad/" },
+  "refus": "administration de votre établissement",
+  "cacheEnMs": 65000,
+  "largeurs": [360, 390, 768, 1280, 1680]
+}
