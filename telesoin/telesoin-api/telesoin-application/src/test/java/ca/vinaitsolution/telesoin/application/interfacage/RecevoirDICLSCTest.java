@@ -111,17 +111,33 @@ class RecevoirDICLSCTest {
     }
 
     @Test
-    @DisplayName("un lot d'un autre établissement est rejeté; un autre contenu sous le même numéro est refusé")
+    @DisplayName("au dépôt commun, le lot d'un autre établissement de la plateforme l'attend, même altéré")
+    void lotDAutrui() {
+        IdentifiantEtablissement autre = new IdentifiantEtablissement("AUTRE");
+        depot.deposer("A.tsi", ReceptionICLSCEnMemoire.lot("L-8", autre.code(), identifiant("K1", "I-1")));
+        depot.deposer("B.tsi", "EN|TSI1|AUTRE|L-7");
+
+        assertThat(recevoir.executer(ICI, Set.of(ICI, autre))).isEqualTo(new RecevoirDICLSC.Bilan(0, 0));
+        assertThat(journal.messages).isEmpty();
+        assertThat(depot.aRecevoir()).containsExactly("A.tsi", "B.tsi");
+
+        assertThat(recevoir.executer(autre, Set.of(ICI, autre)).lots()).isEqualTo(2);
+        assertThat(journal.messages.values()).extracting(MessageDInterface::etablissement).containsOnly(autre);
+        assertThat(depot.aRecevoir()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("un lot d'un établissement inconnu de la plateforme est rejeté; un autre contenu sous le même numéro est refusé")
     void rejets() {
         depot.deposer("A.tsi", ReceptionICLSCEnMemoire.lot("L-9", "AUTRE", identifiant("K1", "I-1")));
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, Set.of(ICI));
         assertThat(seul().statut()).isEqualTo(StatutDeMessage.REJETE);
         assertThat(seul().dernier().description()).contains("autre établissement");
         depot.deposer("B.tsi", ReceptionICLSCEnMemoire.lot("L-9", ICI.code(), identifiant("K2", "I-2")));
-        assertThat(recevoir.executer(ICI)).isEqualTo(new RecevoirDICLSC.Bilan(1, 0));
+        assertThat(recevoir.executer(ICI, Set.of(ICI))).isEqualTo(new RecevoirDICLSC.Bilan(1, 0));
         assertThat(seul().traitements().getLast().description()).contains("autre contenu");
         depot.deposer("illisible.tsi", "rien");
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, Set.of(ICI));
         assertThat(journal.messages.values()).extracting(message -> message.provenance().identifiantDeMessage())
                 .contains("illisible");
         assertThat(faits.faits).isEmpty();
@@ -133,7 +149,7 @@ class RecevoirDICLSCTest {
         systemes.clear();
         depot.deposer("L.tsi", ReceptionICLSCEnMemoire.lot("L-1", ICI.code(),
                 "FA|STATUT|K1|I-1|D|2027-02-28T14:00:00Z||", "FA|INCONNUE|K2|I-1|D|2027-02-28T14:00:00Z||"));
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, Set.of(ICI));
         assertThat(seul().statut()).isEqualTo(StatutDeMessage.EN_ERREUR);
         assertThat(seul().dernier().description()).contains("1 sans usager").contains("ligne 3");
         assertThat(recevoir.systemeICLSC(PILOTE)).isEmpty();
@@ -144,7 +160,7 @@ class RecevoirDICLSCTest {
     void identifiantEnConflit() {
         depot.deposer("L.tsi", ReceptionICLSCEnMemoire.lot("L-1", ICI.code(), identifiant("K1", "I-1"),
                 identifiant("K2", "I-2")));
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, Set.of(ICI));
         Usager autre = Usager.inscrire(ICI, new Usager.Identite(new NumeroAssuranceMaladie("GAGP48531216"), "Gagnon",
                 "Paul", LocalDate.of(1948, 3, 12), null, null), SourceUsager.SAISIE_MANUELLE, MAINTENANT, "a");
         usagers.enregistrer(autre);
@@ -163,7 +179,7 @@ class RecevoirDICLSCTest {
     @DisplayName("un fait hors de portée ne se voit ni ne se décide; sans permission, rien; introuvable, dit")
     void portee() {
         depot.deposer("L.tsi", ReceptionICLSCEnMemoire.lot("L-1", ICI.code(), identifiant("K1", "I-1")));
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, Set.of(ICI));
         UUID fait = faits.faits.keySet().iterator().next();
         assertThat(traiter.accepter(PILOTE, fait, "Vu").detail()).isEmpty();
         assertThat(traiter.faits(PILOTE, false)).singleElement().satisfies(vue -> {
