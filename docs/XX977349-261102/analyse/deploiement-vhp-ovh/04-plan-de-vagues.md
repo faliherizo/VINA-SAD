@@ -354,6 +354,13 @@ ssh deploy@<hôte> 'python3 - demo.sante.vinaitsolution.com <identifiant du tena
   < telesoin/deploiement/ovh/vhp/keycloak/module-d-un-locataire.py
 ```
 
+Enfin, donner l'entrée du module à la personne : sans `sad.module.acceder`, le portail ne l'offre pas. Les deux scripts
+sont déposés côte à côte sur l'hôte (`~/vhp/outils/vague-4`) :
+
+```bash
+python3 ouvrir-un-module-a-la-personne.py https://cisss-demo.demo.sante.vinaitsolution.com SAD
+```
+
 ### Contrôles de santé
 
 - Le journal de `telesoin-api` indique que le manifeste SAD est publié ; plateforme-api répond 200 au
