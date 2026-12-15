@@ -12,7 +12,8 @@
 #     leurs secrets EXIGÉS du .env : OVH n'a ni Azure Key Vault ni Azure Blob (incident du 2026-11-27);
 #   - le contexte Liquibase « production,demo » : le serveur de démonstration porte le jeu de démonstration;
 #   - la boîte de démonstration Mailpit (« courriel ») : courriels et textos simulés de la démonstration (US-644,
-#     US-651, ADR-0265), gardés dans la boîte, jamais relayés vers Internet.
+#     US-651, ADR-0265), gardés dans la boîte, jamais relayés vers Internet;
+#   - le banc SFTP VINA « depot-iclsc » : dépôt et relève des lots I-CLSC de la démonstration (US-651, lacune L2).
 # ---------------------------------------------------------------------------
 services:
   api:
@@ -62,6 +63,20 @@ services:
       # US-649 (ADR-0264) : secret du client « telesoin » du royaume « telesoin-citoyen », doublure VINA de l'identité
       # numérique citoyenne (SQIN simulé). Même provenance que les précédents; vide : l'identité numérique est refusée.
       TELESOIN_OIDC_DEMO_CITOYEN: ${TELESOIN_OIDC_DEMO_CITOYEN:-}
+      # Dépôt de fichiers I-CLSC de DÉMONSTRATION (US-651, lacune L2) : le banc SFTP VINA du service « depot-iclsc ».
+      # Télésoin dépose ses lots TSI1 dans « entrant » (le banc les relève et les vérifie) et relève dans « sortant »
+      # ceux que le banc y dépose. Le format TSI1 reste une HYPOTHÈSE de Télésoin (ADR-0064, ADR-0112), le banc
+      # l'affiche comme telle; le serveur, le compte et la clé de l'organisme restent ⛔ (E-01). Le mot de passe et
+      # l'empreinte de la clé d'hôte (journal du banc, « SHA256:… ») vivent dans le .env de l'hôte, jamais au dépôt.
+      # Sans TELESOIN_ICLSC_HOTE, rien n'est branché : un lot reste en erreur, conservé (comportement par défaut).
+      TELESOIN_ICLSC_ACTIF: ${TELESOIN_ICLSC_ACTIF:-false}
+      TELESOIN_ICLSC_HOTE: ${TELESOIN_ICLSC_HOTE:-}
+      TELESOIN_ICLSC_PORT: "2222"
+      TELESOIN_ICLSC_UTILISATEUR: banc
+      TELESOIN_ICLSC_MOT_DE_PASSE: ${TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE:-}
+      TELESOIN_ICLSC_EMPREINTE_HOTE: ${TELESOIN_ICLSC_EMPREINTE_HOTE:-}
+      TELESOIN_ICLSC_REPERTOIRE: entrant
+      TELESOIN_ICLSC_REPERTOIRE_ENTRANT: sortant
   ui:
     mem_limit: 128m
     logging: *journaux
@@ -153,6 +168,32 @@ services:
     volumes: !override
       - ${TELESOIN_CARTOGRAPHIE_DONNEES:-./bac-a-sable/donnees}/tuiles:/depot:ro
       - fond-de-carte:/tuiles
+
+  # Banc SFTP VINA (US-651, lacune L2) : ~/project/vina-banc-hl7, image construite sur un poste et chargée sur l'hôte
+  # (docker save | docker load), d'où « pull_policy: never » — aucun registre ne la sert, et un oubli doit échouer
+  # clairement plutôt que tirer autre chose. Réseau interne seulement : ni SFTP, ni API, ni MLLP publiés. Sa clé d'hôte
+  # est gardée sur le volume, pour que l'empreinte épinglée par l'API survive aux redémarrages. ≈ 160 Mio mesurés.
+  depot-iclsc:
+    image: vina-banc-hl7:0.1.0
+    pull_policy: never
+    mem_limit: 256m
+    logging: *journaux
+    environment:
+      VBH_SFTP_MOT_DE_PASSE: ${TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE:?le mot de passe du banc SFTP I-CLSC doit être défini dans .env}
+      VBH_JETON_API: ${TELESOIN_DEPOT_ICLSC_JETON:?le jeton de l'API du banc SFTP I-CLSC doit être défini dans .env}
+    volumes:
+      - donnees-depot-iclsc:/var/vbh
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks: [interne]
+
+volumes:
+  donnees-depot-iclsc:
 
 networks:
   # Réseau de contact avec le relais. Créé par Compose au premier démarrage ; c'est LUI que « vina_nginx » rejoint
