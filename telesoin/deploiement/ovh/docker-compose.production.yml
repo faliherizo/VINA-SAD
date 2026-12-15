@@ -172,12 +172,19 @@ services:
   # Banc SFTP VINA (US-651, lacune L2) : ~/project/vina-banc-hl7, image construite sur un poste et chargée sur l'hôte
   # (docker save | docker load), d'où « pull_policy: never » — aucun registre ne la sert, et un oubli doit échouer
   # clairement plutôt que tirer autre chose. Réseau interne seulement : ni SFTP, ni API, ni MLLP publiés. Sa clé d'hôte
-  # est gardée sur le volume, pour que l'empreinte épinglée par l'API survive aux redémarrages. ≈ 160 Mio mesurés.
+  # est gardée sur le volume, pour que l'empreinte épinglée par l'API survive aux redémarrages. 210 Mio mesurés sur l'hôte.
   depot-iclsc:
     image: vina-banc-hl7:0.1.0
     pull_policy: never
-    mem_limit: 256m
+    mem_limit: 320m
     logging: *journaux
+    # La sonde de l'image 0.1.0 passe par « sh » (dash), qui ignore /dev/tcp : elle échoue toujours. La même, en bash.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /sante HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q 'en service' <&3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       VBH_SFTP_MOT_DE_PASSE: ${TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE:?le mot de passe du banc SFTP I-CLSC doit être défini dans .env}
       VBH_JETON_API: ${TELESOIN_DEPOT_ICLSC_JETON:?le jeton de l'API du banc SFTP I-CLSC doit être défini dans .env}
