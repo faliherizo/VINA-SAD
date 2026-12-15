@@ -32,12 +32,12 @@ class JournalDesAuthentificationsAuJournalTest {
     @DisplayName("US-474 : un compte inconnu va au registre d'exploitation, jamais au journal d'un établissement")
     void compteInconnu() {
         org.mockito.Mockito.when(tentatives.consigner("inconnu@x", "mot-de-passe", MAINTENANT)).thenReturn("ab");
-        journal.compteInconnu("inconnu@x", "mot-de-passe");
+        journal.compteInconnu("inconnu@x", "mot-de-passe", "identifiant inconnu");
         verify(tentatives).consigner("inconnu@x", "mot-de-passe", MAINTENANT);
         org.mockito.Mockito.verifyNoInteractions(depot);
 
         doThrow(new IllegalStateException("registre indisponible")).when(tentatives).consigner(any(), any(), any());
-        journal.compteInconnu("inconnu@x", "mot-de-passe");
+        journal.compteInconnu("inconnu@x", "mot-de-passe", "identifiant inconnu");
     }
 
     @Test

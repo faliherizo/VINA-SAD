@@ -8,6 +8,7 @@
 //   ~/<racine>/.env.livraison         images promues (empreintes) et version — rien de secret
 //   ~/<racine>/versions/<v>-<h>/      fichiers de composition de chaque livraison
 //   ~/<racine>/courante               lien vers la livraison active; courante.precedente : la précédente
+//   ~/<racine>/surcharge.yml          facultatif : composition propre à l'hôte, empilée en dernier à chaque livraison
 //   ~/<racine>/sauvegardes/           vidage pg_dump pris avant chaque mise à jour, dès que la base tourne
 //
 // Interdits, vérifiés par les essais : « down -v » et toute suppression de volume — ils effaceraient le coffre de clés.
@@ -41,10 +42,13 @@ export class CommandesOvh {
 
   compose() {
     const r = this.racine;
+    // Posée par l'exploitant (VHP, vague 4, ADR-0271) : sans cette reprise, la livraison suivante débrancherait, sans
+    // rien dire, ce que l'hôte a en plus.
+    const surcharge = `$(test -f ${r}/surcharge.yml && echo "-f ${r}/surcharge.yml")`;
     return [`docker compose -p ${this.projet} --project-directory ${r}/courante`,
       `--env-file ${r}/.env --env-file ${r}/.env.livraison`,
       `-f ${r}/courante/docker-compose.yml -f ${r}/courante/deploiement/ovh/docker-compose.production.yml`,
-      `-f ${r}/courante/deploiement/ovh/docker-compose.livraison.yml --profile auto-heberge`].join(' ');
+      `-f ${r}/courante/deploiement/ovh/docker-compose.livraison.yml ${surcharge} --profile auto-heberge`].join(' ');
   }
 
   preparation() {

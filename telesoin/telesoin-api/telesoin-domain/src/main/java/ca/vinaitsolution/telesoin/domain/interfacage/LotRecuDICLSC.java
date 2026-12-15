@@ -10,6 +10,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Un lot reçu d'I-CLSC (critère 19.8, ADR-0112), au format d'hypothèse TSI1, symétrique du lot transmis (ADR-0064) :
@@ -30,6 +31,12 @@ public record LotRecuDICLSC(String numero, String etablissement, Instant genereL
     public LotRecuDICLSC {
         faits = List.copyOf(faits);
         refusees = List.copyOf(refusees);
+    }
+
+    /** L'établissement que nomme l'en-tête, même si le reste du lot est altéré; vide si l'en-tête ne se lit pas. */
+    public static Optional<String> destinataire(byte[] contenu) {
+        String[] entete = new String(contenu, StandardCharsets.UTF_8).split("\r?\n", 2)[0].split("\\|", -1);
+        return entete.length > 2 && "EN".equals(entete[0]) ? Optional.of(entete[2]) : Optional.empty();
     }
 
     /** Le lot lu; un rejet (AR, segment EN ou FIN) s'il ne se lit pas entier. */

@@ -113,6 +113,20 @@ class InterpreteCliniqueClaudeTest {
     }
 
     @Test
+    @DisplayName("du texte libre à la place de la structure (schéma ignoré par le serveur) : interprétation indisponible")
+    void texteLibreAuLieuDeLaStructure() {
+        // C'est ce que rend un moteur compatible qui ne sert pas la sortie structurée (Ollama,
+        // US-651) : la lecture paresseuse de la trousse échouait hors de toute garde.
+        serveur.repondreAvec("Désolé, je ne peux pas répondre à cette demande.");
+        InterpreteCliniqueClaude interprete = new InterpreteCliniqueClaude(serveur.client(), "m");
+        DonneesAInterpreter donnees = donnees();
+
+        assertThatThrownBy(() -> interprete.rediger(donnees))
+                .isInstanceOf(InterpretationIndisponible.class).hasMessageContaining("illisible")
+                .hasNoCause().hasMessageNotContaining("Désolé");
+    }
+
+    @Test
     @DisplayName("erreur du service, réponse vide ou fournisseur injoignable : interprétation indisponible")
     void defaillancesDistantes() {
         DonneesAInterpreter donnees = donnees();

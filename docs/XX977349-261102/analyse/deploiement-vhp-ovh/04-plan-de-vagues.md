@@ -15,7 +15,7 @@ Ils sont dans ce dépôt, sous `telesoin/deploiement/ovh/vhp/`, et se déposent 
 | `docker-compose.vague-1.yml` | SQL Server, sql-init, plateforme-migration, plateforme-api ; réseaux `vhp_donnees` (interne) et `vhp_partage` |
 | `docker-compose.vague-2.yml` | Redis, portail-bff, console-bff |
 | `docker-compose.vague-3.yml` | Kafka, Azurite, Mailpit, clamd, 6 services et leurs 6 migrations ; surcharge des événements de plateforme-api |
-| `docker-compose.vague-4-telesoin.yml` | Surcharge du projet `telesoin` (réseau `vhp_partage`, variables `TELESOIN_VHP_*`) — **ébauche**, écart G-1 |
+| `docker-compose.vague-4-telesoin.yml` | Surcharge du projet `telesoin` (réseau `vhp_partage`, variables `TELESOIN_VHP_*` lues par l'adaptateur de l'ADR-0271) |
 | `docker-compose.vague-5-vinamedic.yml` | VinaMedic — **ébauche**, bloquant B-07 |
 | `docker-compose.vague-6-bancs.yml` | index patient, poussée, banc HL7, banc d'objets (à la demande), vitrine |
 | `preparer-le-palier-vhp.sh` | Tire tous les secrets sur l'hôte (0600, rien affiché) |
@@ -332,12 +332,13 @@ $C up -d integration-api patient-api
   `TELESOIN_OIDC_DEMO_VHP` et `TELESOIN_VHP_CLIENT_SECRET` sont dans `~/telesoin/.env` (vague 1, étape 5).
 
 ```bash
-# hôte : surcharge ajoutée en dernier à la commande compose de Télésoin (ovh.mjs, compose())
-T="docker compose -p telesoin --project-directory ~/telesoin/courante --env-file ~/telesoin/.env --env-file ~/telesoin/.env.livraison \
-  -f ~/telesoin/courante/docker-compose.yml -f ~/telesoin/courante/deploiement/ovh/docker-compose.production.yml \
-  -f ~/telesoin/courante/deploiement/ovh/docker-compose.livraison.yml \
-  -f ~/vhp/courante/docker-compose.vague-4-telesoin.yml --profile auto-heberge"
-VHP_DOMAINE_TENANTS=demo.sante.vinaitsolution.com VHP_EMETTEUR=https://id.vinasign.vinaitsolution.com/realms/vhp $T up -d api
+# hôte : ovh.mjs empile ~/telesoin/surcharge.yml à chaque livraison; TELESOIN_VHP_RATTACHEMENTS, VHP_DOMAINE_TENANTS
+# et VHP_EMETTEUR sont dans ~/telesoin/.env (identifiant du tenant lu dans VHP.V_LOCATAIRE)
+cp ~/vhp/courante/docker-compose.vague-4-telesoin.yml ~/telesoin/surcharge.yml
+cd && T="docker compose -p telesoin --project-directory telesoin/courante --env-file telesoin/.env --env-file telesoin/.env.livraison \
+  -f telesoin/courante/docker-compose.yml -f telesoin/courante/deploiement/ovh/docker-compose.production.yml \
+  -f telesoin/courante/deploiement/ovh/docker-compose.livraison.yml -f telesoin/surcharge.yml --profile auto-heberge"
+$T up -d --no-build api
 ```
 
 Ensuite, à l'écran d'exploitation de Télésoin, déclarer le fournisseur de l'établissement de démonstration :
@@ -346,7 +347,12 @@ Ensuite, à l'écran d'exploitation de Télésoin, déclarer le fournisseur de l
 - secret `env:TELESOIN_OIDC_DEMO_VHP` ;
 - `mfaExigeeDuFournisseur` levé : il faut que G-4, le parcours MFA avec `amr` du royaume `vhp`, soit fait.
 
-Puis, à la console VHP (par `console-bff`), activer le module `SAD` pour le tenant `cisss-demo`.
+Puis activer le module `SAD` pour le tenant `cisss-demo` (la console n'a pas d'écran, B-03), une fois le manifeste publié :
+
+```bash
+ssh deploy@<hôte> 'python3 - demo.sante.vinaitsolution.com <identifiant du tenant> SAD actif' \
+  < telesoin/deploiement/ovh/vhp/keycloak/module-d-un-locataire.py
+```
 
 ### Contrôles de santé
 
@@ -361,7 +367,7 @@ Puis, à la console VHP (par `console-bff`), activer le module `SAD` pour le ten
 
 ### Retour arrière
 
-- `$T`, sans la surcharge vague 4, puis `up -d api`.
+- Retirer `~/telesoin/surcharge.yml`, puis `$T` sans elle et `up -d --no-build api`.
 - Retirer le fournisseur VHP à l'écran d'exploitation.
 - La tuile peut rester : la redirection est inoffensive.
 

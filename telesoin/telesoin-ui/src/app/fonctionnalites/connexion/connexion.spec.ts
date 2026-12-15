@@ -160,6 +160,32 @@ describe('Connexion', () => {
       expect(ecran.echec()).toContain('ne correspond pas');
     });
 
+    it('US-639 : le refus de la plateforme VHP se dit tel quel, au mot de passe comme au second facteur', async () => {
+      const ecran = await monter();
+      const refus = new HttpErrorResponse({
+        status: 403, error: { code: 'erreur.module-vhp-inactif', detail: 'Le module n’est pas activé.' },
+      });
+      session.ouvrirParMotDePasse.and.rejectWith(refus);
+      await ecran.entrer();
+      expect(ecran.echec()).toBe('Le module n’est pas activé.');
+      session.acheverAvecLeSecondFacteur.and.rejectWith(refus);
+      await ecran.acheverLaConnexion();
+      expect(ecran.echec()).toBe('Le module n’est pas activé.');
+    });
+
+    it('US-639 : au retour d’un fournisseur, l’issue dit s’il faut réessayer ou s’adresser à son administration', async () => {
+      for (const voie of ['federation', 'identite-numerique']) {
+        for (const [issue, attendu] of [
+          ['module-vhp-inactif', 'administration de votre établissement'],
+          ['module-vhp-inverifiable', 'Réessayez dans quelques minutes'],
+        ]) {
+          TestBed.resetTestingModule();
+          const ecran = await monter({ [voie]: issue });
+          expect(ecran.echec()).withContext(`${voie} ${issue}`).toContain(attendu);
+        }
+      }
+    });
+
     it('refus : indifférencié, sauf la connexion institutionnelle exigée et la limitation de débit', async () => {
       const ecran = await monter();
       session.ouvrirParMotDePasse.and.rejectWith(new HttpErrorResponse({ status: 401, error: { detail: 'x' } }));

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.infrastructure.web;
 
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.identite.GererLesComptes;
@@ -20,6 +21,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -66,15 +69,20 @@ public class SessionController {
     /** La déconnexion se consigne comme les autres fermetures de session (devis 18.13). */
     private final FermetureDeSession fermeture;
 
+    /** Le refus de la plateforme VHP se dit ici comme ailleurs : même statut, même forme, même langue (ADR-0271). */
+    private final GestionnaireErreurs erreurs;
+
     public SessionController(OuvrirUneSession ouvrirUneSession, GererLesComptes gererLesComptes,
                              FournisseurContexte fournisseurContexte,
-                             EtablirLaSessionHttp etablir, FreinDesTentatives frein, FermetureDeSession fermeture) {
+                             EtablirLaSessionHttp etablir, FreinDesTentatives frein, FermetureDeSession fermeture,
+                             GestionnaireErreurs erreurs) {
         this.ouvrirUneSession = ouvrirUneSession;
         this.gererLesComptes = gererLesComptes;
         this.fournisseurContexte = fournisseurContexte;
         this.etablir = etablir;
         this.frein = frein;
         this.fermeture = fermeture;
+        this.erreurs = erreurs;
     }
 
     public record DemandeConnexion(@NotBlank String identifiant, @NotBlank String motDePasse) {
@@ -313,6 +321,15 @@ public class SessionController {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public java.util.Map<String, String> refus(AccesRefuse refus) {
         return java.util.Map.of("detail", refus.getMessage());
+    }
+
+    /**
+     * Les créances sont bonnes, mais VHP n'ouvre pas le module à l'établissement (US-639) : le dire par un 401
+     * enverrait la personne corriger un mot de passe juste.
+     */
+    @org.springframework.web.bind.annotation.ExceptionHandler(AccesVhpRefuse.class)
+    public ResponseEntity<ProblemDetail> moduleVhpFerme(AccesVhpRefuse refus) {
+        return erreurs.accesVhpRefuse(refus);
     }
 
     /**

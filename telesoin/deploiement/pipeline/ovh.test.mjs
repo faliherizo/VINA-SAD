@@ -37,7 +37,25 @@ describe('CommandesOvh', () => {
   it('compose le projet du palier avec les deux fichiers d\'environnement et les trois surcharges', () => {
     assert.equal(c.compose(), 'docker compose -p telesoin-dev --project-directory telesoin-dev/courante --env-file telesoin-dev/.env '
       + '--env-file telesoin-dev/.env.livraison -f telesoin-dev/courante/docker-compose.yml -f telesoin-dev/courante/deploiement/ovh/docker-compose.production.yml '
-      + '-f telesoin-dev/courante/deploiement/ovh/docker-compose.livraison.yml --profile auto-heberge');
+      + '-f telesoin-dev/courante/deploiement/ovh/docker-compose.livraison.yml '
+      + '$(test -f telesoin-dev/surcharge.yml && echo "-f telesoin-dev/surcharge.yml") --profile auto-heberge');
+  });
+
+  it('reprend la composition propre à l\'hôte quand elle existe, et l\'ignore sinon', () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'surcharge-'));
+    try {
+      mkdirSync(join(dossier, 'telesoin-dev'));
+      const jouee = () => spawnSync('sh', ['-c', `docker() { echo "$#:$*"; }; ${c.demarrage()}`],
+        { cwd: dossier, encoding: 'utf8' }).stdout.trim();
+      const sans = jouee();
+      assert.ok(!sans.includes('surcharge.yml'));
+      writeFileSync(join(dossier, 'telesoin-dev', 'surcharge.yml'), 'services: {}\n');
+      const avec = jouee();
+      assert.match(avec, /livraison\.yml -f telesoin-dev\/surcharge\.yml --profile/);
+      assert.equal(Number.parseInt(avec, 10), Number.parseInt(sans, 10) + 2);
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 
   it('démarre sans construire, et ne supprime jamais un volume (le coffre de clés y vit)', () => {

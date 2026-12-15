@@ -96,14 +96,36 @@ public class AssistantClaude implements AssistantConversationnel {
             throw new AssistanceIndisponible("Appel à l'assistant distant impossible.", erreur);
         }
 
-        ConsigneDAssistance.ReponseJson rendue = reponse.content().stream()
-                .flatMap(bloc -> bloc.text().stream())
-                .findFirst()
-                .map(bloc -> bloc.text())
-                .orElseThrow(() -> new AssistanceIndisponible(
-                        "L'assistant distant n'a produit aucune réponse exploitable."));
+        return ConsigneDAssistance.versDomaine(extraire(reponse), question);
+    }
 
-        return ConsigneDAssistance.versDomaine(rendue, question);
+    /**
+     * Sort la structure du message rendu.
+     *
+     * <p>La trousse ne lit le JSON qu'à la demande, ici, et non pendant l'appel : un serveur qui
+     * ignore la contrainte de schéma et rend du texte libre — c'est le cas d'un moteur compatible
+     * qui ne sert pas la sortie structurée — fait échouer cette lecture. Sans cette garde, l'échec
+     * sortait de l'adaptateur comme une erreur de la trousse, hors du contrat du port.
+     *
+     * <p>L'erreur de la trousse n'est <strong>pas</strong> jointe en cause : son message recopie la
+     * réponse entière du modèle, donc possiblement des renseignements de santé, qui finiraient au
+     * journal technique.
+     */
+    private static ConsigneDAssistance.ReponseJson extraire(
+            StructuredMessage<ConsigneDAssistance.ReponseJson> reponse) {
+        try {
+            return reponse.content().stream()
+                    .flatMap(bloc -> bloc.text().stream())
+                    .findFirst()
+                    .map(bloc -> bloc.text())
+                    .orElseThrow(() -> new AssistanceIndisponible(
+                            "L'assistant distant n'a produit aucune réponse exploitable."));
+        } catch (AssistanceIndisponible connue) {
+            throw connue;
+        } catch (RuntimeException illisible) {
+            throw new AssistanceIndisponible("La réponse de l'assistant distant est illisible : "
+                    + illisible.getClass().getSimpleName());
+        }
     }
 
 }

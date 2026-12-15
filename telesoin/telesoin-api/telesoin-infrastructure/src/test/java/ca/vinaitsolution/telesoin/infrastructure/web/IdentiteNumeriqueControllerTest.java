@@ -21,6 +21,7 @@ import ca.vinaitsolution.telesoin.domain.identite.IdentiteNumeriqueDejaLiee;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteNumeriqueNonLiee;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteNumeriqueNonOfferte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.usager.ActivationRefusee;
 import ca.vinaitsolution.telesoin.domain.usager.EmpreinteDeSecret;
@@ -76,6 +77,19 @@ class IdentiteNumeriqueControllerTest {
                     "https://idp/auth", DEMANDE));
             assertThat(controleur.partir(requete, "SQ-CN")).isEqualTo(
                     new IdentiteNumeriqueController.VueDepart("https://idp/auth"));
+        }
+
+        @Test
+        @DisplayName("US-639 : l'établissement que VHP n'ouvre pas revient à la page de connexion, sans session")
+        void moduleVhpFerme() {
+            partir();
+            when(seConnecter.achever("code", "etat", DEMANDE)).thenReturn(
+                    new SeConnecterParIdentiteNumerique.Achevement(
+                            new OuvrirUneSession.PremiereEtape(null, false, "u7kq"), "SQ-CN", LE));
+            org.mockito.Mockito.doThrow(AccesVhpRefuse.inactif()).when(etablir).deposer(requete, reponse, null);
+
+            assertThat(destination(controleur.revenir(requete, reponse, "code", "etat")))
+                    .isEqualTo("/connexion?identite-numerique=module-vhp-inactif");
         }
 
         @Test

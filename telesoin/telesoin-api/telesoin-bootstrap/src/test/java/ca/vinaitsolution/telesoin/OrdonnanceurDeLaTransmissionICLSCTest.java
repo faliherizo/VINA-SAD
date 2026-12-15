@@ -24,6 +24,7 @@ import ca.vinaitsolution.telesoin.infrastructure.interfacage.EmetteurMllp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
@@ -116,15 +117,15 @@ class OrdonnanceurDeLaTransmissionICLSCTest {
                         .etablissement().equals(actif));
         TransmettreAICLSC transmettre = mock(TransmettreAICLSC.class);
         RecevoirDICLSC recevoir = mock(RecevoirDICLSC.class);
-        when(recevoir.executer(actif)).thenReturn(new RecevoirDICLSC.Bilan(2, 5));
+        when(recevoir.executer(actif, Set.of(actif, inactif))).thenReturn(new RecevoirDICLSC.Bilan(2, 5));
         OrdonnanceurDeLaTransmissionICLSC ordonnanceur = new OrdonnanceurDeLaTransmissionICLSC(transmettre,
                 etablissements, new ConfigurationDesInterfaces.Garde(modules, null));
         ordonnanceur.recevoirAvec(recevoir);
 
         ordonnanceur.recevoir();
 
-        verify(recevoir).executer(actif);
-        verify(recevoir, never()).executer(inactif);
+        verify(recevoir).executer(actif, Set.of(actif, inactif));
+        verify(recevoir, never()).executer(org.mockito.ArgumentMatchers.eq(inactif), any());
         verify(transmettre, never()).executer(any());
     }
 }

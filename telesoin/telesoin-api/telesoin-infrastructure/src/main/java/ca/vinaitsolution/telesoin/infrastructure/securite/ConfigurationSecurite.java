@@ -77,7 +77,10 @@ public class ConfigurationSecurite {
     @Bean
     public SecurityFilterChain chaineDeSecurite(HttpSecurity http,
             ca.vinaitsolution.telesoin.application.debit.ConsommerUnQuota quotas,
-            ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota regles) throws Exception {
+            ca.vinaitsolution.telesoin.infrastructure.debit.ReglesDeQuota regles,
+            ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp gardeVhp,
+            @org.springframework.beans.factory.annotation.Qualifier("handlerExceptionResolver")
+            org.springframework.web.servlet.HandlerExceptionResolver gestionnaire) throws Exception {
         return http
                 /*
                  * Anti-rejeu de formulaire, conditionné au mode d'authentification.
@@ -592,6 +595,9 @@ public class ConfigurationSecurite {
                         FiltreIdentite.class)
                 .addFilterAfter(new ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota(quotas, regles),
                         FiltreIdentite.class)
+                // Après le quota : un établissement refusé par VHP reste compté comme un autre (ADR-0271).
+                .addFilterAfter(new FiltreDuModuleVhp(gardeVhp, gestionnaire),
+                        ca.vinaitsolution.telesoin.infrastructure.debit.FiltreDeQuota.class)
                 // Après le filtre d'anti-rejeu, qui a posé le jeton en attribut de requête : lu
                 // ici, il est enfin écrit dans le témoin que le client renverra.
                 .addFilterAfter(new FiltreJetonAntiRejeu(),

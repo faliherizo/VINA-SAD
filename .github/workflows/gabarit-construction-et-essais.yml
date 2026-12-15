@@ -138,7 +138,7 @@ jobs:
       - name: Essais d'intégration (PostgreSQL et services réels, Testcontainers), tranche ${{ matrix.tranche }}
         working-directory: telesoin/telesoin-api
         run: >-
-          mvn -B -ntp -P essais-integration -Dtelesoin.essais.exclus=sqlserver
+          mvn -B -ntp -P essais-integration -Dtelesoin.essais.exclus=sqlserver,ollama
           -Dtelesoin.essais.tranche=${{ matrix.tranche }} -Dtelesoin.essais.tranches="$TRANCHES_INTEGRATION" test
       - uses: actions/upload-artifact@v4
         with:
@@ -152,6 +152,37 @@ jobs:
           name: rapports-integration-${{ matrix.tranche }}
           retention-days: 7
           path: telesoin/telesoin-api/*/target/surefire-reports
+
+  # US-651, L1 (ADR-0270) : contrats de l'assistant et du guide contre un vrai modèle de langage (Ollama). Non bloquant :
+  # image et modèle pèsent plusieurs gigaoctets, et un modèle ou un registre lent ne doit pas retenir une livraison.
+  # Les mêmes contrats contre les doublures, dans les essais unitaires, restent bloquants.
+  api-integration-ollama:
+    name: API — contrats sur un modèle de langage (non bloquant)
+    needs: api-construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            telesoin/telesoin-api/**/pom.xml
+            telesoin/telesoin-api/.mvn/version-du-cache-ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-classes
+          path: telesoin/telesoin-api
+      - name: Contrats des adaptateurs d'IA sur Ollama (Testcontainers)
+        working-directory: telesoin/telesoin-api
+        run: >-
+          mvn -B -ntp -P essais-integration
+          -Dtelesoin.essais.groupes=ollama -Dtelesoin.essais.couverture=ollama test
 
   # US-609-g (ADR-0228) : l'API entière sur SQL Server 2022 — journal complet, gardes, parité du schéma avec
   # PostgreSQL, démarrage et parcours HTTP. Les essais marqués « sqlserver » ne tournent qu'ici : un conteneur SQL

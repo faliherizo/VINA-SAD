@@ -77,7 +77,12 @@ class EtatEnMemoireDesInstancesArchitectureTest {
                     + "première connexion, identique pour chaque instance"),
             Map.entry(PAQUET + "web.NomsDeSchemasQualifies", "noms de schémas OpenAPI attribués aux classes livrées "
                     + "dans l'archive, identiques sur chaque instance; sert seulement à refuser deux homonymes "
-                    + "(ADR-0247)"));
+                    + "(ADR-0247)"),
+            Map.entry(PAQUET + "plateforme.vhp.EtatDesModulesVhpEnCache", "état du module SAD lu de la plateforme VHP, "
+                    + "relu au plus tard après une minute par chaque instance (ADR-0271)"),
+            Map.entry("ca.vinaitsolution.telesoin.OrdonnanceurDuManifesteVhp", "manifeste déjà publié par cette "
+                    + "instance depuis son démarrage; une seconde publication par une autre instance est sans effet "
+                    + "(ADR-0271)"));
 
     /** Tâche planifiée → pourquoi elle tourne sur chaque instance, sans verrou. */
     static final Map<String, String> PROPRES_A_L_INSTANCE = Map.of(

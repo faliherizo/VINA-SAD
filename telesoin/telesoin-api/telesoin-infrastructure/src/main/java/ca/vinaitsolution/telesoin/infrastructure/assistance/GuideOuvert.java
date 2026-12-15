@@ -97,7 +97,7 @@ public class GuideOuvert implements GuideDeLApplication {
                     erreur);
         }
 
-        return ConsigneDuGuide.versDomaine(extraire(corps));
+        return ConsigneDuGuide.versDomaine(extraire(corps), question);
     }
 
     private ConsigneDuGuide.ReponseJson extraire(String corps) {

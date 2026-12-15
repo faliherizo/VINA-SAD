@@ -195,6 +195,21 @@ telesoin:
     # RFC 8705 : en-tête où le relais TLS transmet le certificat client (PEM encodé pour l'URL). Vide : seul le
     # certificat de la connexion TLS terminée par le serveur est lu. Le relais doit effacer toute valeur du client.
     en-tete-du-certificat: ${TELESOIN_API_EXTERNE_EN_TETE_CERTIFICAT:}
+  vhp:
+    # US-639 (ADR-0271) : Télésoin comme module « SAD » de la plateforme VHP. Adresse vide : rien n'est branché, et
+    # Télésoin fonctionne comme sans VHP.
+    plateforme-url: ${TELESOIN_VHP_PLATEFORME_URL:}
+    # Émetteur des jetons de service : le royaume « vhp ».
+    emetteur: ${TELESOIN_VHP_EMETTEUR:}
+    client: ${TELESOIN_VHP_CLIENT:vhp-sad-api}
+    client-secret: ${TELESOIN_VHP_CLIENT_SECRET:}
+    module: ${TELESOIN_VHP_MODULE:SAD}
+    # Établissements contrôlés par VHP : CODE=identifiant-du-tenant, séparés par des virgules. Un établissement absent
+    # de cette liste n'est pas contrôlé.
+    rattachements: ${TELESOIN_VHP_RATTACHEMENTS:}
+    # Borne de chaque appel, et âge maximal d'un état lu (le temps qu'une désactivation met à prendre effet).
+    delai: ${TELESOIN_VHP_DELAI:PT3S}
+    cache: ${TELESOIN_VHP_CACHE:PT1M}
   identite-numerique:
     # US-649 (ADR-0264) : adresse de retour du fournisseur d'identité citoyenne (SQIN, simulé en démonstration),
     # déclarée à l'identique chez lui. Vide : dérivée de telesoin.federation.retour (…/identite-numerique/retour).

@@ -65,7 +65,9 @@ production et les essais des trois autres (archives « -tests », ADR-0134).
    comportement d'un modèle (orienter vers l'équipe, refuser une question de soin, ne rien inventer), qu'une réponse
    préparée d'avance ne prouverait pas. Ils sont listés dans `LACUNES_ADMISES`; la liste ne fait que se résorber (une
    lacune comblée fait échouer l'essai tant qu'elle n'est pas retirée). Suite : un moteur local ouvert (Ollama) en
-   essai d'intégration.
+   essai d'intégration. — *Mise à jour du 2026-12-15 (ADR-0270)* : `AssistantOuvert` et `GuideOuvert` sont sortis de la
+   liste; `AssistantClaude` et `InterpreteCliniqueClaude` y restent, Ollama ignorant la sortie structurée de l'API
+   Messages.
 6. **Suites de contrat ajoutées** (US-651) : passerelle d'envoi, courrier des partenaires, courrier des travaux,
    géocodeur, optimiseur de routes, annuaire du dossier clinique, dépôt et source de fichiers, émetteur HL7, protocole
    de fédération, essai du fournisseur, interprète clinique; et l'exécution sur Mailpit des suites de courriel et de

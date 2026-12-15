@@ -90,6 +90,12 @@ describe('deposer-la-cartographie.sh', () => {
     assert.match(appel, /deploiement\/ovh\/docker-compose\.production\.yml -f \S+deploiement\/ovh\/docker-compose\.livraison\.yml --profile auto-heberge up -d --no-build itineraires optimiseur geocodeur tuiles api ui$/);
   });
 
+  it('garde la composition propre à l\'hôte quand elle existe : recréer l\'API ne la débranche pas', () => {
+    writeFileSync(join(HOTE, 'telesoin', 'surcharge.yml'), 'services: {}\n');
+    assert.equal(deposer('deploy@hote.exemple', 'telesoin').status, 0);
+    assert.match(readFileSync(JOURNAL_DOCKER, 'utf8'), /docker-compose\.livraison\.yml -f \S+\/telesoin\/surcharge\.yml --profile/);
+  });
+
   it('refuse de partir si une donnée manque, et ne dépose rien', () => {
     preparerLaSource({ sans: ['tuiles/rimouski.pmtiles', 'rimouski-adresses.osm.bz2'] });
     const r = deposer('deploy@hote.exemple', 'telesoin');

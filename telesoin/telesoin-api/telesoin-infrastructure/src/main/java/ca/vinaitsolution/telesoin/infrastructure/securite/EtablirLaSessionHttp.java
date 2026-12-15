@@ -1,8 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.securite;
 
+import ca.vinaitsolution.telesoin.application.identite.JournalDesAuthentifications;
 import ca.vinaitsolution.telesoin.application.identite.OuvrirUneSession;
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -10,6 +13,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -52,6 +56,20 @@ public class EtablirLaSessionHttp {
     private final SecurityContextRepository depotDeContexte =
             new HttpSessionSecurityContextRepository();
 
+    private final GardeDuModuleVhp garde;
+    private final JournalDesAuthentifications journal;
+
+    /** Sans plateforme VHP : aucun établissement n'est contrôlé. */
+    public EtablirLaSessionHttp() {
+        this(GardeDuModuleVhp.eteinte(), null);
+    }
+
+    @Autowired
+    public EtablirLaSessionHttp(GardeDuModuleVhp garde, JournalDesAuthentifications journal) {
+        this.garde = garde;
+        this.journal = journal;
+    }
+
     /**
      * Renouvelle l'identifiant de session.
      *
@@ -67,6 +85,12 @@ public class EtablirLaSessionHttp {
         requete.getSession(true);
     }
 
+    /**
+     * Dépose l'identité, si la plateforme VHP ouvre le module SAD à son établissement (US-639, ADR-0271) : refuser ici
+     * le dit à l'écran de connexion, plutôt que d'ouvrir une session dont chaque requête serait refusée.
+     *
+     * @throws AccesVhpRefuse si l'établissement relève de VHP et que le module ne lui est pas ouvert; rien n'est déposé
+     */
     public void deposer(HttpServletRequest requete, HttpServletResponse reponse,
                         OuvrirUneSession.SessionOuverte session) {
         Set<Role> roles = EnumSet.noneOf(Role.class);
@@ -75,6 +99,7 @@ public class EtablirLaSessionHttp {
         UtilisateurTelesoin utilisateur = new UtilisateurTelesoin(session.identifiant(),
                 new IdentifiantEtablissement(session.etablissement()), roles,
                 session.nomAffichage(), session.identiteDuCompte());
+        exigerLeModuleOuvert(utilisateur, session.identifiantDeConnexion());
 
         SecurityContext contexte = SecurityContextHolder.createEmptyContext();
         contexte.setAuthentication(new UsernamePasswordAuthenticationToken(utilisateur, null,
@@ -84,6 +109,15 @@ public class EtablirLaSessionHttp {
         HttpSession ouverte = requete.getSession(true);
         ouverte.setAttribute(OUVERTE_PAR_CONNEXION, Boolean.TRUE);
         encadrer(ouverte, session);
+    }
+
+    private void exigerLeModuleOuvert(UtilisateurTelesoin utilisateur, String compte) {
+        try {
+            garde.exigerOuvert(utilisateur.etablissement(), utilisateur.roles());
+        } catch (AccesVhpRefuse ferme) {
+            journal.refus(utilisateur.etablissement(), compte, ferme.code());
+            throw ferme;
+        }
     }
 
     /*

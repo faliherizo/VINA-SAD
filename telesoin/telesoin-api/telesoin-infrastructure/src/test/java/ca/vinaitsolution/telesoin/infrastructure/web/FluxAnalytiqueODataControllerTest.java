@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
 import ca.vinaitsolution.telesoin.application.analytique.LireLeFluxAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.CatalogueAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
@@ -24,6 +25,7 @@ import ca.vinaitsolution.telesoin.domain.analytique.VueAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.infrastructure.analytique.AccesParCompteDeLectureJdbc;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -56,11 +58,12 @@ class FluxAnalytiqueODataControllerTest {
     private final LireLeFluxAnalytique.CompteAuthentifie compte = new LireLeFluxAnalytique.CompteAuthentifie(
             new NomDeCompteDeLecture("bi_sq_cn_bi"), new MotDePasseDeLecture("x".repeat(32)),
             new ContexteAutorisation("bi_sq_cn_bi", new IdentifiantEtablissement("SQ-CN"), Set.of(), Set.of()));
+    private final GardeDuModuleVhp gardeVhp = mock(GardeDuModuleVhp.class);
     private MockMvc mvc;
 
     @BeforeEach
     void preparer() {
-        mvc = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, false)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, false, gardeVhp)).build();
         when(flux.authentifier("bi_sq_cn_bi", "secret")).thenReturn(compte);
         when(flux.authentifier(eq("bi_sq_cn_bi"), eq("mauvais"))).thenThrow(new LireLeFluxAnalytique.LectureRefusee());
         when(flux.catalogue(compte)).thenReturn(CATALOGUE);
@@ -78,9 +81,22 @@ class FluxAnalytiqueODataControllerTest {
     }
 
     @Test
+    @DisplayName("US-639 : l'établissement que VHP n'ouvre pas ne lit rien, sur aucune des trois adresses")
+    void moduleVhpFerme() throws Exception {
+        org.mockito.Mockito.doThrow(AccesVhpRefuse.inactif()).when(gardeVhp)
+                .exigerOuvert(new IdentifiantEtablissement("SQ-CN"), Set.of());
+
+        for (String chemin : List.of(RACINE, RACINE + "/$metadata", RACINE + "/demandes")) {
+            mvc.perform(avecCompte(get(chemin), "secret")).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("AccesRefuse"));
+        }
+        org.mockito.Mockito.verify(flux, org.mockito.Mockito.never()).catalogue(compte);
+    }
+
+    @Test
     @DisplayName("TLS exigé : en clair, refus sans invitation à s'authentifier ni lecture du mot de passe; chiffré, servi")
     void connexionChiffree() throws Exception {
-        MockMvc enProduction = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, true)).build();
+        MockMvc enProduction = MockMvcBuilders.standaloneSetup(new FluxAnalytiqueODataController(flux, 1, true, gardeVhp)).build();
 
         for (String chemin : List.of(RACINE, RACINE + "/$metadata", RACINE + "/demandes")) {
             enProduction.perform(avecCompte(get(chemin), "secret")).andExpect(status().isForbidden())

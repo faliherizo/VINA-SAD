@@ -2,10 +2,13 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.domain.interfacage.IndexPatientIndisponible;
 import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
+import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
+import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
+import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.domain.partage.MotifDeRefus;
@@ -17,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.plateforme.FonctionnaliteNonOfferte;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModuleInactif;
+import ca.vinaitsolution.telesoin.infrastructure.securite.FiltreDuModuleVhp;
 import jakarta.validation.ConstraintViolationException;
 import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
@@ -28,9 +32,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -120,6 +126,21 @@ public class GestionnaireErreurs {
     }
 
     /**
+     * Le module SAD de l'établissement n'est pas ouvert sur la plateforme VHP (US-639, ADR-0271) : 403 s'il faut
+     * s'adresser à son administration, 503 et un délai s'il suffit de réessayer. La clé stable distingue les deux.
+     */
+    @ExceptionHandler(AccesVhpRefuse.class)
+    public ResponseEntity<ProblemDetail> accesVhpRefuse(AccesVhpRefuse exception) {
+        HttpStatus statut = FiltreDuModuleVhp.statut(exception);
+        ProblemDetail probleme = probleme(statut, exception.estPassager() ? "module-vhp-inverifiable"
+                : "module-vhp-inactif");
+        duDomaine(probleme, exception);
+        probleme.setProperty("code", exception.code());
+        ResponseEntity.BodyBuilder reponse = ResponseEntity.status(statut);
+        return (exception.estPassager() ? reponse.header(HttpHeaders.RETRY_AFTER, "60") : reponse).body(probleme);
+    }
+
+    /**
      * Refus prononcé par Spring Security, en amont du domaine. Le message reste volontairement
      * générique : préciser quel rôle manque renseignerait un attaquant sur le modèle d'habilitation.
      */
@@ -185,6 +206,28 @@ public class GestionnaireErreurs {
         // Une seule phrase avec le message du domaine, rédigé en français : elle s'annonce en français.
         duDomaine(probleme, exception.getMessage()
                 + " Vous pouvez réessayer ; le dossier reste consultable entre-temps.");
+        return probleme;
+    }
+
+    /**
+     * L'assistant de l'usager ne répond pas (US-651) : 503, et la voie qui reste ouverte — écrire à l'équipe.
+     *
+     * <p>Le message de l'exception ne part pas à l'écran : il nomme l'erreur technique du moteur distant.
+     */
+    @ExceptionHandler(AssistanceIndisponible.class)
+    public ProblemDetail assistanceIndisponible(AssistanceIndisponible exception) {
+        JOURNAL.warn("Assistant indisponible : {}", exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "assistance-indisponible");
+        redige(probleme, "refus.detail.assistance-indisponible");
+        return probleme;
+    }
+
+    /** Le guide de l'application ne répond pas (US-651) : 503; le mode d'emploi, lui, reste consultable. */
+    @ExceptionHandler(GuideIndisponible.class)
+    public ProblemDetail guideIndisponible(GuideIndisponible exception) {
+        JOURNAL.warn("Guide de l'application indisponible : {}", exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "guide-indisponible");
+        redige(probleme, "refus.detail.guide-indisponible");
         return probleme;
     }
 

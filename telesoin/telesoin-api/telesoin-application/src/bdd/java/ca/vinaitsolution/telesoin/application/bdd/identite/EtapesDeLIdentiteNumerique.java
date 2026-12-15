@@ -256,7 +256,7 @@ public class EtapesDeLIdentiteNumerique {
         }
 
         @Override
-        public void compteInconnu(String identifiantSaisi, String voie) {
+        public void compteInconnu(String identifiantSaisi, String voie, String motif) {
             // muet : voir la javadoc du champ
         }
 

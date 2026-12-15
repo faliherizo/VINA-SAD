@@ -562,7 +562,7 @@ export class Connexion implements OnInit, OnDestroy {
        */
       const verrou = erreur instanceof HttpErrorResponse
         && typeof erreur.error?.detail === 'string'
-        && erreur.error.detail.includes('quelques minutes');
+        && (erreur.error.detail.includes('quelques minutes') || estUnRefusDuModuleVhp(erreur));
       this.messageDEchec.set(
         verrou
           ? erreur.error.detail
@@ -653,6 +653,9 @@ export class Connexion implements OnInit, OnDestroy {
       await this.routeur.navigate(['/accueil']);
       return;
     }
+    if (this.annoncerLeModuleVhpFerme(issue)) {
+      return;
+    }
     /*
      * Message indifférencié, comme pour le mot de passe.
      *
@@ -662,6 +665,18 @@ export class Connexion implements OnInit, OnDestroy {
     this.messageDEchec.set(
       this.t('ecran.connexion.la-connexion-par-le-service-d-identites'),
     );
+  }
+
+  /**
+   * US-639 (ADR-0271) : l'identité est confirmée, mais la plateforme VHP n'ouvre pas le module à l'établissement.
+   * Réessayer ou s'adresser à son administration sont deux gestes différents : les deux issues se disent.
+   */
+  private annoncerLeModuleVhpFerme(issue: string): boolean {
+    if (issue !== 'module-vhp-inactif' && issue !== 'module-vhp-inverifiable') {
+      return false;
+    }
+    this.messageDEchec.set(this.t(`ecran.connexion.${issue}`));
+    return true;
   }
 
   /**
@@ -684,6 +699,9 @@ export class Connexion implements OnInit, OnDestroy {
     }
     if (issue === 'garantie-insuffisante') {
       this.messageDEchec.set(this.t('ecran.connexion.identite-numerique.garantie-insuffisante'));
+      return;
+    }
+    if (this.annoncerLeModuleVhpFerme(issue)) {
       return;
     }
     this.messageDEchec.set(this.t(issue === 'non-liee'
@@ -762,10 +780,16 @@ export class Connexion implements OnInit, OnDestroy {
  * institutionnelle exigée — dite seulement après un mot de passe juste, elle indique la bonne
  * porte — et la limitation de débit, qui dit d'attendre plutôt que de s'acharner.
  */
+/** Les créances étaient bonnes : le refus vient de la plateforme VHP, et son message dit quoi faire (ADR-0271). */
+function estUnRefusDuModuleVhp(erreur: HttpErrorResponse): boolean {
+  return typeof erreur.error?.code === 'string' && erreur.error.code.startsWith('erreur.module-vhp-');
+}
+
 function messageDeRefus(erreur: unknown, t: Traduction<keyof typeof LIBELLES_CONNEXION>): string {
   if (erreur instanceof HttpErrorResponse) {
     const detail = typeof erreur.error?.detail === 'string' ? erreur.error.detail : null;
-    if (detail && (erreur.error?.code === 'connexion-institutionnelle-exigee' || erreur.status === 429)) {
+    if (detail && (erreur.error?.code === 'connexion-institutionnelle-exigee' || erreur.status === 429
+      || estUnRefusDuModuleVhp(erreur))) {
       return detail;
     }
   }

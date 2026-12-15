@@ -27,6 +27,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -74,17 +75,35 @@ public class RecevoirDICLSC implements SuivreLesInterfaces.RepriseSortante {
         this.identifiants = identifiants;
     }
 
-    /** Un passage pour un établissement : chaque fichier déposé est lu, consigné, puis classé. */
-    public Bilan executer(IdentifiantEtablissement etablissement) {
+    /**
+     * Un passage pour un établissement : chaque fichier déposé est lu, consigné, puis classé.
+     *
+     * <p>Le dépôt est commun à tous les établissements de la plateforme : le lot qui en nomme un autre est laissé en
+     * place pour lui. Le prendre le lui ferait perdre, et verserait ses renseignements au journal d'un tiers. Un lot
+     * dont le destinataire est inconnu de la plateforme, ou illisible, est pris, pour que son rejet se voie.
+     *
+     * @param connus tous les établissements de la plateforme, même suspendus : leur lot les attend
+     */
+    public Bilan executer(IdentifiantEtablissement etablissement, Set<IdentifiantEtablissement> connus) {
         ContexteAutorisation contexte = ContexteAutorisation.systeme(etablissement);
         int lots = 0;
         int faits = 0;
         for (String nom : entrees.source().aRecevoir()) {
-            faits += recevoir(contexte, nom, entrees.source().lire(nom));
+            byte[] contenu = entrees.source().lire(nom);
+            if (attendAutrui(contenu, etablissement, connus)) {
+                continue;
+            }
+            faits += recevoir(contexte, nom, contenu);
             entrees.source().classer(nom);
             lots++;
         }
         return new Bilan(lots, faits);
+    }
+
+    private static boolean attendAutrui(byte[] contenu, IdentifiantEtablissement etablissement,
+                                        Set<IdentifiantEtablissement> connus) {
+        return LotRecuDICLSC.destinataire(contenu).filter(code -> !code.equals(etablissement.code()))
+                .filter(code -> connus.stream().anyMatch(connu -> connu.code().equals(code))).isPresent();
     }
 
     /** Relit un lot tel qu'il a été consigné, et propose ce qui se rapproche désormais. */

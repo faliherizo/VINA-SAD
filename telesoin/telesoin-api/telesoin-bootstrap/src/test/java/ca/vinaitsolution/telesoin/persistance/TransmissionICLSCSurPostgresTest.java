@@ -225,13 +225,13 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
         String numero = "L-" + suffixe;
         Files.writeString(RACINE.resolve("sortant").resolve(numero + ".tsi"), lotEntrant(numero, ici,
                 "ICLSC-R" + suffixe));
-        assertThat(recevoir.executer(ici)).isEqualTo(
+        assertThat(recevoir.executer(ici, java.util.Set.of(ici))).isEqualTo(
                 new ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC.Bilan(1, 2));
         assertThat(RACINE.resolve("sortant").resolve(numero + ".tsi")).doesNotExist();
         assertThat(RACINE.resolve("sortant/recus").resolve(numero + ".tsi")).exists();
         Files.copy(RACINE.resolve("sortant/recus").resolve(numero + ".tsi"),
                 RACINE.resolve("sortant").resolve(numero + ".tsi"));
-        assertThat(recevoir.executer(ici).faits()).isZero();
+        assertThat(recevoir.executer(ici, java.util.Set.of(ici)).faits()).isZero();
         assertThat(jdbc.queryForObject("select count(*) from message_d_interface where etablissement = ? and flux = "
                 + "'iclsc-entrant'", Long.class, ici.code())).isEqualTo(1);
         JsonNode faits = lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"));

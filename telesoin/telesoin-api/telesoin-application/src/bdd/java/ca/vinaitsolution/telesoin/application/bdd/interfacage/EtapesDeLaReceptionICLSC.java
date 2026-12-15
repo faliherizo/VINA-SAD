@@ -117,7 +117,7 @@ public class EtapesDeLaReceptionICLSC {
 
     @Quand("la réception d'I-CLSC passe")
     public void passe() {
-        recevoir.executer(ICI);
+        recevoir.executer(ICI, java.util.Set.of(ICI));
     }
 
     @Quand("Paul porte l'identifiant I-CLSC {string} et le pilote reprend le lot {string}")

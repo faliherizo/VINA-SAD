@@ -209,7 +209,7 @@ public class OuvrirUneSession {
                 identifiants.identifiant().trim().toLowerCase());
         if (trouve.isEmpty()) {
             empreintes.eprouverAVide(identifiants.motDePasse());
-            journal.compteInconnu(identifiants.identifiant(), "mot-de-passe");
+            journal.compteInconnu(identifiants.identifiant(), "mot-de-passe", "identifiant inconnu");
             throw refus();
         }
         CompteUtilisateur compte = trouve.get();

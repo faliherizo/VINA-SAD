@@ -2,6 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.tempsreel;
 
 import ca.vinaitsolution.telesoin.application.donnees.ComptesEnVigueur;
 import ca.vinaitsolution.telesoin.application.identite.DossiersEnVigueur;
+import ca.vinaitsolution.telesoin.application.plateforme.vhp.GardeDuModuleVhp;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
 import java.time.Clock;
@@ -50,21 +51,28 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
     private final Clock horloge;
     private final ValiditeDesSessions validite;
     private final DossiersEnVigueur dossiers;
+    private final GardeDuModuleVhp gardeVhp;
 
     public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge,
                                     ValiditeDesSessions validite) {
-        this(comptes, connexions, horloge, validite, DossiersEnVigueur.AUCUNE_FUSION);
+        this(comptes, connexions, horloge, validite, DossiersEnVigueur.AUCUNE_FUSION, GardeDuModuleVhp.eteinte());
     }
 
-    /** Avec le dossier en vigueur d'une session d'usager ouverte au dossier conservé d'une fusion (US-647). */
+    /**
+     * Avec le dossier en vigueur d'une session d'usager ouverte au dossier conservé d'une fusion (US-647), et le
+     * contrôle du module SAD par la plateforme VHP (US-639).
+     */
+    @SuppressWarnings("java:S107") // Chaque dépendance arrive par injection.
     @Autowired
     public IdentiteDeLaSessionStomp(ComptesEnVigueur comptes, ConnexionsTempsReel connexions, Clock horloge,
-                                    ValiditeDesSessions validite, DossiersEnVigueur dossiers) {
+                                    ValiditeDesSessions validite, DossiersEnVigueur dossiers,
+                                    GardeDuModuleVhp gardeVhp) {
         this.comptes = comptes;
         this.connexions = connexions;
         this.horloge = horloge;
         this.validite = validite;
         this.dossiers = dossiers;
+        this.gardeVhp = gardeVhp;
     }
 
     @Override
@@ -82,15 +90,19 @@ public class IdentiteDeLaSessionStomp implements ChannelInterceptor {
     }
 
     /**
-     * Refuse une identité dont la session est close ou expirée, ou dont le compte n'est plus en
-     * vigueur.
+     * Refuse une identité dont la session est close ou expirée, dont le compte n'est plus en
+     * vigueur, ou dont l'établissement n'a plus le module SAD ouvert sur la plateforme VHP (ADR-0271).
      *
      * @throws AccesRefuse si cette connexion ne doit plus rien demander ni recevoir
      */
     void exigerEnVigueur(UtilisateurTempsReel identite) {
-        if (!identite.issuDUneSession()) {
-            return;
+        if (identite.issuDUneSession()) {
+            exigerUneSessionEnVigueur(identite);
         }
+        gardeVhp.exigerOuvert(identite.utilisateur().etablissement(), identite.utilisateur().roles());
+    }
+
+    private void exigerUneSessionEnVigueur(UtilisateurTempsReel identite) {
         if (!identite.sessionEnCours(horloge.instant(), validite)) {
             throw new AccesRefuse("refus.infrastructure.tempsreel.session-qui-ouvert-connexion-close",
                     "La session qui a ouvert cette connexion est close.");

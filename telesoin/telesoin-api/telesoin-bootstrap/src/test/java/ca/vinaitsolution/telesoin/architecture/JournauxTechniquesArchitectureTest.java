@@ -128,7 +128,13 @@ class JournauxTechniquesArchitectureTest {
             Map.entry("GardeDuCloisonnement", "nom du rôle PostgreSQL de la connexion de l'application; aucune donnée "
                     + "(ADR-0090)"),
             Map.entry("GestionnaireErreurs", "moteur des routes absent ou injoignable, et son réglage; aucune adresse "
-                    + "ni aucun lieu (ADR-0062)"));
+                    + "ni aucun lieu (ADR-0062)"),
+            Map.entry("ConfigurationPlateformeVhp", "codes des établissements que la plateforme VHP contrôle et "
+                    + "identifiants de leurs tenants, au démarrage; jamais l'adresse du client ni son secret (ADR-0271)"),
+            Map.entry("EtatDesModulesVhpHttp", "code du module, identifiant du tenant VHP et nature de la panne; "
+                    + "jamais le jeton ni le secret (ADR-0271)"),
+            Map.entry("OrdonnanceurDuManifesteVhp", "version du manifeste publié à VHP, issue ou nature de la panne; "
+                    + "jamais le jeton ni le secret (ADR-0271)"));
 
     /**
      * Argument d'appel admis malgré la liste des noms interdits (classe : argument) → motif. Les
@@ -138,7 +144,11 @@ class JournauxTechniquesArchitectureTest {
             "RevalidationDesDiffusions:refus.getMessage()", "message d'un AccesRefuse du domaine, rédigé par le "
                     + "code : « Connexion temps réel inconnue. », « Abonnement refusé. »",
             "GestionnaireErreurs:exception.getMessage()", "message d'un MoteurDeRoutesIndisponible, rédigé par le "
-                    + "code : moteur et réglage manquants, ou « Le géocodeur ne répond pas. »; jamais une adresse");
+                    + "code : moteur et réglage manquants, ou « Le géocodeur ne répond pas. »; jamais une adresse",
+            "EtatDesModulesVhpHttp:panne.getMessage()", "message d'une PlateformeVhpIndisponible, rédigé par le code : "
+                    + "étape en échec et statut HTTP; la réponse de la plateforme n'y est pas",
+            "OrdonnanceurDuManifesteVhp:panne.getMessage()", "message d'une PublicationVhpImpossible, rédigé par le "
+                    + "code : étape en échec et statut HTTP; la réponse de la plateforme n'y est pas");
 
     private static final Pattern ECRITURE_AU_JOURNAL = Pattern.compile(
             "LoggerFactory|System\\.getLogger|java\\.util\\.logging|System\\.(out|err)\\b|printStackTrace\\(");

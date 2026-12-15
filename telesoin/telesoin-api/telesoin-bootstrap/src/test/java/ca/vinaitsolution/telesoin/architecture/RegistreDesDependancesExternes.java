@@ -28,12 +28,14 @@ final class RegistreDesDependancesExternes {
      * langage (orienter vers l'équipe, refuser une question de soin, ne rien inventer), qu'une réponse préparée d'avance
      * ne prouverait pas. La liste ne fait que se résorber; une lacune comblée en sort (essai {@code lacunesBornees}).
      */
-    static final Set<String> LACUNES_ADMISES = Set.of("AssistantClaude", "AssistantOuvert", "GuideOuvert",
-            "InterpreteCliniqueClaude");
+    static final Set<String> LACUNES_ADMISES = Set.of("AssistantClaude", "InterpreteCliniqueClaude");
 
-    private static final String LACUNE_MODELE = "contrat comportemental d'un modèle de langage : joué contre la doublure "
-            + "locale seulement; l'adaptateur est éprouvé contre un serveur local au protocole (conversion, refus, "
-            + "indisponibilité) — suite US-651 : brancher un moteur local ouvert (Ollama) en essai d'intégration";
+    private static final String LACUNE_MODELE = "contrat joué contre la doublure locale seulement : Ollama sert l'API "
+            + "Messages mais y ignore la sortie structurée (output_config.format), donc aucune réponse conforme n'en "
+            + "revient; l'adaptateur y est éprouvé pour son protocole et son indisponibilité "
+            + "(AdaptateursAnthropicSurOllamaTest), et contre un serveur local pour la conversion (ADR-0270)";
+
+    private static final String OLLAMA_ROLE = "petit modèle de langage réel servi par Ollama en conteneur (ADR-0270)";
 
     private static final String MAILPIT = "axllent/mailpit";
     private static final String MAILPIT_ROLE = "Mailpit, la boîte de démonstration (docker-compose.courriel.yml, "
@@ -109,12 +111,14 @@ final class RegistreDesDependancesExternes {
                 avecLacune("Fournisseur d'IA distant (API Messages)", "AssistantClaude", "AssistantConversationnel",
                         "ContratDAssistantTest", "⛔ fournisseur retenu, entente et clé (aucun par défaut)",
                         Doublure.classe("AssistantLocal", "assistant local sans modèle, celui de la démonstration")),
-                avecLacune("Moteur d'IA au protocole ouvert", "AssistantOuvert", "AssistantConversationnel",
+                dependance("Moteur d'IA au protocole ouvert", "AssistantOuvert", "AssistantConversationnel",
                         "ContratDAssistantTest", "⛔ moteur retenu par l'organisme (aucun par défaut)",
-                        Doublure.classe("AssistantLocal", "assistant local sans modèle, celui de la démonstration")),
-                avecLacune("Moteur d'IA au protocole ouvert", "GuideOuvert", "GuideDeLApplication",
+                        Doublure.classe("AssistantLocal", "assistant local sans modèle, celui de la démonstration"),
+                        Doublure.classe("MoteurOllamaDEssai", OLLAMA_ROLE)),
+                dependance("Moteur d'IA au protocole ouvert", "GuideOuvert", "GuideDeLApplication",
                         "ContratDuGuideTest", "⛔ moteur retenu par l'organisme (aucun par défaut)",
-                        Doublure.classe("GuideLocal", "guide local par recherche dans l'aide")),
+                        Doublure.classe("GuideLocal", "guide local par recherche dans l'aide"),
+                        Doublure.classe("MoteurOllamaDEssai", OLLAMA_ROLE)),
                 avecLacune("Fournisseur d'IA distant (API Messages)", "InterpreteCliniqueClaude", "InterpreteClinique",
                         "ContratDeLInterpreteClinique", "⛔ fournisseur retenu, entente et clé (aucun par défaut)",
                         Doublure.classe("InterpreteCliniqueLocal", "lecture locale par règles, sans modèle")),
@@ -231,6 +235,16 @@ final class RegistreDesDependancesExternes {
                         "⛔ compte client Télésoin sur vinasign.vinaitsolution.com (US-636)",
                         Doublure.classe("SimulateurVinaSign", "simulateur de l'API v1"),
                         Doublure.classe("BacASableVinaSign", "le vrai VinaSign en conteneurs")),
+                dependance("Plateforme VHP (état du module SAD)", "EtatDesModulesVhpHttp", "EtatDesModulesVhp",
+                        "ContratDeLEtatDesModulesVhp",
+                        "⛔ secret du client vhp-sad-api et identifiant du tenant, sur la plateforme déployée (US-639)",
+                        Doublure.classe("SimulateurPlateformeVhp", "simulateur de l'API de service et de son émetteur"),
+                        Doublure.classe("PlateformeVhpEnMemoire", "la plateforme en mémoire, pour l'application")),
+                dependance("Plateforme VHP (manifeste du module SAD)", "PublicationDuManifesteVhpHttp",
+                        "PublicationDuManifesteVhp", "ContratDeLaPublicationDuManifesteVhp",
+                        "⛔ secret du client vhp-sad-api, sur la plateforme déployée (US-639)",
+                        Doublure.classe("SimulateurPlateformeVhp", "simulateur de l'API de service et de son émetteur"),
+                        Doublure.classe("PlateformeVhpEnMemoire", "la plateforme en mémoire, pour l'application")),
                 dependance("APNs (voie VoIP)", "PasserelleApnsVoip", "PasserelleDeSonnerie",
                         "ContratDeLaPasserelleDeSonnerie", "⛔ compte Apple Developer, clé .p8 et droit VoIP (E-16)",
                         Doublure.classe("SimulateurDeVoie", "simulateur fidèle au contrat public d'Apple"),
@@ -248,6 +262,8 @@ final class RegistreDesDependancesExternes {
                         "garde d'immuabilité lue sur le conteneur au démarrage"),
                 sert("ExigenceDImmuabilite", "CoffreDesAncragesAzureBlob", "interface de la garde d'immuabilité"),
                 sert("JetonsVinaSign", "SignatureElectroniqueVinaSign", "jeton OAuth2 par assertion JWT de VinaSign"),
+                sert("AppelsDeLaPlateformeVhp", "EtatDesModulesVhpHttp", "appel authentifié à l'API de service VHP"),
+                sert("JetonsPlateformeVhp", "EtatDesModulesVhpHttp", "jeton de service VHP, une portée par instance"),
                 sert("MetadonneesOidc", "FederationOidc", "découverte et clés publiées du fournisseur"),
                 sert("ChiffrementMllp", "EmetteurMllp", "prises TLS 1.3 de MLLP, à l'émission comme à l'écoute"),
                 sert("CanalVersLeService", "AnalyseurClamAv", "canal TCP vers clamd, en clair ou en TLS"),

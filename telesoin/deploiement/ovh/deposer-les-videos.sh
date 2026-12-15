@@ -71,5 +71,5 @@ if [ "$demarrer" = non ]; then
 fi
 
 # La même composition que la livraison (deploiement/pipeline/ovh.mjs, compose()).
-"${SSH[@]}" "$hote" "r=\$HOME/$racine; docker compose -p $racine --project-directory \$r/courante --env-file \$r/.env --env-file \$r/.env.livraison -f \$r/courante/docker-compose.yml -f \$r/courante/deploiement/ovh/docker-compose.production.yml -f \$r/courante/deploiement/ovh/docker-compose.livraison.yml --profile auto-heberge up -d --no-build --force-recreate ui"
+"${SSH[@]}" "$hote" "r=\$HOME/$racine; docker compose -p $racine --project-directory \$r/courante --env-file \$r/.env --env-file \$r/.env.livraison -f \$r/courante/docker-compose.yml -f \$r/courante/deploiement/ovh/docker-compose.production.yml -f \$r/courante/deploiement/ovh/docker-compose.livraison.yml \$(test -f \$r/surcharge.yml && echo -f \$r/surcharge.yml) --profile auto-heberge up -d --no-build --force-recreate ui"
 echo "Vidéos publiées : la vitrine les montre."
