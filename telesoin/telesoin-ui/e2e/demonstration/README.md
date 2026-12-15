@@ -3,7 +3,14 @@
 > Scénarios de la campagne e2e filmée et commentée **US-628** (la dernière story, tournée après toutes les autres),
 > écrits **par profil utilisateur** et **comme une présentation** : chaque fichier `profil-*.md` est un jeu de
 > diapositives, une diapositive par exigence montrée. Les données et la narration sont en JSON à côté
-> (`donnees/profil-*.json`). Aucun spec n'est encore écrit : ces fichiers sont l'entrée du spec filmé d'US-628.
+> (`donnees/profil-*.json`). Les specs filmés qui les jouent sont dans `us-628/`, un acte par profil (voir « Tourner » ci-dessous).
+>
+> **Tourner.** Le film se tourne sur la pile locale de tournage, qui exécute la composition du serveur OVH ; le
+> serveur est ensuite seulement validé (ADR-0272). Depuis `telesoin/` : `deploiement/pile-de-tournage.sh monter
+> <.env.livraison>` ; puis depuis `telesoin-ui/` : `npm run film:repeter` (sans vidéo), `npm run film:tourner`,
+> `npm run film:monter`. `FILM_DIAPOSITIVES=DEMO-INT-15,…` retourne ces seules diapositives ; `FILM_SANS_SUFFIXE=1`
+> n'ajoute aucun code d'exécution aux textes saisis, sur une base neuve seulement. Les visites du jour et la tournée
+> mobile dépendent de l'heure : tourner entre 15 h 15 et minuit.
 >
 > Les anciens fichiers de ce dossier (`01-profils.spec.ts` à `11-exploitation.spec.ts`, `film.ts`, `assembler.mjs`)
 > sont le film de démonstration de la pile locale (projet Playwright `demonstration`) ; ils ne sont pas touchés.
@@ -19,7 +26,7 @@
    une exigence qui concerne plusieurs profils est montrée aussi dans les autres.
 4. L'écran présenté est **visible** dans la vidéo, chaque page testée est **descendue jusqu'en bas**, et **rien n'est
    accéléré**.
-5. Exigence permanente : vidéos tirées des **vrais e2e sur la démonstration OVH** (`https://telesoin.vinaitsolution.com`),
+5. Exigence permanente : vidéos tirées de **vrais e2e** (pile locale depuis le 2026-12-15, OVH validé ensuite),
    voix française synchronisée geste par geste, **au moins 50 minutes** au total, chaque fonctionnalité montrée en
    détail (créer, modifier, retirer, assigner, listes).
 
@@ -60,7 +67,7 @@ image incohérente. Le critère 1.1 se montre en français seulement.
 
 `donnees/profil-*.json` porte **tout** le scénario : pour chaque diapositive, ses critères, son écran, son état de
 départ, ses gestes (`cle`, `geste`, `voir`, `narration`), ses contrôles, sa suite et ses données saisies. Le
-fichier `.md` en est la présentation lisible ; le futur spec lit le JSON (la clé `cle` est celle de `dire()`), et un
+fichier `.md` en est la présentation lisible ; le spec lit le JSON (la clé `cle` est celle de `dire()`), et un
 essai d'US-628 vérifie que les deux disent la même chose. Les règles des données sont celles de la campagne OVH
 (`e2e/ovh/campagne-ovh.md`) :
 
