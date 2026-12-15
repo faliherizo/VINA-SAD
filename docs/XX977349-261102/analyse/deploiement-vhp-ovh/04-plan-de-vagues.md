@@ -347,7 +347,12 @@ Ensuite, à l'écran d'exploitation de Télésoin, déclarer le fournisseur de l
 - secret `env:TELESOIN_OIDC_DEMO_VHP` ;
 - `mfaExigeeDuFournisseur` levé : il faut que G-4, le parcours MFA avec `amr` du royaume `vhp`, soit fait.
 
-Puis, à la console VHP (par `console-bff`), activer le module `SAD` pour le tenant `cisss-demo`.
+Puis activer le module `SAD` pour le tenant `cisss-demo` (la console n'a pas d'écran, B-03), une fois le manifeste publié :
+
+```bash
+ssh deploy@<hôte> 'python3 - demo.sante.vinaitsolution.com <identifiant du tenant> SAD actif' \
+  < telesoin/deploiement/ovh/vhp/keycloak/module-d-un-locataire.py
+```
 
 ### Contrôles de santé
 
