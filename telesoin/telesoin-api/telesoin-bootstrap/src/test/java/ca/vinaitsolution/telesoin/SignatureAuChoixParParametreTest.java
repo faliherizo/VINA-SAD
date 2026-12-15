@@ -80,7 +80,8 @@ class SignatureAuChoixParParametreTest {
     }
 
     private FournisseursDeSignatureElectronique fournisseurs(MockEnvironment environnement) {
-        return configuration.fournisseursDeSignatureElectronique(environnement, HORLOGE, voies(environnement));
+        return configuration.fournisseursDeSignatureElectronique(environnement, HORLOGE, voies(environnement),
+                configuration.exigencesDHorodatage(parametres));
     }
 
     private VoiesDeSignatureRetenues voies(MockEnvironment environnement) {

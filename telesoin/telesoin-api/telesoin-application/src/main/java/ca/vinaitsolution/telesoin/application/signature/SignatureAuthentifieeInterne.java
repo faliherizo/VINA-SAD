@@ -30,6 +30,11 @@ public final class SignatureAuthentifieeInterne implements ServiceDeSignatureEle
     }
 
     @Override
+    public boolean horodate() {
+        return false;
+    }
+
+    @Override
     public SceauElectronique sceller(EmpreinteDuContenu empreinte) {
         return new SceauElectronique(FOURNISSEUR, empreinte, Optional.empty(), false, horloge.instant());
     }

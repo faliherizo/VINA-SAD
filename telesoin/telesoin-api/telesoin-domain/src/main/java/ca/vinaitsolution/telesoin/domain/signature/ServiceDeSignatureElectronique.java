@@ -20,6 +20,9 @@ public interface ServiceDeSignatureElectronique {
     /** Le code du fournisseur, inscrit dans chaque sceau qu'il appose. */
     String fournisseur();
 
+    /** Vrai si ce fournisseur joint à ses sceaux le jeton d'une autorité d'horodatage tierce (US-653, ADR-0273). */
+    boolean horodate();
+
     SceauElectronique sceller(EmpreinteDuContenu empreinte);
 
     VerificationDuSceau verifier(EmpreinteDuContenu empreinte, SceauElectronique sceau);

@@ -8,6 +8,7 @@ import ca.vinaitsolution.telesoin.domain.route.DepotLieux;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.servicerendu.LieuxDesPrestations;
 import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
+import ca.vinaitsolution.telesoin.domain.signature.DocumentAHorodater;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import java.net.http.HttpClient;
@@ -40,8 +41,8 @@ final class AdaptateursDesPreuves {
 
     static OutilsDesPreuves outils(FournisseursDeSignatureElectronique fournisseurs, DepotLieux lieux,
                                    Optional<Geocodeur> geocodeur, Clock horloge) {
-        return new OutilsDesPreuves((etablissement, empreinte) -> sceau(fournisseurs.pour(etablissement)
-                .sceller(new EmpreinteDuContenu(empreinte))), lieux(lieux, geocodeur, horloge));
+        return new OutilsDesPreuves((etablissement, empreinte) -> sceau(fournisseurs.sceller(etablissement,
+                DocumentAHorodater.CONFIRMATION_DE_SERVICE, new EmpreinteDuContenu(empreinte))), lieux(lieux, geocodeur, horloge));
     }
 
     /** Le sceau du module des signatures, traduit pour le suivi des services rendus, qui n'en dépend pas. */

@@ -47,6 +47,11 @@ public final class SignatureElectroniqueVinaSign implements ServiceDeSignatureEl
     }
 
     @Override
+    public boolean horodate() {
+        return true;
+    }
+
+    @Override
     public SceauElectronique sceller(EmpreinteDuContenu empreinte) {
         JsonNode signature = appeler(() -> client.post().uri(acces.serveur().resolve("/api/v1/empreintes/signature"))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jetons.jeton())
