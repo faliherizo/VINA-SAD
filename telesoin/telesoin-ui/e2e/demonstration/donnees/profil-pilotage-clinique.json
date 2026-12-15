@@ -52,8 +52,8 @@
       "titre": "Solution et documentation en français",
       "sujet": "Le pilote clinique se connecte par l'écran réel et arrive à son accueil, en français.",
       "ecran": {
-        "route": "/tableau-bord",
-        "titre": "Tableau de bord populationnel"
+        "route": "/accueil",
+        "titre": "Tableau de coordination"
       },
       "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
       "reprend": [],
@@ -64,25 +64,25 @@
           "cle": "connexion",
           "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `dr.gagnon` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
           "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
-          "narration": "Le docteur Gagnon, pilote clinique, se connecte. Son tableau de bord s'ouvre."
+          "narration": "Le docteur Gagnon, pilote clinique, se connecte. Son tableau de coordination s'ouvre."
         },
         {
           "cle": "accueil",
-          "geste": "Laisser l'accueil se charger, sans aucun geste",
-          "voir": "Son tableau de bord : la file des alertes, ses compteurs et ses filtres",
-          "narration": "Voici ce qui l'attend en arrivant."
+          "geste": "Parcourir l'accueil du regard : demandes, interventions, anomalies",
+          "voir": "Son tableau de coordination : demandes à traiter, interventions non assignées, anomalies, charge de l'équipe",
+          "narration": "Voici ce qui l'attend en arrivant : demandes à traiter, interventions à assigner, anomalies, et la charge de son équipe."
         },
         {
           "cle": "navigation",
-          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
-          "voir": "Les menus du profil, en français, et seulement eux",
+          "geste": "Survoler les rubriques de la navigation, une à une",
+          "voir": "Les rubriques du profil, en français, et seulement elles",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
         }
       ],
       "controles": [
         "Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).",
         "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
-        "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
+        "La navigation ne contient que des rubriques du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
       ],
       "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
       "donnees": {}
@@ -98,7 +98,7 @@
       "ecran": {
         "route": "/partenaires",
         "titre": "Répertoire des partenaires",
-        "menu": "Suivi"
+        "menu": "Partenaires"
       },
       "depart": "Demandes de services, en français.",
       "reprend": [
@@ -109,7 +109,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Répertoire des partenaires »",
+          "geste": "Menu Partenaires → « Répertoire des partenaires »",
           "voir": "Le répertoire, paginé",
           "narration": "Le pilote clinique ouvre le répertoire des partenaires."
         },
@@ -185,7 +185,9 @@
         "responsable": "Martine Côté",
         "telephoneResponsable": "418-555-0191",
         "capacite": "12",
-        "compte": "partenaire.demonstration"
+        "compte": "partenaire.demonstration",
+        "type": "Entreprise d'économie sociale en aide à domicile (EÉSAD)",
+        "entente": "VINA-ENT"
       }
     },
     {
@@ -199,7 +201,7 @@
       "ecran": {
         "route": "/questionnaires",
         "titre": "Questionnaires",
-        "menu": "Configuration"
+        "menu": "Administration"
       },
       "depart": "Fiche du partenaire.",
       "reprend": [
@@ -210,7 +212,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Configuration → « Questionnaires »",
+          "geste": "Menu Administration → « Questionnaires »",
           "voir": "La conception des questionnaires",
           "narration": "Le pilote ouvre la conception des questionnaires, sans aucune programmation."
         },
@@ -253,7 +255,32 @@
       "suite": "L'éditeur du brouillon reste ouvert.",
       "donnees": {
         "codeSaisi": "demo-tension",
-        "titre": "Prise de tension à domicile"
+        "titre": "Prise de tension à domicile",
+        "destination": "L'intervenant, au dossier de l'usager",
+        "questions": [
+          {
+            "code": "NOM",
+            "libelle": "Nom de l'usager",
+            "type": "Texte libre",
+            "preremplir": "Nom (fiche de l'usager)"
+          },
+          {
+            "code": "SYSTOLIQUE",
+            "libelle": "Pression systolique (mm Hg)",
+            "type": "Valeur numérique"
+          },
+          {
+            "code": "DIASTOLIQUE",
+            "libelle": "Pression diastolique (mm Hg)",
+            "type": "Valeur numérique"
+          }
+        ],
+        "validation": {
+          "code": "TENSION-COHERENTE",
+          "expression": "SYSTOLIQUE > DIASTOLIQUE",
+          "message": "La pression systolique doit dépasser la diastolique.",
+          "question": "SYSTOLIQUE"
+        }
       }
     },
     {
@@ -267,7 +294,7 @@
       "ecran": {
         "route": "/questionnaires",
         "titre": "Questionnaires",
-        "menu": "Configuration"
+        "menu": "Administration"
       },
       "depart": "Éditeur du brouillon, laissé par la diapositive 3.",
       "reprend": [
@@ -316,7 +343,34 @@
         "systoliqueIncoherente": "80",
         "diastoliqueIncoherente": "90",
         "libelleCorrige": "Pression systolique au repos (mm Hg)",
-        "motifRetrait": "Libellé de la systolique corrigé en version 2"
+        "motifRetrait": "Libellé de la systolique corrigé en version 2",
+        "codeSaisi": "demo-tension",
+        "titre": "Prise de tension à domicile",
+        "questions": [
+          {
+            "code": "NOM",
+            "libelle": "Nom de l'usager",
+            "type": "Texte libre",
+            "preremplir": "Nom (fiche de l'usager)"
+          },
+          {
+            "code": "SYSTOLIQUE",
+            "libelle": "Pression systolique (mm Hg)",
+            "type": "Valeur numérique"
+          },
+          {
+            "code": "DIASTOLIQUE",
+            "libelle": "Pression diastolique (mm Hg)",
+            "type": "Valeur numérique"
+          }
+        ],
+        "validation": {
+          "code": "TENSION-COHERENTE",
+          "expression": "SYSTOLIQUE > DIASTOLIQUE",
+          "message": "La pression systolique doit dépasser la diastolique.",
+          "question": "SYSTOLIQUE"
+        },
+        "nomDEssai": "Usager fictif de l'essai"
       }
     },
     {
@@ -379,7 +433,7 @@
       "ecran": {
         "route": "/disponibilites-de-l-equipe",
         "titre": "Disponibilités de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Types de plan.",
       "reprend": [
@@ -390,13 +444,13 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Disponibilités de l'équipe », équipe du secteur Nord",
+          "geste": "Menu Agenda et tournées → « Disponibilités de l'équipe », équipe du secteur Nord",
           "voir": "La semaine de l'équipe, jour par jour, statut de chacun",
           "narration": "Le pilote ouvre les disponibilités de l'équipe : la semaine, jour par jour, avec le statut de chacun."
         },
         {
           "cle": "horaires",
-          "geste": "Menu Configuration → « Horaires », choisir Julie Tremblay",
+          "geste": "Menu Agenda et tournées → « Horaires », choisir Julie Tremblay",
           "voir": "Son horaire type : version 1, en vigueur, quarts et secteurs",
           "narration": "Il passe à la gestion des horaires : l'horaire type de Julie Tremblay paraît, avec ses quarts et ses secteurs."
         },
@@ -434,7 +488,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Gestion des horaires.",
       "reprend": [
@@ -445,7 +499,7 @@
       "gestes": [
         {
           "cle": "planifier",
-          "geste": "Menu Suivi → « Agenda », « Planifier une intervention »",
+          "geste": "Menu Agenda et tournées → « Agenda », « Planifier une intervention »",
           "voir": "Le formulaire",
           "narration": "Le pilote ouvre l'agenda et planifie une intervention."
         },
@@ -463,7 +517,7 @@
         },
         {
           "cle": "moment",
-          "geste": "Lieu, jour (jeudi de la semaine suivante), fenêtre 09:00–11:00, compétence requise cochée",
+          "geste": "Lieu, jour (jeudi, à trois semaines), fenêtre 09:00–11:00, compétence requise cochée",
           "voir": "Les champs remplis",
           "narration": "Il donne le lieu, le jour, une fenêtre de neuf à onze heures, et une compétence requise."
         },
@@ -496,7 +550,13 @@
         "de": "09:00",
         "a": "11:00",
         "dureeTropLongue": "180",
-        "duree": "45"
+        "duree": "45",
+        "mode": "Visite à domicile",
+        "service": "Soins infirmiers",
+        "priorite": "Régulière",
+        "lieu": "Domicile de l'usagère, visite unique",
+        "recherche": "Bouch",
+        "usager": "Boucher, Sophie"
       }
     },
     {
@@ -510,7 +570,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda, à la semaine de la visite.",
       "reprend": [
@@ -543,7 +603,18 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "L'agenda reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "mode": "Appel",
+        "service": "Services psychosociaux",
+        "priorite": "Régulière",
+        "lieu": "Appel de suivi hebdomadaire",
+        "de": "13:00",
+        "a": "15:00",
+        "duree": "30",
+        "occurrences": "3",
+        "recherche": "Bouch",
+        "usager": "Boucher, Sophie"
+      }
     },
     {
       "id": "DEMO-PIL-09",
@@ -556,7 +627,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda.",
       "reprend": [
@@ -590,7 +661,16 @@
       ],
       "suite": "Le panneau reste ouvert.",
       "donnees": {
-        "motif": "Visite de fin de semaine convenue avec l'intervenante"
+        "motif": "Visite de fin de semaine convenue avec l'intervenante",
+        "mode": "Visite à domicile",
+        "service": "Soins infirmiers",
+        "priorite": "Prioritaire",
+        "lieu": "Visite de fin de semaine",
+        "de": "10:00",
+        "a": "12:00",
+        "duree": "45",
+        "recherche": "Bouch",
+        "usager": "Boucher, Sophie"
       }
     },
     {
@@ -604,7 +684,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda.",
       "reprend": [
@@ -643,7 +723,19 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "L'agenda reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "mode": "Visite à domicile",
+        "service": "Soins infirmiers",
+        "priorite": "Régulière",
+        "lieu": "Visite à déplacer",
+        "de": "09:00",
+        "a": "11:00",
+        "duree": "45",
+        "motif": "Usagère hospitalisée",
+        "nouvelleHeure": "13:30",
+        "recherche": "Bouch",
+        "usager": "Boucher, Sophie"
+      }
     },
     {
       "id": "DEMO-PIL-11",
@@ -656,7 +748,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda.",
       "reprend": [
@@ -667,7 +759,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour préparé",
+          "geste": "Menu Agenda et tournées → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour préparé",
           "voir": "La journée de cinq visites",
           "narration": "Le pilote ouvre les routes de l'équipe de Rimouski, pour une journée de cinq visites."
         },
@@ -708,7 +800,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Plan du jour.",
       "reprend": [
@@ -754,7 +846,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Plan du jour.",
       "reprend": [
@@ -787,7 +879,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le plan reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "motif": "Visite à garder avec la même intervenante"
+      }
     },
     {
       "id": "DEMO-PIL-14",
@@ -800,7 +894,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Plan du jour.",
       "reprend": [
@@ -819,7 +913,7 @@
           "cle": "anomalie",
           "geste": "Pointer la visite de la rue Saint-Germain Est",
           "voir": "Aucun intervenant ; son lieu",
-          "narration": "Une visite de cette semaine n'a aucun intervenant : elle paraît, avec son lieu."
+          "narration": "Une visite des prochains jours n'a aucun intervenant : elle paraît, avec son lieu."
         }
       ],
       "controles": [
@@ -827,7 +921,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le plan reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "200, rue Saint-Germain Est, Rimouski"
+      }
     },
     {
       "id": "DEMO-PIL-15",
@@ -840,7 +936,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Plan du jour.",
       "reprend": [
@@ -873,7 +969,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Menu du compte → « Se déconnecter » : écran de connexion, prêt pour l'intervenante (acte 5), qui recevra cette journée.",
-      "donnees": {}
+      "donnees": {
+        "motif": "Répartition de la charge",
+        "precision": "Tournée de démonstration",
+        "acceptation": "Tournée de démonstration validée par le pilotage"
+      }
     },
     {
       "id": "DEMO-PIL-16",
@@ -886,7 +986,7 @@
       "ecran": {
         "route": "/signatures",
         "titre": "Documents à cosigner ou à approuver",
-        "menu": "Suivi"
+        "menu": "Coordination"
       },
       "depart": "Écran de connexion : le pilote se reconnecte par l'écran réel (identifiant tapé), puis arrive à son tableau de bord.",
       "reprend": [
@@ -903,7 +1003,7 @@
         },
         {
           "cle": "file",
-          "geste": "Menu Suivi → « À cosigner ou approuver »",
+          "geste": "Menu Coordination → « À cosigner ou approuver »",
           "voir": "Le PTI de Sophie Boucher, signé par Julie Tremblay",
           "narration": "Il trouve le plan dans sa file des documents à cosigner, et l'ouvre."
         },
@@ -919,7 +1019,15 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La file reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "type": "Plan thérapeutique infirmier (PTI)",
+        "titre": "Plan thérapeutique infirmier — plaie au talon",
+        "problematique": "Plaie au talon gauche",
+        "objectif": "Plaie refermée d'ici six semaines",
+        "moyens": "Pansement aux 3 jours; décharge du talon",
+        "usager": "Boucher, Sophie",
+        "faite": "Cosignature faite par"
+      }
     },
     {
       "id": "DEMO-PIL-17",
@@ -933,7 +1041,7 @@
       "ecran": {
         "route": "/services-rendus",
         "titre": "Services rendus",
-        "menu": "Suivi"
+        "menu": "Services rendus"
       },
       "depart": "File des cosignatures.",
       "reprend": [
@@ -944,7 +1052,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Services rendus », période d'aujourd'hui, « Afficher »",
+          "geste": "Menu Services rendus → « Services rendus », période d'aujourd'hui, « Afficher »",
           "voir": "La file de rapprochement",
           "narration": "Le pilote ouvre les services rendus, pour la période d'aujourd'hui."
         },
@@ -978,7 +1086,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les services rendus restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "ecart": "Service qui n'a pas été entièrement réalisé",
+        "sansAutorisation": "Sans autorisation",
+        "motif": "À la demande de l'usager",
+        "motifDeCorrection": "Fin de visite notée trop tôt"
+      }
     },
     {
       "id": "DEMO-PIL-18",
@@ -991,7 +1104,7 @@
       "ecran": {
         "route": "/services-rendus",
         "titre": "Services rendus",
-        "menu": "Suivi"
+        "menu": "Services rendus"
       },
       "depart": "Services rendus.",
       "reprend": [
@@ -1024,7 +1137,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les services rendus restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "Visite à saisir après coup",
+        "mecanisme": "Saisie administrative a posteriori",
+        "statut": "Réalisé",
+        "provenance": "Feuille de route du jour"
+      }
     },
     {
       "id": "DEMO-PIL-19",
@@ -1037,7 +1155,7 @@
       "ecran": {
         "route": "/routes",
         "titre": "Routes de l'équipe",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Services rendus.",
       "reprend": [
@@ -1048,15 +1166,15 @@
       "gestes": [
         {
           "cle": "lire",
-          "geste": "Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour du plan",
+          "geste": "Menu Agenda et tournées → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour du plan",
           "voir": "Le plan appliqué",
           "narration": "Le pilote relit le plan du jour."
         },
         {
           "cle": "executee",
           "geste": "« Route exécutée », « Comparer au réalisé »",
-          "voir": "La route exécutée de chaque intervenante, chaque visite placée",
-          "narration": "La route exécutée paraît, comparée à la planifiée."
+          "voir": "Chaque visite du plan sous « Route exécutée de », son constat et son motif d'écart",
+          "narration": "La route exécutée se compare, visite par visite, à la route planifiée. Ce jour n'est pas encore venu : aucune visite n'y est constatée."
         }
       ],
       "controles": [
@@ -1078,7 +1196,7 @@
       "ecran": {
         "route": "/continuite",
         "titre": "Continuité des suivis",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Routes de l'équipe.",
       "reprend": [
@@ -1095,7 +1213,7 @@
         },
         {
           "cle": "continuite",
-          "geste": "Menu Suivi → « Continuité des suivis » ; interventions à venir de Julie Tremblay, ce mercredi",
+          "geste": "Menu Agenda et tournées → « Continuité des suivis » ; interventions à venir de Julie Tremblay, ce mercredi",
           "voir": "La visite de 10 h",
           "narration": "Julie Tremblay sera absente : le pilote ouvre la continuité des suivis."
         },
@@ -1117,7 +1235,19 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La continuité reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "mode": "Visite à domicile",
+        "service": "Soins infirmiers",
+        "priorite": "Régulière",
+        "lieu": "Visite à confier à une collègue",
+        "de": "10:00",
+        "a": "12:00",
+        "duree": "45",
+        "motif": "Absence de l'intervenant",
+        "acceptation": "Remplacement convenu avec l'équipe",
+        "recherche": "Bouch",
+        "usager": "Boucher, Sophie"
+      }
     },
     {
       "id": "DEMO-PIL-21",
@@ -1131,7 +1261,7 @@
       "ecran": {
         "route": "/continuite",
         "titre": "Continuité des suivis",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Continuité des suivis.",
       "reprend": [
@@ -1150,16 +1280,21 @@
         {
           "cle": "collegue",
           "geste": "Reçoit Marie Côté, « Aperçu »",
-          "voir": "Tâches, rendez-vous, plans et suivis listés ; « rien n'est encore transféré »",
-          "narration": "L'aperçu détaille ce qui passerait, tâches, rendez-vous, plans, suivis ; rien n'est encore transféré."
+          "voir": "« Passe à » devant chaque élément de la charge ; « Transférer » attend encore",
+          "narration": "L'aperçu énumère, élément par élément, ce qui passerait à sa collègue. Rien n'est encore transféré."
         }
       ],
       "controles": [
-        "L'aperçu mentionne « rien n'est encore transféré ».",
+        "L'aperçu énumère au moins un élément qui passe ; l'annonce aux lecteurs d'écran dit « rien n'est encore transféré ».",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La continuité reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "motif": "Répartition de la charge",
+        "lieu": "Visite à transférer",
+        "de": "14:00",
+        "a": "15:00"
+      }
     },
     {
       "id": "DEMO-PIL-22",
@@ -1172,7 +1307,7 @@
       "ecran": {
         "route": "/continuite",
         "titre": "Continuité des suivis",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Continuité des suivis.",
       "reprend": [
@@ -1211,7 +1346,14 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La continuité reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "recherche": "Boucher",
+        "usager": "Boucher, Sophie",
+        "motif": "Hospitalisation",
+        "service": "Soins infirmiers",
+        "precision": "Chirurgie prévue",
+        "note": "Retour à domicile"
+      }
     },
     {
       "id": "DEMO-PIL-23",
@@ -1224,7 +1366,7 @@
       "ecran": {
         "route": "/suivi-des-interventions",
         "titre": "Services rendus",
-        "menu": "Suivi"
+        "menu": "Services rendus"
       },
       "depart": "Continuité des suivis.",
       "reprend": [
@@ -1235,7 +1377,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Suivi des interventions », son équipe, « Afficher »",
+          "geste": "Menu Services rendus → « Suivi des interventions », son équipe, « Afficher »",
           "voir": "Le décompte des dix états",
           "narration": "Le décompte donne, pour chacun des dix états, le nombre d'interventions de la période."
         },
@@ -1251,7 +1393,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le suivi reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "etat": "Annulée"
+      }
     },
     {
       "id": "DEMO-PIL-24",
@@ -1264,7 +1408,7 @@
       "ecran": {
         "route": "/charge-de-travail",
         "titre": "Charge de travail",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Suivi des interventions.",
       "reprend": [
@@ -1275,7 +1419,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Charge de travail », son équipe, « Afficher »",
+          "geste": "Menu Agenda et tournées → « Charge de travail », son équipe, « Afficher »",
           "voir": "Heures planifiées et réalisées par intervenant",
           "narration": "Pour chaque intervenant, les heures planifiées en regard des heures réalisées."
         },
@@ -1297,7 +1441,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La charge de travail reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "territoire": "Territoire Nord",
+        "activite": "Visite à domicile",
+        "programme": "Soutien à l'autonomie des personnes âgées (SAPA)"
+      }
     },
     {
       "id": "DEMO-PIL-25",
@@ -1310,7 +1458,7 @@
       "ecran": {
         "route": "/charges-de-cas",
         "titre": "Charges de cas",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Charge de travail.",
       "reprend": [
@@ -1321,23 +1469,26 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Charges de cas »",
-          "voir": "Usagers attribués par intervenant, comparés à la cible",
-          "narration": "Pour chaque intervenant, les usagers attribués, comparés à sa cible."
+          "geste": "Menu Agenda et tournées → « Charges de cas »",
+          "voir": "Usagers attribués par intervenant ; « Aucune cible fixée »",
+          "narration": "Pour chaque intervenant, les usagers attribués, en regard de la cible de l'établissement : ici, aucune n'est fixée."
         },
         {
           "cle": "filtrer",
           "geste": "Territoire Nord, programme SAPA, « Afficher »",
-          "voir": "« Charge de cas affichée. »",
-          "narration": "Filtrées par territoire et par programme."
+          "voir": "Le territoire Nord : usagers rattachés, avec un intervenant, par programme",
+          "narration": "Filtrées par territoire et par programme, les charges disent combien d'usagers ont déjà leur intervenant."
         }
       ],
       "controles": [
-        "Le message « Charge de cas affichée. » est visible.",
+        "Le territoire Nord paraît avec ses usagers rattachés.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les charges de cas restent ouvertes.",
-      "donnees": {}
+      "donnees": {
+        "territoire": "Territoire Nord",
+        "programme": "Soutien à l'autonomie des personnes âgées (SAPA)"
+      }
     },
     {
       "id": "DEMO-PIL-26",
@@ -1349,8 +1500,8 @@
       "sujet": "La liste d'attente : la priorité change avec motif, l'historique la garde, la demande sort de la liste.",
       "ecran": {
         "route": "/listes-d-attente",
-        "titre": "Listes d'attente",
-        "menu": "Suivi"
+        "titre": "Demandes de services",
+        "menu": "Demandes"
       },
       "depart": "Charges de cas.",
       "reprend": [
@@ -1361,7 +1512,7 @@
       "gestes": [
         {
           "cle": "liste",
-          "geste": "Menu Suivi → « Listes d'attente », soins infirmiers",
+          "geste": "Menu Demandes → « Listes d'attente », soins infirmiers",
           "voir": "L'inscription de Rose Lavoie (acte 3)",
           "narration": "Le pilote retrouve l'inscription faite à l'accueil pour Rose Lavoie."
         },
@@ -1395,7 +1546,14 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les listes d'attente restent ouvertes.",
-      "donnees": {}
+      "donnees": {
+        "nom": "Lavoie",
+        "prenom": "Rose",
+        "service": "Soins infirmiers",
+        "priorite": "Prioritaire",
+        "motif": "Proche aidant épuisé",
+        "motifSortie": "Prise en charge"
+      }
     },
     {
       "id": "DEMO-PIL-27",
@@ -1409,7 +1567,7 @@
       "ecran": {
         "route": "/rapports",
         "titre": "Rapports",
-        "menu": "Analyse"
+        "menu": "Indicateurs"
       },
       "depart": "Listes d'attente.",
       "reprend": [
@@ -1421,7 +1579,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Analyse → « Rapports », 90 jours",
+          "geste": "Menu Indicateurs → « Rapports », 90 jours",
           "voir": "Les rapports offerts",
           "narration": "Le pilote ouvre les rapports, sur les quatre-vingt-dix derniers jours."
         },
@@ -1443,7 +1601,10 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le rapport reste affiché.",
-      "donnees": {}
+      "donnees": {
+        "rapport": "Délais des demandes de services",
+        "periode": "90 jours"
+      }
     },
     {
       "id": "DEMO-PIL-28",
@@ -1456,7 +1617,7 @@
       "ecran": {
         "route": "/rapports",
         "titre": "Rapports",
-        "menu": "Analyse"
+        "menu": "Indicateurs"
       },
       "depart": "Rapport des délais.",
       "reprend": [
@@ -1502,7 +1663,10 @@
       ],
       "suite": "Le rapport reste affiché.",
       "donnees": {
-        "vue": "Délais de la démonstration"
+        "vue": "Délais de la démonstration",
+        "rapport": "Délais des demandes de services",
+        "periode": "90 jours",
+        "valeurIntrouvable": "introuvable"
       }
     },
     {
@@ -1516,7 +1680,7 @@
       "ecran": {
         "route": "/dictionnaire-de-donnees",
         "titre": "Dictionnaire de données",
-        "menu": "Analyse"
+        "menu": "Indicateurs"
       },
       "depart": "Rapports.",
       "reprend": [
@@ -1527,7 +1691,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Analyse → « Dictionnaire de données »",
+          "geste": "Menu Indicateurs → « Dictionnaire de données »",
           "voir": "Chaque table décrite",
           "narration": "Le dictionnaire de données : chaque table y est décrite."
         },
@@ -1549,7 +1713,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le dictionnaire reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "mot": "usager"
+      }
     },
     {
       "id": "DEMO-PIL-30",
@@ -1562,7 +1728,7 @@
       "ecran": {
         "route": "/registre-usagers",
         "titre": "Usagers",
-        "menu": "Suivi"
+        "menu": "Usagers"
       },
       "depart": "Dictionnaire de données.",
       "reprend": [
@@ -1573,7 +1739,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Usagers », « Recherche détaillée »",
+          "geste": "Menu Usagers → « Usagers », « Recherche détaillée »",
           "voir": "Les critères",
           "narration": "Le pilote ouvre le registre, en recherche détaillée."
         },
@@ -1607,7 +1773,13 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le résultat reste affiché ; la suite ouvre la fiche trouvée.",
-      "donnees": {}
+      "donnees": {
+        "usager": "Boucher, Sophie",
+        "nom": "Boucher",
+        "nam": "BOUS-7306-2012",
+        "naissance": "1973-06-20",
+        "introuvable": "Zzyzx"
+      }
     },
     {
       "id": "DEMO-PIL-31",
@@ -1619,7 +1791,7 @@
       "sujet": "Le dossier s'exporte en entier, en archive et au format FHIR R4, avec son empreinte.",
       "ecran": {
         "route": "/usagers/:identifiant/documents",
-        "titre": "Documents du dossier"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Résultat de recherche : la fiche de Sophie Boucher.",
       "reprend": [
@@ -1652,7 +1824,10 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les documents restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "usager": "Boucher, Sophie",
+        "nom": "Boucher"
+      }
     },
     {
       "id": "DEMO-PIL-32",
@@ -1665,7 +1840,7 @@
       "ecran": {
         "route": "/factures-des-prestataires",
         "titre": "Services rendus",
-        "menu": "Suivi"
+        "menu": "Services rendus"
       },
       "depart": "Documents du dossier.",
       "reprend": [
@@ -1676,7 +1851,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Factures des prestataires », partenaire VINA Aide à domicile",
+          "geste": "Menu Services rendus → « Factures des prestataires », partenaire VINA Aide à domicile",
           "voir": "Son entente",
           "narration": "Le pilote ouvre les factures des prestataires, et choisit le partenaire inscrit à l'acte 4."
         },
@@ -1688,15 +1863,15 @@
         },
         {
           "cle": "facture",
-          "geste": "Importer la facture du jour : 1 h facturée 60 $",
-          "voir": "La facture importée",
-          "narration": "Il importe la facture du jour : une heure, facturée soixante dollars."
+          "geste": "Numéro, période et fichier de la facture du jour : 1 h facturée 60 $",
+          "voir": "Le fichier joint",
+          "narration": "Il joint la facture du jour : une heure, facturée soixante dollars."
         },
         {
           "cle": "rapprocher",
-          "geste": "« Rapprocher »",
+          "geste": "« Importer et rapprocher »",
           "voir": "La ligne non concordante ; l'écart au tarif signalé",
-          "narration": "Il la rapproche : l'écart au tarif est signalé."
+          "narration": "Il l'importe, et elle se rapproche aussitôt : l'écart au tarif est signalé."
         },
         {
           "cle": "contester",
@@ -1714,7 +1889,11 @@
         "prix": "40",
         "quantite": "1",
         "montant": "60",
-        "motif": "Montant facturé au-delà du tarif de l'entente"
+        "motif": "Montant facturé au-delà du tarif de l'entente",
+        "service": "Soins infirmiers",
+        "unite": "Heure",
+        "nam": "BOUS73062012",
+        "codeService": "SOINS_INFIRMIERS"
       }
     },
     {
@@ -1728,7 +1907,7 @@
       "ecran": {
         "route": "/interfaces",
         "titre": "Suivi des interfaces",
-        "menu": "Suivi"
+        "menu": "Administration"
       },
       "depart": "Factures des prestataires.",
       "reprend": [
@@ -1739,7 +1918,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Suivi des interfaces », période la plus large, « Actualiser »",
+          "geste": "Menu Administration → « Suivi des interfaces », période la plus large, « Actualiser »",
           "voir": "Les flux et leur état",
           "narration": "Les échanges avec I-CLSC : le suivi des interfaces."
         },
@@ -1768,7 +1947,7 @@
       "ecran": {
         "route": "/changements-de-situation",
         "titre": "Changements de situation",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Suivi des interfaces.",
       "reprend": [
@@ -1779,7 +1958,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Changements de situation »",
+          "geste": "Menu Agenda et tournées → « Changements de situation »",
           "voir": "La file réelle",
           "narration": "Les changements de situation : hospitalisation, congé, décès, arrivent dans cette file."
         },
@@ -1829,7 +2008,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les types de plan restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "type": "Plan de soins",
+        "codeDuType": "PLAN_DE_SOINS",
+        "contexteCible": "Visite à domicile"
+      }
     },
     {
       "id": "DEMO-PIL-36",
