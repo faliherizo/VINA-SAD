@@ -200,7 +200,7 @@ public class SeConnecterParIdentiteNumerique {
 
     private AccesRefuse refuser(IdentifiantEtablissement etablissement, String compte, String motif) {
         if (etablissement == null) {
-            journal.compteInconnu("fournisseur-citoyen", VOIE + " : " + motif);
+            journal.compteInconnu("fournisseur-citoyen", VOIE, motif);
         } else {
             journal.refus(etablissement, compte == null ? "fournisseur-citoyen" : compte, VOIE + " : " + motif);
         }

@@ -1,5 +1,6 @@
 package ca.vinaitsolution.telesoin.application.identite;
 
+import ca.vinaitsolution.telesoin.application.doubles.VoieDuRegistre;
 import ca.vinaitsolution.telesoin.domain.identite.AccesLocalAutorise;
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
@@ -187,8 +188,8 @@ final class AuthentificationEnMemoire {
         }
 
         @Override
-        public void compteInconnu(String identifiantSaisi, String voie) {
-            lignes.add("INCONNU|" + identifiantSaisi + "|" + voie);
+        public void compteInconnu(String identifiantSaisi, String voie, String motif) {
+            lignes.add("INCONNU|" + identifiantSaisi + "|" + VoieDuRegistre.admise(voie));
         }
 
         @Override

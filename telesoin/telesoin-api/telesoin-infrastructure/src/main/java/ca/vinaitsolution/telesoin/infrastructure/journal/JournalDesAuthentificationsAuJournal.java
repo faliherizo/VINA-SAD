@@ -40,10 +40,11 @@ public class JournalDesAuthentificationsAuJournal implements JournalDesAuthentif
     }
 
     @Override
-    public void compteInconnu(String identifiantSaisi, String voie) {
+    public void compteInconnu(String identifiantSaisi, String voie, String motif) {
         try {
             String empreinte = tentatives.consigner(identifiantSaisi, voie, horloge.instant());
-            SECURITE.warn("Authentification refusée — compte inconnu, empreinte {}, voie : {}", empreinte, voie);
+            SECURITE.warn("Authentification refusée — compte inconnu, empreinte {}, voie : {}, motif : {}", empreinte,
+                    voie, motif);
         } catch (RuntimeException indisponible) {
             SECURITE.error("Registre des tentatives sur compte inconnu indisponible.", indisponible);
         }

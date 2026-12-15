@@ -221,8 +221,8 @@ public final class PortailDeLUsagerDEssai {
             }
 
             @Override
-            public void compteInconnu(String identifiantSaisi, String voie) {
-                lignes.add("inconnu " + identifiantSaisi + " : " + voie);
+            public void compteInconnu(String identifiantSaisi, String voie, String motif) {
+                lignes.add("inconnu " + identifiantSaisi + " : " + VoieDuRegistre.admise(voie));
             }
 
             @Override
