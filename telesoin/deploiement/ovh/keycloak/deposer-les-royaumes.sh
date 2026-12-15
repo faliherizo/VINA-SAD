@@ -18,6 +18,10 @@
 #       US-649 (ADR-0264) : déclare et active, pour SQ-CN et SQ-AT, l'identité numérique citoyenne SIMULÉE (royaume
 #       « telesoin-citoyen », « env:TELESOIN_OIDC_DEMO_CITOYEN », échelle urn:vina:sqin-simule:garantie:1 à 3,
 #       minimum 2). Même compte d'exploitation que ci-dessus. Ce n'est pas le service gouvernemental.
+#   deploiement/ovh/keycloak/deposer-les-royaumes.sh deploy@<hôte> declarer-le-cisss-de-demonstration
+#       US-639 (ADR-0271) : inscrit l'établissement CISSS-DEMO, que VHP contrôle (TELESOIN_VHP_RATTACHEMENTS), ouvre son
+#       administrateur « admin-tenant » (compte du royaume « vhp ») et déclare ce royaume pour fournisseur. Un
+#       établissement à part : une panne de VHP ne ferme pas la démonstration principale. Rejouable.
 #
 # Rien n'est construit ni versionné sur l'hôte : le dossier deploiement/ovh/keycloak y est recopié dans
 # ~/telesoin/keycloak/depot, puis importer-sur-l-hote.sh y est exécuté. Les secrets (mot de passe et graine TOTP des
@@ -26,7 +30,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
-    sed -n '2,24p' "$0" >&2
+    sed -n '2,29p' "$0" >&2
     exit 64
 fi
 HOTE="$1"
@@ -101,10 +105,44 @@ declarer_l_identite_numerique() {
     done
 }
 
+ecrire_a_l_exploitation() { # $1 méthode, $2 chemin, corps JSON sur l'entrée standard; rend le code HTTP
+    curl -sS -o /dev/null -w '%{http_code}' -c "$temoins/jar" -b "$temoins/jar" -X "$1" \
+        -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $(jeton)" --data @- \
+        "$TELESOIN/api/exploitation/etablissements$2"
+}
+
+declarer_le_cisss_de_demonstration() {
+    : "${TELESOIN_EXPLOITATION_MOT_DE_PASSE:?mot de passe du compte d’exploitation de la démonstration, par l’environnement}"
+    local existant comptes statut
+    temoins="$(mktemp -d)"
+    trap 'rm -rf "$temoins"' RETURN
+    ouvrir_la_session_d_exploitation "$temoins"
+    existant="$(curl -sS -f -b "$temoins/jar" "$TELESOIN/api/exploitation/etablissements")"
+    if [[ "$existant" != *'"CISSS-DEMO"'* ]]; then
+        statut="$(printf '{"code":"CISSS-DEMO","nom":"CISSS de démonstration","enPreparation":false}' \
+            | ecrire_a_l_exploitation POST '')"
+        echo "Établissement CISSS-DEMO : HTTP $statut"
+        [ "$statut" = 201 ] || exit 1
+    fi
+    comptes="$(curl -sS -f -b "$temoins/jar" "$TELESOIN/api/exploitation/etablissements/CISSS-DEMO/administrateurs")"
+    if [[ "$comptes" != *'"admin-tenant"'* ]]; then
+        # Le mot de passe provisoire ne sert jamais : la connexion passe par VHP. Tiré au sort, jamais affiché.
+        statut="$(python3 -c 'import json,secrets; print(json.dumps({"identifiant": "admin-tenant", "nomAffichage": "Administration du CISSS de démonstration", "motDePasseProvisoire": "Pv-9" + secrets.token_urlsafe(24)}))' \
+            | ecrire_a_l_exploitation POST /CISSS-DEMO/administrateurs)"
+        echo "Administrateur admin-tenant : HTTP $statut"
+        [ "$statut" = 201 ] || exit 1
+    fi
+    statut="$(python3 -c 'import json,sys; print(json.dumps({"libelle": "VHP — CISSS de démonstration", "emetteur": sys.argv[1], "identifiantClient": "vhp-sad-web", "referenceDuSecret": "env:TELESOIN_OIDC_DEMO_VHP", "revendicationDIdentifiant": "preferred_username", "portees": [], "mfaExigeeDuFournisseur": True, "active": True}))' \
+        "$EMETTEUR/realms/vhp" | ecrire_a_l_exploitation PUT /CISSS-DEMO/federation)"
+    echo "Fournisseur de CISSS-DEMO ($EMETTEUR/realms/vhp, MFA exigée) : HTTP $statut"
+    [ "$statut" = 200 ] || exit 1
+}
+
 case "$ORDRE" in
     importer|monter-le-theme) sur_l_hote "$ORDRE" ;;
     reinitialiser) sur_l_hote reinitialiser "$@" ;;
     declarer-les-fournisseurs) declarer ;;
     declarer-l-identite-numerique) declarer_l_identite_numerique ;;
-    *) echo "Ordre inconnu : $ORDRE (importer, reinitialiser, monter-le-theme, declarer-les-fournisseurs, declarer-l-identite-numerique)" >&2; exit 64 ;;
+    declarer-le-cisss-de-demonstration) declarer_le_cisss_de_demonstration ;;
+    *) echo "Ordre inconnu : $ORDRE (importer, reinitialiser, monter-le-theme, declarer-les-fournisseurs, declarer-l-identite-numerique, declarer-le-cisss-de-demonstration)" >&2; exit 64 ;;
 esac
