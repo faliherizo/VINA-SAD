@@ -2,6 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import ca.vinaitsolution.telesoin.domain.interfacage.IndexPatientIndisponible;
 import ca.vinaitsolution.telesoin.application.identite.TropDeTentatives;
+import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
+import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
@@ -204,6 +206,28 @@ public class GestionnaireErreurs {
         // Une seule phrase avec le message du domaine, rédigé en français : elle s'annonce en français.
         duDomaine(probleme, exception.getMessage()
                 + " Vous pouvez réessayer ; le dossier reste consultable entre-temps.");
+        return probleme;
+    }
+
+    /**
+     * L'assistant de l'usager ne répond pas (US-651) : 503, et la voie qui reste ouverte — écrire à l'équipe.
+     *
+     * <p>Le message de l'exception ne part pas à l'écran : il nomme l'erreur technique du moteur distant.
+     */
+    @ExceptionHandler(AssistanceIndisponible.class)
+    public ProblemDetail assistanceIndisponible(AssistanceIndisponible exception) {
+        JOURNAL.warn("Assistant indisponible : {}", exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "assistance-indisponible");
+        redige(probleme, "refus.detail.assistance-indisponible");
+        return probleme;
+    }
+
+    /** Le guide de l'application ne répond pas (US-651) : 503; le mode d'emploi, lui, reste consultable. */
+    @ExceptionHandler(GuideIndisponible.class)
+    public ProblemDetail guideIndisponible(GuideIndisponible exception) {
+        JOURNAL.warn("Guide de l'application indisponible : {}", exception.getMessage());
+        ProblemDetail probleme = probleme(HttpStatus.SERVICE_UNAVAILABLE, "guide-indisponible");
+        redige(probleme, "refus.detail.guide-indisponible");
         return probleme;
     }
 

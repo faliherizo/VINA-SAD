@@ -178,7 +178,7 @@ public class ActiverParIdentiteNumerique {
         if (demande == null || !demande.estValableA(maintenant) || !demande.concordeAvec(etatRecu) || code == null
                 || code.isBlank()) {
             // Sans cette liaison, un tiers ferait aboutir chez nous une autorisation obtenue ailleurs.
-            regles.journal().compteInconnu("fournisseur-citoyen", VOIE + " : retour absent, échu ou état discordant");
+            regles.journal().compteInconnu("fournisseur-citoyen", VOIE, "retour absent, échu ou état discordant");
             throw refusDuFournisseur();
         }
         return demande;

@@ -90,13 +90,15 @@ final class ConsigneDuGuide {
      * corriger reviendrait à afficher sous la signature du modèle un texte qu'il n'a pas produit.
      * Une issue inconnue est traitée comme « introuvable » — c'est la seule des trois qui n'affirme
      * rien.
+     *
+     * <p>Une source absente du mode d'emploi transmis fait refuser toute la réponse : la consigne l'interdit, mais
+     * les petits modèles en inventent, et la personne chercherait une section qui n'existe pas (US-651).
      */
-    static ReponseDUsage versDomaine(ReponseJson rendue) {
+    static ReponseDUsage versDomaine(ReponseJson rendue, QuestionDUsage question) {
         try {
             ReponseDUsage.Issue issue = lireLIssue(rendue.issue());
             return switch (issue) {
-                case EXPLIQUEE -> ReponseDUsage.expliquee(rendue.texte(),
-                        rendue.sources() == null ? List.of() : rendue.sources());
+                case EXPLIQUEE -> ReponseDUsage.expliquee(rendue.texte(), sourcesConnues(rendue, question));
                 case INTROUVABLE -> ReponseDUsage.introuvable(rendue.texte());
                 case HORS_SUJET_CLINIQUE -> ReponseDUsage.horsSujetClinique(rendue.texte());
             };
@@ -105,6 +107,16 @@ final class ConsigneDuGuide {
                     "La réponse rendue ne respecte pas les règles de la plateforme : "
                             + refus.getMessage(), refus);
         }
+    }
+
+    private static List<String> sourcesConnues(ReponseJson rendue, QuestionDUsage question) {
+        List<String> citees = rendue.sources() == null ? List.of() : rendue.sources();
+        List<String> titres = question.modeDEmploi().stream().map(SectionDAide::titre).toList();
+        if (!citees.stream().allMatch(source -> source != null && titres.contains(source))) {
+            // Sans recopier le titre inventé : c'est du texte du modèle, et ce message va au journal.
+            throw new GuideIndisponible("Le guide distant cite une section absente du mode d'emploi.");
+        }
+        return citees;
     }
 
     private static ReponseDUsage.Issue lireLIssue(String rendue) {

@@ -21,6 +21,9 @@ export TELESOIN_DOCUMENTS_S3_CLE="${TELESOIN_DOCUMENTS_S3_CLE:-cle-de-validation
 export TELESOIN_DOCUMENTS_S3_SECRET="${TELESOIN_DOCUMENTS_S3_SECRET:-secret-de-validation}"
 export TELESOIN_DOCUMENTS_RACINE_CLE="${TELESOIN_DOCUMENTS_RACINE_CLE:-racine-de-validation}"
 export TELESOIN_DOCUMENTS_RACINE_SECRET="${TELESOIN_DOCUMENTS_RACINE_SECRET:-secret-de-validation}"
+# Banc SFTP I-CLSC de la démonstration OVH (US-651, L2).
+export TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE="${TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE:-secret-de-validation}"
+export TELESOIN_DEPOT_ICLSC_JETON="${TELESOIN_DEPOT_ICLSC_JETON:-jeton-de-validation}"
 # Base de l'index patient de démonstration (docker-compose.index-patient.yml).
 export TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE="${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:-secret-de-validation}"
 # Jeton de contrôle du banc de notifications de démonstration (docker-compose.poussee.yml).

@@ -24,9 +24,10 @@ public interface JournalDesAuthentifications {
      * de la plateforme, sans établissement à qui l'imputer, et sans l'identifiant saisi en clair.
      *
      * @param identifiantSaisi ce que la personne a saisi; jamais conservé tel quel
-     * @param voie             mot de passe, réauthentification…
+     * @param voie             le nom court de la voie, seul consigné au registre : 32 caractères au plus
+     * @param motif            cause technique, pour l'enquête : au journal technique seulement
      */
-    void compteInconnu(String identifiantSaisi, String voie);
+    void compteInconnu(String identifiantSaisi, String voie, String motif);
 
     /**
      * Le compte, ou son second facteur, vient de se verrouiller après des échecs répétés.

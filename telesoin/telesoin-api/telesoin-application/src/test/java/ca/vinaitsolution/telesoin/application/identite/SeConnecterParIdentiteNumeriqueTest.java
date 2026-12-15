@@ -270,7 +270,8 @@ class SeConnecterParIdentiteNumeriqueTest {
             assertThatThrownBy(() -> seConnecter.achever("bon", demande.etat(), demande))
                     .isInstanceOf(AccesRefuse.class);
             assertThat(memoire.journal.contient("identité numérique non offerte")).isTrue();
-            assertThat(memoire.journal.contient("INCONNU|fournisseur-citoyen")).isTrue();
+            assertThat(memoire.journal.contient(
+                    "INCONNU|fournisseur-citoyen|" + SeConnecterParIdentiteNumerique.VOIE)).isTrue();
         }
     }
 }

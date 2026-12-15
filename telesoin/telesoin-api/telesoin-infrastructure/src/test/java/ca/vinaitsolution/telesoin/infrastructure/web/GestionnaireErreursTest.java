@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import ca.vinaitsolution.telesoin.domain.consentement.ConsentementManquant;
+import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
+import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.interpretation.InterpretationIndisponible;
 import ca.vinaitsolution.telesoin.domain.libelle.CatalogueDesLibelles;
 import ca.vinaitsolution.telesoin.domain.libelle.CleDeLibelle;
@@ -79,6 +81,29 @@ class GestionnaireErreursTest {
         assertThat(probleme.getStatus()).isEqualTo(503);
         assertThat(probleme.getDetail()).startsWith("Le rédacteur distant n'a pas répondu.")
                 .contains("réessayer").contains("dossier reste consultable");
+    }
+
+    @Test
+    @DisplayName("un assistant indisponible devient un 503 qui renvoie à l'équipe, sans nommer l'erreur technique")
+    void assistanceIndisponible() {
+        ProblemDetail probleme = gestionnaire.assistanceIndisponible(new AssistanceIndisponible(
+                "La réponse de l'assistant distant est illisible : AnthropicInvalidDataException"));
+
+        assertThat(probleme.getStatus()).isEqualTo(503);
+        assertThat(probleme.getTitle()).isEqualTo("Assistant indisponible");
+        assertThat(probleme.getDetail()).contains("réessayer").contains("écrire à votre équipe")
+                .doesNotContain("Anthropic");
+    }
+
+    @Test
+    @DisplayName("un guide indisponible devient un 503 qui laisse le mode d'emploi ouvert")
+    void guideIndisponible() {
+        ProblemDetail probleme = gestionnaire.guideIndisponible(
+                new GuideIndisponible("Le guide distant a répondu 500."));
+
+        assertThat(probleme.getStatus()).isEqualTo(503);
+        assertThat(probleme.getTitle()).isEqualTo("Guide de l'application indisponible");
+        assertThat(probleme.getDetail()).contains("mode d'emploi reste consultable").doesNotContain("500");
     }
 
     @Test

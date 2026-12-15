@@ -131,6 +131,20 @@ class GuideOuvertTest {
     }
 
     @Test
+    @DisplayName("une section inventée fait taire le guide, même citée à côté d'une vraie, sans recopier son titre")
+    void se_tait_devant_une_source_inventee() {
+        serveur.expect(requestTo(ADRESSE)).andRespond(withSuccess(enveloppe("""
+                "{\\"texte\\":\\"Ouvrez les réglages.\\",\
+                \\"sources\\":[\\"Suivre sa cohorte\\",\\"Réglages avancés\\"],\\"issue\\":\\"EXPLIQUEE\\"}"
+                """), MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> guide().repondre(question()))
+                .isInstanceOf(GuideIndisponible.class)
+                .hasMessageContaining("absente du mode d'emploi")
+                .hasMessageNotContaining("Réglages avancés");
+    }
+
+    @Test
     @DisplayName("une issue inconnue est traitée comme « introuvable », qui n'affirme rien")
     void retombe_sur_introuvable_devant_une_issue_inconnue() {
         /*
@@ -237,5 +251,14 @@ class GuideOuvertTest {
         } catch (Exception erreur) {
             throw new IllegalStateException(erreur);
         }
+    }
+
+    @Test
+    @DisplayName("sans section permise, la consigne le dit au lieu de laisser un vide")
+    void consigneSansSection() {
+        String exposee = ConsigneDuGuide.exposer(new QuestionDUsage("Comment fait-on ?",
+                "une personne autorisée", List.of(), Instant.parse("2026-11-16T12:00:00Z")));
+
+        assertThat(exposee).contains("(aucune section d'aide disponible)");
     }
 }

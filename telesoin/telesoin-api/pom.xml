@@ -365,7 +365,8 @@
       l'application). Sans tranche, toutes les classes d'intégration.
       Tranche SQL Server (US-609-g, ADR-0228) : les essais marqués « sqlserver » (SurSqlServerReel.MARQUE) tournent dans
       leur propre étape, -Dtelesoin.essais.groupes=sqlserver -Dtelesoin.essais.couverture=sqlserver; les tranches
-      PostgreSQL les écartent par -Dtelesoin.essais.exclus=sqlserver. Sans ces propriétés, tout s'exécute, comme avant.
+      PostgreSQL les écartent par -Dtelesoin.essais.exclus=sqlserver,ollama. Les essais marqués « ollama » (modèle de
+      langage réel, ADR-0270) ont aussi leur étape : -Dtelesoin.essais.groupes=ollama. Sans ces propriétés, tout s'exécute, comme avant.
     -->
     <profile>
       <id>essais-integration</id>

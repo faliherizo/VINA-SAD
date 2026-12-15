@@ -48,7 +48,7 @@ final class PreuveDeLInvitation {
         Optional<InvitationAuPortailDeLUsager> trouvee = invitations.verrouilleePourLActivation(jeton);
         if (trouvee.isEmpty()) {
             preuve.code().correspondA(LEURRE, new UUID(0, 0));
-            journal.compteInconnu(jeton.hexadecimal(), voie);
+            journal.compteInconnu(jeton.hexadecimal(), voie, "aucune invitation ouverte pour ce jeton");
             return Optional.empty();
         }
         InvitationAuPortailDeLUsager invitation = trouvee.get();
