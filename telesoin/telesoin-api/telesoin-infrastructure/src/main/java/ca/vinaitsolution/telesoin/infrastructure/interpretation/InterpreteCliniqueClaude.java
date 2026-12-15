@@ -151,14 +151,31 @@ public class InterpreteCliniqueClaude implements InterpreteClinique {
                     "Appel au rédacteur distant impossible.", erreur);
         }
 
-        RedactionJson rendue = reponse.content().stream()
-                .flatMap(bloc -> bloc.text().stream())
-                .findFirst()
-                .map(bloc -> bloc.text())
-                .orElseThrow(() -> new InterpretationIndisponible(
-                        "Le rédacteur distant n'a produit aucune lecture exploitable."));
+        return versDomaine(extraire(reponse));
+    }
 
-        return versDomaine(rendue);
+    /**
+     * Sort la structure du message rendu.
+     *
+     * <p>La trousse ne lit le JSON qu'à la demande, ici : un serveur qui ignore la contrainte de
+     * schéma et rend du texte libre fait échouer cette lecture. Elle devient
+     * {@link InterpretationIndisponible}, comme toute autre anomalie, au lieu de sortir de
+     * l'adaptateur comme une erreur de la trousse.
+     */
+    private static RedactionJson extraire(StructuredMessage<RedactionJson> reponse) {
+        try {
+            return reponse.content().stream()
+                    .flatMap(bloc -> bloc.text().stream())
+                    .findFirst()
+                    .map(bloc -> bloc.text())
+                    .orElseThrow(() -> new InterpretationIndisponible(
+                            "Le rédacteur distant n'a produit aucune lecture exploitable."));
+        } catch (InterpretationIndisponible connue) {
+            throw connue;
+        } catch (RuntimeException illisible) {
+            throw new InterpretationIndisponible(
+                    "La lecture rendue par le rédacteur distant est illisible.", illisible);
+        }
     }
 
     /**

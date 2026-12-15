@@ -238,4 +238,13 @@ class GuideOuvertTest {
             throw new IllegalStateException(erreur);
         }
     }
+
+    @Test
+    @DisplayName("sans section permise, la consigne le dit au lieu de laisser un vide")
+    void consigneSansSection() {
+        String exposee = ConsigneDuGuide.exposer(new QuestionDUsage("Comment fait-on ?",
+                "une personne autorisée", List.of(), Instant.parse("2026-11-16T12:00:00Z")));
+
+        assertThat(exposee).contains("(aucune section d'aide disponible)");
+    }
 }
