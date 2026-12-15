@@ -61,7 +61,9 @@ second facteur, faute de compte de démonstration sans facteur.
 
 Le journal de l'API portait une erreur par minute : `OrdonnanceurDesDemandesDAcces` s'arrêtait au premier établissement
 sans le module « usager », et les demandes d'accès au portail des établissements suivants n'étaient pas examinées. Sans
-lien avec VHP. Corrigé : un établissement sans le module est passé (`OrdonnanceurDesDemandesDAccesTest`).
+lien avec VHP. `OrdonnanceurDesRepresentations` (passage horaire) avait le même défaut : les échéances de représentation
+des établissements suivants n'étaient pas traitées. Corrigé en un seul endroit, `EtablissementsServis`, qu'emploient ces
+deux ordonnanceurs et celui de la fin des suivis : un établissement sans le module est passé (`EtablissementsServisTest`).
 
 ## 5. Reste
 

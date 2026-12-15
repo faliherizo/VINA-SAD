@@ -1,8 +1,6 @@
 package ca.vinaitsolution.telesoin;
 
 import ca.vinaitsolution.telesoin.application.usager.TraiterLaFinDesSuivis;
-import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -21,10 +19,10 @@ public class OrdonnanceurDeLaFinDesSuivis {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(OrdonnanceurDeLaFinDesSuivis.class);
 
-    private final DepotEtablissements etablissements;
+    private final EtablissementsServis etablissements;
     private final TraiterLaFinDesSuivis traiter;
 
-    public OrdonnanceurDeLaFinDesSuivis(DepotEtablissements etablissements, TraiterLaFinDesSuivis traiter) {
+    public OrdonnanceurDeLaFinDesSuivis(EtablissementsServis etablissements, TraiterLaFinDesSuivis traiter) {
         this.etablissements = etablissements;
         this.traiter = traiter;
     }
@@ -34,7 +32,7 @@ public class OrdonnanceurDeLaFinDesSuivis {
             fixedDelayString = "${telesoin.ordonnanceur.fin-des-suivis-ms:300000}")
     @SchedulerLock(name = "traiter-la-fin-des-suivis", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void traiterLaFinDesSuivis() {
-        etablissements.tous().stream().filter(Etablissement::actif).forEach(etablissement -> {
+        etablissements.offrant(EtablissementsServis.USAGER).forEach(etablissement -> {
             TraiterLaFinDesSuivis.Bilan bilan = traiter.traiter(etablissement.identifiant());
             if (bilan.suspendus() + bilan.reactives() > 0) {
                 JOURNAL.info("Fin des suivis de {} : {} compte(s) suspendu(s), {} réactivé(s).",
