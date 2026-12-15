@@ -11,7 +11,7 @@ describe('Cycles de vie', () => {
   const PERMISSION = 'prise-en-charge.taches.gerer';
   const objet: VueObjet = {
     cle: 'tache',
-    natures: ['ANNULEE', 'A_FAIRE', 'EN_COURS', 'FAITE'],
+    natures: ['ANNULEE', 'A_FAIRE', 'EN_COURS', 'FAITE', 'NOUVELLE', 'EN_ATTENTE', 'FERMEE', 'REFUSEE'],
     naturesTerminales: ['ANNULEE', 'FAITE'],
     natureInitiale: 'A_FAIRE',
     versions: [
@@ -81,6 +81,12 @@ describe('Cycles de vie', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('chaque nature se lit en toutes lettres, jamais par son code', async () => {
+    await demarrer();
+    const options = [...racine().querySelector('select')!.options].map((option) => option.text.trim());
+    expect(options).toEqual(['Annulée (clôt la tâche)', 'À faire', 'En cours', 'Faite (clôt la tâche)', 'Nouvelle', 'En attente', 'Fermée', 'Refusée']);
+  });
 
   it('montre la version en vigueur et les versions antérieures, et part de la version en vigueur', async () => {
     await demarrer();

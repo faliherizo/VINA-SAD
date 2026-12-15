@@ -86,6 +86,11 @@ const TITRES_DES_GESTES: Readonly<Record<NatureSimple, keyof typeof LIBELLES_DEM
     STYLES_DES_DEMANDES,
     `
       /* Le cadre du tableau se joint au clavier : un contrôle de plus, qui ne doit pas toucher le bouton suivant. */
+      /* Sept colonnes dans la colonne étroite : le cadre défile plutôt que de couper les mots et les dates. */
+      [aria-labelledby='titre-historique'] .ts-tableau {
+        min-width: 44rem;
+      }
+
       .historique__bascule {
         margin-top: var(--ts-espace-2);
       }

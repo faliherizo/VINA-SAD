@@ -128,6 +128,7 @@ class AuthentificationHttpTest {
                     .map(temoin -> temoin.split(";", 2)[0]).toList());
             JsonNode relue = JSON.readTree(client.exchange("/api/session", HttpMethod.GET,
                     new HttpEntity<>(entetes), String.class).getBody());
+            assertThat(relue.path("nomEtablissement").asText()).isEqualTo(session.path("nomEtablissement").asText());
             assertThat(relue.path("permissions")).isEqualTo(session.path("permissions"));
         }
 

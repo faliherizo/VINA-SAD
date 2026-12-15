@@ -50,7 +50,6 @@ import { PaginationLocale } from '../../partage/pagination-locale';
         <ts-tuile-indicateur
           [intitule]="t('ecran.utilisation.intervenants-actifs')"
           [valeur]="utilisation.intervenantsActifs"
-          precision="section 12"
         />
         <ts-tuile-indicateur
           [intitule]="t('ecran.utilisation.actes-cliniques')"

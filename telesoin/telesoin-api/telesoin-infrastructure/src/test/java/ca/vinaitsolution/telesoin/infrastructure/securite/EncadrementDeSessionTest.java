@@ -201,8 +201,10 @@ class EncadrementDeSessionTest {
         ouvrir(ouverte(T0.plusSeconds(60), "SQ-CN", true));
         assertThat(EtablirLaSessionHttp.compteDeConnexion(session)).contains("inf.tremblay");
         assertThat(EtablirLaSessionHttp.etablissementFederation(session)).contains("SQ-CN");
+        assertThat(EtablirLaSessionHttp.nomDeLEtablissement(session)).contains("Capitale-Nationale");
         assertThat(EtablirLaSessionHttp.secondFacteurAEnroler(session)).isTrue();
         HttpSession absente = null;
+        assertThat(EtablirLaSessionHttp.nomDeLEtablissement(absente)).isEmpty();
         assertThat(EtablirLaSessionHttp.compteDeConnexion(absente)).isEmpty();
         assertThat(EtablirLaSessionHttp.etablissementFederation(absente)).isEmpty();
         assertThat(EtablirLaSessionHttp.secondFacteurAEnroler(absente)).isFalse();

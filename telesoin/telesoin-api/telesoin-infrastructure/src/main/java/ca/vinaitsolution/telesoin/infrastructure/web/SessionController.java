@@ -288,7 +288,8 @@ public class SessionController {
 
         HttpSession session = requete.getSession(false);
         return new VueSession(contexte.identifiantUtilisateur(), nomAffichage,
-                contexte.etablissement().code(), contexte.etablissement().code(),
+                contexte.etablissement().code(),
+                EtablirLaSessionHttp.nomDeLEtablissement(session).orElse(contexte.etablissement().code()),
                 contexte.roles().stream().map(Role::name).sorted().toList(), false,
                 jetonAntiRejeu(requete), false, permissionsDe(contexte),
                 EtablirLaSessionHttp.secondFacteurAEnroler(session),

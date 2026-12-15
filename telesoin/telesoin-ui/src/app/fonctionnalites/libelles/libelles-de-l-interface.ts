@@ -86,7 +86,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
             <div class="traduction">
               <p class="langue"><strong>{{ langue(traduction.langue) }}</strong></p>
               <p>{{ t('ecran.libelles-de-l-interface.livre', { livre: traduction.livre }) }}</p>
-              @if (traduction.surcharge !== null) {
+              @if (traduction.surcharge != null) {
                 <p>
                   {{ t('ecran.libelles-de-l-interface.votre-libelle') }} <strong>{{ traduction.surcharge }}</strong>
                   <span class="attenue"> — {{ traduction.auteur }}, {{ traduction.saisieA | date: 'medium' }}</span>
@@ -122,7 +122,7 @@ const LANGUES: Readonly<Record<string, string>> = { fr: 'Français', en: 'Anglai
                   <button type="button" class="ts-bouton" (click)="modifier(libelle.cle, traduction)">
                     {{ t('ecran.libelles-de-l-interface.modifier') }}<span class="ts-lecteur-ecran"> — {{ libelle.cle }} ({{ langue(traduction.langue) }})</span>
                   </button>
-                  @if (traduction.surcharge !== null) {
+                  @if (traduction.surcharge != null) {
                     <button type="button" class="ts-bouton" (click)="retablir(libelle.cle, traduction.langue)">
                       {{ t('ecran.libelles-de-l-interface.revenir-au-libelle-livre') }}<span class="ts-lecteur-ecran">
                         — {{ libelle.cle }} ({{ langue(traduction.langue) }})</span

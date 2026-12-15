@@ -66,7 +66,6 @@ type Action =
           <ts-tuile-indicateur
             [intitule]="t('ecran.parc.actifs-au-domicile')"
             [valeur]="compteurs.actifs"
-            precision="section 12"
           />
           <ts-tuile-indicateur [intitule]="t('ecran.parc.en-reserve')" [valeur]="compteurs.enReserve" />
           <ts-tuile-indicateur
