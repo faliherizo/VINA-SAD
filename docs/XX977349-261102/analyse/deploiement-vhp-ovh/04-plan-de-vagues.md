@@ -332,12 +332,13 @@ $C up -d integration-api patient-api
   `TELESOIN_OIDC_DEMO_VHP` et `TELESOIN_VHP_CLIENT_SECRET` sont dans `~/telesoin/.env` (vague 1, étape 5).
 
 ```bash
-# hôte : surcharge ajoutée en dernier à la commande compose de Télésoin (ovh.mjs, compose())
-T="docker compose -p telesoin --project-directory ~/telesoin/courante --env-file ~/telesoin/.env --env-file ~/telesoin/.env.livraison \
-  -f ~/telesoin/courante/docker-compose.yml -f ~/telesoin/courante/deploiement/ovh/docker-compose.production.yml \
-  -f ~/telesoin/courante/deploiement/ovh/docker-compose.livraison.yml \
-  -f ~/vhp/courante/docker-compose.vague-4-telesoin.yml --profile auto-heberge"
-VHP_DOMAINE_TENANTS=demo.sante.vinaitsolution.com VHP_EMETTEUR=https://id.vinasign.vinaitsolution.com/realms/vhp $T up -d api
+# hôte : ovh.mjs empile ~/telesoin/surcharge.yml à chaque livraison; TELESOIN_VHP_RATTACHEMENTS, VHP_DOMAINE_TENANTS
+# et VHP_EMETTEUR sont dans ~/telesoin/.env (identifiant du tenant lu dans VHP.V_LOCATAIRE)
+cp ~/vhp/courante/docker-compose.vague-4-telesoin.yml ~/telesoin/surcharge.yml
+cd && T="docker compose -p telesoin --project-directory telesoin/courante --env-file telesoin/.env --env-file telesoin/.env.livraison \
+  -f telesoin/courante/docker-compose.yml -f telesoin/courante/deploiement/ovh/docker-compose.production.yml \
+  -f telesoin/courante/deploiement/ovh/docker-compose.livraison.yml -f telesoin/surcharge.yml --profile auto-heberge"
+$T up -d --no-build api
 ```
 
 Ensuite, à l'écran d'exploitation de Télésoin, déclarer le fournisseur de l'établissement de démonstration :
@@ -361,7 +362,7 @@ Puis, à la console VHP (par `console-bff`), activer le module `SAD` pour le ten
 
 ### Retour arrière
 
-- `$T`, sans la surcharge vague 4, puis `up -d api`.
+- Retirer `~/telesoin/surcharge.yml`, puis `$T` sans elle et `up -d --no-build api`.
 - Retirer le fournisseur VHP à l'écran d'exploitation.
 - La tuile peut rester : la redirection est inoffensive.
 

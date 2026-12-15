@@ -2,17 +2,17 @@
 # empilée sur : ../../../docker-compose.yml ../docker-compose.production.yml ../docker-compose.livraison.yml
 # VHP sur OVH — vague 4 : Télésoin branché comme module SAD de VHP (US-639, ADR-0241)
 #
-# Surcharge du projet compose « telesoin » (et non du projet « vhp ») : elle s'ajoute, en dernier, à la commande de
-# deploiement/pipeline/ovh.mjs (compose()). Elle est lue depuis ~/vhp/courante (déposé avec le dossier vhp/) : la
-# livraison de Télésoin ne copie dans ~/telesoin/courante que les fichiers qu'elle connaît (livraison.mjs).
+# Surcharge du projet compose « telesoin » (et non du projet « vhp »). À copier sur l'hôte en ~/telesoin/surcharge.yml :
+# compose() de deploiement/pipeline/ovh.mjs l'empile en dernier à chaque livraison. Retirer ce fichier et relancer
+# « api » débranche Télésoin de VHP.
 #
-#   docker compose -p telesoin --project-directory ~/telesoin/courante \
-#     --env-file ~/telesoin/.env --env-file ~/telesoin/.env.livraison \
-#     -f ~/telesoin/courante/docker-compose.yml \
-#     -f ~/telesoin/courante/deploiement/ovh/docker-compose.production.yml \
-#     -f ~/telesoin/courante/deploiement/ovh/docker-compose.livraison.yml \
-#     -f ~/vhp/courante/docker-compose.vague-4-telesoin.yml \
-#     --profile auto-heberge up -d api
+#   cp ~/vhp/courante/docker-compose.vague-4-telesoin.yml ~/telesoin/surcharge.yml
+#   docker compose -p telesoin --project-directory telesoin/courante \
+#     --env-file telesoin/.env --env-file telesoin/.env.livraison \
+#     -f telesoin/courante/docker-compose.yml \
+#     -f telesoin/courante/deploiement/ovh/docker-compose.production.yml \
+#     -f telesoin/courante/deploiement/ovh/docker-compose.livraison.yml \
+#     -f telesoin/surcharge.yml --profile auto-heberge up -d --no-build api
 #
 # L'adaptateur « plateforme VHP » de telesoin-api (ADR-0271) lit ces variables. Il parle le contrat HTTP
 # /api/v1/service/** : plateforme-client (Java 25, Spring Boot 4.1) ne se charge pas dans telesoin-api (Java 21).
