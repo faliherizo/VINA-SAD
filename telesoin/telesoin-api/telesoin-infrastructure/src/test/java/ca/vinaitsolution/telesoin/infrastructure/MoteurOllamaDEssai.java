@@ -13,11 +13,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.containers.Container;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -29,8 +32,8 @@ import org.testcontainers.utility.DockerImageName;
  * ({@code /v1/chat/completions}) et par une compatibilité avec l'API Messages ({@code /v1/messages}).
  *
  * <p><strong>Image et modèle épinglés</strong> : l'étiquette d'un modèle Ollama peut être republiée; l'empreinte du
- * manifeste est donc vérifiée après le tirage, et un écart fait échouer le démarrage plutôt que de laisser l'essai
- * changer de modèle sans le dire. Le modèle (≈ 400 Mo) est tiré une fois dans un volume nommé, réutilisé d'une
+ * manifeste est donc vérifiée à chaque démarrage, et un écart fait échouer le démarrage plutôt que de laisser l'essai
+ * changer de modèle sans le dire. Le modèle (≈ 1 Go) est tiré une fois dans un volume nommé, réutilisé d'une
  * exécution à l'autre : seul le premier essai d'une machine paie le téléchargement.
  *
  * <p>Un seul conteneur par JVM, démarré au premier usage et arrêté par Testcontainers à la fin : les exécuteurs de
@@ -41,11 +44,27 @@ public final class MoteurOllamaDEssai {
     /** Image épinglée : la compatibilité API Messages n'existe pas dans les images anciennes (0.6.x). */
     public static final String IMAGE = "ollama/ollama:0.40.22";
 
-    /** Le plus petit modèle de la famille qui remplit un schéma JSON : l'essai éprouve l'adaptateur, pas le modèle. */
-    public static final String MODELE = "qwen2.5:0.5b";
+    /**
+     * Le plus petit modèle de la famille qui tient les contrats. La version 0.5b a été essayée et écartée : elle range
+     * toute question du guide en « hors sujet clinique », y compris l'exportation vers la paie (ADR-0270).
+     */
+    private static final String MODELE_TIRE = "qwen2.5:1.5b";
 
-    /** Empreinte du manifeste de {@link #MODELE} relevée le 2026-12-15 ({@code GET /api/tags}). */
-    static final String EMPREINTE_DU_MODELE = "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67";
+    /**
+     * Le modèle à demander : les poids de {@link #MODELE_TIRE}, dont seuls deux réglages du moteur changent.
+     *
+     * <p><em>Le nombre de fils</em> : le moteur ouvre sinon un fil par cœur de l'hôte, quelle que soit la limite du conteneur. Sur une machine
+     * partagée ces fils s'attendent en boucle : une réponse de trente jetons dépassait cent secondes, contre deux à
+     * cinq une fois bornée (mesuré le 2026-12-15). <em>La pénalité de répétition</em> : à température nulle, un petit modèle boucle sur une
+     * saisie absurde jusqu'au plafond de jetons, soit plus de deux minutes. Ni l'un ni l'autre ne se règle par le
+     * protocole ouvert, et aucun ne touche à la consigne ni au schéma que l'adaptateur envoie.
+     */
+    public static final String MODELE = "telesoin-essai:latest";
+
+    private static final int FILS_DE_CALCUL = Math.min(4, Runtime.getRuntime().availableProcessors());
+
+    /** Empreinte du manifeste de {@link #MODELE_TIRE} relevée le 2026-12-15 ({@code GET /api/tags}). */
+    static final String EMPREINTE_DU_MODELE = "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b";
 
     /** Volume nommé où le modèle reste en cache entre deux exécutions. */
     private static final String VOLUME_DES_MODELES = "telesoin-essais-ollama";
@@ -53,8 +72,7 @@ public final class MoteurOllamaDEssai {
     private static final int PORT = 11434;
 
     /**
-     * Délai de lecture large : sur une machine chargée, un appel au modèle en processeur seul a pris jusqu'à une
-     * minute. Le délai borne l'attente d'un moteur figé; il ne mesure rien.
+     * Délai large : il borne l'attente d'un moteur figé sur une machine chargée; il ne mesure rien.
      */
     private static final Duration DELAI_DE_LECTURE = Duration.ofMinutes(5);
 
@@ -85,16 +103,31 @@ public final class MoteurOllamaDEssai {
                 .waitingFor(Wait.forHttp("/api/version").forPort(PORT));
         conteneur.start();
         MoteurOllamaDEssai moteur = new MoteurOllamaDEssai(conteneur);
-        moteur.tirerLeModele();
-        moteur.verifierLEmpreinte();
+        moteur.preparerLeModele();
         return moteur;
     }
 
-    private void tirerLeModele() {
+    /** Ne tire que si le modèle manque : une fois en cache, l'essai n'a plus besoin du réseau. */
+    private void preparerLeModele() {
+        if (empreinteDuModele().isEmpty()) {
+            ollama("pull", MODELE_TIRE);
+        }
+        String empreinte = empreinteDuModele().orElse("aucune");
+        if (!EMPREINTE_DU_MODELE.equals(empreinte)) {
+            throw new IllegalStateException("Le modèle " + MODELE_TIRE + " n'a plus l'empreinte épinglée ("
+                    + EMPREINTE_DU_MODELE + ", lue : " + empreinte + ") : revoir l'épinglage (ADR-0270).");
+        }
+        conteneur.copyFileToContainer(Transferable.of("FROM " + MODELE_TIRE + "\nPARAMETER num_thread "
+                + FILS_DE_CALCUL + "\nPARAMETER repeat_penalty 1.1\n"), "/tmp/Modelfile");
+        ollama("create", MODELE, "-f", "/tmp/Modelfile");
+    }
+
+    private void ollama(String... arguments) {
+        String[] commande = Stream.concat(Stream.of("ollama"), Stream.of(arguments)).toArray(String[]::new);
         try {
-            Container.ExecResult tirage = conteneur.execInContainer("ollama", "pull", MODELE);
-            if (tirage.getExitCode() != 0) {
-                throw new IllegalStateException("Tirage du modèle " + MODELE + " impossible : " + tirage.getStderr());
+            Container.ExecResult resultat = conteneur.execInContainer(commande);
+            if (resultat.getExitCode() != 0) {
+                throw new IllegalStateException(String.join(" ", commande) + " a échoué : " + resultat.getStderr());
             }
         } catch (IOException erreur) {
             throw new UncheckedIOException(erreur);
@@ -104,18 +137,13 @@ public final class MoteurOllamaDEssai {
         }
     }
 
-    private void verifierLEmpreinte() {
-        JsonNode modeles = lire("/api/tags").path("models");
-        String empreinte = null;
-        for (JsonNode modele : modeles) {
-            if (MODELE.equals(modele.path("name").asText())) {
-                empreinte = modele.path("digest").asText();
+    private Optional<String> empreinteDuModele() {
+        for (JsonNode modele : lire("/api/tags").path("models")) {
+            if (MODELE_TIRE.equals(modele.path("name").asText())) {
+                return Optional.of(modele.path("digest").asText());
             }
         }
-        if (!EMPREINTE_DU_MODELE.equals(empreinte)) {
-            throw new IllegalStateException("Le modèle " + MODELE + " n'a plus l'empreinte épinglée ("
-                    + EMPREINTE_DU_MODELE + ", lue : " + empreinte + ") : revoir l'épinglage (ADR-0270).");
-        }
+        return Optional.empty();
     }
 
     private JsonNode lire(String chemin) {
@@ -129,11 +157,6 @@ public final class MoteurOllamaDEssai {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(interrompu);
         }
-    }
-
-    /** Version du moteur, telle qu'il la déclare. */
-    public String version() {
-        return lire("/api/version").path("version").asText();
     }
 
     /** Racine du moteur, sans chemin. */

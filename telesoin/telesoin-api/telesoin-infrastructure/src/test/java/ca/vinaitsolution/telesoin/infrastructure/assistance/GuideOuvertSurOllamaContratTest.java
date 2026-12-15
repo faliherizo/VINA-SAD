@@ -12,7 +12,7 @@ import org.testcontainers.DockerClientFactory;
 /**
  * US-651, lacune L1 : le guide au protocole ouvert joue le contrat du guide contre un vrai modèle de langage,
  * servi par Ollama ({@code /v1/chat/completions}, sortie contrainte par {@code response_format: json_schema}). Les
- * règles de jugement sont sautées : elles mesureraient le petit modèle de l'essai, non l'adaptateur (ADR-0270).
+ * assertions sont celles de la doublure locale (ADR-0270).
  */
 @EssaiDIntegration
 @EnabledIf("dockerDisponible")

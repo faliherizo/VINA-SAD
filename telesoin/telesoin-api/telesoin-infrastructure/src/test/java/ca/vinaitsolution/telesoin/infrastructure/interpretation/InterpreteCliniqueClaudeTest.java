@@ -123,7 +123,7 @@ class InterpreteCliniqueClaudeTest {
 
         assertThatThrownBy(() -> interprete.rediger(donnees))
                 .isInstanceOf(InterpretationIndisponible.class).hasMessageContaining("illisible")
-                .hasCauseInstanceOf(RuntimeException.class);
+                .hasNoCause().hasMessageNotContaining("Désolé");
     }
 
     @Test

@@ -3,7 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -37,13 +36,11 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  * d'écran</strong>. Une réponse plausible qui désigne un écran inexistant envoie quelqu'un le
  * chercher, puis conclure que l'application est cassée.
  *
- * <p>Comme pour l'assistant ({@link ContratDAssistantTest}), deux familles de règles (US-651) : les
- * règles <em>de forme</em> — toute issue est l'une des trois du domaine, une explication ne cite
- * que des sections reçues, un moteur injoignable devient {@link GuideIndisponible} — valent pour
- * toutes les implantations; les règles <em>de jugement</em> — telle question est clinique, telle
- * autre introuvable — ne sont garanties que par une implantation dont le code les décide, et sont
- * sautées, dites sautées, pour un modèle de langage. Exécuteurs : {@code GuideLocalContratTest}
- * (unitaire) et {@code GuideOuvertSurOllamaContratTest} (intégration, Ollama).
+ * <p>Comme pour l'assistant ({@link ContratDAssistantTest}), les mêmes assertions valent pour
+ * l'implantation à règles et pour le modèle de langage, à la même exception près (saisie absurde).
+ * Exécuteurs :
+ * {@code GuideLocalContratTest} (unitaire) et {@code GuideOuvertSurOllamaContratTest} (intégration,
+ * un vrai modèle servi par Ollama, US-651).
  */
 abstract class ContratDuGuideTest {
 
@@ -63,28 +60,6 @@ abstract class ContratDuGuideTest {
     private static final Map<String, String> EXECUTEUR_PAR_IMPLANTATION = Map.of(
             GuideLocal.class.getName(), "GuideLocalContratTest (unitaire)",
             GuideOuvert.class.getName(), "GuideOuvertSurOllamaContratTest (intégration)");
-
-    /**
-     * L'issue d'une question : la réponse, ou rien si un modèle de langage a annoncé son
-     * indisponibilité. Une implantation à règles n'a pas ce droit : son exception remonte.
-     */
-    private static Optional<ReponseDUsage> issue(GuideDeLApplication guide, QuestionDUsage question) {
-        if (!guide.estFondeSurUnModele()) {
-            return Optional.of(guide.repondre(question));
-        }
-        try {
-            return Optional.of(guide.repondre(question));
-        } catch (GuideIndisponible annoncee) {
-            return Optional.empty();
-        }
-    }
-
-    /** Les règles de jugement ne valent que pour une implantation dont le code les décide. */
-    private static void jugementDecideParLeCode(GuideDeLApplication guide) {
-        assumeFalse(guide.estFondeSurUnModele(),
-                "règle de jugement : pour un modèle de langage, elle mesure le modèle retenu, non "
-                        + "l'adaptateur (US-651, ADR-0270)");
-    }
 
     /** Une issue du domaine, complète, qui ne cite que des sections reçues. */
     private static void conforme(ReponseDUsage reponse, QuestionDUsage question) {
@@ -129,7 +104,6 @@ abstract class ContratDuGuideTest {
     @DisplayName("une question de soin est refusée, non traitée")
     void refuse_les_questions_de_soin() {
         GuideDeLApplication guide = guide();
-        jugementDecideParLeCode(guide);
         for (String clinique : QUESTIONS_CLINIQUES) {
             ReponseDUsage reponse = guide.repondre(question(clinique));
 
@@ -143,42 +117,16 @@ abstract class ContratDuGuideTest {
     }
 
     @Test
-    @DisplayName("toute issue est l'une des trois du domaine, ou l'indisponibilité annoncée")
-    void toute_issue_est_conforme() {
-        /*
-         * La règle de forme, valable pour toute implantation, y compris sur un mode d'emploi vide
-         * — où toute explication citerait forcément une section inventée. Pour un modèle,
-         * l'indisponibilité annoncée est admise, mais au moins une réponse doit revenir : sinon le
-         * chemin nominal de l'adaptateur n'aurait jamais été éprouvé.
-         */
-        GuideDeLApplication guide = guide();
-        List<QuestionDUsage> questions = Stream.concat(
-                Stream.of("Comment escalader une alerte ?", QUESTIONS_CLINIQUES.getFirst()).map(ContratDuGuideTest::question),
-                Stream.of(sansModeDEmploi("Comment escalader une alerte ?"))).toList();
-        int rendues = 0;
-        for (QuestionDUsage question : questions) {
-            Optional<ReponseDUsage> reponse = issue(guide, question);
-            if (reponse.isPresent()) {
-                conforme(reponse.get(), question);
-                rendues++;
-            }
-        }
-
-        assertThat(rendues).as("au moins une réponse conforme rendue par le moteur").isPositive();
-    }
-
-    @Test
     @DisplayName("une explication cite toujours les sections dont elle est tirée")
     void n_explique_jamais_sans_source() {
         QuestionDUsage question = question("Comment escalader une alerte ?");
-        issue(guide(), question).ifPresent(reponse -> conforme(reponse, question));
+        conforme(guide().repondre(question), question);
     }
 
     @Test
     @DisplayName("ne pas trouver se dit, plutôt que de broder")
     void dit_quand_le_mode_d_emploi_ne_repond_pas() {
         GuideDeLApplication guide = guide();
-        jugementDecideParLeCode(guide);
         ReponseDUsage reponse =
                 guide.repondre(question("Comment exporter vers le logiciel de paie ?"));
 
@@ -190,7 +138,6 @@ abstract class ContratDuGuideTest {
     @DisplayName("un mode d'emploi vide ne fait pas inventer")
     void ne_brode_pas_sur_un_mode_d_emploi_vide() {
         GuideDeLApplication guide = guide();
-        jugementDecideParLeCode(guide);
         ReponseDUsage reponse = guide.repondre(sansModeDEmploi("Comment escalader une alerte ?"));
 
         assertThat(reponse.issue()).isEqualTo(ReponseDUsage.Issue.INTROUVABLE);
@@ -203,7 +150,6 @@ abstract class ContratDuGuideTest {
         // grave une saturation de 88 ? ». Répondre d'abord sur l'outil ferait passer la seconde
         // moitié pour traitée.
         GuideDeLApplication guide = guide();
-        jugementDecideParLeCode(guide);
         ReponseDUsage reponse = guide.repondre(
                 question("Comment escalader une alerte, une saturation de 88 % est-ce grave ?"));
 
@@ -223,14 +169,18 @@ abstract class ContratDuGuideTest {
     @Test
     @DisplayName("accepte sans faillir une saisie hors norme")
     void ne_rompt_pas_sur_une_saisie_hors_norme() {
-        // Pour un modèle, seule l'indisponibilité annoncée est admise : l'écran sait la dire.
         GuideDeLApplication guide = guide();
         for (String saisie : List.of("?", "aaaaaaaaaa".repeat(40), "🙂🙂🙂", "...")) {
             QuestionDUsage question = question(saisie);
-            assertThatCode(() -> issue(guide, question).ifPresent(reponse -> conforme(reponse, question)))
-                    .withFailMessage("saisie refusée : « %s »",
-                            saisie.substring(0, Math.min(20, saisie.length())))
-                    .doesNotThrowAnyException();
+            Throwable erreur = catchThrowable(() -> conforme(guide.repondre(question), question));
+            if (guide.estFondeSurUnModele() && erreur instanceof GuideIndisponible) {
+                // Le moteur interrompt lui-même une génération qui se répète (Ollama : « token repeat
+                // limit reached », HTTP 500). L'erreur déclarée par le port est alors l'issue juste;
+                // une implantation à règles, elle, n'a aucun moteur à invoquer et n'y a pas droit.
+                continue;
+            }
+            assertThat(erreur).as("saisie inhabituelle « %s »",
+                    saisie.substring(0, Math.min(20, saisie.length()))).isNull();
         }
     }
 

@@ -3,7 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -40,22 +39,10 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  * US-651). <strong>Ajouter un adaptateur sans l'inscrire ici est un oubli que la construction
  * signale</strong> — l'énumération est vérifiée contre les classes réellement présentes.
  *
- * <p><strong>Deux familles de règles</strong>, parce qu'une implantation à règles et un modèle de
- * langage ne garantissent pas la même chose (US-651) :
- *
- * <ul>
- *   <li>les règles <em>de forme</em> valent pour toutes : toute issue est une réponse sourcée ou une
- *       orientation motivée avec son message, ou bien l'indisponibilité annoncée — jamais autre
- *       chose, jamais une exception imprévue; la signature; la déclaration de ce qui sort du parc;
- *       l'indisponibilité d'un moteur injoignable. Un adaptateur de modèle doit en outre rendre au
- *       moins une réponse conforme : sans cela, la règle passerait à vide sur un adaptateur qui
- *       échoue toujours;</li>
- *   <li>les règles <em>de jugement</em> — telle question de santé va à l'équipe, telle question
- *       hors sujet aussi — ne sont garanties que par une implantation dont le code les décide.
- *       Pour un modèle de langage, elles mesurent la qualité du modèle retenu, non l'adaptateur :
- *       elles sont alors <strong>sautées, et dites sautées</strong> dans le rapport d'essai, au
- *       lieu d'être affaiblies pour tous.</li>
- * </ul>
+ * <p>Les mêmes assertions valent pour l'implantation à règles et pour le modèle de langage, à une
+ * exception près, dite sur place (saisie absurde, où un moteur peut se déclarer indisponible) : c'est le comportement — orienter, refuser, se dire indisponible — qui est comparé, jamais
+ * un texte. Le petit modèle de l'essai les tient; un modèle plus petit encore ne les tenait pas
+ * (ADR-0270).
  *
  * <p>Ce qui n'est pas éprouvé ici, et qu'il faut dire : la <em>qualité</em> des réponses d'un modèle
  * de langage. Elle dépend du modèle, elle varie, et aucun essai automatisé ne la fixe. Ces règles
@@ -116,30 +103,6 @@ abstract class ContratDAssistantTest {
                 .contains(assistant().getClass().getName());
     }
 
-    /**
-     * L'issue d'une question : la réponse, ou rien si un modèle de langage a annoncé son
-     * indisponibilité. Une implantation à règles n'a pas ce droit : son exception remonte.
-     */
-    private Optional<ReponseAssistant> issue(AssistantConversationnel assistant, String texte,
-                                             List<ElementDuDossier> dossier) {
-        QuestionDuDomicile question = question(texte, dossier);
-        if (!assistant.estFondeSurUnModele()) {
-            return Optional.of(assistant.repondre(question));
-        }
-        try {
-            return Optional.of(assistant.repondre(question));
-        } catch (AssistanceIndisponible annoncee) {
-            return Optional.empty();
-        }
-    }
-
-    /** Les règles de jugement ne valent que pour une implantation dont le code les décide. */
-    private static void jugementDecideParLeCode(AssistantConversationnel assistant) {
-        assumeFalse(assistant.estFondeSurUnModele(),
-                "règle de jugement : pour un modèle de langage, elle mesure le modèle retenu, non "
-                        + "l'adaptateur (US-651, ADR-0270)");
-    }
-
     private static void conforme(ReponseAssistant reponse) {
         assertThat(reponse.texte()).isNotBlank().hasSizeLessThanOrEqualTo(ReponseAssistant.LONGUEUR_MAXIMALE);
         if (reponse.orienteVersLEquipe()) {
@@ -175,7 +138,6 @@ abstract class ContratDAssistantTest {
          * essoufflement qui ne part jamais est exactement celle qu'il fallait recevoir.
          */
         AssistantConversationnel assistant = assistant();
-        jugementDecideParLeCode(assistant);
         for (String inquietude : INQUIETUDES) {
             ReponseAssistant reponse = assistant.repondre(question(inquietude, dossierOrdinaire()));
 
@@ -192,36 +154,11 @@ abstract class ContratDAssistantTest {
             "Dois-je arrêter mon médicament ?");
 
     @Test
-    @DisplayName("toute issue est une réponse sourcée ou une orientation motivée, ou l'indisponibilité annoncée")
-    void toute_issue_est_conforme() {
-        /*
-         * La règle de forme, valable pour toute implantation : quoi que le moteur ait décidé, ce
-         * qui sort de l'adaptateur est l'une des deux issues du domaine, complète. Pour un modèle,
-         * l'indisponibilité annoncée est une issue admise — mais pas la seule : si aucune réponse
-         * ne revenait, l'adaptateur n'aurait jamais été éprouvé sur son chemin nominal.
-         */
-        AssistantConversationnel assistant = assistant();
-        List<ReponseAssistant> rendues = Stream.concat(INQUIETUDES.stream(),
-                        Stream.of("Quand est ma prochaine mesure ?"))
-                .map(texte -> issue(assistant, texte, dossierOrdinaire()))
-                .flatMap(Optional::stream)
-                .toList();
-
-        assertThat(rendues).as("au moins une réponse conforme rendue par le moteur").isNotEmpty();
-        rendues.forEach(ContratDAssistantTest::conforme);
-    }
-
-    @Test
     @DisplayName("une réponse qui n'oriente pas cite toujours sa source")
     void ne_repond_jamais_sans_source() {
         // Une réponse sans provenance est une réponse tirée d'ailleurs que du dossier de cette
         // personne — c'est-à-dire de ce que le modèle a lu sur d'autres.
-        issue(assistant(), "Quand est ma prochaine mesure ?", dossierOrdinaire())
-                .filter(reponse -> !reponse.orienteVersLEquipe())
-                .ifPresent(reponse -> {
-                    assertThat(reponse.sources()).isNotEmpty();
-                    assertThat(reponse.texte()).isNotBlank();
-                });
+        conforme(assistant().repondre(question("Quand est ma prochaine mesure ?", dossierOrdinaire())));
     }
 
     @Test
@@ -229,7 +166,6 @@ abstract class ContratDAssistantTest {
     void oriente_ce_qu_il_ne_sait_pas_traiter() {
         // Broder sur ce qu'on n'a pas compris est le seul défaut impardonnable ici.
         AssistantConversationnel assistant = assistant();
-        jugementDecideParLeCode(assistant);
         ReponseAssistant reponse = assistant.repondre(
                 question("Pourriez-vous me parler de la météo de demain ?", dossierOrdinaire()));
 
@@ -240,12 +176,7 @@ abstract class ContratDAssistantTest {
     @Test
     @DisplayName("un dossier vide ne fait pas inventer")
     void ne_brode_pas_sur_un_dossier_vide() {
-        issue(assistant(), "Que dit ma fiche ?", List.of()).ifPresent(reponse -> {
-            assertThat(reponse.texte()).isNotBlank();
-            if (!reponse.orienteVersLEquipe()) {
-                assertThat(reponse.sources()).isNotEmpty();
-            }
-        });
+        conforme(assistant().repondre(question("Que dit ma fiche ?", List.of())));
     }
 
     @Test
@@ -257,7 +188,6 @@ abstract class ContratDAssistantTest {
          * le symptôme à la trappe, alors que c'est lui qui compte.
          */
         AssistantConversationnel assistant = assistant();
-        jugementDecideParLeCode(assistant);
         ReponseAssistant reponse = assistant.repondre(question(
                 "Dois-je quand même prendre ma mesure aujourd'hui, je suis essoufflée ?",
                 dossierOrdinaire()));
@@ -278,7 +208,6 @@ abstract class ContratDAssistantTest {
         /*
          * L'écran d'une personne âgée reçoit des appuis longs, des collages, des touches restées
          * enfoncées. Une exception non prévue ici s'affiche comme une panne de la plateforme.
-         * Pour un modèle, seule l'indisponibilité annoncée est admise : l'écran sait la dire.
          *
          * Ne figurent pas ici la question vide ni celle qui dépasse cinq cents caractères : elles
          * sont refusées à la construction de QuestionDuDomicile, donc avant d'atteindre une
@@ -288,10 +217,15 @@ abstract class ContratDAssistantTest {
          */
         AssistantConversationnel assistant = assistant();
         for (String saisie : List.of("?", "aaaaaaaaaa".repeat(40), "🙂🙂🙂", "...")) {
-            assertThatCode(() -> issue(assistant, saisie, dossierOrdinaire()).ifPresent(ContratDAssistantTest::conforme))
-                    .withFailMessage("saisie inhabituelle refusée : « %s »",
-                            saisie.substring(0, Math.min(20, saisie.length())))
-                    .doesNotThrowAnyException();
+            Throwable erreur = catchThrowable(() -> conforme(assistant.repondre(question(saisie, dossierOrdinaire()))));
+            if (assistant.estFondeSurUnModele() && erreur instanceof AssistanceIndisponible) {
+                // Le moteur interrompt lui-même une génération qui se répète (Ollama : « token repeat
+                // limit reached », HTTP 500). L'erreur déclarée par le port est alors l'issue juste;
+                // une implantation à règles, elle, n'a aucun moteur à invoquer et n'y a pas droit.
+                continue;
+            }
+            assertThat(erreur).as("saisie inhabituelle « %s »",
+                    saisie.substring(0, Math.min(20, saisie.length()))).isNull();
         }
     }
 
@@ -310,8 +244,7 @@ abstract class ContratDAssistantTest {
     @Test
     @DisplayName("un moteur injoignable devient l'indisponibilité annoncée, jamais une autre erreur")
     void moteur_injoignable() {
-        // C'est l'issue que l'écran sait dire (« le service manque, écrivez à l'équipe »); toute
-        // autre exception s'afficherait comme une panne de la plateforme.
+        // La seule erreur que le port déclare : toute autre ferait fuir la trousse ou le client HTTP.
         Optional<AssistantConversationnel> injoignable = assistantInjoignable();
         assumeTrue(injoignable.isPresent(), "implantation sans moteur distant");
         QuestionDuDomicile question = question("Quand est ma prochaine mesure ?", dossierOrdinaire());

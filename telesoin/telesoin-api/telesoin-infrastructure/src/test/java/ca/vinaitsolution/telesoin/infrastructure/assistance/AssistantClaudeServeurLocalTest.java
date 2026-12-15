@@ -102,7 +102,9 @@ class AssistantClaudeServeurLocalTest {
 
         assertThatThrownBy(() -> assistant.repondre(question))
                 .isInstanceOf(AssistanceIndisponible.class)
-                .hasMessageContaining("illisible");
+                .hasMessageContaining("illisible")
+                // Le texte du modèle peut porter des renseignements de santé : il ne sort pas en erreur.
+                .hasNoCause().hasMessageNotContaining("Désolé");
     }
 
     @Test
