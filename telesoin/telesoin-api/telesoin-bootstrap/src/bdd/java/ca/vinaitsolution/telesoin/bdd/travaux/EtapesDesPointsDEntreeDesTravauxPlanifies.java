@@ -21,6 +21,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.StreamSupport;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,12 +39,18 @@ public class EtapesDesPointsDEntreeDesTravauxPlanifies {
     private static final String TRAVAUX = "/api/exploitation/travaux-planifies";
     private static final ZoneId MONTREAL = ZoneId.of("America/Toronto");
 
+    /**
+     * Une année par scénario : les exclusions d'un mois se cumulent pour toute la plateforme, et deux scénarios tombés
+     * au hasard sur le même mois additionnaient leurs minutes. Le départ est tiré pour une base déjà employée.
+     */
+    private static final AtomicInteger ANNEES = new AtomicInteger(2 + ThreadLocalRandom.current().nextInt(400));
+
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
     private final EtablissementsDEssai etablissements;
     private final String exploitant = "exploitant." + UUID.randomUUID().toString().substring(0, 8);
     private final Instant moisDuScenario = LocalDate.now(MONTREAL)
-            .plusYears(2 + ThreadLocalRandom.current().nextInt(400)).withDayOfMonth(10).atTime(1, 0)
+            .plusYears(ANNEES.getAndIncrement()).withDayOfMonth(10).atTime(1, 0)
             .atZone(MONTREAL).toInstant();
     private IdentifiantEtablissement etablissement;
     private String fenetre;
