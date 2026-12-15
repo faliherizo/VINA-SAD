@@ -310,8 +310,10 @@ filmerLeProfil('administration', "Administration de l'établissement", {
       annuler: async (scene) => {
         await scene.cliquer(bouton(dialogueDAjout(scene), 'Annuler'));
         await expect(dialogueDAjout(scene)).toBeHidden();
-        // L'avis était assombri derrière la fenêtre : il ne se lit bien qu'une fois celle-ci fermée.
-        await scene.montrer(scene.page.getByText(new RegExp(scene.donnee('refus'))).first(), 1500);
+        // L'avis était assombri derrière la fenêtre. Il s'efface de lui-même après quelques secondes : le geste
+        // précédent l'a vérifié, celui-ci ne le remontre que s'il est encore là.
+        const avis = scene.page.getByText(new RegExp(scene.donnee('refus'))).first();
+        if (await avis.isVisible()) await scene.montrer(avis, 1500);
       },
       desactiver: async (scene) => {
         const region = laListe(scene, scene.donnee('type'));
