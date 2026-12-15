@@ -124,6 +124,8 @@ TELESOIN_DOCUMENTS_RACINE_CLE=racine-$(hex 8)
 TELESOIN_DOCUMENTS_RACINE_SECRET=$(hex 32)
 TELESOIN_DOCUMENTS_S3_CLE=telesoin-api-$(hex 8)
 TELESOIN_DOCUMENTS_S3_SECRET=$(hex 32)
+TELESOIN_DEPOT_ICLSC_MOT_DE_PASSE=$(hex 24)
+TELESOIN_DEPOT_ICLSC_JETON=$(hex 32)
 EOF
 "${compose[@]}" config -q || echec "composition invalide"
 reussi "composition du serveur OVH lisible avec ce .env"
