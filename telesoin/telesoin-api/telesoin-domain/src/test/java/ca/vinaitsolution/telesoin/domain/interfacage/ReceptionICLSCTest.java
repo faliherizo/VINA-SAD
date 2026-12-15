@@ -55,6 +55,20 @@ class ReceptionICLSCTest {
     }
 
     @Test
+    @DisplayName("le destinataire se lit de l'en-tête seul, même si le reste du lot est altéré")
+    void destinataire() {
+        assertThat(LotRecuDICLSC.destinataire(lot("EN|TSI1|CN|L-1|illisible|9", "FIN|0|0"))).contains("CN");
+    }
+
+    @Test
+    @DisplayName("un en-tête trop court ou d'un autre segment ne nomme aucun destinataire")
+    void sansDestinataire() {
+        for (String entete : new String[] {"", "EN|TSI1", "XX|TSI1|CN|L-1"}) {
+            assertThat(LotRecuDICLSC.destinataire(entete.getBytes(StandardCharsets.UTF_8))).as(entete).isEmpty();
+        }
+    }
+
+    @Test
     @DisplayName("un identifiant reçu porte un NAM valide, normalisé")
     void identifiant() {
         LotRecuDICLSC lu = LotRecuDICLSC.lire(lot("EN|TSI1|CN|L-1|2027-03-01T10:00:00Z|1", null,

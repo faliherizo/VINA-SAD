@@ -19,6 +19,7 @@ réserve pour les vagues 4, 3a, 3b et la vitrine.
 | [07-execution-vagues-0-1.md](07-execution-vagues-0-1.md) | Exécution des vagues 0 et 1 : arrêts et commande de remise en marche, images, sondes, mesures |
 | [08-execution-vague-2.md](08-execution-vague-2.md) | Exécution de la vague 2 : portées de service, MFA, certificat, BFF, parcours de connexion, mesures |
 | [09-execution-vague-3.md](09-execution-vague-3.md) | Exécution de la vague 3 (3a, 3b) : Kafka, absences, notification, audit; écart de la poussée corrigé; mesures |
+| [10-execution-vague-4.md](10-execution-vague-4.md) | Exécution de la vague 4 : Télésoin module SAD, accès ouvert et fermé par VHP; suspension du second facteur prolongée |
 | [ADR-0241](../05_gouvernance/adr/ADR-0241-topologie-vhp-sur-ovh-avec-le-sad.md) | Décision de topologie, options écartées |
 | `telesoin/deploiement/ovh/vhp/` | Fichiers compose par vague, scripts de secrets, de SQL, de royaume et d'édition nginx |
 
