@@ -62,6 +62,8 @@ class CategoriesDesEssaisTest {
 
     private static final String SOCLE_ORACLE = "ca.vinaitsolution.telesoin.persistance.SurOracleReel";
 
+    private static final String MOTEUR_OLLAMA = "ca.vinaitsolution.telesoin.infrastructure.MoteurOllamaDEssai";
+
     private static JavaClasses essais;
 
     @BeforeAll
@@ -191,6 +193,19 @@ class CategoriesDesEssaisTest {
         assertThat(surOracle).as("la règle ne passe pas sur un ensemble vide").hasSizeGreaterThan(3);
         assertThat(fautifs).as("essais sur Oracle sans la marque oracle ou sans la condition OracleSurDemande : ils "
                 + "tourneraient dans les tranches de PostgreSQL").isEmpty();
+    }
+
+    @Test
+    @DisplayName("un essai sur Ollama porte la marque « ollama » : hors des tranches de PostgreSQL (ADR-0270)")
+    void ollamaMarque() {
+        // Nommée et non référencée, comme pour Oracle.
+        Set<String> surOllama = employant(cible -> cible.getName().equals(MOTEUR_OLLAMA));
+        Set<String> nonMarques = surOllama.stream().map(essais::get).filter(CategoriesDesEssaisTest::estUnEssai)
+                .filter(classe -> !porte(charger(classe), "ollama"))
+                .map(JavaClass::getName).collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(surOllama).as("la règle ne passe pas sur un ensemble vide").hasSizeGreaterThan(2);
+        assertThat(nonMarques).as("essais sur Ollama sans la marque ollama").isEmpty();
     }
 
     /** L'extension s'hérite : portée par la classe, une classe mère ou la classe englobante (@Nested). */

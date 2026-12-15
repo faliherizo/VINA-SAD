@@ -92,6 +92,22 @@ class AssistantClaudeServeurLocalTest {
     }
 
     @Test
+    @DisplayName("du texte libre à la place de la structure devient « assistance indisponible »")
+    void texteLibreAuLieuDeLaStructure() {
+        // C'est ce que rend un moteur compatible qui ne sert pas la sortie structurée (Ollama,
+        // US-651) : la lecture paresseuse de la trousse échouait hors de toute garde.
+        serveur.repondreAvec("Désolé, je ne peux pas répondre à cette question.");
+        AssistantClaude assistant = new AssistantClaude(serveur.client(), "m");
+        QuestionDuDomicile question = question();
+
+        assertThatThrownBy(() -> assistant.repondre(question))
+                .isInstanceOf(AssistanceIndisponible.class)
+                .hasMessageContaining("illisible")
+                // Le texte du modèle peut porter des renseignements de santé : il ne sort pas en erreur.
+                .hasNoCause().hasMessageNotContaining("Désolé");
+    }
+
+    @Test
     @DisplayName("un fournisseur injoignable devient « assistance indisponible »")
     void injoignable() {
         AssistantClaude assistant = new AssistantClaude(serveur.client(), "m");
