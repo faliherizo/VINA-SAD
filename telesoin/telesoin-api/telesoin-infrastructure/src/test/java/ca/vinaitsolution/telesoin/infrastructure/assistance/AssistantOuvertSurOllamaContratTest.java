@@ -6,6 +6,7 @@ import ca.vinaitsolution.telesoin.infrastructure.MoteurOllamaDEssai;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.testcontainers.DockerClientFactory;
 
@@ -15,6 +16,7 @@ import org.testcontainers.DockerClientFactory;
  * assertions sont celles de la doublure locale (ADR-0270).
  */
 @EssaiDIntegration
+@Tag(MoteurOllamaDEssai.MARQUE)
 @EnabledIf("dockerDisponible")
 @DisplayName("Assistant au protocole ouvert sur Ollama — contrat de l'assistant du domicile (US-651)")
 class AssistantOuvertSurOllamaContratTest extends ContratDAssistantTest {

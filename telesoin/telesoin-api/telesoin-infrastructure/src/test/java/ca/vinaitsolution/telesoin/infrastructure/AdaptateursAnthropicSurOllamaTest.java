@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.testcontainers.DockerClientFactory;
@@ -36,6 +37,7 @@ import org.testcontainers.DockerClientFactory;
  * signal que la lacune peut être comblée.
  */
 @EssaiDIntegration
+@Tag(MoteurOllamaDEssai.MARQUE)
 @EnabledIf("dockerDisponible")
 @DisplayName("Adaptateurs de l'API Messages sur Ollama — protocole et indisponibilité (US-651, lacune L1)")
 class AdaptateursAnthropicSurOllamaTest {

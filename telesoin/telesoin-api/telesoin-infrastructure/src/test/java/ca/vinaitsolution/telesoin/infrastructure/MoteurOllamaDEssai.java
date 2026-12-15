@@ -41,6 +41,9 @@ import org.testcontainers.utility.DockerImageName;
  */
 public final class MoteurOllamaDEssai {
 
+    /** Marque JUnit des essais sur ce moteur : plusieurs gigaoctets et minutes, donc leur propre étape en CI. */
+    public static final String MARQUE = "ollama";
+
     /** Image épinglée : la compatibilité API Messages n'existe pas dans les images anciennes (0.6.x). */
     public static final String IMAGE = "ollama/ollama:0.40.22";
 

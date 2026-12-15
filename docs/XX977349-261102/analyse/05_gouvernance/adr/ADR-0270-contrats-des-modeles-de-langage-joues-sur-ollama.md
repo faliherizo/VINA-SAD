@@ -62,3 +62,12 @@ d'intégration.
 - **0.5b et règles sautées** : les règles sautées sont celles qui motivaient la lacune.
 - **Relais d'essai** : on éprouverait notre traduction, non un serveur de l'API Messages.
 - **Fournisseur réel** : réseau, clé et entente; aucun fournisseur n'est retenu.
+
+## Exécution en CI et indisponibilité à l'écran (complément du 2026-12-15)
+
+- Ces essais portent la marque JUnit `ollama` (`CategoriesDesEssaisTest` le vérifie) : les tranches PostgreSQL les
+  écartent, et une étape à part les joue, **non bloquante** (`api-integration-ollama`). L'image et le modèle pèsent
+  plusieurs gigaoctets; un registre lent ne doit pas retenir une livraison. Contrepartie : une rupture de contrat avec
+  un vrai modèle se voit dans cette étape, sans arrêter la chaîne. Les contrats contre les doublures restent bloquants.
+- `AssistanceIndisponible` et `GuideIndisponible` rendent maintenant un 503 rédigé dans la langue de la personne, avec
+  la voie qui reste ouverte; la cause va au journal. Sans gestionnaire, elles sortaient en 500.
