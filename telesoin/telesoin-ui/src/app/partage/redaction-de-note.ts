@@ -333,6 +333,8 @@ export class RedactionDeNote implements SaisieProtegee {
   protected readonly duree = signal(DUREE_PAR_DEFAUT);
   protected readonly etat = signal('');
   private readonly modifie = signal(false);
+  /** Compte les changements : dit si la saisie a bougé pendant qu'un enregistrement était en route. */
+  private frappes = 0;
   protected readonly sortieEnAttente = computed(() => this.decision() !== null);
   private readonly decision = signal<((quitter: boolean) => void) | null>(null);
 
@@ -426,8 +428,21 @@ export class RedactionDeNote implements SaisieProtegee {
     return this.enregistrement;
   }
 
+  /**
+   * Enregistre jusqu'à ce que plus rien ne reste à enregistrer : ce qui est tapé pendant l'aller-retour du réseau part à
+   * son tour, avant tout geste qui fige ou quitte la note. Rend faux dès qu'un enregistrement échoue.
+   */
+  private async toutEnregistrer(): Promise<boolean> {
+    do {
+      if (!(await this.sauvegarder())) {
+        return false;
+      }
+    } while (this.modifie());
+    return true;
+  }
+
   protected async partirDuGabarit(): Promise<void> {
-    if (this.modifie() && !(await this.sauvegarder())) {
+    if (this.modifie() && !(await this.toutEnregistrer())) {
       return;
     }
     const ouvert = await this.service.ouvrir(this.usager(), this.gabaritChoisi(), this.contexteChoisi());
@@ -438,7 +453,7 @@ export class RedactionDeNote implements SaisieProtegee {
   }
 
   protected async reprendre(identifiant: string): Promise<void> {
-    if (this.modifie() && !(await this.sauvegarder())) {
+    if (this.modifie() && !(await this.toutEnregistrer())) {
       return;
     }
     const repris = await this.service.reprendre(this.usager(), identifiant);
@@ -449,7 +464,7 @@ export class RedactionDeNote implements SaisieProtegee {
 
   /** Geste explicite : le brouillon, enregistré d'abord, devient une note du dossier. */
   protected async inscrire(): Promise<void> {
-    if (!(await this.sauvegarder())) {
+    if (!(await this.toutEnregistrer())) {
       return;
     }
     const brouillon = this.courant();
@@ -471,14 +486,14 @@ export class RedactionDeNote implements SaisieProtegee {
 
   /** Range le brouillon courant dans « Mes brouillons » et repart d'une page blanche. */
   protected async nouvelleNote(): Promise<void> {
-    if (this.modifie() && !(await this.sauvegarder())) {
+    if (this.modifie() && !(await this.toutEnregistrer())) {
       return;
     }
     this.vider('');
   }
 
   protected async enregistrerEtQuitter(): Promise<void> {
-    this.decider(await this.sauvegarder());
+    this.decider(await this.toutEnregistrer());
   }
 
   protected quitterSansEnregistrer(): void {
@@ -496,6 +511,7 @@ export class RedactionDeNote implements SaisieProtegee {
   }
 
   private marquerModifie(): void {
+    this.frappes++;
     this.modifie.set(true);
     this.etat.set(this.t('ecran.redaction-de-note.modifications-non-enregistrees'));
     this.annulerLaMinuterie();
@@ -507,6 +523,7 @@ export class RedactionDeNote implements SaisieProtegee {
       return true;
     }
     const brouillon = this.courant() ?? (await this.service.ouvrir(this.usager(), null, this.contexteChoisi()));
+    const envoyees = this.frappes;
     const enregistre = brouillon
       ? await this.service.enregistrer(this.usager(), brouillon.identifiant, this.contenu())
       : null;
@@ -515,6 +532,10 @@ export class RedactionDeNote implements SaisieProtegee {
       return false;
     }
     this.courant.set(enregistre);
+    if (this.frappes !== envoyees) {
+      // Du texte est arrivé entre-temps : il reste à enregistrer, et sa minuterie court déjà.
+      return true;
+    }
     this.modifie.set(false);
     this.etat.set(this.t('ecran.redaction-de-note.brouillon-enregistre', { minute: new Date(enregistre.modifieA).toLocaleTimeString(regionDuDocument(), {
       hour: '2-digit', minute: '2-digit' }) }));
