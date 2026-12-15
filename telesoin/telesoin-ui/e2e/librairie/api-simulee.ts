@@ -91,6 +91,7 @@ import colonneDesEchanges from '../donnees/echanges-colonne-vide.json' with { ty
 import utilisation from '../donnees/utilisation.json' with { type: 'json' };
 import volumetrie from '../donnees/volumetrie.json' with { type: 'json' };
 import mesConsentements from '../donnees/mes-consentements.json' with { type: 'json' };
+import representationDeLUsager from '../donnees/representation-de-l-usager.json' with { type: 'json' };
 
 /** Le personnel de la doublure, tel que `GET /api/organisation/intervenants-connus` le propose (US-635). */
 const PERSONNEL_CONNU = [
@@ -1072,6 +1073,15 @@ export async function simulerLApi(page: Page, options: Options = {}): Promise<vo
       return;
     }
     await route.fulfill({ json: registreUsagers as object });
+  });
+
+  // La carte « Représentation et inaptitude » de toute fiche (US-646) : sans cette réponse, la générique lui servait une
+  // page de fiches; la carte plantait au rendu, et la passe interrompue laissait vide une carte voisine (les heures
+  // autorisées, fiche-usager.spec), par intermittence. Un usager majeur, apte, sans représentant.
+  await page.route('**/api/registre-usagers/*/representation', async (route) => {
+    const { majeur, regles, echeanceProposee } = representationDeLUsager;
+    await route.fulfill({ json: { age: majeur.age, seuil: majeur.seuil, sousLeSeuil: false, inaptitude: null,
+      inaptitudesLevees: [], representants: [], echeanceProposee, regles } });
   });
 
   await page.route('**/api/registre-usagers/dossier-clinique**', async (route) => {
