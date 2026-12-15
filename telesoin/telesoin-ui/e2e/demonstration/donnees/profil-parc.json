@@ -14,9 +14,11 @@
       "derniere": "DEMO-PRC-03"
     }
   ],
-  "prealables": [],
+  "prealables": [
+    "Le parc reçoit, hors champ, les appareils de `appareils` (diapositive 2) s'ils n'y sont pas : une plateforme neuve a un parc vide."
+  ],
   "remise": [
-    "Aucune écriture : le parc est lu, non modifié."
+    "Aucune écriture à l'écran : le parc est lu, non modifié. Les appareils posés hors champ restent au parc."
   ],
   "partage": {},
   "diapositives": [
@@ -29,8 +31,8 @@
       "titre": "Solution et documentation en français",
       "sujet": "Le magasinier se connecte par l'écran réel et arrive à son accueil, en français.",
       "ecran": {
-        "route": "/parc",
-        "titre": "Parc"
+        "route": "/accueil",
+        "titre": "Bonjour"
       },
       "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
       "reprend": [],
@@ -46,13 +48,13 @@
         {
           "cle": "accueil",
           "geste": "Laisser l'accueil se charger, sans aucun geste",
-          "voir": "Le parc des appareils, en français",
+          "voir": "L'accueil du magasinier : le parc d'appareils et les objets connectés, en français",
           "narration": "Voici ce qui l'attend en arrivant."
         },
         {
           "cle": "navigation",
-          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
-          "voir": "Les menus du profil, en français, et seulement eux",
+          "geste": "Survoler la barre de navigation, une rubrique après l'autre, puis ouvrir le parc depuis son accueil",
+          "voir": "Les rubriques du profil, en français, et seulement elles ; puis le parc d'appareils",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
         }
       ],
@@ -61,7 +63,7 @@
         "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
         "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
       ],
-      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "suite": "Le parc reste à l'écran.",
       "donnees": {}
     },
     {
@@ -74,8 +76,8 @@
       "sujet": "Un module activé pour l'établissement (télésurveillance) a son propre rôle, borné à son métier : le parc des appareils.",
       "ecran": {
         "route": "/parc",
-        "titre": "Parc",
-        "menu": "Équipement"
+        "titre": "Parc d'appareils",
+        "menu": "Administration"
       },
       "depart": "Parc.",
       "reprend": [],
@@ -84,14 +86,14 @@
       "gestes": [
         {
           "cle": "etats",
-          "geste": "Filtrer les appareils par état, puis revenir à tous ; défiler la liste paginée",
+          "geste": "Filtrer les appareils par état (« Actif au domicile », « Défaut signalé »), revenir à tous les états, puis avancer d'une page et revenir",
           "voir": "Les appareils et leurs états",
-          "narration": "Chaque appareil, son état, sa logistique : c'est tout ce que ce rôle voit."
+          "narration": "Chaque appareil, son état, sa date d'attribution : le magasinier filtre son parc, et le parcourt page par page."
         },
         {
           "cle": "aucune",
-          "geste": "Pointer les colonnes",
-          "voir": "Aucune donnée clinique",
+          "geste": "Pointer les en-têtes des colonnes",
+          "voir": "Numéro de série, famille, état, usager (référence abrégée), attribution, cycles : aucune donnée clinique",
           "narration": "Aucune donnée de santé ne paraît ici."
         }
       ],
@@ -100,7 +102,109 @@
         "Tenue ≥ 1,2 s après chaque geste."
       ],
       "suite": "Le parc reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "etats": [
+          "Actif au domicile",
+          "Défaut signalé"
+        ],
+        "motifs": {
+          "defaut": "L'écran ne s'allume plus",
+          "recuperation": "Fin du suivi à domicile"
+        },
+        "appareils": [
+          {
+            "numeroDeSerie": "VINA-OXY-0101",
+            "famille": "OXYMETRE",
+            "modele": "Oxymètre de pouls VINA",
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "actes": [
+              "attribution",
+              "activation"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-TEN-0102",
+            "famille": "TENSIOMETRE",
+            "modele": "Tensiomètre VINA",
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "actes": [
+              "attribution",
+              "activation"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-BAL-0103",
+            "famille": "BALANCE",
+            "modele": "Balance VINA",
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "actes": [
+              "attribution",
+              "activation"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-GLU-0104",
+            "famille": "GLUCOMETRE",
+            "modele": "Glucomètre VINA",
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "actes": [
+              "attribution"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-THE-0105",
+            "famille": "THERMOMETRE",
+            "modele": "Thermomètre VINA",
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "actes": [
+              "attribution",
+              "activation",
+              "defaut"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-PIL-0106",
+            "famille": "PILULIER",
+            "modele": "Pilulier VINA",
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "actes": [
+              "attribution",
+              "activation",
+              "recuperation"
+            ]
+          },
+          {
+            "numeroDeSerie": "VINA-OXY-0107",
+            "famille": "OXYMETRE",
+            "modele": "Oxymètre de pouls VINA"
+          },
+          {
+            "numeroDeSerie": "VINA-TEN-0108",
+            "famille": "TENSIOMETRE",
+            "modele": "Tensiomètre VINA"
+          },
+          {
+            "numeroDeSerie": "VINA-BAL-0109",
+            "famille": "BALANCE",
+            "modele": "Balance VINA"
+          },
+          {
+            "numeroDeSerie": "VINA-CHU-0110",
+            "famille": "DETECTEUR_DE_CHUTE",
+            "modele": "Détecteur de chute VINA"
+          },
+          {
+            "numeroDeSerie": "VINA-MOU-0111",
+            "famille": "CAPTEUR_DE_MOUVEMENT",
+            "modele": "Capteur de mouvement VINA"
+          },
+          {
+            "numeroDeSerie": "VINA-PAS-0112",
+            "famille": "PASSERELLE",
+            "modele": "Passerelle cellulaire VINA"
+          }
+        ]
+      }
     },
     {
       "id": "DEMO-PRC-03",
@@ -121,12 +225,12 @@
         {
           "cle": "tenter",
           "geste": "Taper dans la barre d'adresse `/registre-usagers` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
-          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "voir": "L'adresse tapée, puis l'accueil, avec la raison du refus",
           "narration": "Le registre des usagers lui est refusé : il gère des appareils, pas des dossiers."
         },
         {
           "cle": "menu",
-          "geste": "Ouvrir les menus du profil",
+          "geste": "Survoler les rubriques du profil",
           "voir": "Aucune entrée ne mène à `/registre-usagers`",
           "narration": "Et rien, dans ses menus, n'y mène."
         }

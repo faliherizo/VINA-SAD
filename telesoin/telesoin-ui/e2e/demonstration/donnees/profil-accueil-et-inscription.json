@@ -14,7 +14,10 @@
       "derniere": "DEMO-INS-09"
     }
   ],
-  "prealables": [],
+  "prealables": [
+    "La file des demandes reçoit, hors champ, les demandes de `demandesDeLaFile` (diapositive 7) si elles n'y sont pas : sans elles, une plateforme neuve n'aurait ni pagination, ni demande assignée, en attente ou échue.",
+    "L'inscription en liste d'attente (diapositive 6) se fait hors champ par l'intervenante : le rôle d'inscription lit les listes d'attente, il ne les gère pas."
+  ],
   "remise": [
     "La fiche créée (suffixée) reste au registre : un dossier ne s'efface pas. Elle sert à l'acte 6 (liste d'attente, diapositive du pilote)."
   ],
@@ -44,7 +47,8 @@
       "titre": "Solution et documentation en français",
       "sujet": "L'agent d'inscription se connecte par l'écran réel et arrive à son accueil, en français.",
       "ecran": {
-        "route": "/accueil"
+        "route": "/accueil",
+        "titre": "Bonjour"
       },
       "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
       "reprend": [],
@@ -60,13 +64,13 @@
         {
           "cle": "accueil",
           "geste": "Laisser l'accueil se charger, sans aucun geste",
-          "voir": "L'accueil de l'agent d'inscription : le registre, les demandes, les listes d'attente",
+          "voir": "L'accueil de l'agent d'inscription : ses espaces de travail",
           "narration": "Voici ce qui l'attend en arrivant."
         },
         {
           "cle": "navigation",
-          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
-          "voir": "Les menus du profil, en français, et seulement eux",
+          "geste": "Survoler la barre de navigation, une rubrique après l'autre",
+          "voir": "Les rubriques du profil, en français, et seulement elles",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
         }
       ],
@@ -75,7 +79,7 @@
         "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
         "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
       ],
-      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le rail.",
       "donnees": {}
     },
     {
@@ -89,7 +93,7 @@
       "ecran": {
         "route": "/registre-usagers",
         "titre": "Usagers",
-        "menu": "Suivi"
+        "menu": "Usagers"
       },
       "depart": "Accueil de l'agent d'inscription.",
       "reprend": [
@@ -100,14 +104,14 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Usagers », puis « Recherche détaillée »",
+          "geste": "Rubrique Usagers → « Usagers », puis « Recherche détaillée »",
           "voir": "Les critères : nom, prénom, date de naissance, NAM, numéro de dossier, adresse, identifiant source",
           "narration": "Le registre des usagers. Avant toute création, l'agent cherche la personne, par tous les critères que l'écran offre."
         },
         {
           "cle": "chercher",
           "geste": "Taper « Lavoie » et « Rose » (caractère par caractère), « Rechercher »",
-          "voir": "« Aucun usager ne répond »",
+          "voir": "« Aucun usager ne répond à tous ces critères »",
           "narration": "Rose Lavoie n'est pas encore au registre : l'écran le dit clairement."
         }
       ],
@@ -116,7 +120,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La recherche reste affichée ; la création part d'ici.",
-      "donnees": {}
+      "donnees": {
+        "nom": "Lavoie",
+        "prenom": "Rose",
+        "aucun": "Aucun usager ne répond"
+      }
     },
     {
       "id": "DEMO-INS-03",
@@ -129,7 +137,7 @@
       "ecran": {
         "route": "/registre-usagers",
         "titre": "Usagers",
-        "menu": "Suivi"
+        "menu": "Usagers"
       },
       "depart": "Recherche sans résultat, laissée par la diapositive 2.",
       "reprend": [
@@ -146,26 +154,26 @@
         },
         {
           "cle": "refus",
-          "geste": "Quitter le champ du NAM",
-          "voir": "« ne passe pas la clé de contrôle » ; « Créer » inactif",
+          "geste": "Regarder l'aide du champ, sous le NAM",
+          "voir": "« Ce numéro ne passe pas la clé de contrôle » ; « Créer la fiche » inactif",
           "narration": "L'écran le dit aussitôt, et le bouton de création reste inactif."
         },
         {
           "cle": "corriger",
           "geste": "Corriger le NAM (clé valide, calculée pour l'exécution)",
-          "voir": "« Créer » s'active",
+          "voir": "« Créer la fiche » s'active",
           "narration": "Il corrige le numéro : la création devient possible."
         },
         {
           "cle": "creer",
-          "geste": "« Créer »",
-          "voir": "La fiche de Rose Lavoie, au registre",
+          "geste": "« Créer la fiche », retrouver la ligne au registre, puis ouvrir la fiche",
+          "voir": "La ligne de Rose Lavoie au registre, puis sa fiche",
           "narration": "Il crée la fiche : Rose Lavoie entre au registre."
         }
       ],
       "controles": [
         "Le refus de la clé est visible et « Créer » est inactif tant qu'il dure.",
-        "La fiche créée s'ouvre sur son titre.",
+        "La fiche créée est au registre et s'ouvre sur le nom de la personne.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La fiche de Rose Lavoie reste ouverte.",
@@ -186,7 +194,7 @@
       "ecran": {
         "route": "/registre-usagers",
         "titre": "Usagers",
-        "menu": "Suivi"
+        "menu": "Usagers"
       },
       "depart": "Fiche de Rose Lavoie.",
       "reprend": [
@@ -197,8 +205,8 @@
       "gestes": [
         {
           "cle": "encore",
-          "geste": "Revenir au registre (fil d'Ariane), « Nouvelle fiche », ressaisir la même personne au même NAM, « Créer »",
-          "voir": "Aucun second dossier : la fiche existante est reprise",
+          "geste": "Rubrique Usagers → « Usagers », « Nouvelle fiche », ressaisir la même personne au même NAM, « Créer la fiche »",
+          "voir": "Une seule ligne au registre pour ce NAM : la fiche existante est reprise",
           "narration": "Il saisit de nouveau la même personne, au même numéro : aucun second dossier n'est créé, la fiche existante est reprise."
         },
         {
@@ -213,7 +221,10 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La fiche reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "nom": "Lavoie",
+        "prenom": "Rose"
+      }
     },
     {
       "id": "DEMO-INS-05",
@@ -226,7 +237,7 @@
       "ecran": {
         "route": "/demandes",
         "titre": "Demandes de services",
-        "menu": "Suivi"
+        "menu": "Demandes"
       },
       "depart": "Fiche de Rose Lavoie.",
       "reprend": [
@@ -237,7 +248,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Demandes », « Recevoir une demande »",
+          "geste": "Rubrique Demandes → « Demandes », « Recevoir une demande »",
           "voir": "Le formulaire de réception",
           "narration": "Une demande de services arrive pour Rose Lavoie. L'agent ouvre la file des demandes et la reçoit."
         },
@@ -255,13 +266,13 @@
         },
         {
           "cle": "objet",
-          "geste": "Taper l'objet, puis l'élément manquant « Résumé de congé », « Enregistrer »",
-          "voir": "« Demande de Lavoie, Rose reçue. »",
+          "geste": "Taper l'objet, puis l'élément manquant « Résumé de congé », « Enregistrer la demande »",
+          "voir": "« Demande de Lavoie, Rose reçue. » (le nom porte le suffixe de l'exécution)",
           "narration": "Il en décrit l'objet ; le résumé de congé manque : il l'inscrit comme élément manquant, et enregistre."
         },
         {
           "cle": "fiche",
-          "geste": "Ouvrir la demande reçue",
+          "geste": "Ouvrir la demande reçue, depuis la file",
           "voir": "Sa fiche : priorité, provenance, élément manquant",
           "narration": "La fiche de la demande dit ce qui manque."
         }
@@ -288,11 +299,11 @@
         "2.5"
       ],
       "titre": "Listes d'attente par service",
-      "sujet": "Aucune place n'est libre : la demande s'inscrit en liste d'attente du service ; une seconde inscription est refusée.",
+      "sujet": "Aucune place n'est libre : l'équipe a inscrit la demande en liste d'attente du service ; l'agent d'inscription suit son rang, sa date et sa priorité, sans pouvoir les changer.",
       "ecran": {
         "route": "/demandes",
         "titre": "Demandes de services",
-        "menu": "Suivi"
+        "menu": "Demandes"
       },
       "depart": "La demande de Rose Lavoie, ouverte.",
       "reprend": [
@@ -302,30 +313,38 @@
       "defilerJusquEnBas": true,
       "gestes": [
         {
-          "cle": "inscrire",
-          "geste": "« Inscrire en liste d'attente », confirmer",
-          "voir": "« Demande inscrite en liste d'attente. »",
-          "narration": "Aucune place n'est libre : il inscrit la demande en liste d'attente du service."
-        },
-        {
-          "cle": "encore",
-          "geste": "« Inscrire en liste d'attente » de nouveau",
-          "voir": "« déjà inscrite » : refusé",
-          "narration": "Une seconde inscription est refusée : la demande est déjà inscrite."
+          "cle": "demande",
+          "geste": "Regarder la demande de Rose Lavoie, que l'équipe a inscrite en liste d'attente (inscription faite hors champ par l'intervenante)",
+          "voir": "La fiche de la demande : service, priorité, équipe ; aucun geste de traitement n'est offert à l'agent",
+          "narration": "Aucune place n'est libre : l'équipe a inscrit la demande de Rose Lavoie en liste d'attente. L'agent d'inscription la suit."
         },
         {
           "cle": "liste",
-          "geste": "Menu Suivi → « Listes d'attente », service « Soins infirmiers »",
-          "voir": "L'inscription, avec sa date et sa priorité",
-          "narration": "La liste d'attente du service la montre, avec sa date d'inscription et sa priorité."
+          "geste": "Rubrique Demandes → « Listes d'attente », service « Soins infirmiers »",
+          "voir": "L'inscription, avec sa priorité, sa date et ses jours d'attente",
+          "narration": "Chaque service a sa liste d'attente. Celle des soins infirmiers montre l'inscription, avec sa priorité, sa date et ses jours d'attente."
+        },
+        {
+          "cle": "historique",
+          "geste": "« Historique » de l'inscription",
+          "voir": "La priorité inscrite, avec la date et l'auteure",
+          "narration": "L'historique dit qui a inscrit la demande, quand, et avec quelle priorité."
+        },
+        {
+          "cle": "lecture",
+          "geste": "Pointer l'inscription : ni « Changer la priorité », ni « Sortir de la liste »",
+          "voir": "Le seul bouton offert est « Historique »",
+          "narration": "Son rôle consulte la liste : changer une priorité ou sortir une demande revient à l'équipe, et l'écran ne le lui propose pas."
         }
       ],
       "controles": [
-        "L'inscription est listée une seule fois.",
+        "L'inscription est listée une seule fois ; aucun bouton ne permet à l'agent de la changer.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La liste d'attente reste ouverte ; le pilote la reprendra à l'acte 6.",
-      "donnees": {}
+      "donnees": {
+        "service": "Soins infirmiers"
+      }
     },
     {
       "id": "DEMO-INS-07",
@@ -334,11 +353,11 @@
         "2.1"
       ],
       "titre": "File de travail filtrable des demandes",
-      "sujet": "La file des demandes se filtre : nouvelles, urgentes, incomplètes, assignées, en attente, échues.",
+      "sujet": "La file des demandes se filtre : incomplètes, assignées, en attente, échues ; chaque catégorie est comptée.",
       "ecran": {
         "route": "/demandes",
         "titre": "Demandes de services",
-        "menu": "Suivi"
+        "menu": "Demandes"
       },
       "depart": "Listes d'attente.",
       "reprend": [
@@ -349,7 +368,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Demandes »",
+          "geste": "Rubrique Demandes → « Demandes »",
           "voir": "Les compteurs par catégorie",
           "narration": "La file des demandes compte chaque catégorie."
         },
@@ -367,9 +386,9 @@
         },
         {
           "cle": "pagination",
-          "geste": "Avancer d'une page dans la file, puis revenir",
+          "geste": "« Toutes », avancer d'une page dans la file, puis revenir",
           "voir": "« Lignes x à y sur n »",
-          "narration": "Elle se pagine, sans rien perdre des filtres."
+          "narration": "Elle se pagine : l'agent avance d'une page, puis revient."
         }
       ],
       "controles": [
@@ -377,7 +396,112 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La file reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "autres": [
+          "Assignées",
+          "En attente",
+          "Échues"
+        ],
+        "equipe": "Soutien à domicile — secteur Nord",
+        "intervenant": "inf.cote",
+        "motifDeSuspension": "Usagère hospitalisée : à reprendre au congé",
+        "demandesDeLaFile": [
+          {
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "service": "SOINS_INFIRMIERS",
+            "provenance": "CENTRE_HOSPITALIER",
+            "priorite": "PRIORITAIRE",
+            "objet": "Changement de pansement après chirurgie",
+            "recueIlYADesJours": 6,
+            "geste": "assigner"
+          },
+          {
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "service": "AIDE_A_DOMICILE",
+            "provenance": "USAGER_OU_PROCHE",
+            "priorite": "REGULIERE",
+            "objet": "Aide à l'hygiène deux fois par semaine",
+            "recueIlYADesJours": 9,
+            "geste": "suspendre"
+          },
+          {
+            "usager": "11111111-1111-4111-8111-111111111111",
+            "service": "NUTRITION",
+            "provenance": "MEDECIN",
+            "priorite": "REGULIERE",
+            "objet": "Suivi nutritionnel, perte de poids",
+            "recueIlYADesJours": 15,
+            "echeanceIlYADesJours": 3
+          },
+          {
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "service": "READAPTATION",
+            "provenance": "MEDECIN",
+            "priorite": "REGULIERE",
+            "objet": "Évaluation de l'équilibre et du risque de chute",
+            "recueIlYADesJours": 8,
+            "geste": "assigner"
+          },
+          {
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "service": "SOINS_INFIRMIERS",
+            "provenance": "CENTRE_HOSPITALIER",
+            "priorite": "REGULIERE",
+            "objet": "Enseignement de l'autosurveillance de la tension",
+            "recueIlYADesJours": 7
+          },
+          {
+            "usager": "11111111-1111-4111-8111-111111111111",
+            "service": "SERVICES_PSYCHOSOCIAUX",
+            "provenance": "SERVICE_DE_L_ETABLISSEMENT",
+            "priorite": "REGULIERE",
+            "objet": "Soutien au proche aidant, signes d'épuisement",
+            "recueIlYADesJours": 12,
+            "echeanceIlYADesJours": 2
+          },
+          {
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "service": "INHALOTHERAPIE",
+            "provenance": "MEDECIN",
+            "priorite": "PRIORITAIRE",
+            "objet": "Ajustement de l'oxygénothérapie à domicile",
+            "recueIlYADesJours": 4
+          },
+          {
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "service": "READAPTATION",
+            "provenance": "USAGER_OU_PROCHE",
+            "priorite": "REGULIERE",
+            "objet": "Adaptation de la salle de bain",
+            "recueIlYADesJours": 10,
+            "elementsManquants": "Plan du logement"
+          },
+          {
+            "usager": "11111111-1111-4111-8111-111111111111",
+            "service": "AIDE_A_DOMICILE",
+            "provenance": "SERVICE_DE_L_ETABLISSEMENT",
+            "priorite": "REGULIERE",
+            "objet": "Préparation des repas",
+            "recueIlYADesJours": 5
+          },
+          {
+            "usager": "33333333-3333-4333-8333-333333333333",
+            "service": "NUTRITION",
+            "provenance": "USAGER_OU_PROCHE",
+            "priorite": "REGULIERE",
+            "objet": "Diète adaptée au diabète",
+            "recueIlYADesJours": 3
+          },
+          {
+            "usager": "44444444-4444-4444-8444-444444444444",
+            "service": "SOINS_INFIRMIERS",
+            "provenance": "MEDECIN",
+            "priorite": "REGULIERE",
+            "objet": "Prélèvements sanguins à domicile",
+            "recueIlYADesJours": 2
+          }
+        ]
+      }
     },
     {
       "id": "DEMO-INS-08",
@@ -386,11 +510,11 @@
         "3.1"
       ],
       "titre": "Création ou rapprochement du dossier, prévention des doublons",
-      "sujet": "Les doublons signalés par l'index patient arrivent dans une file ; aucune fusion sans motif.",
+      "sujet": "Les doublons signalés se décident dans une file ; une fusion n'efface rien et s'annule.",
       "ecran": {
         "route": "/doublons-d-usagers",
         "titre": "Doublons d'usagers",
-        "menu": "Suivi"
+        "menu": "Usagers"
       },
       "depart": "File des demandes.",
       "reprend": [
@@ -401,20 +525,20 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Doublons d'usagers »",
+          "geste": "Rubrique Usagers → « Doublons d'usagers »",
           "voir": "La file et son état réel",
-          "narration": "Les doublons signalés par l'index patient arrivent dans une file."
+          "narration": "Les doublons signalés entre deux dossiers arrivent dans une file, où ils se décident."
         },
         {
           "cle": "etat",
           "geste": "Lire l'état de la file",
-          "voir": "L'index patient régional n'est pas branché (⛔ E-01) : l'écran le dit, sans rien inventer",
-          "narration": "Sur la démonstration, l'index patient régional n'est pas branché : la file dit ce qu'elle contient, et aucune fusion ne se fait sans motif."
+          "voir": "« Aucun doublon à décider. », ou chaque paire avec le dossier conservé et le dossier versé ; l'écran rappelle qu'une fusion n'efface rien et s'annule",
+          "narration": "L'écran dit ce que la file contient. Une fusion désigne le dossier conservé ; elle n'efface ni ne déplace rien, et elle s'annule."
         },
         {
           "cle": "decides",
-          "geste": "« Afficher aussi les doublons décidés »",
-          "voir": "Les décisions passées, ou la file vide annoncée",
+          "geste": "Cocher « Afficher aussi les doublons déjà décidés »",
+          "voir": "Les décisions passées, s'il y en a",
           "narration": "Il affiche aussi les doublons déjà décidés."
         }
       ],
@@ -423,7 +547,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La file des doublons reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "regle": "n'efface ni ne déplace rien, et s'annule"
+      }
     },
     {
       "id": "DEMO-INS-09",
@@ -444,12 +570,12 @@
         {
           "cle": "tenter",
           "geste": "Taper dans la barre d'adresse `/rapports` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
-          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "voir": "L'adresse tapée, puis l'accueil, avec la raison du refus",
           "narration": "L'agent d'inscription tente d'ouvrir les rapports de l'établissement : l'accès lui est refusé."
         },
         {
           "cle": "menu",
-          "geste": "Ouvrir les menus du profil",
+          "geste": "Survoler les rubriques du profil",
           "voir": "Aucune entrée ne mène à `/rapports`",
           "narration": "Et rien, dans ses menus, n'y mène."
         }

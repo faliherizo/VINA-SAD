@@ -14,7 +14,9 @@
       "derniere": "DEMO-ADM-13"
     }
   ],
-  "prealables": [],
+  "prealables": [
+    "Le Territoire Nord reçoit, hors champ, sa propre règle de repos (10 heures) pour les diapositives 6 et 7, puis revient à la valeur héritée : sans elle, tous les lieux vaudraient le défaut du module."
+  ],
   "remise": [
     "Chaque libellé, valeur, paramètre et cycle de vie touché revient à son état d'origine dans la diapositive même (gestes filmés « remettre »).",
     "La règle de cosignature des PTI (diapositive 12) reste publiée jusqu'à la cosignature du pilote (acte 6) ; elle est rétablie après le film, hors champ, par l'API (`motifDeRetour`).",
@@ -35,7 +37,8 @@
       "titre": "Solution et documentation en français",
       "sujet": "L'administratrice de l'établissement se connecte par l'écran réel et arrive à son accueil, en français.",
       "ecran": {
-        "route": "/accueil"
+        "route": "/accueil",
+        "titre": "Bonjour"
       },
       "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
       "reprend": [],
@@ -56,8 +59,8 @@
         },
         {
           "cle": "navigation",
-          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
-          "voir": "Les menus du profil, en français, et seulement eux",
+          "geste": "Survoler la barre de navigation, une rubrique après l'autre, puis ouvrir la rubrique « Administration »",
+          "voir": "Les rubriques du profil, en français, et seulement elles ; puis les réglages de l'administration, rangés par famille",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
         }
       ],
@@ -66,7 +69,7 @@
         "`<html lang=\"fr\">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.",
         "Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`)."
       ],
-      "suite": "L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.",
+      "suite": "La page de l'administration reste à l'écran ; la diapositive suivante part d'elle par le rail.",
       "donnees": {}
     },
     {
@@ -104,7 +107,7 @@
         {
           "cle": "vide",
           "geste": "Effacer le libellé (touche par touche), « Enregistrer »",
-          "voir": "Le refus sous le champ ; la fenêtre reste ouverte",
+          "voir": "« Veuillez renseigner ce champ. » sous le libellé ; la fenêtre reste ouverte",
           "narration": "Elle efface le libellé et enregistre : un libellé vide est refusé, la fenêtre reste ouverte."
         },
         {
@@ -121,7 +124,7 @@
         }
       ],
       "controles": [
-        "Le refus du libellé vide est lu à l'écran, la fenêtre reste ouverte.",
+        "Le libellé vide ne s'enregistre pas (champ obligatoire), la fenêtre reste ouverte.",
         "La valeur finale égale la valeur lue au départ.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
       ],
@@ -172,12 +175,12 @@
         {
           "cle": "annuler",
           "geste": "« Annuler »",
-          "voir": "La fenêtre se referme ; rien n'a été ajouté",
+          "voir": "La fenêtre se referme ; l'avis de refus reste à l'écran, et rien n'a été ajouté",
           "narration": "Elle annule ce second ajout."
         },
         {
           "cle": "desactiver",
-          "geste": "« Désactiver » sur la nouvelle valeur, confirmer",
+          "geste": "« Désactiver » sur la nouvelle valeur",
           "voir": "La valeur marquée désactivée ; le bouton « Réactiver » paraît",
           "narration": "Elle désactive enfin la nouvelle valeur : elle n'est plus proposée, et le bouton pour la réactiver paraît."
         }
@@ -192,7 +195,8 @@
         "libelleFrancais": "Absence de démonstration",
         "libelleAnglais": "Demonstration absence",
         "code": "ABSENCE_DEMO",
-        "refus": "existe déjà"
+        "refus": "existe déjà",
+        "type": "Types d'absence"
       }
     },
     {
@@ -223,9 +227,9 @@
         },
         {
           "cle": "chercher",
-          "geste": "Taper « administration » dans la recherche",
+          "geste": "Taper la clé `coquille.rubrique.administration` dans la recherche, « Rechercher »",
           "voir": "Le libellé `coquille.rubrique.administration`",
-          "narration": "Elle cherche le libellé de l'entrée Administration du menu."
+          "narration": "Elle cherche, par sa clé, le libellé de l'entrée Administration du menu."
         },
         {
           "cle": "modifier",
@@ -247,7 +251,7 @@
         },
         {
           "cle": "revenir",
-          "geste": "« Revenir au libellé livré », confirmer",
+          "geste": "« Revenir au libellé livré »",
           "voir": "Le menu affiche de nouveau « Administration »",
           "narration": "Elle revient au libellé livré, et le menu affiche de nouveau Administration."
         }
@@ -298,7 +302,7 @@
         {
           "cle": "fixer",
           "geste": "« Fixer »",
-          "voir": "Le refus sous le champ ; aucune requête n'est envoyée",
+          "voir": "Le refus sous le champ, qui rappelle le minimum de 60 ; aucune requête n'est envoyée",
           "narration": "Elle tente de fixer la valeur : elle est refusée, et rien ne part au serveur."
         },
         {
@@ -341,38 +345,38 @@
         {
           "cle": "ouvrir",
           "geste": "Menu Administration → « Paramètres par territoire »",
-          "voir": "L'arbre établissement → territoires → unités",
+          "voir": "Une carte par règle : l'établissement, puis ses territoires et leurs unités",
           "narration": "Des paramètres distincts par territoire : l'administratrice ouvre l'écran des paramètres par territoire."
         },
         {
           "cle": "regle",
-          "geste": "Choisir la règle « repos minimal entre deux journées »",
+          "geste": "Défiler jusqu'à « Règle de travail : repos d'au moins (heures) »",
           "voir": "La règle et sa valeur par lieu",
           "narration": "Elle s'arrête sur la règle du repos minimal entre deux journées."
         },
         {
           "cle": "etablissement",
           "geste": "Pointer la valeur de l'établissement",
-          "voir": "Valeur et provenance « établissement »",
+          "voir": "Valeur et provenance : « défaut du module »",
           "narration": "L'écran montre d'abord la valeur de l'établissement."
         },
         {
           "cle": "territoire",
-          "geste": "Déplier le Territoire Nord",
-          "voir": "Sa valeur",
-          "narration": "Puis celle du Territoire Nord."
+          "geste": "Pointer le Territoire Nord",
+          "voir": "Dix heures, « fixée pour le territoire »",
+          "narration": "Puis celle du Territoire Nord : dix heures, sa propre valeur."
         },
         {
           "cle": "unite",
-          "geste": "Déplier le CLSC du secteur Nord",
-          "voir": "Sa valeur",
-          "narration": "Puis celle du CLSC du secteur Nord, une unité de ce territoire."
+          "geste": "Pointer le CLSC du secteur Nord",
+          "voir": "Dix heures, héritées du territoire",
+          "narration": "Le CLSC du secteur Nord, une unité de ce territoire, hérite de ces dix heures."
         },
         {
           "cle": "provenance",
-          "geste": "Pointer la colonne « Provenance »",
-          "voir": "Défaut du module, établissement, unité",
-          "narration": "Chaque valeur dit sa provenance : défaut du module, valeur de l'établissement, ou valeur fixée pour l'unité."
+          "geste": "Pointer la provenance, entre parenthèses, à côté de chaque valeur",
+          "voir": "« défaut du module » pour l'établissement, « fixée pour le territoire » pour le territoire et son unité",
+          "narration": "Chaque valeur dit sa provenance : ici, le défaut du module pour l'établissement, et la valeur du territoire pour l'unité."
         }
       ],
       "controles": [
@@ -381,9 +385,11 @@
       ],
       "suite": "La règle reste ouverte pour la diapositive suivante.",
       "donnees": {
-        "parametre": "regleReposMinimalHeures",
+        "parametre": "Règle de travail : repos d'au moins (heures)",
         "territoire": "Territoire Nord",
-        "unite": "CLSC du secteur Nord"
+        "unite": "CLSC du secteur Nord",
+        "cle": "regleReposMinimalHeures",
+        "valeurDuTerritoire": "10"
       }
     },
     {
@@ -421,30 +427,34 @@
         {
           "cle": "enregistrer",
           "geste": "« Enregistrer »",
-          "voir": "Provenance « unité »",
+          "voir": "Onze heures, « fixée pour l'unité »",
           "narration": "Elle enregistre : la provenance de la valeur devient l'unité."
         },
         {
           "cle": "revenir",
-          "geste": "« Revenir à la valeur héritée », confirmer",
-          "voir": "La valeur du territoire, provenance « territoire »",
+          "geste": "« Modifier » de nouveau, puis « Revenir à la valeur héritée »",
+          "voir": "Dix heures, « fixée pour le territoire »",
           "narration": "Puis elle revient à la valeur héritée du territoire."
         },
         {
           "cle": "historique",
-          "geste": "Ouvrir l'historique de l'unité",
-          "voir": "Les deux gestes, datés et signés",
+          "geste": "Déplier l'historique de l'unité",
+          "voir": "Les deux gestes, datés, avec leur auteure, le plus récent en tête",
           "narration": "L'historique de l'unité garde la trace de ces gestes."
         }
       ],
       "controles": [
-        "La provenance passe à « unité » puis revient à l'héritage.",
+        "La provenance passe à « fixée pour l'unité », puis revient à la valeur du territoire.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
       ],
       "suite": "Les paramètres par territoire restent ouverts.",
       "donnees": {
         "unite": "CLSC du secteur Nord",
-        "valeur": "11"
+        "valeur": "11",
+        "parametre": "Règle de travail : repos d'au moins (heures)",
+        "cle": "regleReposMinimalHeures",
+        "territoire": "Territoire Nord",
+        "valeurDuTerritoire": "10"
       }
     },
     {
@@ -488,7 +498,7 @@
         },
         {
           "cle": "desactiver",
-          "geste": "« Désactiver », confirmer",
+          "geste": "« Désactiver »",
           "voir": "La valeur reste, marquée désactivée",
           "narration": "Elle la désactive : la valeur reste au référentiel, désactivée."
         },
@@ -507,7 +517,10 @@
       "suite": "Les paramètres restent ouverts.",
       "donnees": {
         "profession": "Kinésiologue de la démonstration",
-        "code": "KIN_DEMO"
+        "code": "KIN_DEMO",
+        "type": "Professions",
+        "module": "Conservation, gel et épuration des données",
+        "parametre": "Durée de conservation des archives"
       }
     },
     {
@@ -538,30 +551,32 @@
         },
         {
           "cle": "renommer",
-          "geste": "Renommer l'état « Prise en charge » en « Prise en charge (démonstration) », « Publier »",
+          "geste": "Renommer l'état « Prise en charge » en « Prise en charge (démonstration) », « Publier la version »",
           "voir": "La version suivante, en vigueur",
           "narration": "Elle renomme l'état Prise en charge et publie la version suivante : elle entre en vigueur."
         },
         {
           "cle": "historique",
-          "geste": "Déplier l'historique des versions",
-          "voir": "La version précédente, intacte",
+          "geste": "Pointer les versions antérieures",
+          "voir": "La version précédente, citée parmi les versions antérieures",
           "narration": "La version précédente reste à l'historique."
         },
         {
           "cle": "retablir",
-          "geste": "Remettre « Prise en charge », « Publier »",
+          "geste": "Remettre « Prise en charge », « Publier la version »",
           "voir": "Une version de plus, avec le libellé d'origine",
           "narration": "Elle republie ensuite le libellé d'origine, dans une version de plus."
         }
       ],
       "controles": [
-        "Trois versions visibles à l'historique à la fin ; la dernière porte le libellé d'origine.",
+        "La version publiée entre en vigueur, la précédente est citée aux versions antérieures ; la dernière porte le libellé d'origine.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message de confirmation ou de refus est dans le champ de vision (`toBeInViewport`)."
       ],
       "suite": "Les cycles de vie restent ouverts.",
       "donnees": {
-        "libelle": "Prise en charge (démonstration)"
+        "libelle": "Prise en charge (démonstration)",
+        "etat": "Prise en charge",
+        "codeDeLEtat": "EN_TRAITEMENT"
       }
     },
     {
@@ -575,7 +590,7 @@
       "ecran": {
         "route": "/dictionnaire-des-interventions",
         "titre": "Dictionnaire des interventions et des services",
-        "menu": "Analyse"
+        "menu": "Administration"
       },
       "depart": "Cycles de vie.",
       "reprend": [
@@ -586,37 +601,37 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Analyse → « Dictionnaire des interventions »",
+          "geste": "Menu Administration → « Dictionnaire des interventions »",
           "voir": "Les entrées du dictionnaire",
           "narration": "L'administratrice ouvre le dictionnaire des interventions et des services."
         },
         {
           "cle": "definir",
-          "geste": "Choisir le type « autre », taper sa définition",
+          "geste": "« Définir » un type d'intervention (« Autre », ou le premier dont la nomenclature est libre), taper sa définition",
           "voir": "La définition saisie",
           "narration": "Elle définit un type d'intervention : ce qu'il recouvre."
         },
         {
           "cle": "enregistrer",
-          "geste": "« Enregistrer »",
+          "geste": "« Enregistrer la définition »",
           "voir": "La définition à l'entrée",
           "narration": "Elle enregistre la définition."
         },
         {
           "cle": "correspondance",
-          "geste": "« Ajouter une correspondance » : nomenclature de l'établissement, code `DEMO`, valide depuis hier",
+          "geste": "« Ajouter une correspondance » : une nomenclature de l'établissement, code `DEMO`, valide depuis hier",
           "voir": "Le formulaire rempli",
           "narration": "Elle lui ajoute une correspondance dans une nomenclature de l'établissement, avec son code, valide depuis hier."
         },
         {
           "cle": "ajouter",
-          "geste": "« Ajouter »",
-          "voir": "La correspondance à l'entrée",
+          "geste": "« Ajouter la correspondance »",
+          "voir": "La correspondance à l'entrée, en vigueur",
           "narration": "Elle l'ajoute : la correspondance paraît à l'entrée."
         },
         {
           "cle": "fermer",
-          "geste": "« Fermer » la correspondance, confirmer",
+          "geste": "« Fermer » la correspondance",
           "voir": "Hors vigueur, sans bouton pour la fermer de nouveau",
           "narration": "Elle ferme la correspondance : elle reste au dictionnaire, hors vigueur, et ne se ferme plus."
         }
@@ -627,8 +642,9 @@
       ],
       "suite": "Le dictionnaire reste ouvert.",
       "donnees": {
-        "definition": "Intervention qui n'entre dans aucun autre type; préciser la nature à la note",
-        "code": "DEMO"
+        "definition": "Acte posé pour l'usager et consigné à sa note; il se compte une fois par intervention",
+        "code": "DEMO",
+        "entree": "Autre"
       }
     },
     {
@@ -654,7 +670,7 @@
         {
           "cle": "ouvrir",
           "geste": "Menu Administration → « Règles par type de prestataire »",
-          "voir": "Les types ; un type non réglé n'ouvre rien",
+          "voir": "« Un type que vous n'avez pas réglé n'ouvre rien »",
           "narration": "L'administratrice ouvre les règles par type de prestataire : un type non réglé n'ouvre rien."
         },
         {
@@ -667,7 +683,7 @@
           "cle": "fonctions",
           "geste": "Cocher les quatre fonctions du portail",
           "voir": "Les cases cochées une à une",
-          "narration": "Elle coche les fonctions que leur portail ouvre : recevoir et traiter les orientations, écrire sur un mandat, signaler un écart, déclarer un service."
+          "narration": "Elle règle les fonctions que leur portail ouvre : recevoir et traiter les orientations, écrire sur un mandat, signaler un écart, déclarer un service."
         },
         {
           "cle": "renseignements",
@@ -682,14 +698,20 @@
           "narration": "Elle change une catégorie de pièces que l'équipe peut leur ouvrir."
         },
         {
+          "cle": "conditions",
+          "geste": "Cocher « Aucune durée maximale » et « Aucun nombre maximal » ; ajouter une plage horaire s'il n'y en a pas",
+          "voir": "Les conditions d'accès et la plage horaire",
+          "narration": "Elle fixe les conditions d'accès : ni durée ni nombre maximal, et les heures où le portail est ouvert."
+        },
+        {
           "cle": "publier",
-          "geste": "Taper le motif, « Publier une nouvelle version »",
-          "voir": "La confirmation",
+          "geste": "Taper le motif, « Publier la version »",
+          "voir": "La confirmation : règles publiées",
           "narration": "Elle donne le motif du changement, et publie une nouvelle version des règles."
         },
         {
           "cle": "versions",
-          "geste": "Déplier les versions publiées",
+          "geste": "« Voir les versions publiées »",
           "voir": "La nouvelle version et son motif",
           "narration": "Les versions publiées se consultent : la nouvelle porte son motif."
         }
@@ -702,7 +724,23 @@
       "donnees": {
         "type": "Entreprise d'économie sociale en aide à domicile (EÉSAD)",
         "bascule": "Enregistrement audio ou vidéo",
-        "motif": "Entente de démonstration"
+        "motif": "Entente de démonstration",
+        "fonctions": [
+          "Recevoir des orientations, les accepter, les refuser et les commenter",
+          "Écrire à l'établissement sur un mandat",
+          "Signaler un écart ou un événement",
+          "Déclarer un service rendu hors plan"
+        ],
+        "renseignements": [
+          "Nom de l'usager",
+          "Objet de la demande",
+          "Motif de l'orientation",
+          "Échéance de la demande"
+        ],
+        "conditions": [
+          "Aucune durée maximale",
+          "Aucun nombre maximal"
+        ]
       }
     },
     {
@@ -733,13 +771,13 @@
         },
         {
           "cle": "regle",
-          "geste": "Type « Version de plan d'intervention », type de plan PTI, nature « Cosignature », groupe « Pilotage clinique », motif",
+          "geste": "Type « Version de plan d'intervention », règle visée « Plan thérapeutique infirmier (PTI) », « Ajouter une étape » : nature « Cosignature », groupe « Pilotage clinique », puis le motif",
           "voir": "La règle remplie",
           "narration": "Pour les plans thérapeutiques infirmiers, elle exige la cosignature du pilotage clinique."
         },
         {
           "cle": "publier",
-          "geste": "« Publier »",
+          "geste": "« Publier la version »",
           "voir": "La règle publiée, datée, avec son motif",
           "narration": "Elle publie la règle : elle s'appliquera à la prochaine signature d'un PTI."
         }
@@ -778,12 +816,12 @@
         {
           "cle": "tenter",
           "geste": "Taper dans la barre d'adresse `/taches` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
-          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "voir": "L'adresse tapée, puis l'accueil, avec la raison du refus",
           "narration": "Configurer n'est pas soigner : l'administratrice tente d'ouvrir les tâches de suivi, et l'accès lui est refusé."
         },
         {
           "cle": "menu",
-          "geste": "Ouvrir les menus du profil",
+          "geste": "Survoler les rubriques du profil",
           "voir": "Aucune entrée ne mène à `/taches`",
           "narration": "Et rien, dans ses menus, n'y mène."
         }
