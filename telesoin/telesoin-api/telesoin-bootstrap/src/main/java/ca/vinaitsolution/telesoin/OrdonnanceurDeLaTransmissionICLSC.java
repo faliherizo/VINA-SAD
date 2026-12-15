@@ -4,8 +4,12 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.application.interfacage.RecevoirDICLSC;
 import ca.vinaitsolution.telesoin.application.interfacage.TransmettreAICLSC;
+import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,9 +53,12 @@ public class OrdonnanceurDeLaTransmissionICLSC {
             zone = "${telesoin.fuseau-horaire:America/Toronto}")
     @SchedulerLock(name = "recevoir-d-iclsc", lockAtLeastFor = "PT1M", lockAtMostFor = "PT1H")
     public void recevoir() {
-        for (Etablissement etablissement : etablissements.tous()) {
+        List<Etablissement> tous = etablissements.tous();
+        Set<IdentifiantEtablissement> connus = tous.stream().map(Etablissement::identifiant)
+                .collect(Collectors.toUnmodifiableSet());
+        for (Etablissement etablissement : tous) {
             if (garde.actif(etablissement.identifiant())) {
-                RecevoirDICLSC.Bilan bilan = recevoir.executer(etablissement.identifiant());
+                RecevoirDICLSC.Bilan bilan = recevoir.executer(etablissement.identifiant(), connus);
                 JOURNAL.info("I-CLSC, établissement {} : {} lot(s) reçu(s), {} fait(s) proposé(s).",
                         etablissement.identifiant().code(), bilan.lots(), bilan.faits());
             }
