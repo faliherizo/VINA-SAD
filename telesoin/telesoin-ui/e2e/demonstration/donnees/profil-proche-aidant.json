@@ -89,8 +89,8 @@
         {
           "cle": "portees",
           "geste": "Pointer la carte de Louise Tremblay",
-          "voir": "Les portées accordées et « non autorisé » pour les autres",
-          "narration": "Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chaque portée est accordée séparément, et ce qui ne l'est pas est affiché."
+          "voir": "Les trois portées que Louise Tremblay lui accorde",
+          "narration": "Consulter ses mesures, en saisir pour elle, être prévenu de ce qui la concerne : chaque portée est accordée séparément."
         },
         {
           "cle": "qui",
@@ -106,7 +106,7 @@
         }
       ],
       "controles": [
-        "Au moins une portée affichée « non autorisé ».",
+        "Les trois portées sont affichées, chacune sur sa ligne.",
         "Tenue ≥ 1,2 s après chaque geste ; cibles ≥ 44 px (grand public)."
       ],
       "suite": "Le suivi de Louise Tremblay reste ouvert.",
@@ -123,7 +123,7 @@
       "ecran": {
         "route": "/messagerie",
         "titre": "Messagerie et appels",
-        "menu": "Mon suivi"
+        "menu": "Messages (barre du haut)"
       },
       "depart": "Suivi de Louise Tremblay.",
       "reprend": [],
@@ -132,7 +132,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Mon suivi → « Messagerie »",
+          "geste": "Barre du haut → « Messages », puis la conversation de Louise Tremblay",
           "voir": "Le fil de l'équipe de Louise Tremblay",
           "narration": "Il ouvre la messagerie : le fil de l'équipe de Louise Tremblay."
         },

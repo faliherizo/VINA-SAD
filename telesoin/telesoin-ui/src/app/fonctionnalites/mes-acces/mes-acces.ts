@@ -11,6 +11,8 @@ import { LIBELLES_MES_ACCES } from './libelles-mes-acces';
 /** Une personne accompagnée, telle qu'un proche aidant ou un milieu de vie la voit. */
 export interface UsagerAccessible {
   readonly usager: string;
+  /** « Nom, Prénom » de la fiche; nul quand elle n'est pas lisible (US-610). */
+  readonly nomUsager: string | null;
   readonly etablissement: string;
   /** Identifiant de la valeur du référentiel « type-de-beneficiaire »; seul le libellé s'affiche. */
   readonly typeDeLien: string;
@@ -65,7 +67,7 @@ export interface UsagerAccessible {
           <li class="ts-carte usager">
             <div class="usager__entete">
               <div>
-                <strong>{{ abreger(acces.usager) }}</strong>
+                <strong>{{ acces.nomUsager ?? abreger(acces.usager) }}</strong>
                 <span class="meta">
                   {{ t('ecran.mes-acces.autorise-depuis', { libelleLien: acces.libelleLien, consentementDepuis: (acces.consentementDepuis | date: 'longDate') }) }}
                 </span>
@@ -198,7 +200,7 @@ export class MesAcces implements OnInit {
     }
   }
 
-  /** L'identifiant complet n'apporte rien et écrase la mise en page sur un téléphone. */
+  /** Faute de nom : l'identifiant complet n'apporte rien et écrase la mise en page sur un téléphone. */
   protected abreger(identifiant: string): string {
     return identifiant.length > 8 ? this.t('ecran.mes-acces.usager', { slice: identifiant.slice(0, 8) }) : identifiant;
   }

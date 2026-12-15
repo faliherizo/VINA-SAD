@@ -138,7 +138,7 @@ export class ServiceMessagerie {
     const filsConcernes = releve.conversations.filter((fil) => fil.messagesNonLus > 0);
     const detail =
       filsConcernes.length === 1
-        ? this.t('ecran.service-messagerie.de', { nomAffichage: filsConcernes[0].nomAffichage })
+        ? this.t('ecran.service-messagerie.de', { nomAffichage: this.quiEcrit(filsConcernes[0]) })
         : this.t('ecran.service-messagerie.dans-conversations', { filsConcernes: filsConcernes.length });
 
     this.notifications.information(
@@ -146,6 +146,15 @@ export class ServiceMessagerie {
       detail,
       { chemin: '/messagerie', libelle: this.t('ecran.service-messagerie.aller-le-lire') },
     );
+  }
+
+  /**
+   * Pour l'équipe, le fil porte le nom de la personne suivie : c'est lui qui se traite. La personne et ses proches
+   * n'ont qu'un fil, à leur propre sujet : l'avis nomme alors qui leur écrit.
+   */
+  private quiEcrit(fil: Conversation): string {
+    const deSonCote = this.contexte.possedeUnDes('ROLE_TS_USAGER', 'ROLE_TS_PROCHE');
+    return (deSonCote ? fil.nomDernierAuteur : null) ?? fil.nomAffichage;
   }
 
   /**

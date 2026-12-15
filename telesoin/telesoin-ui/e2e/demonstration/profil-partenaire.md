@@ -19,6 +19,7 @@
 
 - Le compte est rattaché au partenaire inscrit par le pilote à l'acte 4 (fait par l'API, comme dans la section 8 de la campagne OVH).
 - La demande « Soins de plaie confiés au partenaire » lui a été orientée par l'intervenante à l'acte 5 (diapositive 14) : rien n'est préparé d'autre.
+- Le second facteur du compte, exigé de tout partenaire (ADR-0234), est activé par l'API avant le film ; sa clé reste dans les résultats ignorés de git.
 
 **Remise en état** (rien n'est perdu sur la démonstration, règle 4 de `e2e/ovh/campagne-ovh.md`) :
 
@@ -45,7 +46,7 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `partenaire.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | Le prestataire partenaire se connecte. Il n'a qu'un écran : son portail. |
+| 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `partenaire.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), choisir « Se connecter », puis taper le code de son application d'authentification | Le mot de passe masqué, puis la seconde étape : le code à six chiffres | Le prestataire partenaire se connecte : son mot de passe, puis le code de son application d'authentification. Il n'a qu'un écran : son portail. |
 | 2 | Laisser l'accueil se charger, sans aucun geste | Son portail, en français : ses avis, ses demandes, ses mandats — rien d'autre | Voici ce qui l'attend en arrivant. |
 | 3 | Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap) | Les menus du profil, en français, et seulement eux | La navigation ne propose que ce que son rôle lui ouvre, en français. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -118,7 +119,7 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Déclarer un service rendu » : aujourd'hui, 45 min, « Réfection du pansement », « Déclarer » | « en attente de l'établissement » | Il déclare le service rendu aujourd'hui : il attend la reconnaissance de l'établissement. |
+| 1 | « Déclarer un service rendu » : aujourd'hui, 45 min, « Réfection du pansement », « Déclarer le service » | « en attente de l'établissement » | Il déclare le service rendu aujourd'hui : il attend la reconnaissance de l'établissement. |
 | 2 | « Signaler un écart » : « Écart de service », « Matériel de pansement manquant au domicile », « Envoyer » | « en attente de prise en charge » | Il signale aussi un écart : du matériel de pansement manque au domicile. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 

@@ -35,7 +35,7 @@
       "sujet": "Louise Tremblay, usagère se connecte par l'écran réel et arrive à son accueil, en français.",
       "ecran": {
         "route": "/mon-suivi",
-        "titre": "Mon suivi"
+        "titre": "Bonjour"
       },
       "depart": "Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.",
       "reprend": [],
@@ -51,7 +51,7 @@
         {
           "cle": "accueil",
           "geste": "Laisser l'accueil se charger, sans aucun geste",
-          "voir": "« Mon suivi » : une chose à la fois, en français",
+          "voir": "« Bonjour » : les mesures attendues aujourd'hui, en français",
           "narration": "Voici ce qui l'attend en arrivant."
         },
         {
@@ -79,7 +79,7 @@
       "sujet": "Ce qui est demandé aujourd'hui : transmettre une mesure (valeur nulle refusée), dans des mots simples.",
       "ecran": {
         "route": "/mon-suivi",
-        "titre": "Mon suivi",
+        "titre": "Bonjour",
         "menu": "Mon suivi"
       },
       "depart": "Mon suivi.",
@@ -89,13 +89,13 @@
       "gestes": [
         {
           "cle": "saisir",
-          "geste": "« Saisir ma mesure » ; taper 0",
+          "geste": "Menu « Accueil », « Saisir ma mesure » ; taper 0",
           "voir": "« Envoyer » reste inactif",
           "narration": "Elle saisit sa mesure : tant que la valeur n'est pas supérieure à zéro, l'envoi reste inactif."
         },
         {
           "cle": "envoyer",
-          "geste": "Taper la valeur du jour (protocole), « Envoyer »",
+          "geste": "Taper 94, « Envoyer »",
           "voir": "La mesure transmise, à la liste de ce qui est déjà transmis",
           "narration": "Avec la bonne valeur, elle l'envoie : la mesure rejoint ce qu'elle a déjà transmis."
         }
@@ -106,7 +106,8 @@
       ],
       "suite": "Mon suivi reste ouvert.",
       "donnees": {
-        "valeurRefusee": "0"
+        "valeurRefusee": "0",
+        "valeurDuJour": "94"
       }
     },
     {
@@ -120,7 +121,7 @@
       "ecran": {
         "route": "/messagerie",
         "titre": "Messagerie et appels",
-        "menu": "Mon suivi"
+        "menu": "Messages (barre du haut)"
       },
       "depart": "Mon suivi.",
       "reprend": [],
@@ -129,7 +130,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Mon suivi → « Messagerie »",
+          "geste": "Barre du haut → « Messages », puis sa conversation",
           "voir": "Son fil avec l'équipe",
           "narration": "Elle ouvre sa messagerie : un seul destinataire possible, son équipe de soins."
         },
@@ -141,9 +142,9 @@
         },
         {
           "cle": "urgence",
-          "geste": "Pointer le rappel d'urgence",
+          "geste": "Revenir à l'accueil (menu « Accueil »), pointer le rappel d'urgence",
           "voir": "« Composez le 911 »",
-          "narration": "En cas d'urgence, la messagerie ne remplace pas un appel : l'écran le rappelle."
+          "narration": "En cas d'urgence, cet espace ne remplace pas un appel : son écran le rappelle."
         }
       ],
       "controles": [
@@ -164,8 +165,8 @@
       "titre": "Communications protégées, limitées aux destinataires autorisés",
       "sujet": "Qui voit son suivi : elle le lit dans son compte, et sait qu'elle peut retirer un accès elle-même.",
       "ecran": {
-        "route": "/mon-suivi",
-        "titre": "Mon suivi",
+        "route": "/mon-compte",
+        "titre": "Mon compte",
         "menu": "Mon suivi"
       },
       "depart": "Messagerie.",
@@ -181,7 +182,7 @@
         },
         {
           "cle": "retrait",
-          "geste": "Pointer « Retirer cet accès » sans cliquer",
+          "geste": "Pointer « Retirer » sans cliquer",
           "voir": "Le bouton, offert à elle seule",
           "narration": "Elle peut retirer cet accès elle-même ; le retrait prend effet immédiatement."
         }
@@ -255,9 +256,9 @@
         },
         {
           "cle": "onglets",
-          "geste": "Parcourir les onglets : accueil, tâches, questionnaires, messages, santé, fiches, compte",
+          "geste": "Parcourir les onglets : accueil, mesures, messages, santé, fiches, compte",
           "voir": "Chaque onglet s'ouvre, sans débordement à 360 px",
-          "narration": "Ses onglets : ses tâches, ses questionnaires, ses messages, sa santé, ses fiches, son compte."
+          "narration": "Ses onglets : ses mesures, ses messages, sa santé, ses fiches et questionnaires, son compte."
         }
       ],
       "controles": [

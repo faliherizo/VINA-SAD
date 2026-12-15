@@ -43,13 +43,13 @@
 **Ce que montre la diapositive** : Louise Tremblay, usagère se connecte par l'écran réel et arrive à son accueil, en français.
 
 - **Carton-titre** (4 s, README § 4.1) : « 1.1 — Solution et documentation en français » — profil usager — DEMO-USA-01.
-- **Écran** : `/mon-suivi` — titre « Mon suivi ».
+- **Écran** : `/mon-suivi` — titre « Bonjour ».
 - **État de départ** : Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `louise.tremblay` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | Louise Tremblay, la personne suivie, se connecte à son portail. Son espace s'affiche en français, une chose à la fois. |
-| 2 | Laisser l'accueil se charger, sans aucun geste | « Mon suivi » : une chose à la fois, en français | Voici ce qui l'attend en arrivant. |
+| 2 | Laisser l'accueil se charger, sans aucun geste | « Bonjour » : les mesures attendues aujourd'hui, en français | Voici ce qui l'attend en arrivant. |
 | 3 | Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap) | Les menus du profil, en français, et seulement eux | La navigation ne propose que ce que son rôle lui ouvre, en français. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -67,13 +67,13 @@
 **Ce que montre la diapositive** : Ce qui est demandé aujourd'hui : transmettre une mesure (valeur nulle refusée), dans des mots simples.
 
 - **Carton-titre** (4 s, README § 4.1) : « 1.1 — Solution et documentation en français » — profil usager — DEMO-USA-02.
-- **Écran** : menu Mon suivi → `/mon-suivi` — titre « Mon suivi ».
+- **Écran** : menu Mon suivi → `/mon-suivi` — titre « Bonjour ».
 - **État de départ** : Mon suivi.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Saisir ma mesure » ; taper 0 | « Envoyer » reste inactif | Elle saisit sa mesure : tant que la valeur n'est pas supérieure à zéro, l'envoi reste inactif. |
-| 2 | Taper la valeur du jour (protocole), « Envoyer » | La mesure transmise, à la liste de ce qui est déjà transmis | Avec la bonne valeur, elle l'envoie : la mesure rejoint ce qu'elle a déjà transmis. |
+| 1 | Menu « Accueil », « Saisir ma mesure » ; taper 0 | « Envoyer » reste inactif | Elle saisit sa mesure : tant que la valeur n'est pas supérieure à zéro, l'envoi reste inactif. |
+| 2 | Taper 94, « Envoyer » | La mesure transmise, à la liste de ce qui est déjà transmis | Avec la bonne valeur, elle l'envoie : la mesure rejoint ce qu'elle a déjà transmis. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -89,14 +89,14 @@
 **Ce que montre la diapositive** : Elle écrit à son équipe de soins : le message reste dans l'application, partagé avec l'équipe seulement.
 
 - **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — profil usager — DEMO-USA-03.
-- **Écran** : menu Mon suivi → `/messagerie` — titre « Messagerie et appels ».
+- **Écran** : menu Messages (barre du haut) → `/messagerie` — titre « Messagerie et appels ».
 - **État de départ** : Mon suivi.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Mon suivi → « Messagerie » | Son fil avec l'équipe | Elle ouvre sa messagerie : un seul destinataire possible, son équipe de soins. |
+| 1 | Barre du haut → « Messages », puis sa conversation | Son fil avec l'équipe | Elle ouvre sa messagerie : un seul destinataire possible, son équipe de soins. |
 | 2 | Taper « Ma tension était plus basse ce matin. », « Envoyer » | Le message au fil, avec son nom | Elle écrit à son équipe : le message s'affiche au fil, à son nom. |
-| 3 | Pointer le rappel d'urgence | « Composez le 911 » | En cas d'urgence, la messagerie ne remplace pas un appel : l'écran le rappelle. |
+| 3 | Revenir à l'accueil (menu « Accueil »), pointer le rappel d'urgence | « Composez le 911 » | En cas d'urgence, cet espace ne remplace pas un appel : son écran le rappelle. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -112,13 +112,13 @@
 **Ce que montre la diapositive** : Qui voit son suivi : elle le lit dans son compte, et sait qu'elle peut retirer un accès elle-même.
 
 - **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — profil usager — DEMO-USA-04.
-- **Écran** : menu Mon suivi → `/mon-suivi` — titre « Mon suivi ».
+- **Écran** : menu Mon suivi → `/mon-compte` — titre « Mon compte ».
 - **État de départ** : Messagerie.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Menu du compte → « Mon compte » | Les personnes qui ont accès : son proche aidant, et la portée accordée | Dans son compte, elle voit qui a accès à son suivi : son proche aidant, et ce qu'il peut faire. |
-| 2 | Pointer « Retirer cet accès » sans cliquer | Le bouton, offert à elle seule | Elle peut retirer cet accès elle-même ; le retrait prend effet immédiatement. |
+| 2 | Pointer « Retirer » sans cliquer | Le bouton, offert à elle seule | Elle peut retirer cet accès elle-même ; le retrait prend effet immédiatement. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -161,7 +161,7 @@
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Se connecter (`louise.tremblay`) | L'accueil, en français | Sur son téléphone, Louise Tremblay ouvre l'application : tout est en français. |
-| 2 | Parcourir les onglets : accueil, tâches, questionnaires, messages, santé, fiches, compte | Chaque onglet s'ouvre, sans débordement à 360 px | Ses onglets : ses tâches, ses questionnaires, ses messages, sa santé, ses fiches, son compte. |
+| 2 | Parcourir les onglets : accueil, mesures, messages, santé, fiches, compte | Chaque onglet s'ouvre, sans débordement à 360 px | Ses onglets : ses mesures, ses messages, sa santé, ses fiches et questionnaires, son compte. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :

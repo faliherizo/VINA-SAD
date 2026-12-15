@@ -16,7 +16,8 @@
   ],
   "prealables": [
     "Le compte est rattaché au partenaire inscrit par le pilote à l'acte 4 (fait par l'API, comme dans la section 8 de la campagne OVH).",
-    "La demande « Soins de plaie confiés au partenaire » lui a été orientée par l'intervenante à l'acte 5 (diapositive 14) : rien n'est préparé d'autre."
+    "La demande « Soins de plaie confiés au partenaire » lui a été orientée par l'intervenante à l'acte 5 (diapositive 14) : rien n'est préparé d'autre.",
+    "Le second facteur du compte, exigé de tout partenaire (ADR-0234), est activé par l'API avant le film ; sa clé reste dans les résultats ignorés de git."
   ],
   "remise": [
     "Le mandat, le service déclaré et le signalement restent : ils sont la trace des échanges avec le partenaire."
@@ -45,9 +46,9 @@
       "gestes": [
         {
           "cle": "connexion",
-          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `partenaire.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter »",
-          "voir": "Le formulaire rempli (mot de passe masqué), puis le bouton activé",
-          "narration": "Le prestataire partenaire se connecte. Il n'a qu'un écran : son portail."
+          "geste": "Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `partenaire.demonstration` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), choisir « Se connecter », puis taper le code de son application d'authentification",
+          "voir": "Le mot de passe masqué, puis la seconde étape : le code à six chiffres",
+          "narration": "Le prestataire partenaire se connecte : son mot de passe, puis le code de son application d'authentification. Il n'a qu'un écran : son portail."
         },
         {
           "cle": "accueil",
@@ -159,7 +160,11 @@
         "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision."
       ],
       "suite": "Le mandat reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "commentaire": "Nous pouvons commencer lundi.",
+        "refus": "motif",
+        "acceptee": "Demande acceptée : un mandat vous est confié."
+      }
     },
     {
       "id": "DEMO-PAR-04",
@@ -183,7 +188,7 @@
       "gestes": [
         {
           "cle": "service",
-          "geste": "« Déclarer un service rendu » : aujourd'hui, 45 min, « Réfection du pansement », « Déclarer »",
+          "geste": "« Déclarer un service rendu » : aujourd'hui, 45 min, « Réfection du pansement », « Déclarer le service »",
           "voir": "« en attente de l'établissement »",
           "narration": "Il déclare le service rendu aujourd'hui : il attend la reconnaissance de l'établissement."
         },
@@ -199,7 +204,12 @@
         "Tenue ≥ 1,2 s après chaque envoi ; le message est dans le champ de vision."
       ],
       "suite": "Le mandat reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "duree": "45",
+        "fait": "Réfection du pansement",
+        "nature": "Écart de service",
+        "description": "Matériel de pansement manquant au domicile"
+      }
     },
     {
       "id": "DEMO-PAR-05",

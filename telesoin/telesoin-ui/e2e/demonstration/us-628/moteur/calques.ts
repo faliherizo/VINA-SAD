@@ -23,7 +23,7 @@ export async function poserLePointeur(page: Page): Promise<void> {
         calque.setAttribute('aria-hidden', 'true');
         Object.assign(calque.style, {
           position: 'fixed', width: '22px', height: '22px', borderRadius: '50%', border: '3px solid #ffffff',
-          background: 'rgba(200, 30, 60, 0.85)', boxShadow: '0 0 0 2px rgba(60, 0, 20, 0.9)', pointerEvents: 'none',
+          background: 'rgba(200, 30, 60, 0.3)', boxShadow: '0 0 0 2px rgba(60, 0, 20, 0.9)', pointerEvents: 'none',
           zIndex: '2147483646', transform: 'translate(-50%, -50%)',
         });
         document.documentElement.append(calque);

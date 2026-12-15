@@ -53,14 +53,17 @@ export class Scene {
   async pointer(cible: Locator): Promise<void> {
     const element = cible.first();
     await expect(element).toBeVisible();
-    await element.evaluate((noeud, doux) => noeud.scrollIntoView({ block: 'center', behavior: doux ? 'smooth' : 'instant' }), !REPETITION);
-    await this.attendreLImmobilite(element);
+    // Un écran qui se charge encore pousse la cible hors de vue : on la ramène, jusqu'à ce qu'elle y reste.
+    await expect(async () => {
+      await element.evaluate((noeud, doux) => noeud.scrollIntoView({ block: 'center', behavior: doux ? 'smooth' : 'instant' }), !REPETITION);
+      await this.attendreLImmobilite(element);
+      await expect(element).toBeInViewport({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     const boite = await element.boundingBox();
     if (!boite) throw new Error('Cible sans surface à l’écran.');
     const x = boite.x + Math.min(boite.width / 2, 260);
     const y = boite.y + Math.min(boite.height / 2, 120);
     await this.page.mouse.move(x, y, { steps: REPETITION ? 1 : 15 });
-    await expect(element).toBeInViewport();
   }
 
   /** Montre un résultat : pointeur posé dessus, puis le temps de lire. */
@@ -108,19 +111,61 @@ export class Scene {
     if (titre) await expect(this.titre(titre)).toBeVisible();
   }
 
+  /** La page « Messages » de la barre du haut, puis le fil d'une personne dans la messagerie. */
+  async ouvrirLeFilDeMessages(personne: string): Promise<void> {
+    await this.cliquer(this.page.getByRole('banner').getByRole('link', { name: /^Messages/ }));
+    await expect(this.titre()).toBeVisible();
+    const vue = this.page.getByRole('link', { name: /^Messagerie/ });
+    // Un profil qui n'a ni échanges ni avis arrive droit à sa messagerie; les autres la choisissent.
+    await expect(vue.or(this.titre('Messagerie et appels')).first()).toBeVisible();
+    if (await vue.isVisible()) await this.cliquer(vue);
+    await this.cliquer(this.page.locator('main .fil').filter({ hasText: personne }));
+    await this.montrer(this.champDuMessage);
+  }
+
+  get champDuMessage(): Locator {
+    return this.page.getByRole('textbox', { name: /Nouveau message/ });
+  }
+
+  /** Écrit au fil ouvert, envoie, et montre le message arrivé. */
+  async ecrireAuFil(message: string): Promise<void> {
+    await this.taper(this.champDuMessage, message);
+    await this.cliquer(this.page.getByRole('button', { name: nomExact('Envoyer le message') }));
+    await this.montrer(this.page.getByText(message).last(), 2000);
+  }
+
+  /** Le menu du compte, au nom de la personne connectée, puis « Mon compte ». */
+  async ouvrirMonCompte(): Promise<void> {
+    await this.cliquer(this.page.getByRole('banner').locator('[aria-expanded]').last());
+    await this.cliquer(this.page.getByRole('banner').getByRole('link', { name: nomExact('Mon compte') }));
+    await expect(this.titre('Mon compte')).toBeVisible();
+  }
+
   titre(nom?: string | RegExp): Locator {
     if (nom === undefined) return this.page.getByRole('heading', { level: 1 });
     return this.page.getByRole('heading', { level: 1, name: typeof nom === 'string' ? new RegExp(motif(nom)) : nom });
   }
 
-  /** Connexion par l'écran réel, lettre à lettre (le mot de passe s'affiche masqué). */
-  async seConnecter(): Promise<void> {
+  /** Connexion par l'écran réel, lettre à lettre (le mot de passe s'affiche masqué); `code` quand un second facteur est exigé. */
+  async seConnecter(code?: () => Promise<string>): Promise<void> {
     await this.taper(this.page.getByLabel('Identifiant'), COMPTES.comptes[this.compte].identifiant);
     await this.taper(this.page.locator('input[type="password"]'), COMPTES.motDePasse);
     await this.cliquer(this.page.getByRole('button', { name: 'Se connecter', exact: true }));
+    if (code) {
+      await this.taper(this.page.getByLabel('Code à six chiffres'), await code());
+      await this.cliquer(this.page.locator('form button[type="submit"]'));
+    }
     await expect(this.page).not.toHaveURL(/\/connexion/);
     await expect(this.titre()).toBeVisible();
     await expect(this.page.locator('html')).toHaveAttribute('lang', /^fr/);
+  }
+
+  /** Connexion par l'écran réel de l'application mobile, jusqu'à sa barre d'onglets. */
+  async seConnecterAuTelephone(): Promise<void> {
+    await this.taper(this.page.getByLabel('Votre identifiant'), COMPTES.comptes[this.compte].identifiant);
+    await this.taper(this.page.getByLabel('Votre mot de passe'), COMPTES.motDePasse);
+    await this.cliquer(this.page.getByRole('button', { name: 'Me connecter' }));
+    await expect(this.page.getByRole('tab').first()).toBeVisible({ timeout: 30_000 });
   }
 
   /** La navigation offerte au profil, une rubrique après l'autre, sans la quitter. */

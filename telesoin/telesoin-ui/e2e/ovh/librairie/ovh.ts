@@ -75,9 +75,10 @@ export async function seConnecter(page: Page, role: Role): Promise<void> {
     const { cookies } = JSON.parse(readFileSync(fichier, 'utf8')) as { cookies: Parameters<BrowserContext['addCookies']>[0] };
     await page.context().addCookies(cookies);
     // « /accueil », jamais « / » : la racine est la vitrine publique, qui ne redirige pas une personne connectée.
-    const session = page.waitForResponse((reponse) => new URL(reponse.url()).pathname === '/api/session');
+    // L'identité se garde par onglet : le premier écran la reprend du serveur, le second s'ouvre avec elle.
+    await page.goto('/connexion', { waitUntil: 'networkidle' });
     await page.goto('/accueil', { waitUntil: 'domcontentloaded' });
-    if ((await session).ok()) return;
+    if (!/\/connexion/.test(page.url())) return;
     await page.context().clearCookies();
   }
   await page.goto('/connexion', { waitUntil: 'domcontentloaded' });

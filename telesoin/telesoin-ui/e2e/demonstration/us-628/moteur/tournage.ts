@@ -1,14 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Browser, BrowserContext, Page, expect, test } from '@playwright/test';
 
-import COMPTES from '../../../ovh/donnees/comptes-ovh.json' with { type: 'json' };
 import { verifierLAccessibilite } from '../../../librairie/accessibilite';
 import { Reseau, ADRESSE_MOBILE, relayerVersLaDemonstration, servirLApplicationMobile } from '../../../ovh/librairie/mobile-ovh';
 import { dureeDeLaPhrase } from '../../../ovh/librairie/narration';
 import { verifierAucuneValeurBrute } from '../../../ovh/librairie/ovh';
 import { montrerLeCarton, poserLePointeur, retirerLeCarton, retirerLePointeur } from './calques';
+import { temoinsDeSession } from './coulisses';
 import { FILM_BASE, REPETITION, Scene, TENUE_APRES_UN_GESTE_MS } from './scene';
 import { Diapositive, Scenario, diapositivesATourner, estMobile, lireLeScenario } from './scenario';
 
@@ -58,11 +58,16 @@ const TENUE_FINALE_MS = 2000;
 /** Une action sensible exige une preuve d'identité de moins de 15 minutes : renouvelée entre deux diapositives. */
 const AGE_MAXIMUM_DE_LA_SESSION_MS = 11 * 60_000;
 
-const suffixe = (texte: string): string => `${texte} ${EXECUTION}`;
+/** Sur une pile neuve (« FILM_SANS_SUFFIXE=1 »), rien ne se heurte : le film ne montre alors aucun code d'exécution. */
+const suffixe = (texte: string): string => (process.env['FILM_SANS_SUFFIXE'] === '1' ? texte : `${texte} ${EXECUTION}`);
+
+/** Première et dernière diapositive d'un acte, quand un profil revient à l'écran dans deux actes du film. */
+export interface Acte { readonly de: string; readonly a: string }
 
 /** Déclare le tournage d'un profil : une prise web, et une prise mobile si le scénario en a. */
-export function filmerLeProfil(profil: string, nomDuProfil: string, mises: MisesEnScene): void {
-  const scenario = lireLeScenario(profil);
+export function filmerLeProfil(profil: string, nomDuProfil: string, mises: MisesEnScene, acte?: Acte): void {
+  const entier = lireLeScenario(profil);
+  const scenario = acte ? limiterALActe(entier, acte) : entier;
   const choisies = diapositivesATourner(scenario);
   for (const [surface, retenues] of [
     ['web', choisies.filter((d) => !estMobile(d))], ['mobile', choisies.filter(estMobile)],
@@ -75,6 +80,13 @@ export function filmerLeProfil(profil: string, nomDuProfil: string, mises: Mises
       expect(echecs, 'diapositives manquées').toEqual([]);
     });
   }
+}
+
+function limiterALActe(scenario: Scenario, { de, a }: Acte): Scenario {
+  const rangs = [de, a].map((id) => scenario.diapositives.findIndex((une) => une.id === id));
+  const [premier, dernier] = rangs as [number, number];
+  if (premier < 0 || dernier < premier) throw new Error(`${scenario.profil} : acte « ${de} » à « ${a} » introuvable.`);
+  return { ...scenario, diapositives: scenario.diapositives.slice(premier, dernier + 1) };
 }
 
 class Prise {
@@ -182,6 +194,8 @@ class Prise {
       this.connecteA = Date.now();
     } else if (Date.now() - this.connecteA > AGE_MAXIMUM_DE_LA_SESSION_MS) {
       await this.renouvelerLaSession(page);
+      // L'application garde l'identité par onglet : un premier écran, hors champ, la lui fait reprendre du serveur.
+      if (!enchainee && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
     }
     if (mise.avant) await mise.avant(scene);
     if (enchainee || seConnecteALEcran) return;
@@ -189,28 +203,10 @@ class Prise {
     await page.goto(this.surface === 'web' ? diapositive.ecran.route : '/', { waitUntil: 'networkidle' });
   }
 
-  /**
-   * Hors champ, par l'API. Le témoin se garde d'une répétition à l'autre : l'API admet dix connexions par identifiant
-   * en quinze minutes (Devis 18.14), réussies comprises.
-   */
+  /** Hors champ, par l'API : le compte filmé reprend une session récente, ou en ouvre une. */
   private async renouvelerLaSession(page: Page): Promise<void> {
-    const temoin = join(PRISES, '.sessions', `${this.scenario.compte}-${this.surface}.json`);
-    const age = existsSync(temoin) ? Date.now() - statSync(temoin).mtimeMs : Number.POSITIVE_INFINITY;
-    if (age < AGE_MAXIMUM_DE_LA_SESSION_MS) {
-      await page.context().addCookies(JSON.parse(readFileSync(temoin, 'utf8')) as Parameters<BrowserContext['addCookies']>[0]);
-      if ((await page.request.get(`${FILM_BASE}/api/session`)).ok()) {
-        this.connecteA = Date.now() - age;
-        return;
-      }
-    }
-    const reponse = await page.request.post(`${FILM_BASE}/api/session`, {
-      data: { identifiant: COMPTES.comptes[this.scenario.compte].identifiant, motDePasse: COMPTES.motDePasse },
-    });
-    expect(reponse.status(), 'la session se renouvelle').toBe(200);
-    await page.request.get(`${FILM_BASE}/api/session`);
+    await page.context().addCookies(await temoinsDeSession(this.scenario.compte));
     this.connecteA = Date.now();
-    mkdirSync(join(PRISES, '.sessions'), { recursive: true });
-    writeFileSync(temoin, JSON.stringify(await page.context().cookies()), { encoding: 'utf8', mode: 0o600 });
   }
 
   private async passerLeCarton(scene: Scene): Promise<number> {
