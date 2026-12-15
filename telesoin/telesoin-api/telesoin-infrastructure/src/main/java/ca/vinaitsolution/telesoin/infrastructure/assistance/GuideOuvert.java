@@ -66,6 +66,10 @@ public class GuideOuvert implements GuideDeLApplication {
 
     @Override
     public ReponseDUsage repondre(QuestionDUsage question) {
+        return TriDesQuestionsDeSoin.refuser(question).orElseGet(() -> interroger(question));
+    }
+
+    private ReponseDUsage interroger(QuestionDUsage question) {
         Map<String, Object> demande = Map.of(
                 "model", modele,
                 "max_tokens", JETONS_MAXIMUM,
