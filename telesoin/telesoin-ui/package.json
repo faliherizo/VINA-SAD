@@ -16,6 +16,9 @@
     "demonstration:film": "playwright test --project=demonstration && node e2e/demonstration/assembler.mjs",
     "verifier-adresses": "node outils/verifier-adresses.mjs",
     "mesurer:bande-passante": "node outils/mesurer-bande-passante.mjs",
+    "film:repeter": "FILM_REPETITION=1 playwright test -c playwright.tournage.config.ts",
+    "film:tourner": "playwright test -c playwright.tournage.config.ts",
+    "film:monter": "node outils/assembler-film-par-profil.mjs",
     "e2e:msedge": "playwright test --project=msedge",
     "e2e:mobile-natif": "playwright test --config=playwright.mobile.config.ts",
     "verifier-jetons": "node outils/verifier-jetons.mjs",
@@ -32,7 +35,7 @@
     "videos:exigences": "playwright test --project=videos-des-exigences --reporter=list,./e2e/videos-des-exigences/rapporteur.ts",
     "videos:assembler": "node outils/assembler-videos-des-exigences.mjs",
     "videos:ovh": "node outils/assembler-videos-ovh.mjs",
-    "test:videos": "node --test outils/videos-des-exigences/catalogue.test.mjs outils/videos-ovh/montage.test.mjs outils/videos-ovh/narration.test.mjs",
+    "test:videos": "node --test outils/videos-des-exigences/catalogue.test.mjs outils/videos-ovh/montage.test.mjs outils/videos-ovh/narration.test.mjs outils/film-par-profil/montage.test.mjs",
     "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --omit dev --spec-version 1.6 --output-reproducible --output-format JSON --output-file telesoin-ui.cdx.json",
     "audit:vulnerabilites": "npm audit --omit=dev --audit-level=high"
   },

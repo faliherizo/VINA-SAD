@@ -319,3 +319,23 @@ spec d'US-628, qui reste à écrire en dernier.
    offerte à l'intervenante (`DEMO-INT-33`, geste 9) ; la réception d'une demande par le seul rôle d'inscription
    (`DEMO-INS-05`) ; le contenu exact de l'onglet « Santé » de l'application de l'usagère (`DEMO-USA-08`) ; les
    accès consentis présents sur OVH pour le proche et la résidence (`DEMO-PRO-02`, `DEMO-MDV-02`).
+
+## 9. Tournage (ajouté le 2026-12-15)
+
+Le film se tourne sur une pile locale identique au serveur (mêmes images, même composition), puis OVH est vérifié à part.
+
+```bash
+deploiement/pile-de-tournage.sh monter <.env.livraison>      # depuis telesoin/ : http://localhost:14400
+cd telesoin-ui
+npm run film:repeter -- 04-pilotage                          # les gestes, sans vidéo ni voix : mise au point
+FILM_DIAPOSITIVES=DEMO-PIL-07 npm run film:repeter -- 04-pilotage
+npm run film:tourner                                         # les prises filmées, dans l'ordre des actes
+npm run film:monter                                          # coupe aux cartons, pose la voix, assemble le film
+```
+
+- `us-628/moteur/` : `scene.ts` (pointeur, frappe, navigation, défilement), `tournage.ts` (carton, voix, contrôles,
+  journal), `calques.ts`, `scenario.ts`. Chaque fichier d'acte associe un geste à chaque `cle` du JSON.
+- Le montage coupe au carton-titre : une diapositive manquée se retourne seule (`FILM_DIAPOSITIVES`), la dernière prise
+  réussie l'emporte.
+- `avant`, `depart` et `apres` d'une mise en scène sont hors champ : préalables par l'API, écran de départ d'une
+  diapositive tournée seule, contrôles et remise en état.

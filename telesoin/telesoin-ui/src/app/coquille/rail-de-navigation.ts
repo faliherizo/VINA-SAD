@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { libellesDeLEcran } from '../noyau/libelles';
 import { LIBELLES_DE_LA_COQUILLE } from '../noyau/libelles-de-la-coquille';
 import { NavigationOfferte } from '../noyau/navigation-offerte';
-import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
+import { RubriqueOfferte, cheminDe, destinationContenant } from '../noyau/rubriques';
 
 /**
  * Rail de navigation (US-568, maquette § 3) : les rubriques offertes au rôle, sept au plus, puis
@@ -18,7 +18,7 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
 @Component({
   selector: 'ts-rail-de-navigation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet],
   template: `
     <nav class="rail" [attr.aria-label]="t('coquille.navigation.principale')">
       <ul class="rail__liste">
@@ -50,8 +50,8 @@ import { RubriqueOfferte, cheminDe } from '../noyau/rubriques';
                 <a
                   class="rail__destination"
                   [routerLink]="destination.chemin"
-                  routerLinkActive="rail__destination--active"
-                  ariaCurrentWhenActive="page"
+                  [class.rail__destination--active]="destinationCourante() === destination.chemin"
+                  [attr.aria-current]="destinationCourante() === destination.chemin ? 'page' : null"
                 >
                   {{ destination.libelle }}
                 </a>
@@ -146,6 +146,15 @@ export class RailDeNavigation {
   protected readonly navigation = inject(NavigationOfferte);
 
   protected readonly courante = computed(() => this.navigation.rubriqueCourante()?.cle ?? null);
+
+  /**
+   * Une seule destination est courante, la plus précise : sous « /exploitation/modules », le « Registre des
+   * établissements » (« /exploitation ») était lui aussi annoncé comme page courante.
+   */
+  protected readonly destinationCourante = computed(() => {
+    const rubrique = this.navigation.rubriqueCourante();
+    return rubrique ? (destinationContenant(cheminDe(this.navigation.adresse()), rubrique)?.chemin ?? null) : null;
+  });
 
   /**
    * La rubrique courante déplie ses destinations dès que l'une d'elles mène ailleurs que son entrée. Une seule

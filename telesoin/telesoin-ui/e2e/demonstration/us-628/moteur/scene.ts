@@ -1,0 +1,186 @@
+import { Locator, Page, expect } from '@playwright/test';
+
+import COMPTES from '../../../ovh/donnees/comptes-ovh.json' with { type: 'json' };
+import type { Role } from '../../../ovh/librairie/ovh';
+import type { Diapositive } from './scenario';
+
+/**
+ * Ce qu'un geste filmé peut faire : déplacer le pointeur jusqu'à sa cible, cliquer, taper lettre à lettre, montrer,
+ * défiler. Rien n'est ralenti globalement (« slowMo ») : le rythme vient de tenues explicites.
+ *
+ * « FILM_REPETITION=1 » : les mêmes gestes sans vidéo, sans voix ni tenues, pour mettre un scénario au point.
+ */
+export const REPETITION = process.env['FILM_REPETITION'] === '1';
+
+export const TENUE_APRES_UN_GESTE_MS = 1200;
+const TENUE_AVANT_UN_CLIC_MS = 350;
+const FRAPPE_MS = 45;
+const PAS_DE_DEFILEMENT = 240;
+const INTERVALLE_DE_DEFILEMENT_MS = 150;
+
+/** Le scénario écrit « ' », l'interface « ’ » : même nom, entier, quelle que soit l'apostrophe ou l'espace. */
+export function nomExact(nom: string): RegExp {
+  return new RegExp(`^\\s*${motif(nom)}\\s*$`);
+}
+
+export function motif(nom: string): string {
+  return nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]").replace(/\s+/g, '\\s+');
+}
+
+export const FILM_BASE = (process.env['OVH_BASE'] ?? '').replace(/\/+$/, '');
+
+export class Scene {
+  constructor(
+    readonly page: Page,
+    readonly compte: Role,
+    readonly diapositive: Diapositive,
+    /** Texte saisi, suffixé par l'exécution : deux tournages ne se heurtent jamais. */
+    readonly suffixe: (texte: string) => string,
+  ) {}
+
+  /** Une donnée de la diapositive (`donnees` du JSON), exigée présente. */
+  donnee(cle: string): string {
+    const valeur = this.diapositive.donnees[cle];
+    if (valeur === undefined) throw new Error(`${this.diapositive.id} : donnée « ${cle} » absente du scénario.`);
+    return String(valeur);
+  }
+
+  async tenir(ms = TENUE_APRES_UN_GESTE_MS): Promise<void> {
+    if (!REPETITION) await this.page.waitForTimeout(ms);
+  }
+
+  /** Amène la cible à l'écran et le pointeur sur elle. */
+  async pointer(cible: Locator): Promise<void> {
+    const element = cible.first();
+    await expect(element).toBeVisible();
+    await element.evaluate((noeud, doux) => noeud.scrollIntoView({ block: 'center', behavior: doux ? 'smooth' : 'instant' }), !REPETITION);
+    await this.attendreLImmobilite(element);
+    const boite = await element.boundingBox();
+    if (!boite) throw new Error('Cible sans surface à l’écran.');
+    const x = boite.x + Math.min(boite.width / 2, 260);
+    const y = boite.y + Math.min(boite.height / 2, 120);
+    await this.page.mouse.move(x, y, { steps: REPETITION ? 1 : 15 });
+    await expect(element).toBeInViewport();
+  }
+
+  /** Montre un résultat : pointeur posé dessus, puis le temps de lire. */
+  async montrer(cible: Locator, ms = TENUE_APRES_UN_GESTE_MS): Promise<void> {
+    await this.pointer(cible);
+    await this.tenir(ms);
+  }
+
+  async cliquer(cible: Locator): Promise<void> {
+    await this.pointer(cible);
+    await this.tenir(TENUE_AVANT_UN_CLIC_MS);
+    await cible.first().click();
+  }
+
+  /** Frappe visible, lettre à lettre; remplace ce que le champ contenait. */
+  async taper(champ: Locator, texte: string): Promise<void> {
+    await this.cliquer(champ);
+    await champ.fill('');
+    await champ.pressSequentially(texte, { delay: REPETITION ? 0 : FRAPPE_MS });
+    await this.tenir(TENUE_AVANT_UN_CLIC_MS);
+  }
+
+  /** Une date ou une heure : ces champs natifs ne se tapent pas lettre à lettre de la même façon partout. */
+  async fixer(champ: Locator, valeur: string): Promise<void> {
+    await this.pointer(champ);
+    await champ.fill(valeur);
+    await this.tenir(600);
+  }
+
+  async choisir(liste: Locator, option: string | { readonly value: string } | { readonly index: number }): Promise<void> {
+    await this.pointer(liste);
+    await this.tenir(TENUE_AVANT_UN_CLIC_MS);
+    await liste.selectOption(typeof option === 'string' ? { label: option } : option);
+    await this.tenir(600);
+  }
+
+  /** Par la navigation de l'application : la rubrique du rail, puis sa destination, puis le titre de l'écran. */
+  async aller(rubrique: string, destination?: string, titre?: string | RegExp): Promise<void> {
+    const rail = this.page.getByRole('navigation', { name: 'Navigation principale' });
+    const dansLeRail = destination ? rail.locator('.rail__destination').filter({ hasText: nomExact(destination) }) : null;
+    if (!dansLeRail || !(await dansLeRail.first().isVisible())) {
+      await this.cliquer(rail.locator('.rail__lien').filter({ hasText: nomExact(rubrique) }));
+    }
+    if (dansLeRail) await this.cliquer(dansLeRail);
+    if (titre) await expect(this.titre(titre)).toBeVisible();
+  }
+
+  titre(nom?: string | RegExp): Locator {
+    if (nom === undefined) return this.page.getByRole('heading', { level: 1 });
+    return this.page.getByRole('heading', { level: 1, name: typeof nom === 'string' ? new RegExp(motif(nom)) : nom });
+  }
+
+  /** Connexion par l'écran réel, lettre à lettre (le mot de passe s'affiche masqué). */
+  async seConnecter(): Promise<void> {
+    await this.taper(this.page.getByLabel('Identifiant'), COMPTES.comptes[this.compte].identifiant);
+    await this.taper(this.page.locator('input[type="password"]'), COMPTES.motDePasse);
+    await this.cliquer(this.page.getByRole('button', { name: 'Se connecter', exact: true }));
+    await expect(this.page).not.toHaveURL(/\/connexion/);
+    await expect(this.titre()).toBeVisible();
+    await expect(this.page.locator('html')).toHaveAttribute('lang', /^fr/);
+  }
+
+  /** La navigation offerte au profil, une rubrique après l'autre, sans la quitter. */
+  async parcourirLaNavigation(): Promise<void> {
+    const liens = this.page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link');
+    const nombre = Math.min(await liens.count(), 6);
+    expect(nombre, 'la navigation offre au moins un écran').toBeGreaterThan(0);
+    for (let rang = 0; rang < nombre; rang += 1) await this.montrer(liens.nth(rang), 500);
+  }
+
+  /** La seule adresse tapée du film : celle d'un écran fermé au profil. L'application le ramène à un écran permis. */
+  async tenterUneAdresseFermee(adresse: string): Promise<void> {
+    await this.page.goto(adresse, { waitUntil: 'domcontentloaded' });
+    await expect(this.page).not.toHaveURL(new RegExp(`${adresse}$`));
+    await expect(this.titre()).toBeVisible();
+    await this.montrer(this.titre(), 2000);
+  }
+
+  /** Aucun lien de la navigation ne mène à l'adresse fermée. */
+  async montrerQuAucunMenuNyMene(adresse: string): Promise<void> {
+    const rail = this.page.getByRole('navigation', { name: 'Navigation principale' });
+    await expect(rail.locator(`a[href$="${adresse}"]`)).toHaveCount(0);
+    await this.parcourirLaNavigation();
+  }
+
+  /** Hors champ : le serveur refuse de lui-même, sans compter sur l'interface. */
+  async verifierLeRefusDuServeur(...chemins: readonly string[]): Promise<void> {
+    for (const chemin of chemins) {
+      expect((await this.page.request.get(chemin)).status(), `GET ${chemin} est refusé`).toBe(403);
+    }
+  }
+
+  /** Descend la page pas à pas jusqu'en bas, tient, puis remonte. */
+  async descendreJusquEnBas(): Promise<void> {
+    if (REPETITION) return;
+    const reste = (): Promise<number> => this.page.evaluate(() => {
+      const racine = document.scrollingElement ?? document.documentElement;
+      return racine.scrollHeight - racine.clientHeight - racine.scrollTop;
+    });
+    const total = await reste();
+    if (total <= 2) return this.tenir(1500);
+    // Une très longue liste se descend par pas plus grands : quarante pas au plus, toujours image par image.
+    const pas = Math.max(PAS_DE_DEFILEMENT, Math.ceil(total / 40));
+    for (let rang = 0; rang < 60 && (await reste()) > 2; rang += 1) {
+      await this.page.evaluate((hauteur) => window.scrollBy({ top: hauteur, behavior: 'smooth' }), pas);
+      await this.page.waitForTimeout(INTERVALLE_DE_DEFILEMENT_MS);
+    }
+    await expect.poll(reste, 'le bas de la page est atteint').toBeLessThanOrEqual(2);
+    await this.tenir(1500);
+    await this.page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    await this.tenir(900);
+  }
+
+  private async attendreLImmobilite(element: Locator): Promise<void> {
+    let precedente = -1;
+    for (let essai = 0; essai < 40; essai += 1) {
+      const haut = (await element.boundingBox())?.y ?? 0;
+      if (Math.abs(haut - precedente) < 0.5) return;
+      precedente = haut;
+      await this.page.waitForTimeout(REPETITION ? 10 : 50);
+    }
+  }
+}

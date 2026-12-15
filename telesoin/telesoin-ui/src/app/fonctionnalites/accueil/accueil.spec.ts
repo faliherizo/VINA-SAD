@@ -121,6 +121,13 @@ describe('Accueil', () => {
     expect(cartes()).toEqual(["Administration de l'établissement"]);
   });
 
+  it('l’exploitant de la plateforme voit son espace, non un écran qui lui dit qu’il n’en a aucun (US-628)', async () => {
+    connecter('ROLE_TS_SUPER_ADMIN');
+    await serveur(['/exploitation', '/exploitation/modules']);
+    expect(cartes()).toEqual(['Exploitation de la plateforme']);
+    expect(texte()).not.toContain('Aucun espace ne vous est ouvert');
+  });
+
   it('un rôle personnalisé voit les espaces que le serveur lui ouvre', async () => {
     connecter();
     await serveur(['/extraction', '/journal']);

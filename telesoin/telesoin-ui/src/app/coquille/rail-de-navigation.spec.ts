@@ -75,6 +75,14 @@ describe('Rail de navigation', () => {
     expect(cohorte.getAttribute('aria-current')).toBe('page');
   });
 
+  it('ne marque qu’une destination comme page courante, la plus précise (US-628)', async () => {
+    connecter('ROLE_TS_SUPER_ADMIN');
+    const racine = await ouvrir('/exploitation/modules');
+    const courantes = [...racine.querySelectorAll<HTMLAnchorElement>('.rail__destination[aria-current="page"]')];
+    expect(courantes.map((lien) => lien.getAttribute('href'))).toEqual(['/exploitation/modules']);
+    expect(racine.querySelectorAll('.rail__destination--active').length).toBe(1);
+  });
+
   it('déplie la destination unique d’une rubrique qui s’ouvre sur sa page propre : l’usagère y trouve son suivi', async () => {
     connecter('ROLE_TS_USAGER');
     const racine = await ouvrir('/accueil');
