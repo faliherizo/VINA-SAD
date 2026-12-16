@@ -68,10 +68,10 @@
 | 35 | Agenda unique des visites, appels et rencontres | 5.8 | `/agenda` | 60 s |
 | 36 | Horaire, route et renseignements transmis à l'intervenant | 6.4 | `/agenda` | 45 s |
 | 36 bis | Notifications de la tournée modifiée, par la cloche | 6.5 | `/agenda` | 60 s |
-| 37 | Confirmation du service rendu | 7.1, 7.6 | `/services-rendus` | 65 s |
-| 38 | États de réalisation distingués | 7.2 | `/services-rendus` | 55 s |
-| 39 | Justification d'un service non entièrement réalisé | 7.3 | `/services-rendus` | 55 s |
-| 40 | Correction d'un service rendu journalisée et approuvée | 7.5 | `/services-rendus` | 60 s |
+| 37 | Confirmation du service rendu | 7.1, 7.6 | `/agenda/occurrences/:id/service-rendu` | 65 s |
+| 38 | États de réalisation distingués | 7.2 | `/agenda/occurrences/:id/service-rendu` | 55 s |
+| 39 | Justification d'un service non entièrement réalisé | 7.3 | `/agenda/occurrences/:id/service-rendu` | 55 s |
+| 40 | Correction d'un service rendu journalisée et approuvée | 7.5 | `/agenda/occurrences/:id/service-rendu` | 60 s |
 | 41 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `/echanges` | 60 s |
 | 42 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `/messagerie` | 45 s |
 | 43 | Libellés, listes, règles, formulaires et paramètres configurables sans développement | 1.2 | `/messagerie` | 40 s |
@@ -94,7 +94,7 @@
 |---:|---|---|---|
 | 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `inf.tremblay` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | L'infirmière Julie Tremblay se connecte au vrai serveur de démonstration. Son accueil s'affiche en français. |
 | 2 | Laisser l'accueil se charger, sans aucun geste | Son accueil « Ma journée », en français : ce qui l'attend aujourd'hui | Voici ce qui l'attend en arrivant. |
-| 3 | Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap) | Les menus du profil, en français, et seulement eux | La navigation ne propose que ce que son rôle lui ouvre, en français. |
+| 3 | Parcourir la navigation du pointeur, une rubrique après l'autre, sans la quitter | Les rubriques du profil, en français, et seulement elles | La navigation ne propose que ce que son rôle lui ouvre, en français. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -111,14 +111,14 @@
 **Ce que montre la diapositive** : Son tableau de bord : la file des alertes, ses compteurs, ses filtres, jusqu'au bas de la page.
 
 - **Carton-titre** (4 s, README § 4.1) : « 1.1 — Solution et documentation en français » — profil intervenante — DEMO-INT-02.
-- **Écran** : menu Suivi → `/tableau-bord` — titre « Tableau de bord populationnel ».
+- **Écran** : menu Ma journée → `/tableau-bord` — titre « Tableau de bord populationnel ».
 - **État de départ** : Accueil « Ma journée ».
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Tableau de bord » | Alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne | Elle ouvre son tableau de bord : les alertes ouvertes, les urgentes, celles dont le délai est dépassé. |
+| 1 | Menu Ma journée → « Tableau de bord » | Alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne | Elle ouvre son tableau de bord : les alertes ouvertes, les urgentes, celles dont le délai est dépassé. |
 | 2 | Filtre « Critiques », puis « Toutes » | La file se restreint puis revient | La file se filtre par niveau. |
-| 3 | « Actualiser » | « Actualisation… » puis la file | Et s'actualise à la demande. |
+| 3 | « Actualiser » | La file, relue | Et s'actualise à la demande. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -134,20 +134,20 @@
 **Ce que montre la diapositive** : Le mode d'emploi de l'écran s'ouvre, en français, à la bonne section.
 
 - **Carton-titre** (4 s, README § 4.1) : « 1.1 — Solution et documentation en français » — profil intervenante — DEMO-INT-03.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Tableau de bord.
 - **Reprend** : `OVH-1.1-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Agenda » | L'agenda, en français | Elle ouvre son agenda, et cherche de l'aide sur cet écran. |
-| 2 | Menu du compte → « Mode d'emploi de cet écran » | L'aide, ouverte sur « Sur l'écran « Agenda » » | L'aide s'ouvre directement sur la section qui décrit l'agenda, rédigée en français. |
-| 3 | Fermer l'aide (Échap) | Retour à l'agenda, focus rendu | Elle referme l'aide : le focus revient où il était. |
+| 1 | Menu Agenda et tournées → « Agenda » | L'agenda, en français | Elle ouvre son agenda, et cherche de l'aide sur cet écran. |
+| 2 | Menu du compte → « Mode d'emploi de cet écran » | Le mode d'emploi, ouvert sur « Sur l'écran « Agenda et planification des interventions » » | L'aide s'ouvre directement sur la section qui décrit l'agenda, rédigée en français. |
+| 3 | Menu Agenda et tournées → « Agenda » | Retour à l'agenda | L'aide lue, elle revient à son agenda par le menu. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- La section d'aide de l'agenda est visible ; le focus revient au déclencheur.
+- La section d'aide de l'agenda est visible.
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -158,17 +158,17 @@
 **Ce que montre la diapositive** : Une demande se reçoit pour une usagère du registre, urgente et incomplète.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.1 — File de travail filtrable des demandes » — profil intervenante — DEMO-INT-04.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demandes de services ».
 - **État de départ** : Agenda.
 - **Reprend** : `OVH-2.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Demandes », « Recevoir une demande » | Le formulaire | Les demandes de services. Julie Tremblay ouvre la file, et reçoit une nouvelle demande. |
-| 2 | Taper « Bou » (caractère par caractère), choisir Sophie Boucher | La suggestion, puis l'usagère choisie | Elle cherche l'usagère au registre par son nom : Sophie Boucher est trouvée. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » | Le formulaire | Les demandes de services. Julie Tremblay ouvre la file, et reçoit une nouvelle demande. |
+| 2 | Taper « Bou » (caractère par caractère), « Chercher l'usager » | L'usagère trouvée, déjà choisie dans la liste | Elle cherche l'usagère au registre par son nom : Sophie Boucher est trouvée. |
 | 3 | Soins infirmiers ; provenance « Médecin » | Les listes remplies | Elle choisit le service demandé, les soins infirmiers, et la provenance : un médecin. |
 | 4 | Priorité « Urgente », équipe du secteur Nord | Les listes remplies | La demande est urgente ; elle la confie à l'équipe du secteur Nord. |
-| 5 | Objet « Suivi de la glycémie après hospitalisation » ; élément manquant « Liste de médicaments à jour » ; « Enregistrer » | « Demande de Boucher, Sophie reçue. » | La liste de médicaments à jour manque : elle l'inscrit comme élément manquant, puis enregistre. |
+| 5 | Objet « Suivi de la glycémie après hospitalisation » ; élément manquant « Liste de médicaments à jour » ; « Enregistrer la demande » | « Demande de Boucher, Sophie reçue. » | La liste de médicaments à jour manque : elle l'inscrit comme élément manquant, puis enregistre. |
 | 6 | Ouvrir la demande reçue | Urgence, provenance, élément manquant | Sa fiche dit l'urgence, la provenance, et l'élément qui manque. |
 | 7 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -185,7 +185,7 @@
 **Ce que montre la diapositive** : La file compte chaque catégorie et se filtre ; la demande reçue fait monter les compteurs.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.1 — File de travail filtrable des demandes » — profil intervenante — DEMO-INT-05.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demandes de services ».
 - **État de départ** : Fiche de la demande.
 - **Reprend** : `OVH-2.1-2` (gestes et données déjà éprouvés sur OVH).
 
@@ -210,18 +210,18 @@
 **Ce que montre la diapositive** : Prioriser exige un motif ; s'assigner la demande ; la réassigner à une collègue, motif exigé.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.2 — Prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande avec motif » — profil intervenante — DEMO-INT-06.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : File des demandes.
 - **Reprend** : `OVH-2.2-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Évaluation de l'autonomie », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : évaluation de l'autonomie. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Évaluation de l'autonomie », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : évaluation de l'autonomie. Julie Tremblay l'ouvre. |
 | 2 | « Changer la priorité » → « Prioritaire », « Confirmer » sans motif | Refus : le motif est demandé | Elle veut la rendre prioritaire ; sans motif, le changement est refusé. |
 | 3 | Motif « Proche aidant épuisé », « Confirmer » | Prioritaire ; motif à l'historique | Avec le motif, un proche aidant épuisé, la priorité change, et l'historique le garde. |
-| 4 | « M'assigner » | Son nom comme porteuse | Elle s'assigne la demande. |
-| 5 | « Réassigner », taper « inf.co », choisir Marie Côté, « Confirmer » sans motif | « La réassignation exige un motif. » | Elle part en congé : elle la réassigne à Marie Côté ; sans motif, c'est refusé. |
-| 6 | Motif, « Confirmer » | Confiée à Marie Côté ; motif à l'historique | Avec le motif, la demande est confiée à Marie Côté. |
+| 4 | « Assigner », choisir `inf.tremblay` dans « Intervenant de l'équipe », « Confirmer » | « Assignée à inf.tremblay » | Elle s'assigne la demande. |
+| 5 | « Assigner » de nouveau, choisir `inf.cote` (Marie Côté), « Confirmer » sans motif | « La réassignation exige un motif. » | Elle part en congé : elle la réassigne à Marie Côté ; sans motif, c'est refusé. |
+| 6 | Motif, « Confirmer » | « Assignée à inf.cote » ; motif à l'historique | Avec le motif, la demande est confiée à Marie Côté. |
 | 7 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -237,13 +237,13 @@
 **Ce que montre la diapositive** : Prendre en charge, suspendre (motif exigé), reprendre.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.2 — Prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande avec motif » — profil intervenante — DEMO-INT-07.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande réassignée.
 - **Reprend** : `OVH-2.2-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : soins de plaie. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : soins de plaie. Julie Tremblay l'ouvre. |
 | 2 | « Prendre en charge », confirmer | Consigné à l'historique | Elle la prend en charge. |
 | 3 | « Suspendre » sans motif, puis motif « Hospitalisation de l'usagère » | Refus « exige un motif », puis demande suspendue | L'usagère est hospitalisée : sans motif, la suspension est refusée ; avec le motif, la demande est suspendue. |
 | 4 | « Reprendre » | Reprise à l'historique | Au retour de l'usagère, elle reprend la demande. |
@@ -262,13 +262,13 @@
 **Ce que montre la diapositive** : Fermer exige un motif ; la demande se rouvre ; l'historique entier se déploie.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.2 — Prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande avec motif » — profil intervenante — DEMO-INT-08.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande reprise.
 - **Reprend** : `OVH-2.2-3` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Enseignement sur la médication », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : enseignement sur la médication. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Enseignement sur la médication », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : enseignement sur la médication. Julie Tremblay l'ouvre. |
 | 2 | « Prendre en charge », puis « Fermer » sans motif ; puis motif « Objectifs atteints » | Refus, puis demande fermée | Les objectifs sont atteints : sans motif, la fermeture est refusée ; avec le motif, la demande est fermée. |
 | 3 | « Rouvrir », motif « Nouvelle ordonnance reçue » | Demande rouverte | Une nouvelle ordonnance arrive : elle rouvre la demande, motif à l'appui. |
 | 4 | Déployer l'historique complet | Fermeture et réouverture, signées de son identifiant | L'historique complet : la fermeture et la réouverture y figurent, signées de son identifiant. |
@@ -287,13 +287,13 @@
 **Ce que montre la diapositive** : Refuser une demande avec motif, puis la rouvrir.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.2 — Prioriser, assigner, réassigner, suspendre, refuser, fermer et rouvrir une demande avec motif » — profil intervenante — DEMO-INT-09.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande rouverte.
 - **Reprend** : `OVH-2.2-4` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Demande hors mandat », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : demande hors mandat. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Demande hors mandat », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : demande hors mandat. Julie Tremblay l'ouvre. |
 | 2 | « Refuser », motif « Relève du centre de jour » | Refusée ; motif à l'historique | Elle relève du centre de jour : elle la refuse, avec son motif. |
 | 3 | « Rouvrir », motif « Précision du médecin reçue » | Réouverture à la suite du refus | Le médecin précise sa demande : elle la rouvre, en donnant la raison. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -311,15 +311,15 @@
 **Ce que montre la diapositive** : Les délais se calculent depuis la réception : assignation, prise en charge, première intervention.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.3 — Délais entre réception, assignation, première intervention et prise en charge » — profil intervenante — DEMO-INT-10.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande rouverte.
 - **Reprend** : `OVH-2.3-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Ouvrir la demande « Première visite d'évaluation » reçue hier à 9 h (préparée par l'API) | Sa fiche | Les délais. Julie Tremblay ouvre une demande reçue hier, à neuf heures. |
-| 2 | « M'assigner », puis « Prendre en charge » | Les deux jalons | Elle s'assigne la demande, puis la prend en charge. |
-| 3 | « Déclarer la première intervention », aujourd'hui, « Confirmer » | « Première intervention déclarée. » | Elle déclare la première intervention, faite aujourd'hui. |
+| 2 | « Assigner » à `inf.tremblay`, « Confirmer », puis « Prendre en charge » | Son identifiant comme porteuse | Elle s'assigne la demande, puis la prend en charge. |
+| 3 | « Autres gestes », « Première intervention », date et heure, « Confirmer » | « Première intervention déclarée. » | Elle déclare la première intervention, faite aujourd'hui. |
 | 4 | Faire défiler jusqu'au tableau des jalons | Chaque jalon et son délai depuis la réception | Le tableau des jalons se complète, chacun avec le délai écoulé depuis la réception. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -336,16 +336,16 @@
 **Ce que montre la diapositive** : La demande s'oriente vers une autre équipe, se commente, et l'équipe destinataire l'accepte.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.4 — Orientation d'une demande vers une équipe ou un partenaire, et son suivi » — profil intervenante — DEMO-INT-11.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande et ses jalons.
 - **Reprend** : `OVH-2.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Suivi après déménagement », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : suivi après déménagement. Julie Tremblay l'ouvre. |
-| 2 | « Orienter » vers l'équipe de Rimouski, motif « Réside maintenant à Rimouski » | Orientation proposée | L'usagère vient de déménager : elle oriente la demande vers l'équipe de Rimouski. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Suivi après déménagement », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : suivi après déménagement. Julie Tremblay l'ouvre. |
+| 2 | « Orienter » vers l'équipe de Rimouski, motif « Réside maintenant à Rimouski », « Confirmer » | Orientation proposée | L'usagère vient de déménager : elle oriente la demande vers l'équipe de Rimouski. |
 | 3 | « Commenter » : « Visite possible jeudi matin » | Le commentaire au fil | Elle ajoute un commentaire pour l'équipe qui la reçoit. |
-| 4 | « Accepter » au nom de l'équipe de Rimouski | Statut « Acceptée » ; la demande relève de Rimouski | L'orientation est acceptée : la demande relève désormais de l'équipe de Rimouski. |
+| 4 | « Accepter », « Confirmer la réponse » | Statut « Acceptée » ; la demande relève de Rimouski | L'orientation est acceptée : la demande relève désormais de l'équipe de Rimouski. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -361,14 +361,14 @@
 **Ce que montre la diapositive** : Retirer une orientation exige un motif ; une nouvelle orientation est refusée par l'équipe, motif à l'appui.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.4 — Orientation d'une demande vers une équipe ou un partenaire, et son suivi » — profil intervenante — DEMO-INT-12.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande orientée.
 - **Reprend** : `OVH-2.4-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Orientation à retirer », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : orientation à retirer. Julie Tremblay l'ouvre. |
-| 2 | « Orienter » vers Rimouski, puis « Retirer l'orientation » sans motif, puis avec motif | Refus, puis orientation retirée | Une orientation par erreur : son retrait sans motif est refusé ; avec le motif, elle est retirée. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Orientation à retirer », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : orientation à retirer. Julie Tremblay l'ouvre. |
+| 2 | « Orienter » vers Rimouski, puis « Retirer » l'orientation sans motif, puis avec motif | Refus, puis orientation retirée | Une orientation par erreur : son retrait sans motif est refusé ; avec le motif, elle est retirée. |
 | 3 | Orienter de nouveau ; l'équipe la refuse, motif « Secteur complet pour le mois » | Statut « Refusée » | Orientée de nouveau, elle est refusée par l'équipe de Rimouski, avec son motif. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -385,13 +385,13 @@
 **Ce que montre la diapositive** : La demande s'inscrit en liste d'attente ; une seconde inscription est refusée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.5 — Listes d'attente par service » — profil intervenante — DEMO-INT-13.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande refusée par l'équipe.
 - **Reprend** : `OVH-2.5-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Aide au bain hebdomadaire », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : aide au bain hebdomadaire. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Aide au bain hebdomadaire », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : aide au bain hebdomadaire. Julie Tremblay l'ouvre. |
 | 2 | « Inscrire en liste d'attente » | « Demande inscrite en liste d'attente. » | Aucune place n'est libre : elle inscrit la demande en liste d'attente. |
 | 3 | « Inscrire en liste d'attente » de nouveau | « déjà inscrite » | Une seconde inscription est refusée. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -409,13 +409,13 @@
 **Ce que montre la diapositive** : La demande s'oriente vers le partenaire du réseau : lui seul en décidera, depuis son portail.
 
 - **Carton-titre** (4 s, README § 4.1) : « 8.4 — Échanges bidirectionnels avec les partenaires · 2.4 — Orientation d'une demande vers une équipe ou un partenaire, et son suivi » — profil intervenante — DEMO-INT-14.
-- **Écran** : menu Suivi → `/demandes` — titre « Demandes de services ».
+- **Écran** : menu Demandes → `/demandes` — titre « Demande — Boucher, Sophie ».
 - **État de départ** : Demande en liste d'attente.
 - **Reprend** : `OVH-8.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie confiés au partenaire », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : soins de plaie confiés au partenaire. Julie Tremblay l'ouvre. |
+| 1 | Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie confiés au partenaire », « Enregistrer », puis ouvrir la demande | Le formulaire rempli, la confirmation, puis la fiche de la demande | Une nouvelle demande arrive pour Sophie Boucher : soins de plaie confiés au partenaire. Julie Tremblay l'ouvre. |
 | 2 | « Orienter » vers le partenaire « VINA Aide à domicile » (inscrit à l'acte 4), motif | « Proposée — vers VINA Aide à domicile » | Elle l'oriente vers le partenaire du réseau, VINA Aide à domicile, avec son motif. |
 | 3 | Lire le statut | Aucun bouton « Accepter » pour elle | L'orientation est proposée : c'est au partenaire, et non à elle, de l'accepter. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -433,13 +433,13 @@
 **Ce que montre la diapositive** : La fiche de l'usagère : le NAM est masqué ; l'afficher est un geste consigné.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.2 — Fiche usager complète » — profil intervenante — DEMO-INT-15.
-- **Écran** : `/usagers/:identifiant/fiche` — titre « Fiche de l'usager ».
+- **Écran** : `/usagers/:identifiant/fiche` — titre « Boucher, Sophie ».
 - **État de départ** : Demande orientée.
 - **Reprend** : `OVH-3.2-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Usagers », chercher « Boucher », ouvrir Sophie Boucher, onglet « Fiche » | Identifiants, coordonnées, langue, préférences | Julie Tremblay ouvre la fiche de Sophie Boucher. |
+| 1 | Menu Usagers → « Usagers », chercher « Boucher » (caractère par caractère), ouvrir Sophie Boucher : sa fiche s'affiche | Identifiants, coordonnées, langue, préférences | Julie Tremblay ouvre la fiche de Sophie Boucher. |
 | 2 | Pointer le NAM | Seuls les quatre derniers chiffres | Le numéro d'assurance maladie est masqué. |
 | 3 | « Afficher le NAM » | Le NAM entier et le rappel de la consignation | Elle l'affiche en entier : l'écran rappelle que ce geste est consigné au journal des accès. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -457,16 +457,16 @@
 **Ce que montre la diapositive** : Une personne-ressource s'ajoute à la fiche, puis se retire.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.2 — Fiche usager complète » — profil intervenante — DEMO-INT-16.
-- **Écran** : `/usagers/:identifiant/fiche` — titre « Fiche de l'usager ».
+- **Écran** : `/usagers/:identifiant/fiche` — titre « Boucher, Sophie ».
 - **État de départ** : Fiche de Sophie Boucher.
 - **Reprend** : `OVH-3.2-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Modifier », « Ajouter une personne-ressource » | Le formulaire | Elle passe la fiche en modification, et ajoute une personne-ressource. |
-| 2 | Nom « Julie Boucher », lien, rôle, téléphone 418-555-0142 | Les champs remplis | Elle inscrit son nom, son lien avec l'usagère, son rôle, et son téléphone. |
-| 3 | « Enregistrer » | La personne-ressource à la fiche | Elle enregistre : la fiche l'affiche. |
-| 4 | « Modifier », « Retirer » la personne-ressource, « Enregistrer » | La fiche comme au départ | Elle la retire ensuite, et la fiche revient à son état d'origine. |
+| 1 | « Modifier la fiche », « Ajouter une personne-ressource » | Le formulaire | Elle passe la fiche en modification, et ajoute une personne-ressource. |
+| 2 | Nom « Julie Boucher », lien « Enfant », rôle « Personne à joindre en cas d'urgence », téléphone 418-555-0142 | Les champs remplis | Elle inscrit son nom, son lien avec l'usagère, son rôle, et son téléphone. |
+| 3 | « Enregistrer la fiche » | La personne-ressource à la fiche | Elle enregistre : la fiche l'affiche. |
+| 4 | « Modifier la fiche », « Retirer la personne », « Enregistrer la fiche » | La fiche comme au départ | Elle la retire ensuite, et la fiche revient à son état d'origine. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -482,16 +482,16 @@
 **Ce que montre la diapositive** : Une adresse s'ajoute ; l'historique de la fiche garde chaque version ; l'adresse se retire.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.2 — Fiche usager complète · 3.4 — Historique des modifications du dossier » — profil intervenante — DEMO-INT-17.
-- **Écran** : `/usagers/:identifiant/fiche` — titre « Fiche de l'usager ».
+- **Écran** : `/usagers/:identifiant/fiche` — titre « Boucher, Sophie ».
 - **État de départ** : Fiche de Sophie Boucher.
 - **Reprend** : `OVH-3.2-3` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Modifier », « Ajouter une adresse » : adresse temporaire, 12, rue de la Mer, Percé, QC, G0C 2L0 | Les champs remplis | L'usagère a déménagé : elle ajoute une adresse temporaire. |
-| 2 | « Enregistrer » | La nouvelle adresse | La fiche affiche la nouvelle adresse. |
-| 3 | Onglet « Historique de la fiche » | La nouvelle version, l'adresse ajoutée | L'historique de la fiche : la nouvelle version y figure. |
-| 4 | Retour à la fiche, retirer l'adresse, « Enregistrer » | L'adresse retirée | Elle retire ensuite l'adresse de démonstration. |
+| 1 | « Modifier la fiche », « Ajouter une adresse » : adresse temporaire, 12, rue de la Mer, Percé, QC, G0C 2L0 | Les champs remplis | L'usagère a déménagé : elle ajoute une adresse temporaire. |
+| 2 | « Enregistrer la fiche » | La nouvelle adresse | La fiche affiche la nouvelle adresse. |
+| 3 | Lien « Historique de la fiche » | La nouvelle version, l'adresse ajoutée | L'historique de la fiche : la nouvelle version y figure. |
+| 4 | Onglet « Fiche », « Modifier la fiche », « Retirer l'adresse », « Enregistrer la fiche » | L'adresse retirée | Elle retire ensuite l'adresse de démonstration. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -513,9 +513,9 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Modifier », préférence « Visites le matin de préférence », « Enregistrer » | La préférence | Elle note une préférence : des visites le matin. |
-| 2 | Onglet « Historique de la fiche » | Son identifiant, la date et l'heure ; avant et après | La nouvelle version porte son identifiant, la date et l'heure ; chaque champ se lit avant et après. |
-| 3 | Rétablir la préférence d'origine | La fiche d'origine | Elle rétablit ensuite la préférence d'origine. |
+| 1 | « Modifier la fiche », préférence « Visites le matin de préférence », « Enregistrer la fiche » | La préférence | Elle note une préférence : des visites le matin. |
+| 2 | Lien « Historique de la fiche » | Son identifiant, la date et l'heure ; avant et après | La nouvelle version porte son identifiant, la date et l'heure ; chaque champ se lit avant et après. |
+| 3 | Onglet « Fiche », « Modifier la fiche », rétablir la préférence d'origine, « Enregistrer la fiche » | La fiche d'origine | Elle rétablit ensuite la préférence d'origine. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -531,14 +531,14 @@
 **Ce que montre la diapositive** : Le dossier de santé regroupe problèmes, allergies et médication.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.2 — Fiche usager complète » — profil intervenante — DEMO-INT-19.
-- **Écran** : `/usagers/:identifiant/sante` — titre « Santé de l'usager ».
+- **Écran** : `/usagers/:identifiant/sante` — titre « Boucher, Sophie ».
 - **État de départ** : Historique de la fiche.
 - **Reprend** : `OVH-3.2-4` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Onglet « Santé » | Trois volets | Le dossier de santé de Sophie Boucher. |
-| 2 | Pointer « Problèmes de santé », « Allergies et intolérances », « Profil médicamenteux » | Chaque volet et son contenu | Ses problèmes de santé, ses allergies et intolérances, son profil médicamenteux. |
+| 2 | Pointer « Problèmes de santé », « Allergies et intolérances », « Profil médicamenteux » | Chaque volet, et ce qui y est consigné | Trois volets le composent : ses problèmes de santé, ses allergies et intolérances, son profil médicamenteux. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -554,15 +554,15 @@
 **Ce que montre la diapositive** : Une consigne de sécurité s'affiche en tête du dossier, puis se retire avec motif.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.5 — Consignes pour une prestation sécuritaire » — profil intervenante — DEMO-INT-20.
-- **Écran** : `/usagers/:identifiant/fiche` — titre « Fiche de l'usager ».
+- **Écran** : `/usagers/:identifiant/fiche` — titre « Boucher, Sophie ».
 - **État de départ** : Dossier de santé.
 - **Reprend** : `OVH-3.5-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Onglet « Fiche », « Ajouter une consigne », catégorie, texte « Chien au domicile : prévenir avant la visite », « Enregistrer » | Le formulaire rempli | Elle ajoute une consigne de sécurité : chien au domicile, prévenir avant la visite. |
-| 2 | Pointer le bandeau en tête du dossier | La consigne en tête, sur chaque onglet | La consigne s'affiche aussitôt en tête du dossier, là où toute intervenante la verra. |
-| 3 | « Retirer », motif « Chien confié à un voisin » | Le bandeau disparaît | Elle la retire ensuite, motif à l'appui. |
+| 1 | Onglet « Fiche », « Ajouter une consigne », catégorie « Risque au domicile », texte « Chien au domicile : prévenir avant la visite », « Enregistrer la consigne » | Le formulaire rempli | Elle ajoute une consigne de sécurité : chien au domicile, prévenir avant la visite. |
+| 2 | Pointer le bandeau en tête du dossier ; ouvrir l'onglet « Chronologie » : il y est aussi | La consigne en tête, sur chaque onglet | La consigne s'affiche aussitôt en tête du dossier, là où toute intervenante la verra. |
+| 3 | Onglet « Fiche », « Retirer » la consigne, motif « Chien confié à un voisin », « Confirmer le retrait » | Le bandeau disparaît | Elle la retire ensuite, motif à l'appui. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -578,16 +578,16 @@
 **Ce que montre la diapositive** : La chronologie du dossier se filtre par texte, période, service et auteur, et se déplie.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.6 — Chronologie des notes, filtrable » — profil intervenante — DEMO-INT-21.
-- **Écran** : `/usagers/:identifiant/chronologie` — titre « Chronologie du dossier ».
+- **Écran** : `/usagers/:identifiant/chronologie` — titre « Boucher, Sophie ».
 - **État de départ** : Fiche.
 - **Reprend** : `OVH-3.6-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Onglet « Chronologie » | Le plus récent d'abord | La chronologie : tout ce qui est arrivé au dossier, le plus récent d'abord. |
-| 2 | Filtre texte « Demande » ; déplier le premier élément | Le détail | Elle la filtre par un mot, et déplie le premier élément trouvé. |
+| 2 | Texte cherché « Demande », « Appliquer les filtres » ; « Détails » du premier élément | Le détail | Elle la filtre par un mot, et déplie le premier élément trouvé. |
 | 3 | Période « aujourd'hui » | Les éléments du jour, ou « rien ce jour-là » | Puis par période : aujourd'hui seulement. |
-| 4 | Effacer ; service « Soins infirmiers » ; plus de filtres : auteur `inf.tremblay` | Ce qu'elle a consigné | Par service, puis par auteur : ce qu'elle a elle-même consigné. |
+| 4 | « Effacer les filtres » ; service « Soins infirmiers » ; « Plus de filtres » : auteur `inf.tremblay` | Ce qu'elle a consigné | Par service, puis par auteur : ce qu'elle a elle-même consigné. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -603,15 +603,15 @@
 **Ce que montre la diapositive** : Un PDF se joint au dossier et se télécharge ; un format interdit est refusé.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.7 — Documents et médias joints au dossier » — profil intervenante — DEMO-INT-22.
-- **Écran** : `/usagers/:identifiant/documents` — titre « Documents du dossier ».
+- **Écran** : `/usagers/:identifiant/documents` — titre « Boucher, Sophie ».
 - **État de départ** : Chronologie.
 - **Reprend** : `OVH-3.7-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Onglet « Documents » ; type « document clinique », titre « Ordonnance de démonstration » | Le formulaire | Les pièces jointes : elle décrit la pièce. |
-| 2 | Joindre un fichier dont le contenu n'est d'aucun format accepté | Le refus, et sa raison | Un fichier d'un format non accepté est refusé, et l'écran le dit. |
-| 3 | Fermer le message ; joindre le PDF | La pièce dans la liste | Elle joint cette fois l'ordonnance, en PDF : la pièce paraît au dossier. |
+| 2 | Joindre une photo, alors que ce type de pièce n'admet que le PDF | Le refus, et sa raison | Une photo, que ce type de pièce n'admet pas, est refusée, et l'écran le dit. |
+| 3 | Joindre le PDF | La pièce dans la liste | Elle joint cette fois l'ordonnance, en PDF : la pièce paraît au dossier. |
 | 4 | « Télécharger » | Le téléchargement | Elle la télécharge. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -628,7 +628,7 @@
 **Ce que montre la diapositive** : Une note d'évolution s'inscrit selon le champ d'exercice de l'infirmière.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.1 — Documentation selon le rôle et le champ d'exercice » — profil intervenante — DEMO-INT-23.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Documents.
 - **Reprend** : `OVH-4.1-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -636,7 +636,7 @@
 |---:|---|---|---|
 | 1 | Onglet « Notes et formulaires » | « Seuls les types de note que votre champ d'exercice permet de consigner sont proposés. » | Seuls les types de note que son champ d'exercice permet lui sont proposés. |
 | 2 | Nature « Appel téléphonique », service « Soins infirmiers », durée 15 | Les champs remplis | Un appel téléphonique, en soins infirmiers, de quinze minutes. |
-| 3 | Taper le texte, « Inscrire » | « Note inscrite au dossier. » | Elle écrit ce qui a été fait, et inscrit la note. |
+| 3 | Taper le texte, « Inscrire la note » | La note au dossier, avec sa durée et son service | Elle écrit ce qui a été fait, et inscrit la note. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -652,7 +652,7 @@
 **Ce que montre la diapositive** : Un brouillon survit au rechargement de la page, se reprend depuis « Mes brouillons », puis se supprime.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.5 — Saisie progressive et brouillons » — profil intervenante — DEMO-INT-24.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Notes.
 - **Reprend** : `OVH-4.5-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -677,7 +677,7 @@
 **Ce que montre la diapositive** : Une note consignée en retard est signalée tardive ; un addenda la complète ; l'original reste lisible.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.6 — Notes tardives et addendas sans masquer l'original » — profil intervenante — DEMO-INT-25.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Notes.
 - **Reprend** : `OVH-4.6-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -700,15 +700,15 @@
 **Ce que montre la diapositive** : Une note se rectifie : auteure, date, heure et motif affichés ; l'originale reste au dossier.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.7 — Correction associée à son auteur, sa date et son motif · 4.6 — Notes tardives et addendas sans masquer l'original » — profil intervenante — DEMO-INT-26.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Notes.
 - **Reprend** : `OVH-4.7-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Inscrire une note « Appel de suivi : 30 minutes avec la fille de l'usagère » | La note inscrite | Elle inscrit une note d'appel de trente minutes. |
-| 2 | « Rectifier » : texte « 20 minutes », motif « Durée mal reportée », « Confirmer » | La rectification, son motif, son auteure, sa date | La durée est fausse : elle rectifie la note, avec son motif. |
-| 3 | Déplier l'original | L'original toujours au dossier | La rectification s'affiche avec son motif et son auteure ; rien n'est effacé. |
+| 2 | « Rectifier » : texte « 20 minutes », motif « Durée mal reportée », « Rectifier » | La rectification, son motif, son auteure, sa date | La durée est fausse : elle rectifie la note, avec son motif. |
+| 3 | Pointer la rectification, puis l'originale | L'original toujours au dossier | La rectification s'affiche avec son motif et son auteure ; rien n'est effacé. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -724,13 +724,13 @@
 **Ce que montre la diapositive** : Le formulaire se préremplit depuis la fiche, et en indique la provenance.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.4 — Préremplissage avec provenance » — profil intervenante — DEMO-INT-27.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Notes.
 - **Reprend** : `OVH-4.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Ouvrir le formulaire « Prise de tension à domicile » (version 2, publiée à l'acte 4) | Le nom déjà inscrit | Le préremplissage : le nom de l'usagère est déjà inscrit. |
+| 1 | « Formulaire à remplir » : « Prise de tension à domicile (version 2) », publiée à l'acte 4 ; « Ouvrir la saisie » | Le nom déjà inscrit | Le préremplissage : le nom de l'usagère est déjà inscrit. |
 | 2 | Pointer la mention de provenance | « Prérempli depuis : Nom (fiche de l'usager) » | Il vient de sa fiche, et l'écran en indique la provenance. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -747,15 +747,15 @@
 **Ce que montre la diapositive** : Le formulaire se remplit : réponse obligatoire et validation croisée refusées, puis la fiche est finalisée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.3 — Formulaires configurables avec validations » — profil intervenante — DEMO-INT-28.
-- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Notes et formulaires ».
+- **Écran** : `/usagers/:identifiant/notes-et-formulaires` — titre « Boucher, Sophie ».
 - **État de départ** : Formulaire prérempli.
 - **Reprend** : `OVH-4.3-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Diastolique 82, « Finaliser » | La systolique obligatoire manque : refus | La systolique, obligatoire, manque : la fiche est refusée. |
-| 2 | Systolique 70 | La validation croisée dit quoi corriger | Une systolique sous la diastolique : la validation croisée le dit. |
-| 3 | Systolique 128, « Finaliser » | « enregistrée. » ; parmi les fiches remplies | Elle corrige, et finalise : la fiche est enregistrée. |
+| 1 | Diastolique 82, « Finaliser la fiche » | La systolique obligatoire manque : refus | La systolique, obligatoire, manque : la fiche est refusée. |
+| 2 | Systolique 70, « Finaliser la fiche » | La validation croisée dit quoi corriger | Une systolique sous la diastolique : la validation croisée le dit. |
+| 3 | Systolique 128, « Finaliser la fiche » | La fiche, parmi les fiches remplies, avec ses réponses et leur provenance | Elle corrige, et finalise : la fiche est enregistrée. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -771,16 +771,16 @@
 **Ce que montre la diapositive** : Un plan (PTI) s'ouvre et se révise : objectif, échéance, résultat attendu ; chaque version garde sa date, son auteure, son motif.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.2 — Plans du SAD produits et suivis » — profil intervenante — DEMO-INT-29.
-- **Écran** : `/usagers/:identifiant/plans` — titre « Plans de l'usager ».
+- **Écran** : `/usagers/:identifiant/plans` — titre « Boucher, Sophie ».
 - **État de départ** : Notes et formulaires.
 - **Reprend** : `OVH-4.2-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Onglet « Plans », PTI « plaie au talon » | Problématique, objectif, moyens | Les plans : le plan thérapeutique infirmier de Sophie Boucher. |
-| 2 | « Réviser », motif ; objectif « Cicatrisation complète en 6 semaines » ; échéance +42 j ; résultat attendu | Les champs remplis | Elle révise le plan : nouvel objectif, échéance, résultat attendu. |
+| 1 | Onglet « Plans », lire le plan « Plan thérapeutique infirmier — plaie au talon » | Problématique, objectif, moyens | Les plans : le plan thérapeutique infirmier de Sophie Boucher. |
+| 2 | « Réviser le plan », motif ; objectif « Cicatrisation complète en 6 semaines » ; échéance +42 j ; résultat attendu | Les champs remplis | Elle révise le plan : nouvel objectif, échéance, résultat attendu. |
 | 3 | « Enregistrer » | Deux versions à la chronologie du plan, avec le motif | La chronologie du plan compte maintenant deux versions. |
-| 4 | Ouvrir la version 1 | Telle qu'elle était | Elle relit la première version, telle qu'elle était. |
+| 4 | « Lire la version 1 » | Telle qu'elle était | Elle relit la première version, telle qu'elle était. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -796,14 +796,14 @@
 **Ce que montre la diapositive** : Un type de plan n'est proposé que dans le contexte ciblé par le pilotage, et l'écran dit pourquoi.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.9 — Outils configurables selon la profession, le service et le contexte » — profil intervenante — DEMO-INT-30.
-- **Écran** : `/usagers/:identifiant/plans` — titre « Plans de l'usager ».
+- **Écran** : `/usagers/:identifiant/plans` — titre « Boucher, Sophie ».
 - **État de départ** : Plan révisé.
 - **Reprend** : `OVH-4.9-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Nouveau plan » | « Certains types de plan ne sont proposés que dans un contexte. » | Un nouveau plan : certains types ne sont proposés que dans un contexte. |
-| 2 | Contexte « Téléconsultation » | Pas de « Plan de soins » | En téléconsultation, le plan de soins n'est pas proposé. |
+| 1 | « Ouvrir un plan » | « Certains types de plan ne sont proposés que dans un contexte. » | Un nouveau plan : certains types ne sont proposés que dans un contexte. |
+| 2 | Contexte « Téléconsultation » | « Plan de soins » absent de la liste ; il figure parmi les types non proposés | En téléconsultation, le plan de soins n'est pas proposé. |
 | 3 | Contexte « Visite à domicile » | « Plan de soins » proposé | En visite à domicile, il apparaît. |
 | 4 | « Annuler » | Retour aux plans | Elle annule. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -821,15 +821,15 @@
 **Ce que montre la diapositive** : La version du plan se signe (identité confirmée au besoin) ; la signature se vérifie ; la révision suivante attend la cosignature du pilotage.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.8 — Signature, approbation et cosignature » — profil intervenante — DEMO-INT-31.
-- **Écran** : `/usagers/:identifiant/plans` — titre « Plans de l'usager ».
+- **Écran** : `/usagers/:identifiant/plans` — titre « Boucher, Sophie ».
 - **État de départ** : Plans.
 - **Reprend** : `OVH-4.8-1`, `OVH-4.8-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Ouvrir le PTI, « Signer », confirmer l'identité si demandé | « Document signé : son contenu est figé. » ; empreinte SHA-256 | Elle signe : le contenu est figé ; la signature porte son identifiant et l'empreinte. |
+| 1 | Lire le PTI, « Signer le document », confirmer l'identité si demandé | « Signature faite par Julie Tremblay » ; empreinte SHA-256 du contenu signé | Elle signe : le contenu est figé ; la signature porte son nom et l'empreinte. |
 | 2 | « Vérifier la signature » | « Contenu intact » ; « sceau valide » | Elle vérifie : le contenu est intact, le sceau est valide. |
-| 3 | « Réviser » : moyens « pansement aux 3 jours », enregistrer, « Signer » | « En attente de cosignature » | Elle révise et signe de nouveau : la règle publiée à l'acte 2 exige maintenant la cosignature du pilotage. |
+| 3 | « Réviser le plan » : moyens « pansement aux 3 jours », « Enregistrer », « Signer le document » | « cosignature attendue » | Elle révise et signe de nouveau : la règle publiée à l'acte 2 exige la cosignature du pilotage, désormais attendue. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -845,13 +845,13 @@
 **Ce que montre la diapositive** : Les versions du plan se comparent : ajouts, modifications, cessations, auteurs et dates.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.11 — Évolution des plans dans le temps » — profil intervenante — DEMO-INT-32.
-- **Écran** : `/usagers/:identifiant/plans` — titre « Plans de l'usager ».
+- **Écran** : `/usagers/:identifiant/plans` — titre « Boucher, Sophie ».
 - **État de départ** : Plan en attente de cosignature.
 - **Reprend** : `OVH-4.11-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Réviser », motif ; cesser l'élément en cours (« Plaie refermée ») ; ajouter « Risque de chute à la mobilisation » | Les changements saisis | Elle révise : un élément cesse, un autre s'ajoute. |
+| 1 | « Réviser le plan », motif ; état « Cessé » pour l'élément en cours (« Plaie refermée ») ; ajouter « Risque de chute à la mobilisation » | Les changements saisis | Elle révise : un élément cesse, un autre s'ajoute. |
 | 2 | « Enregistrer » | Une version de plus | Elle enregistre la nouvelle version. |
 | 3 | « Comparer » la version 1 à la dernière | Ajouts, modifications, cessations | La comparaison énumère ce qui a été ajouté et ce qui a cessé. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -869,26 +869,26 @@
 **Ce que montre la diapositive** : Les tâches : en ajouter une (échéance exigée), la démarrer, la confier à une collègue (rechercher puis assigner), la terminer, lire son historique ; en annuler une autre.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.7 — Tâche ponctuelle avec échéance et réalisation » — profil intervenante — DEMO-INT-33.
-- **Écran** : menu Suivi → `/taches` — titre « Tâches de suivi ».
+- **Écran** : menu Ma journée → `/taches` — titre « Tâches de suivi ».
 - **État de départ** : Plans.
 - **Reprend** : `OVH-5.7-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Tâches » | Ouvertes, en retard, achevées ; la file | Julie Tremblay ouvre ses tâches de suivi : les ouvertes, celles en retard, les achevées. |
-| 2 | « Nouvelle tâche » ; taper « Tremblay », choisir Louise Tremblay ; « Ce qu'il y a à faire » : « Rappeler la pharmacie pour le renouvellement » | Le formulaire rempli, champ par champ | Elle ajoute une tâche : rappeler la pharmacie pour Louise Tremblay. |
+| 1 | Menu Ma journée → « Tâches » | Ouvertes, en retard, achevées ; la file | Julie Tremblay ouvre ses tâches de suivi : les ouvertes, celles en retard, les achevées. |
+| 2 | « Ouvrir une tâche » ; taper « Tremblay », choisir Louise Tremblay ; « Ce qu'il y a à faire » : « Rappeler la pharmacie pour le renouvellement » | Le formulaire rempli, champ par champ | Elle ajoute une tâche : rappeler la pharmacie pour Louise Tremblay. |
 | 3 | « Ouvrir la tâche » sans échéance | « Indiquez l'échéance » | Sans échéance, la tâche est refusée : l'écran demande la date. |
 | 4 | Échéance demain, « Ouvrir la tâche » | « Tâche ouverte. » ; la tâche « À faire » dans la file | Avec l'échéance de demain, la tâche s'ouvre, à faire. |
-| 5 | « Démarrer » | « Démarrer : fait. » ; état « En cours » | Elle la démarre : la tâche passe en cours. |
-| 6 | « Réassigner… » ; taper « inf.co », choisir Marie Côté parmi les suggestions ; motif ; « Réassigner » | « Tâche réassignée. » ; le porteur devient Marie Côté | Elle la confie à sa collègue : elle la cherche par son identifiant, la choisit, donne le motif. |
-| 7 | « Terminer… » : constat « Renouvellement confirmé par la pharmacie », « Terminer et consigner » | « Terminer : fait, réalisation consignée. » | La tâche faite, elle la termine en notant son constat. |
+| 5 | « Démarrer », puis le filtre « En cours » | « Démarrer : fait. » ; état « En cours » | Elle la démarre : la tâche passe en cours. |
+| 6 | « Réassigner… » ; taper « inf.co », choisir Marie Côté parmi les suggestions ; motif ; « Réassigner » | « Tâche réassignée. » ; le porteur devient inf.cote, l'identifiant de Marie Côté | Elle la confie à sa collègue : elle la cherche par son identifiant, la choisit, donne le motif. |
+| 7 | « Terminer… » : constat « Renouvellement confirmé par la pharmacie », « Terminer et consigner » | « Terminer : fait, réalisation consignée. » ; la tâche sous le filtre « Faites » | La tâche faite, elle la termine en notant son constat. |
 | 8 | « Historique » | Ouverture, réassignation avec motif, réalisation | L'historique garde tout : l'ouverture, la réassignation et son motif, la réalisation. |
-| 9 | Ouvrir une seconde tâche (« Appeler l'usagère pour confirmer la visite », échéance demain), puis la transition « Annuler » si elle est offerte, motif | La seconde tâche « Annulée », toujours listée sous « Annulées » | Une tâche devenue inutile s'annule ; elle reste listée, rien ne s'efface. |
+| 9 | Ouvrir une seconde tâche (« Appeler l'usagère pour confirmer la visite », échéance demain), puis « Annuler… », motif ; filtre « Annulées » | La seconde tâche « Annulée » et son motif, toujours listée sous « Annulées » | Une tâche devenue inutile s'annule ; elle reste listée, rien ne s'efface. |
 | 10 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- Les transitions affichées sont celles que l'API permet à ce profil (« transitions permises à cette personne, depuis cet état ») ; si « Annuler » n'est pas offerte, le geste 9 est retiré et la narration ne le dit pas.
+- Les transitions affichées sont celles que l'API permet à ce profil depuis cet état (« Démarrer », « Terminer… », « Annuler… »).
 - Le filtre « Annulées » liste la seconde tâche.
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
@@ -900,16 +900,16 @@
 **Ce que montre la diapositive** : Mon horaire : déclarer une absence, chevauchement refusé, annulation motivée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.1 — Horaires, disponibilités et absences » — profil intervenante — DEMO-INT-34.
-- **Écran** : menu Suivi → `/mon-horaire` — titre « Mon horaire ».
+- **Écran** : menu Agenda et tournées → `/mon-horaire` — titre « Mon horaire ».
 - **État de départ** : Tâches.
 - **Reprend** : `OVH-5.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Mon horaire » | Ses jours et ses absences | Elle ouvre son horaire : ses jours de la semaine, et ses absences. |
+| 1 | Menu Agenda et tournées → « Mon horaire » | Ses jours et ses absences | Elle ouvre son horaire : ses jours de la semaine, et ses absences. |
 | 2 | « Déclarer une absence » : maladie, un mercredi dans quelques semaines, « Rendez-vous médical » | « Absence déclarée. » | Elle déclare une absence pour un rendez-vous médical. |
 | 3 | Seconde absence le même jour | « Une absence déclarée couvre déjà une partie de cette période » | Une seconde absence le même jour est refusée. |
-| 4 | Abandonner ; « Annuler » la première, motif « Rendez-vous déplacé » | « — Annulée », toujours listée | Elle annule la première : elle reste à sa liste, marquée annulée. |
+| 4 | « Annuler » la saisie ; « Annuler » la première, motif « Rendez-vous déplacé » | « — Annulée », toujours listée | Elle annule la première : elle reste à sa liste, marquée annulée. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -925,16 +925,16 @@
 **Ce que montre la diapositive** : L'agenda en calendrier : semaine, jour, ouvrir une visite ; lecture seule pour l'intervenante.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.8 — Agenda unique des visites, appels et rencontres » — profil intervenante — DEMO-INT-35.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Mon horaire.
 - **Reprend** : `OVH-5.8-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Agenda » | Une colonne par jour ; aucun bouton de planification | Son agenda : une colonne par jour. Elle le lit ; la planification revient au pilotage. |
-| 2 | Avancer jusqu'à la semaine de la visite du jeudi 14 h (assignée à l'acte 4) | La visite chez Sophie Boucher | Elle avance jusqu'à sa visite à domicile chez Sophie Boucher. |
+| 1 | Menu Agenda et tournées → « Agenda » | Une colonne par jour ; aucun bouton de planification | Son agenda : une colonne par jour. Elle le lit ; la planification revient au pilotage. |
+| 2 | Avancer jusqu'à la semaine de la visite du jeudi 14 h (créée hors champ si le pilote n'en a pas laissé) | La visite chez Sophie Boucher | Elle avance jusqu'à sa visite à domicile chez Sophie Boucher. |
 | 3 | Vue « Jour », puis « Semaine » | Une colonne, puis sept | La vue d'un jour, puis de nouveau la semaine. |
-| 4 | Ouvrir la visite | Lieu, intervenante assignée, compétence | Le panneau en donne le lieu et l'intervenante assignée. |
+| 4 | Ouvrir la visite | Lieu et intervenante assignée | Le panneau en donne le lieu et l'intervenante assignée. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -950,19 +950,19 @@
 **Ce que montre la diapositive** : L'intervenante reçoit sa journée : l'avis d'affectation des visites que le plan des routes lui confie.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.4 — Horaire, route et renseignements transmis à l'intervenant » — profil intervenante — DEMO-INT-36.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Agenda.
 - **Reprend** : `OVH-6.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Aller au jour du plan des routes ; pointer « Avis d'affectation » | Les visites confiées, avec le motif « Tournée de démonstration » | Un avis d'affectation l'attend : les visites que le plan lui confie, avec le motif. |
-| 2 | « Prendre connaissance » de la première visite | Elle ne demande plus sa lecture | Elle prend connaissance de la première visite confiée. |
+| 1 | Menu → « Agenda » ; pointer « Avis d'affectation » | Les visites confiées, avec le motif « Tournée de démonstration » | Un avis d'affectation l'attend : les visites que le plan lui confie, avec le motif. |
+| 2 | « J'en prends connaissance » de la première visite | Elle ne demande plus sa lecture ; le nombre d'avis à lire diminue d'un | Elle prend connaissance de la première visite confiée. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- L'avis porte le motif saisi par le pilote à l'acte 4.
+- L'avis porte le motif saisi par le pilote à l'acte 4 (ou celui d'un plan semblable, appliqué hors champ s'il n'en reste aucun à lire).
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -981,7 +981,7 @@
 |---:|---|---|---|
 | 1 | Pointer la cloche, sans cliquer | La pastille rouge et son nombre (« Notifications, n nouvelles ») | En haut à droite, la cloche porte une pastille : le nombre de notifications qui l'attendent. |
 | 2 | Cliquer la cloche | Le panneau « Notifications » se déroule sous la cloche; rien de la page n'est masqué hors du panneau | Elle ouvre la cloche : le panneau des notifications se déroule. |
-| 3 | Pointer l'avis « Votre tournée a changé » | Son titre, son texte et son heure, avec « Ouvrir » et « Masquer » | Votre tournée a changé : le plan de routes appliqué par le pilote lui confie de nouvelles visites. |
+| 3 | Pointer l'avis « Votre tournée a changé » | Son titre, son texte et son heure, avec « Ouvrir » et « Masquer » | L'avis dit que sa tournée a changé, et l'invite à voir ses interventions à jour. |
 | 4 | « Ouvrir » | L'agenda s'affiche, le panneau se referme | Elle choisit Ouvrir : l'agenda s'affiche, et le panneau se referme. |
 | 5 | Rouvrir la cloche, « Masquer » sur l'avis | L'avis quitte la liste, la pastille diminue d'un | Déjà lu, elle le masque : la pastille diminue d'autant. |
 | 6 | Échap | Le panneau se ferme, le focus revient sur la cloche | Échap referme le panneau; le focus revient sur la cloche. |
@@ -999,15 +999,15 @@
 **Ce que montre la diapositive** : Confirmer un service rendu : début, fin, durée, lieu, tâches ; par le mécanisme que son profil lui offre.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.1 — Confirmation du service rendu · 7.6 — Plusieurs mécanismes de confirmation selon le profil » — profil intervenante — DEMO-INT-37.
-- **Écran** : `/services-rendus` — titre « Services rendus ».
-- **État de départ** : Agenda : la visite d'aujourd'hui (00:00–00:45, préparée par l'API).
+- **Écran** : `/agenda/occurrences/:id/service-rendu` — titre « Service rendu ».
+- **État de départ** : Agenda : la première visite d'aujourd'hui, déjà passée (8 h, préparée par l'API ; une autre demi-heure passée si 8 h est prise ou à venir).
 - **Reprend** : `OVH-7.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Ouvrir la visite du jour, « Service rendu » | Un seul mécanisme : par l'intervenante assignée | Elle confirme elle-même : c'est le mécanisme que son profil lui offre. |
-| 2 | « Réalisé » ; début 00:05, fin 00:35, durée 30 ; lieu prérempli ; cocher « Prise des signes vitaux » | Le formulaire rempli | Réalisé : le début, la fin, la durée ; le lieu est déjà rempli ; la tâche réalisée est cochée. |
-| 3 | « Confirmer » | « Version 1 — Réalisé » | Elle confirme : la version 1 est en vigueur. |
+| 1 | À l'agenda, « Aujourd'hui », « Jour », ouvrir la première visite, « Service rendu » | Le mécanisme de confirmation : un seul choix, « Confirmation par l'intervenant » | Elle confirme elle-même : c'est le mécanisme que son profil lui offre. |
+| 2 | « Réalisé » ; début cinq minutes après l'heure prévue, fin trente minutes plus tard, durée 30 ; lieu prérempli ; cocher « Prise des signes vitaux » | Le formulaire rempli | Réalisé : le début, la fin, la durée ; le lieu est déjà rempli ; la tâche réalisée est cochée. |
+| 3 | « Confirmer le service » | « Version 1 — Réalisé », « En vigueur » | Elle confirme : la version 1 est en vigueur. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -1023,14 +1023,14 @@
 **Ce que montre la diapositive** : Les états de réalisation se distinguent ; « partiellement réalisé » exige un motif et crée un écart.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.2 — États de réalisation distingués » — profil intervenante — DEMO-INT-38.
-- **Écran** : `/services-rendus` — titre « Services rendus ».
+- **Écran** : `/agenda/occurrences/:id/service-rendu` — titre « Service rendu ».
 - **État de départ** : Service rendu confirmé.
 - **Reprend** : `OVH-7.2-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Ouvrir le service rendu d'une visite écourtée ; déplier les états | Réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé | L'écran distingue chaque état de réalisation. |
-| 2 | « Partiellement réalisé », motif « À la demande de l'usager », « Confirmer » | « Version 1 — Partiellement réalisé » ; l'écart signalé | Partiellement réalisé, avec son motif : l'occurrence porte aussitôt un écart. |
+| 1 | « Retour à l'agenda », ouvrir la deuxième visite du jour, écourtée, « Service rendu » ; passer chaque état au champ « Statut de réalisation » | Réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé | L'écran distingue chaque état de réalisation. |
+| 2 | « Partiellement réalisé », motif « À la demande de l'usager », « Confirmer le service » | « Version 1 — Partiellement réalisé » ; l'écart signalé | Partiellement réalisé, avec son motif : l'occurrence porte aussitôt un écart. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -1046,15 +1046,15 @@
 **Ce que montre la diapositive** : Un service non réalisé sans justification est refusé ; la justification se consigne.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.3 — Justification d'un service non entièrement réalisé » — profil intervenante — DEMO-INT-39.
-- **Écran** : `/services-rendus` — titre « Services rendus ».
+- **Écran** : `/agenda/occurrences/:id/service-rendu` — titre « Service rendu ».
 - **État de départ** : Service partiellement réalisé.
 - **Reprend** : `OVH-7.3-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Ouvrir la visite qui n'a pas eu lieu ; « Non réalisé » | Les heures disparaissent | Non réalisé : les heures disparaissent du formulaire. |
-| 2 | « Confirmer » sans motif | « choisissez le motif qui le justifie » | Sans motif, c'est refusé, et l'écran dit quoi corriger. |
-| 3 | « Autre motif », précision « Usagère hospitalisée la veille », « Confirmer » | « Version 1 — Non réalisé » | Avec le motif et sa précision, la non-réalisation est consignée. |
+| 1 | « Retour à l'agenda », ouvrir la troisième visite du jour, qui n'a pas eu lieu, « Service rendu » ; passer de « Réalisé » à « Non réalisé » | Les heures, puis leur disparition | Non réalisé : les heures disparaissent du formulaire. |
+| 2 | « Confirmer le service » sans motif | « choisissez le motif qui le justifie » | Sans motif, c'est refusé, et l'écran dit quoi corriger. |
+| 3 | « Autre motif », précision « Usagère hospitalisée la veille », « Confirmer le service » | « Version 1 — Non réalisé » | Avec le motif et sa précision, la non-réalisation est consignée. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -1070,15 +1070,15 @@
 **Ce que montre la diapositive** : Corriger un service rendu : journalisé, soumis à l'approbation d'une autre personne.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.5 — Correction d'un service rendu journalisée et approuvée » — profil intervenante — DEMO-INT-40.
-- **Écran** : `/services-rendus` — titre « Services rendus ».
+- **Écran** : `/agenda/occurrences/:id/service-rendu` — titre « Service rendu ».
 - **État de départ** : Service non réalisé.
 - **Reprend** : `OVH-7.5-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Rouvrir la première visite confirmée ; « Proposer une correction » ; fin 00:40 | Le formulaire | La visite a fini plus tard que noté : elle propose une correction. |
-| 2 | « Soumettre » sans motif, puis motif « Fin de visite notée trop tôt » | Refus, puis « Version 2 — Réalisé » en attente d'approbation | Sans motif, refusée ; avec le motif, la version 2 attend l'approbation d'une autre personne. |
-| 3 | Pointer la correction | Aucun bouton « Approuver » pour elle | Elle ne peut pas l'approuver elle-même. |
+| 1 | « Retour à l'agenda », rouvrir la première visite confirmée ; « Proposer une correction » ; fin cinq minutes plus tard | Le formulaire | La visite a fini plus tard que noté : elle propose une correction. |
+| 2 | « Soumettre la correction » sans motif, puis motif « Fin de visite notée trop tôt », « Soumettre la correction » | Refus, puis « Version 2 — Réalisé » en attente d'approbation | Sans motif, refusée ; avec le motif, la version 2 attend l'approbation d'une autre personne. |
+| 3 | Pointer « La version 2 attend son approbation par une autre personne. » | Aucun bouton « Approuver la correction » pour elle | Elle ne peut pas l'approuver elle-même. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -1094,20 +1094,20 @@
 **Ce que montre la diapositive** : Les échanges entre intervenants sont protégés et limités aux destinataires autorisés.
 
 - **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — profil intervenante — DEMO-INT-41.
-- **Écran** : menu Suivi → `/echanges` — titre « Échanges entre intervenants ».
+- **Écran** : menu Messages → `/echanges` — titre « Échanges entre intervenants ».
 - **État de départ** : Services rendus.
 - **Reprend** : `OVH-10.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Échanges entre intervenants », « Écrire à un collègue » | Les collègues de l'établissement | Elle écrit à un collègue de l'établissement. |
-| 2 | Taper « louise.tremblay » | Aucune proposition : l'usagère n'est pas une destinataire admise | L'usagère n'est ni proposée ni admise parmi les collègues. |
-| 3 | Choisir le docteur Gagnon, écrire « Visite de Mme Boucher déplacée à demain matin », « Envoyer » | Le message au fil à deux | Elle écrit au docteur Gagnon : le message s'affiche au fil. |
+| 1 | « Messages », en haut → « Échanges entre intervenants », « Écrire à un collègue » | Les collègues de l'établissement | Elle écrit à un collègue de l'établissement. |
+| 2 | Parcourir la liste « Collègue » | Des collègues seulement : l'usagère Louise Tremblay n'y est pas | La liste ne propose que des collègues : l'usagère n'y figure pas. |
+| 3 | Choisir le docteur Gagnon, « Ouvrir le fil », écrire « Visite de Mme Boucher déplacée à demain matin », « Envoyer » | Le message au fil à deux | Elle écrit au docteur Gagnon : le message s'affiche au fil. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- Aucune suggestion pour `louise.tremblay`.
+- `louise.tremblay` n'est pas dans la liste ; hors champ, le serveur refuse un fil avec ce compte.
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -1118,13 +1118,13 @@
 **Ce que montre la diapositive** : La messagerie avec les usagers : chaque auteur se lit par son nom, jamais par un identifiant.
 
 - **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — profil intervenante — DEMO-INT-42.
-- **Écran** : menu Suivi → `/messagerie` — titre « Messagerie et appels ».
+- **Écran** : menu Messages → `/messagerie` — titre « Messagerie et appels ».
 - **État de départ** : Échanges.
 - **Reprend** : `OVH-10.1-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Messagerie » | Les fils : qui a écrit en dernier, par son nom | Sa messagerie avec les usagers : chaque fil dit qui a écrit en dernier. |
+| 1 | « Messages », en haut → « Messagerie avec les usagers » | Les fils : qui a écrit en dernier, par son nom | Sa messagerie avec les usagers : chaque fil dit qui a écrit en dernier. |
 | 2 | Ouvrir le premier fil | Chaque message nomme son auteur | Chaque message nomme son auteur, jamais par un identifiant. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -1146,8 +1146,8 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Taper dans la barre d'adresse `/referentiels` (seul `page.goto` permis après la connexion : c'est justement le geste montré) | L'adresse tapée, puis le retour à un écran permis, avec la raison du refus | Julie Tremblay n'administre pas les listes de valeurs : l'adresse des référentiels lui est refusée. |
-| 2 | Ouvrir les menus du profil | Aucune entrée ne mène à `/referentiels` | Et rien, dans ses menus, n'y mène. |
+| 1 | Taper dans la barre d'adresse `/referentiels` (seul `page.goto` permis après la connexion : c'est justement le geste montré) | L'adresse tapée, puis le retour à un écran permis, l'accueil | Julie Tremblay n'administre pas les listes de valeurs : l'adresse des référentiels lui est refusée. |
+| 2 | Parcourir les rubriques du profil, du pointeur | Aucune entrée ne mène à `/referentiels` | Et rien, dans ses menus, n'y mène. |
 
 **Contrôles** :
 
@@ -1169,7 +1169,7 @@
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Se connecter (`inf.tremblay`) | Sa journée, en français | Sur son téléphone, Julie Tremblay ouvre l'application : sa journée s'affiche. |
-| 2 | « Ma tournée » | Ses deux visites chez Sophie Boucher | Sa tournée du jour : deux visites. |
+| 2 | « Ma tournée » | Ses visites du jour chez Sophie Boucher, à leur heure | Sa tournée du jour : ses visites, heure par heure. |
 | 3 | Ouvrir la première visite | Adresse, consignes de sécurité, plan en vigueur | La fiche donne l'adresse, les consignes et le plan d'intervention en vigueur. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -1215,7 +1215,7 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | « Réalisé », « Confirmer » | La confirmation mise en file, puis envoyée | Elle confirme le service : avec le réseau, la saisie part aussitôt. |
+| 1 | « Réalisé », « Mettre la confirmation en file » | La confirmation mise en file, puis envoyée | Elle confirme le service : avec le réseau, la saisie part aussitôt. |
 | 2 | « Mes saisies » | La saisie envoyée | Elle paraît à Mes saisies. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -1239,7 +1239,7 @@
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Couper le réseau (le spec coupe le relais) | Le bandeau « hors ligne » | Le réseau tombe : l'application le dit. |
-| 2 | Ouvrir la seconde visite, « Réalisé », « Confirmer » | « une saisie attend » | Sans réseau, elle ouvre la fiche et confirme : la saisie se garde sur l'appareil. |
+| 2 | Ouvrir la seconde visite, « Réalisé », « Mettre la confirmation en file » | « Hors ligne : 1 saisie attend sur l'appareil » | Sans réseau, elle ouvre la fiche et confirme : la saisie se garde sur l'appareil. |
 | 3 | « État des envois » | La saisie en attente | L'état des envois la montre, en attente. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -1262,8 +1262,8 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Rétablir le réseau ; ne rien toucher | La saisie part seule | Le réseau revient : la confirmation en attente part seule, sans aucun geste. |
-| 2 | Relire l'état des envois | Plus rien n'attend | Rien n'attend plus sur l'appareil. |
+| 1 | « Retour » à la tournée ; rétablir le réseau ; ne rien toucher | La saisie part seule | Le réseau revient : la confirmation en attente part seule, sans aucun geste. |
+| 2 | Rouvrir l'état des envois | « Rien n'attend sur l'appareil. » | Rien n'attend plus sur l'appareil. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :

@@ -37,6 +37,11 @@ public final class OffreDesVoiesDeSignature {
         return parUsage.get(usage).contains(voie);
     }
 
+    /** Vrai si un fournisseur tiers est configuré pour cet usage. */
+    public boolean aUnTiers(UsageDeSignature usage) {
+        return parUsage.get(usage).stream().anyMatch(voie -> !voie.estSelonLaPlateforme() && !voie.estInterne());
+    }
+
     /** La voie, si elle est offerte pour cet usage; le refus qui dit quoi corriger sinon. */
     public VoieDeSignature exigerOfferte(UsageDeSignature usage, VoieDeSignature voie) {
         if (!estOfferte(usage, voie)) {

@@ -14,8 +14,8 @@ gantt
   dateFormat YYYY-MM-DD
   axisFormat %b %Y
   section Appel d'offres
-  R0 Soumission                      :r0, 2026-11-16, 2026-12-16
-  Validité des soumissions           :milestone, 2027-01-30, 0d
+  R0 Soumission                      :r0, 2026-11-16, 2026-12-21
+  Validité des soumissions           :milestone, 2027-02-04, 0d
   section Socle dynamique
   R1 Tenants, modules, référentiels, rôles  :r1, 2026-11-23, 2027-02-26
   R2 Paramétrage avancé + conformité 1      :r2, 2027-03-01, 2027-05-07
@@ -31,7 +31,7 @@ gantt
 
 ## 2. Releases
 
-### R0 — Soumission (16 nov. → 16 déc. 2026)
+### R0 — Soumission (16 nov. → 21 déc. 2026, date de l'addenda no 4)
 
 | Semaine | Travaux | Livrable | Responsable |
 |---|---|---|---|
@@ -41,7 +41,7 @@ gantt
 | Réception Devis + 3 j | Matrice exigences → preuves, grille de conformité | Grille OUI/NON avec preuves | Analyste |
 | 7-11 déc. | Bordereau officiel, prix par lot | Bordereau signé | Finance |
 | 7-14 déc. | Annexes 7.00 : hébergement (adresses), sécurité, certification (plan TGV), Charte, RQ | Annexes signées | Juridique / RSSI |
-| 15 déc. | Assemblage en un PDF, dépôt SEAO, accusé | Soumission | Responsable soumission |
+| 18-21 déc. | Assemblage en un PDF, dépôt SEAO, accusé | Soumission | Responsable soumission |
 
 ### R1 — Socle dynamique (7 itérations, 23 nov. 2026 → 26 févr. 2027)
 

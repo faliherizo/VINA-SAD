@@ -432,6 +432,9 @@ telesoin:
       client-id: ${TELESOIN_VINASIGN_CLIENT_ID:}
       cle-privee: ${TELESOIN_VINASIGN_CLE_PRIVEE:}
       kid: ${TELESOIN_VINASIGN_KID:}
+      # Autorités d'horodatage acceptées, certificats PEM (VinaSign Time, US-653, ADR-0273). Vide : non offert. La
+      # portée « horodatage » doit être accordée à l'application cliente.
+      ancres-horodatage: ${TELESOIN_VINASIGN_ANCRES_HORODATAGE:}
       delai-secondes: 20
   ordonnanceur:
     echeances-ms: 300000      # 5 minutes

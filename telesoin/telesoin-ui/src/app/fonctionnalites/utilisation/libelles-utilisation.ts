@@ -17,7 +17,7 @@ export const LIBELLES_UTILISATION = {
   'ecran.utilisation.notes-d-intervention': "Notes d'intervention",
   'ecran.utilisation.documentees-sur-la-periode': 'documentées sur la période',
   'ecran.utilisation.temps-d-intervention': "Temps d'intervention",
-  'ecran.utilisation.cumule-section-12': 'cumulé, section 12',
+  'ecran.utilisation.cumule-section-12': 'cumulé',
   'ecran.utilisation.min': '{{dureeTotaleMinutes}} min',
   'ecran.utilisation.usagers-rejoints': 'Usagers rejoints',
   'ecran.utilisation.personnes-distinctes': 'personnes distinctes',

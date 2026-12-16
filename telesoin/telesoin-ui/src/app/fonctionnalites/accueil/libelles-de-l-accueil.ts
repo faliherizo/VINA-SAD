@@ -27,6 +27,9 @@ export const LIBELLES_DE_L_ACCUEIL = {
   'ecran.accueil.espace.extraction.description': "Jeux de données d'évaluation et dictionnaire.",
   'ecran.accueil.espace.administration.titre': "Administration de l'établissement",
   'ecran.accueil.espace.administration.description': "Comptes, rôles, paramètres et réglages de l'établissement, sans accès aux dossiers.",
+  'ecran.accueil.espace.exploitation.titre': 'Exploitation de la plateforme',
+  'ecran.accueil.espace.exploitation.description':
+    'Établissements, modules, incidents et maintenance de la plateforme, sans aucune donnée de santé.',
   'ecran.accueil.espace.mon-suivi.titre': 'Mon suivi',
   'ecran.accueil.espace.mon-suivi.description':
     'Vos mesures à prendre, vos fiches, vos messages, et un assistant qui répond à vos questions ou les transmet à votre équipe.',

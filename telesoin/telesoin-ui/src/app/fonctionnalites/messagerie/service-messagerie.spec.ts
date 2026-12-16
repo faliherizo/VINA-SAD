@@ -11,7 +11,7 @@ import { Notifications } from '../../noyau/notifications';
 import { CANAL_DES_COMPTEURS } from '../../noyau/signal-des-compteurs';
 import { VueAppel } from '../../partage/service-appels';
 import { SignalPersonnel, VoiePersonnelle } from '../../partage/voie-personnelle';
-import { ServiceMessagerie } from './service-messagerie';
+import { Conversation, ServiceMessagerie } from './service-messagerie';
 
 /** Relevé périodique des messages : on n'annonce que ce qui vient d'arriver, et un échec de fond reste muet. */
 describe('ServiceMessagerie', () => {
@@ -37,7 +37,7 @@ describe('ServiceMessagerie', () => {
   afterEach(() => http.verify());
 
   const ADRESSE = urlApi('/api/communication/mes-conversations');
-  const fil = (nomAffichage: string, messagesNonLus: number) =>
+  const fil = (nomAffichage: string, messagesNonLus: number): Conversation =>
     ({ usager: nomAffichage, nomAffichage, messagesNonLus, dernierMessageA: '2026-11-20T10:00:00Z' });
   const resume = (...fils: ReturnType<typeof fil>[]) => ({
     messagesNonLus: fils.reduce((somme, f) => somme + f.messagesNonLus, 0),
@@ -75,6 +75,16 @@ describe('ServiceMessagerie', () => {
     await relever(fil('Louise', 2));
     expect(avis).toHaveBeenCalledOnceWith('Nouveau message', 'De Louise.',
       { chemin: '/messagerie', libelle: 'Aller le lire' });
+  });
+
+  it('chez la personne suivie, nomme qui lui écrit, non son propre fil; à défaut du nom, celui du fil', async () => {
+    spyOn(TestBed.inject(ContexteUtilisateur), 'possedeUnDes').and.callFake((...roles: Role[]) => roles.includes('ROLE_TS_USAGER'));
+    const avis = spyOn(TestBed.inject(Notifications), 'information');
+    await relever(fil('Tremblay, Louise', 0));
+    await relever({ ...fil('Tremblay, Louise', 1), nomDernierAuteur: 'Julie Tremblay' });
+    expect(avis).toHaveBeenCalledOnceWith('Nouveau message', 'De Julie Tremblay.', jasmine.anything());
+    await relever(fil('Tremblay, Louise', 2));
+    expect(avis.calls.mostRecent().args[1]).toBe('De Tremblay, Louise.');
   });
 
   it('compte les fils quand plusieurs ont bougé', async () => {

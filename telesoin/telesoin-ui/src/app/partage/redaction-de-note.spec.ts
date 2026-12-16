@@ -292,6 +292,34 @@ describe('Rédaction progressive d’une note', () => {
     http.expectNone(`${BROUILLONS}/b-1/inscription`);
   });
 
+  it('ce qui est tapé pendant l’enregistrement part aussi : la note inscrite n’est jamais tronquée', async () => {
+    await demarrer([brouillon({ texte: 'Début' })]);
+    racine().querySelector<HTMLButtonElement>('.brouillons li button')!.click();
+    await stabiliser();
+    http.expectOne(`${BROUILLONS}/b-1`).flush(brouillon({ texte: 'Début' }));
+    await stabiliser();
+
+    saisir('#texte-de-note', 'Début, suite');
+    bouton('Inscrire la note')!.click();
+    await stabiliser();
+    const premiere = http.expectOne(`${BROUILLONS}/b-1`);
+    expect(premiere.request.body.texte).toBe('Début, suite');
+    saisir('#texte-de-note', 'Début, suite et fin');
+    premiere.flush(brouillon({ texte: 'Début, suite' }));
+    await stabiliser();
+
+    http.expectNone(`${BROUILLONS}/b-1/inscription`);
+    const seconde = http.expectOne(`${BROUILLONS}/b-1`);
+    expect(seconde.request.body.texte).toBe('Début, suite et fin');
+    seconde.flush(brouillon({ texte: 'Début, suite et fin' }));
+    await stabiliser();
+    http.expectOne((requete) => requete.url === BROUILLONS && requete.method === 'GET').flush([]);
+    await stabiliser();
+    http.expectOne(`${BROUILLONS}/b-1/inscription`).flush(null, { status: 422, statusText: 'Refus' });
+    await stabiliser();
+    expect(racine().querySelector<HTMLTextAreaElement>('#texte-de-note')!.value).toBe('Début, suite et fin');
+  });
+
   it('supprime le brouillon courant; un refus le garde', async () => {
     await demarrer([brouillon({ texte: 'À jeter' })]);
     racine().querySelector<HTMLButtonElement>('.brouillons li button')!.click();

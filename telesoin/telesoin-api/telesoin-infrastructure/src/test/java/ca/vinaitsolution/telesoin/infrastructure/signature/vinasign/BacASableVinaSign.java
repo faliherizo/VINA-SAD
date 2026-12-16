@@ -44,6 +44,12 @@ import org.testcontainers.utility.DockerImageName;
 final class BacASableVinaSign implements AutoCloseable {
 
     static final String IMAGE_SERVEUR = System.getProperty("vinasign.image", "vinasign-serveur:telesoin");
+    /**
+     * Le serveur qui a la route d'horodatage (VS-165). Distinct tant que la signature sur place n'est que sur la branche
+     * « correctifs-telesoin » de VinaSign : après sa fusion, une seule image suffira.
+     */
+    static final String IMAGE_HORODATAGE = System.getProperty("vinasign.image-horodatage",
+            "vinasign-serveur:telesoin-horodatage");
     static final String IMAGE_ICP = System.getProperty("vinasign.image-icp", "vinasign-icp:telesoin");
     static final String EMETTEUR = "http://vinasign.essai";
     /** L'origine de Télésoin déclarée par l'application cliente : seule autorisée à intégrer ses sessions (VS-055). */
@@ -56,7 +62,7 @@ final class BacASableVinaSign implements AutoCloseable {
     private final GenericContainer<?> icp;
     private final GenericContainer<?> serveur;
 
-    private BacASableVinaSign(String motDePasse, String motDePasseApplicatif) throws Exception {
+    private BacASableVinaSign(String image, String motDePasse, String motDePasseApplicatif) throws Exception {
         base = new GenericContainer<>(DockerImageName.parse("postgres:16-alpine")).withNetwork(reseau)
                 .withNetworkAliases("base")
                 .withEnv(Map.of("POSTGRES_DB", "vinasign", "POSTGRES_USER", "vinasign", "POSTGRES_PASSWORD", motDePasse))
@@ -76,7 +82,7 @@ final class BacASableVinaSign implements AutoCloseable {
         // VS-ADR-015 : VinaSign ne reçoit un jeton d'horodatage que d'une autorité dont la racine est une ancre
         // déclarée; hors ligne, celle de l'ICP d'essai, comme le fait ci.sh de VinaSign.
         String racine = executer(icp, "cat", "/etat/ac/ac.pem");
-        serveur = new GenericContainer<>(DockerImageName.parse(IMAGE_SERVEUR)).withNetwork(reseau).withExposedPorts(8300)
+        serveur = new GenericContainer<>(DockerImageName.parse(image)).withNetwork(reseau).withExposedPorts(8300)
                 .withEnv(environnement(motDePasse, motDePasseApplicatif, motDePasseDuCachet))
                 .withCopyToContainer(Transferable.of(cachet, 0644), "/tmp/cachet.p12")
                 .withCopyToContainer(Transferable.of(racine.getBytes(StandardCharsets.UTF_8), 0644), "/tmp/ancre.pem")
@@ -107,22 +113,26 @@ final class BacASableVinaSign implements AutoCloseable {
 
     /** Démarre le bac à sable; ignore l'essai si les images de VinaSign ne sont pas construites ici. */
     static BacASableVinaSign demarrer() throws Exception {
-        exigerLesImages();
-        return new BacASableVinaSign(aleatoireHex(), aleatoireHex());
+        return demarrer(IMAGE_SERVEUR);
     }
 
-    private static void exigerLesImages() {
+    static BacASableVinaSign demarrer(String image) throws Exception {
+        exigerLesImages(image);
+        return new BacASableVinaSign(image, aleatoireHex(), aleatoireHex());
+    }
+
+    private static void exigerLesImages(String image) {
         boolean exige = Boolean.getBoolean("vinasign.exige");
         boolean presentes;
         try {
-            DockerClientFactory.instance().client().inspectImageCmd(IMAGE_SERVEUR).exec();
+            DockerClientFactory.instance().client().inspectImageCmd(image).exec();
             DockerClientFactory.instance().client().inspectImageCmd(IMAGE_ICP).exec();
             presentes = true;
         } catch (NotFoundException | IllegalStateException absente) {
             presentes = false;
         }
         if (!presentes && !exige) {
-            Assumptions.abort("Images de VinaSign absentes (" + IMAGE_SERVEUR + ", " + IMAGE_ICP + ") : lancer "
+            Assumptions.abort("Images de VinaSign absentes (" + image + ", " + IMAGE_ICP + ") : lancer "
                     + "telesoin/outils/vinasign/preparer-images.sh.");
         }
     }
@@ -148,9 +158,14 @@ final class BacASableVinaSign implements AutoCloseable {
                     join referentiel_type t on t.id = v.type_id where t.code = 'environnement-application'
                     and v.tenant_id is null and v.actif order by v.ordre limit 1), '%3$s'::jsonb,
                     array['empreintes-signer', 'enveloppes-creer', 'signataires-gerer', 'enveloppes-envoyer',
-                    'enveloppes-lire', 'sessions-creer'], array['%4$s']::text[];
+                    'enveloppes-lire', 'sessions-creer', 'horodatage'], array['%4$s']::text[];
                 """.formatted(organisation, client, jwks, ORIGINE_TELESOIN));
         return new AccesVinaSign(adresse(), EMETTEUR, client, (RSAPrivateKey) cles.getPrivate(), Optional.of(kid));
+    }
+
+    /** La racine de l'autorité d'horodatage du bac à sable, en PEM (US-653). */
+    String ancre() throws IOException, InterruptedException {
+        return executer(icp, "cat", "/etat/ac/ac.pem");
     }
 
     URI adresse() {

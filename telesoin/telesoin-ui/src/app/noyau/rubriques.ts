@@ -308,7 +308,7 @@ export function filDAriane(adresse: string, rubrique: RubriqueOfferte | null, ti
   return ancetres.length === 0 ? [] : [...ancetres, { libelle: titre, lien: null }];
 }
 
-function destinationContenant(chemin: string, rubrique: RubriqueOfferte): DestinationOfferte | null {
+export function destinationContenant(chemin: string, rubrique: RubriqueOfferte): DestinationOfferte | null {
   return rubrique.destinations
     .filter((destination) => chemin === destination.chemin || chemin.startsWith(destination.chemin + '/'))
     .reduce<DestinationOfferte | null>(

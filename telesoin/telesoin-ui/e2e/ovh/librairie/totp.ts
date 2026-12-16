@@ -32,7 +32,7 @@ function codeTotp(cle: string, pas: number): string {
 /** Un code ne sert qu'une fois par compte (« otpPolicyCodeReusable » à faux) : on attend au besoin le pas suivant. */
 const pasEmployes = new Map<string, number>();
 
-export async function codeFrais(page: Page, compte: string, cle: string): Promise<string> {
+export async function codeFrais(page: Pick<Page, 'waitForTimeout'>, compte: string, cle: string): Promise<string> {
   let pas = Math.floor(Date.now() / 30_000);
   if (pasEmployes.get(compte) === pas || Date.now() % 30_000 > 27_000) {
     await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);

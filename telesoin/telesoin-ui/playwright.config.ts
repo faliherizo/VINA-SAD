@@ -122,6 +122,8 @@ export default defineConfig({
        */
       name: 'demonstration',
       testDir: './e2e/demonstration',
+      // Le film par profil a sa propre configuration : playwright.tournage.config.ts (US-628).
+      testIgnore: ['**/us-628/**'],
       // Un seul exécutant, dans l'ordre des fichiers : le film s'assemble segment par segment, et
       // deux segments enregistrés en parallèle se disputeraient le jeu de démonstration.
       fullyParallel: false,

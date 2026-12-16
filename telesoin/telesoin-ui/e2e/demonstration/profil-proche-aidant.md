@@ -67,14 +67,14 @@
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Pointer la carte de Louise Tremblay | Les portées accordées et « non autorisé » pour les autres | Consulter ses mesures, en saisir pour elle, recevoir ses alertes : chaque portée est accordée séparément, et ce qui ne l'est pas est affiché. |
+| 1 | Pointer la carte de Louise Tremblay | Les trois portées que Louise Tremblay lui accorde | Consulter ses mesures, en saisir pour elle, être prévenu de ce qui la concerne : chaque portée est accordée séparément. |
 | 2 | Pointer « qui vous a autorisé » | Louise Tremblay elle-même | C'est Louise Tremblay qui a ouvert cet accès, depuis son propre compte. |
 | 3 | « Ouvrir son suivi » | Son espace, dans la limite consentie | Il ouvre son suivi : seulement ce qui est consenti. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- Au moins une portée affichée « non autorisé ».
+- Les trois portées sont affichées, chacune sur sa ligne.
 - Tenue ≥ 1,2 s après chaque geste ; cibles ≥ 44 px (grand public).
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -85,12 +85,12 @@
 **Ce que montre la diapositive** : Il écrit à l'équipe de Louise Tremblay : la messagerie reste bornée à l'équipe responsable.
 
 - **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — profil proche aidant — DEMO-PRO-03.
-- **Écran** : menu Mon suivi → `/messagerie` — titre « Messagerie et appels ».
+- **Écran** : menu Messages (barre du haut) → `/messagerie` — titre « Messagerie et appels ».
 - **État de départ** : Suivi de Louise Tremblay.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Mon suivi → « Messagerie » | Le fil de l'équipe de Louise Tremblay | Il ouvre la messagerie : le fil de l'équipe de Louise Tremblay. |
+| 1 | Barre du haut → « Messages », puis la conversation de Louise Tremblay | Le fil de l'équipe de Louise Tremblay | Il ouvre la messagerie : le fil de l'équipe de Louise Tremblay. |
 | 2 | Taper « Louise a bien pris ses médicaments ce matin. », « Envoyer » | Le message à son nom, avec sa qualité de proche | Son message s'affiche à son nom, comme proche aidant. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 

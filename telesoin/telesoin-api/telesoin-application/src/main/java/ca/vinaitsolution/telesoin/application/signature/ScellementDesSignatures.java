@@ -4,6 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.signature.ActeDeSignatureEnConflit;
 import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.DepotSignaturesPersonnelles;
+import ca.vinaitsolution.telesoin.domain.signature.DocumentAHorodater;
 import ca.vinaitsolution.telesoin.domain.signature.DossierDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.PreuveDeSignaturePersonnelle;
@@ -46,7 +47,8 @@ public final class ScellementDesSignatures {
             throw new ActeDeSignatureEnConflit("Cet établissement exige la signature personnelle : signez dans la "
                     + "fenêtre du fournisseur de signature.");
         }
-        SceauElectronique sceau = fournisseurs.pour(etablissement).sceller(dossier.document().empreinte());
+        SceauElectronique sceau = fournisseurs.sceller(etablissement,
+                DocumentAHorodater.duType(dossier.document().reference().type()), dossier.document().empreinte());
         unite.executer(() -> {
             acte.accept(dossier);
             sceaux.apposer(dossier, sceau);

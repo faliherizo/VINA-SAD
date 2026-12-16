@@ -70,6 +70,17 @@ describe('Écran des libellés de l’interface', () => {
     expect(bouton('Revenir au libellé livré')).toBeTruthy();
   });
 
+  it('une surcharge omise par le serveur vaut aucune surcharge : ni tiret, ni retour proposé', async () => {
+    const champ = page().querySelector<HTMLInputElement>('#recherche-libelle')!;
+    champ.value = 'x';
+    champ.dispatchEvent(new Event('input'));
+    champ.closest('form')!.dispatchEvent(new Event('submit'));
+    await servirLaListe([{ cle: MENU, traductions: [{ langue: 'fr', livre: 'Administration', parametres: [] }] }]);
+    expect(texte()).not.toContain('Votre libellé :');
+    expect(texte()).toContain('Aucune surcharge : le libellé livré s’affiche.');
+    expect(bouton('Revenir au libellé livré')).toBeUndefined();
+  });
+
   it('cherche sur le serveur, et dit quand rien ne correspond', async () => {
     const champ = page().querySelector<HTMLInputElement>('#recherche-libelle')!;
     champ.value = ' gestion ';

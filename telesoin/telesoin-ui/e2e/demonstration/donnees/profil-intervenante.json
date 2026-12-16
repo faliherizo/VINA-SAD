@@ -30,21 +30,39 @@
       "identifiant": "33333333-3333-4333-8333-333333333333",
       "nom": "Boucher, Sophie",
       "namMasque": "2012",
-      "dateDeNaissance": "1973-06-20"
+      "dateDeNaissance": "1973-06-20",
+      "namFormate": "BOUS-7306-2012"
     },
     "demande": {
       "usager": "Bou",
       "nomUsager": "Boucher, Sophie",
       "service": "Soins infirmiers",
       "provenance": "Médecin",
-      "equipe": "Soutien à domicile — secteur Nord"
+      "equipe": "Soutien à domicile — secteur Nord",
+      "autreEquipe": "Soutien à domicile — Rimouski (démonstration des routes)"
     },
     "collegue": {
       "identifiant": "inf.cote",
       "nom": "Marie Côté"
     },
     "pilote": "dr.gagnon",
-    "usagereDuPortail": "louise.tremblay"
+    "usagereDuPortail": "louise.tremblay",
+    "plan": {
+      "type": "Plan thérapeutique infirmier (PTI)",
+      "titre": "Plan thérapeutique infirmier — plaie au talon",
+      "problematique": "Plaie de pression au talon droit",
+      "objectif": "Cicatrisation complète en 4 semaines",
+      "moyens": "Pansement hydrocolloïde aux 2 jours; décharge du talon"
+    },
+    "horsEquipe": {
+      "compte": "louise.tremblay"
+    },
+    "visitesMobiles": {
+      "enLigneHeure": "13:00",
+      "enLigneLieu": "Domicile de l'usagère, visite de l'après-midi",
+      "horsLigneHeure": "14:30",
+      "horsLigneLieu": "Domicile de l'usagère, fin de tournée"
+    }
   },
   "diapositives": [
     {
@@ -77,8 +95,8 @@
         },
         {
           "cle": "navigation",
-          "geste": "Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap)",
-          "voir": "Les menus du profil, en français, et seulement eux",
+          "geste": "Parcourir la navigation du pointeur, une rubrique après l'autre, sans la quitter",
+          "voir": "Les rubriques du profil, en français, et seulement elles",
           "narration": "La navigation ne propose que ce que son rôle lui ouvre, en français."
         }
       ],
@@ -101,7 +119,7 @@
       "ecran": {
         "route": "/tableau-bord",
         "titre": "Tableau de bord populationnel",
-        "menu": "Suivi"
+        "menu": "Ma journée"
       },
       "depart": "Accueil « Ma journée ».",
       "reprend": [],
@@ -110,7 +128,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Tableau de bord »",
+          "geste": "Menu Ma journée → « Tableau de bord »",
           "voir": "Alertes ouvertes, urgentes ou critiques, délai dépassé, alerte la plus ancienne",
           "narration": "Elle ouvre son tableau de bord : les alertes ouvertes, les urgentes, celles dont le délai est dépassé."
         },
@@ -123,7 +141,7 @@
         {
           "cle": "actualiser",
           "geste": "« Actualiser »",
-          "voir": "« Actualisation… » puis la file",
+          "voir": "La file, relue",
           "narration": "Et s'actualise à la demande."
         }
       ],
@@ -145,7 +163,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Tableau de bord.",
       "reprend": [
@@ -156,29 +174,31 @@
       "gestes": [
         {
           "cle": "agenda",
-          "geste": "Menu Suivi → « Agenda »",
+          "geste": "Menu Agenda et tournées → « Agenda »",
           "voir": "L'agenda, en français",
           "narration": "Elle ouvre son agenda, et cherche de l'aide sur cet écran."
         },
         {
           "cle": "aide",
           "geste": "Menu du compte → « Mode d'emploi de cet écran »",
-          "voir": "L'aide, ouverte sur « Sur l'écran « Agenda » »",
+          "voir": "Le mode d'emploi, ouvert sur « Sur l'écran « Agenda et planification des interventions » »",
           "narration": "L'aide s'ouvre directement sur la section qui décrit l'agenda, rédigée en français."
         },
         {
           "cle": "fermer",
-          "geste": "Fermer l'aide (Échap)",
-          "voir": "Retour à l'agenda, focus rendu",
-          "narration": "Elle referme l'aide : le focus revient où il était."
+          "geste": "Menu Agenda et tournées → « Agenda »",
+          "voir": "Retour à l'agenda",
+          "narration": "L'aide lue, elle revient à son agenda par le menu."
         }
       ],
       "controles": [
-        "La section d'aide de l'agenda est visible ; le focus revient au déclencheur.",
+        "La section d'aide de l'agenda est visible.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "L'agenda reste à l'écran.",
-      "donnees": {}
+      "donnees": {
+        "section": "Sur l'écran « Agenda et planification des interventions »"
+      }
     },
     {
       "id": "DEMO-INT-04",
@@ -191,7 +211,7 @@
       "ecran": {
         "route": "/demandes",
         "titre": "Demandes de services",
-        "menu": "Suivi"
+        "menu": "Demandes"
       },
       "depart": "Agenda.",
       "reprend": [
@@ -202,14 +222,14 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Demandes », « Recevoir une demande »",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande »",
           "voir": "Le formulaire",
           "narration": "Les demandes de services. Julie Tremblay ouvre la file, et reçoit une nouvelle demande."
         },
         {
           "cle": "usager",
-          "geste": "Taper « Bou » (caractère par caractère), choisir Sophie Boucher",
-          "voir": "La suggestion, puis l'usagère choisie",
+          "geste": "Taper « Bou » (caractère par caractère), « Chercher l'usager »",
+          "voir": "L'usagère trouvée, déjà choisie dans la liste",
           "narration": "Elle cherche l'usagère au registre par son nom : Sophie Boucher est trouvée."
         },
         {
@@ -226,7 +246,7 @@
         },
         {
           "cle": "objet",
-          "geste": "Objet « Suivi de la glycémie après hospitalisation » ; élément manquant « Liste de médicaments à jour » ; « Enregistrer »",
+          "geste": "Objet « Suivi de la glycémie après hospitalisation » ; élément manquant « Liste de médicaments à jour » ; « Enregistrer la demande »",
           "voir": "« Demande de Boucher, Sophie reçue. »",
           "narration": "La liste de médicaments à jour manque : elle l'inscrit comme élément manquant, puis enregistre."
         },
@@ -264,7 +284,7 @@
       "ecran": {
         "route": "/demandes",
         "titre": "Demandes de services",
-        "menu": "Suivi"
+        "menu": "Demandes"
       },
       "depart": "Fiche de la demande.",
       "reprend": [
@@ -303,7 +323,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La file reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Urgente",
+        "objet": "Pansement à domicile",
+        "elementsManquants": "Ordonnance"
+      }
     },
     {
       "id": "DEMO-INT-06",
@@ -315,8 +339,8 @@
       "sujet": "Prioriser exige un motif ; s'assigner la demande ; la réassigner à une collègue, motif exigé.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "File des demandes.",
       "reprend": [
@@ -327,7 +351,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Évaluation de l'autonomie », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Évaluation de l'autonomie », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : évaluation de l'autonomie. Julie Tremblay l'ouvre."
         },
@@ -345,20 +369,20 @@
         },
         {
           "cle": "assigner",
-          "geste": "« M'assigner »",
-          "voir": "Son nom comme porteuse",
+          "geste": "« Assigner », choisir `inf.tremblay` dans « Intervenant de l'équipe », « Confirmer »",
+          "voir": "« Assignée à inf.tremblay »",
           "narration": "Elle s'assigne la demande."
         },
         {
           "cle": "reassigner",
-          "geste": "« Réassigner », taper « inf.co », choisir Marie Côté, « Confirmer » sans motif",
+          "geste": "« Assigner » de nouveau, choisir `inf.cote` (Marie Côté), « Confirmer » sans motif",
           "voir": "« La réassignation exige un motif. »",
           "narration": "Elle part en congé : elle la réassigne à Marie Côté ; sans motif, c'est refusé."
         },
         {
           "cle": "motifReassignation",
           "geste": "Motif, « Confirmer »",
-          "voir": "Confiée à Marie Côté ; motif à l'historique",
+          "voir": "« Assignée à inf.cote » ; motif à l'historique",
           "narration": "Avec le motif, la demande est confiée à Marie Côté."
         }
       ],
@@ -371,7 +395,12 @@
         "nouvellePriorite": "Prioritaire",
         "motif": "Proche aidant épuisé",
         "collegue": "inf.cote",
-        "motifReassignation": "Congé de Julie Tremblay : Marie Côté assure le suivi"
+        "motifReassignation": "Congé de Julie Tremblay : Marie Côté assure le suivi",
+        "priorite": "Régulière",
+        "objet": "Évaluation de l'autonomie",
+        "refus": "motif",
+        "porteur": "inf.tremblay",
+        "refusReassignation": "La réassignation exige un motif."
       }
     },
     {
@@ -384,8 +413,8 @@
       "sujet": "Prendre en charge, suspendre (motif exigé), reprendre.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande réassignée.",
       "reprend": [
@@ -396,7 +425,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : soins de plaie. Julie Tremblay l'ouvre."
         },
@@ -424,7 +453,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Soins de plaie",
+        "motif": "Hospitalisation de l'usagère",
+        "refus": "exige un motif"
+      }
     },
     {
       "id": "DEMO-INT-08",
@@ -436,8 +470,8 @@
       "sujet": "Fermer exige un motif ; la demande se rouvre ; l'historique entier se déploie.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande reprise.",
       "reprend": [
@@ -448,7 +482,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Enseignement sur la médication », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Enseignement sur la médication », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : enseignement sur la médication. Julie Tremblay l'ouvre."
         },
@@ -476,7 +510,14 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Enseignement sur la médication",
+        "motif": "Objectifs atteints",
+        "motifReouverture": "Nouvelle ordonnance reçue",
+        "refus": "exige un motif",
+        "auteur": "inf.tremblay"
+      }
     },
     {
       "id": "DEMO-INT-09",
@@ -488,8 +529,8 @@
       "sujet": "Refuser une demande avec motif, puis la rouvrir.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande rouverte.",
       "reprend": [
@@ -500,7 +541,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Demande hors mandat », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Demande hors mandat », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : demande hors mandat. Julie Tremblay l'ouvre."
         },
@@ -522,7 +563,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Demande hors mandat",
+        "motif": "Relève du centre de jour",
+        "motifReouverture": "Précision du médecin reçue"
+      }
     },
     {
       "id": "DEMO-INT-10",
@@ -534,8 +580,8 @@
       "sujet": "Les délais se calculent depuis la réception : assignation, prise en charge, première intervention.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande rouverte.",
       "reprend": [
@@ -552,13 +598,13 @@
         },
         {
           "cle": "assigner",
-          "geste": "« M'assigner », puis « Prendre en charge »",
-          "voir": "Les deux jalons",
+          "geste": "« Assigner » à `inf.tremblay`, « Confirmer », puis « Prendre en charge »",
+          "voir": "Son identifiant comme porteuse",
           "narration": "Elle s'assigne la demande, puis la prend en charge."
         },
         {
           "cle": "declarer",
-          "geste": "« Déclarer la première intervention », aujourd'hui, « Confirmer »",
+          "geste": "« Autres gestes », « Première intervention », date et heure, « Confirmer »",
           "voir": "« Première intervention déclarée. »",
           "narration": "Elle déclare la première intervention, faite aujourd'hui."
         },
@@ -574,7 +620,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Première visite d'évaluation",
+        "porteur": "inf.tremblay",
+        "message": "Première intervention déclarée."
+      }
     },
     {
       "id": "DEMO-INT-11",
@@ -586,8 +637,8 @@
       "sujet": "La demande s'oriente vers une autre équipe, se commente, et l'équipe destinataire l'accepte.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande et ses jalons.",
       "reprend": [
@@ -598,13 +649,13 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Suivi après déménagement », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Suivi après déménagement », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : suivi après déménagement. Julie Tremblay l'ouvre."
         },
         {
           "cle": "orienter",
-          "geste": "« Orienter » vers l'équipe de Rimouski, motif « Réside maintenant à Rimouski »",
+          "geste": "« Orienter » vers l'équipe de Rimouski, motif « Réside maintenant à Rimouski », « Confirmer »",
           "voir": "Orientation proposée",
           "narration": "L'usagère vient de déménager : elle oriente la demande vers l'équipe de Rimouski."
         },
@@ -616,7 +667,7 @@
         },
         {
           "cle": "accepter",
-          "geste": "« Accepter » au nom de l'équipe de Rimouski",
+          "geste": "« Accepter », « Confirmer la réponse »",
           "voir": "Statut « Acceptée » ; la demande relève de Rimouski",
           "narration": "L'orientation est acceptée : la demande relève désormais de l'équipe de Rimouski."
         }
@@ -626,7 +677,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Suivi après déménagement",
+        "motif": "Réside maintenant à Rimouski",
+        "commentaire": "Visite possible jeudi matin"
+      }
     },
     {
       "id": "DEMO-INT-12",
@@ -638,8 +694,8 @@
       "sujet": "Retirer une orientation exige un motif ; une nouvelle orientation est refusée par l'équipe, motif à l'appui.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande orientée.",
       "reprend": [
@@ -650,13 +706,13 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Orientation à retirer », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Orientation à retirer », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : orientation à retirer. Julie Tremblay l'ouvre."
         },
         {
           "cle": "retirer",
-          "geste": "« Orienter » vers Rimouski, puis « Retirer l'orientation » sans motif, puis avec motif",
+          "geste": "« Orienter » vers Rimouski, puis « Retirer » l'orientation sans motif, puis avec motif",
           "voir": "Refus, puis orientation retirée",
           "narration": "Une orientation par erreur : son retrait sans motif est refusé ; avec le motif, elle est retirée."
         },
@@ -672,7 +728,14 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Orientation à retirer",
+        "motif": "Réside dans le secteur Nord",
+        "motifRetrait": "Adresse vérifiée : secteur Nord",
+        "refus": "motif",
+        "motifRefus": "Secteur complet pour le mois"
+      }
     },
     {
       "id": "DEMO-INT-13",
@@ -684,8 +747,8 @@
       "sujet": "La demande s'inscrit en liste d'attente ; une seconde inscription est refusée.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande refusée par l'équipe.",
       "reprend": [
@@ -696,7 +759,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Aide au bain hebdomadaire », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Aide au bain hebdomadaire », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : aide au bain hebdomadaire. Julie Tremblay l'ouvre."
         },
@@ -718,7 +781,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La demande reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "priorite": "Régulière",
+        "objet": "Aide au bain hebdomadaire",
+        "message": "Demande inscrite en liste d’attente.",
+        "refus": "déjà inscrite"
+      }
     },
     {
       "id": "DEMO-INT-14",
@@ -731,8 +799,8 @@
       "sujet": "La demande s'oriente vers le partenaire du réseau : lui seul en décidera, depuis son portail.",
       "ecran": {
         "route": "/demandes",
-        "titre": "Demandes de services",
-        "menu": "Suivi"
+        "titre": "Demande — Boucher, Sophie",
+        "menu": "Demandes"
       },
       "depart": "Demande en liste d'attente.",
       "reprend": [
@@ -743,7 +811,7 @@
       "gestes": [
         {
           "cle": "recevoir",
-          "geste": "Suivi → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie confiés au partenaire », « Enregistrer », puis ouvrir la demande",
+          "geste": "Menu Demandes → « Demandes », « Recevoir une demande » : Sophie Boucher (taper « Bou »), soins infirmiers, médecin, priorité Régulière, objet « Soins de plaie confiés au partenaire », « Enregistrer », puis ouvrir la demande",
           "voir": "Le formulaire rempli, la confirmation, puis la fiche de la demande",
           "narration": "Une nouvelle demande arrive pour Sophie Boucher : soins de plaie confiés au partenaire. Julie Tremblay l'ouvre."
         },
@@ -766,7 +834,9 @@
       ],
       "suite": "La demande reste ouverte ; le partenaire la recevra à l'acte 7.",
       "donnees": {
-        "motif": "Soins de plaie par l’EÉSAD du secteur"
+        "motif": "Soins de plaie par l’EÉSAD du secteur",
+        "priorite": "Régulière",
+        "objet": "Soins de plaie confiés au partenaire"
       }
     },
     {
@@ -779,7 +849,7 @@
       "sujet": "La fiche de l'usagère : le NAM est masqué ; l'afficher est un geste consigné.",
       "ecran": {
         "route": "/usagers/:identifiant/fiche",
-        "titre": "Fiche de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Demande orientée.",
       "reprend": [
@@ -790,7 +860,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Usagers », chercher « Boucher », ouvrir Sophie Boucher, onglet « Fiche »",
+          "geste": "Menu Usagers → « Usagers », chercher « Boucher » (caractère par caractère), ouvrir Sophie Boucher : sa fiche s'affiche",
           "voir": "Identifiants, coordonnées, langue, préférences",
           "narration": "Julie Tremblay ouvre la fiche de Sophie Boucher."
         },
@@ -812,7 +882,10 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La fiche reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "recherche": "Boucher",
+        "namFormate": "BOUS-7306-2012"
+      }
     },
     {
       "id": "DEMO-INT-16",
@@ -824,7 +897,7 @@
       "sujet": "Une personne-ressource s'ajoute à la fiche, puis se retire.",
       "ecran": {
         "route": "/usagers/:identifiant/fiche",
-        "titre": "Fiche de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Fiche de Sophie Boucher.",
       "reprend": [
@@ -835,25 +908,25 @@
       "gestes": [
         {
           "cle": "modifier",
-          "geste": "« Modifier », « Ajouter une personne-ressource »",
+          "geste": "« Modifier la fiche », « Ajouter une personne-ressource »",
           "voir": "Le formulaire",
           "narration": "Elle passe la fiche en modification, et ajoute une personne-ressource."
         },
         {
           "cle": "saisir",
-          "geste": "Nom « Julie Boucher », lien, rôle, téléphone 418-555-0142",
+          "geste": "Nom « Julie Boucher », lien « Enfant », rôle « Personne à joindre en cas d'urgence », téléphone 418-555-0142",
           "voir": "Les champs remplis",
           "narration": "Elle inscrit son nom, son lien avec l'usagère, son rôle, et son téléphone."
         },
         {
           "cle": "enregistrer",
-          "geste": "« Enregistrer »",
+          "geste": "« Enregistrer la fiche »",
           "voir": "La personne-ressource à la fiche",
           "narration": "Elle enregistre : la fiche l'affiche."
         },
         {
           "cle": "retirer",
-          "geste": "« Modifier », « Retirer » la personne-ressource, « Enregistrer »",
+          "geste": "« Modifier la fiche », « Retirer la personne », « Enregistrer la fiche »",
           "voir": "La fiche comme au départ",
           "narration": "Elle la retire ensuite, et la fiche revient à son état d'origine."
         }
@@ -865,7 +938,9 @@
       "suite": "La fiche reste ouverte.",
       "donnees": {
         "nom": "Julie Boucher",
-        "telephone": "418-555-0142"
+        "telephone": "418-555-0142",
+        "lien": "Enfant",
+        "role": "Personne à joindre en cas d'urgence"
       }
     },
     {
@@ -879,7 +954,7 @@
       "sujet": "Une adresse s'ajoute ; l'historique de la fiche garde chaque version ; l'adresse se retire.",
       "ecran": {
         "route": "/usagers/:identifiant/fiche",
-        "titre": "Fiche de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Fiche de Sophie Boucher.",
       "reprend": [
@@ -890,25 +965,25 @@
       "gestes": [
         {
           "cle": "modifier",
-          "geste": "« Modifier », « Ajouter une adresse » : adresse temporaire, 12, rue de la Mer, Percé, QC, G0C 2L0",
+          "geste": "« Modifier la fiche », « Ajouter une adresse » : adresse temporaire, 12, rue de la Mer, Percé, QC, G0C 2L0",
           "voir": "Les champs remplis",
           "narration": "L'usagère a déménagé : elle ajoute une adresse temporaire."
         },
         {
           "cle": "enregistrer",
-          "geste": "« Enregistrer »",
+          "geste": "« Enregistrer la fiche »",
           "voir": "La nouvelle adresse",
           "narration": "La fiche affiche la nouvelle adresse."
         },
         {
           "cle": "historique",
-          "geste": "Onglet « Historique de la fiche »",
+          "geste": "Lien « Historique de la fiche »",
           "voir": "La nouvelle version, l'adresse ajoutée",
           "narration": "L'historique de la fiche : la nouvelle version y figure."
         },
         {
           "cle": "retirer",
-          "geste": "Retour à la fiche, retirer l'adresse, « Enregistrer »",
+          "geste": "Onglet « Fiche », « Modifier la fiche », « Retirer l'adresse », « Enregistrer la fiche »",
           "voir": "L'adresse retirée",
           "narration": "Elle retire ensuite l'adresse de démonstration."
         }
@@ -947,19 +1022,19 @@
       "gestes": [
         {
           "cle": "preference",
-          "geste": "« Modifier », préférence « Visites le matin de préférence », « Enregistrer »",
+          "geste": "« Modifier la fiche », préférence « Visites le matin de préférence », « Enregistrer la fiche »",
           "voir": "La préférence",
           "narration": "Elle note une préférence : des visites le matin."
         },
         {
           "cle": "historique",
-          "geste": "Onglet « Historique de la fiche »",
+          "geste": "Lien « Historique de la fiche »",
           "voir": "Son identifiant, la date et l'heure ; avant et après",
           "narration": "La nouvelle version porte son identifiant, la date et l'heure ; chaque champ se lit avant et après."
         },
         {
           "cle": "retablir",
-          "geste": "Rétablir la préférence d'origine",
+          "geste": "Onglet « Fiche », « Modifier la fiche », rétablir la préférence d'origine, « Enregistrer la fiche »",
           "voir": "La fiche d'origine",
           "narration": "Elle rétablit ensuite la préférence d'origine."
         }
@@ -970,7 +1045,8 @@
       ],
       "suite": "L'historique reste ouvert.",
       "donnees": {
-        "preference": "Visites le matin de préférence"
+        "preference": "Visites le matin de préférence",
+        "auteur": "inf.tremblay"
       }
     },
     {
@@ -983,7 +1059,7 @@
       "sujet": "Le dossier de santé regroupe problèmes, allergies et médication.",
       "ecran": {
         "route": "/usagers/:identifiant/sante",
-        "titre": "Santé de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Historique de la fiche.",
       "reprend": [
@@ -1001,8 +1077,8 @@
         {
           "cle": "volets",
           "geste": "Pointer « Problèmes de santé », « Allergies et intolérances », « Profil médicamenteux »",
-          "voir": "Chaque volet et son contenu",
-          "narration": "Ses problèmes de santé, ses allergies et intolérances, son profil médicamenteux."
+          "voir": "Chaque volet, et ce qui y est consigné",
+          "narration": "Trois volets le composent : ses problèmes de santé, ses allergies et intolérances, son profil médicamenteux."
         }
       ],
       "controles": [
@@ -1022,7 +1098,7 @@
       "sujet": "Une consigne de sécurité s'affiche en tête du dossier, puis se retire avec motif.",
       "ecran": {
         "route": "/usagers/:identifiant/fiche",
-        "titre": "Fiche de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Dossier de santé.",
       "reprend": [
@@ -1033,19 +1109,19 @@
       "gestes": [
         {
           "cle": "ajouter",
-          "geste": "Onglet « Fiche », « Ajouter une consigne », catégorie, texte « Chien au domicile : prévenir avant la visite », « Enregistrer »",
+          "geste": "Onglet « Fiche », « Ajouter une consigne », catégorie « Risque au domicile », texte « Chien au domicile : prévenir avant la visite », « Enregistrer la consigne »",
           "voir": "Le formulaire rempli",
           "narration": "Elle ajoute une consigne de sécurité : chien au domicile, prévenir avant la visite."
         },
         {
           "cle": "tete",
-          "geste": "Pointer le bandeau en tête du dossier",
+          "geste": "Pointer le bandeau en tête du dossier ; ouvrir l'onglet « Chronologie » : il y est aussi",
           "voir": "La consigne en tête, sur chaque onglet",
           "narration": "La consigne s'affiche aussitôt en tête du dossier, là où toute intervenante la verra."
         },
         {
           "cle": "retirer",
-          "geste": "« Retirer », motif « Chien confié à un voisin »",
+          "geste": "Onglet « Fiche », « Retirer » la consigne, motif « Chien confié à un voisin », « Confirmer le retrait »",
           "voir": "Le bandeau disparaît",
           "narration": "Elle la retire ensuite, motif à l'appui."
         }
@@ -1055,7 +1131,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La fiche reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "categorie": "Risque au domicile",
+        "consigne": "Chien au domicile : prévenir avant la visite",
+        "motifRetrait": "Chien confié à un voisin"
+      }
     },
     {
       "id": "DEMO-INT-21",
@@ -1067,7 +1147,7 @@
       "sujet": "La chronologie du dossier se filtre par texte, période, service et auteur, et se déplie.",
       "ecran": {
         "route": "/usagers/:identifiant/chronologie",
-        "titre": "Chronologie du dossier"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Fiche.",
       "reprend": [
@@ -1084,7 +1164,7 @@
         },
         {
           "cle": "texte",
-          "geste": "Filtre texte « Demande » ; déplier le premier élément",
+          "geste": "Texte cherché « Demande », « Appliquer les filtres » ; « Détails » du premier élément",
           "voir": "Le détail",
           "narration": "Elle la filtre par un mot, et déplie le premier élément trouvé."
         },
@@ -1096,7 +1176,7 @@
         },
         {
           "cle": "service",
-          "geste": "Effacer ; service « Soins infirmiers » ; plus de filtres : auteur `inf.tremblay`",
+          "geste": "« Effacer les filtres » ; service « Soins infirmiers » ; « Plus de filtres » : auteur `inf.tremblay`",
           "voir": "Ce qu'elle a consigné",
           "narration": "Par service, puis par auteur : ce qu'elle a elle-même consigné."
         }
@@ -1106,7 +1186,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La chronologie reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "texte": "Demande",
+        "service": "Soins infirmiers",
+        "auteur": "inf.tremblay"
+      }
     },
     {
       "id": "DEMO-INT-22",
@@ -1118,7 +1202,7 @@
       "sujet": "Un PDF se joint au dossier et se télécharge ; un format interdit est refusé.",
       "ecran": {
         "route": "/usagers/:identifiant/documents",
-        "titre": "Documents du dossier"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Chronologie.",
       "reprend": [
@@ -1135,13 +1219,13 @@
         },
         {
           "cle": "interdit",
-          "geste": "Joindre un fichier dont le contenu n'est d'aucun format accepté",
+          "geste": "Joindre une photo, alors que ce type de pièce n'admet que le PDF",
           "voir": "Le refus, et sa raison",
-          "narration": "Un fichier d'un format non accepté est refusé, et l'écran le dit."
+          "narration": "Une photo, que ce type de pièce n'admet pas, est refusée, et l'écran le dit."
         },
         {
           "cle": "pdf",
-          "geste": "Fermer le message ; joindre le PDF",
+          "geste": "Joindre le PDF",
           "voir": "La pièce dans la liste",
           "narration": "Elle joint cette fois l'ordonnance, en PDF : la pièce paraît au dossier."
         },
@@ -1158,7 +1242,9 @@
       ],
       "suite": "Les documents restent ouverts.",
       "donnees": {
-        "titrePiece": "Ordonnance de démonstration"
+        "titrePiece": "Ordonnance de démonstration",
+        "typeDePiece": "Document clinique",
+        "refus": "n'accepte pas ce format de fichier"
       }
     },
     {
@@ -1171,7 +1257,7 @@
       "sujet": "Une note d'évolution s'inscrit selon le champ d'exercice de l'infirmière.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Documents.",
       "reprend": [
@@ -1194,8 +1280,8 @@
         },
         {
           "cle": "texte",
-          "geste": "Taper le texte, « Inscrire »",
-          "voir": "« Note inscrite au dossier. »",
+          "geste": "Taper le texte, « Inscrire la note »",
+          "voir": "La note au dossier, avec sa durée et son service",
           "narration": "Elle écrit ce qui a été fait, et inscrit la note."
         }
       ],
@@ -1205,7 +1291,10 @@
       ],
       "suite": "Les notes restent ouvertes.",
       "donnees": {
-        "texte": "Appel de suivi : douleur au talon à 3 sur 10, pansement intact"
+        "texte": "Appel de suivi : douleur au talon à 3 sur 10, pansement intact",
+        "nature": "Appel téléphonique",
+        "service": "Soins infirmiers",
+        "duree": "15"
       }
     },
     {
@@ -1218,7 +1307,7 @@
       "sujet": "Un brouillon survit au rechargement de la page, se reprend depuis « Mes brouillons », puis se supprime.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Notes.",
       "reprend": [
@@ -1257,7 +1346,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les notes restent ouvertes.",
-      "donnees": {}
+      "donnees": {
+        "texte": "Brouillon : visite à compléter"
+      }
     },
     {
       "id": "DEMO-INT-25",
@@ -1269,7 +1360,7 @@
       "sujet": "Une note consignée en retard est signalée tardive ; un addenda la complète ; l'original reste lisible.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Notes.",
       "reprend": [
@@ -1296,7 +1387,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les notes restent ouvertes.",
-      "donnees": {}
+      "donnees": {
+        "texteDeLaNote": "Visite de la veille : changement de pansement, plaie propre",
+        "addenda": "Addenda : la fille de l'usagère était présente et a reçu l'enseignement",
+        "nature": "Appel téléphonique"
+      }
     },
     {
       "id": "DEMO-INT-26",
@@ -1309,7 +1404,7 @@
       "sujet": "Une note se rectifie : auteure, date, heure et motif affichés ; l'originale reste au dossier.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Notes.",
       "reprend": [
@@ -1326,13 +1421,13 @@
         },
         {
           "cle": "rectifier",
-          "geste": "« Rectifier » : texte « 20 minutes », motif « Durée mal reportée », « Confirmer »",
+          "geste": "« Rectifier » : texte « 20 minutes », motif « Durée mal reportée », « Rectifier »",
           "voir": "La rectification, son motif, son auteure, sa date",
           "narration": "La durée est fausse : elle rectifie la note, avec son motif."
         },
         {
           "cle": "resultat",
-          "geste": "Déplier l'original",
+          "geste": "Pointer la rectification, puis l'originale",
           "voir": "L'original toujours au dossier",
           "narration": "La rectification s'affiche avec son motif et son auteure ; rien n'est effacé."
         }
@@ -1342,7 +1437,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les notes restent ouvertes.",
-      "donnees": {}
+      "donnees": {
+        "texteDeLaNote": "Appel de suivi : 30 minutes avec la fille de l'usagère",
+        "texteRectifie": "Appel de suivi : 20 minutes avec la fille de l'usagère",
+        "motif": "Durée mal reportée",
+        "auteur": "inf.tremblay"
+      }
     },
     {
       "id": "DEMO-INT-27",
@@ -1354,7 +1454,7 @@
       "sujet": "Le formulaire se préremplit depuis la fiche, et en indique la provenance.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Notes.",
       "reprend": [
@@ -1365,7 +1465,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Ouvrir le formulaire « Prise de tension à domicile » (version 2, publiée à l'acte 4)",
+          "geste": "« Formulaire à remplir » : « Prise de tension à domicile (version 2) », publiée à l'acte 4 ; « Ouvrir la saisie »",
           "voir": "Le nom déjà inscrit",
           "narration": "Le préremplissage : le nom de l'usagère est déjà inscrit."
         },
@@ -1381,7 +1481,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le formulaire reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "nomPrerempli": "Boucher",
+        "provenance": "Prérempli depuis : Nom (fiche de l'usager)",
+        "questionnaire": "Prise de tension à domicile",
+        "question": "Nom de l'usager"
+      }
     },
     {
       "id": "DEMO-INT-28",
@@ -1393,7 +1498,7 @@
       "sujet": "Le formulaire se remplit : réponse obligatoire et validation croisée refusées, puis la fiche est finalisée.",
       "ecran": {
         "route": "/usagers/:identifiant/notes-et-formulaires",
-        "titre": "Notes et formulaires"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Formulaire prérempli.",
       "reprend": [
@@ -1404,20 +1509,20 @@
       "gestes": [
         {
           "cle": "diastolique",
-          "geste": "Diastolique 82, « Finaliser »",
+          "geste": "Diastolique 82, « Finaliser la fiche »",
           "voir": "La systolique obligatoire manque : refus",
           "narration": "La systolique, obligatoire, manque : la fiche est refusée."
         },
         {
           "cle": "incoherente",
-          "geste": "Systolique 70",
+          "geste": "Systolique 70, « Finaliser la fiche »",
           "voir": "La validation croisée dit quoi corriger",
           "narration": "Une systolique sous la diastolique : la validation croisée le dit."
         },
         {
           "cle": "corriger",
-          "geste": "Systolique 128, « Finaliser »",
-          "voir": "« enregistrée. » ; parmi les fiches remplies",
+          "geste": "Systolique 128, « Finaliser la fiche »",
+          "voir": "La fiche, parmi les fiches remplies, avec ses réponses et leur provenance",
           "narration": "Elle corrige, et finalise : la fiche est enregistrée."
         }
       ],
@@ -1429,7 +1534,9 @@
       "donnees": {
         "systoliqueIncoherente": "70",
         "systolique": "128",
-        "diastolique": "82"
+        "diastolique": "82",
+        "questionnaire": "Prise de tension à domicile",
+        "refus": "La pression systolique doit dépasser la diastolique."
       }
     },
     {
@@ -1442,7 +1549,7 @@
       "sujet": "Un plan (PTI) s'ouvre et se révise : objectif, échéance, résultat attendu ; chaque version garde sa date, son auteure, son motif.",
       "ecran": {
         "route": "/usagers/:identifiant/plans",
-        "titre": "Plans de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Notes et formulaires.",
       "reprend": [
@@ -1453,13 +1560,13 @@
       "gestes": [
         {
           "cle": "plan",
-          "geste": "Onglet « Plans », PTI « plaie au talon »",
+          "geste": "Onglet « Plans », lire le plan « Plan thérapeutique infirmier — plaie au talon »",
           "voir": "Problématique, objectif, moyens",
           "narration": "Les plans : le plan thérapeutique infirmier de Sophie Boucher."
         },
         {
           "cle": "reviser",
-          "geste": "« Réviser », motif ; objectif « Cicatrisation complète en 6 semaines » ; échéance +42 j ; résultat attendu",
+          "geste": "« Réviser le plan », motif ; objectif « Cicatrisation complète en 6 semaines » ; échéance +42 j ; résultat attendu",
           "voir": "Les champs remplis",
           "narration": "Elle révise le plan : nouvel objectif, échéance, résultat attendu."
         },
@@ -1471,7 +1578,7 @@
         },
         {
           "cle": "version1",
-          "geste": "Ouvrir la version 1",
+          "geste": "« Lire la version 1 »",
           "voir": "Telle qu'elle était",
           "narration": "Elle relit la première version, telle qu'elle était."
         }
@@ -1481,7 +1588,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le plan reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "objectifRevise": "Cicatrisation complète en 6 semaines",
+        "motif": "Plaie plus profonde qu'estimé à l'ouverture",
+        "echeanceEnJours": "42",
+        "resultatAttendu": "Plaie refermée, peau intacte au talon"
+      }
     },
     {
       "id": "DEMO-INT-30",
@@ -1493,7 +1605,7 @@
       "sujet": "Un type de plan n'est proposé que dans le contexte ciblé par le pilotage, et l'écran dit pourquoi.",
       "ecran": {
         "route": "/usagers/:identifiant/plans",
-        "titre": "Plans de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Plan révisé.",
       "reprend": [
@@ -1504,14 +1616,14 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "« Nouveau plan »",
+          "geste": "« Ouvrir un plan »",
           "voir": "« Certains types de plan ne sont proposés que dans un contexte. »",
           "narration": "Un nouveau plan : certains types ne sont proposés que dans un contexte."
         },
         {
           "cle": "teleconsultation",
           "geste": "Contexte « Téléconsultation »",
-          "voir": "Pas de « Plan de soins »",
+          "voir": "« Plan de soins » absent de la liste ; il figure parmi les types non proposés",
           "narration": "En téléconsultation, le plan de soins n'est pas proposé."
         },
         {
@@ -1532,7 +1644,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les plans restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "type": "Plan de soins",
+        "contexteCible": "Visite à domicile",
+        "autreContexte": "Téléconsultation"
+      }
     },
     {
       "id": "DEMO-INT-31",
@@ -1544,7 +1660,7 @@
       "sujet": "La version du plan se signe (identité confirmée au besoin) ; la signature se vérifie ; la révision suivante attend la cosignature du pilotage.",
       "ecran": {
         "route": "/usagers/:identifiant/plans",
-        "titre": "Plans de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Plans.",
       "reprend": [
@@ -1556,9 +1672,9 @@
       "gestes": [
         {
           "cle": "signer",
-          "geste": "Ouvrir le PTI, « Signer », confirmer l'identité si demandé",
-          "voir": "« Document signé : son contenu est figé. » ; empreinte SHA-256",
-          "narration": "Elle signe : le contenu est figé ; la signature porte son identifiant et l'empreinte."
+          "geste": "Lire le PTI, « Signer le document », confirmer l'identité si demandé",
+          "voir": "« Signature faite par Julie Tremblay » ; empreinte SHA-256 du contenu signé",
+          "narration": "Elle signe : le contenu est figé ; la signature porte son nom et l'empreinte."
         },
         {
           "cle": "verifier",
@@ -1568,9 +1684,9 @@
         },
         {
           "cle": "cosignature",
-          "geste": "« Réviser » : moyens « pansement aux 3 jours », enregistrer, « Signer »",
-          "voir": "« En attente de cosignature »",
-          "narration": "Elle révise et signe de nouveau : la règle publiée à l'acte 2 exige maintenant la cosignature du pilotage."
+          "geste": "« Réviser le plan » : moyens « pansement aux 3 jours », « Enregistrer », « Signer le document »",
+          "voir": "« cosignature attendue »",
+          "narration": "Elle révise et signe de nouveau : la règle publiée à l'acte 2 exige la cosignature du pilotage, désormais attendue."
         }
       ],
       "controles": [
@@ -1578,7 +1694,11 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le plan reste ouvert ; le pilote cosignera à l'acte 6.",
-      "donnees": {}
+      "donnees": {
+        "type": "Plan thérapeutique infirmier (PTI)",
+        "motif": "Révision à faire cosigner",
+        "moyensRevus": "Pansement hydrocolloïde aux 3 jours; décharge du talon"
+      }
     },
     {
       "id": "DEMO-INT-32",
@@ -1590,7 +1710,7 @@
       "sujet": "Les versions du plan se comparent : ajouts, modifications, cessations, auteurs et dates.",
       "ecran": {
         "route": "/usagers/:identifiant/plans",
-        "titre": "Plans de l'usager"
+        "titre": "Boucher, Sophie"
       },
       "depart": "Plan en attente de cosignature.",
       "reprend": [
@@ -1601,7 +1721,7 @@
       "gestes": [
         {
           "cle": "reviser",
-          "geste": "« Réviser », motif ; cesser l'élément en cours (« Plaie refermée ») ; ajouter « Risque de chute à la mobilisation »",
+          "geste": "« Réviser le plan », motif ; état « Cessé » pour l'élément en cours (« Plaie refermée ») ; ajouter « Risque de chute à la mobilisation »",
           "voir": "Les changements saisis",
           "narration": "Elle révise : un élément cesse, un autre s'ajoute."
         },
@@ -1623,7 +1743,13 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le plan reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "motif": "Ajout de la prévention des chutes; décharge du talon cessée",
+        "nouvelObjectif": "Aucune chute d'ici la prochaine révision",
+        "nouvelleProblematique": "Risque de chute à la mobilisation",
+        "nouveauxMoyens": "Enseignement des transferts au lit et au fauteuil",
+        "motifDeCessation": "Plaie refermée"
+      }
     },
     {
       "id": "DEMO-INT-33",
@@ -1636,7 +1762,7 @@
       "ecran": {
         "route": "/taches",
         "titre": "Tâches de suivi",
-        "menu": "Suivi"
+        "menu": "Ma journée"
       },
       "depart": "Plans.",
       "reprend": [
@@ -1647,13 +1773,13 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Tâches »",
+          "geste": "Menu Ma journée → « Tâches »",
           "voir": "Ouvertes, en retard, achevées ; la file",
           "narration": "Julie Tremblay ouvre ses tâches de suivi : les ouvertes, celles en retard, les achevées."
         },
         {
           "cle": "nouvelle",
-          "geste": "« Nouvelle tâche » ; taper « Tremblay », choisir Louise Tremblay ; « Ce qu'il y a à faire » : « Rappeler la pharmacie pour le renouvellement »",
+          "geste": "« Ouvrir une tâche » ; taper « Tremblay », choisir Louise Tremblay ; « Ce qu'il y a à faire » : « Rappeler la pharmacie pour le renouvellement »",
           "voir": "Le formulaire rempli, champ par champ",
           "narration": "Elle ajoute une tâche : rappeler la pharmacie pour Louise Tremblay."
         },
@@ -1671,20 +1797,20 @@
         },
         {
           "cle": "demarrer",
-          "geste": "« Démarrer »",
+          "geste": "« Démarrer », puis le filtre « En cours »",
           "voir": "« Démarrer : fait. » ; état « En cours »",
           "narration": "Elle la démarre : la tâche passe en cours."
         },
         {
           "cle": "reassigner",
           "geste": "« Réassigner… » ; taper « inf.co », choisir Marie Côté parmi les suggestions ; motif ; « Réassigner »",
-          "voir": "« Tâche réassignée. » ; le porteur devient Marie Côté",
+          "voir": "« Tâche réassignée. » ; le porteur devient inf.cote, l'identifiant de Marie Côté",
           "narration": "Elle la confie à sa collègue : elle la cherche par son identifiant, la choisit, donne le motif."
         },
         {
           "cle": "terminer",
           "geste": "« Terminer… » : constat « Renouvellement confirmé par la pharmacie », « Terminer et consigner »",
-          "voir": "« Terminer : fait, réalisation consignée. »",
+          "voir": "« Terminer : fait, réalisation consignée. » ; la tâche sous le filtre « Faites »",
           "narration": "La tâche faite, elle la termine en notant son constat."
         },
         {
@@ -1695,13 +1821,13 @@
         },
         {
           "cle": "annuler",
-          "geste": "Ouvrir une seconde tâche (« Appeler l'usagère pour confirmer la visite », échéance demain), puis la transition « Annuler » si elle est offerte, motif",
-          "voir": "La seconde tâche « Annulée », toujours listée sous « Annulées »",
+          "geste": "Ouvrir une seconde tâche (« Appeler l'usagère pour confirmer la visite », échéance demain), puis « Annuler… », motif ; filtre « Annulées »",
+          "voir": "La seconde tâche « Annulée » et son motif, toujours listée sous « Annulées »",
           "narration": "Une tâche devenue inutile s'annule ; elle reste listée, rien ne s'efface."
         }
       ],
       "controles": [
-        "Les transitions affichées sont celles que l'API permet à ce profil (« transitions permises à cette personne, depuis cet état ») ; si « Annuler » n'est pas offerte, le geste 9 est retiré et la narration ne le dit pas.",
+        "Les transitions affichées sont celles que l'API permet à ce profil depuis cet état (« Démarrer », « Terminer… », « Annuler… »).",
         "Le filtre « Annulées » liste la seconde tâche.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
@@ -1715,7 +1841,8 @@
         "nomCollegue": "Côté",
         "motifReassignation": "Visite de suivi prévue par ma collègue demain",
         "secondeTache": "Appeler l'usagère pour confirmer la visite",
-        "motifAnnulation": "Visite confirmée par la famille"
+        "motifAnnulation": "Visite confirmée par la famille",
+        "porteur": "inf.cote"
       }
     },
     {
@@ -1729,7 +1856,7 @@
       "ecran": {
         "route": "/mon-horaire",
         "titre": "Mon horaire",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Tâches.",
       "reprend": [
@@ -1740,7 +1867,7 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Mon horaire »",
+          "geste": "Menu Agenda et tournées → « Mon horaire »",
           "voir": "Ses jours et ses absences",
           "narration": "Elle ouvre son horaire : ses jours de la semaine, et ses absences."
         },
@@ -1758,7 +1885,7 @@
         },
         {
           "cle": "annuler",
-          "geste": "Abandonner ; « Annuler » la première, motif « Rendez-vous déplacé »",
+          "geste": "« Annuler » la saisie ; « Annuler » la première, motif « Rendez-vous déplacé »",
           "voir": "« — Annulée », toujours listée",
           "narration": "Elle annule la première : elle reste à sa liste, marquée annulée."
         }
@@ -1768,7 +1895,12 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Mon horaire reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "type": "Maladie",
+        "autreType": "Autre",
+        "precision": "Rendez-vous médical",
+        "motifAnnulation": "Rendez-vous déplacé"
+      }
     },
     {
       "id": "DEMO-INT-35",
@@ -1781,7 +1913,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Mon horaire.",
       "reprend": [
@@ -1792,13 +1924,13 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Agenda »",
+          "geste": "Menu Agenda et tournées → « Agenda »",
           "voir": "Une colonne par jour ; aucun bouton de planification",
           "narration": "Son agenda : une colonne par jour. Elle le lit ; la planification revient au pilotage."
         },
         {
           "cle": "semaine",
-          "geste": "Avancer jusqu'à la semaine de la visite du jeudi 14 h (assignée à l'acte 4)",
+          "geste": "Avancer jusqu'à la semaine de la visite du jeudi 14 h (créée hors champ si le pilote n'en a pas laissé)",
           "voir": "La visite chez Sophie Boucher",
           "narration": "Elle avance jusqu'à sa visite à domicile chez Sophie Boucher."
         },
@@ -1811,7 +1943,7 @@
         {
           "cle": "visite",
           "geste": "Ouvrir la visite",
-          "voir": "Lieu, intervenante assignée, compétence",
+          "voir": "Lieu et intervenante assignée",
           "narration": "Le panneau en donne le lieu et l'intervenante assignée."
         }
       ],
@@ -1820,7 +1952,13 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "L'agenda reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "de": "14:00",
+        "a": "14:30",
+        "lieu": "1440, rue des Érables, appartement 3",
+        "nomUsager": "Boucher, Sophie",
+        "intervenante": "inf.tremblay"
+      }
     },
     {
       "id": "DEMO-INT-36",
@@ -1833,7 +1971,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda.",
       "reprend": [
@@ -1844,23 +1982,25 @@
       "gestes": [
         {
           "cle": "avis",
-          "geste": "Aller au jour du plan des routes ; pointer « Avis d'affectation »",
+          "geste": "Menu → « Agenda » ; pointer « Avis d'affectation »",
           "voir": "Les visites confiées, avec le motif « Tournée de démonstration »",
           "narration": "Un avis d'affectation l'attend : les visites que le plan lui confie, avec le motif."
         },
         {
           "cle": "prendre",
-          "geste": "« Prendre connaissance » de la première visite",
-          "voir": "Elle ne demande plus sa lecture",
+          "geste": "« J'en prends connaissance » de la première visite",
+          "voir": "Elle ne demande plus sa lecture ; le nombre d'avis à lire diminue d'un",
           "narration": "Elle prend connaissance de la première visite confiée."
         }
       ],
       "controles": [
-        "L'avis porte le motif saisi par le pilote à l'acte 4.",
+        "L'avis porte le motif saisi par le pilote à l'acte 4 (ou celui d'un plan semblable, appliqué hors champ s'il n'en reste aucun à lire).",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "L'agenda reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "precision": "Tournée de démonstration"
+      }
     },
     {
       "id": "DEMO-INT-36B",
@@ -1874,7 +2014,7 @@
       "ecran": {
         "route": "/agenda",
         "titre": "Agenda",
-        "menu": "Suivi"
+        "menu": "Agenda et tournées"
       },
       "depart": "Agenda, ouvert à la diapositive 36.",
       "reprend": [
@@ -1899,7 +2039,7 @@
           "cle": "lire",
           "geste": "Pointer l'avis « Votre tournée a changé »",
           "voir": "Son titre, son texte et son heure, avec « Ouvrir » et « Masquer »",
-          "narration": "Votre tournée a changé : le plan de routes appliqué par le pilote lui confie de nouvelles visites."
+          "narration": "L'avis dit que sa tournée a changé, et l'invite à voir ses interventions à jour."
         },
         {
           "cle": "aller",
@@ -1926,7 +2066,8 @@
       ],
       "suite": "L'agenda reste ouvert; la diapositive 37 part de lui par le menu.",
       "donnees": {
-        "sujet": "Votre tournée a changé"
+        "sujet": "Votre tournée a changé",
+        "precision": "Tournée de démonstration"
       }
     },
     {
@@ -1939,10 +2080,10 @@
       "titre": "Confirmation du service rendu",
       "sujet": "Confirmer un service rendu : début, fin, durée, lieu, tâches ; par le mécanisme que son profil lui offre.",
       "ecran": {
-        "route": "/services-rendus",
-        "titre": "Services rendus"
+        "route": "/agenda/occurrences/:id/service-rendu",
+        "titre": "Service rendu"
       },
-      "depart": "Agenda : la visite d'aujourd'hui (00:00–00:45, préparée par l'API).",
+      "depart": "Agenda : la première visite d'aujourd'hui, déjà passée (8 h, préparée par l'API ; une autre demi-heure passée si 8 h est prise ou à venir).",
       "reprend": [
         "OVH-7.1-1"
       ],
@@ -1951,20 +2092,20 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Ouvrir la visite du jour, « Service rendu »",
-          "voir": "Un seul mécanisme : par l'intervenante assignée",
+          "geste": "À l'agenda, « Aujourd'hui », « Jour », ouvrir la première visite, « Service rendu »",
+          "voir": "Le mécanisme de confirmation : un seul choix, « Confirmation par l'intervenant »",
           "narration": "Elle confirme elle-même : c'est le mécanisme que son profil lui offre."
         },
         {
           "cle": "statut",
-          "geste": "« Réalisé » ; début 00:05, fin 00:35, durée 30 ; lieu prérempli ; cocher « Prise des signes vitaux »",
+          "geste": "« Réalisé » ; début cinq minutes après l'heure prévue, fin trente minutes plus tard, durée 30 ; lieu prérempli ; cocher « Prise des signes vitaux »",
           "voir": "Le formulaire rempli",
           "narration": "Réalisé : le début, la fin, la durée ; le lieu est déjà rempli ; la tâche réalisée est cochée."
         },
         {
           "cle": "confirmer",
-          "geste": "« Confirmer »",
-          "voir": "« Version 1 — Réalisé »",
+          "geste": "« Confirmer le service »",
+          "voir": "« Version 1 — Réalisé », « En vigueur »",
           "narration": "Elle confirme : la version 1 est en vigueur."
         }
       ],
@@ -1973,7 +2114,15 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le service rendu reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "Domicile de l'usagère, visite du matin",
+        "mecanisme": "Confirmation par l’intervenant",
+        "statut": "Réalisé",
+        "duree": "30",
+        "tache": "Prise des signes vitaux",
+        "version": "Version 1 — Réalisé",
+        "heure": "08:00"
+      }
     },
     {
       "id": "DEMO-INT-38",
@@ -1984,8 +2133,8 @@
       "titre": "États de réalisation distingués",
       "sujet": "Les états de réalisation se distinguent ; « partiellement réalisé » exige un motif et crée un écart.",
       "ecran": {
-        "route": "/services-rendus",
-        "titre": "Services rendus"
+        "route": "/agenda/occurrences/:id/service-rendu",
+        "titre": "Service rendu"
       },
       "depart": "Service rendu confirmé.",
       "reprend": [
@@ -1996,13 +2145,13 @@
       "gestes": [
         {
           "cle": "etats",
-          "geste": "Ouvrir le service rendu d'une visite écourtée ; déplier les états",
+          "geste": "« Retour à l'agenda », ouvrir la deuxième visite du jour, écourtée, « Service rendu » ; passer chaque état au champ « Statut de réalisation »",
           "voir": "Réalisé, partiellement réalisé, non réalisé, refusé, annulé, reporté, remplacé",
           "narration": "L'écran distingue chaque état de réalisation."
         },
         {
           "cle": "statut",
-          "geste": "« Partiellement réalisé », motif « À la demande de l'usager », « Confirmer »",
+          "geste": "« Partiellement réalisé », motif « À la demande de l'usager », « Confirmer le service »",
           "voir": "« Version 1 — Partiellement réalisé » ; l'écart signalé",
           "narration": "Partiellement réalisé, avec son motif : l'occurrence porte aussitôt un écart."
         }
@@ -2012,7 +2161,15 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le service reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "Domicile de l'usagère, visite écourtée",
+        "etats": "Réalisé, Partiellement réalisé, Non réalisé, Refusé, Annulé, Reporté, Remplacé",
+        "statut": "Partiellement réalisé",
+        "motif": "À la demande de l'usager",
+        "version": "Version 1 — Partiellement réalisé",
+        "ecart": "Service qui n'a pas été entièrement réalisé",
+        "heure": "09:30"
+      }
     },
     {
       "id": "DEMO-INT-39",
@@ -2023,8 +2180,8 @@
       "titre": "Justification d'un service non entièrement réalisé",
       "sujet": "Un service non réalisé sans justification est refusé ; la justification se consigne.",
       "ecran": {
-        "route": "/services-rendus",
-        "titre": "Services rendus"
+        "route": "/agenda/occurrences/:id/service-rendu",
+        "titre": "Service rendu"
       },
       "depart": "Service partiellement réalisé.",
       "reprend": [
@@ -2035,19 +2192,19 @@
       "gestes": [
         {
           "cle": "statut",
-          "geste": "Ouvrir la visite qui n'a pas eu lieu ; « Non réalisé »",
-          "voir": "Les heures disparaissent",
+          "geste": "« Retour à l'agenda », ouvrir la troisième visite du jour, qui n'a pas eu lieu, « Service rendu » ; passer de « Réalisé » à « Non réalisé »",
+          "voir": "Les heures, puis leur disparition",
           "narration": "Non réalisé : les heures disparaissent du formulaire."
         },
         {
           "cle": "sansMotif",
-          "geste": "« Confirmer » sans motif",
+          "geste": "« Confirmer le service » sans motif",
           "voir": "« choisissez le motif qui le justifie »",
           "narration": "Sans motif, c'est refusé, et l'écran dit quoi corriger."
         },
         {
           "cle": "motif",
-          "geste": "« Autre motif », précision « Usagère hospitalisée la veille », « Confirmer »",
+          "geste": "« Autre motif », précision « Usagère hospitalisée la veille », « Confirmer le service »",
           "voir": "« Version 1 — Non réalisé »",
           "narration": "Avec le motif et sa précision, la non-réalisation est consignée."
         }
@@ -2057,7 +2214,16 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le service reste ouvert.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "Domicile de l'usagère, visite manquée",
+        "statut": "Non réalisé",
+        "refus": "choisissez le motif qui le justifie",
+        "motif": "Autre motif",
+        "precision": "Usagère hospitalisée la veille",
+        "version": "Version 1 — Non réalisé",
+        "etatAvecHeures": "Réalisé",
+        "heure": "11:00"
+      }
     },
     {
       "id": "DEMO-INT-40",
@@ -2068,8 +2234,8 @@
       "titre": "Correction d'un service rendu journalisée et approuvée",
       "sujet": "Corriger un service rendu : journalisé, soumis à l'approbation d'une autre personne.",
       "ecran": {
-        "route": "/services-rendus",
-        "titre": "Services rendus"
+        "route": "/agenda/occurrences/:id/service-rendu",
+        "titre": "Service rendu"
       },
       "depart": "Service non réalisé.",
       "reprend": [
@@ -2080,20 +2246,20 @@
       "gestes": [
         {
           "cle": "proposer",
-          "geste": "Rouvrir la première visite confirmée ; « Proposer une correction » ; fin 00:40",
+          "geste": "« Retour à l'agenda », rouvrir la première visite confirmée ; « Proposer une correction » ; fin cinq minutes plus tard",
           "voir": "Le formulaire",
           "narration": "La visite a fini plus tard que noté : elle propose une correction."
         },
         {
           "cle": "sansMotif",
-          "geste": "« Soumettre » sans motif, puis motif « Fin de visite notée trop tôt »",
+          "geste": "« Soumettre la correction » sans motif, puis motif « Fin de visite notée trop tôt », « Soumettre la correction »",
           "voir": "Refus, puis « Version 2 — Réalisé » en attente d'approbation",
           "narration": "Sans motif, refusée ; avec le motif, la version 2 attend l'approbation d'une autre personne."
         },
         {
           "cle": "elleMeme",
-          "geste": "Pointer la correction",
-          "voir": "Aucun bouton « Approuver » pour elle",
+          "geste": "Pointer « La version 2 attend son approbation par une autre personne. »",
+          "voir": "Aucun bouton « Approuver la correction » pour elle",
           "narration": "Elle ne peut pas l'approuver elle-même."
         }
       ],
@@ -2102,7 +2268,15 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Le pilote approuvera à l'acte 6.",
-      "donnees": {}
+      "donnees": {
+        "lieu": "Domicile de l'usagère, visite du matin",
+        "statut": "Réalisé",
+        "refus": "le motif est obligatoire",
+        "motif": "Fin de visite notée trop tôt",
+        "version": "Version 2 — Réalisé",
+        "enAttente": "Correction en attente d’approbation",
+        "heure": "08:00"
+      }
     },
     {
       "id": "DEMO-INT-41",
@@ -2115,7 +2289,7 @@
       "ecran": {
         "route": "/echanges",
         "titre": "Échanges entre intervenants",
-        "menu": "Suivi"
+        "menu": "Messages"
       },
       "depart": "Services rendus.",
       "reprend": [
@@ -2126,29 +2300,31 @@
       "gestes": [
         {
           "cle": "ouvrir",
-          "geste": "Menu Suivi → « Échanges entre intervenants », « Écrire à un collègue »",
+          "geste": "« Messages », en haut → « Échanges entre intervenants », « Écrire à un collègue »",
           "voir": "Les collègues de l'établissement",
           "narration": "Elle écrit à un collègue de l'établissement."
         },
         {
           "cle": "horsEquipe",
-          "geste": "Taper « louise.tremblay »",
-          "voir": "Aucune proposition : l'usagère n'est pas une destinataire admise",
-          "narration": "L'usagère n'est ni proposée ni admise parmi les collègues."
+          "geste": "Parcourir la liste « Collègue »",
+          "voir": "Des collègues seulement : l'usagère Louise Tremblay n'y est pas",
+          "narration": "La liste ne propose que des collègues : l'usagère n'y figure pas."
         },
         {
           "cle": "message",
-          "geste": "Choisir le docteur Gagnon, écrire « Visite de Mme Boucher déplacée à demain matin », « Envoyer »",
+          "geste": "Choisir le docteur Gagnon, « Ouvrir le fil », écrire « Visite de Mme Boucher déplacée à demain matin », « Envoyer »",
           "voir": "Le message au fil à deux",
           "narration": "Elle écrit au docteur Gagnon : le message s'affiche au fil."
         }
       ],
       "controles": [
-        "Aucune suggestion pour `louise.tremblay`.",
+        "`louise.tremblay` n'est pas dans la liste ; hors champ, le serveur refuse un fil avec ce compte.",
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Les échanges restent ouverts.",
-      "donnees": {}
+      "donnees": {
+        "message": "Visite de Mme Boucher déplacée à demain matin"
+      }
     },
     {
       "id": "DEMO-INT-42",
@@ -2161,7 +2337,7 @@
       "ecran": {
         "route": "/messagerie",
         "titre": "Messagerie et appels",
-        "menu": "Suivi"
+        "menu": "Messages"
       },
       "depart": "Échanges.",
       "reprend": [
@@ -2172,7 +2348,7 @@
       "gestes": [
         {
           "cle": "liste",
-          "geste": "Menu Suivi → « Messagerie »",
+          "geste": "« Messages », en haut → « Messagerie avec les usagers »",
           "voir": "Les fils : qui a écrit en dernier, par son nom",
           "narration": "Sa messagerie avec les usagers : chaque fil dit qui a écrit en dernier."
         },
@@ -2209,12 +2385,12 @@
         {
           "cle": "tenter",
           "geste": "Taper dans la barre d'adresse `/referentiels` (seul `page.goto` permis après la connexion : c'est justement le geste montré)",
-          "voir": "L'adresse tapée, puis le retour à un écran permis, avec la raison du refus",
+          "voir": "L'adresse tapée, puis le retour à un écran permis, l'accueil",
           "narration": "Julie Tremblay n'administre pas les listes de valeurs : l'adresse des référentiels lui est refusée."
         },
         {
           "cle": "menu",
-          "geste": "Ouvrir les menus du profil",
+          "geste": "Parcourir les rubriques du profil, du pointeur",
           "voir": "Aucune entrée ne mène à `/referentiels`",
           "narration": "Et rien, dans ses menus, n'y mène."
         }
@@ -2247,7 +2423,7 @@
       "defilerJusquEnBas": true,
       "gestes": [
         {
-          "cle": "journee",
+          "cle": "connexion",
           "geste": "Se connecter (`inf.tremblay`)",
           "voir": "Sa journée, en français",
           "narration": "Sur son téléphone, Julie Tremblay ouvre l'application : sa journée s'affiche."
@@ -2255,8 +2431,8 @@
         {
           "cle": "tournee",
           "geste": "« Ma tournée »",
-          "voir": "Ses deux visites chez Sophie Boucher",
-          "narration": "Sa tournée du jour : deux visites."
+          "voir": "Ses visites du jour chez Sophie Boucher, à leur heure",
+          "narration": "Sa tournée du jour : ses visites, heure par heure."
         },
         {
           "cle": "fiche",
@@ -2309,7 +2485,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "La visite reste ouverte.",
-      "donnees": {}
+      "donnees": {
+        "texte": "Pansement refait, plaie propre"
+      }
     },
     {
       "id": "DEMO-INT-46",
@@ -2332,7 +2510,7 @@
       "gestes": [
         {
           "cle": "confirmer",
-          "geste": "« Réalisé », « Confirmer »",
+          "geste": "« Réalisé », « Mettre la confirmation en file »",
           "voir": "La confirmation mise en file, puis envoyée",
           "narration": "Elle confirme le service : avec le réseau, la saisie part aussitôt."
         },
@@ -2348,7 +2526,9 @@
         "Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision."
       ],
       "suite": "Retour à « Ma tournée ».",
-      "donnees": {}
+      "donnees": {
+        "envoyee": "Confirmation — Envoyée"
+      }
     },
     {
       "id": "DEMO-INT-47",
@@ -2377,8 +2557,8 @@
         },
         {
           "cle": "fiche",
-          "geste": "Ouvrir la seconde visite, « Réalisé », « Confirmer »",
-          "voir": "« une saisie attend »",
+          "geste": "Ouvrir la seconde visite, « Réalisé », « Mettre la confirmation en file »",
+          "voir": "« Hors ligne : 1 saisie attend sur l'appareil »",
           "narration": "Sans réseau, elle ouvre la fiche et confirme : la saisie se garde sur l'appareil."
         },
         {
@@ -2416,14 +2596,14 @@
       "gestes": [
         {
           "cle": "retour",
-          "geste": "Rétablir le réseau ; ne rien toucher",
+          "geste": "« Retour » à la tournée ; rétablir le réseau ; ne rien toucher",
           "voir": "La saisie part seule",
           "narration": "Le réseau revient : la confirmation en attente part seule, sans aucun geste."
         },
         {
           "cle": "envois",
-          "geste": "Relire l'état des envois",
-          "voir": "Plus rien n'attend",
+          "geste": "Rouvrir l'état des envois",
+          "voir": "« Rien n'attend sur l'appareil. »",
           "narration": "Rien n'attend plus sur l'appareil."
         }
       ],

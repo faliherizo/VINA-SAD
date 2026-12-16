@@ -21,6 +21,7 @@ export const LIBELLES_DE_LA_VERIFICATION = {
   'signature.verification.niveau': 'niveau {{niveau}}',
   'signature.verification.fournisseur.interne': 'signature authentifiée de Télésoin',
   'signature.verification.fournisseur.vinasign': 'VinaSign',
+  'signature.verification.fournisseur.vinasign-time': 'signature de Télésoin, horodatée par VinaSign Time',
   'signature.verification.indisponible':
     'La vérification n’a pas abouti : le service de signature ne répond pas. Réessayez dans un moment.',
   'signature.verification.annonce-valide': 'Signature vérifiée : contenu intact.',

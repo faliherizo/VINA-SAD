@@ -51,4 +51,8 @@ export const LIBELLES_CYCLES_DE_VIE = {
   'ecran.cycles-de-vie.en-cours': 'En cours',
   'ecran.cycles-de-vie.faite-clot-la-tache': 'Faite (clôt la tâche)',
   'ecran.cycles-de-vie.annulee-clot-la-tache': 'Annulée (clôt la tâche)',
+  'ecran.cycles-de-vie.nouvelle': 'Nouvelle',
+  'ecran.cycles-de-vie.en-attente': 'En attente',
+  'ecran.cycles-de-vie.fermee': 'Fermée',
+  'ecran.cycles-de-vie.refusee': 'Refusée',
 } as const;

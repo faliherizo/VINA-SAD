@@ -348,6 +348,11 @@ class ListesMetierArchitectureTest {
             // l'établissement, non cette liste.
             Map.entry("signature/UsageDeSignature", "usages que le code signe — sceau des actes et du manifeste, "
                     + "signature personnelle, signature sur place —, chacun réglé par son paramètre (US-636)"),
+            // ADR-0273 : un document de plus est une source de plus dans le code; l'exigence de chacun est un paramètre.
+            Map.entry("signature/DocumentAHorodater", "documents que le code fait signer, et l'horodatage que l'analyse "
+                    + "recommande; l'établissement règle chacun par son paramètre (US-653)"),
+            Map.entry("signature/ExigenceDHorodatage", "les trois conduites du scellement — signature seule, horodaté "
+                    + "si l'autorité répond, obligatoire —, valeurs du paramètre de l'établissement (US-653)"),
             // ADR-0100 : vocabulaire fixé par le Contrat et par Alertmanager, non par l'établissement.
             Map.entry("incident/GraviteDIncident", "priorités P1 à P4 du Contrat 10.19.03, dont le code tire la cible"
                     + " de rétablissement; portées par l'étiquette « gravite » des règles versionnées"),

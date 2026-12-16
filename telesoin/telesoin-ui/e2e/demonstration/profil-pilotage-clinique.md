@@ -33,7 +33,7 @@
 
 | Diapositive | Exigence | Critère(s) | Écran | Durée cible |
 |---:|---|---|---|---:|
-| 1 | Solution et documentation en français | 1.1 | `/tableau-bord` | 70 s |
+| 1 | Solution et documentation en français | 1.1 | `/accueil` | 70 s |
 | 2 | Répertoire des partenaires | 8.1 | `/partenaires` | 110 s |
 | 3 | Formulaires configurables avec validations | 4.3 | `/questionnaires` | 95 s |
 | 4 | Cycle de vie des outils cliniques | 4.10 | `/questionnaires` | 90 s |
@@ -76,21 +76,21 @@
 **Ce que montre la diapositive** : Le pilote clinique se connecte par l'écran réel et arrive à son accueil, en français.
 
 - **Carton-titre** (4 s, README § 4.1) : « 1.1 — Solution et documentation en français » — profil pilotage clinique — DEMO-PIL-01.
-- **Écran** : `/tableau-bord` — titre « Tableau de bord populationnel ».
+- **Écran** : `/accueil` — titre « Tableau de coordination ».
 - **État de départ** : Écran de connexion de l'application, ouvert par la déconnexion du profil précédent (menu du compte → « Se déconnecter »), ou, pour le tout premier profil du film, par l'adresse `/connexion`.
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `dr.gagnon` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | Le docteur Gagnon, pilote clinique, se connecte. Son tableau de bord s'ouvre. |
-| 2 | Laisser l'accueil se charger, sans aucun geste | Son tableau de bord : la file des alertes, ses compteurs et ses filtres | Voici ce qui l'attend en arrivant. |
-| 3 | Survoler la barre de navigation, ouvrir le premier menu, puis le refermer (Échap) | Les menus du profil, en français, et seulement eux | La navigation ne propose que ce que son rôle lui ouvre, en français. |
+| 1 | Sur l'écran de connexion de l'application (`/connexion`), taper l'identifiant `dr.gagnon` caractère par caractère, puis le mot de passe de démonstration (lu dans comptes-ovh.json), et choisir « Se connecter » | Le formulaire rempli (mot de passe masqué), puis le bouton activé | Le docteur Gagnon, pilote clinique, se connecte. Son tableau de coordination s'ouvre. |
+| 2 | Parcourir l'accueil du regard : demandes, interventions, anomalies | Son tableau de coordination : demandes à traiter, interventions non assignées, anomalies, charge de l'équipe | Voici ce qui l'attend en arrivant : demandes à traiter, interventions à assigner, anomalies, et la charge de son équipe. |
+| 3 | Survoler les rubriques de la navigation, une à une | Les rubriques du profil, en français, et seulement elles | La navigation ne propose que ce que son rôle lui ouvre, en français. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
 - Après « Se connecter », l'adresse n'est plus `/connexion` ni `/` (la vitrine n'apparaît jamais).
 - `<html lang="fr">` ; le titre de niveau 1 de l'accueil est visible au moins 4 s.
-- Le menu ouvert ne contient que des entrées du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`).
+- La navigation ne contient que des rubriques du profil (comparées à `e2e/ovh/donnees/acces-par-profil.json`).
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
 **Fin et suite** : L'accueil reste à l'écran ; la diapositive suivante part de lui par le menu.
@@ -100,13 +100,13 @@
 **Ce que montre la diapositive** : Le répertoire des partenaires : inscrire (type manquant refusé), fiche complète, entente, capacité modifiée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 8.1 — Répertoire des partenaires » — profil pilotage clinique — DEMO-PIL-02.
-- **Écran** : menu Suivi → `/partenaires` — titre « Répertoire des partenaires ».
+- **Écran** : menu Partenaires → `/partenaires` — titre « Répertoire des partenaires ».
 - **État de départ** : Demandes de services, en français.
 - **Reprend** : `OVH-8.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Répertoire des partenaires » | Le répertoire, paginé | Le pilote clinique ouvre le répertoire des partenaires. |
+| 1 | Menu Partenaires → « Répertoire des partenaires » | Le répertoire, paginé | Le pilote clinique ouvre le répertoire des partenaires. |
 | 2 | « Inscrire un partenaire » | Le formulaire vide | Il inscrit un nouveau partenaire. |
 | 3 | Taper seulement le nom « VINA Aide à domicile », « Enregistrer » | « Une valeur de « Types de partenaires et de prestataires » est obligatoire. » | Il ne donne que le nom, VINA Aide à domicile, et enregistre : la fiche est refusée, l'écran dit que le type manque. |
 | 4 | Type EÉSAD, téléphone 418-555-0190 | Les champs remplis | Il choisit le type, entreprise d'économie sociale, et donne le téléphone. |
@@ -132,13 +132,13 @@
 **Ce que montre la diapositive** : Un questionnaire se conçoit sans programmation : code normalisé, doublon refusé, trois questions, validation croisée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.3 — Formulaires configurables avec validations » — profil pilotage clinique — DEMO-PIL-03.
-- **Écran** : menu Configuration → `/questionnaires` — titre « Questionnaires ».
+- **Écran** : menu Administration → `/questionnaires` — titre « Questionnaires ».
 - **État de départ** : Fiche du partenaire.
 - **Reprend** : `OVH-4.3-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Configuration → « Questionnaires » | La conception des questionnaires | Le pilote ouvre la conception des questionnaires, sans aucune programmation. |
+| 1 | Menu Administration → « Questionnaires » | La conception des questionnaires | Le pilote ouvre la conception des questionnaires, sans aucune programmation. |
 | 2 | « Nouveau brouillon » : titre « Prise de tension à domicile », code tapé en minuscules | Le code normalisé en majuscules | Il crée le brouillon d'une prise de tension à domicile : le code saisi en minuscules est aussitôt normalisé en majuscules. |
 | 3 | Second brouillon au même code | « Ce code est déjà pris par un brouillon existant » ; création impossible | Il tente un second questionnaire au même code : l'écran le refuse dès la saisie. |
 | 4 | « Annuler » | Retour à la liste | Il annule cette création. |
@@ -160,7 +160,7 @@
 **Ce que montre la diapositive** : Le cycle de vie d'un outil clinique : essai en bac à sable, publication, nouvelle version, retrait de la première.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.10 — Cycle de vie des outils cliniques » — profil pilotage clinique — DEMO-PIL-04.
-- **Écran** : menu Configuration → `/questionnaires` — titre « Questionnaires ».
+- **Écran** : menu Administration → `/questionnaires` — titre « Questionnaires ».
 - **État de départ** : Éditeur du brouillon, laissé par la diapositive 3.
 - **Reprend** : `OVH-4.10-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -210,14 +210,14 @@
 **Ce que montre la diapositive** : Disponibilités de l'équipe et horaire d'un intervenant : exception prévue, puis annulée avec motif.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.1 — Horaires, disponibilités et absences » — profil pilotage clinique — DEMO-PIL-06.
-- **Écran** : menu Suivi → `/disponibilites-de-l-equipe` — titre « Disponibilités de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/disponibilites-de-l-equipe` — titre « Disponibilités de l'équipe ».
 - **État de départ** : Types de plan.
 - **Reprend** : `OVH-5.1-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Disponibilités de l'équipe », équipe du secteur Nord | La semaine de l'équipe, jour par jour, statut de chacun | Le pilote ouvre les disponibilités de l'équipe : la semaine, jour par jour, avec le statut de chacun. |
-| 2 | Menu Configuration → « Horaires », choisir Julie Tremblay | Son horaire type : version 1, en vigueur, quarts et secteurs | Il passe à la gestion des horaires : l'horaire type de Julie Tremblay paraît, avec ses quarts et ses secteurs. |
+| 1 | Menu Agenda et tournées → « Disponibilités de l'équipe », équipe du secteur Nord | La semaine de l'équipe, jour par jour, statut de chacun | Le pilote ouvre les disponibilités de l'équipe : la semaine, jour par jour, avec le statut de chacun. |
+| 2 | Menu Agenda et tournées → « Horaires », choisir Julie Tremblay | Son horaire type : version 1, en vigueur, quarts et secteurs | Il passe à la gestion des horaires : l'horaire type de Julie Tremblay paraît, avec ses quarts et ses secteurs. |
 | 3 | « Prévoir une exception » : un jeudi non travaillé, motif « Formation régionale », enregistrer | L'exception à sa date | Il prévoit une exception : un jeudi non travaillé, pour une formation régionale. |
 | 4 | « Annuler l'exception », motif « Formation reportée » | L'exception reste, marquée annulée | La formation est reportée : il annule l'exception ; elle reste à la liste, marquée annulée. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -235,16 +235,16 @@
 **Ce que montre la diapositive** : Une intervention unique se planifie : service, durée, fenêtre, priorité, lieu, compétence ; durée hors fenêtre refusée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.2 — Planification d'interventions uniques ou récurrentes » — profil pilotage clinique — DEMO-PIL-07.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Gestion des horaires.
 - **Reprend** : `OVH-5.2-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Agenda », « Planifier une intervention » | Le formulaire | Le pilote ouvre l'agenda et planifie une intervention. |
+| 1 | Menu Agenda et tournées → « Agenda », « Planifier une intervention » | Le formulaire | Le pilote ouvre l'agenda et planifie une intervention. |
 | 2 | Équipe du secteur Nord, visite à domicile, soins infirmiers, priorité régulière | Les listes remplies | Une visite à domicile en soins infirmiers, de priorité régulière. |
 | 3 | Taper « Bouch », choisir Sophie Boucher | L'usagère choisie | Il cherche l'usagère par les premières lettres de son nom. |
-| 4 | Lieu, jour (jeudi de la semaine suivante), fenêtre 09:00–11:00, compétence requise cochée | Les champs remplis | Il donne le lieu, le jour, une fenêtre de neuf à onze heures, et une compétence requise. |
+| 4 | Lieu, jour (jeudi, à trois semaines), fenêtre 09:00–11:00, compétence requise cochée | Les champs remplis | Il donne le lieu, le jour, une fenêtre de neuf à onze heures, et une compétence requise. |
 | 5 | Durée 180, « Planifier » | « La durée de l'intervention dépasse sa fenêtre horaire. » | Une durée de trois heures dépasse la fenêtre : elle est refusée. |
 | 6 | Durée 45, « Planifier » | « Intervention planifiée. » | Ramenée à quarante-cinq minutes, l'intervention est planifiée. |
 | 7 | Avancer l'agenda jusqu'à la semaine de la visite, l'ouvrir | Le panneau : « À assigner », compétence requise | À l'agenda de l'équipe, la visite paraît, encore à assigner. |
@@ -264,7 +264,7 @@
 **Ce que montre la diapositive** : Une série hebdomadaire se planifie d'un coup : trois appels de suivi.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.2 — Planification d'interventions uniques ou récurrentes » — profil pilotage clinique — DEMO-PIL-08.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Agenda, à la semaine de la visite.
 - **Reprend** : `OVH-5.2-2` (gestes et données déjà éprouvés sur OVH).
 
@@ -288,7 +288,7 @@
 **Ce que montre la diapositive** : Une assignation hors disponibilité est signalée ; l'accepter exige un motif, consigné.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.3 — Conflits d'horaire et assignations incompatibles signalés » — profil pilotage clinique — DEMO-PIL-09.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Agenda.
 - **Reprend** : `OVH-5.3-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -312,7 +312,7 @@
 **Ce que montre la diapositive** : Une intervention se déplace (pas dans le passé), puis s'annule avec motif, à l'agenda même.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.8 — Agenda unique des visites, appels et rencontres » — profil pilotage clinique — DEMO-PIL-10.
-- **Écran** : menu Suivi → `/agenda` — titre « Agenda ».
+- **Écran** : menu Agenda et tournées → `/agenda` — titre « Agenda ».
 - **État de départ** : Agenda.
 - **Reprend** : `OVH-5.8-2` (gestes et données déjà éprouvés sur OVH).
 
@@ -337,13 +337,13 @@
 **Ce que montre la diapositive** : Les routes se génèrent et s'optimisent ; une visite non localisée est nommée avec sa raison.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.1 — Génération et optimisation des routes » — profil pilotage clinique — DEMO-PIL-11.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Agenda.
 - **Reprend** : `OVH-6.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour préparé | La journée de cinq visites | Le pilote ouvre les routes de l'équipe de Rimouski, pour une journée de cinq visites. |
+| 1 | Menu Agenda et tournées → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour préparé | La journée de cinq visites | Le pilote ouvre les routes de l'équipe de Rimouski, pour une journée de cinq visites. |
 | 2 | « Optimiser » | Les adresses localisées puis réparties ; une nouvelle version « Optimisation » | Il lance l'optimisation : une nouvelle version du plan paraît. |
 | 3 | Parcourir les routes | Quatre visites placées | Les quatre visites de Rimouski sont placées, chacune sur une route. |
 | 4 | Pointer la section des non affectées | « n'a pas pu être localisée » | La cinquième, à une adresse inexistante, est nommée à part, avec sa raison. |
@@ -362,7 +362,7 @@
 **Ce que montre la diapositive** : Les routes s'affichent sur une carte : séquence, distances et temps ; la carte se manipule au clavier.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.3 — Routes sur une carte : séquence, distances et temps » — profil pilotage clinique — DEMO-PIL-12.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Plan du jour.
 - **Reprend** : `OVH-6.3-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -386,7 +386,7 @@
 **Ce que montre la diapositive** : Le répartiteur modifie une route, verrouille une visite et relance l'optimisation.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.2 — Modifier, verrouiller et relancer une route » — profil pilotage clinique — DEMO-PIL-13.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Plan du jour.
 - **Reprend** : `OVH-6.2-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -410,14 +410,14 @@
 **Ce que montre la diapositive** : Les interventions non assignées ou en chevauchement sont relevées et signalées.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.7 — Interventions impossibles, non assignées ou en chevauchement signalées » — profil pilotage clinique — DEMO-PIL-14.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Plan du jour.
 - **Reprend** : `OVH-6.7-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | « Relever les anomalies » des sept prochains jours | La liste des anomalies et leur décompte | Il relève les anomalies de planification des sept prochains jours. |
-| 2 | Pointer la visite de la rue Saint-Germain Est | Aucun intervenant ; son lieu | Une visite de cette semaine n'a aucun intervenant : elle paraît, avec son lieu. |
+| 2 | Pointer la visite de la rue Saint-Germain Est | Aucun intervenant ; son lieu | Une visite des prochains jours n'a aucun intervenant : elle paraît, avec son lieu. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -433,7 +433,7 @@
 **Ce que montre la diapositive** : La route se réaffecte vite : le plan s'applique aux assignations, motif exigé.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.5 — Réaffectation rapide d'une route » — profil pilotage clinique — DEMO-PIL-15.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Plan du jour.
 - **Reprend** : `OVH-6.5-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -457,14 +457,14 @@
 **Ce que montre la diapositive** : Le plan signé par l'intervenante attend la cosignature du pilotage : il cosigne depuis sa file.
 
 - **Carton-titre** (4 s, README § 4.1) : « 4.8 — Signature, approbation et cosignature » — profil pilotage clinique — DEMO-PIL-16.
-- **Écran** : menu Suivi → `/signatures` — titre « Documents à cosigner ou à approuver ».
+- **Écran** : menu Coordination → `/signatures` — titre « Documents à cosigner ou à approuver ».
 - **État de départ** : Écran de connexion : le pilote se reconnecte par l'écran réel (identifiant tapé), puis arrive à son tableau de bord.
 - **Reprend** : `OVH-4.8-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Se connecter (`dr.gagnon`) | Le tableau de bord | Le docteur Gagnon revient. Un plan l'attend. |
-| 2 | Menu Suivi → « À cosigner ou approuver » | Le PTI de Sophie Boucher, signé par Julie Tremblay | Il trouve le plan dans sa file des documents à cosigner, et l'ouvre. |
+| 2 | Menu Coordination → « À cosigner ou approuver » | Le PTI de Sophie Boucher, signé par Julie Tremblay | Il trouve le plan dans sa file des documents à cosigner, et l'ouvre. |
 | 3 | « Cosigner », confirmer l'identité au besoin | La cosignature, à son nom ; la file se vide de ce document | Il le cosigne : la cosignature est faite, à son nom. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -481,13 +481,13 @@
 **Ce que montre la diapositive** : Le rapprochement autorisé, planifié, rendu et facturé signale les écarts ; la correction de l'intervenante s'approuve ici.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.4 — Rapprochement autorisé, planifié, rendu et facturé · 7.5 — Correction d'un service rendu journalisée et approuvée » — profil pilotage clinique — DEMO-PIL-17.
-- **Écran** : menu Suivi → `/services-rendus` — titre « Services rendus ».
+- **Écran** : menu Services rendus → `/services-rendus` — titre « Services rendus ».
 - **État de départ** : File des cosignatures.
 - **Reprend** : `OVH-7.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Services rendus », période d'aujourd'hui, « Afficher » | La file de rapprochement | Le pilote ouvre les services rendus, pour la période d'aujourd'hui. |
+| 1 | Menu Services rendus → « Services rendus », période d'aujourd'hui, « Afficher » | La file de rapprochement | Le pilote ouvre les services rendus, pour la période d'aujourd'hui. |
 | 2 | Parcourir les pages (pas à pas) | La visite écourtée : « Service qui n'a pas été entièrement réalisé » ; « Sans autorisation » | La file rapproche ce qui était autorisé, planifié, rendu et facturé : les écarts sont signalés. |
 | 3 | Période dont la fin précède le début, « Afficher » | « La période va du premier au dernier jour » | Une période inversée est refusée. |
 | 4 | Onglet « Corrections à approuver » | La correction de Julie Tremblay (acte 5) | Celle de Julie Tremblay attend son approbation. |
@@ -507,7 +507,7 @@
 **Ce que montre la diapositive** : Un autre mécanisme de confirmation, propre à son profil : la saisie administrative a posteriori, provenance exigée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 7.6 — Plusieurs mécanismes de confirmation selon le profil » — profil pilotage clinique — DEMO-PIL-18.
-- **Écran** : menu Suivi → `/services-rendus` — titre « Services rendus ».
+- **Écran** : menu Services rendus → `/services-rendus` — titre « Services rendus ».
 - **État de départ** : Services rendus.
 - **Reprend** : `OVH-7.6-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -531,14 +531,14 @@
 **Ce que montre la diapositive** : La route exécutée se compare à la route planifiée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 6.6 — Route planifiée, route exécutée et motifs d'écart » — profil pilotage clinique — DEMO-PIL-19.
-- **Écran** : menu Suivi → `/routes` — titre « Routes de l'équipe ».
+- **Écran** : menu Agenda et tournées → `/routes` — titre « Routes de l'équipe ».
 - **État de départ** : Services rendus.
 - **Reprend** : `OVH-6.6-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour du plan | Le plan appliqué | Le pilote relit le plan du jour. |
-| 2 | « Route exécutée », « Comparer au réalisé » | La route exécutée de chaque intervenante, chaque visite placée | La route exécutée paraît, comparée à la planifiée. |
+| 1 | Menu Agenda et tournées → « Routes de l'équipe », équipe « Soutien à domicile — Rimouski (démonstration des routes) », jour du plan | Le plan appliqué | Le pilote relit le plan du jour. |
+| 2 | « Route exécutée », « Comparer au réalisé » | Chaque visite du plan sous « Route exécutée de », son constat et son motif d'écart | La route exécutée se compare, visite par visite, à la route planifiée. Ce jour n'est pas encore venu : aucune visite n'y est constatée. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
@@ -554,14 +554,14 @@
 **Ce que montre la diapositive** : Une intervention se transfère à une collègue, avec motif, sans rien perdre : continuité des suivis.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.5 — Transfert ou réassignation d'une intervention avec traçabilité · 2.7 — Continuité des suivis lors d'un changement d'intervenant » — profil pilotage clinique — DEMO-PIL-20.
-- **Écran** : menu Suivi → `/continuite` — titre « Continuité des suivis ».
+- **Écran** : menu Agenda et tournées → `/continuite` — titre « Continuité des suivis ».
 - **État de départ** : Routes de l'équipe.
 - **Reprend** : `OVH-5.5-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Agenda : planifier une visite un mercredi 10:00–12:00, l'assigner à Julie Tremblay | « Intervenants assignés » : Julie Tremblay | Une visite du mercredi est assignée à Julie Tremblay. |
-| 2 | Menu Suivi → « Continuité des suivis » ; interventions à venir de Julie Tremblay, ce mercredi | La visite de 10 h | Julie Tremblay sera absente : le pilote ouvre la continuité des suivis. |
+| 2 | Menu Agenda et tournées → « Continuité des suivis » ; interventions à venir de Julie Tremblay, ce mercredi | La visite de 10 h | Julie Tremblay sera absente : le pilote ouvre la continuité des suivis. |
 | 3 | « Remplaçants possibles », choisir Marie Côté, motif « Absence de l'intervenant », « Remplacer » | La visite quitte la liste de Julie Tremblay | Il choisit sa collègue, Marie Côté, donne le motif, et remplace. |
 | 4 | Agenda de l'équipe, mercredi | La visite au nom de Marie Côté | À l'agenda, la visite porte maintenant le nom de sa collègue. |
 | 5 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -579,19 +579,19 @@
 **Ce que montre la diapositive** : Un transfert en bloc se prépare : même intervenant refusé, aperçu de tout ce qui passerait, rien encore déplacé.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.12 — Transfert en bloc d'une charge de cas · 2.7 — Continuité des suivis lors d'un changement d'intervenant » — profil pilotage clinique — DEMO-PIL-21.
-- **Écran** : menu Suivi → `/continuite` — titre « Continuité des suivis ».
+- **Écran** : menu Agenda et tournées → `/continuite` — titre « Continuité des suivis ».
 - **État de départ** : Continuité des suivis.
 - **Reprend** : `OVH-5.12-1`, `OVH-2.7-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | « Transfert de charge » : part Julie Tremblay ; reçoit Julie Tremblay (erreur) ; date, motif ; « Aperçu » | Refus : même personne des deux côtés | Par erreur, il la choisit des deux côtés : c'est refusé. |
-| 2 | Reçoit Marie Côté, « Aperçu » | Tâches, rendez-vous, plans et suivis listés ; « rien n'est encore transféré » | L'aperçu détaille ce qui passerait, tâches, rendez-vous, plans, suivis ; rien n'est encore transféré. |
+| 2 | Reçoit Marie Côté, « Aperçu » | « Passe à » devant chaque élément de la charge ; « Transférer » attend encore | L'aperçu énumère, élément par élément, ce qui passerait à sa collègue. Rien n'est encore transféré. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- L'aperçu mentionne « rien n'est encore transféré ».
+- L'aperçu énumère au moins un élément qui passe ; l'annonce aux lecteurs d'écran dit « rien n'est encore transféré ».
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -602,7 +602,7 @@
 **Ce que montre la diapositive** : Les services d'un usager se suspendent avec motif (pas dans le passé), puis reprennent ; l'historique garde tout.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.11 — Suspendre, annuler, reporter ou reprendre les services » — profil pilotage clinique — DEMO-PIL-22.
-- **Écran** : menu Suivi → `/continuite` — titre « Continuité des suivis ».
+- **Écran** : menu Agenda et tournées → `/continuite` — titre « Continuité des suivis ».
 - **État de départ** : Continuité des suivis.
 - **Reprend** : `OVH-5.11-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -627,13 +627,13 @@
 **Ce que montre la diapositive** : Le suivi des interventions compte chaque état et se filtre.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.6 — Suivi des interventions par état » — profil pilotage clinique — DEMO-PIL-23.
-- **Écran** : menu Suivi → `/suivi-des-interventions` — titre « Services rendus ».
+- **Écran** : menu Services rendus → `/suivi-des-interventions` — titre « Services rendus ».
 - **État de départ** : Continuité des suivis.
 - **Reprend** : `OVH-5.6-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Suivi des interventions », son équipe, « Afficher » | Le décompte des dix états | Le décompte donne, pour chacun des dix états, le nombre d'interventions de la période. |
+| 1 | Menu Services rendus → « Suivi des interventions », son équipe, « Afficher » | Le décompte des dix états | Le décompte donne, pour chacun des dix états, le nombre d'interventions de la période. |
 | 2 | Filtre état « Annulée », « Afficher » | Les annulées retenues sur le total | Il filtre les annulées : le suivi dit combien sont retenues, sur le total. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -650,13 +650,13 @@
 **Ce que montre la diapositive** : La charge de travail se lit par équipe et par intervenant : planifié contre réalisé, territoire, activité, heures directes.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.9 — Charge de travail de l'équipe et de chaque intervenant » — profil pilotage clinique — DEMO-PIL-24.
-- **Écran** : menu Suivi → `/charge-de-travail` — titre « Charge de travail ».
+- **Écran** : menu Agenda et tournées → `/charge-de-travail` — titre « Charge de travail ».
 - **État de départ** : Suivi des interventions.
 - **Reprend** : `OVH-5.9-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Charge de travail », son équipe, « Afficher » | Heures planifiées et réalisées par intervenant | Pour chaque intervenant, les heures planifiées en regard des heures réalisées. |
+| 1 | Menu Agenda et tournées → « Charge de travail », son équipe, « Afficher » | Heures planifiées et réalisées par intervenant | Pour chaque intervenant, les heures planifiées en regard des heures réalisées. |
 | 2 | Territoire Nord, activité « Visite à domicile », « Afficher » | Les heures directes à part | Restreinte au territoire Nord et aux visites à domicile, les heures directes avec l'usager se lisent à part. |
 | 3 | Période inversée, « Afficher » | Le refus et ce qu'il faut corriger | Une période dont la fin précède le début est refusée. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -674,19 +674,19 @@
 **Ce que montre la diapositive** : Les charges de cas se gèrent par programme et territoire.
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.10 — Charges de cas par programme et territoire » — profil pilotage clinique — DEMO-PIL-25.
-- **Écran** : menu Suivi → `/charges-de-cas` — titre « Charges de cas ».
+- **Écran** : menu Agenda et tournées → `/charges-de-cas` — titre « Charges de cas ».
 - **État de départ** : Charge de travail.
 - **Reprend** : `OVH-5.10-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Charges de cas » | Usagers attribués par intervenant, comparés à la cible | Pour chaque intervenant, les usagers attribués, comparés à sa cible. |
-| 2 | Territoire Nord, programme SAPA, « Afficher » | « Charge de cas affichée. » | Filtrées par territoire et par programme. |
+| 1 | Menu Agenda et tournées → « Charges de cas » | Usagers attribués par intervenant ; « Aucune cible fixée » | Pour chaque intervenant, les usagers attribués, en regard de la cible de l'établissement : ici, aucune n'est fixée. |
+| 2 | Territoire Nord, programme SAPA, « Afficher » | Le territoire Nord : usagers rattachés, avec un intervenant, par programme | Filtrées par territoire et par programme, les charges disent combien d'usagers ont déjà leur intervenant. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :
 
-- Le message « Charge de cas affichée. » est visible.
+- Le territoire Nord paraît avec ses usagers rattachés.
 - Tenue ≥ 1,2 s après chaque enregistrement ; le message est dans le champ de vision.
 - Commun à toutes les diapositives : carton-titre puis titre de l'écran visibles (README § 6.1), tenue ≥ 1,2 s après chaque geste, axe-core sans violation dans l'état final, aucune erreur 5xx, aucune valeur brute (`NaN`, `undefined`).
 
@@ -697,13 +697,13 @@
 **Ce que montre la diapositive** : La liste d'attente : la priorité change avec motif, l'historique la garde, la demande sort de la liste.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.5 — Listes d'attente par service » — profil pilotage clinique — DEMO-PIL-26.
-- **Écran** : menu Suivi → `/listes-d-attente` — titre « Listes d'attente ».
+- **Écran** : menu Demandes → `/listes-d-attente` — titre « Demandes de services ».
 - **État de départ** : Charges de cas.
 - **Reprend** : `OVH-2.5-2` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Listes d'attente », soins infirmiers | L'inscription de Rose Lavoie (acte 3) | Le pilote retrouve l'inscription faite à l'accueil pour Rose Lavoie. |
+| 1 | Menu Demandes → « Listes d'attente », soins infirmiers | L'inscription de Rose Lavoie (acte 3) | Le pilote retrouve l'inscription faite à l'accueil pour Rose Lavoie. |
 | 2 | Priorité « Prioritaire », « Enregistrer » sans motif | Refus : motif exigé | Il la rend prioritaire, sans motif : c'est refusé. |
 | 3 | Motif « Proche aidant épuisé », « Enregistrer » | La priorité changée | Avec le motif, la priorité est changée. |
 | 4 | Déplier l'historique des priorités | Le motif gardé | L'historique des priorités garde le motif. |
@@ -723,13 +723,13 @@
 **Ce que montre la diapositive** : Les délais des demandes se mesurent : le rapport se produit et s'exporte.
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.3 — Délais entre réception, assignation, première intervention et prise en charge · 11.1 — Extraction de rapports » — profil pilotage clinique — DEMO-PIL-27.
-- **Écran** : menu Analyse → `/rapports` — titre « Rapports ».
+- **Écran** : menu Indicateurs → `/rapports` — titre « Rapports ».
 - **État de départ** : Listes d'attente.
 - **Reprend** : `OVH-2.3-2`, `OVH-11.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Analyse → « Rapports », 90 jours | Les rapports offerts | Le pilote ouvre les rapports, sur les quatre-vingt-dix derniers jours. |
+| 1 | Menu Indicateurs → « Rapports », 90 jours | Les rapports offerts | Le pilote ouvre les rapports, sur les quatre-vingt-dix derniers jours. |
 | 2 | « Délais des demandes de services », « Produire » | Le tableau : délais par service et par territoire | Il produit le rapport des délais des demandes : réception, assignation, première intervention, prise en charge. |
 | 3 | « Exporter en CSV » | Le téléchargement ; mêmes lignes que le tableau | Il l'exporte : l'export porte les mêmes lignes que le tableau. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -747,7 +747,7 @@
 **Ce que montre la diapositive** : Le rapport se trie, se filtre, s'enregistre en vue, et donne le détail derrière l'indicateur.
 
 - **Carton-titre** (4 s, README § 4.1) : « 11.2 — Filtrer, trier, enregistrer des vues et voir le détail » — profil pilotage clinique — DEMO-PIL-28.
-- **Écran** : menu Analyse → `/rapports` — titre « Rapports ».
+- **Écran** : menu Indicateurs → `/rapports` — titre « Rapports ».
 - **État de départ** : Rapport des délais.
 - **Reprend** : `OVH-11.2-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -773,13 +773,13 @@
 **Ce que montre la diapositive** : Le dictionnaire de données est documenté, se cherche et se télécharge, pour l'exploitation autonome.
 
 - **Carton-titre** (4 s, README § 4.1) : « 11.3 — Dictionnaire de données et exploitation autonome » — profil pilotage clinique — DEMO-PIL-29.
-- **Écran** : menu Analyse → `/dictionnaire-de-donnees` — titre « Dictionnaire de données ».
+- **Écran** : menu Indicateurs → `/dictionnaire-de-donnees` — titre « Dictionnaire de données ».
 - **État de départ** : Rapports.
 - **Reprend** : `OVH-11.3-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Analyse → « Dictionnaire de données » | Chaque table décrite | Le dictionnaire de données : chaque table y est décrite. |
+| 1 | Menu Indicateurs → « Dictionnaire de données » | Chaque table décrite | Le dictionnaire de données : chaque table y est décrite. |
 | 2 | Chercher « usager » | Seules les tables concernées | Il cherche le mot usager : seules les tables qui en parlent restent. |
 | 3 | « Télécharger en CSV » | Le téléchargement | Le dictionnaire se télécharge aussi. |
 | 4 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
@@ -797,13 +797,13 @@
 **Ce que montre la diapositive** : La recherche détaillée trouve un usager par nom, prénom, NAM et date de naissance, et dit quand rien ne répond.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.3 — Recherche d'usager multicritère » — profil pilotage clinique — DEMO-PIL-30.
-- **Écran** : menu Suivi → `/registre-usagers` — titre « Usagers ».
+- **Écran** : menu Usagers → `/registre-usagers` — titre « Usagers ».
 - **État de départ** : Dictionnaire de données.
 - **Reprend** : `OVH-3.3-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Usagers », « Recherche détaillée » | Les critères | Le pilote ouvre le registre, en recherche détaillée. |
+| 1 | Menu Usagers → « Usagers », « Recherche détaillée » | Les critères | Le pilote ouvre le registre, en recherche détaillée. |
 | 2 | Nom « Boucher » | Sophie Boucher trouvée | Par son nom, Sophie Boucher est trouvée. |
 | 3 | Effacer ; NAM | Trouvée encore | Par son numéro d'assurance maladie, encore. |
 | 4 | Effacer ; date de naissance | Toujours elle | Par sa date de naissance : c'est toujours elle. |
@@ -823,7 +823,7 @@
 **Ce que montre la diapositive** : Le dossier s'exporte en entier, en archive et au format FHIR R4, avec son empreinte.
 
 - **Carton-titre** (4 s, README § 4.1) : « 3.8 — Export complet du dossier » — profil pilotage clinique — DEMO-PIL-31.
-- **Écran** : `/usagers/:identifiant/documents` — titre « Documents du dossier ».
+- **Écran** : `/usagers/:identifiant/documents` — titre « Boucher, Sophie ».
 - **État de départ** : Résultat de recherche : la fiche de Sophie Boucher.
 - **Reprend** : `OVH-3.8-1` (gestes et données déjà éprouvés sur OVH).
 
@@ -847,16 +847,16 @@
 **Ce que montre la diapositive** : Les services facturés se rapprochent des services autorisés et réalisés : tarif, facture, écart, contestation motivée.
 
 - **Carton-titre** (4 s, README § 4.1) : « 9.1 — Concordance des services facturés » — profil pilotage clinique — DEMO-PIL-32.
-- **Écran** : menu Suivi → `/factures-des-prestataires` — titre « Services rendus ».
+- **Écran** : menu Services rendus → `/factures-des-prestataires` — titre « Services rendus ».
 - **État de départ** : Documents du dossier.
 - **Reprend** : `OVH-9.1-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Factures des prestataires », partenaire VINA Aide à domicile | Son entente | Le pilote ouvre les factures des prestataires, et choisit le partenaire inscrit à l'acte 4. |
+| 1 | Menu Services rendus → « Factures des prestataires », partenaire VINA Aide à domicile | Son entente | Le pilote ouvre les factures des prestataires, et choisit le partenaire inscrit à l'acte 4. |
 | 2 | Tarif : soins infirmiers, 40 $ l'heure, à compter d'aujourd'hui, « Ajouter » | Le tarif à l'entente | Il fixe le tarif de l'entente : quarante dollars l'heure. |
-| 3 | Importer la facture du jour : 1 h facturée 60 $ | La facture importée | Il importe la facture du jour : une heure, facturée soixante dollars. |
-| 4 | « Rapprocher » | La ligne non concordante ; l'écart au tarif signalé | Il la rapproche : l'écart au tarif est signalé. |
+| 3 | Numéro, période et fichier de la facture du jour : 1 h facturée 60 $ | Le fichier joint | Il joint la facture du jour : une heure, facturée soixante dollars. |
+| 4 | « Importer et rapprocher » | La ligne non concordante ; l'écart au tarif signalé | Il l'importe, et elle se rapproche aussitôt : l'écart au tarif est signalé. |
 | 5 | « Contester », motif | La contestation, à son nom, avec son motif | Il conteste la facture, motif à l'appui. |
 | 6 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -873,13 +873,13 @@
 **Ce que montre la diapositive** : La transmission à I-CLSC se suit : l'écran montre l'état réel des flux (aucun destinataire réel sur la démonstration, ⛔ E-02).
 
 - **Carton-titre** (4 s, README § 4.1) : « 2.6 — Transmission à I-CLSC » — profil pilotage clinique — DEMO-PIL-33.
-- **Écran** : menu Suivi → `/interfaces` — titre « Suivi des interfaces ».
+- **Écran** : menu Administration → `/interfaces` — titre « Suivi des interfaces ».
 - **État de départ** : Factures des prestataires.
 - **Reprend** : `OVH-2.6-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Suivi des interfaces », période la plus large, « Actualiser » | Les flux et leur état | Les échanges avec I-CLSC : le suivi des interfaces. |
+| 1 | Menu Administration → « Suivi des interfaces », période la plus large, « Actualiser » | Les flux et leur état | Les échanges avec I-CLSC : le suivi des interfaces. |
 | 2 | Lire l'état ; puis « Reçus d'I-CLSC » | L'état réel, sans rien simuler | Aucun système I-CLSC réel n'est branché sur la démonstration : l'écran montre l'état réel des flux. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
@@ -896,13 +896,13 @@
 **Ce que montre la diapositive** : Les changements de situation venant des systèmes sources arrivent dans une file (aucun flux ADT réel, ⛔ E-03).
 
 - **Carton-titre** (4 s, README § 4.1) : « 5.4 — Changements de situation venant des systèmes sources » — profil pilotage clinique — DEMO-PIL-34.
-- **Écran** : menu Suivi → `/changements-de-situation` — titre « Changements de situation ».
+- **Écran** : menu Agenda et tournées → `/changements-de-situation` — titre « Changements de situation ».
 - **État de départ** : Suivi des interfaces.
 - **Reprend** : `OVH-5.4-1` (gestes et données déjà éprouvés sur OVH).
 
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
-| 1 | Menu Suivi → « Changements de situation » | La file réelle | Les changements de situation : hospitalisation, congé, décès, arrivent dans cette file. |
+| 1 | Menu Agenda et tournées → « Changements de situation » | La file réelle | Les changements de situation : hospitalisation, congé, décès, arrivent dans cette file. |
 | 2 | Lire l'état de la file | File réelle, vide ou non, telle quelle | Sur la démonstration, aucun flux réel n'est branché : la file est montrée telle quelle. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 

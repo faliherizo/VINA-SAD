@@ -54,6 +54,10 @@ const LIBELLES_DES_NATURES = (traduire: Traduction<keyof typeof LIBELLES_CYCLES_
   get EN_COURS() { return traduire('ecran.cycles-de-vie.en-cours'); },
   get FAITE() { return traduire('ecran.cycles-de-vie.faite-clot-la-tache'); },
   get ANNULEE() { return traduire('ecran.cycles-de-vie.annulee-clot-la-tache'); },
+  get NOUVELLE() { return traduire('ecran.cycles-de-vie.nouvelle'); },
+  get EN_ATTENTE() { return traduire('ecran.cycles-de-vie.en-attente'); },
+  get FERMEE() { return traduire('ecran.cycles-de-vie.fermee'); },
+  get REFUSEE() { return traduire('ecran.cycles-de-vie.refusee'); },
 });
 
 /**

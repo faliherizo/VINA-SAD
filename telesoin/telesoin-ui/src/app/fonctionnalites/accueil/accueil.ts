@@ -172,6 +172,13 @@ export class Accueil {
       roles: ['ROLE_TS_ADMINISTRATION'],
     },
     {
+      // US-628 : l'exploitant lisait « Aucun espace ne vous est ouvert » alors que ses écrans lui étaient offerts.
+      titre: 'ecran.accueil.espace.exploitation.titre',
+      description: 'ecran.accueil.espace.exploitation.description',
+      chemin: '/exploitation',
+      roles: ['ROLE_TS_SUPER_ADMIN'],
+    },
+    {
       // Première carte pour l'usagère, et seule carte qu'elle voit : l'accueil ne lui proposait
       // rien du tout, alors que tout le reste de la plateforme existe pour son suivi.
       titre: 'ecran.accueil.espace.mon-suivi.titre',

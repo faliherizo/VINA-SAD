@@ -2,7 +2,7 @@
 
 > Devis **13.11** (nomenclature logicielle ou preuve équivalente des composants critiques) et **16.3**
 > (inventaire des composantes et dépendances). Décision : [ADR-0046](adr/ADR-0046-chaine-de-livraison-sbom-cyclonedx-et-gestion-des-vulnerabilites.md).
-> Révision 2026-11-20.
+> Révision 2026-12-15 : remise avant l'adjudication, selon l'[addenda no 4](../questions/reponses_addenda_4.md) (§ 4).
 
 ## 1. Ce qui est inventorié
 
@@ -74,17 +74,54 @@ la main : cadriciel (Spring Boot, Angular, Expo/React Native), sécurité (Sprin
 JOSE+JWT pour l'OIDC), accès aux données (pilote PostgreSQL, Liquibase), temps réel (`livekit-client`, `@stomp/stompjs`), IA
 (`com.anthropic:*`), et images de base (Temurin JRE, nginx non privilégié).
 
-## 4. Essais
+## 4. Remise à l'organisme avant l'adjudication (addenda no 4)
+
+L'organisme n'exige **aucune SBOM au dépôt** (21 décembre 2026). Le plus bas soumissionnaire conforme la remet **avant
+que le contrat puisse lui être adjugé**, aux personnes que l'organisme désigne au besoin. Une SBOM décrit la surface
+d'attaque : elle ne figure ni dans la soumission, ni sur la vitrine, ni dans un courriel ordinaire.
+
+| Pièce | Critère | Format | Source |
+|---|---|---|---|
+| API, application web, application mobile | 13.11, 16.3 | CycloneDX 1.6 (JSON; XML aussi pour l'API) | Artefact `sbom-<commit>` de la CI, avec `SHA256SUMS` |
+| Images de conteneurs de l'API et de l'interface | 13.11, 16.3 | CycloneDX 1.6 | Artefact `securite-<commit>` : `image-api.cdx.json`, `image-ui.cdx.json` |
+| Client de relevé des horaires, facultatif et installé chez l'organisme | 13.5 | CycloneDX 1.6 | Produite depuis l'image remise (commande ci-dessous) |
+
+**Assembler l'ensemble** de la version démontrée (celle que l'organisme a vue, dont `.env.livraison` donne le commit) :
+
+```bash
+gh run download <exécution> -n sbom-<commit> -D remise-sbom
+gh run download <exécution> -n securite-<commit> -D securite
+cp securite/image-api.cdx.json securite/image-ui.cdx.json remise-sbom/
+docker build -t telesoin-releve-des-horaires:1.0 telesoin/outils/releve-des-horaires
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.68.1 \
+  image --quiet --format cyclonedx telesoin-releve-des-horaires:1.0 > remise-sbom/releve-des-horaires.cdx.json
+cd remise-sbom && shasum -a 256 -c SHA256SUMS && shasum -a 256 *.json *.xml > SHA256SUMS
+```
+
+Répété le 2026-12-15 sur la version alors en démonstration (`29380507912d`, exécution 49644523614) : empreintes exactes;
+API 211 composants, interface 68, mobile 586, image de l'API 281, image de l'interface 72, client de relevé 218 (tous
+venus de son image de base : il n'a aucune dépendance tierce).
+
+**Remettre** :
+
+1. Demander à l'organisme, par écrit, le nom des destinataires et le canal protégé qu'il préfère; à défaut, proposer un
+   dépôt chiffré à accès nominatif, limité dans le temps.
+2. Marquer l'envoi « Confidentiel — renseignements de sécurité »; communiquer les empreintes par un autre canal.
+3. Consigner la date, la version, les empreintes et les destinataires.
+4. Joindre le rapport d'analyse des vulnérabilités de la même version s'il est demandé (artefact `securite-<commit>`).
+
+Les artefacts de la CI sont conservés 400 jours, bien au-delà de la validité des soumissions (4 février 2027, 6 mars au plus
+tard).
+
+## 5. Essais
 
 - Générateur de repli : `cd telesoin && node --test --experimental-test-coverage --test-coverage-include='outils/sbom/nomenclature-hors-ligne.mjs' --test-coverage-lines=96 --test-coverage-branches=92 'outils/sbom/*.test.mjs'`
   — 19 essais, 100 % des lignes, 98,6 % des branches; exécuté par la CI avant toute production.
 - Construction hors ligne inchangée : les profils `sbom` et `vulnerabilites` ne sont jamais actifs par
   défaut (`mvn -o -q clean verify` vert).
 
-## 5. Ce qui reste à faire
+## 6. Ce qui reste à faire
 
-- Le mode `--reseau` a tourné sur le poste le 2026-11-20 (API, interface, mobile); reste la **CI**
-  (activer GitHub Actions sur le dépôt distant), les **images** (Trivy n'est pas installé sur le
-  poste) et la première nomenclature de référence jointe à une version étiquetée.
-- Signature des images et attestation de la nomenclature (cosign) : prévue au § 9.3 de l'architecture
-  (« images signées, SBOM joint »), non outillée par ce lot.
+- Remettre l'ensemble du § 4 si notre soumission est la plus basse conforme.
+- Joindre la nomenclature de référence à la première version étiquetée. La CI, elle, produit et conserve les
+  nomenclatures de l'application et des images à chaque version livrée (constaté le 2026-12-15).

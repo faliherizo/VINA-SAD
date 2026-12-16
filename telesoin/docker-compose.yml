@@ -238,6 +238,13 @@ services:
       # refuser le démarrage tant que la configuration du fournisseur choisi n'est pas complète.
       # « azure » (défaut) : Key Vault et Blob de la production Azure. « openbao » et « s3 » : les services « cles » et
       # « documents » du profil auto-heberge, joints en TLS sous l'autorité d'essai (adresses par défaut ci-dessous).
+      # VinaSign : sceau, signature et horodatage RFC 3161 (ADR-0093, ADR-0273). Vide : signature interne seulement.
+      TELESOIN_VINASIGN_SERVEUR: ${TELESOIN_VINASIGN_SERVEUR:-}
+      TELESOIN_VINASIGN_EMETTEUR: ${TELESOIN_VINASIGN_EMETTEUR:-}
+      TELESOIN_VINASIGN_CLIENT_ID: ${TELESOIN_VINASIGN_CLIENT_ID:-}
+      TELESOIN_VINASIGN_CLE_PRIVEE: ${TELESOIN_VINASIGN_CLE_PRIVEE:-}
+      TELESOIN_VINASIGN_KID: ${TELESOIN_VINASIGN_KID:-}
+      TELESOIN_VINASIGN_ANCRES_HORODATAGE: ${TELESOIN_VINASIGN_ANCRES_HORODATAGE:-}
       TELESOIN_CLES_OBLIGATOIRE: ${TELESOIN_CLES_OBLIGATOIRE:-false}
       TELESOIN_DOCUMENTS_OBLIGATOIRE: ${TELESOIN_DOCUMENTS_OBLIGATOIRE:-false}
       TELESOIN_CLES_FOURNISSEUR: ${TELESOIN_CLES_FOURNISSEUR:-azure}
@@ -278,8 +285,10 @@ services:
     image: clamav/clamav:1.4
     # Devis 16.9 (ADR-0131) : clamd n'écoute en TCP que sur sa boucle locale; seul son relais TLS est joignable.
     entrypoint: ["/bin/sh", "/outils/clamd-sur-boucle-locale.sh"]
+    # Non « clamdcheck.sh » : il interroge « localhost », résolu d'abord en IPv6, où clamd n'écoute pas — la sonde le
+    # disait en panne alors qu'il analysait.
     healthcheck:
-      test: ["CMD", "clamdcheck.sh"]
+      test: ["CMD-SHELL", "echo PING | nc -w 5 127.0.0.1 3310 | grep -qx PONG"]
       interval: 30s
       timeout: 10s
       retries: 5

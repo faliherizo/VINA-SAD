@@ -5,6 +5,8 @@ import ca.vinaitsolution.telesoin.application.plateforme.ValeursOffertes;
 import ca.vinaitsolution.telesoin.application.signature.ChoixDeLaSignaturePersonnelleParParametre;
 import ca.vinaitsolution.telesoin.application.signature.ChoixDeLaSignatureSurPlaceParParametre;
 import ca.vinaitsolution.telesoin.application.signature.ChoixDuFournisseurParParametre;
+import ca.vinaitsolution.telesoin.application.signature.ExigencesDHorodatage;
+import ca.vinaitsolution.telesoin.application.signature.ExigencesDHorodatageParParametre;
 import ca.vinaitsolution.telesoin.application.signature.FournisseursDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.application.signature.ValeursOffertesDesVoiesDeSignature;
 import ca.vinaitsolution.telesoin.application.signature.VoiesDeSignatureParParametre;
@@ -20,6 +22,7 @@ import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle
 import ca.vinaitsolution.telesoin.domain.servicerendu.SignaturesSurPlace;
 import ca.vinaitsolution.telesoin.infrastructure.signature.ChoixDeLaSignaturePersonnelleParConfiguration;
 import ca.vinaitsolution.telesoin.infrastructure.signature.SignaturesSurPlaceParLeFournisseur;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.AncresDHorodatage;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.AttestationsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.EvenementsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignaturePersonnelleVinaSign;
@@ -29,6 +32,7 @@ import ca.vinaitsolution.telesoin.domain.signature.DepotSceauxDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.infrastructure.signature.ChoixDuFournisseurParConfiguration;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.AccesVinaSign;
+import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.HorodatageVinaSignTime;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.JetonsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignatureElectroniqueVinaSign;
 import java.net.URI;
@@ -208,7 +212,8 @@ public class ConfigurationSignatureElectronique {
     @Bean
     public FournisseursDeSignatureElectronique fournisseursDeSignatureElectronique(Environment environnement,
                                                                                  Clock horloge,
-                                                                                 VoiesDeSignatureRetenues voies) {
+                                                                                 VoiesDeSignatureRetenues voies,
+                                                                                 ExigencesDHorodatage exigences) {
         Binder lecteur = Binder.get(environnement);
         List<ServiceDeSignatureElectronique> offerts = new ArrayList<>(List.of(new SignatureAuthentifieeInterne(horloge)));
         vinaSign(lecteur, horloge).ifPresent(offerts::add);
@@ -218,7 +223,30 @@ public class ConfigurationSignatureElectronique {
                 Bindable.mapOf(String.class, String.class)).orElse(Map.of());
         exigerDesFournisseursOfferts(offerts, parDefaut, parEtablissement);
         return new FournisseursDeSignatureElectronique(offerts, new ChoixDuFournisseurParParametre(voies,
-                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement)));
+                new ChoixDuFournisseurParConfiguration(parDefaut, parEtablissement)),
+                new FournisseursDeSignatureElectronique.AutoriteDHorodatage(exigences, vinaSignTime(lecteur, horloge)));
+    }
+
+    /** L'horodatage exigé de chaque document signé, en paramètre de l'établissement (US-653, ADR-0273). */
+    @Bean
+    public ExigencesDHorodatage exigencesDHorodatage(ParametresDEtablissement parametres) {
+        return new ExigencesDHorodatageParParametre(parametres);
+    }
+
+    /**
+     * L'autorité d'horodatage VinaSign Time (US-653) : offerte si VinaSign a son adresse et si les certificats des
+     * autorités acceptées sont déclarés ({@code …vinasign.ancres-horodatage}); sans eux, un jeton ne se vérifierait pas.
+     */
+    static Optional<ServiceDeSignatureElectronique> vinaSignTime(Binder lecteur, Clock horloge) {
+        String ancres = lecteur.bind(PREFIXE + ".vinasign.ancres-horodatage", String.class).orElse("");
+        if (ancres.isBlank()) {
+            return Optional.empty();
+        }
+        return acces(lecteur).map(acces -> {
+            RestClient client = client(lecteur);
+            return new HorodatageVinaSignTime(acces, new JetonsVinaSign(acces, client, horloge, UUID::randomUUID,
+                    HorodatageVinaSignTime.PORTEE), AncresDHorodatage.dePem(ancres), client, horloge);
+        });
     }
 
     static Optional<ServiceDeSignatureElectronique> vinaSign(Binder lecteur, Clock horloge) {

@@ -74,8 +74,10 @@ export async function seConnecter(page: Page, role: Role): Promise<void> {
   if (existsSync(fichier) && Date.now() - statSync(fichier).mtimeMs < AGE_MAXIMUM_DE_LA_SESSION_MS) {
     const { cookies } = JSON.parse(readFileSync(fichier, 'utf8')) as { cookies: Parameters<BrowserContext['addCookies']>[0] };
     await page.context().addCookies(cookies);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForURL((adresse) => adresse.pathname !== '/', { timeout: 15_000 }).catch(() => undefined);
+    // « /accueil », jamais « / » : la racine est la vitrine publique, qui ne redirige pas une personne connectée.
+    // L'identité se garde par onglet : le premier écran la reprend du serveur, le second s'ouvre avec elle.
+    await page.goto('/connexion', { waitUntil: 'networkidle' });
+    await page.goto('/accueil', { waitUntil: 'domcontentloaded' });
     if (!/\/connexion/.test(page.url())) return;
     await page.context().clearCookies();
   }

@@ -19,6 +19,8 @@ services:
   api:
     # Sans limite, « MaxRAMPercentage=75 » se calcule sur la mémoire de l'hôte :
     # 12 Gio de tas maximal sur un serveur de 16 Gio, au détriment des voisins.
+    # Et 75 % de cette limite ne laissent que 375 Mio au métaespace, au code compilé et aux piles, qui en prennent
+    # davantage : sous charge, le noyau a tué l'API (pile de tournage, 2026-12-15). 58 % leur en laissent 630.
     mem_limit: 1500m
     logging: &journaux
       driver: json-file
@@ -32,6 +34,7 @@ services:
       courriel:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=58 -XX:+UseContainerSupport -Duser.timezone=America/Toronto
       TELESOIN_CONTEXTES_BD: ${TELESOIN_CONTEXTES_BD:-production,demo}
       TELESOIN_CLES_FOURNISSEUR: openbao
       TELESOIN_CLES_OPENBAO_ADRESSE: https://cles:8200

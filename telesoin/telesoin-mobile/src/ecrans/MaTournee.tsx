@@ -545,7 +545,7 @@ function Saisies(
               changer={(id) => setModeDeRealisation(id === '' ? null : id)} />
           ) : null}
           {tachesProposees.length > 0 ? (
-            <View style={styles.champBloc} accessibilityRole="list" accessibilityLabel={libelles.tachesRealisees}>
+            <View style={styles.champBloc} role="group" accessibilityLabel={libelles.tachesRealisees}>
               <Text style={styles.texte}>{libelles.tachesRealisees}</Text>
               {tachesProposees.map((tache) => (
                 <CaseACocher key={tache.id} libelle={tache.libelle} coche={taches.includes(tache.id)}

@@ -125,6 +125,7 @@ public class EtablirLaSessionHttp {
      * doit rester sérialisable si elle est un jour partagée entre instances.
      */
     static final String COMPTE_DE_CONNEXION = "telesoin.session.compte";
+    static final String NOM_DE_L_ETABLISSEMENT = "telesoin.session.nom-etablissement";
     static final String INACTIVITE = "telesoin.session.inactivite-secondes";
     static final String FENETRE_DE_REAUTHENTIFICATION = "telesoin.session.reauthentification-secondes";
     static final String AUTHENTIFIEE_A = "telesoin.session.authentifiee-a";
@@ -136,6 +137,7 @@ public class EtablirLaSessionHttp {
     private static void encadrer(HttpSession session, OuvrirUneSession.SessionOuverte ouverte) {
         OuvrirUneSession.Cadre cadre = ouverte.cadre();
         session.setAttribute(COMPTE_DE_CONNEXION, ouverte.identifiantDeConnexion());
+        session.setAttribute(NOM_DE_L_ETABLISSEMENT, ouverte.nomEtablissement());
         session.setAttribute(INACTIVITE, cadre.inactivite().toSeconds());
         session.setAttribute(FENETRE_DE_REAUTHENTIFICATION, cadre.fenetreDeReauthentification().toSeconds());
         session.setAttribute(AUTHENTIFIEE_A, cadre.authentifieeA());
@@ -194,6 +196,12 @@ public class EtablirLaSessionHttp {
     public static Optional<String> compteDeConnexion(HttpSession session) {
         return session == null ? Optional.empty()
                 : Optional.ofNullable((String) session.getAttribute(COMPTE_DE_CONNEXION));
+    }
+
+    /** Le nom de l'établissement lu à la connexion; absent d'une session d'en-têtes ou antérieure à cette lecture. */
+    public static Optional<String> nomDeLEtablissement(HttpSession session) {
+        return session == null ? Optional.empty()
+                : Optional.ofNullable((String) session.getAttribute(NOM_DE_L_ETABLISSEMENT));
     }
 
     /** L'établissement dont le fournisseur a ouvert cette session, s'il y en a un. */
