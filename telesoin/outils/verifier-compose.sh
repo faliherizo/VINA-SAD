@@ -31,6 +31,12 @@ export TELESOIN_POUSSEE_BANC_JETON="${TELESOIN_POUSSEE_BANC_JETON:-jeton-de-vali
 # Compte du banc d'objets connectés de démonstration (docker-compose.banc-objets.yml).
 export TELESOIN_BANC_OBJETS_IDENTIFIANT="${TELESOIN_BANC_OBJETS_IDENTIFIANT:-compte-de-validation}"
 export TELESOIN_BANC_OBJETS_MOT_DE_PASSE="${TELESOIN_BANC_OBJETS_MOT_DE_PASSE:-secret-de-validation}"
+# Systèmes simulés et VinaSign de la pile de tournage (deploiement/tournage/, US-628).
+export TELESOIN_INDEX_PATIENT_JETON="${TELESOIN_INDEX_PATIENT_JETON:-jeton-de-validation}"
+export TELESOIN_TOURNAGE_VINASIGN_BD="${TELESOIN_TOURNAGE_VINASIGN_BD:-secret-de-validation}"
+export TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE="${TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE:-secret-de-validation}"
+export TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT="${TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT:-cle-de-validation}"
+export TELESOIN_TOURNAGE_VINASIGN_CLE_CODES="${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES:-cle-de-validation}"
 # Images promues que la surcharge de livraison exige (.env.livraison, ADR-0162) : empreinte de validation.
 EMPREINTE_DE_VALIDATION="sha256:$(printf '0%.0s' {1..64})"
 for image in API UI BASE OUTILLAGE; do
