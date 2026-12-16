@@ -1,0 +1,315 @@
+import { expect } from '@playwright/test';
+
+import { USAGER, dansJours, partage } from './intervenante/communs';
+import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
+import { enCoulisses } from './moteur/coulisses';
+import { motif } from './moteur/scene';
+import { lireLeScenario } from './moteur/scenario';
+import { SceneAuTelephone, contient, exact, filmerLApplicationInstallee } from './moteur/tournage-appareil';
+
+/** Acte 14 — l'application mobile installée sur un téléphone Android (`profil-application-installee.md`, US-654). */
+
+const PROFIL = 'application-installee';
+const VISITES = lireLeScenario(PROFIL).partage['visites'] as Readonly<Record<string, string>>;
+const ENVOIS = /^État des envois/;
+const HORS_LIGNE = /^État des envois : hors ligne/;
+
+type Rang = 'premiere' | 'seconde';
+const visites = new Map<Rang, Visite>();
+
+async function assurerLesVisites(scene: SceneAuTelephone): Promise<void> {
+  for (const rang of ['premiere', 'seconde'] as const) {
+    visites.set(rang, await assurerLaVisiteDAujourdhui(scene, VISITES[`${rang}Heure`]!, VISITES[`${rang}Lieu`]!));
+  }
+}
+
+const serviceRendu = (rang: Rang): Promise<string | null> => enCoulisses('intervenante', async ({ lire }) =>
+  (await lire<{ serviceRendu: { versions: readonly { nature: string }[] } | null }>(
+    `/api/services-rendus/occurrences/${visites.get(rang)!.identifiant}`)).serviceRendu?.versions.at(-1)?.nature ?? null);
+const recueParLeServeur = (rang: Rang): Promise<void> =>
+  expect.poll(() => serviceRendu(rang), { message: 'le serveur a reçu la confirmation', timeout: 90_000 }).toBe('REALISE');
+
+function ligne(rang: Rang): RegExp {
+  const { debut } = visites.get(rang)!;
+  return new RegExp(`^${motif(`${debut}–${plusTard(debut, 30)} · ${USAGER.nom}`)}(?!.*Visite annulée)`);
+}
+
+// ————— Hors champ : qui tient le téléphone, et à quel écran —————
+
+let connecte: string | null = null;
+
+/** L'application telle qu'au premier jour, prête à la connexion filmée. */
+async function depuisLaConnexion(scene: SceneAuTelephone): Promise<void> {
+  await scene.telephone.retablirLeReseau();
+  await scene.telephone.remettreANeuf();
+  await scene.telephone.attendre(/Votre identifiant/, 120_000);
+  connecte = scene.compte;
+}
+
+const PREMIER_ONGLET: Readonly<Record<string, RegExp>> = { intervenante: /^Ma tournée/, usagere: /^Mes mesures/, proche: /^Mon compte/ };
+
+/** L'application ouverte au nom du compte filmé; une diapositive tournée seule s'y connecte d'abord. */
+async function dansLApplication(scene: SceneAuTelephone): Promise<void> {
+  await scene.telephone.retablirLeReseau();
+  if (connecte !== scene.compte) {
+    await depuisLaConnexion(scene);
+    await scene.seConnecter();
+  }
+  await scene.telephone.attendre(PREMIER_ONGLET[scene.compte]!, 90_000);
+}
+
+async function ouvrirLaVisite(scene: SceneAuTelephone, rang: Rang): Promise<void> {
+  await scene.toucher(ligne(rang));
+  await scene.telephone.attendre(contient(`Visite — ${USAGER.nom}`));
+}
+
+const depuisLaVisite = (rang: Rang) => async (scene: SceneAuTelephone): Promise<void> => {
+  await depuisLaTournee(scene);
+  await ouvrirLaVisite(scene, rang);
+};
+
+async function depuisLaTournee(scene: SceneAuTelephone): Promise<void> {
+  await assurerLesVisites(scene);
+  await dansLApplication(scene);
+  await scene.telephone.relancer();
+  await scene.telephone.attendre(PREMIER_ONGLET['intervenante']!, 90_000);
+  await scene.ouvrirLOnglet('Ma tournée');
+  await scene.telephone.attendre(/^Tournée à jour/, 60_000);
+}
+
+async function confirmerHorsLigne(scene: SceneAuTelephone): Promise<void> {
+  await scene.toucher(exact('Réalisé'));
+  await scene.toucher(exact('Mettre la confirmation en file'));
+}
+
+async function depuisUneSaisieEnAttente(scene: SceneAuTelephone): Promise<void> {
+  await depuisLaTournee(scene);
+  if (await serviceRendu('seconde')) throw new Error('La seconde visite est déjà confirmée : tourner sous un suffixe neuf.');
+  await scene.telephone.couperLeReseau();
+  await ouvrirLaVisite(scene, 'seconde');
+  await confirmerHorsLigne(scene);
+  await scene.telephone.attendre(/1 saisie/);
+}
+
+filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
+  'DEMO-APP-01': {
+    avant: async (scene) => {
+      await assurerLesVisites(scene);
+      await depuisLaConnexion(scene);
+    },
+    gestes: {
+      connexion: async (scene) => {
+        await scene.seConnecter();
+        await scene.telephone.attendre(exact('Ma journée'), 90_000);
+        await scene.tenir(2000);
+      },
+      tournee: async (scene) => {
+        await scene.ouvrirLOnglet('Ma tournée');
+        await scene.telephone.attendre(/^Tournée à jour/, 60_000);
+        await scene.montrer(ligne('premiere'), 2000);
+      },
+      fiche: async (scene) => {
+        await ouvrirLaVisite(scene, 'premiere');
+        for (const rubrique of ['Consignes de sécurité', 'Adresse', "Plan d'intervention en vigueur"]) await scene.montrer(exact(rubrique), 1800);
+      },
+    },
+  },
+
+  'DEMO-APP-02': {
+    avant: depuisLaVisite('premiere'),
+    gestes: {
+      note: async (scene) => {
+        await scene.ecrireDans(/^Texte de la note/, scene.donnee('texte'), -1);
+        await scene.montrer(contient(scene.donnee('texte')), 2000);
+      },
+      fermeture: async (scene) => {
+        await scene.telephone.relancer();
+        await scene.telephone.attendre(PREMIER_ONGLET['intervenante']!, 90_000);
+      },
+      reprise: async (scene) => {
+        await scene.ouvrirLOnglet('Ma tournée');
+        await scene.telephone.attendre(/^Tournée à jour/, 60_000);
+        await ouvrirLaVisite(scene, 'premiere');
+        await scene.montrer(contient(scene.donnee('texte')), 2500);
+      },
+    },
+  },
+
+  'DEMO-APP-03': {
+    avant: depuisLaVisite('premiere'),
+    gestes: {
+      preuve: async (scene) => {
+        await scene.toucher(exact('Réalisé'));
+        await scene.toucher(exact('Confirmer en ligne avec une preuve'));
+        await scene.telephone.attendre(exact('Confirmer maintenant'));
+      },
+      signature: async (scene) => {
+        await scene.toucher(/^Signature de l['’]usager/, { sens: 'haut' });
+        await scene.montrer(/^Récapitulatif que l['’]usager confirme/, 2000);
+        await scene.ecrireDans(/^Nom de qui signe/, scene.donnee('signataire'), -1);
+        await scene.telephone.tracer(await scene.telephone.amener(/^Zone de signature(?! vide)/));
+        await scene.montrer(/^Signature tracée/, 2000);
+      },
+      confirmer: async (scene) => {
+        await scene.toucher(exact('Confirmer maintenant'));
+        await scene.montrer(/^Service confirmé, avec sa preuve/, 2500, 'haut');
+      },
+    },
+    apres: () => recueParLeServeur('premiere'),
+  },
+
+  'DEMO-APP-04': {
+    avant: depuisLaTournee,
+    gestes: {
+      avion: async (scene) => {
+        await scene.telephone.couperLeReseau();
+        await scene.telephone.attendre(HORS_LIGNE, 60_000);
+        await scene.tenir(2500);
+      },
+      fiche: async (scene) => {
+        await ouvrirLaVisite(scene, 'seconde');
+        await scene.montrer(exact('Adresse'), 2000);
+      },
+      confirmer: async (scene) => {
+        await confirmerHorsLigne(scene);
+        await scene.telephone.attendre(/1 saisie/);
+        await scene.tenir(2500);
+      },
+    },
+    apres: async () => {
+      expect(await serviceRendu('seconde'), 'rien n’est parti').toBeNull();
+    },
+  },
+
+  'DEMO-APP-05': {
+    avant: async (scene) => {
+      // Enchaînée à la précédente, la saisie attend déjà; seule, la diapositive la refait.
+      if (connecte !== scene.compte || !(await scene.telephone.chercher(/1 saisie/))) await depuisUneSaisieEnAttente(scene);
+    },
+    gestes: {
+      attente: async (scene) => {
+        await scene.telephone.toucher(await scene.telephone.attendre(ENVOIS));
+        await scene.telephone.attendre(/En attente sur l['’]appareil/);
+        await scene.tenir(2500);
+      },
+      retour: async (scene) => {
+        await scene.toucher(exact('Retour'), { sens: 'haut' });
+        await scene.telephone.attendre(HORS_LIGNE);
+        await scene.tenir(1500);
+        await scene.telephone.retablirLeReseau();
+        await recueParLeServeur('seconde');
+      },
+      envois: async (scene) => {
+        await scene.telephone.toucher(await scene.telephone.attendre(ENVOIS));
+        await scene.montrer(/^Rien n['’]attend sur l['’]appareil/, 2500);
+      },
+    },
+  },
+
+  'DEMO-APP-06': {
+    avant: depuisLaTournee,
+    gestes: {
+      liste: async (scene) => {
+        await scene.ouvrirLOnglet('Mes tâches');
+        await scene.telephone.attendre(/^À jour à/);
+        await scene.tenir(2000);
+      },
+      ajouter: async (scene) => {
+        await scene.toucher(exact('Ajouter une tâche'));
+        await scene.toucher(exact(USAGER.nom));
+        await scene.ecrireDans(/^Ce qu['’]il faut faire/, scene.suffixe(scene.donnee('tache')), -1);
+        await scene.ecrireDans(/^Échéance \(AAAA/, dansJours(1), -1);
+        await scene.toucher(exact('Ajouter la tâche'));
+        await scene.telephone.attendre(/^Tâche ajoutée/);
+      },
+      etat: async (scene) => {
+        await scene.toucher(new RegExp(`^Changer l['’]état : ${motif(scene.suffixe(scene.donnee('tache')))}`));
+        await scene.toucher(/Annuler$/);
+        await scene.ecrireDans(/^Motif \(exigé\)/, scene.donnee('motif'), -1);
+        await scene.toucher(/^Enregistrer l['’]état/);
+        await scene.telephone.attendre(/^État enregistré/);
+      },
+    },
+  },
+
+  'DEMO-APP-07': {
+    avant: dansLApplication,
+    gestes: {
+      discussion: async (scene) => {
+        await scene.ouvrirLOnglet("Messages de l'équipe");
+        await scene.toucher(/^Docteur Gagnon, pilote clinique/);
+        await scene.tenir(2000);
+      },
+      repondre: async (scene) => {
+        await scene.ecrireDans(/^Votre réponse/, scene.donnee('reponse'), -1);
+        await scene.toucher(exact('Envoyer'));
+        await scene.montrer(contient(scene.donnee('reponse')), 2500);
+      },
+    },
+  },
+
+  'DEMO-APP-08': {
+    avant: depuisLaConnexion,
+    gestes: {
+      connexion: async (scene) => {
+        await scene.seConnecter();
+        await scene.telephone.attendre(exact('Prochaine visite'), 90_000);
+        await scene.montrer(/^À faire aujourd['’]hui/, 2000);
+      },
+      mesure: async (scene) => {
+        await scene.ouvrirLOnglet('Mes mesures');
+        await scene.toucher(exact('Saisir ma mesure'));
+        await scene.ecrireDans(/^Inscrivez votre saturation/, scene.donnee('mesure'), -1);
+        await scene.toucher(exact('Envoyer'));
+        await scene.montrer(/^Merci, votre mesure est transmise/, 2500, 'haut');
+      },
+    },
+  },
+
+  'DEMO-APP-09': {
+    avant: dansLApplication,
+    gestes: {
+      message: async (scene) => {
+        await scene.ouvrirLOnglet('Messages');
+        await scene.ecrireDans(/^Nouveau message/, scene.donnee('message'), -1);
+        await scene.toucher(exact('Envoyer'));
+        await scene.montrer(contient(scene.donnee('message')), 2000, 'haut');
+      },
+      sante: async (scene) => {
+        await scene.ouvrirLOnglet('Ma santé');
+        await scene.montrer(/Insuffisance cardiaque/, 2500);
+      },
+    },
+  },
+
+  'DEMO-APP-10': {
+    avant: dansLApplication,
+    gestes: {
+      acces: async (scene) => {
+        await scene.ouvrirLOnglet('Mon compte');
+        await scene.montrer(/^Qui a accès à mes données/, 1200);
+        await scene.montrer(/^Proche aidant/, 2000);
+      },
+      consentements: async (scene) => {
+        await scene.toucher(exact('Mes consentements'), { rang: -1 });
+        await scene.montrer(/Communications/, 2500);
+      },
+    },
+  },
+
+  'DEMO-APP-11': {
+    avant: depuisLaConnexion,
+    gestes: {
+      connexion: async (scene) => {
+        await scene.seConnecter();
+        await scene.telephone.attendre(/^Qui accompagnez-vous/, 90_000);
+        await scene.tenir(2500);
+      },
+      espace: async (scene) => {
+        await scene.toucher(/^Continuer avec/);
+        await scene.telephone.attendre(exact('Prochaine visite'), 60_000);
+        await scene.montrer(/^À faire aujourd['’]hui/, 2500);
+      },
+    },
+  },
+});

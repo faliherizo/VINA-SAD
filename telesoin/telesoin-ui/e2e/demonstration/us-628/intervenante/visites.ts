@@ -72,7 +72,7 @@ export async function annulerLesVisites(visites: readonly Visite[]): Promise<voi
  * Une visite d'aujourd'hui, déjà passée : un service ne se confirme qu'une fois rendu. Celles d'un essai antérieur, au
  * même lieu sous un autre suffixe, sont annulées si rien n'y a été confirmé, pour que l'agenda du jour reste lisible.
  */
-export async function assurerLaVisiteDAujourdhui(scene: Scene, heure: string, base = scene.donnee('lieu')): Promise<Visite> {
+export async function assurerLaVisiteDAujourdhui(scene: Pick<Scene, 'suffixe' | 'donnee'>, heure: string, base = scene.donnee('lieu')): Promise<Visite> {
   const lieu = scene.suffixe(base);
   const anciennes = (await visitesDuJour()).filter((une) => une.lieu.startsWith(base) && une.lieu !== lieu);
   await annulerLesVisites(await sansServiceRendu(anciennes));
@@ -86,8 +86,8 @@ export async function assurerLaVisiteDAujourdhui(scene: Scene, heure: string, ba
 async function sansServiceRendu(visites: readonly Visite[]): Promise<readonly Visite[]> {
   return enCoulisses('intervenante', async ({ lire }) => {
     const lues = await Promise.all(visites.map(async (une) =>
-      ({ une, rendue: await lire<{ serviceRendu: unknown }>(`/api/services-rendus/occurrences/${une.identifiant}`) })));
-    return lues.filter(({ rendue }) => rendue.serviceRendu === null).map(({ une }) => une);
+      ({ une, rendue: await lire<{ serviceRendu?: object }>(`/api/services-rendus/occurrences/${une.identifiant}`) })));
+    return lues.filter(({ rendue }) => !rendue.serviceRendu).map(({ une }) => une);
   });
 }
 
