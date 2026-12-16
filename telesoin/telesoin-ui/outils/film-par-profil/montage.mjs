@@ -98,3 +98,19 @@ export function formaterDuree(secondes) {
   const minutes = Math.floor((entier % 3600) / 60);
   return `${heures > 0 ? `${heures} h ` : ''}${deux(minutes)} min ${deux(entier % 60)} s`;
 }
+
+/** Fond du carton-titre et côté du coin où se peint le repère (`moteur/calques.ts`), bavures de l'encodage comprises. */
+const FOND_DU_CARTON = '0x0b2f4a';
+const COIN_DU_REPERE = 40;
+
+/**
+ * Le repère de synchronisation ne sert qu'au montage : son magenta prend la couleur du carton, dans ce seul coin, et
+ * toute autre couleur y reste telle quelle. Filtre complexe de ffmpeg, de `entree` à `sortie`.
+ */
+export function effacerLeRepere(entree, sortie) {
+  const coin = `${COIN_DU_REPERE}:${COIN_DU_REPERE}`;
+  return `[${entree}]split=3[image][coin][teinte];`
+    + `[teinte]crop=${coin}:0:0,drawbox=c=${FOND_DU_CARTON}:t=fill[fond];`
+    + `[coin]crop=${coin}:0:0,colorkey=0xff00ff:0.35:0[sansRepere];`
+    + `[fond][sansRepere]overlay=format=auto[propre];[image][propre]overlay=0:0:format=auto[${sortie}]`;
+}

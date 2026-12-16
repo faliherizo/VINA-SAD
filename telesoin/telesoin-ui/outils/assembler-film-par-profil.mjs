@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 
 import {
-  CADENCE, formaterDuree, ordonnerLesActes, planifierLaDiapositive, refuserUnChangementDeVitesse, retenirLesPrises,
+  CADENCE, effacerLeRepere, formaterDuree, ordonnerLesActes, planifierLaDiapositive, refuserUnChangementDeVitesse, retenirLesPrises,
   situerLesDiapositives, trouverLesCartons,
 } from './film-par-profil/montage.mjs';
 import { verifierLaDureeDuFilm } from './videos-ovh/montage.mjs';
@@ -69,14 +69,14 @@ function phraseDite(texte) {
 function monterUneDiapositive(une) {
   const cible = join(SORTIE, 'diapositives', `${une.id}.mp4`);
   const marque = join(SORTIE, '.travail', `${une.id}.empreinte`);
-  const cle = empreinte(une);
+  const cle = empreinte(une, effacerLeRepere('0:v', 'net'));
   const voix = une.phrases.map((phrase) => phraseDite(phrase.texte));
   const { filmee, prolongation, total } = planifierLaDiapositive(une, voix.map(({ duree }) => duree));
   if (!existsSync(cible) || !existsSync(marque) || readFileSync(marque, 'utf8') !== cle) {
     const retards = une.phrases.map((phrase, rang) => `[${rang + 1}:a]adelay=${Math.round(phrase.debutMs)}:all=1[p${rang}]`);
     const melange = `${voix.map((_, rang) => `[p${rang}]`).join('')}amix=inputs=${voix.length}:normalize=0:duration=longest,apad[a]`;
     ffmpeg('-ss', une.debut.toFixed(3), '-t', filmee.toFixed(3), '-i', une.video, ...voix.flatMap(({ fichier }) => ['-i', fichier]),
-      '-filter_complex', `[0:v]fps=${CADENCE},scale=1280:800:force_original_aspect_ratio=decrease,`
+      '-filter_complex', `${effacerLeRepere('0:v', 'net')};[net]fps=${CADENCE},scale=1280:800:force_original_aspect_ratio=decrease,`
         + `pad=1280:800:(ow-iw)/2:(oh-ih)/2:color=0x0b2f4a,tpad=stop_mode=clone:stop_duration=${prolongation.toFixed(3)}[v];`
         + `${retards.join(';')};${melange}`,
       '-map', '[v]', '-map', '[a]', '-t', total.toFixed(3), ...IMAGE, ...SON, '-movflags', '+faststart', cible);

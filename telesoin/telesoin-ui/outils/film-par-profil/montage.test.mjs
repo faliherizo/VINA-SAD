@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import {
-  ordonnerLesActes, planifierLaDiapositive, refuserUnChangementDeVitesse, retenirLesPrises, situerLesDiapositives,
+  effacerLeRepere, ordonnerLesActes, planifierLaDiapositive, refuserUnChangementDeVitesse, retenirLesPrises, situerLesDiapositives,
   trouverLesCartons,
 } from './montage.mjs';
 
@@ -63,4 +64,24 @@ test('les 70 critères fonctionnels sont montrés, et chaque phrase a sa clé', 
   for (const une of SCENARIOS.flatMap((un) => un.diapositives)) {
     assert.equal(new Set(une.gestes.map((geste) => geste.cle)).size, une.gestes.length, une.id);
   }
+});
+
+const SANS_FFMPEG = spawnSync('ffmpeg', ['-version']).error ? 'ffmpeg absent de ce poste' : false;
+
+/** Couleur du pixel (8, 8) d'une image au coin peint, une fois le repère effacé. */
+function coinApresMontage(couleurDuCoin) {
+  const { stdout } = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
+    `color=0x0b2f4a:s=200x120:d=0.1,format=rgb24,drawbox=0:0:32:32:${couleurDuCoin}:fill`,
+    '-filter_complex', `${effacerLeRepere('0:v', 'net')};[net]crop=1:1:8:8,format=rgb24[pixel]`,
+    '-map', '[pixel]', '-frames:v', '1', '-f', 'rawvideo', '-']);
+  return [...stdout];
+}
+
+const presqueEgal = (obtenu, attendu) => obtenu.length === 3 && obtenu.every((canal, rang) => Math.abs(canal - attendu[rang]) <= 8);
+
+test('le repère magenta prend la couleur du carton, l’écran du produit reste intact', { skip: SANS_FFMPEG }, () => {
+  const carton = coinApresMontage('0xff00ff');
+  assert.ok(presqueEgal(carton, [0x0b, 0x2f, 0x4a]), `carton : ${carton}`);
+  const ecran = coinApresMontage('0xffffff');
+  assert.ok(presqueEgal(ecran, [255, 255, 255]), `écran : ${ecran}`);
 });
