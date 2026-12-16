@@ -1,0 +1,289 @@
+{
+  "_description": "Démonstration US-628, isolation des établissements des lots 1 et 2 : une entrée par diapositive. Source unique du scénario profil-isolation.md (écrit par outils/ecrire-les-scenarios-du-film.mjs) et du spec filmé 12-isolation.spec.ts. Personnes et comptes fictifs, ouverts par le tournage sur la pile locale; aucun secret.",
+  "profil": "isolation",
+  "compte": "exploitation",
+  "identifiant": "exploitation, puis un compte d'administration et une infirmière par établissement (comptes-du-tournage.json)",
+  "roles": [
+    "ROLE_TS_SUPER_ADMIN",
+    "ROLE_TS_ADMINISTRATION",
+    "ROLE_TS_INTERVENANT",
+    "ROLE_TS_INSCRIPTION"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 12 du film : les établissements des lots 1 et 2, étanches l'un à l'autre",
+      "premiere": "DEMO-ISO-01",
+      "derniere": "DEMO-ISO-06"
+    }
+  ],
+  "prealables": [
+    "Les établissements `SQ-GAS` (Gaspésie, lot 1) et `SQ-BSL` (Bas-Saint-Laurent, lot 2) sont inscrits par l'API, avec leur administration, une infirmière et deux usagers fictifs chacun (`us-628/isolation/preparation.ts`)."
+  ],
+  "remise": [
+    "Les deux établissements restent sur la pile de tournage; rien n'est écrit sur le serveur OVH."
+  ],
+  "partage": {},
+  "diapositives": [
+    {
+      "id": "DEMO-ISO-01",
+      "numero": 1,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "Les deux établissements des lots vivent sur une même plateforme, chacun avec sa propre administration.",
+      "compte": "exploitation",
+      "ecran": {
+        "route": "/exploitation",
+        "titre": "Registre des établissements"
+      },
+      "depart": "Écran de connexion.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `exploitation`, puis menu Administration → « Registre des établissements »",
+          "voir": "Le registre des établissements",
+          "narration": "L'exploitant de la plateforme ouvre le registre des établissements."
+        },
+        {
+          "cle": "lots",
+          "geste": "Pointer la ligne `SQ-GAS`, puis la ligne `SQ-BSL`",
+          "voir": "Deux établissements actifs, inscrits séparément",
+          "narration": "La Gaspésie, pour le lot un, et le Bas-Saint-Laurent, pour le lot deux, y sont deux locataires distincts."
+        },
+        {
+          "cle": "administrateurs",
+          "geste": "« Administrateurs » sur chacune des deux lignes",
+          "voir": "`admin.gaspesie`, puis `admin.bas-saint-laurent`",
+          "narration": "Chacun a sa propre administration. Voyons maintenant ce que chaque équipe peut voir de l'autre."
+        }
+      ],
+      "controles": [
+        "Les deux lignes sont visibles; chaque panneau montre le compte de son établissement."
+      ],
+      "suite": "Le registre reste à l'écran; l'infirmière de la Gaspésie se connecte ensuite.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ISO-02",
+      "numero": 2,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "L'infirmière de la Gaspésie ne voit que les usagers de son établissement; ceux du Bas-Saint-Laurent sont introuvables, par leur nom comme par leur numéro.",
+      "compte": "intervenanteGaspesie",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Registre des usagers"
+      },
+      "depart": "Écran de connexion, après la déconnexion du compte précédent.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Taper l'identifiant `inf.arsenault` et le mot de passe de démonstration, « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis l'accueil",
+          "narration": "Une infirmière de la Gaspésie se connecte."
+        },
+        {
+          "cle": "registre",
+          "geste": "Menu Suivi → « Usagers »",
+          "voir": "Le registre des usagers",
+          "narration": "Elle ouvre le registre des usagers."
+        },
+        {
+          "cle": "siens",
+          "geste": "Pointer chaque ligne du registre",
+          "voir": "Bernier, Alma et Cloutier, Edna, et personne d'autre",
+          "narration": "Elle y trouve les personnes suivies par son établissement, et elles seules."
+        },
+        {
+          "cle": "nom",
+          "geste": "Chercher « Lepage », une personne suivie au Bas-Saint-Laurent",
+          "voir": "« Aucune fiche ne correspond à cette recherche »",
+          "narration": "Simone Lepage est suivie au Bas-Saint-Laurent. Cherchée par son nom : aucune fiche."
+        },
+        {
+          "cle": "nam",
+          "geste": "Chercher la même personne par son numéro d'assurance maladie",
+          "voir": "« Aucune fiche ne correspond à cette recherche »",
+          "narration": "Cherchée par son numéro d'assurance maladie : aucune fiche non plus. Rien n'indique même qu'elle existe ailleurs."
+        }
+      ],
+      "controles": [
+        "Aucune ligne ne porte le nom d'un usager du Bas-Saint-Laurent.",
+        "Hors champ : l'API refuse la fiche de l'autre établissement (403 ou 404) et sa recherche par numéro rend zéro résultat."
+      ],
+      "suite": "La recherche vide reste à l'écran.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ISO-03",
+      "numero": 3,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "Même l'adresse exacte d'une fiche du Bas-Saint-Laurent n'ouvre rien à la Gaspésie.",
+      "compte": "intervenanteGaspesie",
+      "ecran": {
+        "route": "/usagers/:identifiant/fiche"
+      },
+      "depart": "Registre de la Gaspésie.",
+      "reprend": [],
+      "dureeCibleS": 25,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "adresse",
+          "geste": "Taper dans la barre d'adresse celle de la fiche de Simone Lepage, suivie au Bas-Saint-Laurent (seule adresse tapée : c'est le geste montré)",
+          "voir": "Le refus, sans aucun renseignement de la fiche",
+          "narration": "Et si elle connaissait l'adresse exacte du dossier ? Le serveur refuse : aucun renseignement ne s'affiche."
+        }
+      ],
+      "controles": [
+        "Le nom de la personne n'apparaît nulle part à l'écran.",
+        "Hors champ : l'API répond 403 ou 404."
+      ],
+      "suite": "Le refus reste à l'écran.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ISO-04",
+      "numero": 4,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "L'administration de la Gaspésie ne gère que ses propres comptes; ceux du Bas-Saint-Laurent lui sont invisibles.",
+      "compte": "administrationGaspesie",
+      "ecran": {
+        "route": "/administration",
+        "titre": "Comptes de l'établissement"
+      },
+      "depart": "Écran de connexion, après la déconnexion du compte précédent.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `admin.gaspesie`, puis menu Administration → « Comptes de l'établissement »",
+          "voir": "La liste des comptes de l'établissement",
+          "narration": "L'administration de la Gaspésie se connecte et ouvre la liste de ses comptes."
+        },
+        {
+          "cle": "siens",
+          "geste": "Pointer chaque compte de la liste",
+          "voir": "`admin.gaspesie` et `inf.arsenault`; aucun compte du Bas-Saint-Laurent",
+          "narration": "Elle voit ses utilisateurs, et seulement les siens. Les comptes du Bas-Saint-Laurent n'apparaissent pas : chaque utilisateur appartient à un seul établissement."
+        }
+      ],
+      "controles": [
+        "Aucune ligne ne porte `admin.bas-saint-laurent` ni `inf.pelletier`."
+      ],
+      "suite": "La liste des comptes reste à l'écran.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ISO-05",
+      "numero": 5,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "L'infirmière du Bas-Saint-Laurent ne voit que les usagers de son établissement; ceux de la Gaspésie sont introuvables, par leur nom comme par leur numéro.",
+      "compte": "intervenanteBasSaintLaurent",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Registre des usagers"
+      },
+      "depart": "Écran de connexion, après la déconnexion du compte précédent.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Taper l'identifiant `inf.pelletier` et le mot de passe de démonstration, « Se connecter »",
+          "voir": "Le formulaire rempli (mot de passe masqué), puis l'accueil",
+          "narration": "Une infirmière du Bas-Saint-Laurent se connecte."
+        },
+        {
+          "cle": "registre",
+          "geste": "Menu Suivi → « Usagers »",
+          "voir": "Le registre des usagers",
+          "narration": "Elle ouvre le registre des usagers."
+        },
+        {
+          "cle": "siens",
+          "geste": "Pointer chaque ligne du registre",
+          "voir": "Lepage, Simone et Ouellet, Annette, et personne d'autre",
+          "narration": "Elle y trouve les personnes suivies par son établissement, et elles seules."
+        },
+        {
+          "cle": "nom",
+          "geste": "Chercher « Bernier », une personne suivie en Gaspésie",
+          "voir": "« Aucune fiche ne correspond à cette recherche »",
+          "narration": "Alma Bernier est suivie en Gaspésie. Cherchée par son nom : aucune fiche."
+        },
+        {
+          "cle": "nam",
+          "geste": "Chercher la même personne par son numéro d'assurance maladie",
+          "voir": "« Aucune fiche ne correspond à cette recherche »",
+          "narration": "Cherchée par son numéro d'assurance maladie : aucune fiche non plus. Rien n'indique même qu'elle existe ailleurs."
+        }
+      ],
+      "controles": [
+        "Aucune ligne ne porte le nom d'un usager de la Gaspésie.",
+        "Hors champ : l'API refuse la fiche de l'autre établissement (403 ou 404) et sa recherche par numéro rend zéro résultat."
+      ],
+      "suite": "La recherche vide reste à l'écran.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-ISO-06",
+      "numero": 6,
+      "criteres": [
+        "13.9"
+      ],
+      "titre": "Isolation logique des données et des accès entre les établissements",
+      "sujet": "L'administration du Bas-Saint-Laurent ne gère que ses propres comptes; ceux de la Gaspésie lui sont invisibles.",
+      "compte": "administrationBasSaintLaurent",
+      "ecran": {
+        "route": "/administration",
+        "titre": "Comptes de l'établissement"
+      },
+      "depart": "Écran de connexion, après la déconnexion du compte précédent.",
+      "reprend": [],
+      "dureeCibleS": 45,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `admin.bas-saint-laurent`, puis menu Administration → « Comptes de l'établissement »",
+          "voir": "La liste des comptes de l'établissement",
+          "narration": "L'administration du Bas-Saint-Laurent se connecte et ouvre la liste de ses comptes."
+        },
+        {
+          "cle": "siens",
+          "geste": "Pointer chaque compte de la liste",
+          "voir": "`admin.bas-saint-laurent` et `inf.pelletier`; aucun compte de la Gaspésie",
+          "narration": "Elle voit ses utilisateurs, et seulement les siens. Les comptes de la Gaspésie n'apparaissent pas : chaque utilisateur appartient à un seul établissement."
+        }
+      ],
+      "controles": [
+        "Aucune ligne ne porte `admin.gaspesie` ni `inf.arsenault`."
+      ],
+      "suite": "La liste des comptes reste à l'écran.",
+      "donnees": {}
+    }
+  ]
+}

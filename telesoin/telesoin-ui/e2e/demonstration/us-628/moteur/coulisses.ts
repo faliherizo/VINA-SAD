@@ -3,9 +3,8 @@ import { join } from 'node:path';
 
 import { APIRequestContext, expect, request } from '@playwright/test';
 
-import COMPTES from '../../../ovh/donnees/comptes-ovh.json' with { type: 'json' };
-import type { Role } from '../../../ovh/librairie/ovh';
 import { codeFrais } from '../../../ovh/librairie/totp';
+import { MOT_DE_PASSE, RoleDuFilm, identifiantDe } from './comptes';
 import { FILM_BASE } from './scene';
 
 /**
@@ -25,21 +24,21 @@ export interface Coulisses {
 }
 
 /** Clé de l'application d'authentification d'un compte enrôlé par le tournage (pile locale seulement, jamais versionnée). */
-const fichierDeLaCle = (role: Role): string => join(SESSIONS, `${role}.totp`);
+const fichierDeLaCle = (role: RoleDuFilm): string => join(SESSIONS, `${role}.totp`);
 
-export function cleDuSecondFacteur(role: Role): string | null {
+export function cleDuSecondFacteur(role: RoleDuFilm): string | null {
   return existsSync(fichierDeLaCle(role)) ? readFileSync(fichierDeLaCle(role), 'utf8') : null;
 }
 
-const jetonAntiRejeu = async (contexte: APIRequestContext): Promise<Record<string, string>> => ({
+export const jetonAntiRejeu = async (contexte: APIRequestContext): Promise<Record<string, string>> => ({
   'X-XSRF-TOKEN': (await contexte.storageState()).cookies.find((temoin) => temoin.name === 'XSRF-TOKEN')?.value ?? '',
 });
 
 const patienter = (ms: number): Promise<void> => new Promise((resolution) => setTimeout(resolution, ms));
 
-async function connecter(contexte: APIRequestContext, role: Role): Promise<void> {
+async function connecter(contexte: APIRequestContext, role: RoleDuFilm): Promise<void> {
   const reponse = await contexte.post('/api/session', {
-    data: { identifiant: COMPTES.comptes[role].identifiant, motDePasse: COMPTES.motDePasse },
+    data: { identifiant: identifiantDe(role), motDePasse: MOT_DE_PASSE },
   });
   expect(reponse.status(), `session de ${role} en coulisses`).toBe(200);
   const { secondFacteurExige } = (await reponse.json()) as { secondFacteurExige?: boolean };
@@ -57,7 +56,7 @@ async function connecter(contexte: APIRequestContext, role: Role): Promise<void>
 /**
  * Une session du compte, reprise si elle est récente. `usage` sépare celle du navigateur filmé de celle des coulisses.
  */
-async function ouvrirLaSession(role: Role, usage = 'coulisses'): Promise<APIRequestContext> {
+async function ouvrirLaSession(role: RoleDuFilm, usage = 'coulisses'): Promise<APIRequestContext> {
   const fichier = join(SESSIONS, `${role}-${usage}.json`);
   const recente = existsSync(fichier) && Date.now() - statSync(fichier).mtimeMs < AGE_MAXIMUM_MS;
   const reprise = await request.newContext({ baseURL: FILM_BASE, ...(recente ? { storageState: fichier } : {}) });
@@ -71,7 +70,7 @@ async function ouvrirLaSession(role: Role, usage = 'coulisses'): Promise<APIRequ
 }
 
 /** Les témoins d'une session du compte, à poser dans le navigateur filmé. */
-export async function temoinsDeSession(role: Role): Promise<Awaited<ReturnType<APIRequestContext['storageState']>>['cookies']> {
+export async function temoinsDeSession(role: RoleDuFilm): Promise<Awaited<ReturnType<APIRequestContext['storageState']>>['cookies']> {
   const contexte = await ouvrirLaSession(role, 'film');
   const { cookies } = await contexte.storageState();
   await contexte.dispose();
@@ -79,7 +78,7 @@ export async function temoinsDeSession(role: Role): Promise<Awaited<ReturnType<A
 }
 
 /** Active le second facteur d'un compte qui y est tenu, et garde sa clé pour les connexions filmées. */
-export async function enrolerLeSecondFacteur(role: Role): Promise<void> {
+export async function enrolerLeSecondFacteur(role: RoleDuFilm): Promise<void> {
   if (cleDuSecondFacteur(role)) return;
   const contexte = await request.newContext({ baseURL: FILM_BASE });
   await connecter(contexte, role);
@@ -96,7 +95,7 @@ export async function enrolerLeSecondFacteur(role: Role): Promise<void> {
   await contexte.dispose();
 }
 
-export async function enCoulisses<T>(role: Role, geste: (coulisses: Coulisses) => Promise<T>): Promise<T> {
+export async function enCoulisses<T>(role: RoleDuFilm, geste: (coulisses: Coulisses) => Promise<T>): Promise<T> {
   const contexte = await ouvrirLaSession(role);
   const lire = async <V>(chemin: string): Promise<V> => {
     const reponse = await contexte.get(chemin);
