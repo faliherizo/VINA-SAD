@@ -12,13 +12,6 @@
 # pgBackRest vient des paquets signés d'Alpine, à la même révision que la base : aucun binaire téléchargé.
 # ---------------------------------------------------------------------------
 
-# Le dépôt « minio/minio » n'est plus publié sur Docker Hub; Chainguard reconstruit le client depuis ses sources.
-# Empreinte figée : une mise à jour est une décision, non un effet de bord de la construction.
-# 2026-12-05 (C-2026-009) : reconstruction avec golang.org/x/net 0.62 (CVE corrigées dans le client).
-ARG IMAGE_CLIENT_OBJET=cgr.dev/chainguard/minio-client@sha256:6e5e793e3197a0a5135a3f8fcbddfdef3fb7bdcaf43b1da742387ada1f6c7a98
-
-FROM ${IMAGE_CLIENT_OBJET} AS client-objet
-
 FROM postgres:16-alpine AS base
 # Paquets d'Alpine mis à niveau à la construction : l'image officielle tarde sur les correctifs (OpenSSL, libxml2,
 # BusyBox). gosu, compilé avec un Go obsolète (CVE de la bibliothèque standard, C-2026-009), cède la place à su-exec,
@@ -37,6 +30,21 @@ RUN chmod 0755 /usr/local/bin/*.sh
 # point d'entrée officiel, inchangé.
 ENTRYPOINT ["demarrer-la-base.sh"]
 CMD ["postgres"]
+
+# Client objet (mc), compilé depuis ses sources (C-2026-011). MinIO ne publie plus d'image, et la reconstruction de
+# Chainguard garde golang.org/x/net 0.60, vulnérable : on compile ici la même révision avec les bibliothèques corrigées.
+# Révision, bibliothèques et compilateur figés; Go vérifie chaque module contre sa base publique d'empreintes. Une mise à
+# jour est une décision, non un effet de bord de la construction. Étape placée après « base », qui n'en dépend pas.
+FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS client-objet
+ARG REVISION_MC=v0.0.0-20251106162529-77f82e18b540
+WORKDIR /src
+RUN go mod download "github.com/minio/mc@${REVISION_MC}" \
+    && cp -r "/go/pkg/mod/github.com/minio/mc@${REVISION_MC}/." . \
+    && chmod -R u+w .
+RUN go get golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 github.com/klauspost/compress@v1.20.2 \
+        github.com/prometheus/prometheus@v0.311.3 google.golang.org/grpc@v1.83.2 \
+    && go mod tidy
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /usr/bin/mc .
 
 FROM alpine:3.20 AS outillage
 RUN apk upgrade --no-cache && apk add --no-cache openssl jq

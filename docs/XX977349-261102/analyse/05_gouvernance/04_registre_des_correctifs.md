@@ -145,7 +145,7 @@
 | Validation | 2026-12-05, poste : images reconstruites et réanalysées (base : 0 constat critique ou élevé; outillage : CVE-2026-78661 seule), décision de la porte rejouée (réussite, 1 acceptée); base démarrée en root, servie par `postgres` (uid 70); essais d'hébergement `SauvegardesImmuablesEtRestaurationTest` (4), `AncrageDuJournalSurMinioTest` (7), `EntrepotDeDocumentsSurMinioTest` (10) : aucun échec |
 | Production | — |
 | Mesure compensatoire | `mc` ne sert qu'aux tâches ponctuelles de préparation et d'épreuve du coffre de sauvegarde, qui ne joignent que le stockage objet de l'établissement; aucun service exposé |
-| État | **Corrigé** pour la base et musl; **accepté jusqu'au 2026-12-31** pour CVE-2026-78661 (reprendre l'empreinte du client dès sa reconstruction corrigée) |
+| État | **Corrigé** pour la base et musl; CVE-2026-78661, d'abord acceptée jusqu'au 2026-12-31, **corrigée le 2026-12-16** par C-2026-011 (exception retirée) |
 
 ### C-2026-010 — Injection SQL signalée par ZAP sur des refus anonymes (règle 40018)
 
@@ -159,6 +159,20 @@
 | Validation | 2026-12-05 : `AuthentificationHttpTest › Refus d'accès` (deux charges « AND 1=1 » / « AND 1=2 » → corps identiques), `IntrusionHttpSurPostgresTest` (15), `SecondFacteurParHttpTest` (8); scénario US-508 CE-02 ajusté (« rien du registre n'est rendu » vérifie l'absence des champs du registre, non plus celle du mot « tentatives », que l'adresse reprise en `instance` contient); puis familles d'essais une à une; la porte de sécurité de la chaîne fait foi pour ZAP |
 | Production | — |
 | Mesure compensatoire | Sans objet |
+| État | **Corrigé**, à confirmer par la porte de sécurité de la chaîne |
+
+### C-2026-011 — Client objet de l'image d'outillage (Trivy, étape « Images » de la chaîne)
+
+| Champ | Contenu |
+|---|---|
+| Sources | Trivy 0.58.1 sur l'image poussée au registre, chaîne de livraison du 2026-12-16 (exécution sur 982a8533e) : 7 constats bloquants dans `telesoin-outillage`, publiés le 2026-12-10 — CVE-2026-97044 et -97047 (`golang.org/x/net` et bibliothèque standard de Go), -97048, -97049, -97053 (bibliothèque standard) |
+| Composant | Client objet `mc`, reconstruction Chainguard du 2026-12-05 : Go 1.27.4, `golang.org/x/net` 0.60.0 |
+| Classe | Élevées, correctif publié (Go 1.27.5, `x/net` 0.64.0). La reconstruction Chainguard du 2026-12-15 ne corrige que la bibliothèque standard |
+| Échéance | Élevée : avant la prochaine livraison |
+| Correctif | `mc` compilé dans `outils/sauvegarde/Dockerfile` depuis la même révision des sources, avec Go 1.27.5 et les bibliothèques corrigées, toutes versions figées et vérifiées par la base d'empreintes de Go. L'exception CVE-2026-78661 est retirée du registre |
+| Validation | 2026-12-16, poste : image reconstruite et réanalysée, 0 constat toutes sévérités confondues; essais d'hébergement `SauvegardesImmuablesEtRestaurationTest` (4), `AncrageDuJournalSurMinioTest` (7), `EntrepotDeDocumentsSurMinioTest` (10) : aucun échec |
+| Production | — |
+| Mesure compensatoire | Sans objet : `mc` ne sert qu'aux tâches ponctuelles du coffre de sauvegarde, sans service exposé |
 | État | **Corrigé**, à confirmer par la porte de sécurité de la chaîne |
 
 ### Analyse API du 2026-11-20 — aucune entrée ouverte
