@@ -880,7 +880,7 @@
 | # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
 |---:|---|---|---|
 | 1 | Menu Administration → « Suivi des interfaces », période la plus large, « Actualiser » | Les flux et leur état | Les échanges avec I-CLSC : le suivi des interfaces. |
-| 2 | Lire l'état ; puis « Reçus d'I-CLSC » | L'état réel, sans rien simuler | Aucun système I-CLSC réel n'est branché sur la démonstration : l'écran montre l'état réel des flux. |
+| 2 | Lire l'état ; puis « Reçus d'I-CLSC » | L'état réel, sans rien simuler | Aucun accès au vrai I-CLSC n'est encore fourni : l'acte treize montre la liaison complète avec un I-CLSC simulé. |
 | 3 | Défiler l'écran jusqu'en bas, pas à pas, puis remonter au geste suivant | Le bas de la page (pied, pagination, dernières lignes) ; rien ne déborde ni ne se superpose | — (silence ; la voix précédente se termine) |
 
 **Contrôles** :

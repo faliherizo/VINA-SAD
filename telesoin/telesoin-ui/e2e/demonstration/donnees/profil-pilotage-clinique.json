@@ -1926,7 +1926,7 @@
           "cle": "etat",
           "geste": "Lire l'état ; puis « Reçus d'I-CLSC »",
           "voir": "L'état réel, sans rien simuler",
-          "narration": "Aucun système I-CLSC réel n'est branché sur la démonstration : l'écran montre l'état réel des flux."
+          "narration": "Aucun accès au vrai I-CLSC n'est encore fourni : l'acte treize montre la liaison complète avec un I-CLSC simulé."
         }
       ],
       "controles": [

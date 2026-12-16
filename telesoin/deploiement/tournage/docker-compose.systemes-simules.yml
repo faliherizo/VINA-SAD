@@ -1,0 +1,105 @@
+# ---------------------------------------------------------------------------
+# Pile de tournage (US-628) : les systèmes externes SIMULÉS que montre l'acte 13 du film (`profil-systemes-externes.md`).
+# Ajoutée à la pile par TELESOIN_TOURNAGE_SYSTEMES=oui (deploiement/pile-de-tournage.sh). Ce poste seulement : chaque
+# port n'est publié que sur la boucle locale, pour que le tournage lise le journal du système simulé.
+#
+# Aucun de ces services n'est un système réel ni n'en porte la marque; les accès réels restent à fournir par
+# l'organisme. Les liens MLLP sont ici en clair, dans le réseau interne : en production, ils passent en TLS mutuel (ADR-0152).
+# ---------------------------------------------------------------------------
+services:
+  api:
+    environment:
+      # I-CLSC : MLLP vers l'engin d'intégration, repli par fichier SFTP, réception des lots. Chaque minute au lieu du
+      # quart d'heure et de l'heure : un tournage n'attend pas l'horaire de production.
+      TELESOIN_ICLSC_ACTIF: "true"
+      TELESOIN_ICLSC_HOTE: depot-iclsc
+      TELESOIN_INTERFACES_ICLSC_MLLP_HOTE: depot-iclsc
+      TELESOIN_INTERFACES_ICLSC_MLLP_PORT: "2575"
+      TELESOIN_INTERFACES_ICLSC_HORAIRE: "0 * * * * *"
+      TELESOIN_INTERFACES_ICLSC_HORAIRE_RECEPTION: "30 * * * * *"
+      # Changements de situation : les ADT d'un hôpital, reçus sur le port 2575.
+      TELESOIN_INTERFACES_ECOUTE: "true"
+      TELESOIN_INTERFACES_HL7_FLUX_0_CODE: adt-banc
+      TELESOIN_INTERFACES_HL7_FLUX_0_ETABLISSEMENT: SQ-CN
+      TELESOIN_INTERFACES_HL7_FLUX_0_PORT: "2575"
+      TELESOIN_INTERFACES_HL7_FLUX_0_SOURCES_0: VINA-BANC-HL7
+      # Dossier clinique : versement des notes par MLLP.
+      TELESOIN_DCI_ACTIF: "true"
+      TELESOIN_DCI_HOTE: depot-iclsc
+      TELESOIN_DCI_PORT: "2575"
+      TELESOIN_INTERFACES_DCI_DELAI_MS: "60000"
+      TELESOIN_INTERFACES_DCI_INTERVALLE_MS: "60000"
+      # Index patient maître (IHE PDQ).
+      TELESOIN_INDEX_PATIENT_HOTE: index-patient
+      TELESOIN_INDEX_PATIENT_PORT: "2575"
+      # Notifications mobiles.
+      TELESOIN_NOTIFICATIONS_EXPO_ADRESSE: http://poussee:8080
+      # Annuaire du personnel, à la forme d'Entra ID : secret de bac à sable, non confidentiel.
+      TELESOIN_OIDC_ANNUAIRE_SIMULE: bac-a-sable-secret-annuaire-vina-non-confidentiel
+    ports:
+      - "127.0.0.1:8282:8282"
+
+  # L'émetteur doit avoir la même adresse pour le navigateur et pour l'API : il partage le réseau de l'API.
+  annuaire-simule:
+    image: node:22-alpine
+    working_dir: /annuaire
+    command: ["node", "serveur.mjs", "--port", "8282", "--config", "/reglages/annuaire-simule.json"]
+    environment:
+      ENTRA_SIMULE_ADRESSE: http://localhost:8282
+    network_mode: "service:api"
+    mem_limit: 96m
+    volumes:
+      - ./bac-a-sable/entra-simule:/annuaire:ro
+      - ./deploiement/tournage/annuaire-simule.json:/reglages/annuaire-simule.json:ro
+    security_opt: ["no-new-privileges:true"]
+
+  depot-iclsc:
+    environment:
+      VBH_JEU_DE_CODES: telesoin-essais
+    ports:
+      - "127.0.0.1:18091:8080"
+
+  index-patient-base:
+    image: postgres:16-alpine
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: index_patient
+      POSTGRES_USER: index_patient
+      POSTGRES_PASSWORD: ${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:?absent : relancer « monter »}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U index_patient -d index_patient"]
+      interval: 5s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+  index-patient:
+    image: vina-index-patient:0.1.0
+    pull_policy: never
+    mem_limit: 320m
+    environment:
+      VIP_BD_URL: jdbc:postgresql://index-patient-base:5432/index_patient
+      VIP_BD_UTILISATEUR: index_patient
+      VIP_BD_MOT_DE_PASSE: ${TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE:?absent : relancer « monter »}
+      VIP_CONTEXTES: demonstration
+      VIP_AUTORITE: IPM
+      VIP_JETON_ADMINISTRATION: ${TELESOIN_INDEX_PATIENT_JETON:?absent : relancer « monter »}
+    depends_on:
+      index-patient-base:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18092:8080"
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+  poussee:
+    image: vina-poussee:0.1.0
+    pull_policy: never
+    mem_limit: 320m
+    environment:
+      SPRING_PROFILES_ACTIVE: banc
+      VINA_POUSSEE_BANC_JETON: ${TELESOIN_POUSSEE_BANC_JETON:?absent : relancer « monter »}
+    ports:
+      - "127.0.0.1:18093:8080"
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
