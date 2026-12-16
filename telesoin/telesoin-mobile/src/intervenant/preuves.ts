@@ -57,7 +57,8 @@ export interface OccurrenceEnLigne {
   readonly usager: string | null;
   readonly lieu: string;
   readonly mecanismes: readonly string[];
-  readonly serviceRendu: unknown | null;
+  /** Absent tant que rien n'est confirmé : le serveur omet les champs vides. */
+  readonly serviceRendu?: object | null;
   /** La signature sur place qu'offre l'établissement (ADR-0209), si la personne peut faire signer l'usager. */
   readonly signatureSurPlace?: OffreDeSignatureSurPlace | null;
 }
@@ -162,6 +163,11 @@ export const LIBELLES_DES_RAISONS: Readonly<Record<RaisonSansPosition, string>> 
   PERMISSION_REFUSEE: 'Position non partagée : permission refusée.',
   POSITION_INDISPONIBLE: "Position indisponible : l'appareil n'a pas pu la relever.",
 };
+
+/** Vrai dès que le serveur rend un constat; un champ absent ou vide dit que le service reste à confirmer. */
+export function estDejaConfirme({ serviceRendu }: OccurrenceEnLigne): boolean {
+  return Boolean(serviceRendu);
+}
 
 /** Les mécanismes que le serveur offre et que l'appareil sait employer, dans l'ordre du serveur. */
 export function mecanismesMobiles(offerts: readonly string[]): MecanismeMobile[] {

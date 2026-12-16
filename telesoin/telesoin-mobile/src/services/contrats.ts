@@ -454,7 +454,7 @@ export interface SectionDAide {
   readonly contenu: string;
   readonly module: string;
   /** Surface de l'écran documenté ; absente pour un parcours ou une question courante. */
-  readonly surface: 'WEB' | 'MOBILE' | null;
+  readonly surface?: 'WEB' | 'MOBILE' | null;
   /** Onglet mobile ou chemin web documenté ; absent pour un parcours ou une question courante. */
-  readonly ecran: string | null;
+  readonly ecran?: string | null;
 }

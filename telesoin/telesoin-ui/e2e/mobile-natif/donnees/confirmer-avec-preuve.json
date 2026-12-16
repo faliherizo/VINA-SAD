@@ -31,7 +31,7 @@
     "trajet": null
   },
   "occurrence": {
-    "occurrence": "o-1", "usager": "Tremblay, Louise", "lieu": "12 rue des Érables", "mecanismes": [], "serviceRendu": null
+    "occurrence": "o-1", "usager": "Tremblay, Louise", "lieu": "12 rue des Érables", "mecanismes": []
   },
   "mecanismes": {
     "tous": ["PAR_L_INTERVENANT", "APPEL_DE_CONFIRMATION", "SIGNATURE_DE_L_USAGER", "MECANISME_A_VENIR", "GEOLOCALISATION"],

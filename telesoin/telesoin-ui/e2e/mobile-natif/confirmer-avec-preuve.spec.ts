@@ -37,7 +37,8 @@ const json = (corps: unknown, statut = 200) =>
 async function simuler(page: Page, scenario: Scenario): Promise<Serveur> {
   const serveur: Serveur = { lectures: [], envois: [], synchronisations: [] };
   const occurrence = { ...DONNEES.occurrence, mecanismes: scenario.mecanismes ?? TOUS,
-    serviceRendu: scenario.dejaConfirme ? { version: 1 } : null };
+    // Comme le vrai serveur, qui omet les champs vides.
+    ...(scenario.dejaConfirme ? { serviceRendu: { version: 1 } } : {}) };
   await page.route('**/api/**', async (route) => {
     const url = route.request().url();
     if (url.includes('/api/services-rendus/occurrences/')) {

@@ -12,6 +12,7 @@ import {
   commandeEnLigne,
   confirmerEnLigne,
   confirmerHorsLigne,
+  estDejaConfirme,
   etatDeLaPosition,
   libellesDesPreuves,
   localisateurSur,
@@ -56,6 +57,22 @@ class ServeurEnMemoire implements ConfirmationsEnLigne {
     return OCCURRENCE;
   }
 }
+
+describe('Service déjà confirmé ou non, tel que le serveur le dit', () => {
+  const { serviceRendu: _, ...sansLeChamp } = OCCURRENCE;
+
+  it('reste à confirmer quand le serveur omet le champ, ce qu’il fait de tout champ vide', () => {
+    assert.equal(estDejaConfirme(sansLeChamp), false);
+  });
+
+  it('reste à confirmer quand le champ arrive vide', () => {
+    assert.equal(estDejaConfirme(OCCURRENCE), false);
+  });
+
+  it('est confirmé dès qu’un constat est rendu', () => {
+    assert.equal(estDejaConfirme({ ...OCCURRENCE, serviceRendu: { versions: [] } }), true);
+  });
+});
 
 describe('Preuves de confirmation sur l’appareil (ADR-0103)', () => {
   it('le tracé devient un chemin vectoriel borné dans le cadre de 300 × 150', () => {
