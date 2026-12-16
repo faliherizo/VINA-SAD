@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { Regles, ReglesDesTypesDePartenaires, TypeRegle, Version, VueReglesDesTypes, saisieDe } from './regles-des-types-de-partenaires';
+import { commeLApi } from '../../noyau/reponses-de-l-api.spec';
 
 /** Règles par type de prestataire (critère 8.3, ADR-0141) : lire, saisir, publier une version, relire l'historique. */
 describe('Écran des règles par type de prestataire', () => {
@@ -15,7 +16,7 @@ describe('Écran des règles par type de prestataire', () => {
   const RI = '00000000-0000-0000-0000-0000000000a1';
   const ORDONNANCE = { identifiant: '00000000-0000-0000-0000-0000000000c1', libelle: 'Ordonnance' };
   const PHOTO = { identifiant: '00000000-0000-0000-0000-0000000000c2', libelle: 'Photo' };
-  const fermees: Regles = {
+  const fermees: Regles = commeLApi<Regles>({
     fonctions: [],
     renseignements: [],
     piecesVisibles: [],
@@ -25,8 +26,8 @@ describe('Écran des règles par type de prestataire', () => {
     plages: [],
     comptesMaximum: 0,
     approbationDesServicesDeclares: true,
-  };
-  const ouvertes: Regles = {
+  });
+  const ouvertes: Regles = commeLApi<Regles>({
     fonctions: ['ORIENTATIONS', 'MESSAGES'],
     renseignements: ['NOM_DE_L_USAGER'],
     piecesVisibles: [ORDONNANCE],
@@ -36,7 +37,7 @@ describe('Écran des règles par type de prestataire', () => {
     plages: [{ jours: ['MONDAY', 'FRIDAY'], debut: '08:00', fin: '17:00' }],
     comptesMaximum: null,
     approbationDesServicesDeclares: true,
-  };
+  });
   const version: Version = { numero: 2, par: 'admin', le: '2026-11-26T15:00:00Z', motif: 'Entente 2027', regles: ouvertes };
   const eesad: TypeRegle = { type: { identifiant: EESAD, libelle: 'EÉSAD' }, actif: true, regle: true, version, regles: ouvertes };
   const ri: TypeRegle = { type: { identifiant: RI, libelle: 'RI' }, actif: false, regle: false, version: null, regles: fermees };

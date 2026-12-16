@@ -204,11 +204,11 @@ export class RemiseDeLInvitation {
   readonly annonce = output<string>();
 
   protected readonly imageDuQr = signal<string | null>(null);
-  protected readonly lienEnvoye = computed(() => this.remise().lienDActivation === null);
+  protected readonly lienEnvoye = computed(() => !this.remise().lienDActivation);
   /** Le lien complet sur l'origine de ce navigateur, celle que l'usager joindra; nul s'il est parti à distance. */
   protected readonly lienMontre = computed(() => {
     const lien = this.remise().lienDActivation;
-    if (lien === null) return null;
+    if (!lien) return null;
     return lien.startsWith('/') ? `${globalThis.location.origin}${lien}` : lien;
   });
 

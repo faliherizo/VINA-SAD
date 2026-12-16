@@ -159,7 +159,7 @@ import { LIBELLES_MODELES } from '../../partage/libelles-modeles';
 
                 <div class="mesure">
                   <span class="ts-etiquette">{{ parametre(alerte) }}</span>
-                  @if (alerte.valeurDeclenchante !== null) {
+                  @if ((alerte.valeurDeclenchante ?? null) !== null) {
                     <span class="valeur ts-chiffres">
                       {{ alerte.valeurDeclenchante }} {{ uniteDe(alerte) }}
                     </span>

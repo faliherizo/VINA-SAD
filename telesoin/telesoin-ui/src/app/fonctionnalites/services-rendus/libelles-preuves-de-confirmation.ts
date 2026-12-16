@@ -48,8 +48,8 @@ export const LIBELLES_PREUVES_DE_CONFIRMATION = {
   'ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature':
     'récapitulatif altéré depuis la signature',
   'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce':
-    'Sceau {{fournisseur}}, horodaté par une autorité tierce, le {{heure}} — {{integre}}.',
-  'ecran.preuves-de-confirmation.sceau': 'Sceau {{fournisseur}}, le {{heure}} — {{integre}}.',
+    'Sceau : {{fournisseur}}, horodaté par une autorité tierce, le {{heure}} — {{integre}}.',
+  'ecran.preuves-de-confirmation.sceau': 'Sceau : {{fournisseur}}, le {{heure}} — {{integre}}.',
   'ecran.preuves-de-confirmation.recapitulatif-signe': 'Récapitulatif signé',
   'ecran.preuves-de-confirmation.environ-m': '— environ {{distanceMetres}} m',
   'ecran.preuves-de-confirmation.tolerance-m': '{{constat}}{{distanceMetres}} (tolérance {{toleranceMetres}} m).',

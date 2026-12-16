@@ -10,6 +10,7 @@ import {
   PropositionDeContinuite, Remplacant, ServiceContinuite, Suspension, Transfert,
 } from './service-continuite';
 import { Conflit, SERVICE_OFFERT, ServicePlanification } from './service-planification';
+import { commeLApi } from '../../noyau/reponses-de-l-api.spec';
 
 const choix = (id: string, libelle: string, active = true) => ({ id, code: id.toUpperCase(), libelle, active });
 const affiche = (id: string, libelle: string) => ({ id, code: id.toUpperCase(), libelle });
@@ -69,11 +70,11 @@ function apercu(valeurs: Partial<ApercuDeTransfert> = {}): ApercuDeTransfert {
   };
 }
 
-const TRANSFERT: Transfert = {
+const TRANSFERT: Transfert = commeLApi<Transfert>({
   identifiant: 't-1', sortant: 'inf.tremblay', entrant: 'inf.roy', usager: null, dateDEffet: '2026-12-07', enBloc: true,
   motif: affiche('depart', 'Départ'), precision: 'Retraite', motifDAcceptation: null, par: 'chef.cote',
   le: '2026-12-02', transferes: 4, laissesEnPlace: 1, elements: [], jusquAu: null, retourDe: null, rendu: false,
-};
+});
 const TRANSFERT_USAGER: Transfert = { ...TRANSFERT, identifiant: 't-2', usager: 'u-1', enBloc: false, precision: null,
   transferes: 1, laissesEnPlace: 0 };
 

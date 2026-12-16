@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { urlApi } from '../../noyau/configuration';
 import { Notifications } from '../../noyau/notifications';
 import { AppelsDeLOccurrence, AppelsDeLOccurrenceEncart, HeuresDeLAppel } from './appels-de-l-occurrence';
+import { commeLApi } from '../../noyau/reponses-de-l-api.spec';
 
 /** Appels reliés à une occurrence planifiée (critère 5.8, ADR-0074). */
 describe('Appels de l’occurrence', () => {
@@ -13,7 +14,7 @@ describe('Appels de l’occurrence', () => {
   const url = urlApi('/api/services-rendus/occurrences/o-1/appels');
   const abouti = { appel: 'a-1', ouvertA: '2027-03-01T09:02', debut: '2027-03-01T09:03', fin: '2027-03-01T09:28',
     minutes: 25, avecVideo: true };
-  const manque = { appel: 'a-2', ouvertA: '2027-03-01T11:00', debut: null, fin: null, minutes: null, avecVideo: false };
+  const manque = commeLApi({ appel: 'a-2', ouvertA: '2027-03-01T11:00', debut: null, fin: null, minutes: null, avecVideo: false });
   const avant: AppelsDeLOccurrence = { occurrence: 'o-1', relies: [], candidats: [abouti, manque] };
 
   const racine = (): HTMLElement => fixture.nativeElement as HTMLElement;

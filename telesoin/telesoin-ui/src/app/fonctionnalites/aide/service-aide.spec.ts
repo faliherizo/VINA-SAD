@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { ContexteUtilisateur } from '../../noyau/contexte-utilisateur';
 import { SectionDAide, ServiceAide } from './service-aide';
+import { commeLApi } from '../../noyau/reponses-de-l-api.spec';
 
 /**
  * Mode d'emploi et guide d'usage, côté interface.
@@ -17,7 +18,7 @@ import { SectionDAide, ServiceAide } from './service-aide';
  * rien laisse la personne devant un écran immobile.
  */
 describe('Service du mode d’emploi', () => {
-  const sections: SectionDAide[] = [
+  const sections: SectionDAide[] = commeLApi<SectionDAide[]>([
     {
       titre: 'Suivre sa cohorte au quotidien',
       pourQui: 'Intervenante',
@@ -63,7 +64,7 @@ describe('Service du mode d’emploi', () => {
       surface: 'MOBILE',
       ecran: 'taches', langue: 'fr',
     },
-  ];
+  ]);
 
   let service: ServiceAide;
   let serveur: HttpTestingController;

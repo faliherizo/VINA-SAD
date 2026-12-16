@@ -244,8 +244,8 @@ export class GraphiqueAnalytique {
     return this.donnees().points.map((point, rang) => ({
       source: point,
       etiquette: this.etiquette(point),
-      valeur: point.valeur,
-      texte: this.format(point.valeur),
+      valeur: point.valeur ?? null,
+      texte: this.format(point.valeur ?? null),
       serie: (rang % SERIES) + 1,
       part: total === 0 ? 0 : Math.abs(point.valeur ?? 0) / total,
     }));

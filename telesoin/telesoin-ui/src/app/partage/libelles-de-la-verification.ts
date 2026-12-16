@@ -29,3 +29,9 @@ export const LIBELLES_DE_LA_VERIFICATION = {
 } as const;
 
 export type CleDeLaVerification = keyof typeof LIBELLES_DE_LA_VERIFICATION;
+
+/** Le fournisseur d'un sceau en clair; un code inconnu reste tel quel, plutôt que de taire qui a scellé. */
+export function fournisseurEnClair(code: string, traduire: (cle: CleDeLaVerification) => string): string {
+  const cle = `signature.verification.fournisseur.${code}`;
+  return cle in LIBELLES_DE_LA_VERIFICATION ? traduire(cle as CleDeLaVerification) : code;
+}

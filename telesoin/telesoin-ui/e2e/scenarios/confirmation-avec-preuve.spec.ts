@@ -100,7 +100,7 @@ test.describe('Confirmation avec preuve (critère 7.6, ADR-0103)', () => {
       const versions = page.getByRole('list', { name: 'Versions du service rendu' });
       await expect(versions).toContainText('Signature de l’usager par inf.tremblay');
       await expect(versions).toContainText('Signée par Sophie Boucher (l’usager), tracé manuscrit.');
-      await expect(versions).toContainText('Sceau vinasign, horodaté par une autorité tierce');
+      await expect(versions).toContainText('Sceau : VinaSign, horodaté par une autorité tierce');
       await expect(versions.getByRole('img', { name: 'Tracé de la signature de Sophie Boucher' })).toBeVisible();
       await versions.getByText('Récapitulatif signé').click();
       await expect(versions).toContainText('Signataire : Sophie Boucher (l\'usager)');
