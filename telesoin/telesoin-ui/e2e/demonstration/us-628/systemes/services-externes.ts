@@ -8,7 +8,7 @@ import { Scene, motif, nomExact } from '../moteur/scene';
 import type { MisesEnScene } from '../moteur/tournage';
 import { choisirLaJournee, preparerLaJournee, etatDuPlan, montrerLaVersion, sequences } from '../pilotage/routes';
 import { messagesRemis, requetesPoussees } from './bancs';
-import { liaison, ouvrir, partirDe } from './communs';
+import { dejaEnPlace, liaison, ouvrir, partirDe } from './communs';
 import { Echange, aLHeure, montrerLeJournal } from './console';
 import { ANNUAIRE, ANTIVIRUS, CARTES, COURRIER, NOTIFICATIONS } from './liaisons';
 import { LOUISE, attendre } from './situations';
@@ -49,21 +49,21 @@ const EXECUTION = process.env['OVH_EXECUTION'] ?? Date.now().toString(36);
 const RITA = { nom: 'Lavoie', prenom: 'Rita', courriel: 'rita.lavoie@exemple.test', telephone: '418 555-0142', ...personneFictive(EXECUTION, 2, 'LAVR') };
 let remisDepuis = '';
 
-interface Finalite { readonly identifiant: string; readonly libelle: string; readonly admis: boolean }
+interface Finalite { readonly identifiant: string; readonly libelle: string; readonly etat: string }
 
 /** Hors champ : une usagère fictive, ses coordonnées et son accord pour le portail. */
 async function inscrireRita(): Promise<string> {
   return enCoulisses('intervenante', async ({ lire, ecrire }) => {
-    const connues = await lire<{ content: readonly { identifiant: string }[] }>(`/api/registre-usagers?terme=${RITA.nam}`);
-    const fiche = connues.content[0] ?? await ecrire<{ identifiant: string }>('/api/registre-usagers', {
+    const connues = await lire<{ elements: readonly { identifiant: string }[] }>(`/api/registre-usagers?terme=${RITA.nam}`);
+    const fiche = connues.elements[0] ?? await ecrire<{ identifiant: string }>('/api/registre-usagers', {
       nam: RITA.nam, nom: RITA.nom, prenom: RITA.prenom, dateDeNaissance: RITA.dateDeNaissance, telephone: RITA.telephone, courriel: RITA.courriel,
     });
     const consentements = `/api/registre-usagers/${fiche.identifiant}/consentements-par-finalite`;
     const portail = (await lire<readonly Finalite[]>(consentements)).find(({ libelle }) => /portail/i.test(libelle));
     if (!portail) throw new Error('Finalité « portail » absente.');
-    if (!portail.admis) {
+    if (portail.etat === 'NON_DECLARE') {
       const moyens = await lire<readonly { id: string }[]>('/api/referentiels/moyen-de-recueil-du-consentement');
-      await ecrire(consentements, { finalite: portail.identifiant, nature: 'ACCORD', moyen: moyens[0]!.id, versionDuTexte: null, motif: null });
+      await ecrire(consentements, { finalite: portail.identifiant, nature: 'ACCORD', moyen: moyens[0]!.id, versionDuTexte: 'PORTAIL-2026-01', motif: null });
     }
     return fiche.identifiant;
   });
@@ -136,6 +136,7 @@ export const SERVICES_EXTERNES: MisesEnScene = {
       await scene.page.goto(`/usagers/${fiche}/fiche`, { waitUntil: 'networkidle' });
       await expect(accesAuPortail(scene)).toBeVisible();
     },
+    depart: dejaEnPlace,
     gestes: {
       inviter: async (scene) => {
         await scene.cliquer(accesAuPortail(scene).getByRole('button', { name: 'Inviter au portail' }));

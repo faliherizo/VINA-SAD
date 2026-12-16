@@ -40,6 +40,9 @@ export const ficheDe = (etablissement: EtablissementDuFilm): string => {
   return fiche;
 };
 
+/** Dans l'ordre de leurs dépendances. */
+const MODULES = ['organisation', 'usager'];
+
 const provisoire = `Provisoire-${crypto.randomUUID()}`;
 
 /** La première connexion d'un compte neuf : le mot de passe provisoire cède la place à celui de la démonstration. */
@@ -61,6 +64,12 @@ async function inscrire(etablissement: EtablissementDuFilm): Promise<void> {
     await ecrire('/api/session/reauthentification', { motDePasse: MOT_DE_PASSE });
     const inscrits = await lire<readonly { code: string }[]>('/api/exploitation/etablissements');
     if (!inscrits.some((un) => un.code === code)) await ecrire('/api/exploitation/etablissements', { code, nom, enPreparation: false });
+    // Un établissement neuf n'a que le socle : le registre des usagers relève d'un module que l'exploitation lui offre.
+    const modules = `/api/exploitation/etablissements/${code}/modules`;
+    const offerts = await lire<readonly { cle: string; actif: boolean }[]>(modules);
+    for (const cle of MODULES) {
+      if (!offerts.some((un) => un.cle === cle && un.actif)) await ecrire(`${modules}/${cle}/activation`, { aPartirDu: null });
+    }
     const administrateurs = `/api/exploitation/etablissements/${code}/administrateurs`;
     if ((await lire<readonly { identifiant: string }[]>(administrateurs)).length > 0) return false;
     await ecrire(administrateurs, {

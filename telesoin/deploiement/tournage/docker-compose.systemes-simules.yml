@@ -35,6 +35,8 @@ services:
       # Notifications mobiles.
       TELESOIN_NOTIFICATIONS_EXPO_ADRESSE: http://poussee:8080
       # Annuaire du personnel, à la forme d'Entra ID : secret de bac à sable, non confidentiel.
+      # Télésoin refuse tout annuaire à une adresse interne (SSRF, ADR-0145) ; celui-ci, simulé, est sur la boucle locale.
+      TELESOIN_FEDERATION_RESEAUX_INTERNES_PERMIS: "true"
       TELESOIN_OIDC_ANNUAIRE_SIMULE: bac-a-sable-secret-annuaire-vina-non-confidentiel
     ports:
       - "127.0.0.1:8282:8282"
@@ -54,6 +56,8 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   depot-iclsc:
+    # 0.1.1 : le récepteur accepte aussi les statistiques DFT^P03 destinées à I-CLSC.
+    image: vina-banc-hl7:0.1.1
     environment:
       VBH_JEU_DE_CODES: telesoin-essais
     ports:

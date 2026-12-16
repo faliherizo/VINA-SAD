@@ -52,9 +52,19 @@ export const emettreVersTelesoin = (scenario: string, identifiantPatient?: strin
     methode: 'POST', valeur: { scenario, hote: 'api', port: 2575, prefixe: `F${Date.now().toString(36).toUpperCase()}`, tentatives: 3, ...(identifiantPatient ? { identifiantPatient } : {}) },
   });
 
-export interface LotReleve { readonly nom: string; readonly verdict: string; readonly motif: string; readonly lignes: number }
-export const releverLesLots = (): Promise<readonly LotReleve[]> =>
-  appeler(BANC, JETON_DU_BANC, '/api/lots/releves', { methode: 'POST', valeur: {} });
+const DEPOT = 'telesoin-tournage-depot-iclsc-1';
+
+export interface FichierRecu { readonly nom: string; readonly contenu: string }
+
+/** Les fichiers de lot HL7 que Télésoin a déposés chez I-CLSC simulé depuis cet instant, le plus récent d'abord. */
+export function fichiersRecusParICLSC(depuis: string): readonly FichierRecu[] {
+  const dansLeDepot = (commande: string): string => execFileSync('docker', ['exec', DEPOT, 'sh', '-c', commande], { encoding: 'utf8' });
+  const seuil = Math.floor(Date.parse(depuis) / 1000);
+  const noms = dansLeDepot(`cd /var/vbh/sftp/entrant && find . -name '*.hl7' -newermt @${seuil} | sort -r`).split('\n').filter(Boolean);
+  return noms.map((nom) => ({
+    nom: nom.replace('./', ''), contenu: dansLeDepot(`cat "/var/vbh/sftp/entrant/${nom}"`).replace(/\r/g, '\n'),
+  }));
+}
 
 export interface FaitDICLSC {
   readonly nature: string; readonly identifiant: string; readonly objet: string; readonly service: string; readonly detail: string;
@@ -68,7 +78,7 @@ export function deposerUnLot(etablissement: string, faits: readonly FaitDICLSC[]
   const empreinte = createHash('sha256').update(lignes.map((une) => `${une}\n`).join('')).digest('hex');
   const contenu = [`EN|TSI1|${etablissement}|${numero}|${instant}|${faits.length}`, ...lignes, `FIN|${faits.length}|${empreinte}`].join('\n');
   const nom = `${numero}.tsi`;
-  execFileSync('docker', ['exec', '-i', 'telesoin-tournage-depot-iclsc-1', 'sh', '-c', `cat > "/var/vbh/sftp/sortant/${nom}"`], { input: `${contenu}\n` });
+  execFileSync('docker', ['exec', '-i', DEPOT, 'sh', '-c', `cat > "/var/vbh/sftp/sortant/${nom}"`], { input: `${contenu}\n` });
   return { nom, contenu };
 }
 

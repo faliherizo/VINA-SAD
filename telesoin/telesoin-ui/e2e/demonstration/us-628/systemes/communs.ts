@@ -7,13 +7,17 @@ import { Liaison, montrerLaLiaison, revenirATelesoin } from './console';
 /** Trois temps par diapositive : la connexion, le geste dans Télésoin, puis ce que le système simulé en a consigné. */
 
 /** Un nouvel écran part de Télésoin : la diapositive précédente finit chez un système simulé. */
-export const partirDe = (route: string, preparer?: Geste): Pick<MiseEnScene, 'avant'> => ({
+export const partirDe = (route: string, preparer?: Geste): Pick<MiseEnScene, 'avant' | 'depart'> => ({
   avant: async (scene) => {
     if (preparer) await preparer(scene);
     await scene.page.goto(route, { waitUntil: 'networkidle' });
     await expect(scene.titre()).toBeVisible();
   },
+  depart: dejaEnPlace,
 });
+
+/** « avant » a déjà amené l'écran : le départ par défaut le remplacerait par la route générique du scénario. */
+export const dejaEnPlace: Geste = async () => undefined;
 
 export const liaison = (decrite: Liaison): Geste => (scene) => montrerLaLiaison(scene, decrite);
 
@@ -37,6 +41,7 @@ export async function lireLeDernierMessage(scene: Scene, flux: string): Promise<
 }
 
 export async function montrerLeFlux(scene: Scene, flux: string): Promise<void> {
-  const ligne = scene.page.getByRole('region', { name: 'Flux' }).getByRole('row').filter({ hasText: new RegExp(`^\\s*${flux}\\b`) });
+  const ligne = scene.page.getByRole('region', { name: 'Flux' }).getByRole('row')
+    .filter({ has: scene.page.getByRole('cell', { name: flux, exact: true }) });
   await scene.montrer(ligne, 2500);
 }

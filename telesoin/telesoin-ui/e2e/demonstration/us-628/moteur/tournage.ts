@@ -170,6 +170,8 @@ class Prise {
       finA = Math.max(finA, Date.now());
       erreur = (cause instanceof Error ? cause.message : String(cause)).replace(/\u001b\[[0-9;]*m/g, '').slice(0, 1500);
       await page.screenshot({ path: join(PRISES, '.echecs', `${diapositive.id}.png`) }).catch(() => undefined);
+      // Une connexion à l'écran qui n'a pas abouti : la suivante se reconnecte, au lieu d'échouer à son tour.
+      if (diapositive.gestes[0]?.cle === 'connexion') this.compteConnecte = null;
       console.error(`✘ ${diapositive.id} : ${erreur}`);
     }
     this.journal.push({
@@ -195,9 +197,10 @@ class Prise {
       await page.goto(this.surface === 'web' ? '/connexion' : '/', { waitUntil: 'networkidle' });
       this.ouverte(scene.compte);
     } else if (scene.compte !== this.compteConnecte || Date.now() - this.connecteA > AGE_MAXIMUM_DE_LA_SESSION_MS) {
+      const autreCompte = scene.compte !== this.compteConnecte;
       await this.renouvelerLaSession(page, scene.compte);
       // L'application garde l'identité par onglet : un premier écran, hors champ, la lui fait reprendre du serveur.
-      if (!enchainee && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
+      if ((autreCompte || !enchainee) && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
     }
     if (mise.avant) await mise.avant(scene);
     if (enchainee || seConnecteALEcran) return;

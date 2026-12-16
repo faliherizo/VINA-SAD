@@ -3,7 +3,7 @@ import { Locator, expect } from '@playwright/test';
 import { personneFictive } from '../../../ovh/librairie/nam-ovh';
 import { Scene } from '../moteur/scene';
 import type { MisesEnScene } from '../moteur/tournage';
-import { EntreeDuBanc, emettreVersTelesoin, enEchange, inscrireALIndex } from './bancs';
+import { EntreeDuBanc, emettreVersTelesoin, enEchange, inscrireALIndex, reglerLeRecepteur } from './bancs';
 import { lireLeDernierMessage, liaison, montrerLeFlux, ouvrir, partirDe } from './communs';
 import { montrerLeJournal } from './console';
 import { DOSSIER_CLINIQUE, HOPITAL, INDEX_PATIENT } from './liaisons';
@@ -46,6 +46,7 @@ export const RESEAU_DE_SANTE: MisesEnScene = {
   },
   'DEMO-EXT-05': {
     ...partirDe('/interfaces', async (scene) => {
+      await reglerLeRecepteur('accepter');
       const depuis = new Date().toISOString();
       await consignerUneNote(scene.donnee('note'));
       versees = await attendre('la note reçue par le dossier clinique simulé', async () => {

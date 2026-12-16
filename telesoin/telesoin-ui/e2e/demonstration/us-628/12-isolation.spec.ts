@@ -11,7 +11,7 @@ const ligne = (scene: Scene, texte: string): Locator => scene.page.locator('main
 const nomAffiche = ({ nom, prenom }: EtablissementDuFilm['usagers'][number]): string => `${nom}, ${prenom}`;
 
 async function ouvrirLeRegistre(scene: Scene): Promise<void> {
-  await scene.aller('Suivi', 'Usagers', 'Registre des usagers');
+  await scene.aller('Usagers', 'Usagers', 'Usagers');
 }
 
 async function montrerLesSiens(scene: Scene, chez: EtablissementDuFilm, ailleurs: EtablissementDuFilm): Promise<void> {
@@ -19,7 +19,7 @@ async function montrerLesSiens(scene: Scene, chez: EtablissementDuFilm, ailleurs
   for (const personne of ailleurs.usagers) await expect(ligne(scene, nomAffiche(personne))).toHaveCount(0);
 }
 
-const recherche = (scene: Scene): Locator => scene.page.getByRole('searchbox').first();
+const recherche = (scene: Scene): Locator => scene.page.locator('main').getByRole('searchbox').first();
 
 /** Cherche une personne de l'autre établissement : la recherche n'en trouve aucune. */
 async function chercherEnVain(scene: Scene, terme: string): Promise<void> {
@@ -37,8 +37,7 @@ async function verifierLeRefusDeLaFiche(scene: Scene, ailleurs: EtablissementDuF
   const refus = await scene.page.request.get(`/api/registre-usagers/${ficheDe(ailleurs)}`);
   expect([403, 404], `fiche de ${ailleurs.code} : ${refus.status()}`).toContain(refus.status());
   const trouvees = await scene.page.request.get(`/api/registre-usagers?terme=${namDe(ailleurs, 0)}`);
-  expect((await trouvees.json() as { content?: readonly unknown[]; elements?: readonly unknown[] }), 'recherche par numéro')
-    .toMatchObject({ totalElements: 0 });
+  expect(await trouvees.json(), 'recherche par numéro').toMatchObject({ elements: [], total: 0 });
 }
 
 /** L'intervenante d'un établissement : son registre, puis ce qu'elle ne trouve pas chez l'autre. */

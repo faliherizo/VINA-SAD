@@ -79,7 +79,7 @@
       "compte": "intervenanteGaspesie",
       "ecran": {
         "route": "/registre-usagers",
-        "titre": "Registre des usagers"
+        "titre": "Usagers"
       },
       "depart": "Écran de connexion, après la déconnexion du compte précédent.",
       "reprend": [],
@@ -203,7 +203,7 @@
       "compte": "intervenanteBasSaintLaurent",
       "ecran": {
         "route": "/registre-usagers",
-        "titre": "Registre des usagers"
+        "titre": "Usagers"
       },
       "depart": "Écran de connexion, après la déconnexion du compte précédent.",
       "reprend": [],

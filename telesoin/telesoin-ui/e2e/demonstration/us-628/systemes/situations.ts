@@ -35,7 +35,7 @@ export async function rendreUnService(debut: string, lieu: string): Promise<void
       dureeMinutes: 30, fenetreDebut: debut, fenetreFin: plusTard(debut, 30), recurrence: null, competences: [], demande: null, plan: null,
     });
     await ecrire(`/api/planification/occurrences/${occurrences[0]!.identifiant}/assignation`, {
-      intervenants: [INTERVENANTE], toutesLesOccurrencesAVenir: false, accepterLesConflits: true, motif: 'Préparation du film de démonstration',
+      intervenants: [INTERVENANTE], toutesLesOccurrencesAVenir: false, motifDAcceptation: 'Visite de démonstration', derogation: false,
     });
     return occurrences[0]!.identifiant;
   });

@@ -282,7 +282,7 @@
       "compte": "intervenante",
       "ecran": {
         "route": "/registre-usagers",
-        "titre": "Registre des usagers"
+        "titre": "Usagers"
       },
       "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
       "reprend": [],
@@ -297,7 +297,7 @@
         },
         {
           "cle": "interroger",
-          "geste": "Registre des usagers, onglet « Index patient » : nom, prénom, date de naissance, « Interroger l'index »",
+          "geste": "Usagers, onglet « Index patient » : nom, prénom, date de naissance, « Interroger l'index »",
           "voir": "Morin, Yvette — pas encore au registre",
           "narration": "L'infirmière cherche Yvette Morin. L'index la connaît et propose son identité complète."
         },

@@ -3,12 +3,12 @@ import { Locator, Page, expect } from '@playwright/test';
 import { dansJours, depuis, partage } from '../intervenante/communs';
 import { signature, signer } from '../intervenante/plans';
 import { typeDePlan } from '../intervenante/preparation';
-import { assurerLaVisiteDAujourdhui } from '../intervenante/visites';
+import { Visite, assurerLaVisiteDAujourdhui } from '../intervenante/visites';
 import { enCoulisses } from '../moteur/coulisses';
 import { Scene, motif } from '../moteur/scene';
 import type { MisesEnScene } from '../moteur/tournage';
 import { signaturesChezVinaSign } from './bancs';
-import { liaison, ouvrir, partirDe } from './communs';
+import { dejaEnPlace, liaison, ouvrir, partirDe } from './communs';
 import { aLHeure, montrerLeJournal } from './console';
 import { VINASIGN } from './liaisons';
 import { LOUISE } from './situations';
@@ -35,6 +35,15 @@ const champDeLaVoie = (scene: Scene): Locator =>
 let titreDuPlan = '';
 let signeDepuis = '';
 let adresseDuService = '';
+
+/** Un service confirmé ne se signe plus : une reprise de la diapositive prend le passage suivant, au même domicile. */
+async function visiteASigner(scene: Scene, passage = 1): Promise<Visite> {
+  const lieu = passage === 1 ? scene.donnee('lieu') : `${scene.donnee('lieu')}, passage ${passage}`;
+  const visite = await assurerLaVisiteDAujourdhui(scene, scene.donnee('heure'), lieu);
+  const { serviceRendu } = await enCoulisses('intervenante', ({ lire }) =>
+    lire<{ serviceRendu: unknown }>(`/api/services-rendus/occurrences/${visite.identifiant}`));
+  return serviceRendu ? visiteASigner(scene, passage + 1) : visite;
+}
 
 async function creerLePlan(): Promise<void> {
   titreDuPlan = `${PLAN['titre']} (${aLHeure(new Date().toISOString())})`;
@@ -109,10 +118,11 @@ export const SIGNATURE: MisesEnScene = {
     avant: async (scene) => {
       await fixerLeParametre(VOIE, 'vinasign');
       await fixerLeParametre(SIGNATURE_DE_L_USAGER, 'true');
-      const visite = await assurerLaVisiteDAujourdhui(scene, scene.donnee('heure'));
+      const visite = await visiteASigner(scene);
       adresseDuService = `/agenda/occurrences/${visite.identifiant}/service-rendu`;
       await depuis(adresseDuService)(scene);
     },
+    depart: dejaEnPlace,
     gestes: {
       mecanisme: async (scene) => {
         await scene.choisir(scene.page.getByLabel('Mécanisme de confirmation'), scene.donnee('mecanisme'));
@@ -127,7 +137,7 @@ export const SIGNATURE: MisesEnScene = {
         await scene.cliquer(scene.page.getByRole('button', { name: 'Confirmer le service' }));
         await scene.montrer(versions(scene.page), 1500);
         await scene.montrer(scene.page.getByRole('img', { name: /^Tracé de la signature de / }).first(), 2500);
-        await scene.montrer(scene.page.getByText(/^Sceau VinaSign/).first(), 2500);
+        await scene.montrer(scene.page.getByText(/^\s*Sceau(?: :)? VinaSign/).first(), 2500);
       },
     },
     apres: async () => {

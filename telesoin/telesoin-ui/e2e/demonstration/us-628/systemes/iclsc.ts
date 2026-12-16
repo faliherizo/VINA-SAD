@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 import type { MisesEnScene } from '../moteur/tournage';
-import { EntreeDuBanc, LotReleve, deposerUnLot, enEchange, reglerLeRecepteur, releverLesLots } from './bancs';
+import { EntreeDuBanc, FichierRecu, deposerUnLot, enEchange, fichiersRecusParICLSC, reglerLeRecepteur } from './bancs';
 import { lireLeDernierMessage, liaison, montrerLeFlux, ouvrir, partirDe } from './communs';
 import { aLHeure, montrerLeJournal } from './console';
 import { ENGIN_ICLSC, FICHIERS_ICLSC, LOTS_ICLSC } from './liaisons';
@@ -13,7 +13,7 @@ const EN_PREMIER = 3;
 const SUIVI = '/interfaces';
 const ETABLISSEMENT = 'SQ-CN';
 let recus: readonly EntreeDuBanc[] = [];
-let fichiers: readonly LotReleve[] = [];
+let fichiers: readonly FichierRecu[] = [];
 let lot: { readonly nom: string; readonly contenu: string } | null = null;
 
 const maintenant = (): string => new Date().toISOString();
@@ -25,7 +25,8 @@ export const ICLSC: MisesEnScene = {
       const depuis = maintenant();
       await rendreUnService('06:00', 'Domicile de l’usagère, visite du matin');
       recus = await attendre('une statistique reçue par I-CLSC simulé', async () => {
-        const entrees = (await nouvellesEntrees('sens=recu', depuis)).filter(({ contenu }) => contenu.includes(LOUISE.iclsc));
+        // Le journal du banc masque l'identité de la personne : la statistique s'y reconnaît à son type, non à son nom.
+        const entrees = (await nouvellesEntrees('sens=recu', depuis)).filter(({ type, code }) => type.startsWith('DFT') && code === 'AA');
         return entrees.length > 0 ? entrees : undefined;
       });
     },
@@ -42,18 +43,18 @@ export const ICLSC: MisesEnScene = {
   'DEMO-EXT-02': {
     ...partirDe(SUIVI, async () => {
       await reglerLeRecepteur('coupure');
-      await releverLesLots();
+      const depuis = maintenant();
       await rendreUnService('07:00', 'Domicile de l’usagère, seconde visite');
       fichiers = await attendre('un fichier déposé chez I-CLSC simulé', async () => {
-        const releves = await releverLesLots();
-        return releves.length > 0 ? releves : undefined;
+        const recusParFichier = fichiersRecusParICLSC(depuis);
+        return recusParFichier.length > 0 ? recusParFichier : undefined;
       });
     }),
     gestes: {
       liaison: liaison(FICHIERS_ICLSC),
       flux: ouvrir((scene) => montrerLeFlux(scene, 'iclsc')),
       recu: (scene) => montrerLeJournal(scene, FICHIERS_ICLSC, fichiers.map((un) => ({
-        heure: aLHeure(maintenant()), quoi: `Fichier ${un.nom}, ${un.lignes} ligne(s)`, resultat: [un.verdict, un.motif].filter(Boolean).join(' — '),
+        heure: aLHeure(maintenant()), quoi: `Fichier ${un.nom}`, resultat: 'Déposé par SFTP', contenu: un.contenu,
       }))),
     },
     apres: () => reglerLeRecepteur('accepter'),
