@@ -110,7 +110,9 @@ les sert (`telesoin-ui/src/app/noyau/plan-de-navigation.ts`, écrans vérifiés 
 | [profil-proche-aidant.md](profil-proche-aidant.md) | `proche.demonstration` (`proche`) | `ROLE_TS_PROCHE` | Application web, 1280 × 800 | 4 | 3 min 15 s |
 | [profil-milieu-de-vie.md](profil-milieu-de-vie.md) | `rpa.demonstration` (`milieuDeVie`) | `ROLE_TS_MILIEU_VIE` | Application web, 1280 × 800 | 3 | 2 min 15 s |
 | [profil-parc.md](profil-parc.md) | `magasin.capitale` (`magasinier`) | `ROLE_TS_PARC` | Application web, 1280 × 800 | 3 | 2 min 10 s |
-| **Total** | | | | **135** | **2 h 14 min** |
+| [profil-isolation.md](profil-isolation.md) | `exploitation`, puis quatre comptes ouverts par le tournage (`comptes-du-tournage.json`) | `ROLE_TS_SUPER_ADMIN`, `ROLE_TS_ADMINISTRATION`, `ROLE_TS_INTERVENANT` | Application web, 1280 × 800 | 6 | 4 min 40 s |
+| [profil-systemes-externes.md](profil-systemes-externes.md) | `dr.gagnon`, `inf.tremblay`, `admin.capitale` | `ROLE_TS_PILOTAGE`, `ROLE_TS_INTERVENANT`, `ROLE_TS_ADMINISTRATION` | Application web, 1280 × 800 | 14 | 16 min 05 s |
+| **Total** | | | | **155** | **2 h 34 min** |
 
 Le rôle `ROLE_TS_EXTRACTION` n'a pas de compte à lui seul : il est porté par `dr.gagnon` avec le pilotage, et ses
 écrans (rapports, extraction, dictionnaires) sont montrés dans le profil pilotage clinique. `inf.tremblay` porte aussi
@@ -136,8 +138,10 @@ précédent peut le faire à l'écran ; les seuls préalables hors champ sont li
 | 8 | [usager](profil-usager.md) | la personne suivie, chez elle | `DEMO-USA-01` → `DEMO-USA-09` (9) | 6 min 45 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 9 | [proche-aidant](profil-proche-aidant.md) | le proche, dans la limite de ce qui est consenti | `DEMO-PRO-01` → `DEMO-PRO-04` (4) | 3 min 15 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 10 | [milieu-de-vie](profil-milieu-de-vie.md) | la résidence, dans la limite de ce que chaque résident consent | `DEMO-MDV-01` → `DEMO-MDV-03` (3) | 2 min 15 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
-| 11 | [parc](profil-parc.md) | la logistique, sans aucune donnée de santé | `DEMO-PRC-01` → `DEMO-PRC-03` (3) | 2 min 10 s | fin du film (carton « Fin de la démonstration ») |
-| | | | | **2 h 14 min** | |
+| 11 | [parc](profil-parc.md) | la logistique, sans aucune donnée de santé | `DEMO-PRC-01` → `DEMO-PRC-03` (3) | 2 min 10 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
+| 12 | [isolation](profil-isolation.md) | les établissements des lots 1 et 2, étanches l'un à l'autre (critère 13.9) | `DEMO-ISO-01` → `DEMO-ISO-06` (6) | 4 min 40 s | chaque établissement se connecte à son tour |
+| 13 | [systèmes externes](profil-systemes-externes.md) | chaque dépendance externe simulée, des deux côtés de la liaison, et la signature par VinaSign (§ 4.2) | `DEMO-EXT-01` → `DEMO-EXT-14` (14) | 16 min 05 s | fin du film (carton « Fin de la démonstration ») |
+| | | | | **2 h 34 min** | |
 
 La durée cible compte le carton-titre (4 s), les tenues après chaque geste et le défilement jusqu'en bas ; le film complet dépasse largement le minimum de 50 minutes. La partie mobile de l'intervenante (diapositives 44 à 48) et celle de l'usagère (6 à 9) se tournent dans un contexte à la taille d'un téléphone (360 × 800), dans le même acte.
 
@@ -153,6 +157,16 @@ Le texte du carton est celui du JSON (`criteres`, `titre`) ; contraste ≥ 4,5:1
 
 > Décision à consigner par un ADR au moment d'écrire le spec : ADR-0147 et ADR-0201 excluent tout texte incrusté ; la
 > demande du 2026-12-14 (un titre par présentation) l'amende pour les cartons-titres seulement.
+
+### 4.2 Les systèmes externes simulés (acte 13)
+
+Trois temps par diapositive : le schéma de la connexion (qui appelle qui, par quel protocole, ce qui change en
+production), le geste dans Télésoin, puis le **journal du système simulé**, lu à l'instant par son API. Ces systèmes
+n'ont pas d'interface : `us-628/systemes/console.ts` rend leur journal dans une page qui dit partout « simulé ». Un
+journal vide fait échouer la diapositive : le film n'affirme aucun échange qui n'a pas eu lieu. On passe à cette page
+par son adresse, jamais par un menu de Télésoin, puisqu'elle n'en fait pas partie.
+
+Hors du film : les objets connectés (retirés du périmètre, question Q14).
 
 ## 5. Couverture des 70 critères fonctionnels
 
@@ -172,7 +186,7 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 2.3 | Délais entre réception, assignation, première intervention et prise en charge | [pilotage clinique](profil-pilotage-clinique.md) D-27 | [intervenante](profil-intervenante.md) D-10 |
 | 2.4 | Orientation d'une demande vers une équipe ou un partenaire, et son suivi | [intervenante](profil-intervenante.md) D-11, D-12, D-14 | — |
 | 2.5 | Listes d'attente par service | [accueil et inscription](profil-accueil-et-inscription.md) D-6 | [pilotage clinique](profil-pilotage-clinique.md) D-26 ; [intervenante](profil-intervenante.md) D-13 |
-| 2.6 | Transmission à I-CLSC | [pilotage clinique](profil-pilotage-clinique.md) D-33 | — |
+| 2.6 | Transmission à I-CLSC | [pilotage clinique](profil-pilotage-clinique.md) D-33 | [systèmes externes](profil-systemes-externes.md) D-1, D-2 |
 | 2.7 | Continuité des suivis lors d'un changement d'intervenant | [pilotage clinique](profil-pilotage-clinique.md) D-20, D-21 | — |
 | 3.1 | Création ou rapprochement du dossier, prévention des doublons | [accueil et inscription](profil-accueil-et-inscription.md) D-3, D-4, D-8, D-9 | — |
 | 3.2 | Fiche usager complète | [intervenante](profil-intervenante.md) D-15, D-16, D-17, D-19 | [usager](profil-usager.md) D-8 |
@@ -180,7 +194,7 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 3.4 | Historique des modifications du dossier | [intervenante](profil-intervenante.md) D-17, D-18 | — |
 | 3.5 | Consignes pour une prestation sécuritaire | [intervenante](profil-intervenante.md) D-20 | — |
 | 3.6 | Chronologie des notes, filtrable | [intervenante](profil-intervenante.md) D-21 | — |
-| 3.7 | Documents et médias joints au dossier | [intervenante](profil-intervenante.md) D-22 | — |
+| 3.7 | Documents et médias joints au dossier | [intervenante](profil-intervenante.md) D-22 | [systèmes externes](profil-systemes-externes.md) D-14 |
 | 3.8 | Export complet du dossier | [pilotage clinique](profil-pilotage-clinique.md) D-31 | — |
 | 4.1 | Documentation selon le rôle et le champ d'exercice | [intervenante](profil-intervenante.md) D-23 | — |
 | 4.2 | Plans du SAD produits et suivis | [intervenante](profil-intervenante.md) D-29 | — |
@@ -189,14 +203,14 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 4.5 | Saisie progressive et brouillons | [intervenante](profil-intervenante.md) D-24, D-45 | — |
 | 4.6 | Notes tardives et addendas sans masquer l'original | [intervenante](profil-intervenante.md) D-25, D-26 | — |
 | 4.7 | Correction associée à son auteur, sa date et son motif | [intervenante](profil-intervenante.md) D-26 | — |
-| 4.8 | Signature, approbation et cosignature | [administration](profil-administration.md) D-12 | [pilotage clinique](profil-pilotage-clinique.md) D-16 ; [intervenante](profil-intervenante.md) D-31 |
+| 4.8 | Signature, approbation et cosignature | [administration](profil-administration.md) D-12 | [pilotage clinique](profil-pilotage-clinique.md) D-16 ; [intervenante](profil-intervenante.md) D-31 ; [systèmes externes](profil-systemes-externes.md) D-8, D-9 |
 | 4.9 | Outils configurables selon la profession, le service et le contexte | [pilotage clinique](profil-pilotage-clinique.md) D-5, D-35 | [intervenante](profil-intervenante.md) D-30 |
 | 4.10 | Cycle de vie des outils cliniques | [pilotage clinique](profil-pilotage-clinique.md) D-4 | — |
 | 4.11 | Évolution des plans dans le temps | [intervenante](profil-intervenante.md) D-32 | — |
 | 5.1 | Horaires, disponibilités et absences | [pilotage clinique](profil-pilotage-clinique.md) D-6 | [intervenante](profil-intervenante.md) D-34 |
 | 5.2 | Planification d'interventions uniques ou récurrentes | [pilotage clinique](profil-pilotage-clinique.md) D-7, D-8 | — |
 | 5.3 | Conflits d'horaire et assignations incompatibles signalés | [pilotage clinique](profil-pilotage-clinique.md) D-9 | — |
-| 5.4 | Changements de situation venant des systèmes sources | [pilotage clinique](profil-pilotage-clinique.md) D-34 | — |
+| 5.4 | Changements de situation venant des systèmes sources | [pilotage clinique](profil-pilotage-clinique.md) D-34 | [systèmes externes](profil-systemes-externes.md) D-4 |
 | 5.5 | Transfert ou réassignation d'une intervention avec traçabilité | [pilotage clinique](profil-pilotage-clinique.md) D-20 | — |
 | 5.6 | Suivi des interventions par état | [pilotage clinique](profil-pilotage-clinique.md) D-23 | — |
 | 5.7 | Tâche ponctuelle avec échéance et réalisation | [intervenante](profil-intervenante.md) D-33 | — |
@@ -207,9 +221,9 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 5.12 | Transfert en bloc d'une charge de cas | [pilotage clinique](profil-pilotage-clinique.md) D-21 | — |
 | 6.1 | Génération et optimisation des routes | [pilotage clinique](profil-pilotage-clinique.md) D-11 | — |
 | 6.2 | Modifier, verrouiller et relancer une route | [pilotage clinique](profil-pilotage-clinique.md) D-13 | — |
-| 6.3 | Routes sur une carte : séquence, distances et temps | [pilotage clinique](profil-pilotage-clinique.md) D-12 | — |
+| 6.3 | Routes sur une carte : séquence, distances et temps | [pilotage clinique](profil-pilotage-clinique.md) D-12 | [systèmes externes](profil-systemes-externes.md) D-13 |
 | 6.4 | Horaire, route et renseignements transmis à l'intervenant | [intervenante](profil-intervenante.md) D-36, D-44 | — |
-| 6.5 | Réaffectation rapide d'une route | [pilotage clinique](profil-pilotage-clinique.md) D-15; [intervenante](profil-intervenante.md) D-36 bis (l'avis par la cloche, ADR-0268) | — |
+| 6.5 | Réaffectation rapide d'une route | [pilotage clinique](profil-pilotage-clinique.md) D-15; [intervenante](profil-intervenante.md) D-36 bis (l'avis par la cloche, ADR-0268) | [systèmes externes](profil-systemes-externes.md) D-12 |
 | 6.6 | Route planifiée, route exécutée et motifs d'écart | [pilotage clinique](profil-pilotage-clinique.md) D-19 | — |
 | 6.7 | Interventions impossibles, non assignées ou en chevauchement signalées | [pilotage clinique](profil-pilotage-clinique.md) D-14 | — |
 | 6.8 | Mode hors ligne sécurisé | [intervenante](profil-intervenante.md) D-47 | — |
@@ -219,7 +233,7 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 7.3 | Justification d'un service non entièrement réalisé | [intervenante](profil-intervenante.md) D-39 | — |
 | 7.4 | Rapprochement autorisé, planifié, rendu et facturé | [pilotage clinique](profil-pilotage-clinique.md) D-17 | — |
 | 7.5 | Correction d'un service rendu journalisée et approuvée | [intervenante](profil-intervenante.md) D-40 | [pilotage clinique](profil-pilotage-clinique.md) D-17 |
-| 7.6 | Plusieurs mécanismes de confirmation selon le profil | [pilotage clinique](profil-pilotage-clinique.md) D-18 | [intervenante](profil-intervenante.md) D-37 ; [partenaire](profil-partenaire.md) D-4 |
+| 7.6 | Plusieurs mécanismes de confirmation selon le profil | [pilotage clinique](profil-pilotage-clinique.md) D-18 | [intervenante](profil-intervenante.md) D-37 ; [partenaire](profil-partenaire.md) D-4 ; [systèmes externes](profil-systemes-externes.md) D-10 |
 | 8.1 | Répertoire des partenaires | [pilotage clinique](profil-pilotage-clinique.md) D-2 | — |
 | 8.2 | Portail partenaire sécurisé | [partenaire](profil-partenaire.md) D-3, D-5 | — |
 | 8.3 | Types de prestataires et règles propres à chacun | [administration](profil-administration.md) D-11 | [partenaire](profil-partenaire.md) D-5 |
@@ -227,7 +241,7 @@ critère sans diapositive ferait échouer l'essai de cohérence d'US-628).
 | 8.5 | Confirmation des services et signalement d'écarts par le partenaire | [partenaire](profil-partenaire.md) D-4 | — |
 | 8.6 | Notifications aux partenaires | [partenaire](profil-partenaire.md) D-2 | — |
 | 9.1 | Concordance des services facturés | [pilotage clinique](profil-pilotage-clinique.md) D-32 | — |
-| 10.1 | Communications protégées, limitées aux destinataires autorisés | [usager](profil-usager.md) D-3, D-4, D-5, D-7, D-9 | [intervenante](profil-intervenante.md) D-41, D-42 ; [proche aidant](profil-proche-aidant.md) D-2, D-3, D-4 ; [milieu de vie](profil-milieu-de-vie.md) D-2, D-3 |
+| 10.1 | Communications protégées, limitées aux destinataires autorisés | [usager](profil-usager.md) D-3, D-4, D-5, D-7, D-9 | [intervenante](profil-intervenante.md) D-41, D-42 ; [proche aidant](profil-proche-aidant.md) D-2, D-3, D-4 ; [milieu de vie](profil-milieu-de-vie.md) D-2, D-3 ; [systèmes externes](profil-systemes-externes.md) D-11 |
 | 11.1 | Extraction de rapports | [pilotage clinique](profil-pilotage-clinique.md) D-27 | — |
 | 11.2 | Filtrer, trier, enregistrer des vues et voir le détail | [pilotage clinique](profil-pilotage-clinique.md) D-28 | — |
 | 11.3 | Dictionnaire de données et exploitation autonome | [pilotage clinique](profil-pilotage-clinique.md) D-29 | — |
@@ -333,6 +347,8 @@ Le film se tourne sur une pile locale identique au serveur (mêmes images, même
 
 ```bash
 deploiement/pile-de-tournage.sh monter <.env.livraison>      # depuis telesoin/ : http://localhost:14400
+# acte 13 : systèmes simulés et VinaSign de bac à sable (images vina-index-patient, vina-poussee, vinasign-*)
+TELESOIN_TOURNAGE_SYSTEMES=oui deploiement/pile-de-tournage.sh monter <.env.livraison>
 cd telesoin-ui
 npm run film:repeter -- 04-pilotage                          # les gestes, sans vidéo ni voix : mise au point
 FILM_DIAPOSITIVES=DEMO-PIL-07 npm run film:repeter -- 04-pilotage

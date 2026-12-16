@@ -135,7 +135,7 @@ function jourDuPlanDeSecours(): string {
 }
 
 /** Deux visites retenues chez l'intervenante, puis le plan appliqué : il lui vaut des avis et une notification. */
-async function appliquerUnPlanDesRoutes(precision: string): Promise<void> {
+export async function appliquerUnPlanDesRoutes(precision: string): Promise<void> {
   const jour = jourDuPlanDeSecours();
   const routes = `${PLANIFICATION}/equipes/${EQUIPE_DES_ROUTES}/routes`;
   await enCoulisses('pilote', async (pilote) => {

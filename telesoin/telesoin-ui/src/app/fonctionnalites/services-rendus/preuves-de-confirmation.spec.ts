@@ -13,6 +13,7 @@ import {
   segmentsDuChemin,
 } from './preuves-de-confirmation';
 import { MECANISMES_A_PREUVE, Preuve, mecanismesDeCorrection } from './service-services-rendus';
+import { commeLApi } from '../../noyau/reponses-de-l-api.spec';
 
 /**
  * Mécanismes de confirmation à preuve (critère 7.6, ADR-0103) : le tracé devient un chemin vectoriel borné, la
@@ -266,7 +267,7 @@ describe('Preuves de confirmation', () => {
       const page = fixture.nativeElement as HTMLElement;
       expect(page.querySelector('path')?.getAttribute('d')).toBe(TRACE);
       expect(page.textContent).toContain('Signée par Louise Tremblay (l’usager), tracé manuscrit');
-      expect(page.textContent).toContain('Sceau vinasign, horodaté par une autorité tierce');
+      expect(page.textContent).toContain('Sceau : VinaSign, horodaté par une autorité tierce');
       expect(page.textContent).toContain('récapitulatif intact');
     });
 
@@ -276,6 +277,7 @@ describe('Preuves de confirmation', () => {
         scelleLe: '2027-03-02T15:00:00Z', integre: false } });
       expect(texte).toContain('(son représentant), nom tapé');
       expect(texte).toContain('récapitulatif altéré');
+      expect(texte).toContain('Sceau : signature authentifiée de Télésoin');
       expect(texte).not.toContain('enveloppe');
     });
 
@@ -290,8 +292,8 @@ describe('Preuves de confirmation', () => {
     it('la position : constat, distance, tolérance; sans mesure, sans distance', () => {
       expect(afficher({ signature: null, appel: null, position: { constat: 'DANS_LA_ZONE', distanceMetres: 100,
         toleranceMetres: 250 } })).toContain('Dans la zone du lieu de la prestation — environ 100 m (tolérance 250 m)');
-      expect(afficher({ signature: null, appel: null, position: { constat: 'PERMISSION_REFUSEE', distanceMetres: null,
-        toleranceMetres: 250 } })).not.toContain('environ');
+      expect(afficher({ signature: null, appel: null, position: commeLApi({ constat: 'PERMISSION_REFUSEE', distanceMetres: null,
+        toleranceMetres: 250 }) })).not.toContain('environ');
     });
 
     it('l’appel : joint ou non', () => {

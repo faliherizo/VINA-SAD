@@ -1,7 +1,6 @@
 import { Locator, Page, expect } from '@playwright/test';
 
-import COMPTES from '../../../ovh/donnees/comptes-ovh.json' with { type: 'json' };
-import type { Role } from '../../../ovh/librairie/ovh';
+import { MOT_DE_PASSE, RoleDuFilm, identifiantDe } from './comptes';
 import type { Diapositive } from './scenario';
 
 /**
@@ -34,7 +33,7 @@ export const FILM_BASE = (process.env['OVH_BASE'] ?? '').replace(/\/+$/, '');
 export class Scene {
   constructor(
     readonly page: Page,
-    readonly compte: Role,
+    readonly compte: RoleDuFilm,
     readonly diapositive: Diapositive,
     /** Texte saisi, suffixé par l'exécution : deux tournages ne se heurtent jamais. */
     readonly suffixe: (texte: string) => string,
@@ -150,8 +149,8 @@ export class Scene {
 
   /** Connexion par l'écran réel, lettre à lettre (le mot de passe s'affiche masqué); `code` quand un second facteur est exigé. */
   async seConnecter(code?: () => Promise<string>): Promise<void> {
-    await this.taper(this.page.getByLabel('Identifiant'), COMPTES.comptes[this.compte].identifiant);
-    await this.taper(this.page.locator('input[type="password"]'), COMPTES.motDePasse);
+    await this.taper(this.page.getByLabel('Identifiant'), identifiantDe(this.compte));
+    await this.taper(this.page.locator('input[type="password"]'), MOT_DE_PASSE);
     await this.cliquer(this.page.getByRole('button', { name: 'Se connecter', exact: true }));
     if (code) {
       await this.taper(this.page.getByLabel('Code à six chiffres'), await code());
@@ -164,8 +163,8 @@ export class Scene {
 
   /** Connexion par l'écran réel de l'application mobile, jusqu'à sa barre d'onglets. */
   async seConnecterAuTelephone(): Promise<void> {
-    await this.taper(this.page.getByLabel('Votre identifiant'), COMPTES.comptes[this.compte].identifiant);
-    await this.taper(this.page.getByLabel('Votre mot de passe'), COMPTES.motDePasse);
+    await this.taper(this.page.getByLabel('Votre identifiant'), identifiantDe(this.compte));
+    await this.taper(this.page.getByLabel('Votre mot de passe'), MOT_DE_PASSE);
     await this.cliquer(this.page.getByRole('button', { name: 'Me connecter' }));
     await expect(this.page.getByRole('tab').first()).toBeVisible({ timeout: 30_000 });
   }

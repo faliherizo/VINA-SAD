@@ -94,7 +94,7 @@ function mettreBoutABout(fichiers, cible) {
 
 function principal() {
   for (const dossier of ['diapositives', 'profils', '.travail']) mkdirSync(join(SORTIE, dossier), { recursive: true });
-  const scenarios = readdirSync(DONNEES).map((fichier) => JSON.parse(readFileSync(join(DONNEES, fichier), 'utf8')));
+  const scenarios = readdirSync(DONNEES).filter((nom) => nom.startsWith('profil-')).map((fichier) => JSON.parse(readFileSync(join(DONNEES, fichier), 'utf8')));
   const retenues = retenirLesPrises(lireLesPrises());
   const absentes = scenarios.flatMap((un) => un.diapositives).map((une) => une.id).filter((id) => !retenues.has(id));
   if (absentes.length > 0) console.error(`${absentes.length} diapositive(s) sans prise réussie : ${absentes.join(', ')}`);

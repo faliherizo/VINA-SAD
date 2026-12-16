@@ -196,8 +196,8 @@ export class ServiceInterfaces {
 }
 
 /** Un délai en clair : « 850 ms », « 12 s », « 3 min », ou « — » s'il est inconnu. */
-export function delaiEnClair(millisecondes: number | null): string {
-  if (millisecondes === null) {
+export function delaiEnClair(millisecondes: number | null | undefined): string {
+  if (millisecondes === null || millisecondes === undefined) {
     return '—';
   }
   if (millisecondes < 1000) {

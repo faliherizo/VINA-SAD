@@ -8,6 +8,7 @@ import { Reseau, ADRESSE_MOBILE, relayerVersLaDemonstration, servirLApplicationM
 import { dureeDeLaPhrase } from '../../../ovh/librairie/narration';
 import { verifierAucuneValeurBrute } from '../../../ovh/librairie/ovh';
 import { montrerLeCarton, poserLePointeur, retirerLeCarton, retirerLePointeur } from './calques';
+import type { RoleDuFilm } from './comptes';
 import { temoinsDeSession } from './coulisses';
 import { FILM_BASE, REPETITION, Scene, TENUE_APRES_UN_GESTE_MS } from './scene';
 import { Diapositive, Scenario, diapositivesATourner, estMobile, lireLeScenario } from './scenario';
@@ -95,6 +96,7 @@ class Prise {
   private erreursDuServeur: string[] = [];
   private adresses: string[] = [];
   private connecteA = 0;
+  private compteConnecte: RoleDuFilm | null = null;
 
   constructor(
     private readonly scenario: Scenario,
@@ -150,7 +152,7 @@ class Prise {
     const mise = this.mises[diapositive.id];
     if (!mise) throw new Error(`${diapositive.id} : aucune mise en scène.`);
     this.verifierLesCles(diapositive, mise);
-    const scene = new Scene(page, this.scenario.compte, diapositive, suffixe);
+    const scene = new Scene(page, diapositive.compte ?? this.scenario.compte, diapositive, suffixe);
     const phrases: PhraseNotee[] = [];
     let cartonA: number | null = null;
     let finA = 0;
@@ -168,6 +170,8 @@ class Prise {
       finA = Math.max(finA, Date.now());
       erreur = (cause instanceof Error ? cause.message : String(cause)).replace(/\u001b\[[0-9;]*m/g, '').slice(0, 1500);
       await page.screenshot({ path: join(PRISES, '.echecs', `${diapositive.id}.png`) }).catch(() => undefined);
+      // Une connexion à l'écran qui n'a pas abouti : la suivante se reconnecte, au lieu d'échouer à son tour.
+      if (diapositive.gestes[0]?.cle === 'connexion') this.compteConnecte = null;
       console.error(`✘ ${diapositive.id} : ${erreur}`);
     }
     this.journal.push({
@@ -191,11 +195,12 @@ class Prise {
     if (seConnecteALEcran) {
       await page.context().clearCookies();
       await page.goto(this.surface === 'web' ? '/connexion' : '/', { waitUntil: 'networkidle' });
-      this.connecteA = Date.now();
-    } else if (Date.now() - this.connecteA > AGE_MAXIMUM_DE_LA_SESSION_MS) {
-      await this.renouvelerLaSession(page);
+      this.ouverte(scene.compte);
+    } else if (scene.compte !== this.compteConnecte || Date.now() - this.connecteA > AGE_MAXIMUM_DE_LA_SESSION_MS) {
+      const autreCompte = scene.compte !== this.compteConnecte;
+      await this.renouvelerLaSession(page, scene.compte);
       // L'application garde l'identité par onglet : un premier écran, hors champ, la lui fait reprendre du serveur.
-      if (!enchainee && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
+      if ((autreCompte || !enchainee) && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
     }
     if (mise.avant) await mise.avant(scene);
     if (enchainee || seConnecteALEcran) return;
@@ -204,8 +209,13 @@ class Prise {
   }
 
   /** Hors champ, par l'API : le compte filmé reprend une session récente, ou en ouvre une. */
-  private async renouvelerLaSession(page: Page): Promise<void> {
-    await page.context().addCookies(await temoinsDeSession(this.scenario.compte));
+  private async renouvelerLaSession(page: Page, compte: RoleDuFilm): Promise<void> {
+    await page.context().addCookies(await temoinsDeSession(compte));
+    this.ouverte(compte);
+  }
+
+  private ouverte(compte: RoleDuFilm): void {
+    this.compteConnecte = compte;
     this.connecteA = Date.now();
   }
 

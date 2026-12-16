@@ -706,7 +706,7 @@ export class Continuite {
 
   /** Seul un transfert temporaire, ni rendu ni lui-même un retour, se rend. */
   protected rendable(transfert: Transfert): boolean {
-    return transfert.jusquAu !== null && !transfert.rendu && transfert.retourDe === null;
+    return !!transfert.jusquAu && !transfert.rendu && !transfert.retourDe;
   }
 
   protected ouvrirLeRetour(transfert: Transfert): void {

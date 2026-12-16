@@ -1,0 +1,706 @@
+{
+  "_description": "Démonstration US-628, systèmes externes simulés et signature électronique : une entrée par diapositive. Source unique du scénario profil-systemes-externes.md (écrit par outils/ecrire-les-scenarios-du-film.mjs) et du spec filmé 13-systemes-externes.spec.ts. Personnes fictives; aucun secret.",
+  "profil": "systèmes externes",
+  "compte": "pilote",
+  "identifiant": "dr.gagnon, inf.tremblay et l'administration de l'établissement, selon la diapositive",
+  "roles": [
+    "ROLE_TS_PILOTAGE",
+    "ROLE_TS_INTERVENANT",
+    "ROLE_TS_ADMINISTRATION"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 13 du film : les systèmes externes simulés, et la signature électronique",
+      "premiere": "DEMO-EXT-01",
+      "derniere": "DEMO-EXT-14"
+    }
+  ],
+  "prealables": [
+    "La pile de tournage est montée avec `TELESOIN_TOURNAGE_SYSTEMES=oui` (`deploiement/pile-de-tournage.sh`) : systèmes simulés et VinaSign de bac à sable.",
+    "Aucun système réel n'est joint. Chaque page d'un système simulé le dit, et dit ce qu'il remplace."
+  ],
+  "remise": [
+    "Le récepteur simulé, l'annuaire et les paramètres de signature reviennent à leur état d'origine."
+  ],
+  "partage": {},
+  "diapositives": [
+    {
+      "id": "DEMO-EXT-01",
+      "numero": 1,
+      "criteres": [
+        "2.6"
+      ],
+      "titre": "Transmission à I-CLSC",
+      "sujet": "Une intervention confirmée part à I-CLSC en un message HL7; I-CLSC simulé l'accuse, et son journal le prouve.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/interfaces",
+        "titre": "Suivi des interfaces"
+      },
+      "depart": "Écran de connexion.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter, puis ouvrir la page de la connexion à I-CLSC simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Aucun accès au vrai I-CLSC n'est encore fourni. Un I-CLSC simulé par VINA tient sa place. Télésoin s'y connecte par le protocole hospitalier usuel, HL7 sur MLLP."
+        },
+        {
+          "cle": "flux",
+          "geste": "« Suivi des interfaces », ligne du flux `iclsc`",
+          "voir": "Le flux sortant, ses messages traités et leurs délais",
+          "narration": "Une visite vient d'être confirmée chez Louise Tremblay. Au suivi des interfaces, le flux vers I-CLSC compte le message."
+        },
+        {
+          "cle": "message",
+          "geste": "Flux `iclsc`, « Afficher les messages », « Lire le contenu »",
+          "voir": "Le message accepté, puis son texte",
+          "narration": "Le message est traité : I-CLSC l'a accepté. Voici son contenu exact."
+        },
+        {
+          "cle": "recu",
+          "geste": "Ouvrir le journal d'I-CLSC simulé",
+          "voir": "Le même message, reçu et accusé",
+          "narration": "De l'autre côté, le journal d'I-CLSC simulé montre le même message, reçu et accusé."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue.",
+        "Le contenu reçu porte l'identifiant I-CLSC de l'usagère."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-02",
+      "numero": 2,
+      "criteres": [
+        "2.6"
+      ],
+      "titre": "Transmission à I-CLSC",
+      "sujet": "L'engin d'intégration ne répond plus : les messages partent en fichier, rien n'est perdu.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/interfaces",
+        "titre": "Suivi des interfaces"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la connexion par fichier",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Et si le canal tombe en panne ? On coupe la liaison. Télésoin dépose alors ses messages dans un fichier, par transfert protégé SFTP."
+        },
+        {
+          "cle": "flux",
+          "geste": "« Suivi des interfaces », ligne du flux `iclsc`",
+          "voir": "Les compteurs du flux",
+          "narration": "Le suivi montre le flux : le message de la seconde visite est parti quand même."
+        },
+        {
+          "cle": "recu",
+          "geste": "Ouvrir le journal du dépôt simulé",
+          "voir": "Le fichier relevé et son verdict",
+          "narration": "Chez I-CLSC simulé, le fichier est arrivé : il est relevé et vérifié."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue.",
+        "Le récepteur simulé est réglé sur « coupure » avant la visite, puis rétabli."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-03",
+      "numero": 3,
+      "criteres": [
+        "19.8"
+      ],
+      "titre": "Interface avec I-CLSC, qui demeure le système source",
+      "sujet": "I-CLSC dépose un lot de faits; Télésoin le relève, et l'équipe décide de chacun.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/faits-iclsc",
+        "titre": "Reçus d’I-CLSC"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page des lots d'I-CLSC simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "La connexion marche aussi dans l'autre sens. I-CLSC dépose des lots; Télésoin les relève et en vérifie l'empreinte."
+        },
+        {
+          "cle": "depose",
+          "geste": "Ouvrir le journal du lot déposé",
+          "voir": "Le lot, ligne par ligne, avec son empreinte",
+          "narration": "Voici le lot déposé par I-CLSC simulé : une demande et un statut, pour Louise Tremblay."
+        },
+        {
+          "cle": "faits",
+          "geste": "« Reçus d'I-CLSC »",
+          "voir": "Les faits reçus, rapprochés de l'usagère",
+          "narration": "Dans Télésoin, les deux faits sont arrivés, rapprochés du bon dossier."
+        },
+        {
+          "cle": "accepter",
+          "geste": "« Accepter », puis afficher les faits décidés",
+          "voir": "Le fait accepté, par qui et quand",
+          "narration": "I-CLSC reste le système source : rien ne s'applique d'office. Le pilote accepte, et sa décision est consignée."
+        }
+      ],
+      "controles": [
+        "Le nombre de faits à décider baisse d'un après l'acceptation."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-04",
+      "numero": 4,
+      "criteres": [
+        "5.4"
+      ],
+      "titre": "Changements de situation venant des systèmes sources",
+      "sujet": "Un hôpital simulé annonce une admission; l'équipe suspend les services.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/changements-de-situation"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la connexion à l'hôpital simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Un hôpital simulé, maintenant. C'est lui qui appelle Télésoin, par un message d'admission."
+        },
+        {
+          "cle": "admission",
+          "geste": "Ouvrir le journal de l'hôpital simulé",
+          "voir": "Le message d'admission et l'accusé de Télésoin",
+          "narration": "L'hôpital annonce que Louise Tremblay est admise. Télésoin accuse réception."
+        },
+        {
+          "cle": "changement",
+          "geste": "« Changements de situation »",
+          "voir": "Hospitalisation — Tremblay, Louise",
+          "narration": "Le changement paraît aussitôt à l'écran de l'équipe."
+        },
+        {
+          "cle": "suspendre",
+          "geste": "Motif de suspension, précision, « Suspendre les services », puis afficher les décidés",
+          "voir": "Les services suspendus, par qui et pourquoi",
+          "narration": "L'équipe décide : elle suspend les services, motif à l'appui."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue.",
+        "La suspension nomme son auteur."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "motif": "Hospitalisation",
+        "precision": "Admission annoncée par le centre hospitalier"
+      }
+    },
+    {
+      "id": "DEMO-EXT-05",
+      "numero": 5,
+      "criteres": [
+        "19.10"
+      ],
+      "titre": "Versement des notes au dossier clinique informatisé",
+      "sujet": "Une note consignée est versée au dossier clinique simulé.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/interfaces",
+        "titre": "Suivi des interfaces"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 65,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la connexion au dossier clinique simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Le dossier clinique informatisé de l'organisme est simulé lui aussi. Télésoin lui verse chaque note d'intervention."
+        },
+        {
+          "cle": "flux",
+          "geste": "« Suivi des interfaces », ligne du flux `dci`",
+          "voir": "Le flux du dossier clinique",
+          "narration": "L'infirmière vient de consigner une note. Le flux du dossier clinique l'a transmise."
+        },
+        {
+          "cle": "message",
+          "geste": "Flux `dci`, « Afficher les messages », « Lire le contenu »",
+          "voir": "Le document transmis",
+          "narration": "On lit le document envoyé."
+        },
+        {
+          "cle": "recu",
+          "geste": "Ouvrir le journal du dossier clinique simulé",
+          "voir": "La même note, reçue et accusée",
+          "narration": "Le dossier clinique simulé l'a reçue, et l'a accusée."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "note": "Visite à domicile : plaie propre, pansement refait, usagère confortable."
+      }
+    },
+    {
+      "id": "DEMO-EXT-06",
+      "numero": 6,
+      "criteres": [
+        "19.9"
+      ],
+      "titre": "Identité de l'usager reçue de l'index patient",
+      "sujet": "À l'inscription, l'index patient simulé propose l'identité; la personne choisit.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/registre-usagers",
+        "titre": "Usagers"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la connexion à l'index patient simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Pour inscrire la bonne personne, Télésoin interroge l'index patient. Celui-ci est simulé."
+        },
+        {
+          "cle": "interroger",
+          "geste": "Usagers, onglet « Index patient » : nom, prénom, date de naissance, « Interroger l'index »",
+          "voir": "Morin, Yvette — pas encore au registre",
+          "narration": "L'infirmière cherche Yvette Morin. L'index la connaît et propose son identité complète."
+        },
+        {
+          "cle": "inscrire",
+          "geste": "« Inscrire »",
+          "voir": "« Fiche créée depuis l'index patient »",
+          "narration": "Elle l'inscrit d'un geste, sans rien retaper."
+        },
+        {
+          "cle": "relire",
+          "geste": "« Interroger l'index » de nouveau",
+          "voir": "« Déjà au registre, sans écart »",
+          "narration": "Interrogé de nouveau, l'index confirme : déjà au registre, sans écart."
+        }
+      ],
+      "controles": [
+        "La fiche est créée par la réponse de l'index, jamais saisie à la main."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-07",
+      "numero": 7,
+      "criteres": [
+        "18.1"
+      ],
+      "titre": "Connexion par le service d'identité de l'organisme",
+      "sujet": "Le personnel se connecte par l'annuaire simulé; un compte inconnu de Télésoin est refusé.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/connexion"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Ouvrir la page de la connexion à l'annuaire simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Le personnel se connecte avec son compte de travail. L'annuaire de l'organisme est simulé, à la forme d'Entra ID."
+        },
+        {
+          "cle": "inconnu",
+          "geste": "« Se connecter » par l'annuaire, choisir « Stagiaire sans compte Télésoin »",
+          "voir": "Le refus, sur l'écran de connexion",
+          "narration": "Une stagiaire figure à l'annuaire, mais n'a pas de compte dans Télésoin : elle est refusée."
+        },
+        {
+          "cle": "admise",
+          "geste": "« Se connecter » par l'annuaire, choisir Julie Tremblay",
+          "voir": "L'accueil de Julie Tremblay",
+          "narration": "Julie Tremblay y a un compte : elle entre, sans donner de mot de passe à Télésoin."
+        }
+      ],
+      "controles": [
+        "La page de l'annuaire dit elle-même qu'elle est simulée.",
+        "L'annuaire est désactivé après la diapositive."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-08",
+      "numero": 8,
+      "criteres": [
+        "4.8"
+      ],
+      "titre": "Signature, approbation et cosignature",
+      "sujet": "L'établissement choisit sa voie de signature : interne à Télésoin, ou VinaSign.",
+      "compte": "administration",
+      "ecran": {
+        "route": "/parametres",
+        "titre": "Paramètres"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la connexion à VinaSign",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "La signature électronique, maintenant. Télésoin signe lui-même, ou fait sceller par VinaSign, qui ne reçoit que l'empreinte du document."
+        },
+        {
+          "cle": "interne",
+          "geste": "« Paramètres », « Signature des actes et du manifeste d'export »",
+          "voir": "La voie en vigueur : signature interne",
+          "narration": "Pour l'instant, l'établissement emploie la signature interne de Télésoin."
+        },
+        {
+          "cle": "vinasign",
+          "geste": "Choisir « VinaSign », « Fixer »",
+          "voir": "La voie en vigueur : VinaSign",
+          "narration": "L'administratrice choisit VinaSign. Le changement vaut tout de suite, et reste à l'historique."
+        }
+      ],
+      "controles": [
+        "La valeur en vigueur affichée est « VinaSign »."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "parametre": "Signature des actes et du manifeste d'export"
+      }
+    },
+    {
+      "id": "DEMO-EXT-09",
+      "numero": 9,
+      "criteres": [
+        "4.8"
+      ],
+      "titre": "Signature, approbation et cosignature",
+      "sujet": "Un plan se signe par VinaSign, avec horodatage; la signature se vérifie, et VinaSign n'a reçu qu'une empreinte.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/usagers/11111111-1111-4111-8111-111111111111/plans",
+        "titre": "Tremblay, Louise"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "lire",
+          "geste": "« Lire le plan »",
+          "voir": "Le plan et son panneau « Signature »",
+          "narration": "L'infirmière ouvre un plan thérapeutique à signer."
+        },
+        {
+          "cle": "signer",
+          "geste": "« Signer le document », confirmer l'identité si demandé",
+          "voir": "La signature faite, et l'empreinte du contenu",
+          "narration": "Elle signe. Le contenu est figé, et son empreinte part chez VinaSign."
+        },
+        {
+          "cle": "verifier",
+          "geste": "« Vérifier la signature »",
+          "voir": "Contenu intact; sceau VinaSign valide, horodaté par une autorité tierce",
+          "narration": "Elle vérifie : le contenu est intact, le sceau de VinaSign est valide, et l'heure est attestée par une autorité d'horodatage."
+        },
+        {
+          "cle": "journal",
+          "geste": "Ouvrir le journal de VinaSign",
+          "voir": "L'empreinte reçue, seule",
+          "narration": "Au journal de VinaSign, une seule chose est arrivée : l'empreinte. Ni le texte, ni le nom de l'usagère."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue.",
+        "Le texte du verdict nomme VinaSign et l'autorité tierce."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-10",
+      "numero": 10,
+      "criteres": [
+        "7.6"
+      ],
+      "titre": "Plusieurs mécanismes de confirmation selon le profil",
+      "sujet": "L'usagère signe à la main, à l'écran; sa signature est scellée avec ce qu'elle a lu.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/agenda/occurrences/:occurrence/service-rendu",
+        "titre": "Service rendu"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "mecanisme",
+          "geste": "Mécanisme « Signature de l'usager », statut « Réalisé »",
+          "voir": "La zone de signature paraît",
+          "narration": "L'usagère peut aussi signer elle-même. L'infirmière choisit la signature de l'usager."
+        },
+        {
+          "cle": "relire",
+          "geste": "Pointer le récapitulatif, écrire le nom de qui signe",
+          "voir": "Ce que l'usagère confirme, en clair",
+          "narration": "L'usagère relit ce qu'elle confirme : la visite, l'heure, le service."
+        },
+        {
+          "cle": "tracer",
+          "geste": "Tracer la signature dans la zone",
+          "voir": "Le tracé, puis « Signature tracée »",
+          "narration": "Puis elle signe, avec le doigt ou un stylet."
+        },
+        {
+          "cle": "confirmer",
+          "geste": "« Confirmer le service »",
+          "voir": "Le tracé conservé et le sceau horodaté",
+          "narration": "Le service est confirmé. Le tracé est conservé, scellé et horodaté avec le récapitulatif."
+        }
+      ],
+      "controles": [
+        "Le tracé et le sceau sont relus à l'écran.",
+        "Les paramètres de signature reviennent à leur valeur d'origine."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "heure": "09:00",
+        "lieu": "Domicile de l'usagère, visite à signer",
+        "mecanisme": "Signature de l’usager",
+        "signataire": "Sophie Boucher"
+      }
+    },
+    {
+      "id": "DEMO-EXT-11",
+      "numero": 11,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "L'invitation au portail part par courriel, et son code par texto : jamais ensemble.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/usagers/:identifiant/fiche",
+        "titre": "Lavoie, Rita"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "inviter",
+          "geste": "« Accès au portail », « Inviter au portail » : lien par courriel, code par texto",
+          "voir": "Les deux choix de remise",
+          "narration": "L'infirmière invite Rita Lavoie au portail : le lien par courriel, le code par texto."
+        },
+        {
+          "cle": "emettre",
+          "geste": "« Émettre l'invitation »",
+          "voir": "« Le lien d'activation est parti par courriel »",
+          "narration": "Elle émet l'invitation : les deux messages partent."
+        },
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page du relais simulé",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Le relais de courriels et le fournisseur de textos sont simulés : aucun vrai téléphone ne reçoit rien."
+        },
+        {
+          "cle": "recus",
+          "geste": "Ouvrir la boîte du relais simulé",
+          "voir": "Le courriel et le texto reçus, liens et codes masqués",
+          "narration": "Les deux messages sont arrivés, séparément. Aucun ne contient de renseignement de santé."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue.",
+        "Le lien et le code d'activation sont masqués à l'image."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-12",
+      "numero": 12,
+      "criteres": [
+        "6.5"
+      ],
+      "titre": "Réaffectation rapide d'une route",
+      "sujet": "Une route modifiée avise l'intervenante sur son téléphone, par une passerelle simulée.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/notifications"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de la passerelle simulée",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Les avis sur téléphone passent par Apple et Google. Une passerelle simulée les remplace."
+        },
+        {
+          "cle": "avis",
+          "geste": "Ouvrir les notifications de l'intervenante",
+          "voir": "L'avis : sa tournée a changé",
+          "narration": "La route de l'infirmière vient de changer : elle en est avisée dans Télésoin."
+        },
+        {
+          "cle": "recu",
+          "geste": "Ouvrir le journal de la passerelle",
+          "voir": "L'avis reçu pour son téléphone",
+          "narration": "La passerelle a reçu le même avis pour son téléphone, sans aucun nom d'usager."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du système simulé, lu à l'instant; vide, la diapositive échoue."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "precision": "Route du film, avis sur téléphone"
+      }
+    },
+    {
+      "id": "DEMO-EXT-13",
+      "numero": 13,
+      "criteres": [
+        "6.3"
+      ],
+      "titre": "Routes sur une carte : séquence, distances et temps",
+      "sujet": "Trois services de cartographie calculent la route : adresses, trajets, ordre des visites.",
+      "compte": "pilote",
+      "ecran": {
+        "route": "/routes",
+        "titre": "Routes"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page des services de cartographie",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Trois services de cartographie tiennent la place de celui que l'organisme retiendra. Ils sont hébergés avec Télésoin : aucune adresse ne sort."
+        },
+        {
+          "cle": "journee",
+          "geste": "Choisir l'équipe de Rimouski et la journée",
+          "voir": "La journée à planifier",
+          "narration": "Le pilote choisit une journée de cinq visites à Rimouski."
+        },
+        {
+          "cle": "optimiser",
+          "geste": "« Optimiser les routes »",
+          "voir": "Le plan et la séquence des visites",
+          "narration": "Les adresses deviennent des points, les trajets sont mesurés, et l'ordre des visites est calculé."
+        },
+        {
+          "cle": "carte",
+          "geste": "Pointer la carte",
+          "voir": "La route dessinée",
+          "narration": "La route s'affiche sur la carte."
+        }
+      ],
+      "controles": [
+        "Le plan a une version neuve."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-EXT-14",
+      "numero": 14,
+      "criteres": [
+        "3.7"
+      ],
+      "titre": "Documents et médias joints au dossier",
+      "sujet": "Un fichier infecté est refusé par l'antivirus avant d'entrer au dossier.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/usagers/11111111-1111-4111-8111-111111111111/documents",
+        "titre": "Tremblay, Louise"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ : la précédente finit chez un système simulé.",
+      "reprend": [],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de l'antivirus",
+          "voir": "Le schéma : Télésoin, le protocole, le système simulé; puis les réglages de la connexion",
+          "narration": "Dernier système : l'antivirus. Il analyse chaque fichier avant qu'il n'entre au dossier."
+        },
+        {
+          "cle": "joindre",
+          "geste": "Onglet « Documents » : type, titre, fichier d'essai",
+          "voir": "Le formulaire rempli",
+          "narration": "L'infirmière joint un fichier d'essai, inoffensif, que tout antivirus reconnaît comme une menace."
+        },
+        {
+          "cle": "refuser",
+          "geste": "« Joindre au dossier »",
+          "voir": "Le refus, et sa raison",
+          "narration": "Le fichier est refusé, et l'écran dit pourquoi. Rien n'entre au dossier."
+        }
+      ],
+      "controles": [
+        "La pièce n'est pas dans la liste.",
+        "Le fichier d'essai est la signature EICAR, composée à l'exécution."
+      ],
+      "suite": "Le dernier écran reste affiché; la diapositive suivante rouvre Télésoin.",
+      "donnees": {
+        "titre": "Résultat reçu par courriel"
+      }
+    }
+  ]
+}

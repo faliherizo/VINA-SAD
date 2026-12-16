@@ -88,8 +88,9 @@ export interface VuePortail {
  */
 export interface InvitationRemise {
   readonly invitation: InvitationAuPortail;
-  readonly codeDeRemise: string | null;
-  readonly lienDActivation: string | null;
+  /** Absent de la réponse, ou nul, quand le code ou le lien est parti à distance : l'API tait les champs vides. */
+  readonly codeDeRemise?: string | null;
+  readonly lienDActivation?: string | null;
   readonly remise: { readonly lien: CanalDeRemise; readonly code: CanalDeRemise };
 }
 

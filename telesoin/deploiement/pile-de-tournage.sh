@@ -9,6 +9,7 @@
 #
 # Les secrets, tirés au hasard, vivent hors du dépôt (TELESOIN_TOURNAGE_DOSSIER, défaut ~/.telesoin-tournage, 0700).
 # TELESOIN_TOURNAGE_PORT_UI (14400), TELESOIN_CARTOGRAPHIE_DONNEES (défaut : bac-a-sable/donnees).
+# TELESOIN_TOURNAGE_SYSTEMES=oui ajoute les systèmes externes simulés et VinaSign (tournage/docker-compose.*.yml).
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -22,6 +23,9 @@ compose=(docker compose -p "$PROJET" --project-directory "$TELESOIN"
          --env-file "$DOSSIER/.env" --env-file "$DOSSIER/.env.livraison"
          -f "$TELESOIN/docker-compose.yml" -f "$TELESOIN/deploiement/ovh/docker-compose.production.yml"
          -f "$TELESOIN/deploiement/ovh/docker-compose.livraison.yml" --profile auto-heberge)
+SYSTEMES="${TELESOIN_TOURNAGE_SYSTEMES:-non}"
+[ "$SYSTEMES" = oui ] && compose+=(-f "$TELESOIN/deploiement/tournage/docker-compose.systemes-simules.yml"
+                                   -f "$TELESOIN/deploiement/tournage/docker-compose.vinasign.yml")
 
 hex() { openssl rand -hex "$1"; }
 echec() { echo "ÉCHEC : $*" >&2; exit 1; }
@@ -70,6 +74,41 @@ TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
 ENV
 }
 
+# Secrets des systèmes simulés, ajoutés une fois aux réglages hors dépôt.
+completer_les_reglages() {
+    local cle
+    for cle in TELESOIN_INDEX_PATIENT_BD_MOTDEPASSE TELESOIN_INDEX_PATIENT_JETON TELESOIN_POUSSEE_BANC_JETON \
+               TELESOIN_TOURNAGE_VINASIGN_BD TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE; do
+        grep -q "^$cle=" "$DOSSIER/.env" || echo "$cle=$(hex 24)" >> "$DOSSIER/.env"
+    done
+    for cle in TELESOIN_TOURNAGE_VINASIGN_CLE_CODES TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT; do
+        grep -q "^$cle=" "$DOSSIER/.env" || echo "$cle=$(openssl rand -base64 32)" >> "$DOSSIER/.env"
+    done
+}
+
+# L'API n'envoie rien à un serveur SFTP dont la clé d'hôte n'est pas celle qu'on lui a donnée : on la lit au banc.
+epingler_le_depot_iclsc() {
+    "${compose[@]}" up -d --no-build depot-iclsc
+    attendre_sain depot-iclsc 180
+    local empreinte
+    empreinte="$("${compose[@]}" logs --no-color depot-iclsc | grep -oE 'SHA256:[A-Za-z0-9+/=]+' | tail -1)"
+    [ -n "$empreinte" ] || echec "le banc SFTP n'annonce pas l'empreinte de sa clé d'hôte"
+    sed -i.avant '/^TELESOIN_ICLSC_EMPREINTE_HOTE=/d' "$DOSSIER/.env" && rm -f "$DOSSIER/.env.avant"
+    echo "TELESOIN_ICLSC_EMPREINTE_HOTE=$empreinte" >> "$DOSSIER/.env"
+}
+
+# L'application cliente s'inscrit dans la base de VinaSign, que son serveur doit d'abord avoir créée.
+brancher_vinasign() {
+    "${compose[@]}" up -d --no-build vinasign
+    local fin=$((SECONDS + 600)) base="$PROJET-vinasign-base-1"
+    until docker exec "$base" psql -qtA -U vinasign -d vinasign -c \
+        "select 1 from referentiel_type where code = 'environnement-application'" 2>/dev/null | grep -q 1; do
+        [ "$SECONDS" -lt "$fin" ] || { "${compose[@]}" logs --tail 40 vinasign >&2; echec "VinaSign ne démarre pas"; }
+        sleep 5
+    done
+    "$TELESOIN/deploiement/tournage/inscrire-vinasign.sh" "$DOSSIER/.env" "$PROJET"
+}
+
 attendre_sain() {
     local service="$1" fin=$((SECONDS + $2)) conteneur etat=absent
     while [ "$SECONDS" -lt "$fin" ]; do
@@ -106,10 +145,12 @@ monter() {
     mkdir -p "$DOSSIER"
     grep -E '^TELESOIN_(IMAGE_[A-Z]+|VERSION)=' "$1" > "$DOSSIER/.env.livraison"
     ecrire_les_reglages
+    completer_les_reglages
     sed -n 's/^TELESOIN_IMAGE_[A-Z]*=//p' "$DOSSIER/.env.livraison" | while read -r image; do
         docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image"
     done
     initialiser_le_coffre
+    [ "$SYSTEMES" = oui ] && { epingler_le_depot_iclsc; brancher_vinasign; }
     "${compose[@]}" up -d --no-build
     attendre_sain cles 300
     attendre_sain api 900
@@ -120,6 +161,8 @@ monter() {
 
 commande="${1:-}"
 [ "$#" -gt 0 ] && shift
+# Compose refuse toute commande, même un arrêt, tant qu'un secret exigé par les systèmes simulés manque.
+[ "$SYSTEMES" = oui ] && [ -e "$DOSSIER/.env" ] && (umask 077; completer_les_reglages)
 case "$commande" in
     monter) monter "$@" ;;
     arreter) "${compose[@]}" stop ;;

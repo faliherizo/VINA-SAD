@@ -1,0 +1,9 @@
+{
+  "_description": "Comptes ouverts par le tournage lui-même (acte 12, isolation des établissements), sur la pile locale de tournage seulement : ils n'existent ni au jeu de démonstration ni sur le serveur OVH. Noms fictifs; même mot de passe de démonstration que comptes-ovh.json.",
+  "comptes": {
+    "administrationGaspesie": { "identifiant": "admin.gaspesie", "nom": "Hélène Arsenault" },
+    "intervenanteGaspesie": { "identifiant": "inf.arsenault", "nom": "Nadine Arsenault" },
+    "administrationBasSaintLaurent": { "identifiant": "admin.bas-saint-laurent", "nom": "Denis Pelletier" },
+    "intervenanteBasSaintLaurent": { "identifiant": "inf.pelletier", "nom": "Carole Pelletier" }
+  }
+}

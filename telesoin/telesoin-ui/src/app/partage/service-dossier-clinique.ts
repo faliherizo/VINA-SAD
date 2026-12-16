@@ -113,7 +113,7 @@ export class ServiceDossierClinique {
   );
 
   readonly fichesNonLues = computed(
-    () => this.remisesCourantes().filter((remise) => remise.lueA === null).length,
+    () => this.remisesCourantes().filter((remise) => !remise.lueA).length,
   );
 
   /**

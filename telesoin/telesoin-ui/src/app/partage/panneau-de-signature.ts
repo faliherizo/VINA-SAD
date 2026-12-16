@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { libellesDeLEcran, Traduction } from '../noyau/libelles';
 import { Notifications } from '../noyau/notifications';
-import { CleDeLaVerification, LIBELLES_DE_LA_VERIFICATION } from './libelles-de-la-verification';
+import { LIBELLES_DE_LA_VERIFICATION, fournisseurEnClair } from './libelles-de-la-verification';
 import {
   ActionDeSignature,
   ETAPES_EN_CLAIR,
@@ -311,8 +311,7 @@ export class PanneauDeSignature {
   }
 
   private fournisseurEnClair(code: string): string {
-    const cle = `signature.verification.fournisseur.${code}`;
-    return cle in LIBELLES_DE_LA_VERIFICATION ? this.t(cle as CleDeLaVerification) : code;
+    return fournisseurEnClair(code, (cle) => this.t(cle));
   }
 
   protected async verifier(vue: VueDuDocument): Promise<void> {

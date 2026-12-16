@@ -6,6 +6,7 @@ import { urlApi } from '../noyau/configuration';
 import { Notifications } from '../noyau/notifications';
 import { Page } from './modeles-pagination';
 import { ServiceDossierClinique, VueFiche, VueNote, VueRemise } from './service-dossier-clinique';
+import { commeLApi } from '../noyau/reponses-de-l-api.spec';
 
 /**
  * Notes d'intervention et contenu éducatif d'un usager.
@@ -30,10 +31,10 @@ describe('Dossier clinique d’un usager', () => {
     realiseeA: '2026-11-17T14:00:00Z', consigneeA: '2026-11-17T14:05:00Z',
     tardive: false, delaiDeConsignationMinutes: 5, motifDeCorrectionExige: true, addenda: [],
   };
-  const remise: VueRemise = {
+  const remise: VueRemise = commeLApi<VueRemise>({
     identifiant: 'r-1', codeFiche: 'MPOC', numeroVersion: 2, titre: 'Vivre avec la MPOC', resume: null,
     contenu: 'Texte', remiseA: '2026-11-10T10:00:00Z', lueA: null,
-  };
+  });
   const fiche: VueFiche = {
     code: 'MPOC', numeroVersion: 2, titre: 'Vivre avec la MPOC', resume: null, contenu: 'Texte',
     langue: 'fr', publieeA: '2026-11-01T10:00:00Z', publieePar: 'pil.gagnon',

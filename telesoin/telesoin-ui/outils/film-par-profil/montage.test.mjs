@@ -10,7 +10,7 @@ import {
 } from './montage.mjs';
 
 const DONNEES = join(import.meta.dirname, '../../e2e/demonstration/donnees');
-const SCENARIOS = readdirSync(DONNEES).map((fichier) => JSON.parse(readFileSync(join(DONNEES, fichier), 'utf8')));
+const SCENARIOS = readdirSync(DONNEES).filter((nom) => nom.startsWith('profil-')).map((fichier) => JSON.parse(readFileSync(join(DONNEES, fichier), 'utf8')));
 
 /** Une prise faite d'images unies : « c » carton, « . » écran. */
 const images = (...suites) => Uint8Array.from(suites.flatMap(([genre, nombre]) =>
@@ -52,7 +52,7 @@ test('aucun filtre de vitesse n’entre au montage', () => {
 
 test('les actes reprennent chaque diapositive une fois, dans l’ordre du film', () => {
   const actes = ordonnerLesActes(SCENARIOS);
-  assert.deepEqual(actes.map((acte) => acte.numero), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(actes.map((acte) => acte.numero), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   const montrees = actes.flatMap((acte) => acte.diapositives.map((une) => une.id));
   assert.equal(new Set(montrees).size, montrees.length);
   assert.equal(montrees.length, SCENARIOS.reduce((somme, un) => somme + un.diapositives.length, 0));
@@ -60,7 +60,8 @@ test('les actes reprennent chaque diapositive une fois, dans l’ordre du film',
 
 test('les 70 critères fonctionnels sont montrés, et chaque phrase a sa clé', () => {
   const criteres = new Set(SCENARIOS.flatMap((un) => un.diapositives.flatMap((une) => une.criteres)));
-  assert.equal(criteres.size, 70);
+  // Les actes 12 et 13 y ajoutent des exigences des sections 13, 18 et 19, hors de la grille fonctionnelle.
+  assert.equal([...criteres].filter((un) => Number(un.split('.')[0]) <= 12).length, 70);
   for (const une of SCENARIOS.flatMap((un) => un.diapositives)) {
     assert.equal(new Set(une.gestes.map((geste) => geste.cle)).size, une.gestes.length, une.id);
   }

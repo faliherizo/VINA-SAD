@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Role } from '../../../ovh/librairie/ovh';
+import type { RoleDuFilm } from './comptes';
 
 /** Le scénario d'un profil, tel que l'écrivent `donnees/profil-*.json` (README de la démonstration, § 2.2). */
 export interface GesteEcrit {
@@ -17,6 +17,8 @@ export interface Diapositive {
   readonly criteres: readonly string[];
   readonly titre: string;
   readonly sujet: string;
+  /** Le compte filmé, quand un acte en montre plusieurs; absent, celui du profil. */
+  readonly compte?: RoleDuFilm;
   readonly ecran: { readonly route: string; readonly titre?: string; readonly menu?: string };
   readonly gestes: readonly GesteEcrit[];
   readonly donnees: Readonly<Record<string, unknown>>;
@@ -24,7 +26,7 @@ export interface Diapositive {
 
 export interface Scenario {
   readonly profil: string;
-  readonly compte: Role;
+  readonly compte: RoleDuFilm;
   readonly identifiant: string;
   readonly partage: Readonly<Record<string, unknown>>;
   readonly diapositives: readonly Diapositive[];

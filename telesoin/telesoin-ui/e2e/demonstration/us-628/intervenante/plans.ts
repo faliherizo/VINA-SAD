@@ -16,7 +16,7 @@ const titreDuPlan = (scene: Scene): string => scene.suffixe(PLAN['titre']!);
 const planAffiche = (scene: Scene): Locator => scene.page.getByRole('region', { name: titreDuPlan(scene) });
 const chronologie = (scene: Scene): Locator => planAffiche(scene).getByRole('list', { name: 'Chronologie' });
 const revision = (page: Page): Locator => page.getByRole('form', { name: /^Version \d+ du plan$/ });
-const signature = (page: Page): Locator => page.getByRole('region', { name: 'Signature' });
+export const signature = (page: Page): Locator => page.getByRole('region', { name: 'Signature' });
 const nouveauPlan = (page: Page): Locator => page.getByRole('form', { name: 'Nouveau plan' });
 
 /** Hors champ : le plan du tournage, ouvert par l'intervenante lors d'une visite précédente. */
@@ -56,7 +56,7 @@ async function enregistrerLaRevision(scene: Scene): Promise<void> {
  * Signe la version affichée. La confirmation d'identité ne s'ouvre qu'au-delà de la fenêtre de réauthentification de
  * l'établissement : on attend soit elle, soit la signature.
  */
-async function signer(scene: Scene): Promise<void> {
+export async function signer(scene: Scene): Promise<void> {
   const { page } = scene;
   await scene.cliquer(signature(page).getByRole('button', { name: 'Signer le document' }));
   const boite = page.getByRole('dialog', { name: 'Confirmez votre identité' });

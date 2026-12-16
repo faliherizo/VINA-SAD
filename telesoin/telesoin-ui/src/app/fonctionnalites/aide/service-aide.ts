@@ -65,7 +65,7 @@ export class ServiceAide {
 
   /** Parcours et questions courantes : ce qui ne documente pas un écran précis. */
   private readonly horsEcrans = computed(() =>
-    this.sectionsLues().filter((section) => section.ecran === null),
+    this.sectionsLues().filter((section) => !section.ecran),
   );
 
   /** Le guide de son propre métier, en premier — c'est celui qu'on est venu chercher. */

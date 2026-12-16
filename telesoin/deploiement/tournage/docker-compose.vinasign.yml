@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------------------
+# Pile de tournage (US-628) : VinaSign et son autorité d'horodatage, en bac à sable, pour la signature électronique du
+# film (acte 13). Images du poste, construites par outils/vinasign/preparer-images.sh; l'application cliente Télésoin
+# s'inscrit par deploiement/tournage/inscrire-vinasign.sh. Ce poste seulement : aucun port n'est publié.
+# L'ICP est d'essai : ses certificats n'ont aucune valeur hors de ce bac à sable.
+# ---------------------------------------------------------------------------
+services:
+  api:
+    environment:
+      TELESOIN_VINASIGN_SERVEUR: http://vinasign:8300
+      TELESOIN_VINASIGN_EMETTEUR: http://vinasign:8300
+
+  vinasign-base:
+    image: postgres:16-alpine
+    mem_limit: 160m
+    environment:
+      POSTGRES_DB: vinasign
+      POSTGRES_USER: vinasign
+      POSTGRES_PASSWORD: ${TELESOIN_TOURNAGE_VINASIGN_BD:?absent, relancer « monter »}
+      MOT_DE_PASSE_APPLICATIF: ${TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE:?absent, relancer « monter »}
+    # Le compte applicatif est soumis aux règles de cloisonnement de VinaSign : il naît avec la base.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        echo "create role vinasign_application login nosuperuser nobypassrls nocreaterole nocreatedb password '$$MOT_DE_PASSE_APPLICATIF';" \
+          > /docker-entrypoint-initdb.d/01-compte-applicatif.sql
+        exec docker-entrypoint.sh postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vinasign -d vinasign"]
+      interval: 5s
+      retries: 30
+    volumes:
+      - vinasign-base:/var/lib/postgresql/data
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+  # Un volume neuf appartient à root ; l'ICP, elle, s'exécute sous le compte restreint 10001.
+  vinasign-icp-preparation:
+    image: vinasign-icp:telesoin
+    pull_policy: never
+    user: "0"
+    mem_limit: 32m
+    command: ["chown", "10001", "/etat"]
+    volumes:
+      - vinasign-icp:/etat
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+
+  vinasign-icp:
+    image: vinasign-icp:telesoin
+    pull_policy: never
+    mem_limit: 128m
+    command: ["sh", "/icp/lancer.sh"]
+    environment:
+      ICP_PORT: "28090"
+      ICP_URL_PUBLIQUE: http://vinasign-icp:28090
+      VALIDATION_PORT: "28093"
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /etat/cachet.p12 && test -s /etat/mot-de-passe.txt && test -s /etat/ac/ac.pem"]
+      interval: 5s
+      retries: 60
+    depends_on:
+      vinasign-icp-preparation:
+        condition: service_completed_successfully
+    volumes:
+      - vinasign-icp:/etat
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+  vinasign:
+    image: vinasign-serveur:telesoin-horodatage
+    pull_policy: never
+    mem_limit: 640m
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        read -r VINASIGN_CACHET_MOT_DE_PASSE < /icp/mot-de-passe.txt || true; export VINASIGN_CACHET_MOT_DE_PASSE;
+        exec java -XX:MaxRAMPercentage=60 -Djava.io.tmpdir=/tmp org.springframework.boot.loader.launch.JarLauncher
+    environment:
+      VINASIGN_DB_URL: jdbc:postgresql://vinasign-base:5432/vinasign
+      VINASIGN_DB_UTILISATEUR: vinasign
+      VINASIGN_DB_MDP: ${TELESOIN_TOURNAGE_VINASIGN_BD}
+      VINASIGN_DB_MDP_APPLICATIF: ${TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE}
+      VINASIGN_JETONS_EMETTEUR: http://vinasign:8300
+      VINASIGN_JETONS_AUDIENCE: http://vinasign:8300/api
+      VINASIGN_JETONS_CLE_EPHEMERE: "true"
+      VINASIGN_CLE_CODES: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES:?absent, relancer « monter »}
+      VINASIGN_CLE_CHIFFREMENT: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT:?absent, relancer « monter »}
+      # Le stockage ne sert qu'au mode « document » : Télésoin n'envoie que des empreintes, rien n'y est écrit.
+      VINASIGN_STOCKAGE_CONNEXION: DefaultEndpointsProtocol=http;AccountName=vinasign;AccountKey=${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES};BlobEndpoint=http://stockage:10000/vinasign
+      VINASIGN_CACHET_FOURNISSEUR: pkcs12
+      VINASIGN_CACHET_MAGASIN: /icp/cachet.p12
+      VINASIGN_ENVIRONNEMENT: bac-a-sable
+      VINASIGN_SIGNATAIRE_URL: http://vinasign:8300
+      VINASIGN_HORODATAGE_URL: http://vinasign-icp:28090/tsa
+      VINASIGN_HORODATAGE_ANCRES: file:/icp/ac/ac.pem
+    depends_on:
+      vinasign-base:
+        condition: service_healthy
+      vinasign-icp:
+        condition: service_healthy
+    volumes:
+      - vinasign-icp:/icp:ro
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+volumes:
+  vinasign-base:
+  vinasign-icp:

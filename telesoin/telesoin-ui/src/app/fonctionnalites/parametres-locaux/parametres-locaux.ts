@@ -320,7 +320,7 @@ export class ParametresLocaux {
   }
 
   protected bornes(champ: VueChamp): string {
-    return champ.minimum !== null && champ.maximum !== null
+    return (champ.minimum ?? null) !== null && (champ.maximum ?? null) !== null
       ? this.t('ecran.parametres-locaux.de', { minimum: champ.minimum, maximum: champ.maximum })
       : '';
   }

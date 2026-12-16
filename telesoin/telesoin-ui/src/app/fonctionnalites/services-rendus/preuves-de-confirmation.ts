@@ -22,6 +22,7 @@ import {
 import { LIBELLES_SIGNATURE_SUR_PLACE } from './libelles-signature-sur-place';
 import { libellesDeLEcran, Traduction, livre } from '../../noyau/libelles';
 import { instantEnClair } from '../../partage/dates';
+import { LIBELLES_DE_LA_VERIFICATION, fournisseurEnClair } from '../../partage/libelles-de-la-verification';
 import { LIBELLES_PREUVES_DE_CONFIRMATION } from './libelles-preuves-de-confirmation';
 import { LIBELLES_SERVICE_SERVICES_RENDUS } from './libelles-service-services-rendus';
 
@@ -445,7 +446,7 @@ export class SaisieDeLaPreuveEncart {
           </svg>
         }
         <p class="detail">
-          {{ t(s.horodate ? 'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce' : 'ecran.preuves-de-confirmation.sceau', { fournisseur: s.fournisseur, heure: instant(s.scelleLe), integre: s.integre ? t('ecran.preuves-de-confirmation.recapitulatif-intact') : t('ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature') }) }}
+          {{ t(s.horodate ? 'ecran.preuves-de-confirmation.sceau-horodate-par-une-autorite-tierce' : 'ecran.preuves-de-confirmation.sceau', { fournisseur: fournisseur(s.fournisseur), heure: instant(s.scelleLe), integre: s.integre ? t('ecran.preuves-de-confirmation.recapitulatif-intact') : t('ecran.preuves-de-confirmation.recapitulatif-altere-depuis-la-signature') }) }}
         </p>
         @if (s.enveloppe) {
           <p class="detail">{{ l('ecran.signature-sur-place.preuve', { enveloppe: s.enveloppe }) }}</p>
@@ -457,7 +458,7 @@ export class SaisieDeLaPreuveEncart {
       }
       @if (p.position; as pos) {
         <p class="detail">
-          {{ t('ecran.preuves-de-confirmation.tolerance-m', { constat: constats[pos.constat], distanceMetres: pos.distanceMetres !== null ? (' ' + t('ecran.preuves-de-confirmation.environ-m', { distanceMetres: pos.distanceMetres })) : '', toleranceMetres: pos.toleranceMetres }) }}
+          {{ t('ecran.preuves-de-confirmation.tolerance-m', { constat: constats[pos.constat], distanceMetres: (pos.distanceMetres ?? null) !== null ? (' ' + t('ecran.preuves-de-confirmation.environ-m', { distanceMetres: pos.distanceMetres })) : '', toleranceMetres: pos.toleranceMetres }) }}
         </p>
       }
       @if (p.appel; as a) {
@@ -474,4 +475,6 @@ export class PreuveDeLaVersion {
   readonly preuve = input<Preuve | null | undefined>(null);
   protected readonly constats = LIBELLES_DES_CONSTATS_DE_POSITION(this.t);
   protected readonly instant = instantEnClair;
+  private readonly verification = libellesDeLEcran(LIBELLES_DE_LA_VERIFICATION);
+  protected readonly fournisseur = (code: string): string => fournisseurEnClair(code, (cle) => this.verification(cle));
 }

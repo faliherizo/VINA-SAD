@@ -109,6 +109,18 @@ describe('Remise de l’invitation au portail', () => {
     expect(fixture.componentInstance.retirees).toBe(1);
   });
 
+  it('l’API tait un champ vide : un lien ou un code absent de la réponse vaut « parti à distance »', async () => {
+    const recue = JSON.parse(JSON.stringify(remise('COURRIEL', 'TEXTO',
+      { lienDActivation: undefined, codeDeRemise: undefined }))) as InvitationRemise;
+    expect('lienDActivation' in recue).toBeFalse();
+
+    await monter(recue);
+
+    expect(racine().querySelector('[data-envoye="lien"]')?.textContent).toContain('parti par courriel');
+    expect(racine().querySelector('[data-envoye="code"]')?.textContent).toContain('Il ne sera pas affiché');
+    expect(bouton('Fermer')).toBeDefined();
+  });
+
   it('copier annonce le résultat, réussi ou refusé', async () => {
     await monter(remise('EN_PERSONNE', 'EN_PERSONNE'));
     const presse = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
