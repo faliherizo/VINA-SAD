@@ -48,7 +48,7 @@ export interface HeuresDeLAppel {
                 @for (appel of a.relies; track appel.appel) {
                   <li>
                     {{ t('ecran.appels-de-l-occurrence.relie', { description: description(appel) }) }}
-                    @if (appel.debut && appel.fin && (appel.minutes ?? null) !== null) {
+                    @if (appel.debut && appel.fin && appel.minutes !== null && appel.minutes !== undefined) {
                       <button type="button" class="ts-bouton"
                               (click)="heures.emit({ debut: appel.debut, fin: appel.fin, minutes: appel.minutes })">
                         {{ t('ecran.appels-de-l-occurrence.reprendre-ces-heures') }}
