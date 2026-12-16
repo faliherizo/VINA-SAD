@@ -30,7 +30,7 @@ async function appeler<T>(base: string, cleDuJeton: string, chemin: string, corp
 
 // ————— Banc HL7 et SFTP : engin d'intégration, dépôt I-CLSC, hôpital, dossier clinique —————
 
-const BANC = 'http://127.0.0.1:18091';
+const BANC = 'http://127.0.0.1:14491';
 const JETON_DU_BANC = 'TELESOIN_DEPOT_ICLSC_JETON';
 
 export interface EntreeDuBanc {
@@ -81,13 +81,13 @@ export const enEchange = (une: EntreeDuBanc): Echange => ({
 
 export interface PersonneDeLIndex { readonly nom: string; readonly prenom: string; readonly nam: string }
 export const personnesDeLIndex = (nom: string): Promise<unknown> =>
-  appeler('http://127.0.0.1:18092', 'TELESOIN_INDEX_PATIENT_JETON', `/api/personnes?nom=${encodeURIComponent(nom)}`);
+  appeler('http://127.0.0.1:14492', 'TELESOIN_INDEX_PATIENT_JETON', `/api/personnes?nom=${encodeURIComponent(nom)}`);
 
 export const requetesPoussees = (): Promise<readonly Readonly<Record<string, unknown>>[]> =>
-  appeler('http://127.0.0.1:18093', 'TELESOIN_POUSSEE_BANC_JETON', '/banc/requetes');
+  appeler('http://127.0.0.1:14493', 'TELESOIN_POUSSEE_BANC_JETON', '/banc/requetes');
 
 export const inscrireALIndex = (personne: Readonly<Record<string, string>>): Promise<void> =>
-  appeler('http://127.0.0.1:18092', 'TELESOIN_INDEX_PATIENT_JETON', '/api/personnes', { methode: 'POST', valeur: personne });
+  appeler('http://127.0.0.1:14492', 'TELESOIN_INDEX_PATIENT_JETON', '/api/personnes', { methode: 'POST', valeur: personne });
 
 const BOITE = `http://127.0.0.1:${process.env['TELESOIN_PORT_BOITE_DE_DEMONSTRATION'] ?? '18026'}`;
 

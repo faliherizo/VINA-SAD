@@ -161,6 +161,8 @@ monter() {
 
 commande="${1:-}"
 [ "$#" -gt 0 ] && shift
+# Compose refuse toute commande, même un arrêt, tant qu'un secret exigé par les systèmes simulés manque.
+[ "$SYSTEMES" = oui ] && [ -e "$DOSSIER/.env" ] && (umask 077; completer_les_reglages)
 case "$commande" in
     monter) monter "$@" ;;
     arreter) "${compose[@]}" stop ;;

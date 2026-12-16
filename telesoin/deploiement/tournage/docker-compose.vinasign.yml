@@ -16,8 +16,8 @@ services:
     environment:
       POSTGRES_DB: vinasign
       POSTGRES_USER: vinasign
-      POSTGRES_PASSWORD: ${TELESOIN_TOURNAGE_VINASIGN_BD:?absent : relancer « monter »}
-      MOT_DE_PASSE_APPLICATIF: ${TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE:?absent : relancer « monter »}
+      POSTGRES_PASSWORD: ${TELESOIN_TOURNAGE_VINASIGN_BD:?absent, relancer « monter »}
+      MOT_DE_PASSE_APPLICATIF: ${TELESOIN_TOURNAGE_VINASIGN_BD_APPLICATIVE:?absent, relancer « monter »}
     # Le compte applicatif est soumis aux règles de cloisonnement de VinaSign : il naît avec la base.
     entrypoint:
       - sh
@@ -35,6 +35,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [interne]
 
+  # Un volume neuf appartient à root ; l'ICP, elle, s'exécute sous le compte restreint 10001.
+  vinasign-icp-preparation:
+    image: vinasign-icp:telesoin
+    pull_policy: never
+    user: "0"
+    mem_limit: 32m
+    command: ["chown", "10001", "/etat"]
+    volumes:
+      - vinasign-icp:/etat
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+
   vinasign-icp:
     image: vinasign-icp:telesoin
     pull_policy: never
@@ -48,6 +60,9 @@ services:
       test: ["CMD-SHELL", "test -s /etat/cachet.p12 && test -s /etat/mot-de-passe.txt && test -s /etat/ac/ac.pem"]
       interval: 5s
       retries: 60
+    depends_on:
+      vinasign-icp-preparation:
+        condition: service_completed_successfully
     volumes:
       - vinasign-icp:/etat
     security_opt: ["no-new-privileges:true"]
@@ -71,8 +86,8 @@ services:
       VINASIGN_JETONS_EMETTEUR: http://vinasign:8300
       VINASIGN_JETONS_AUDIENCE: http://vinasign:8300/api
       VINASIGN_JETONS_CLE_EPHEMERE: "true"
-      VINASIGN_CLE_CODES: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES:?absent : relancer « monter »}
-      VINASIGN_CLE_CHIFFREMENT: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT:?absent : relancer « monter »}
+      VINASIGN_CLE_CODES: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES:?absent, relancer « monter »}
+      VINASIGN_CLE_CHIFFREMENT: ${TELESOIN_TOURNAGE_VINASIGN_CLE_CHIFFREMENT:?absent, relancer « monter »}
       # Le stockage ne sert qu'au mode « document » : Télésoin n'envoie que des empreintes, rien n'y est écrit.
       VINASIGN_STOCKAGE_CONNEXION: DefaultEndpointsProtocol=http;AccountName=vinasign;AccountKey=${TELESOIN_TOURNAGE_VINASIGN_CLE_CODES};BlobEndpoint=http://stockage:10000/vinasign
       VINASIGN_CACHET_FOURNISSEUR: pkcs12
