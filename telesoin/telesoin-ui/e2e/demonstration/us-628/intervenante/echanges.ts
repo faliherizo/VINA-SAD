@@ -1,7 +1,7 @@
 import { Locator, Page, expect } from '@playwright/test';
 
 import { statutDUneEcriture } from '../../../ovh/librairie/api-ovh';
-import { enCoulisses, ouvrirLeFil } from '../moteur/coulisses';
+import { ouvrirLeFil } from '../moteur/coulisses';
 import { Scene } from '../moteur/scene';
 import type { MisesEnScene } from '../moteur/tournage';
 import { depuis, partage } from './communs';
@@ -31,10 +31,7 @@ async function verifierLesAuteurs(auteurs: Locator): Promise<void> {
 }
 
 /** La messagerie de l'intervenante n'est jamais vide : l'usagère du portail y a son fil. */
-async function assurerUnFil(): Promise<void> {
-  const fils = await enCoulisses('intervenante', ({ lire }) => lire<readonly unknown[]>('/api/communication/mes-conversations'));
-  if (fils.length === 0) await ouvrirLeFil('11111111-1111-4111-8111-111111111111');
-}
+const assurerUnFil = (): Promise<void> => ouvrirLeFil('11111111-1111-4111-8111-111111111111');
 
 export const ECHANGES: MisesEnScene = {
   'DEMO-INT-41': {
