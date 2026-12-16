@@ -115,4 +115,4 @@ Scénario: Accessibilité SA-08
 
 - Q 28 : la province suffit-elle ou le Canada? (le Contrat dit Canada).
 - Q 34 : fournisseurs infonuagiques autorisés ou interdits.
-- La soumission doit déclarer les lieux **au dépôt** : registre à constituer avant le 16 décembre 2026.
+- La soumission doit déclarer les lieux **au dépôt** : registre à constituer avant le 21 décembre 2026 (addenda no 4).

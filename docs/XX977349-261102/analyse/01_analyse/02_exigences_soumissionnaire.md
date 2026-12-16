@@ -86,4 +86,4 @@
 | Matrice exigences → preuves (après Devis) | Architecte + analyste | Réception Devis + 3 j |
 | Contrôle du Bordereau officiel | Finance | 11 déc. 2026 |
 | Revue juridique des déclarations | Juridique | 14 déc. 2026 |
-| Dépôt SEAO et test d'intégrité du PDF | Responsable soumission | 15 déc. 2026 |
+| Dépôt SEAO et test d'intégrité du PDF | Responsable soumission | 18 déc. 2026 (limite : 21 déc., 14 h, addenda no 4) |

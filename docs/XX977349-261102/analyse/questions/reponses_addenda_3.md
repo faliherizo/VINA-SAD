@@ -6,7 +6,10 @@
 > devis** : un critère est ajouté (17.6), quatre sont réécrits (14.8, 17.1, 19.9, 19.10), et la preuve de 22.3 change.
 > Il **prévaut sur les documents d'appel d'offres** en cas de contradiction.
 >
-> **Le dépôt reste fixé au 16 décembre 2026 à 14 h**, avec ouverture publique au 287, rue Pierre-Saindon, Rimouski.
+> ⚠️ **Date et classeur remplacés par l'[addenda no 4](reponses_addenda_4.md)** : dépôt le **21 décembre 2026 à 14 h**,
+> dans le classeur **ADD4**.
+>
+> À la date de cet addenda, le dépôt restait fixé au 16 décembre 2026 à 14 h, avec ouverture publique au 287, rue Pierre-Saindon, Rimouski.
 > Une plainte sur l'addenda se dépose au plus tard le **14 décembre 2026**.
 >
 > **Provenance.** Les questions **Q9 à Q24 sont les seize de notre lettre du 7 décembre**
@@ -96,13 +99,13 @@ classeur ADD1 et du classeur ADD3, cellule par cellule).
 | **US-624** | Second facteur obligatoire des partenaires | 8.2, 8.3 | Q16 | Tout compte de partenaire exige un second facteur à la connexion; le réglage par type ne peut plus l'écarter. Enrôlement guidé à la première connexion. |
 | **US-625** | Protection d'application Intune sur appareil personnel | 23.7, 23.8 | Q21 | Intégrer l'Intune App SDK (iOS et Android) à l'application mobile : politiques de protection d'application sans inscription de l'appareil (chiffrement, copier-coller, effacement sélectif). Essai réel dépendant du locataire Intune de l'organisme ⛔; le reste se réalise et se documente. |
 
-## 6. Préparation du dépôt (16 décembre 2026, 14 h)
+## 6. Préparation du dépôt (21 décembre 2026, 14 h — addenda no 4)
 
 **Documents à mettre à jour avant le dépôt**
 
 | Document | Changement | Source |
 |---|---|---|
-| Grille de conformité (classeur ADD3) | Remplir le **classeur ADD3**, pas l'ADD1 : il porte 17.6 et les libellés modifiés. Pour chaque « Oui », la preuve au dépôt (Q4). | § 1 |
+| Grille de conformité (classeur ADD4) | Remplir le **classeur ADD4**, pas l'ADD1 ni l'ADD3 : il porte 17.6, les libellés modifiés et le total corrigé du lot 1 ([addenda no 4](reponses_addenda_4.md)). Pour chaque « Oui », la preuve au dépôt (Q4). | § 1 |
 | [`10_exigences_du_devis.md`](../01_analyse/10_exigences_du_devis.md) | Fait le 2026-12-11 : 14.8, 17.1, 17.6, 19.9, 19.10, 22.3, 2.6, 3.1, 5.4, 8.3. | § 1, § 3 |
 | [`05_processus_de_changement.md`](../05_gouvernance/05_processus_de_changement.md) et `08 §8.5` | Préavis de 5 jours avant une mise à jour de production; exclusions de Q26. | 14.8 |
 | Engagement de disponibilité ([`24_dossier_a_signer.md`](../05_gouvernance/24_dossier_a_signer.md)) | 99 % par mois, 24/7. | 17.1 |
@@ -127,5 +130,6 @@ classeur ADD1 et du classeur ADD3, cellule par cellule).
 |---|---|
 | 12 décembre | Stories US-621 à US-624 lancées (US-625 : réalisation et documentation, essai réel à l'implantation). |
 | 14 décembre | Date limite de plainte sur l'addenda no 3 (aucune plainte envisagée). |
-| 15 décembre | Grille ADD3 remplie, preuves jointes, note de prix, documents mis à jour; relecture. |
-| 16 décembre, 14 h | Dépôt. |
+| 18 décembre | Grille ADD4 remplie, preuves jointes, note de prix, documents mis à jour; relecture. |
+| 19 décembre | Date limite de plainte sur l'addenda no 4. |
+| 21 décembre, 14 h | Dépôt. |

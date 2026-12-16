@@ -16,7 +16,7 @@
 | Responsable du dossier | Barbara Pronovost, agente d'approvisionnement (coordonnées dans la Régie) | Régie, sommaire |
 | Émission | 16 novembre 2026 (Rimouski) | Régie, sommaire |
 | Séance d'information | Aucune | Régie, sommaire |
-| Dépôt | **16 décembre 2026, 14 h 00** — SEAO (électronique) ou papier au 287, Pierre-Saindon, 3e étage, Rimouski | Régie 1.06.12, 1.08 |
+| Dépôt | **21 décembre 2026, 14 h 00** (reporté par l'[addenda no 4](../questions/reponses_addenda_4.md); 16 décembre à l'origine) — SEAO (électronique) ou papier au 287, Pierre-Saindon, 3e étage, Rimouski | Régie 1.06.12, 1.08 |
 | Ouverture | Publique, immédiatement après l'heure limite, diffusée en direct sur Microsoft Teams | Régie 1.09.02, 1.10 |
 | Modalité | **Contrat à commandes**, un seul fournisseur par lot; commandes par bons de commande | Régie, sommaire · Contrat 9.04 |
 | Adjudication | **Prix le plus bas**, globalement par lot, sous réserve d'admissibilité et de conformité; égalité → tirage au sort | Régie 1.14 |
@@ -32,9 +32,9 @@
 | 16 nov. 2026 | Publication | — | Régie |
 | **8 déc. 2026** (recommandé) | Dernier envoi de questions | Une question reçue **5 jours ouvrables ou moins** avant le dépôt (soit le 9 déc. ou après) peut être ignorée | Régie 1.04.01 |
 | 9 déc. 2026 | Dernier addenda ayant une incidence sur les prix | Au moins **7 jours** avant le dépôt, sinon report de la date limite | Régie 1.05.02 |
-| **16 déc. 2026, 14 h 00** | Dépôt et ouverture publique | Heure de l'horloge du bureau de réception (papier) ou horodatage SEAO | Régie 1.06.12, 1.08.06 |
-| 22 déc. 2026 | Publication du résultat d'ouverture sur SEAO | 4 jours ouvrables | Régie 1.09.03 |
-| 30 janv. 2027 | Fin de validité des soumissions | **45 jours**, prolongeable de **30 jours** max (1er mars 2027) | Régie 1.06.15 |
+| **21 déc. 2026, 14 h 00** | Dépôt et ouverture publique | Heure de l'horloge du bureau de réception (papier) ou horodatage SEAO | Régie 1.06.12, 1.08.06 |
+| Dépôt + 4 jours ouvrables | Publication du résultat d'ouverture sur SEAO | 4 jours ouvrables | Régie 1.09.03 |
+| 4 févr. 2027 | Fin de validité des soumissions | **45 jours**, prolongeable de **30 jours** max (6 mars 2027) | Régie 1.06.15 |
 | Adjudication + 10 j | Nommer le responsable de la sécurité de l'information | — | Contrat 10.23.02 c) |
 | Adjudication + 15 j | Certificats d'assurance (3) et liste des sous-contractants | — | Contrat 10.01, 10.13.02 |
 | Avant tout déploiement | Preuve de certification **TGV** | Aucun déploiement sans certification | Régie 1.06.21 c) |

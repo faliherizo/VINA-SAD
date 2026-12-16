@@ -127,25 +127,27 @@ procédure : [16](16_proprietes_souverainete_et_reversibilite.md) § 2).
 
 ## 4. Composante technologique locale (13.5)
 
-**Déclaration** : la solution, telle qu'elle existe dans le dépôt, **ne comporte aucune composante
-technologique locale** chez l'organisme public : la pile (`docker-compose.yml` : `base`, `api`,
+**Déclaration** : la solution **n'a besoin d'aucune composante technologique locale** chez l'organisme public : la pile (`docker-compose.yml` : `base`, `api`,
 `media`, `ui`; `docker-compose.relais.yml` : `relais`) est entièrement hébergée, et le poste n'exige
 aucun composant installé ([17](17_architecture_client.md) § 4).
 
-**Réserve** : les interfaces HL7 v2, I-CLSC, index patient et DCI (19.3 à 19.10) ne sont pas
-réalisées. Si l'organisme exige qu'une passerelle d'interface soit installée chez lui (QR-31), sa
-fiche suivra le gabarit ci-dessous, rempli avant le dépôt du lot TI 5.
+Une seule composante **facultative** peut s'installer chez l'organisme : le **client de relevé quotidien des horaires**,
+l'une des trois voies admises par le critère 17.6. L'organisme peut s'en passer et appeler l'API de relevé avec son
+propre outil. Sa fiche :
 
-| Rubrique (13.5) | Contenu attendu |
+| Rubrique (13.5) | Client de relevé des horaires (facultatif) |
 |---|---|
-| Fonction | *à remplir si la composante est requise* |
-| Lieu d'installation | |
-| Données traitées et temporairement conservées | |
-| Prérequis techniques | |
-| Dépendances | |
-| Mécanismes de sécurité | |
-| Responsabilités d'installation, surveillance, maintenance, correction, remplacement | |
-| Comportement en cas d'indisponibilité | |
+| Fonction | Copier chaque jour, sans intervention, les horaires en vigueur et planifiés de l'établissement, pour les consulter si la solution est indisponible (17.6) |
+| Lieu d'installation | Serveur choisi par l'organisme, en conteneur ou en service Node |
+| Données traitées et conservées | Rendez-vous, intervenants affectés, nom et adresse des usagers, tâches associées; 30 jours par défaut, réglable; dans un dossier que l'organisme contrôle |
+| Prérequis techniques | Moteur de conteneurs, ou Node 22; sortie HTTPS vers la solution et l'émetteur de jetons; aucun port entrant |
+| Dépendances | Aucune bibliothèque tierce; image de base `node:22-alpine`. SBOM remise avant l'adjudication ([nomenclature § 4](02_nomenclature_logicielle_sbom.md#4-remise-à-lorganisme-avant-ladjudication-addenda-no-4)) |
+| Mécanismes de sécurité | OAuth 2.0 à portée unique (`telesoin.horaires.relever`), HTTPS exigé, secret en fichier, conteneur sans privilège et en lecture seule, empreintes SHA-256, relevés journalisés dans la solution |
+| Responsabilités | Fournisseur : composante, documentation, corrections et versions, sans frais pendant le contrat. Organisme : serveur, installation, dossier de dépôt, sauvegarde et supervision |
+| Comportement en cas d'indisponibilité | Solution indisponible : nouvel essai toutes les 15 minutes, le dernier relevé reste lisible. Client arrêté : aucun effet sur la solution, rattrapage au redémarrage |
+
+Guide complet : [26](26_releve_quotidien_des_horaires.md). Les interfaces HL7 v2 et I-CLSC sont hébergées avec la
+solution. Si l'organisme exige une passerelle dans son réseau (QR-31), elle fera l'objet d'une fiche aux mêmes huit rubriques.
 
 ---
 

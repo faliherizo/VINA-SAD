@@ -2,7 +2,7 @@
 
 **Objet :** Informatisation des soins à domicile — licence d'utilisation d'une solution
 **Organisme :** Santé Québec — Établissement du Bas-Saint-Laurent (mandataire) · Lot 1 Gaspésie · Lot 2 Bas-Saint-Laurent
-**Émission :** 16 novembre 2026 · **Dépôt :** 16 décembre 2026 à 14 h 00 (SEAO) · **Adjudication :** prix le plus bas, par lot
+**Émission :** 16 novembre 2026 · **Dépôt :** 21 décembre 2026 à 14 h 00 (SEAO; reporté par l'[addenda no 4](questions/reponses_addenda_4.md)) · **Adjudication :** prix le plus bas, par lot
 **Révision du dossier :** 2026-11-16 — relecture intégrale des trois PDF, corrections tracées dans [01_analyse/07_errata_analyse.md](01_analyse/07_errata_analyse.md)
 
 ## ⚠ Pièces manquantes
@@ -22,7 +22,7 @@ obligations contractuelles sont, eux, engageables.
 | [04_maquettes/](04_maquettes/) | [Maquettes des pages (Markdown)](04_maquettes/maquettes_pages.md) · 6 écrans SVG/PNG conceptuels |
 | [05_gouvernance/](05_gouvernance/) | [Hypothèses, décisions, risques, traçabilité](05_gouvernance/01_hypotheses_decisions_risques.md) · [ADR (MADR)](05_gouvernance/adr/README.md) |
 | [06_ecarts/](06_ecarts/) | [Écarts entre la solution actuelle `telesoin` et la cible](06_ecarts/01_analyse_ecarts_solution_actuelle.md) |
-| [questions/](questions/) | **[Réponses de l'organisme — addenda no 1](questions/reponses_addenda_1.md)** · Inventaire exhaustif des questions d'atelier, avec réponses déjà présentes aux documents · **[Questions issues de la réalisation](questions/questions_issues_de_la_realisation.md)** (décisions à valider, reliées aux exigences) |
+| [questions/](questions/) | **Réponses de l'organisme — addendas [no 1](questions/reponses_addenda_1.md), [no 2](questions/reponses_addenda_2.md), [no 3](questions/reponses_addenda_3.md) et [no 4](questions/reponses_addenda_4.md)** · Inventaire exhaustif des questions d'atelier, avec réponses déjà présentes aux documents · **[Questions issues de la réalisation](questions/questions_issues_de_la_realisation.md)** (décisions à valider, reliées aux exigences) |
 
 ## Lecture rapide
 
