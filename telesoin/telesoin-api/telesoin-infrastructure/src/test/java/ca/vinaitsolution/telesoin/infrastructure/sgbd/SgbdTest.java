@@ -153,9 +153,11 @@ class SgbdTest {
         DialecteSql postgres = new DialectePostgres();
         DialecteSql sqlServer = new DialecteSqlServer();
 
-        assertThat(postgres.tablesDuSchemaCourant()).contains("pg_class", "'BASE TABLE'", "= current_schema()")
+        assertThat(postgres.tablesDuSchemaCourant()).contains("cls.relkind in ('r', 'p')", "= current_schema()")
                 .doesNotContain("?");
-        assertThat(postgres.vuesDuSchema()).contains("'VIEW'", "c.table_schema = ?");
+        assertThat(postgres.vuesDuSchema()).contains("cls.relkind in ('v')", "c.table_schema = ?");
+        // Deux vues d'information_schema jointes font relire tout le catalogue une fois par table : 14 s d'attente.
+        assertThat(postgres.tablesDuSchemaCourant().split("information_schema\\.", -1)).hasSize(2);
         assertThat(sqlServer.tablesDuSchemaCourant()).contains("MS_Description", "'BASE TABLE'", "= schema_name()")
                 .doesNotContain("?", "pg_");
         assertThat(sqlServer.vuesDuSchema()).contains("'VIEW'", "c.TABLE_SCHEMA = ?");
