@@ -297,7 +297,7 @@
       "suite": "Mes tâches reste ouvert.",
       "donnees": {
         "tache": "Rappeler la pharmacie",
-        "motif": "La pharmacie a rappelé"
+        "motif": "La pharmacie vient de rappeler"
       }
     },
     {

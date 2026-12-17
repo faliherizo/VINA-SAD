@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 import { USAGER, dansJours, partage } from './intervenante/communs';
 import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
 import { enCoulisses } from './moteur/coulisses';
+import { offrirLaSignatureDeLUsager } from './moteur/parametres';
 import { motif } from './moteur/scene';
 import { lireLeScenario } from './moteur/scenario';
 import { SceneAuTelephone, contient, exact, filmerLApplicationInstallee } from './moteur/tournage-appareil';
@@ -29,9 +30,10 @@ const serviceRendu = (rang: Rang): Promise<string | null> => enCoulisses('interv
 const recueParLeServeur = (rang: Rang): Promise<void> =>
   expect.poll(() => serviceRendu(rang), { message: 'le serveur a reçu la confirmation', timeout: 90_000 }).toBe('REALISE');
 
+/** Le bouton de la visite, non son seul texte : lui seul dit si elle est annulée, et une annulée peut porter la même heure. */
 function ligne(rang: Rang): RegExp {
   const { debut } = visites.get(rang)!;
-  return new RegExp(`^${motif(`${debut}–${plusTard(debut, 30)} · ${USAGER.nom}`)}(?!.*Visite annulée)`);
+  return new RegExp(`^${motif(`${debut}–${plusTard(debut, 30)} · ${USAGER.nom}. `)}Ouvrir`);
 }
 
 // ————— Hors champ : qui tient le téléphone, et à quel écran —————
@@ -76,6 +78,14 @@ async function depuisLaTournee(scene: SceneAuTelephone): Promise<void> {
   await scene.ouvrirLOnglet('Ma tournée');
   await scene.telephone.attendre(/^Tournée à jour/, 60_000);
 }
+
+/** Le pilote clinique a écrit le premier : l'infirmière lui répond. */
+const assurerLaDiscussion = (): Promise<void> => enCoulisses('pilote', async ({ lire, ecrire }) => {
+  const { discussions } = await lire<{ discussions: readonly { nature: string; nom: string }[] }>('/api/echanges');
+  if (discussions.some(({ nature, nom }) => nature !== 'EQUIPE' && nom.startsWith('Julie Tremblay'))) return;
+  const { fil } = await ecrire<{ fil: string }>('/api/echanges/a-deux', { compte: 'inf.tremblay' });
+  await ecrire(`/api/echanges/fils/${fil}/messages`, { texte: 'Comment va le pansement de Mme Boucher ?', priveA: null, repondA: null });
+});
 
 async function confirmerHorsLigne(scene: SceneAuTelephone): Promise<void> {
   await scene.toucher(exact('Réalisé'));
@@ -136,7 +146,10 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
   },
 
   'DEMO-APP-03': {
-    avant: depuisLaVisite('premiere'),
+    avant: async (scene) => {
+      await offrirLaSignatureDeLUsager(true);
+      await depuisLaVisite('premiere')(scene);
+    },
     gestes: {
       preuve: async (scene) => {
         await scene.toucher(exact('Réalisé'));
@@ -144,7 +157,7 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
         await scene.telephone.attendre(exact('Confirmer maintenant'));
       },
       signature: async (scene) => {
-        await scene.toucher(/^Signature de l['’]usager/, { sens: 'haut' });
+        await scene.toucher(/^Signature de l['’]usager/);
         await scene.montrer(/^Récapitulatif que l['’]usager confirme/, 2000);
         await scene.ecrireDans(/^Nom de qui signe/, scene.donnee('signataire'), -1);
         await scene.telephone.tracer(await scene.telephone.amener(/^Zone de signature(?! vide)/));
@@ -155,7 +168,10 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
         await scene.montrer(/^Service confirmé, avec sa preuve/, 2500, 'haut');
       },
     },
-    apres: () => recueParLeServeur('premiere'),
+    apres: async () => {
+      await recueParLeServeur('premiere');
+      await offrirLaSignatureDeLUsager(false);
+    },
   },
 
   'DEMO-APP-04': {
@@ -233,7 +249,10 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
   },
 
   'DEMO-APP-07': {
-    avant: dansLApplication,
+    avant: async (scene) => {
+      await assurerLaDiscussion();
+      await dansLApplication(scene);
+    },
     gestes: {
       discussion: async (scene) => {
         await scene.ouvrirLOnglet("Messages de l'équipe");

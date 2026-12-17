@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 import { LecteurDEcran } from './lecteur-d-ecran';
-import { ouvrirLeRelais } from './relais-du-telephone';
+import { Relais, ouvrirLeRelais } from './relais-du-telephone';
 
 /**
  * Le téléphone Android filmé (US-654) : l'application installée, pilotée au doigt par `adb`, comme une personne la
@@ -59,7 +59,7 @@ export const patienter = (ms: number): Promise<void> => new Promise((fin) => set
 export class Appareil {
   private taille = { largeur: 0, hauteur: 0 };
   private lecteur: LecteurDEcran | null = null;
-  private relais: Awaited<ReturnType<typeof ouvrirLeRelais>> | null = null;
+  private relais: Relais | null = null;
 
   private async adb(...args: string[]): Promise<string> {
     return (await executer(ADB, args, { maxBuffer: 32 * 1024 * 1024 })).stdout;
@@ -96,6 +96,8 @@ export class Appareil {
   /** Hors champ : l'application telle qu'au premier jour, permissions accordées. */
   async remettreANeuf(): Promise<void> {
     await this.coque('pm', 'clear', PAQUET);
+    // Comme sur un téléphone québécois : l'application suit la langue de l'appareil pour la remise de l'invitation.
+    await this.coque('cmd', 'locale', 'set-app-locales', PAQUET, '--locales', 'fr-CA');
     for (const permission of ['POST_NOTIFICATIONS', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']) {
       await this.coque('pm', 'grant', PAQUET, `android.permission.${permission}`).catch(() => undefined);
     }
@@ -106,6 +108,7 @@ export class Appareil {
   async couperLeReseau(): Promise<void> {
     await this.coque('cmd', 'connectivity', 'airplane-mode', 'enable');
     await this.adb('reverse', '--remove', `tcp:${PORT_DE_LA_PILE}`).catch(() => undefined);
+    this.relais?.rompre();
   }
 
   async retablirLeReseau(): Promise<void> {
