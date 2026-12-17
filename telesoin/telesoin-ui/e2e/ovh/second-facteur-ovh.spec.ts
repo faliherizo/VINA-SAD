@@ -211,7 +211,10 @@ test.describe('Second facteur de l’application web, sur un vrai serveur', () =
     await controler(page, 'Mon compte — questions de récupération saisies');
     await dire('enregistrer');
     await questions(page).getByRole('button', { name: 'Enregistrer mes questions' }).click();
-    await expect(questions(page).getByRole('status').filter({ hasText: /questions sont enregistrées/ })).toBeVisible();
+    // Deux avis possibles : la confirmation de l'envoi, et le décompte quand des questions existaient déjà.
+    await expect(questions(page).getByRole('status').filter({ hasText: 'Vos questions sont enregistrées.' })).toBeVisible();
+    await expect(questions(page).getByRole('status').filter({ hasText: /^\s*3 questions sont enregistrées/ })).toBeVisible();
+    await controler(page, 'Mon compte — questions de récupération enregistrées');
     const etat = await (await page.request.get('/api/questions-de-recuperation')).json() as Record<string, unknown>;
     expect(JSON.stringify(etat), 'les réponses ne reviennent jamais du serveur').not.toContain(DONNEES.questions[0]![1]);
   });
