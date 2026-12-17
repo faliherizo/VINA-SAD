@@ -57,6 +57,11 @@ Pour la production (Azure) : les comptes de l'organisme remplacent ceux de VINA,
   pour iOS avec LiveKit natif, CallKit et le module `sonnerie-voip`. Pour l'**exécuter**, il faut un simulateur iOS :
   Xcode 26 sur ce Mac, ou un simulateur hébergé (Appetize, avec accord). Étape 1 (Firebase) en attente des fichiers.
 
+- 2026-12-16 : voie retenue pour un vrai iPhone, **sans Xcode local** : construction dans le nuage (EAS), signée par une clé
+  d'API App Store Connect créée par le titulaire du compte, puis TestFlight. Attendu du titulaire : inscription au programme
+  Apple Developer, clé d'API, connexion à Expo. Texte iOS/Android inscrit aux critères 23.7 et 23.8 du classeur de réponse
+  (`../reponse/`, onglet « Conformité TI »; colonne « Oui / Non » encore vide).
+
 ## Ce qui reste écrit comme ⛔ au dépôt si les comptes manquent
 
 - Sonnerie iOS application fermée sur appareil réel (compte Apple Developer, clé VoIP).
