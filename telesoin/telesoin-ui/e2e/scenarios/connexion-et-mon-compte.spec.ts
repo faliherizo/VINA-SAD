@@ -458,9 +458,14 @@ test.describe('Messagerie et appel, côté navigateur', () => {
 
     // Au-delà des délais de reprise d'une panne : une boucle aurait déjà rouvert la connexion.
     await page.waitForTimeout(8_000);
+    // La voie du dossier ne s'y réabonne pas; la file de la personne, elle, n'a pas été refusée et reste ouverte.
+    const abonnementsAuDossier = courtier.envoisDuClient().filter((trame) => trame.commande === 'SUBSCRIBE'
+      && trame.entetes['destination'] === `/topic/usagers/${USAGER}/messages`);
+    expect(abonnementsAuDossier.length).toBe(1);
     const connexions = courtier.envoisDuClient().filter((trame) => trame.commande === 'CONNECT');
-    expect(connexions.length).toBe(1);
-    await expect(avis.getByText('Mises à jour en direct interrompues')).toHaveCount(1);
+    expect(connexions.length, 'aucune connexion rouverte après le refus').toBe(2);
+    // Dit une fois : l'avis se ferme seul après 3 s (WCAG 2.2.1), et aucune reprise ne le fait reparaître.
+    await expect(avis.getByText('Mises à jour en direct interrompues')).toHaveCount(0);
 
     await verifierAucunRecouvrementGeneral(page, 'Mon espace — temps réel retiré');
     await verifierLAccessibilite(page, 'Mon espace — temps réel retiré');

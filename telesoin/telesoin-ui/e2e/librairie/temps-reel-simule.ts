@@ -33,9 +33,10 @@ export interface CourtierSimule {
   /** Trames envoyées par le client, pour vérifier ce qu'il déclare à la connexion. */
   envoisDuClient(): readonly Trame[];
   /**
-   * Retire le droit, comme le fait le serveur depuis qu'il revalide chaque diffusion (ADR-0022) :
-   * une trame ERROR à chaque connexion ouverte, puis la fermeture. Toute connexion ultérieure est
-   * refusée de même, ce qui rend visible une reprise en boucle.
+   * Retire le droit sur les dossiers, comme le fait le serveur depuis qu'il revalide chaque diffusion (ADR-0022) :
+   * une trame ERROR à chaque connexion abonnée à un dossier ({@code /topic/…}), puis la fermeture; tout abonnement
+   * ultérieur à un dossier est refusé de même, ce qui rend visible une reprise en boucle. La file de la personne
+   * ({@code /user/…}, ADR-0238) n'est pas touchée : le serveur ne la refuse qu'à une session close.
    */
   retirerLeDroit(motif: string): void;
 }
@@ -64,16 +65,17 @@ export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
       case 'CONNECT':
       case 'STOMP':
         envois.push(trame);
-        if (droitRetire !== null) {
-          refuser(route, droitRetire);
-          break;
-        }
         // « heart-beat:0,0 » est indispensable : sans lui, le client réclamerait des battements que
         // ce courtier n'émet pas et couperait la liaison au bout de quelques secondes — le scénario
         // échouerait alors pour une raison étrangère à ce qu'il éprouve.
         route.send(`CONNECTED\nversion:1.2\nheart-beat:0,0\n\n${FIN_DE_TRAME}`);
         break;
       case 'SUBSCRIBE':
+        envois.push(trame);
+        if (droitRetire !== null && estUnDossier(trame.entetes['destination'])) {
+          refuser(route, droitRetire);
+          break;
+        }
         abonnements.set(trame.entetes['destination'], {
           route,
           identifiant: trame.entetes['id'],
@@ -125,12 +127,27 @@ export async function simulerLeTempsReel(page: Page): Promise<CourtierSimule> {
 
     retirerLeDroit(motif): void {
       droitRetire = motif;
-      abonnements.clear();
-      for (const route of connexions) {
+      const abonnees = new Set<WebSocketRoute>();
+      for (const [destination, { route }] of abonnements) {
+        if (estUnDossier(destination)) {
+          abonnees.add(route);
+        }
+      }
+      for (const [destination, { route }] of [...abonnements]) {
+        if (abonnees.has(route)) {
+          abonnements.delete(destination);
+        }
+      }
+      for (const route of abonnees) {
         refuser(route, motif);
       }
     },
   };
+}
+
+/** Un dossier se suit sur un sujet ({@code /topic/usagers/…}); la file de la personne commence par {@code /user/}. */
+function estUnDossier(destination: string | undefined): boolean {
+  return destination?.startsWith('/topic/') ?? false;
 }
 
 /** Une charge WebSocket peut porter plusieurs trames, et un battement de cœur n'en porte aucune. */
