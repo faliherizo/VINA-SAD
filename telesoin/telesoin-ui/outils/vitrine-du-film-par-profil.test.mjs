@@ -18,34 +18,32 @@ const FILM = {
       { id: 'DEMO-SUP-02', titre: 'Établissements', criteres: ['1.2'], debut: 29.12, duree: 10, description: 'Deux.', video: 'y' },
     ] },
     { profil: 'sécurité et IA', chapitres: [
-      { id: 'DEMO-SEC-01', titre: 'Second facteur', criteres: ['17.6'], debut: 5, duree: 50, description: 'Le code.', video: 'z' },
+      { id: 'DEMO-SEC-01', titre: 'Second facteur', criteres: ['17.6'], debut: 40.27, duree: 50, description: 'Le code.', video: 'z' },
+      { id: 'DEMO-SEC-02', titre: 'Code de secours', criteres: ['17.6'], debut: 90.27, duree: 9, description: 'Une fois.', video: 'w' },
     ] },
+    { profil: 'parc', chapitres: [] },
   ],
 };
 
-test('situe chaque acte où finit le précédent, et chaque diapositive depuis le début du film', () => {
-  const { film } = manifesteDeLaVitrine(CAMPAGNE, FILM, [40.25, 59.8]);
+test('ouvre chaque acte à sa première diapositive, et garde les débuts comptés depuis le début du film', () => {
+  const { film } = manifesteDeLaVitrine(CAMPAGNE, FILM);
   assert.deepEqual(film.actes.map((acte) => [acte.titre, acte.debut]), [
     ['Super-administration de la plateforme', 0],
     ['Sécurité du compte, VINA Time et IA', 40.3],
   ]);
   assert.deepEqual(film.actes[0].chapitres[1], {
     id: 'DEMO-SUP-02', titre: 'Établissements', criteres: ['1.2'], debut: 29.1, description: 'Deux.' });
-  assert.equal(film.actes[1].chapitres[0].debut, 45.3);
+  assert.equal(film.actes[1].chapitres[1].debut, 90.3);
 });
 
 test('remplace le film de la campagne et sa durée, garde les critères et le bilan', () => {
-  const manifeste = manifesteDeLaVitrine(CAMPAGNE, FILM, [40, 60]);
+  const manifeste = manifesteDeLaVitrine(CAMPAGNE, FILM);
   assert.equal(manifeste.version, 1);
   assert.equal(manifeste.film.duree, 100);
   assert.equal(manifeste.totaux.dureeDuFilm, 100);
   assert.equal(manifeste.totaux.reussis, 98);
   assert.deepEqual(manifeste.criteres, CAMPAGNE.criteres);
   assert.equal(manifeste.film.mp4, 'film/film-complet.mp4');
-});
-
-test('refuse des durées qui ne répondent pas aux actes', () => {
-  assert.throws(() => manifesteDeLaVitrine(CAMPAGNE, FILM, [40]), /une durée par acte/);
 });
 
 test('nomme un profil inconnu par son dossier, lisiblement', () => {

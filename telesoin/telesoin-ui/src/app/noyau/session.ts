@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { urlApi } from './configuration';
+import { SANS_ANNONCE } from './sans-annonce';
 import { ContexteUtilisateur, Role, Utilisateur } from './contexte-utilisateur';
 
 const CLE_SESSION = 'telesoin.session';
@@ -71,6 +72,13 @@ interface VueSession {
  * <p>Isoler ce point unique évite d'avoir une identité codée en dur dans la coquille de
  * l'application — ce qui, précisément, la rendait intestable.
  */
+/**
+ * Les refus de la connexion se disent sur l'écran de connexion, sous le champ fautif, dans ses mots à lui. Annoncés
+ * aussi par l'avis général, ils doublaient ce message, et le contredisaient : un code faux s'y lisait « identifiant
+ * ou mot de passe incorrect », la réponse indifférenciée du serveur.
+ */
+const ECRAN_DE_CONNEXION = new HttpContext().set(SANS_ANNONCE, true);
+
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly contexte = inject(ContexteUtilisateur);
@@ -285,7 +293,7 @@ export class Session {
    */
   async ouvrirParMotDePasse(identifiant: string, motDePasse: string): Promise<VueSession> {
     const session = await firstValueFrom(
-      this.http.post<VueSession>(urlApi('/api/session'), { identifiant, motDePasse }),
+      this.http.post<VueSession>(urlApi('/api/session'), { identifiant, motDePasse }, { context: ECRAN_DE_CONNEXION }),
     );
 
     /*
@@ -312,7 +320,7 @@ export class Session {
    */
   async acheverAvecLeSecondFacteur(code: string, codeDeSecours: boolean): Promise<VueSession> {
     const session = await firstValueFrom(
-      this.http.post<VueSession>(urlApi('/api/session/second-facteur'), { code, codeDeSecours }),
+      this.http.post<VueSession>(urlApi('/api/session/second-facteur'), { code, codeDeSecours }, { context: ECRAN_DE_CONNEXION }),
     );
 
     this.ouvrir(versUtilisateur(session));
