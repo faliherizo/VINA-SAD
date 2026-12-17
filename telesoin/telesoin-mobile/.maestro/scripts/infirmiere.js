@@ -11,7 +11,13 @@ var session = http.post(racine + '/api/session', {
 if (session.ok === false || session.status >= 400) {
   throw new Error('Connexion de l’infirmière refusée : ' + session.status);
 }
-var temoin = (session.headers['set-cookie'] || session.headers['Set-Cookie'] || '').split(';')[0];
+// Tous les témoins posés, et non le premier : la démonstration pose « XSRF-TOKEN » avant « JSESSIONID », et une
+// requête sans la session reviendrait en 401, au corps vide. L'en-tête arrive en tableau ou en chaîne jointe par des
+// virgules; une virgule suivie de « nom= » ouvre un nouveau témoin (une date d'expiration en porte aussi).
+var poses = session.headers['set-cookie'] || session.headers['Set-Cookie'] || '';
+var listeDesPoses = Array.isArray(poses) ? poses : String(poses).split(/,(?=\s*[A-Za-z0-9_.-]+=)/);
+var temoin = listeDesPoses.map(function (pose) { return pose.split(';')[0].trim(); })
+  .filter(function (paire) { return paire.length > 0; }).join('; ');
 var jeton = json(session.body).jetonAntiRejeu;
 var entetes = { 'Content-Type': 'application/json', Cookie: temoin, 'X-XSRF-TOKEN': jeton };
 

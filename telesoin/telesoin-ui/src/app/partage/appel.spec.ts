@@ -162,6 +162,27 @@ describe('Appel — nature choisie dans le référentiel', () => {
     expect(video.getAttribute('playsinline')).toBe('true');
   });
 
+  it('tient une vidéo distante dans la largeur de la scène, même plus étroite que sa taille native', async () => {
+    await monter(true);
+    appelCourant.set({ identifiant: 'appel-1', libelleNature: 'Suivi programmé', libelleEtat: 'En cours',
+      etat: 'EN_COURS', avecVideo: true } as VueAppel);
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const video = document.createElement('video');
+    video.width = 640;
+    pistes.set([{ participant: 'p', element: video, estVideo: true }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    try {
+      const scene = racine().querySelector<HTMLElement>('.appel__scene')!;
+      scene.style.width = '200px';
+      expect(video.getBoundingClientRect().width).toBeLessThanOrEqual(scene.getBoundingClientRect().width);
+    } finally {
+      fixture.nativeElement.remove();
+    }
+  });
+
   it('résume un nom en deux initiales, à défaut de photo', async () => {
     await monter(true);
     const initiales = (fixture.componentInstance as unknown as { initiales(nom: string): string }).initiales;

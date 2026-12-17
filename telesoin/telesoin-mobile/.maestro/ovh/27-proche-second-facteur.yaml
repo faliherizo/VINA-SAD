@@ -1,0 +1,129 @@
+# OM-F-01 à OM-F-05 (Devis 18.4, 18.5) : le second facteur dans l'application installée, sur la vraie démonstration
+# OVH. « sur-ovh.mjs armer-le-second-facteur » a inscrit un facteur au compte du proche; SECRET_DU_FACTEUR et
+# CODE_DE_SECOURS viennent de là (répertoire des résultats, hors dépôt). Le code à six chiffres est calculé ici comme
+# le fait Microsoft Authenticator (RFC 6238, scripts/code-totp.js).
+# Frein des connexions (dix essais par identifiant en quinze minutes, chaque étape comptée) : ce parcours en fait
+# sept, la préparation une. Ne pas le rejouer dans le quart d'heure qui suit une autre passe du proche.
+appId: ca.vinaitsolution.telesoin
+name: OM-F second facteur du proche sur OVH
+tags: [us-643, ovh, second-facteur]
+env:
+  IDENTIFIANT: proche.demonstration
+  MOT_DE_PASSE: Telesoin2026!
+---
+# OM-F-01 : le mot de passe accepté, l'écran du code le remplace; rien de l'espace n'est servi avant le code.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# iOS propose d'enregistrer le mot de passe, en feuille posée sur l'écran, qui masque l'écran du code à Maestro :
+# attendre l'une ou l'autre, écarter la feuille (« Plus tard »), puis seulement lire l'écran du code.
+- extendedWaitUntil:
+    visible: "Plus tard|Not Now|Votre code de sécurité"
+    timeout: 60000
+- tapOn:
+    text: "Plus tard|Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Votre code de sécurité"
+    timeout: 20000
+- assertNotVisible: "Votre mot de passe"
+- assertNotVisible: "Continuer avec ${PERSONNE}"
+- assertVisible: ".*application d'authentification.*"
+- takeScreenshot: OM-F-01-code-demande
+# OM-F-02 : un code faux est refusé, la session reste fermée.
+- tapOn:
+    text: "Code à six chiffres"
+    below: "Code à six chiffres"
+- inputText: "000000"
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier.yaml
+    env:
+      ETIQUETTE: "Code à six chiffres"
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Votre code de sécurité"
+    timeout: 20000
+- assertNotVisible: "Continuer avec ${PERSONNE}"
+- takeScreenshot: OM-F-02-code-refuse
+# OM-F-03 : le code du moment, calculé comme l'application d'authentification, ouvre la session.
+- tapOn:
+    text: "Code à six chiffres"
+    below: "Code à six chiffres"
+- eraseText: 10
+- runScript:
+    file: ../scripts/code-totp.js
+    env:
+      SECRET: ${SECRET_DU_FACTEUR}
+- inputText: ${output.code}
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier.yaml
+    env:
+      ETIQUETTE: "Code à six chiffres"
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Continuer avec ${PERSONNE}"
+    timeout: 60000
+- takeScreenshot: OM-F-03-session-ouverte
+# OM-F-04 : sans le téléphone, un code de secours ouvre la session.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# iOS propose d'enregistrer le mot de passe, en feuille posée sur l'écran, qui masque l'écran du code à Maestro :
+# attendre l'une ou l'autre, écarter la feuille (« Plus tard »), puis seulement lire l'écran du code.
+- extendedWaitUntil:
+    visible: "Plus tard|Not Now|Votre code de sécurité"
+    timeout: 60000
+- tapOn:
+    text: "Plus tard|Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Votre code de sécurité"
+    timeout: 20000
+- tapOn: "Je n'ai pas mon application : utiliser un code de secours"
+- extendedWaitUntil:
+    visible: ".*codes de secours que votre équipe vous a remis.*"
+    timeout: 10000
+- tapOn:
+    text: "Code de secours"
+    below: "Code de secours"
+- inputText: ${CODE_DE_SECOURS}
+- takeScreenshot: OM-F-04-code-de-secours
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Continuer avec ${PERSONNE}"
+    timeout: 60000
+- takeScreenshot: OM-F-04-session-ouverte
+# OM-F-05 : le même code de secours, une seconde fois, est refusé (« sur-ovh.mjs verifier-le-second-facteur » lit
+# ensuite au serveur qu'un seul code a été consommé).
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../sous-parcours/se-connecter.yaml
+# iOS propose d'enregistrer le mot de passe, en feuille posée sur l'écran, qui masque l'écran du code à Maestro :
+# attendre l'une ou l'autre, écarter la feuille (« Plus tard »), puis seulement lire l'écran du code.
+- extendedWaitUntil:
+    visible: "Plus tard|Not Now|Votre code de sécurité"
+    timeout: 60000
+- tapOn:
+    text: "Plus tard|Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Votre code de sécurité"
+    timeout: 20000
+- tapOn: "Je n'ai pas mon application : utiliser un code de secours"
+- tapOn:
+    text: "Code de secours"
+    below: "Code de secours"
+- inputText: ${CODE_DE_SECOURS}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Votre code de sécurité"
+    timeout: 20000
+- assertNotVisible: "Continuer avec ${PERSONNE}"
+- takeScreenshot: OM-F-05-code-de-secours-refuse
+- tapOn: "Recommencer la connexion"
+- extendedWaitUntil:
+    visible: "Votre identifiant"
+    timeout: 20000

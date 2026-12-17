@@ -3,7 +3,7 @@
 # l'émulateur contre la vraie API de la démonstration OVH, en HTTPS. Aucune doublure : la préparation, les preuves au
 # serveur et le nettoyage passent par l'API publique (outils/ovh/sur-ovh.mjs); rien ne touche l'hôte.
 #
-# Usage : outils/ovh/rejouer-sur-ovh.sh [intervenante|usagere|proche|tous]
+# Usage : outils/ovh/rejouer-sur-ovh.sh [intervenante|usagere|proche|tous|second-facteur]
 # Prérequis : un émulateur démarré (ou l'AVD $AVD, défaut TelesoinDemo), l'APK construite par
 # outils/demontrer-sur-appareils.sh android (android/app/build/outputs/apk/debug/app-debug.apk) ou celle que nomme
 # OVH_APK, Maestro.
@@ -58,7 +58,14 @@ until [[ "$("$ADB" -s "$SERIE" shell getprop sys.boot_completed | tr -d '\r')" =
 # OVH_APK : l'APK à éprouver, par exemple celle de livraison (outils/construire-apk.sh livraison), qui sera publiée.
 APK="${OVH_APK:-$ICI/android/app/build/outputs/apk/debug/app-debug.apk}"
 [[ -f "$APK" ]] || { noter "ÉCHOUÉ  APK absente : $APK (outils/demontrer-sur-appareils.sh android la construit)"; exit 1; }
-"$ADB" -s "$SERIE" install -r "$APK" >/dev/null
+# Une APK signée d'une autre clé (développement contre livraison) est refusée en mise à jour : Android garderait
+# l'ancienne, et la passe éprouverait une application qui n'est pas celle qu'on croit. On la retire d'abord.
+if ! POSE=$("$ADB" -s "$SERIE" install -r "$APK" 2>&1); then
+  grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE <<<"$POSE" \
+    || { noter "ÉCHOUÉ  installation de $APK : $(tail -1 <<<"$POSE")"; exit 1; }
+  "$ADB" -s "$SERIE" uninstall "$PAQUET" >/dev/null
+  "$ADB" -s "$SERIE" install "$APK" >/dev/null || { noter "ÉCHOUÉ  installation de $APK après retrait"; exit 1; }
+fi
 # Une configuration gérée laissée par la démonstration sur doublure (ordre d'effacement, serveur imposé) fausserait
 # la passe : l'émulateur est rendu sans console MDM.
 "$ADB" -s "$SERIE" root >/dev/null 2>&1 && "$ADB" -s "$SERIE" wait-for-device
@@ -84,14 +91,20 @@ noter "[android] $AVD ($SERIE), Android $("$ADB" -s "$SERIE" shell getprop ro.bu
 fi
 
 # ------------------------------------------------------------------------------------------------ préparation
-node "$OUTIL" preparer >"$SORTIES/preparation.env" 2>>"$SORTIES/controles.log" \
-  || { noter "ÉCHOUÉ  préparation (planification des visites)"; exit 1; }
-# shellcheck disable=SC1091
-source "$SORTIES/preparation.env"
+# La passe du second facteur ne touche aucune visite : elle n'en planifie pas.
+if [[ $ROLES == second-facteur ]]; then
+  EXECUTION=$(node -e "console.log(Date.now().toString(36).toUpperCase())") VISITE_PASSEE="" VISITE_A_VENIR="00:00"
+else
+  node "$OUTIL" preparer >"$SORTIES/preparation.env" 2>>"$SORTIES/controles.log" \
+    || { noter "ÉCHOUÉ  préparation (planification des visites)"; exit 1; }
+  # shellcheck disable=SC1091
+  source "$SORTIES/preparation.env"
+fi
 DEMAIN=$(node -e "console.log(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto'}).format(new Date(Date.now()+864e5)))")
 noter "[ovh] $(donnee racine), version servie : $(node "$OUTIL" version 2>&1)"
 # « 10 h », « 10 h 30 » : l'heure telle que l'accueil de l'usagère la dit.
-HEURE_A_VENIR=$(node -e "const [h,m]=process.argv[1].split(':').map(Number); console.log(m ? h+' h '+String(m).padStart(2,'0') : h+' h')" "$VISITE_A_VENIR")
+# L'accueil de la personne dit l'heure « vers » la demi-heure (ConsulterMesProchainesVisites) : 10:15 s'y lit « 10 h ».
+HEURE_A_VENIR=$(node -e "const [h,m]=process.argv[1].split(':').map(Number); const d=m<30?0:30; console.log(d ? h+' h '+d : h+' h')" "$VISITE_A_VENIR")
 noter "[ovh] exécution $EXECUTION; visite passée $VISITE_PASSEE, à venir $VISITE_A_VENIR"
 COMMUNS=(-e "RACINE=$(donnee racine)" -e "PREFIXE=$(donnee prefixe)$EXECUTION" -e "VISITE_PASSEE=$VISITE_PASSEE"
   -e "VISITE_A_VENIR=$VISITE_A_VENIR" -e "DEMAIN=$DEMAIN" -e "HEURE_A_VENIR=$HEURE_A_VENIR"
@@ -136,6 +149,7 @@ if [[ $ROLES == tous || $ROLES == intervenante ]]; then
 fi
 if [[ $ROLES == tous || $ROLES == usagere ]]; then
   jouer 21-usagere-sur-ovh.yaml
+  jouer 26-usagere-appel-video.yaml
   verifier usagere
   onglets usagere "Accueil" "Mes mesures" "Messages" "Ma santé" "Mes fiches et questionnaires" "Mon compte"
   deconnecter usagere
@@ -145,6 +159,23 @@ if [[ $ROLES == tous || $ROLES == proche ]]; then
   verifier proche
   onglets proche "Accueil" "Messages" "Mon compte"
   deconnecter proche
+fi
+# Le second facteur (OM-F) : passe à part, jamais dans « tous » — elle arme un facteur au compte du proche, que les
+# autres parcours emploient sans lui, et consomme sept des dix essais de connexion permis par quart d'heure.
+if [[ $ROLES == second-facteur ]]; then
+  if node "$OUTIL" armer-le-second-facteur >>"$SORTIES/controles.log" 2>&1; then
+    trap 'node "$OUTIL" desarmer-le-second-facteur >>"$SORTIES/controles.log" 2>&1; node "$OUTIL" nettoyer >>"$SORTIES/controles.log" 2>&1' EXIT
+    # shellcheck disable=SC1091
+    source "$SORTIES/second-facteur.env"
+    jouer 27-proche-second-facteur.yaml -e "SECRET_DU_FACTEUR=$SECRET_DU_FACTEUR" -e "CODE_DE_SECOURS=$CODE_DE_SECOURS"
+    controler "OM-F second facteur au serveur" node "$OUTIL" verifier-le-second-facteur
+  else
+    noter "ÉCHOUÉ  OM-F armement du second facteur (voir controles.log)"
+  fi
+  grep -h -E '^(RÉUSSI|ÉCHOUÉ)' "$SORTIES/controles.log" >"$SORTIES/preuves.txt" 2>/dev/null
+  noter "Bilan : $(grep -c '^RÉUSSI' "$BILAN") réussi(s), $(grep -c '^ÉCHOUÉ' "$BILAN") échoué(s) — $SORTIES"
+  ! grep -q '^ÉCHOUÉ' "$BILAN"
+  exit
 fi
 controler "OM-J journal d'utilisation" node "$OUTIL" journal "$ROLES"
 grep -h -E '^(RÉUSSI|ÉCHOUÉ)' "$SORTIES/controles.log" >"$SORTIES/preuves.txt" 2>/dev/null

@@ -8,6 +8,10 @@
  *   node outils/ovh/sur-ovh.mjs journal [rôle]         le journal d'utilisation porte les actes de la passe
  *   node outils/ovh/sur-ovh.mjs nettoyer               défait ce qui peut l'être (visite à venir, tâche)
  *   node outils/ovh/sur-ovh.mjs version                la version servie par la démonstration
+ *   node outils/ovh/sur-ovh.mjs armer-le-second-facteur    inscrit un second facteur au compte du proche (clé et
+ *                                                      code de secours dans $OVH_SORTIES/second-facteur.env, 0600)
+ *   node outils/ovh/sur-ovh.mjs verifier-le-second-facteur un code de secours a été consommé, le facteur reste actif
+ *   node outils/ovh/sur-ovh.mjs desarmer-le-second-facteur l'administration le retire; la clé est effacée
  *
  * Rien n'est simulé : chaque appel part vers l'API publique de la démonstration (HTTPS), sous la session d'un compte
  * de démonstration. Aucune commande ne touche l'hôte. Chaque compte n'ouvre qu'une session par exécution (le serveur
@@ -17,6 +21,7 @@
  * Données : .maestro/donnees/ovh.json. État de l'exécution : $OVH_SORTIES/etat.json (défaut .maestro/resultats/ovh).
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -104,12 +109,18 @@ const heureDeLEtablissement = (date) => new Intl.DateTimeFormat('en-CA', {
 }).format(date);
 
 /**
- * Une demi-heure commençant au quart d'heure, à l'heure de l'établissement, décalée de quelques heures de maintenant.
- * Au quart d'heure plutôt qu'à la demi-heure : une nuit de passes répétées prend sinon tous les débuts de la journée.
+ * Les débuts se prennent de cinq en cinq minutes : une nuit de passes répétées prend sinon tous les débuts de la
+ * journée. Les parcours visent la visite passée par son heure exacte (« 05:05 »), et l'accueil de l'usagère ne titre
+ * que la visite prévue — les précédentes sont annulées au nettoyage —, de sorte que deux débuts voisins ne se confondent
+ * pas.
  */
+const PAS_MINUTES = 5;
+const PAS_HEURES = PAS_MINUTES / 60;
+
+/** Une demi-heure commençant sur un pas de cinq minutes, à l'heure de l'établissement, décalée de maintenant. */
 function fenetre(maintenant, heures) {
   const debut = new Date(maintenant.getTime() + heures * 3_600_000);
-  debut.setUTCMinutes(Math.floor(debut.getUTCMinutes() / 15) * 15, 0, 0);
+  debut.setUTCMinutes(Math.floor(debut.getUTCMinutes() / PAS_MINUTES) * PAS_MINUTES, 0, 0);
   const fin = new Date(debut.getTime() + DONNEES.planification.dureeMinutes * 60_000);
   return { jour: jourDeLEtablissement(debut), debut: heureDeLEtablissement(debut), fin: heureDeLEtablissement(fin) };
 }
@@ -131,8 +142,8 @@ async function creneauxOccupes() {
  * jour de la tournée (« jour ») : l'API refuse celle qui franchit minuit, et la tournée du jour ne montrerait pas une
  * visite de la veille.
  */
-function fenetreLibre(maintenant, decalages, occupees, jour) {
-  for (const heures of decalages) {
+function fenetreLibre(maintenant, candidats, occupees, jour) {
+  for (const heures of candidats) {
     const candidate = fenetre(maintenant, heures);
     const tientDansLeJour = candidate.jour === jour && candidate.fin > candidate.debut;
     if (tientDansLeJour && !occupees.has(`${candidate.jour} ${candidate.debut}`)) return candidate;
@@ -140,16 +151,17 @@ function fenetreLibre(maintenant, decalages, occupees, jour) {
   throw new Error('aucune demi-heure libre dans la tournée de l\'intervenante');
 }
 
-/** Les décalages à partir de « depuis », sur « nombre » pas de « pas » heures. */
-const quartsDHeure = (depuis, pas, nombre) => Array.from({ length: nombre }, (_, rang) => depuis + rang * pas);
+/** Les décalages (en heures) à partir de « depuis », sur « nombre » pas de « pas » heures. */
+const decalages = (depuis, pas, nombre) => Array.from({ length: nombre }, (_, rang) => depuis + rang * pas);
 
 /**
  * La visite passée : d'abord en reculant depuis l'heure visée, puis, si les passes précédentes ont pris le début de
  * la journée, entre l'heure visée et une heure avant maintenant (la visite doit être finie pour se confirmer).
  */
 function decalagesPasses(heuresAvant) {
-  const enRemontant = quartsDHeure(-heuresAvant + 0.25, 0.25, Math.max(0, (heuresAvant - 1) * 4));
-  return [...quartsDHeure(-heuresAvant, -0.25, 16), ...enRemontant];
+  const parHeure = Math.round(1 / PAS_HEURES);
+  const enRemontant = decalages(-heuresAvant + PAS_HEURES, PAS_HEURES, Math.max(0, (heuresAvant - 1) * parHeure));
+  return [...decalages(-heuresAvant, -PAS_HEURES, 4 * parHeure), ...enRemontant];
 }
 
 async function valeur(type, code) {
@@ -187,7 +199,7 @@ async function preparer() {
   const passee = await planifier(execution,
     fenetreLibre(maintenant, decalagesPasses(p.visitePasseeHeuresAvant), occupees, aujourdHui));
   const aVenir = await planifier(execution,
-    fenetreLibre(maintenant, quartsDHeure(p.visiteAVenirHeuresApres, 0.25, 16), occupees, aujourdHui));
+    fenetreLibre(maintenant, decalages(p.visiteAVenirHeuresApres, PAS_HEURES, 4 * Math.round(1 / PAS_HEURES)), occupees, aujourdHui));
   const etat = { execution, debutDeLaPasse: maintenant.toISOString(), visites: { passee, aVenir } };
   ecrireLEtat(etat);
   // Les variables des parcours : le shell les lit telles quelles.
@@ -279,8 +291,24 @@ function controlesDeLUsagere(etat) {
       exiger(recus.length === 1, `${recus.length} message(s)`);
       exiger(recus[0].nomAuteur === DONNEES.comptes.usagere.nom, `auteur ${recus[0].nomAuteur}`);
     }],
+    ['OM-U-09 l\'appel vidéo de l\'infirmière, ouvert pendant la passe, a compté l\'usagère parmi ses participants',
+      async () => {
+        const appel = (await appelsDeLaPasse(etat)).find((a) => a.avecVideo);
+        exiger(appel, 'aucun appel vidéo de l\'infirmière depuis le début de la passe');
+        // Le serveur nomme l'usagère par sa fiche (le contexte d'un usager porte l'UUID de son dossier).
+        exiger(appel.participants.includes(DONNEES.comptes.usagere.dossier),
+          `participants : ${appel.participants.join(', ') || 'aucun'}`);
+      }],
     ...refus('usagere', d.refus),
   ];
+}
+
+/** Les appels ouverts par l'infirmière sur le dossier de l'usagère depuis le début de la passe. */
+async function appelsDeLaPasse(etat) {
+  const { dossier } = DONNEES.comptes.usagere;
+  const page = await lire('intervenante', `/api/appels/usagers/${dossier}?page=0&taille=20`);
+  return page.elements.filter((a) => a.ouvertPar === DONNEES.comptes.intervenante.identifiant
+    && Date.parse(a.ouvertA) >= Date.parse(etat.debutDeLaPasse));
 }
 
 function controlesDuProche(etat) {
@@ -350,7 +378,70 @@ async function nettoyer() {
     await appeler('intervenante', 'POST', `/api/taches/${tache.identifiant}/transitions/ANNULER`,
       { motif: DONNEES.intervenante.motifDAnnulation });
   }
+  // L'appel d'essai resté ouvert (parcours interrompu avant « Raccrocher ») : l'infirmière le termine.
+  const ouverts = await lire('intervenante', `/api/appels/usagers/${DONNEES.comptes.usagere.dossier}/ouverts`);
+  for (const appel of ouverts.filter((a) => a.ouvertPar === DONNEES.comptes.intervenante.identifiant
+    && Date.parse(a.ouvertA) >= Date.parse(etat.debutDeLaPasse))) {
+    await appeler('intervenante', 'POST', `/api/appels/${appel.identifiant}/fin`);
+  }
   console.log(`nettoyé : ${etat.execution}`);
+  return true;
+}
+
+/**
+ * Second facteur du téléphone (Devis 18.4, 18.5) : le compte du proche, que les autres parcours n'emploient qu'à part,
+ * reçoit un facteur le temps de la passe « second-facteur ». La clé ne vit que dans le répertoire des résultats, hors
+ * dépôt, lisible du seul propriétaire, et en est effacée au désarmement.
+ */
+const COMPTE_DU_FACTEUR = 'proche';
+const FICHIER_DU_FACTEUR = join(SORTIES, 'second-facteur.env');
+
+/** Le code à six chiffres d'une application d'authentification (RFC 6238, HMAC-SHA1, pas de 30 s). */
+function codeTotp(secret, secondes = Date.now() / 1000) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const lettre of secret.replace(/[\s=-]/g, '').toUpperCase()) bits += alphabet.indexOf(lettre).toString(2).padStart(5, '0');
+  const cle = Buffer.from(bits.match(/.{8}/g).map((octet) => parseInt(octet, 2)));
+  const compteur = Buffer.alloc(8);
+  compteur.writeBigUInt64BE(BigInt(Math.floor(secondes / 30)));
+  const empreinte = createHmac('sha1', cle).update(compteur).digest();
+  const decalage = empreinte[19] & 0x0f;
+  return String((empreinte.readUInt32BE(decalage) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+async function armerLeSecondFacteur() {
+  await desarmerLeSecondFacteur();
+  rmSync(join(SORTIES, `session-${COMPTE_DU_FACTEUR}.json`), { force: true });
+  const { secret } = await ecrire(COMPTE_DU_FACTEUR, '/api/second-facteur');
+  // Un code qui expire dans l'instant partirait périmé : on attend le pas suivant.
+  while (30 - (Math.floor(Date.now() / 1000) % 30) < 4) await new Promise((r) => setTimeout(r, 500));
+  const codes = await ecrire(COMPTE_DU_FACTEUR, '/api/second-facteur/confirmation', { code: codeTotp(secret) });
+  exiger(Array.isArray(codes) && codes.length > 1, 'aucun code de secours rendu');
+  const { codesDeSecoursRestants } = await lire(COMPTE_DU_FACTEUR, '/api/second-facteur');
+  writeFileSync(FICHIER_DU_FACTEUR, `SECRET_DU_FACTEUR=${secret}\nCODE_DE_SECOURS=${codes[0]}\n`, { mode: 0o600 });
+  const etat = lireLEtat();
+  ecrireLEtat({ ...etat, secondFacteur: { codesDeSecoursAvant: codesDeSecoursRestants } });
+  console.log(`second facteur armé pour ${DONNEES.comptes[COMPTE_DU_FACTEUR].identifiant} : ${codesDeSecoursRestants} codes de secours`);
+  return true;
+}
+
+async function verifierLeSecondFacteur() {
+  const avant = lireLEtat().secondFacteur?.codesDeSecoursAvant;
+  return controler('OM-F-05 le code de secours employé au téléphone est consommé, le facteur reste actif', async () => {
+    const etat = await lire(COMPTE_DU_FACTEUR, '/api/second-facteur');
+    exiger(etat.actif, 'facteur inactif');
+    exiger(etat.codesDeSecoursRestants === avant - 1, `${etat.codesDeSecoursRestants} codes restants, ${avant} avant`);
+  });
+}
+
+/** Retrait par l'administration (le compte du proche n'a peut-être plus de session) : sans facteur, rien à retirer. */
+async function desarmerLeSecondFacteur() {
+  const { identifiant } = DONNEES.comptes[COMPTE_DU_FACTEUR];
+  const reponse = await appeler('journal', 'DELETE', `/api/second-facteur/comptes/${encodeURIComponent(identifiant)}`);
+  const rienAuCompte = reponse.statut === 403 && /Aucun second facteur/.test(JSON.stringify(reponse.json ?? ''));
+  exiger(reponse.statut < 300 || rienAuCompte, `retrait refusé : ${reponse.statut} ${JSON.stringify(reponse.json ?? '')}`);
+  rmSync(FICHIER_DU_FACTEUR, { force: true });
+  console.log(rienAuCompte ? `aucun second facteur à retirer (${identifiant})` : `second facteur retiré (${identifiant})`);
   return true;
 }
 
@@ -365,6 +456,9 @@ const actions = {
   verifier: () => verifier(argument),
   journal: () => journal(argument),
   nettoyer,
+  'armer-le-second-facteur': armerLeSecondFacteur,
+  'verifier-le-second-facteur': verifierLeSecondFacteur,
+  'desarmer-le-second-facteur': desarmerLeSecondFacteur,
 };
 if (!actions[commande]) {
   console.error('usage : sur-ovh.mjs preparer | verifier <intervenante|usagere|proche> | journal [rôle] | nettoyer');

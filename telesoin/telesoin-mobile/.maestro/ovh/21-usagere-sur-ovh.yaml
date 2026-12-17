@@ -24,8 +24,12 @@ env:
 - assertNotVisible: "Ma tournée"
 - assertNotVisible: "Mes tâches"
 # OM-U-02 : la visite à venir, lue au point d'entrée « prochaines-visites » (US-594).
-- extendedWaitUntil:
-    visible: ".*vers ${HEURE_A_VENIR}.*"
+# Le titre de la visite prévue, et non une ligne d'annulation (« …, vers 6 h, est annulée. »); il peut suivre les
+# annulations de la journée, sous l'écran. iOS fusionne la carte en un seul élément (« …, vers 10 h 30, Autre, … ») :
+# la suite est admise après une virgule, ce qui écarte encore « 10 h 30 » quand on attend « 10 h ».
+- scrollUntilVisible:
+    element: "(Aujourd’hui|Demain), vers ${HEURE_A_VENIR}(,.*)?"
+    direction: DOWN
     timeout: 30000
 - takeScreenshot: OM-U-02-accueil
 # OM-U-03 : une mesure saisie et envoyée.
@@ -78,9 +82,10 @@ env:
     direction: DOWN
 - tapOn: "Envoyer"
 - scrollUntilVisible:
-    element: "${PREFIXE} message écrit par l'usagère depuis le téléphone"
+    element: ".*${PREFIXE} message écrit par l'usagère depuis le téléphone.*"
     direction: UP
-    timeout: 30000
+    # Le fil va du plus récent (en haut) au champ (en bas), et s'allonge à chaque passe : la remontée est longue.
+    timeout: 120000
 - takeScreenshot: OM-U-04-message
 # OM-U-05 : « Ma santé » porte le problème consigné par l'équipe.
 - tapOn: "Ma santé"
