@@ -425,7 +425,8 @@
 
 /* Les actes du film par profil : public, donc des cibles de 44 px; repliés pour ne pas noyer la page. */
 .actes-du-film { display: grid; gap: var(--ts-espace-2); margin: var(--ts-espace-3) 0 0; padding-inline-start: var(--ts-espace-4); }
-.actes-du-film summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+/* list-item, non flex : flex masque le triangle qui dit que l'acte se déplie. */
+.actes-du-film summary { display: list-item; min-block-size: 44px; padding-block: 10px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
 .actes-du-film__chapitres { display: grid; gap: var(--ts-espace-2); overflow-wrap: anywhere; }
 .actes-du-film__chapitres p { margin: 0; }
 .actes-du-film__titre { font-weight: 600; }
