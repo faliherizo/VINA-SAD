@@ -63,7 +63,7 @@ export function ChangerMotDePasse({ nomAffichage, onChange }: Proprietes) {
   };
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.titre}>
         Choisissez votre mot de passe
       </Text>

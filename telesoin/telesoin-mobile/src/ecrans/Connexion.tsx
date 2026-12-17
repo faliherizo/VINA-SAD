@@ -181,7 +181,7 @@ export function Connexion({
      * l'attend plus, et à conclure à une panne quand rien ne se passe.
      */
     return (
-      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={styles.titre}>
           Votre code de sécurité
         </Text>
@@ -279,7 +279,7 @@ export function Connexion({
   }
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.titre}>
         VINA TÉLÉSOIN
       </Text>

@@ -34,7 +34,7 @@ interface Proprietes {
 export function ChoisirLaPersonne({ personnes, courante, onChoisir, onRevenir, libelleDuRetour }: Proprietes) {
   const borne = useContenuBorne();
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.titre}>
         {libelles.titre}
       </Text>

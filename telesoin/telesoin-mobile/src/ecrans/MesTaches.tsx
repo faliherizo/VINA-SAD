@@ -94,6 +94,7 @@ export function MesTaches() {
     <ScrollView
       style={styles.page}
       contentContainerStyle={[styles.contenu, borne]}
+      keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={enChargement} onRefresh={rafraichir} />}
     >
       <Text style={styles.titre} accessibilityRole="header">

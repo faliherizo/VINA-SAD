@@ -75,7 +75,7 @@ export function MesConsentements({ onRevenir }: { readonly onRevenir: () => void
   };
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.titre}>
         {libelles.titre}
       </Text>

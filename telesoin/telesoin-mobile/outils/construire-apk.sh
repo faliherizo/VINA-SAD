@@ -38,7 +38,10 @@ TMPDIR=$(mktemp -d "${TMPDIR:-/tmp}/telesoin-apk.XXXXXX")
 export TMPDIR
 trap 'rm -rf "${TMPDIR:?}"' EXIT
 
+# « prebuild » réécrit les commandes de package.json : le fichier revient tel qu'il était.
+cp package.json "$TMPDIR/package.json"
 npx expo prebuild --platform android --clean --no-install
+cp "$TMPDIR/package.json" package.json
 if [ "$VARIANTE" = film ]; then
   # Une construction de développement n'emporte pas le code : il se joint ici.
   mkdir -p android/app/src/main/assets
