@@ -583,7 +583,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initiale: { fontSize: theme.tailleTitre, fontWeight: '700', color: theme.texteAttenue },
-  valeur: { fontSize: theme.tailleValeur - 8, fontWeight: '700', color: theme.texte },
+  // Dans la rangée du visage, un nom long passe à la ligne au lieu de sortir de l'écran.
+  valeur: { flexShrink: 1, fontSize: theme.tailleValeur - 8, fontWeight: '700', color: theme.texte },
   valeurPetite: { fontSize: theme.tailleTexte, fontWeight: '600', color: theme.texte },
   precision: { fontSize: theme.tailleTexte - 2, color: theme.texteAttenue },
   ligne: { gap: theme.espace1, paddingVertical: theme.espace2 },

@@ -26,11 +26,17 @@ import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.context.properties.PropertyMapper;
+import org.springframework.boot.web.server.Cookie;
+import org.springframework.boot.web.server.Cookie.SameSite;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -79,6 +85,22 @@ public class ConfigurationHauteDisponibilite {
     @Bean
     public EcritureDesAttributsDeSession ecritureDesAttributsDeSession(DialecteSql dialecte) {
         return new EcritureDesAttributsDeSession(dialecte);
+    }
+
+    /**
+     * Le témoin de session, avec les réglages de {@code server.servlet.session.cookie} que Spring Boot appliquerait au
+     * sien, et une durée de vie pour la seule application installée (ADR-0274).
+     */
+    @Bean
+    public CookieSerializer temoinDeSession(ServerProperties serveur) {
+        Cookie reglages = serveur.getServlet().getSession().getCookie();
+        DefaultCookieSerializer ordinaire = new DefaultCookieSerializer();
+        PropertyMapper reprise = PropertyMapper.get().alwaysApplyingWhenNonNull();
+        reprise.from(reglages::getName).to(ordinaire::setCookieName);
+        reprise.from(reglages::getSecure).to(ordinaire::setUseSecureCookie);
+        reprise.from(reglages::getHttpOnly).to(ordinaire::setUseHttpOnlyCookie);
+        reprise.from(reglages::getSameSite).as(SameSite::attributeValue).to(ordinaire::setSameSite);
+        return new TemoinDeSessionSelonLeClient(ordinaire, serveur.getServlet().getSession().getTimeout());
     }
 
     /**

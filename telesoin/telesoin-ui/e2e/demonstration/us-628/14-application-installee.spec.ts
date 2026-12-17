@@ -5,6 +5,7 @@ import { assurerLaFicheDeVisite } from './intervenante/fiche-de-visite';
 import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
 import { enCoulisses } from './moteur/coulisses';
 import { offrirLaSignatureDeLUsager } from './moteur/parametres';
+import { assurerLesNoms } from './moteur/profils';
 import { motif } from './moteur/scene';
 import { lireLeScenario } from './moteur/scenario';
 import { SceneAuTelephone, contient, exact, filmerLApplicationInstallee } from './moteur/tournage-appareil';
@@ -21,6 +22,8 @@ const visites = new Map<Rang, Visite>();
 
 async function assurerLesVisites(scene: SceneAuTelephone): Promise<void> {
   for (const rang of ['premiere', 'seconde'] as const) {
+    // Une séquence confirme la visite, les suivantes la relisent : elle reste la même tout au long du tournage.
+    if (visites.has(rang)) continue;
     visites.set(rang, await assurerLaVisiteDAujourdhui(scene, VISITES[`${rang}Heure`]!, VISITES[`${rang}Lieu`]!));
   }
 }
@@ -43,6 +46,7 @@ let connecte: string | null = null;
 
 /** L'application telle qu'au premier jour, prête à la connexion filmée. */
 async function depuisLaConnexion(scene: SceneAuTelephone): Promise<void> {
+  await assurerLesNoms();
   await scene.telephone.retablirLeReseau();
   await scene.telephone.remettreANeuf();
   await scene.telephone.attendre(/Votre identifiant/, 120_000);
@@ -310,6 +314,8 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
     gestes: {
       acces: async (scene) => {
         await scene.ouvrirLOnglet('Mon compte');
+        // Le compte se lit au serveur : défiler avant sa réponse dépasserait la liste des accès.
+        await scene.tenir(3000);
         await scene.montrer(/^Qui a accès à mes données/, 1200);
         await scene.montrer(/^Proche aidant/, 2000);
       },

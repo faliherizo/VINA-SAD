@@ -4,15 +4,33 @@ appId: ca.vinaitsolution.telesoin
 - extendedWaitUntil:
     visible: "Votre identifiant"
     timeout: 180000
-- tapOn: ".*Adresse du serveur"
-- tapOn: "http://localhost:8080"
-- eraseText: 40
-- inputText: ${RACINE}
-- tapOn: "Votre identifiant"
+# L'adresse se remplace sur Android, construit pour la doublure. Sur iPhone, la construction porte déjà celle du serveur.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: ".*Adresse du serveur"
+      - runFlow:
+          when:
+            visible: "http://localhost:8080"
+          commands:
+            - tapOn: "http://localhost:8080"
+            - eraseText: 40
+            - inputText: ${RACINE}
+# L'étiquette et le champ portent le même nom : sur iPhone, toucher l'étiquette n'ouvre pas le champ.
+- tapOn:
+    text: "Votre identifiant"
+    below: "Votre identifiant"
 - inputText: ${IDENTIFIANT}
-- tapOn: "Votre mot de passe"
+- tapOn:
+    text: "Votre mot de passe"
+    below: "Votre mot de passe"
 - inputText: ${MOT_DE_PASSE}
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element: "Me connecter"
     direction: DOWN

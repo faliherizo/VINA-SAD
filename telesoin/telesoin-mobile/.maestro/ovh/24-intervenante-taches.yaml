@@ -14,9 +14,13 @@ tags: [us-610, ovh]
     timeout: 30000
 - tapOn: "Ajouter une tâche"
 - tapOn: "Tremblay, Louise"
-- tapOn: "Ce qu’il faut faire"
+- tapOn:
+    text: "Ce qu’il faut faire"
+    below: "Ce qu’il faut faire"
 - inputText: "${PREFIXE} tâche ajoutée depuis le téléphone"
-- tapOn: "Échéance \\(AAAA-MM-JJ\\)"
+- tapOn:
+    text: "Échéance \\(AAAA-MM-JJ\\)"
+    below: "Échéance \\(AAAA-MM-JJ\\)"
 - inputText: ${DEMAIN}
 - tapOn: "Nouvelle tâche"
 - scrollUntilVisible:
@@ -44,7 +48,9 @@ tags: [us-610, ovh]
 - scrollUntilVisible:
     element: "Enregistrer l'état"
     direction: DOWN
-- tapOn: "Motif \\(exigé\\)"
+- tapOn:
+    text: "Motif \\(exigé\\)"
+    below: "Motif \\(exigé\\)"
 - inputText: "Tâche d'essai de la passe mobile, annulée"
 - tapOn: "Changer l'état"
 - scrollUntilVisible:
