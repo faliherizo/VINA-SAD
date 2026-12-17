@@ -24,7 +24,10 @@ env:
 - extendedWaitUntil:
     visible: "Prochaine visite"
     timeout: 60000
-- assertVisible: "À faire aujourd’hui"
+# Les visites annulées de la journée, dites avant la prochaine, peuvent repousser la carte sous l'écran.
+- scrollUntilVisible:
+    element: "À faire aujourd’hui"
+    direction: DOWN
 - takeScreenshot: OM-P-02-accueil
 - tapOn: "Ma santé"
 - extendedWaitUntil:
@@ -58,9 +61,10 @@ env:
     direction: DOWN
 - tapOn: "Envoyer"
 - scrollUntilVisible:
-    element: "${PREFIXE} message écrit par le proche depuis le téléphone"
+    element: ".*${PREFIXE} message écrit par le proche depuis le téléphone.*"
     direction: UP
-    timeout: 30000
+    # Le fil va du plus récent (en haut) au champ (en bas), et s'allonge à chaque passe : la remontée est longue.
+    timeout: 120000
 - takeScreenshot: OM-P-03-message
 # OM-P-04 : « Mon compte » offre de changer de personne, non de se prononcer sur les consentements de la personne.
 - tapOn: "Mon compte"

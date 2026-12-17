@@ -54,6 +54,7 @@
 | OM-U-06 | consulter | « Mes fiches et questionnaires » | La fiche « Bien mesurer sa saturation » est remise | écran |
 | OM-U-07 | consulter | « Mon compte » | Qui voit mes données : le proche aidant y figure (consentement actif); « Mes consentements » s'ouvre | écran |
 | OM-U-08 | refuser | — (session de l'usagère) | Un autre dossier (espace, prochaines visites) → 403 « Aucun titre ne permet cet accès »; la tournée → 403; « mes accès » des proches → 403 | API |
+| OM-U-09 | appeler | `26-usagere-appel-video.yaml` : l'infirmière (jouée par l'API) appelle en vidéo; l'usagère répond, lit l'explication, accorde caméra et micro, entre dans la salle du serveur média OVH, raccroche | La sonnerie, l'explication puis la salle paraissent; le serveur consigne un appel vidéo ouvert pendant la passe, par l'infirmière, l'usagère parmi les participants | écran + API |
 
 ## Proche aidant — `proche.demonstration` (`.maestro/ovh/22-proche-sur-ovh.yaml`)
 
@@ -64,6 +65,18 @@
 | OM-P-03 | ajouter | « Messages » → écrire → « Envoyer » | Le message paraît; le serveur le porte au dossier de la personne, sous l'identité du proche | écran + API |
 | OM-P-04 | refuser | « Mon compte » | « Mes consentements » n'est pas offert au proche (seule la personne se prononce) | écran |
 | OM-P-05 | refuser | — (session du proche) | Dossier sans consentement → 403; messages de ce dossier → 403; consentements de la personne → 403; consentement à l'aide → 403 (permission absente); `mes-acces` ne compte qu'une personne | API |
+
+## Second facteur — `proche.demonstration` (`.maestro/ovh/27-proche-second-facteur.yaml`, profil `second-facteur`)
+
+Le second facteur est armé par l'API au début du profil (secret et codes de secours dans un fichier 0600 des sorties, jamais dans le dépôt), puis retiré par le compte d'administration à la fin, même en cas d'échec.
+
+| Cas | Type | Geste | Résultat attendu | Preuve |
+|---|---|---|---|---|
+| OM-F-01 | refuser | Identifiant et mot de passe, puis code `000000` | « Votre code de sécurité » est demandé; le code faux est refusé, l'espace reste fermé | écran |
+| OM-F-02 | se connecter | Code TOTP calculé du secret (`scripts/code-totp.js`, RFC 6238) | « Continuer avec » la personne accompagnée | écran |
+| OM-F-03 | se connecter | « Je n'ai pas mon application » → un code de secours | La session s'ouvre | écran |
+| OM-F-04 | refuser | Le même code de secours une seconde fois | Refusé; « Recommencer la connexion » ramène à l'identifiant | écran |
+| OM-F-05 | vérifier | `sur-ovh.mjs verifier-le-second-facteur` | Le serveur compte un code de secours de moins; le second facteur reste actif | API |
 
 ## Transversal
 
