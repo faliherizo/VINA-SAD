@@ -7,6 +7,8 @@
 # Prérequis : un émulateur démarré (ou l'AVD $AVD, défaut TelesoinDemo), l'APK construite par
 # outils/demontrer-sur-appareils.sh android (android/app/build/outputs/apk/debug/app-debug.apk), Maestro.
 # Sorties : .maestro/resultats/ovh/<horodatage>/ (hors dépôt) : bilan.txt, journaux, captures, hiérarchies.
+# OVH_PLATEFORME=ios : sur le simulateur d'iPhone démarré, l'application déjà installée (construction EAS
+# « simulateur-ovh », sans compte Apple : « eas build -p ios --profile simulateur-ovh », puis « simctl install »).
 # OVH_ONGLETS=non : saute la lecture de la hiérarchie onglet par onglet (OM-A), pour rejouer vite les seuls parcours.
 # OVH_PERSONNE : le nom que le proche doit lire (motif Maestro). Tant que l'API servie ne porte pas encore le nom
 # de la personne accompagnée (US-610, D1), OVH_PERSONNE='Personne suivie .nom non communiqué.' joue le reste du parcours.
@@ -35,6 +37,16 @@ controler() {
 }
 
 # ------------------------------------------------------------------------------------------------- appareil
+if [[ ${OVH_PLATEFORME:-android} == ios ]]; then
+  SERIE=$(xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+  [[ -n "$SERIE" ]] || { noter "ÉCHOUÉ  aucun simulateur d'iPhone démarré"; exit 1; }
+  xcrun simctl get_app_container "$SERIE" "$PAQUET" >/dev/null 2>&1 \
+    || { noter "ÉCHOUÉ  application absente du simulateur $SERIE"; exit 1; }
+  # La hiérarchie d'iOS est déjà en points.
+  DENSITE=1
+  trap 'node "$OUTIL" nettoyer >>"$SORTIES/controles.log" 2>&1' EXIT
+  noter "[ios] $(xcrun simctl list devices booted | grep "$SERIE" | sed 's/^ *//')"
+else
 SERIE=$("$ADB" devices | awk '/^emulator-.*device$/ {print $1; exit}')
 if [[ -z "$SERIE" ]]; then
   "$SDK/emulator/emulator" -avd "$AVD" -no-snapshot-save -no-boot-anim -no-audio >"$SORTIES/emulateur.log" 2>&1 &
@@ -67,6 +79,7 @@ VEILLE=$!
 trap 'kill $VEILLE 2>/dev/null; node "$OUTIL" nettoyer >>"$SORTIES/controles.log" 2>&1' EXIT
 DENSITE=$("$ADB" -s "$SERIE" shell wm density | awk '{d=$NF} END {print d/160}')
 noter "[android] $AVD ($SERIE), Android $("$ADB" -s "$SERIE" shell getprop ro.build.version.release | tr -d '\r'), densité $DENSITE"
+fi
 
 # ------------------------------------------------------------------------------------------------ préparation
 node "$OUTIL" preparer >"$SORTIES/preparation.env" 2>>"$SORTIES/controles.log" \

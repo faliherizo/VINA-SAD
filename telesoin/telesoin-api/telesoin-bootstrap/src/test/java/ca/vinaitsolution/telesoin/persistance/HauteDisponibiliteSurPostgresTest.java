@@ -178,6 +178,25 @@ class HauteDisponibiliteSurPostgresTest extends SurPostgresReel {
     }
 
     @Test
+    @DisplayName("l'application installée reçoit un témoin daté; le navigateur, un témoin qui s'efface à sa fermeture")
+    void temoinSelonLeClient() {
+        assertThat(temoinPose(null)).doesNotContainIgnoringCase("Max-Age");
+        assertThat(temoinPose("application-installee")).contains("Max-Age=28800").contains("HttpOnly");
+    }
+
+    private String temoinPose(String client) {
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.setContentType(MediaType.APPLICATION_JSON);
+        if (client != null) {
+            entetes.add("X-Telesoin-Client", client);
+        }
+        return http.exchange("/api/session", HttpMethod.POST, new HttpEntity<>("""
+                        {"identifiant":"%s","motDePasse":"%s"}""".formatted(compte(), MOT_DE_PASSE), entetes), String.class)
+                .getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE).stream()
+                .filter(valeur -> valeur.startsWith("JSESSIONID=")).findFirst().orElseThrow();
+    }
+
+    @Test
     @DisplayName("un verrou de tâche planifiée pris par A tient B à l'écart, jusqu'à sa libération")
     void verrouPartage() {
         LockProvider verrousDeB = instanceB.getBean(LockProvider.class);

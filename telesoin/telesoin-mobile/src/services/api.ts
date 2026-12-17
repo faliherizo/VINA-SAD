@@ -1,6 +1,7 @@
 import type { NatureDAppel } from '../local/appel-de-l-equipe';
 import type { InscriptionDeSonnerie } from '../local/sonnerie-poussee';
 import { ProchaineVisite } from '../local/accueil';
+import { enTeteDuClient } from '../local/client-installe';
 import {
   AccesAccorde,
   Correspondant,
@@ -109,7 +110,7 @@ export function configurer(valeurs: Configuration): void {
 
 
 function entetes(): Record<string, string> {
-  return { 'Content-Type': 'application/json' };
+  return { 'Content-Type': 'application/json', ...enTeteDuClient(globalThis.navigator) };
 }
 
 /**

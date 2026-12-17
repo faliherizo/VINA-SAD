@@ -19,7 +19,9 @@ tags: [us-610, ovh]
     element: "Votre réponse"
     direction: DOWN
     timeout: 90000
-- tapOn: "Votre réponse"
+- tapOn:
+    text: "Votre réponse"
+    below: "Votre réponse"
 - inputText: "${PREFIXE} réponse écrite depuis le téléphone"
 # Le clavier ouvert couvre « Envoyer » au bas d'un long fil (celui de la démonstration l'est) : le fermer d'abord.
 - hideKeyboard
