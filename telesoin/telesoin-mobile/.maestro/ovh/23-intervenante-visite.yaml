@@ -15,11 +15,14 @@ tags: [us-610, ovh]
     direction: DOWN
     # La tournée du jour garde les visites annulées des passes précédentes : la visite d'essai peut être loin.
     timeout: 240000
+    # Centrée, la ligne ne reste pas sous la barre d'onglets, où le toucher ouvrirait « Mes tâches ».
+    centerElement: true
 - tapOn: "${VISITE_PASSEE}.*Tremblay, Louise.*Ouvrir la fiche"
 - extendedWaitUntil:
     visible: "Visite — Tremblay, Louise"
     timeout: 20000
-- assertVisible: "Consignes de sécurité"
+# iOS fusionne l'encadré (titre et consigne) en un seul élément accessible.
+- assertVisible: "Consignes de sécurité.*"
 - takeScreenshot: OM-I-03-fiche
 # OM-I-04 : confirmer le service « Réalisé »; la saisie part au serveur.
 - scrollUntilVisible:
@@ -27,9 +30,11 @@ tags: [us-610, ovh]
     direction: DOWN
     centerElement: true
 - tapOn: "Réalisé"
+# Au bas du formulaire, la barre d'onglets peut couvrir le bas du bouton : à moitié visible, il se touche.
 - scrollUntilVisible:
     element: "Mettre la confirmation en file"
     direction: DOWN
+    visibilityPercentage: 50
 - tapOn: "Mettre la confirmation en file"
 - scrollUntilVisible:
     element: "Confirmation — Envoyée"

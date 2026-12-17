@@ -5,7 +5,8 @@
 #
 # Usage : outils/ovh/rejouer-sur-ovh.sh [intervenante|usagere|proche|tous]
 # Prérequis : un émulateur démarré (ou l'AVD $AVD, défaut TelesoinDemo), l'APK construite par
-# outils/demontrer-sur-appareils.sh android (android/app/build/outputs/apk/debug/app-debug.apk), Maestro.
+# outils/demontrer-sur-appareils.sh android (android/app/build/outputs/apk/debug/app-debug.apk) ou celle que nomme
+# OVH_APK, Maestro.
 # Sorties : .maestro/resultats/ovh/<horodatage>/ (hors dépôt) : bilan.txt, journaux, captures, hiérarchies.
 # OVH_PLATEFORME=ios : sur le simulateur d'iPhone démarré, l'application déjà installée (construction EAS
 # « simulateur-ovh », sans compte Apple : « eas build -p ios --profile simulateur-ovh », puis « simctl install »).
@@ -54,7 +55,8 @@ if [[ -z "$SERIE" ]]; then
   SERIE=$("$ADB" devices | awk '/^emulator-/ {print $1; exit}')
 fi
 until [[ "$("$ADB" -s "$SERIE" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 3; done
-APK="$ICI/android/app/build/outputs/apk/debug/app-debug.apk"
+# OVH_APK : l'APK à éprouver, par exemple celle de livraison (outils/construire-apk.sh livraison), qui sera publiée.
+APK="${OVH_APK:-$ICI/android/app/build/outputs/apk/debug/app-debug.apk}"
 [[ -f "$APK" ]] || { noter "ÉCHOUÉ  APK absente : $APK (outils/demontrer-sur-appareils.sh android la construit)"; exit 1; }
 "$ADB" -s "$SERIE" install -r "$APK" >/dev/null
 # Une configuration gérée laissée par la démonstration sur doublure (ordre d'effacement, serveur imposé) fausserait

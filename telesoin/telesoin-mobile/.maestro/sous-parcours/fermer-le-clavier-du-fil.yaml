@@ -1,0 +1,24 @@
+# Ferme le clavier ouvert sur le champ qui clôt un fil de messages, avant de viser « Envoyer » dessous.
+# Sur iPhone, l'étiquette du champ est alors sous le clavier : la toucher frapperait une touche. On touche une bulle
+# du fil, en haut de l'écran : du texte simple, dans la zone qui défile, que l'écran traite en fermant le clavier.
+# Le clavier retiré, l'écran redescend, mais iOS garde un temps les anciennes positions : « Envoyer » y paraît plus
+# bas qu'il n'est, et le toucher tomberait sur l'onglet du milieu, juste dessous. Un défilement réel les fait
+# recalculer.
+appId: ca.vinaitsolution.telesoin
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "50%,30%"
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 5000

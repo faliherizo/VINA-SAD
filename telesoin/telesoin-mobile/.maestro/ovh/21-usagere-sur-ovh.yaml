@@ -34,9 +34,15 @@ env:
     visible: "Saisir ma mesure"
     timeout: 30000
 - tapOn: "Saisir ma mesure"
-- tapOn: "Inscrivez votre saturation en oxygène en %"
+# L'étiquette et le champ portent le même nom (WCAG 2.5.3) : sur iPhone, toucher l'étiquette n'ouvre pas le champ.
+- tapOn:
+    text: "Inscrivez votre saturation en oxygène en %"
+    below: "Inscrivez votre saturation en oxygène en %"
 - inputText: "96"
-- hideKeyboard
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier.yaml
+    env:
+      ETIQUETTE: "Inscrivez votre saturation en oxygène en %"
 - scrollUntilVisible:
     element: "Envoyer"
     direction: DOWN
@@ -57,12 +63,16 @@ env:
     element: "Écrire à mon équipe"
     direction: DOWN
     timeout: 240000
+# Le titre peut s'arrêter en bas de l'écran, le champ encore dessous.
+- scrollUntilVisible:
+    element: "Nouveau message"
+    direction: DOWN
 - tapOn:
     text: "Nouveau message"
     below: "Écrire à mon équipe"
 - inputText: "${PREFIXE} message écrit par l'usagère depuis le téléphone"
-# Le fil est long : l'étiquette du champ peut être hors de l'écran, clavier ouvert. Fermer le clavier directement.
-- hideKeyboard
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier-du-fil.yaml
 - scrollUntilVisible:
     element: "Envoyer"
     direction: DOWN

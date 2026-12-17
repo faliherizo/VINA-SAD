@@ -24,7 +24,8 @@ tags: [us-610, ovh]
     below: "Votre réponse"
 - inputText: "${PREFIXE} réponse écrite depuis le téléphone"
 # Le clavier ouvert couvre « Envoyer » au bas d'un long fil (celui de la démonstration l'est) : le fermer d'abord.
-- hideKeyboard
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier-du-fil.yaml
 - scrollUntilVisible:
     element: "Envoyer"
     direction: DOWN
