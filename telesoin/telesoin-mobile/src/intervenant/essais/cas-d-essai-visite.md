@@ -37,3 +37,4 @@
 | VI-04 | Deux interventions cochées, note commencée | « Ajouter les interventions cochées à la note » | La phrase s'ajoute à la note, dans l'ordre du plan; le bouton disparaît |
 | VI-05 | Téléphone couché (844 × 390) | Ouvrir, cocher | Lisible, sans débordement ni recouvrement |
 | VI-06 | Tournée défilée vers le bas (390 × 520), constat US-610 sur OVH | Ouvrir la visite | La fiche s'ouvre en haut : titre « Visite — … » et « Retour à ma tournée » à l'écran |
+| VI-07 | Visite annulée d'une personne qui a une autre visite dans la tournée (son dossier est donc sur l'appareil) | Ouvrir la fiche | « Visite annulée »; ni « Je suis sur place », ni confirmation, ni note : rien à saisir |

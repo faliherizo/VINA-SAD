@@ -148,6 +148,7 @@ describe('US-593 — témoin et écran des envois (M10)', () => {
     assert.equal(libellesDesEnvois.aTrancher(1), 'À trancher (1)');
     assert.equal(libellesDesEnvois.refusees(3), 'Refusées par le serveur (3)');
     assert.equal(libellesDesEnvois.voir('Note'), 'Voir le conflit : Note');
-    assert.equal(libellesDesEnvois.effacement('2026-12-08'), 'Effacement le 2026-12-08, réseau ou non.');
+    assert.equal(libellesDesEnvois.effacement('2026-12-08T17:30:00Z', 'America/Toronto'),
+      'Effacement le 8 décembre 2026 à 12 h 30, réseau ou non.');
   });
 });

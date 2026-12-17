@@ -112,7 +112,7 @@ les sert (`telesoin-ui/src/app/noyau/plan-de-navigation.ts`, écrans vérifiés 
 | [profil-parc.md](profil-parc.md) | `magasin.capitale` (`magasinier`) | `ROLE_TS_PARC` | Application web, 1280 × 800 | 3 | 2 min 10 s |
 | [profil-isolation.md](profil-isolation.md) | `exploitation`, puis quatre comptes ouverts par le tournage (`comptes-du-tournage.json`) | `ROLE_TS_SUPER_ADMIN`, `ROLE_TS_ADMINISTRATION`, `ROLE_TS_INTERVENANT` | Application web, 1280 × 800 | 6 | 4 min 40 s |
 | [profil-systemes-externes.md](profil-systemes-externes.md) | `dr.gagnon`, `inf.tremblay`, `admin.capitale` | `ROLE_TS_PILOTAGE`, `ROLE_TS_INTERVENANT`, `ROLE_TS_ADMINISTRATION` | Application web, 1280 × 800 | 14 | 16 min 05 s |
-| **Total** | | | | **155** | **2 h 34 min** |
+| **Total** | | | | **155** | **2 h 43 min** |
 
 Le rôle `ROLE_TS_EXTRACTION` n'a pas de compte à lui seul : il est porté par `dr.gagnon` avec le pilotage, et ses
 écrans (rapports, extraction, dictionnaires) sont montrés dans le profil pilotage clinique. `inf.tremblay` porte aussi
@@ -140,8 +140,9 @@ précédent peut le faire à l'écran ; les seuls préalables hors champ sont li
 | 10 | [milieu-de-vie](profil-milieu-de-vie.md) | la résidence, dans la limite de ce que chaque résident consent | `DEMO-MDV-01` → `DEMO-MDV-03` (3) | 2 min 15 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 11 | [parc](profil-parc.md) | la logistique, sans aucune donnée de santé | `DEMO-PRC-01` → `DEMO-PRC-03` (3) | 2 min 10 s | menu du compte → « Se déconnecter » → `/connexion` → connexion du profil suivant |
 | 12 | [isolation](profil-isolation.md) | les établissements des lots 1 et 2, étanches l'un à l'autre (critère 13.9) | `DEMO-ISO-01` → `DEMO-ISO-06` (6) | 4 min 40 s | chaque établissement se connecte à son tour |
-| 13 | [systèmes externes](profil-systemes-externes.md) | chaque dépendance externe simulée, des deux côtés de la liaison, et la signature par VinaSign (§ 4.2) | `DEMO-EXT-01` → `DEMO-EXT-14` (14) | 16 min 05 s | fin du film (carton « Fin de la démonstration ») |
-| | | | | **2 h 34 min** | |
+| 13 | [systèmes externes](profil-systemes-externes.md) | chaque dépendance externe simulée, des deux côtés de la liaison, et la signature par VinaSign (§ 4.2) | `DEMO-EXT-01` → `DEMO-EXT-14` (14) | 16 min 05 s | le film passe au téléphone |
+| 14 | [application installée](profil-application-installee.md) | l'application mobile installée sur un téléphone Android, entre les mains de l'infirmière, de l'usagère et du proche (§ 4.3) | `DEMO-APP-01` → `DEMO-APP-11` (11) | 9 min 10 s | fin du film (carton « Fin de la démonstration ») |
+| | | | | **2 h 43 min** | |
 
 La durée cible compte le carton-titre (4 s), les tenues après chaque geste et le défilement jusqu'en bas ; le film complet dépasse largement le minimum de 50 minutes. La partie mobile de l'intervenante (diapositives 44 à 48) et celle de l'usagère (6 à 9) se tournent dans un contexte à la taille d'un téléphone (360 × 800), dans le même acte.
 
@@ -167,6 +168,29 @@ journal vide fait échouer la diapositive : le film n'affirme aucun échange qui
 par son adresse, jamais par un menu de Télésoin, puisqu'elle n'en fait pas partie.
 
 Hors du film : les objets connectés (retirés du périmètre, question Q14).
+
+### 4.3 L'application installée (acte 14)
+
+Les diapositives mobiles des actes 5 et 8 montrent l'application à la taille d'un téléphone, dans un navigateur.
+L'acte 14 montre l'**application Android installée** (APK), sur un téléphone simulé : `us-628/moteur/appareil.ts` la
+touche à travers l'arbre d'accessibilité, et `screenrecord` enregistre son écran à vitesse réelle. Une prise
+par diapositive (`tournage-appareil.ts`), de même forme que celles du navigateur : le montage ne les distingue pas.
+
+```bash
+# dans telesoin-mobile, l'APK relié à la pile de tournage (« adb reverse » fait le pont)
+export EXPO_PUBLIC_RACINE_API=http://localhost:14400 EXPO_PUBLIC_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
+npx expo export:embed --platform android --dev false --entry-file index.ts \
+  --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+(cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64)
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+# une fois par téléphone simulé : le lecteur d'écran d'Appium (il reste en marche, « uiautomator dump » est trop lent)
+npm pack appium-uiautomator2-server@11.7.12 && tar xzf appium-uiautomator2-server-*.tgz
+for apk in package/apks/*.apk; do adb install -r -g "$apk"; done
+# dans telesoin-ui, l'émulateur démarré
+npm run film:tourner -- e2e/demonstration/us-628/14
+```
+
+Les textes saisis s'écrivent sans accent : le clavier piloté par `adb` n'en produit pas.
 
 ## 5. Couverture des 70 critères fonctionnels
 

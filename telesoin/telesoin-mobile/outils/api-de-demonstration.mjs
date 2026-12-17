@@ -55,8 +55,11 @@ function nouvelEtat() {
 
 let etat = nouvelEtat();
 
+/** Le vrai serveur omet les champs vides (`default-property-inclusion: non_null`); la doublure fait de même. */
+const sansChampVide = (_cle, valeur) => (valeur === null ? undefined : valeur);
+
 function repondre(reponse, statut, corps, entetes = {}) {
-  const texte = corps === undefined ? '' : JSON.stringify(corps);
+  const texte = corps === undefined ? '' : JSON.stringify(corps, sansChampVide);
   reponse.writeHead(statut, { 'Content-Type': 'application/json; charset=utf-8', ...entetes });
   reponse.end(texte);
 }

@@ -1,0 +1,499 @@
+{
+  "_description": "Démonstration US-654, l'application mobile réellement installée sur un téléphone Android : une entrée par diapositive. Source unique du scénario profil-application-installee.md (écrit par outils/ecrire-les-scenarios-du-film.mjs) et du spec filmé 14-application-installee.spec.ts. Les textes saisis s'écrivent sans accent : le clavier piloté par adb n'en produit pas.",
+  "profil": "application installee",
+  "compte": "intervenante",
+  "identifiant": "inf.tremblay, puis louise.tremblay et proche.demonstration",
+  "roles": [
+    "ROLE_TS_INTERVENANT",
+    "ROLE_TS_USAGER",
+    "ROLE_TS_PROCHE_AIDANT"
+  ],
+  "surface": "Application Android installée (APK), téléphone simulé AVD TelesoinDemo, Android 14, écran enregistré par screenrecord à vitesse réelle",
+  "parties": [
+    {
+      "place": "Acte 14 du film : l'application mobile installée, du soin à la maison",
+      "premiere": "DEMO-APP-01",
+      "derniere": "DEMO-APP-11"
+    }
+  ],
+  "prealables": [
+    "Pile locale de tournage démarrée; l'APK construit avec `EXPO_PUBLIC_RACINE_API=http://localhost:14400` est installé, et `adb reverse` relie le téléphone à la pile (`us-628/moteur/appareil.ts`).",
+    "Deux visites du jour déjà passées chez Sophie Boucher, confiées à `inf.tremblay` (API, hors champ)."
+  ],
+  "remise": [
+    "Le réseau du téléphone est rétabli après chaque diapositive.",
+    "Les données restent sur la pile de tournage; rien n'est écrit sur le serveur OVH."
+  ],
+  "partage": {
+    "visites": {
+      "premiereHeure": "08:30",
+      "premiereLieu": "Domicile de l'usagère, au téléphone",
+      "secondeHeure": "10:00",
+      "secondeLieu": "Domicile de l'usagère, sans réseau"
+    },
+    "fiche": {
+      "adresse": { "adresseCivique": "350, rue de la Démonstration", "complement": "app. 4", "municipalite": "Québec", "province": "QC", "codePostal": "G1K 3X2", "indications": "Sonner deux fois" },
+      "consigne": "Chien dans la cour : appeler avant d'entrer.",
+      "plan": {
+        "type": "Plan thérapeutique infirmier (PTI)",
+        "titre": "Plan thérapeutique infirmier — plaie au talon",
+        "problematique": "Plaie de pression au talon droit",
+        "objectif": "Cicatrisation complète en 4 semaines",
+        "moyens": "Pansement hydrocolloïde aux 2 jours; décharge du talon"
+      }
+    }
+  },
+  "diapositives": [
+    {
+      "id": "DEMO-APP-01",
+      "numero": 1,
+      "criteres": [
+        "6.4",
+        "1.1"
+      ],
+      "titre": "Horaire, route et renseignements transmis à l'intervenant",
+      "sujet": "L'application installée sur un téléphone Android : la journée, la tournée, la fiche de la visite.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Ma journée",
+        "titre": "Ma journée"
+      },
+      "depart": "Application installée, jamais ouverte.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `inf.tremblay`",
+          "voir": "« Ma journée »",
+          "narration": "Voici l'application installée sur un téléphone Android. Julie Tremblay se connecte, et sa journée s'affiche."
+        },
+        {
+          "cle": "tournee",
+          "geste": "Onglet « Ma tournée », puis descendre jusqu'aux visites",
+          "voir": "Les visites du jour, heure par heure",
+          "narration": "Sa tournée du jour est téléchargée, puis gardée chiffrée sur l'appareil."
+        },
+        {
+          "cle": "fiche",
+          "geste": "Ouvrir la visite, descendre de l'adresse au plan",
+          "voir": "Adresse, consignes de sécurité, plan en vigueur",
+          "narration": "La fiche de la visite donne l'adresse, les consignes de sécurité et le plan d'intervention."
+        }
+      ],
+      "controles": [
+        "La visite préparée hors champ est celle qui s'ouvre."
+      ],
+      "suite": "La fiche reste ouverte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-APP-02",
+      "numero": 2,
+      "criteres": [
+        "4.5"
+      ],
+      "titre": "Saisie progressive et brouillons",
+      "sujet": "Une note commencée survit à la fermeture complète de l'application.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Visite",
+        "titre": "Visite"
+      },
+      "depart": "Fiche de la visite.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "note",
+          "geste": "Écrire dans « Texte de la note »",
+          "voir": "Le texte saisi",
+          "narration": "Elle commence sa note d'intervention."
+        },
+        {
+          "cle": "fermeture",
+          "geste": "Fermer l'application pour de bon, puis la rouvrir",
+          "voir": "L'application redémarre",
+          "narration": "Puis elle ferme l'application, comme si le téléphone s'éteignait, et la rouvre."
+        },
+        {
+          "cle": "reprise",
+          "geste": "Rouvrir la même visite, descendre à la note",
+          "voir": "Le texte commencé, intact",
+          "narration": "Le texte commencé est toujours là : il était gardé, chiffré, sur l'appareil."
+        }
+      ],
+      "controles": [
+        "Le texte repris égale le texte saisi."
+      ],
+      "suite": "La visite reste ouverte.",
+      "donnees": {
+        "texte": "Pansement refait, plaie propre, aucune rougeur."
+      }
+    },
+    {
+      "id": "DEMO-APP-03",
+      "numero": 3,
+      "criteres": [
+        "7.6",
+        "7.1"
+      ],
+      "titre": "Plusieurs mécanismes de confirmation selon le profil",
+      "sujet": "L'usagère signe du doigt sur le téléphone de l'infirmière.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Confirmer avec une preuve",
+        "titre": "Confirmer avec une preuve"
+      },
+      "depart": "Fiche de la visite.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "preuve",
+          "geste": "« Réalisé », puis « Confirmer en ligne avec une preuve »",
+          "voir": "Les mécanismes offerts à son profil",
+          "narration": "Le service est rendu. Elle le confirme avec une preuve, choisie selon son profil."
+        },
+        {
+          "cle": "signature",
+          "geste": "« Signature de l'usager », nom de qui signe, tracé au doigt",
+          "voir": "Le récapitulatif, puis « Signature tracée. »",
+          "narration": "L'usagère lit le récapitulatif, puis signe du doigt, directement sur le téléphone."
+        },
+        {
+          "cle": "confirmer",
+          "geste": "« Confirmer maintenant »",
+          "voir": "« Service confirmé, avec sa preuve. »",
+          "narration": "Le service est confirmé, avec sa preuve."
+        }
+      ],
+      "controles": [
+        "Le serveur tient un service rendu « Réalisé » pour cette visite."
+      ],
+      "suite": "La fiche reste ouverte.",
+      "donnees": {
+        "signataire": "Sophie Boucher"
+      }
+    },
+    {
+      "id": "DEMO-APP-04",
+      "numero": 4,
+      "criteres": [
+        "6.8"
+      ],
+      "titre": "Mode hors ligne sécurisé",
+      "sujet": "Mode avion : la tournée se lit, la confirmation se garde sur l'appareil.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Ma tournée",
+        "titre": "Ma tournée"
+      },
+      "depart": "Ma tournée, en ligne.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "avion",
+          "geste": "Le téléphone passe en mode avion",
+          "voir": "« État des envois : hors ligne »",
+          "narration": "Le téléphone passe en mode avion : plus aucun réseau. L'application le dit."
+        },
+        {
+          "cle": "fiche",
+          "geste": "Ouvrir la seconde visite",
+          "voir": "La fiche, lue sur l'appareil",
+          "narration": "La fiche de la visite s'ouvre quand même, depuis l'appareil."
+        },
+        {
+          "cle": "confirmer",
+          "geste": "« Réalisé », « Mettre la confirmation en file »",
+          "voir": "« 1 saisie attend sur l'appareil »",
+          "narration": "Elle confirme le service. La saisie attend sur l'appareil, chiffrée."
+        }
+      ],
+      "controles": [
+        "Le serveur n'a rien reçu pendant la coupure."
+      ],
+      "suite": "Le téléphone reste en mode avion.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-APP-05",
+      "numero": 5,
+      "criteres": [
+        "6.9"
+      ],
+      "titre": "Synchronisation automatique au retour du réseau",
+      "sujet": "Le réseau revient : la saisie part sans un geste.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Ma tournée",
+        "titre": "Ma tournée"
+      },
+      "depart": "Une confirmation en attente, mode avion.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "attente",
+          "geste": "« État des envois »",
+          "voir": "La saisie en attente",
+          "narration": "L'état des envois montre la confirmation en attente."
+        },
+        {
+          "cle": "retour",
+          "geste": "Quitter l'écran; le mode avion se désactive; ne rien toucher",
+          "voir": "La saisie part seule",
+          "narration": "Le réseau revient. Sans aucun geste, la confirmation part d'elle-même."
+        },
+        {
+          "cle": "envois",
+          "geste": "Rouvrir l'état des envois",
+          "voir": "« Rien n'attend sur l'appareil. »",
+          "narration": "Plus rien n'attend sur l'appareil."
+        }
+      ],
+      "controles": [
+        "Le serveur a reçu la confirmation, une fois."
+      ],
+      "suite": "Retour à l'application en ligne.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-APP-06",
+      "numero": 6,
+      "criteres": [
+        "5.7"
+      ],
+      "titre": "Tâche ponctuelle avec échéance et réalisation",
+      "sujet": "Ajouter une tâche depuis le téléphone, puis changer son état.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Mes tâches",
+        "titre": "Mes tâches"
+      },
+      "depart": "Ma tournée.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "liste",
+          "geste": "Onglet « Mes tâches »",
+          "voir": "Ses tâches ouvertes",
+          "narration": "Ses tâches l'attendent dans leur onglet."
+        },
+        {
+          "cle": "ajouter",
+          "geste": "« Ajouter une tâche » : pour qui, quoi, échéance",
+          "voir": "« Tâche ajoutée. »",
+          "narration": "Elle en ajoute une pour Sophie Boucher : rappeler la pharmacie, avec une échéance."
+        },
+        {
+          "cle": "etat",
+          "geste": "« Changer l'état », « Annuler », motif, « Enregistrer l'état »",
+          "voir": "« État enregistré. »",
+          "narration": "La pharmacie a déjà répondu. Elle annule la tâche, et le motif est exigé."
+        }
+      ],
+      "controles": [
+        "La tâche n'est plus ouverte après le geste."
+      ],
+      "suite": "Mes tâches reste ouvert.",
+      "donnees": {
+        "tache": "Rappeler la pharmacie",
+        "motif": "La pharmacie vient de rappeler"
+      }
+    },
+    {
+      "id": "DEMO-APP-07",
+      "numero": 7,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "L'infirmière répond au pilote clinique depuis le téléphone.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "appareil : Messages de l'équipe",
+        "titre": "Messages de l'équipe"
+      },
+      "depart": "Mes tâches.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "discussion",
+          "geste": "Onglet « Messages de l'équipe », ouvrir la discussion avec le pilote",
+          "voir": "Les messages échangés",
+          "narration": "Les messages de son équipe restent dans l'application, jamais dans un texto."
+        },
+        {
+          "cle": "repondre",
+          "geste": "Écrire une réponse, « Envoyer »",
+          "voir": "La réponse dans le fil",
+          "narration": "Elle répond au docteur Gagnon. Le message part aussitôt."
+        }
+      ],
+      "controles": [
+        "La réponse est au fil."
+      ],
+      "suite": "L'infirmière rend le téléphone.",
+      "donnees": {
+        "reponse": "Pansement refait, tout va bien."
+      }
+    },
+    {
+      "id": "DEMO-APP-08",
+      "numero": 8,
+      "criteres": [
+        "1.1"
+      ],
+      "titre": "Solution et documentation en français",
+      "sujet": "La même application, sur le téléphone de l'usagère : son accueil, une mesure transmise.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "appareil : Accueil",
+        "titre": "Accueil"
+      },
+      "depart": "Application déconnectée.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `louise.tremblay`",
+          "voir": "« Prochaine visite », « À faire aujourd'hui »",
+          "narration": "La même application sert aussi à l'usagère. Louise Tremblay voit sa prochaine visite et ce qu'on attend d'elle."
+        },
+        {
+          "cle": "mesure",
+          "geste": "Onglet « Mes mesures », « Saisir ma mesure », 96, « Envoyer »",
+          "voir": "« Merci, votre mesure est transmise. »",
+          "narration": "Elle saisit sa saturation en oxygène et l'envoie à son équipe."
+        }
+      ],
+      "controles": [],
+      "suite": "L'application reste ouverte.",
+      "donnees": {
+        "mesure": "96"
+      }
+    },
+    {
+      "id": "DEMO-APP-09",
+      "numero": 9,
+      "criteres": [
+        "10.1",
+        "3.2"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "L'usagère écrit à son équipe et lit sa santé.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "appareil : Messages",
+        "titre": "Messages"
+      },
+      "depart": "Mes mesures.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "message",
+          "geste": "Onglet « Messages », écrire, « Envoyer »",
+          "voir": "Le message dans le fil",
+          "narration": "Elle écrit à son équipe de soins."
+        },
+        {
+          "cle": "sante",
+          "geste": "Onglet « Ma santé », descendre",
+          "voir": "Ce que l'équipe partage de son dossier",
+          "narration": "Et elle lit ce que l'équipe partage de son dossier de santé."
+        }
+      ],
+      "controles": [],
+      "suite": "Ma santé reste ouverte.",
+      "donnees": {
+        "message": "Je me sens mieux depuis hier."
+      }
+    },
+    {
+      "id": "DEMO-APP-10",
+      "numero": 10,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "L'usagère voit qui consulte son dossier, et tient ses consentements.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "appareil : Mon compte",
+        "titre": "Mon compte"
+      },
+      "depart": "Ma santé.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "acces",
+          "geste": "Onglet « Mon compte », descendre à « Qui a accès à mes données »",
+          "voir": "Le proche aidant autorisé",
+          "narration": "Dans son compte, elle voit qui a accès à ses données : son proche aidant, parce qu'elle l'a autorisé."
+        },
+        {
+          "cle": "consentements",
+          "geste": "« Mes consentements »",
+          "voir": "Chaque consentement, séparément",
+          "narration": "Chaque consentement se donne ou se retire séparément, de sa main."
+        }
+      ],
+      "controles": [],
+      "suite": "L'usagère se déconnecte.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-APP-11",
+      "numero": 11,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Le proche ne voit que la personne qui l'a autorisé.",
+      "compte": "proche",
+      "ecran": {
+        "route": "appareil : Qui accompagnez-vous ?",
+        "titre": "Qui accompagnez-vous ?"
+      },
+      "depart": "Application déconnectée.",
+      "reprend": [],
+      "dureeCibleS": 50,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Se connecter avec `proche.demonstration`",
+          "voir": "« Qui accompagnez-vous ? », Louise Tremblay seulement",
+          "narration": "Son proche aidant se connecte à son tour. L'application ne lui propose que la personne qui l'a autorisé."
+        },
+        {
+          "cle": "espace",
+          "geste": "« Continuer avec Tremblay, Louise »",
+          "voir": "L'espace de la personne accompagnée",
+          "narration": "Il suit sa prochaine visite et les mesures attendues, dans les limites de ce consentement."
+        }
+      ],
+      "controles": [],
+      "suite": "Fin du film.",
+      "donnees": {}
+    }
+  ]
+}

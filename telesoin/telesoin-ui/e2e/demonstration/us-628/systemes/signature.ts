@@ -5,6 +5,7 @@ import { signature, signer } from '../intervenante/plans';
 import { typeDePlan } from '../intervenante/preparation';
 import { Visite, assurerLaVisiteDAujourdhui } from '../intervenante/visites';
 import { enCoulisses } from '../moteur/coulisses';
+import { fixerLeParametre, offrirLaSignatureDeLUsager } from '../moteur/parametres';
 import { Scene, motif } from '../moteur/scene';
 import type { MisesEnScene } from '../moteur/tournage';
 import { signaturesChezVinaSign } from './bancs';
@@ -17,17 +18,6 @@ import { LOUISE } from './situations';
 
 const PLAN = partage('plan');
 const VOIE = 'signatureFournisseur';
-const SIGNATURE_DE_L_USAGER = 'signatureDeLUsager';
-
-interface Module { readonly module: string; readonly champs: readonly { readonly cle: string }[]; readonly enVigueur: Readonly<Record<string, string>> }
-
-/** Hors champ : un paramètre de l'établissement, dans le module qui le déclare. */
-const fixerLeParametre = (cle: string, valeur: string): Promise<void> => enCoulisses('administration', async ({ lire, ecrire }) => {
-  const module = (await lire<readonly Module[]>('/api/administration/parametres')).find(({ champs }) => champs.some((un) => un.cle === cle));
-  if (!module) throw new Error(`Paramètre « ${cle} » absent.`);
-  if (module.enVigueur[cle] === valeur) return;
-  await ecrire(`/api/administration/parametres/${module.module}/${cle}`, { valeur, effectifDu: null }, 'put');
-});
 
 const champDeLaVoie = (scene: Scene): Locator =>
   scene.page.getByRole('combobox', { name: new RegExp(`^${motif(scene.donnee('parametre'))}`) });
@@ -117,7 +107,7 @@ export const SIGNATURE: MisesEnScene = {
   'DEMO-EXT-10': {
     avant: async (scene) => {
       await fixerLeParametre(VOIE, 'vinasign');
-      await fixerLeParametre(SIGNATURE_DE_L_USAGER, 'true');
+      await offrirLaSignatureDeLUsager(true);
       const visite = await visiteASigner(scene);
       adresseDuService = `/agenda/occurrences/${visite.identifiant}/service-rendu`;
       await depuis(adresseDuService)(scene);
@@ -141,7 +131,7 @@ export const SIGNATURE: MisesEnScene = {
       },
     },
     apres: async () => {
-      await fixerLeParametre(SIGNATURE_DE_L_USAGER, 'false');
+      await offrirLaSignatureDeLUsager(false);
       await fixerLeParametre(VOIE, 'plateforme');
     },
   },

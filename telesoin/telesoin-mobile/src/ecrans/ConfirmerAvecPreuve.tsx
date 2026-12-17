@@ -18,6 +18,7 @@ import {
   cheminDuTrace,
   confirmerEnLigne,
   confirmerHorsLigne,
+  estDejaConfirme,
   etatDeLaPosition,
   libellesDesPreuves,
   mecanismesMobiles,
@@ -93,7 +94,7 @@ export function ConfirmerAvecPreuve({ occurrence, constat, statut, mecanismesEmp
     try {
       const lue = await CONFIRMATIONS_EN_LIGNE.occurrence(occurrence);
       const mecanismes = mecanismesMobiles(lue.mecanismes);
-      setEtat({ phase: 'pret', mecanismes, dejaConfirme: lue.serviceRendu !== null, usager: lue.usager,
+      setEtat({ phase: 'pret', mecanismes, dejaConfirme: estDejaConfirme(lue), usager: lue.usager,
         horsLigne: false, offreSurPlace: lue.signatureSurPlace ?? null });
       setReseauPerdu(false);
       setMessage(null);

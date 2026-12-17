@@ -52,7 +52,7 @@ test('aucun filtre de vitesse n’entre au montage', () => {
 
 test('les actes reprennent chaque diapositive une fois, dans l’ordre du film', () => {
   const actes = ordonnerLesActes(SCENARIOS);
-  assert.deepEqual(actes.map((acte) => acte.numero), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(actes.map((acte) => acte.numero), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   const montrees = actes.flatMap((acte) => acte.diapositives.map((une) => une.id));
   assert.equal(new Set(montrees).size, montrees.length);
   assert.equal(montrees.length, SCENARIOS.reduce((somme, un) => somme + un.diapositives.length, 0));

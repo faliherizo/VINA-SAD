@@ -47,10 +47,12 @@ describe('Libellés de l’écran', () => {
 
   it('dit d’où vient la tournée et quand elle s’efface', () => {
     assert.match(provenance('serveur', null), /à jour/);
-    assert.match(provenance('appareil', '2026-11-20'), /2026-11-20/);
+    assert.equal(provenance('appareil', '2026-11-20T13:05:09.198210901Z', 'America/Toronto'),
+      'Hors ligne : tournée téléchargée le 20 novembre 2026 à 08 h 05.');
     assert.match(provenance('appareil', null), /—/);
     assert.equal(provenance('aucune', null), libelles.aucunPaquet);
-    assert.match(expiration('2026-11-21T12:00:00Z'), /2026-11-21/);
+    assert.equal(expiration('2026-11-21T12:00:00Z', 'America/Toronto'),
+      'Cette tournée s’effacera de l’appareil le 21 novembre 2026 à 07 h 00, réseau ou non.');
   });
 
   it('résume une synchronisation selon son issue', () => {

@@ -77,7 +77,7 @@ export function EnvoisEtHorsLigne({ tournee, port, retour }: Proprietes) {
       <View style={styles.section}>
         <Text style={styles.sousTitre} accessibilityRole="header">{libelles.garde}</Text>
         <Text style={styles.texte}>{tournee.coffre.persistant ? libelles.chiffre : libelles.memoireSeule}</Text>
-        {paquet ? <Text style={styles.texte}>{libelles.effacement(paquet.expireA)}</Text> : null}
+        {paquet ? <Text style={styles.texte}>{libelles.effacement(paquet.expireA, paquet.fuseau)}</Text> : null}
       </View>
     </Ecran>
   );

@@ -9,7 +9,7 @@ import { verifierAucunDebordement, verifierAucunRecouvrementGeneral } from '../l
 /**
  * US-593 (ADR-0193; Devis 3.5, 7.1, 4.2, 6.8) — la visite en écran poussé (M04).
  *
- * <p>Cas : `telesoin-mobile/src/intervenant/essais/cas-d-essai-visite.md` (VI-01 à VI-05); données :
+ * <p>Cas : `telesoin-mobile/src/intervenant/essais/cas-d-essai-visite.md` (VI-01 à VI-07); données :
  * `donnees/visite-de-l-intervenante.json`, tournée de `donnees/confirmer-avec-preuve.json`.
  */
 
@@ -18,8 +18,9 @@ const TOURNEE = JSON.parse(readFileSync(join(__dirname, 'donnees/confirmer-avec-
 
 const json = (corps: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
 
-async function simuler(page: Page): Promise<void> {
-  const tournee = { ...TOURNEE.tournee, dossiers: [DONNEES.dossier] };
+async function simuler(page: Page, annulee = false): Promise<void> {
+  const visites = TOURNEE.tournee.visites.map((une: object) => ({ ...une, annulee }));
+  const tournee = { ...TOURNEE.tournee, visites, dossiers: [DONNEES.dossier] };
   await page.route('**/api/**', async (route) => {
     const chemin = new URL(route.request().url()).pathname;
     if (chemin.startsWith('/api/navigation')) {
@@ -119,6 +120,17 @@ test.describe('US-593 — la visite en écran poussé (M04)', () => {
     await ouvrirLaVisite(page);
     await case_(page, DONNEES.interventions[0]).click();
     await verifierLEtat(page, 'visite — paysage');
+  });
+
+  test('VI-07 : une visite annulée se lit, mais n’offre rien à saisir', async ({ page }) => {
+    await simuler(page, true);
+    await ouvrirLaVisite(page);
+    await expect(page.getByText('Visite annulée')).toBeVisible();
+    for (const geste of ['Je suis sur place', 'Mettre la confirmation en file', 'Confirmer en ligne avec une preuve']) {
+      await expect(page.getByRole('button', { name: geste })).toHaveCount(0);
+    }
+    await expect(page.getByLabel(/Texte de la note/)).toHaveCount(0);
+    await verifierLEtat(page, 'visite — annulée');
   });
 
   test('VI-06 : la tournée défilée, la visite s’ouvre en haut — titre et retour à l’écran', async ({ page }) => {

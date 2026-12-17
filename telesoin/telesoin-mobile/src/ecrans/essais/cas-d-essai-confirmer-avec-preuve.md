@@ -21,6 +21,7 @@
 | CP-03 | Le serveur offre les trois mécanismes mobiles, l'appel de confirmation et un mécanisme inconnu | Ouvrir | Trois boutons radio, dans l'ordre du serveur, le premier choisi; ni l'appel ni l'inconnu |
 | CP-04 | Le serveur n'offre que l'appel de confirmation, ou rien | Ouvrir | « Aucun mécanisme… »; aucun bouton de confirmation |
 | CP-05 | Service déjà confirmé | Ouvrir | « Ce service est déjà confirmé. »; aucun bouton de confirmation |
+| CP-05a | Service non confirmé, champ `serviceRendu` omis par le serveur | Ouvrir | Les mécanismes et le bouton de confirmation; jamais « déjà confirmé » (`preuves.test.ts`) |
 | CP-06 | Le serveur répond 500, 403, ou l'appareil est hors ligne | Ouvrir | « Le serveur ne répond pas… », bouton « Réessayer » et, si la tournée a emporté des mécanismes, « Mettre en file avec sa preuve » (US-477) |
 | CP-07 | Aucun statut de réalisation choisi | Confirmer | « Choisissez le statut de réalisation. »; rien ne part |
 | CP-08 | Mécanisme « par l'intervenant » | Confirmer | Constat envoyé sans preuve; succès annoncé; plus aucun bouton de confirmation |

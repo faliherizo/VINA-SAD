@@ -86,3 +86,15 @@ non éprouvés sur appareil (⛔ E-21), ni encore ajoutés à `etats-des-ecrans-
 | MC-11 | Réseau absent | Ouvrir l'écran, ou toucher un choix | L'écran dit que les choix s'inscrivent en ligne seulement et que rien n'est gardé pour partir plus tard; aucun choix n'est mis en file |
 | MC-12 | Serveur qui refuse la lecture (403, 404) | Ouvrir l'écran | « Ces consentements ne s'affichent qu'à la personne suivie elle-même. »; « Revenir au compte » |
 | MC-13 | Chaque état ci-dessus | — | Position écrite en toutes lettres (jamais par la seule couleur); cibles ≥ 44 px (boutons de 56 points); contraste des jetons du thème |
+
+## Mode d'emploi — ce qui concerne le téléphone (FONC-S10)
+
+Le serveur omet les champs vides : une section sans écran arrive **sans** `surface` ni `ecran`. Essais unitaires :
+`mode-d-emploi.test.ts` (ce répertoire).
+
+| Cas | Situation de départ | Geste | Résultat attendu |
+|---|---|---|---|
+| ME-01 | Un onglet mobile et un écran web | Ouvrir « Mode d'emploi » | L'onglet mobile seulement |
+| ME-02 | Question courante, champs omis par le serveur | — | Affichée |
+| ME-03 | Question courante, champs vides | — | Affichée |
+| ME-04 | Parcours de l'usager et parcours de l'archiviste | — | Celui de l'usager seulement |
