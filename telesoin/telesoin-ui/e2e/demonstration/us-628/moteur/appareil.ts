@@ -82,10 +82,27 @@ export class Appareil {
     await this.coque('settings', 'put', 'secure', 'spell_checker_enabled', '0');
   }
 
-  /** Après le tournage : le réseau rétabli, le relais fermé. */
+  /** Après le tournage : le réseau rétabli, le relais fermé, les ponts du serveur média retirés. */
   async rendre(): Promise<void> {
     await this.retablirLeReseau();
+    for (const port of this.portsDuMedia) {
+      await this.adb('reverse', '--remove', `tcp:${port}`).catch(() => undefined);
+    }
     this.relais?.fermer();
+  }
+
+  private readonly portsDuMedia = new Set<string>();
+
+  /**
+   * Ponts TCP du téléphone vers le serveur média du poste (port du téléphone → port du poste) : l'API donne au
+   * téléphone l'adresse « localhost » de la signalisation, et le serveur annonce son repli TCP sur 127.0.0.1, deux
+   * adresses que seul un pont fait aboutir au poste. L'UDP ne passe pas par un pont : le média prend le repli TCP.
+   */
+  async joindreLeServeurMedia(ponts: Readonly<Record<string, string>>): Promise<void> {
+    for (const [surLeTelephone, surLePoste] of Object.entries(ponts)) {
+      await this.adb('reverse', `tcp:${surLeTelephone}`, `tcp:${surLePoste}`);
+      this.portsDuMedia.add(surLeTelephone);
+    }
   }
 
   async relancer(): Promise<void> {

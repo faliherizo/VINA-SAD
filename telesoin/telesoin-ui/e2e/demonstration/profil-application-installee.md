@@ -35,8 +35,9 @@
 | 8 | Solution et documentation en français | 1.1 | `appareil : Accueil` | 0 min 50 s |
 | 9 | Communications protégées, limitées aux destinataires autorisés | 10.1, 3.2 | `appareil : Messages` | 0 min 50 s |
 | 10 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `appareil : Mon compte` | 0 min 50 s |
-| 11 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `appareil : Qui accompagnez-vous ?` | 0 min 50 s |
-| | **Total** | | | **9 min 10 s** |
+| 11 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `appareil : appel entrant, puis salle d'appel` | 1 min 00 s |
+| 12 | Communications protégées, limitées aux destinataires autorisés | 10.1 | `appareil : Qui accompagnez-vous ?` | 0 min 50 s |
+| | **Total** | | | **10 min 10 s** |
 
 ## Diapositive 1 — Horaire, route et renseignements transmis à l'intervenant (critère 6.4, 1.1)
 
@@ -255,6 +256,28 @@
 **Fin et suite** : L'usagère se déconnecte.
 
 ## Diapositive 11 — Communications protégées, limitées aux destinataires autorisés (critère 10.1)
+
+**Ce que montre la diapositive** : Son infirmière l'appelle en vidéo : la personne répond sur son téléphone, se voit et la voit, puis raccroche.
+
+- **Carton-titre** (4 s, README § 4.1) : « 10.1 — Communications protégées, limitées aux destinataires autorisés » — application installee — DEMO-APP-12.
+- **Compte** : clé `usagere`.
+- **Écran** : `appareil : appel entrant, puis salle d'appel` — titre « Votre équipe vous appelle en vidéo ».
+- **État de départ** : Application ouverte au nom de l'usagère; son infirmière, sur l'ordinateur, ouvre le dossier.
+
+| # | Geste | Ce que l'on doit voir | Narration (voix « Amélie ») |
+|---:|---|---|---|
+| 1 | L'infirmière lance « Appel vidéo » depuis le dossier (hors champ, sur l'ordinateur) | « Votre équipe vous appelle en vidéo », « Répondre » et « Refuser l'appel » | Son infirmière l'appelle en vidéo depuis son dossier. Le téléphone sonne, et dit qui appelle et pour quoi. |
+| 2 | « Répondre » | La salle d'appel : « Appel en cours », l'image de l'infirmière | Elle répond. L'appel passe par le serveur média de l'établissement, chiffré, et n'est pas enregistré. |
+| 3 | « Raccrocher » | L'espace de la personne, l'appel terminé | Elle raccroche quand elle le veut : l'appel prend fin des deux côtés, et le dossier en garde la trace. |
+
+**Contrôles** :
+
+- Au serveur : un appel vidéo ouvert par l'infirmière, terminé, la personne parmi ses participants.
+- Commun à toutes les diapositives : README § 6.1.
+
+**Fin et suite** : Son proche aidant se connecte à son tour (diapositive suivante).
+
+## Diapositive 12 — Communications protégées, limitées aux destinataires autorisés (critère 10.1)
 
 **Ce que montre la diapositive** : Le proche ne voit que la personne qui l'a autorisé.
 

@@ -32,7 +32,14 @@
       "secondeLieu": "Domicile de l'usagère, sans réseau"
     },
     "fiche": {
-      "adresse": { "adresseCivique": "350, rue de la Démonstration", "complement": "app. 4", "municipalite": "Québec", "province": "QC", "codePostal": "G1K 3X2", "indications": "Sonner deux fois" },
+      "adresse": {
+        "adresseCivique": "350, rue de la Démonstration",
+        "complement": "app. 4",
+        "municipalite": "Québec",
+        "province": "QC",
+        "codePostal": "G1K 3X2",
+        "indications": "Sonner deux fois"
+      },
       "consigne": "Chien dans la cour : appeler avant d'entrer.",
       "plan": {
         "type": "Plan thérapeutique infirmier (PTI)",
@@ -461,8 +468,54 @@
       "donnees": {}
     },
     {
-      "id": "DEMO-APP-11",
+      "id": "DEMO-APP-12",
       "numero": 11,
+      "criteres": [
+        "10.1"
+      ],
+      "titre": "Communications protégées, limitées aux destinataires autorisés",
+      "sujet": "Son infirmière l'appelle en vidéo : la personne répond sur son téléphone, se voit et la voit, puis raccroche.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "appareil : appel entrant, puis salle d'appel",
+        "titre": "Votre équipe vous appelle en vidéo"
+      },
+      "depart": "Application ouverte au nom de l'usagère; son infirmière, sur l'ordinateur, ouvre le dossier.",
+      "reprend": [
+        "OM-U-09",
+        "OVH-APPEL-1"
+      ],
+      "dureeCibleS": 60,
+      "defilerJusquEnBas": false,
+      "gestes": [
+        {
+          "cle": "sonnerie",
+          "geste": "L'infirmière lance « Appel vidéo » depuis le dossier (hors champ, sur l'ordinateur)",
+          "voir": "« Votre équipe vous appelle en vidéo », « Répondre » et « Refuser l'appel »",
+          "narration": "Son infirmière l'appelle en vidéo depuis son dossier. Le téléphone sonne, et dit qui appelle et pour quoi."
+        },
+        {
+          "cle": "repondre",
+          "geste": "« Répondre »",
+          "voir": "La salle d'appel : « Appel en cours », l'image de l'infirmière",
+          "narration": "Elle répond. L'appel passe par le serveur média de l'établissement, chiffré, et n'est pas enregistré."
+        },
+        {
+          "cle": "raccrocher",
+          "geste": "« Raccrocher »",
+          "voir": "L'espace de la personne, l'appel terminé",
+          "narration": "Elle raccroche quand elle le veut : l'appel prend fin des deux côtés, et le dossier en garde la trace."
+        }
+      ],
+      "controles": [
+        "Au serveur : un appel vidéo ouvert par l'infirmière, terminé, la personne parmi ses participants."
+      ],
+      "suite": "Son proche aidant se connecte à son tour (diapositive suivante).",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-APP-11",
+      "numero": 12,
       "criteres": [
         "10.1"
       ],
