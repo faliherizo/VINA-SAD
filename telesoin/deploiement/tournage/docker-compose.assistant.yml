@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Pile de tournage (US-628) : l'aide automatisée servie par un VRAI modèle de langage, hébergé avec Télésoin — l'acte 15 du
+# film (`profil-securite-et-ia.md`). Ajoutée par TELESOIN_TOURNAGE_ASSISTANT=oui (deploiement/pile-de-tournage.sh).
+#
+# Modèle ouvert, sur le réseau interne : aucune question ne quitte le poste. C'est le réglage « ouvert » que
+# l'établissement retiendrait avec un modèle sur ses propres serveurs (ADR-0020, ADR-0270). Petit modèle de
+# démonstration : ce n'est pas celui qu'on retiendrait en production.
+# ---------------------------------------------------------------------------
+services:
+  api:
+    environment:
+      TELESOIN_ASSISTANT_MOTEUR: ouvert
+      TELESOIN_ASSISTANT_URL: http://modele-ia:11434/v1/chat/completions
+      TELESOIN_ASSISTANT_MODELE: aide-telesoin
+      TELESOIN_ASSISTANT_FOURNISSEUR: hébergé avec Télésoin
+      TELESOIN_ASSISTANT_HORS_DU_PARC: "false"
+      TELESOIN_ASSISTANT_HEBERGEMENT_PAYS: CA
+      TELESOIN_ASSISTANT_HEBERGEMENT_REGION: Québec
+
+  modele-ia:
+    image: ollama/ollama:0.6.8
+    cpus: 6
+    mem_limit: 2560m
+    environment:
+      OLLAMA_KEEP_ALIVE: "24h"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - modeles-ia:/root/.ollama
+      - ./deploiement/tournage/aide-telesoin.Modelfile:/reglages/aide-telesoin.Modelfile:ro
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    security_opt: ["no-new-privileges:true"]
+    networks: [interne]
+
+volumes:
+  modeles-ia:

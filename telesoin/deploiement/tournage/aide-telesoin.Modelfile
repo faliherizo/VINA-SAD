@@ -1,0 +1,7 @@
+# Modèle de l'aide automatisée du tournage (US-628, acte 15) : qwen2.5:1.5b, réglé pour un poste partagé.
+# num_thread 4 : au-delà, les fils se disputent les cœurs de la machine virtuelle de Docker et la réponse ralentit
+# (mesuré : 16,6 jetons/s à 4 fils, 5 jetons/s sans réglage) — sous les 30 s que l'API accorde à une réponse.
+FROM qwen2.5:1.5b
+PARAMETER num_thread 4
+PARAMETER num_ctx 4096
+PARAMETER repeat_penalty 1.1

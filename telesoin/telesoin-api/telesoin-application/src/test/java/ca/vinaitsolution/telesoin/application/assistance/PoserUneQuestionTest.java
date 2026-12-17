@@ -55,12 +55,16 @@ class PoserUneQuestionTest {
         private QuestionDuDomicile recue;
         private boolean distant;
         private RuntimeException panne;
+        private ReponseAssistant rendue;
 
         @Override
         public ReponseAssistant repondre(QuestionDuDomicile question) {
             this.recue = question;
             if (panne != null) {
                 throw panne;
+            }
+            if (rendue != null) {
+                return rendue;
             }
             return ReponseAssistant.appuyee("Votre mesure est à 8 h.",
                     List.of("vos mesures attendues"));
@@ -97,6 +101,13 @@ class PoserUneQuestionTest {
     private void consentir(boolean accorde, boolean distantAutorise) {
         consentementsDAide.enregistrer(new ConsentementALAideAutomatisee(USAGER, CIUSSS, accorde,
                 distantAutorise, MAINTENANT.minus(Duration.ofDays(10)), "inf.tremblay", null));
+    }
+
+    private static DepotsEnMemoire.Episodes episodesOuverts() {
+        DepotsEnMemoire.Episodes episodes = new DepotsEnMemoire.Episodes();
+        episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(USAGER, CIUSSS, "MPOC-STD", 1, null),
+                MAINTENANT.minus(Duration.ofDays(30)), "pilote.clinique"));
+        return episodes;
     }
 
     @BeforeEach
@@ -260,6 +271,33 @@ class PoserUneQuestionTest {
     }
 
     @Test
+    @DisplayName("une question de santé part à l'équipe dans les mots de la personne, jamais dans ceux du modèle")
+    void messageALEquipeDeLaPersonne() {
+        // Le brouillon d'un modèle peut prêter à la personne une réassurance qu'elle n'a pas écrite :
+        // l'équipe le lirait comme venant d'elle.
+        consentir(true, false);
+        assistant.rendue = ReponseAssistant.versLEquipe("Votre équipe est mieux placée pour répondre.",
+                "La question touche votre état de santé.",
+                "Selon les mesures, vous n'êtes pas en danger.");
+
+        PoserUneQuestion.VueReponse vue = poser.executer(usager(), USAGER,
+                "Je suis essoufflée depuis ce matin, est-ce normal ?");
+
+        assertThat(vue.orienteVersLEquipe()).isTrue();
+        assertThat(vue.motifDOrientation()).isEqualTo("La question touche votre état de santé.");
+        assertThat(vue.messageProposeALEquipe())
+                .isEqualTo("Je suis essoufflée depuis ce matin, est-ce normal ?");
+    }
+
+    @Test
+    @DisplayName("une réponse appuyée sur le dossier ne propose aucun message à l'équipe")
+    void aucunMessageSansOrientation() {
+        consentir(true, false);
+
+        assertThat(poser.executer(usager(), USAGER, "Quand ?").messageProposeALEquipe()).isNull();
+    }
+
+    @Test
     @DisplayName("ADR-0027 : un modèle retenu sans autorisation écrite ne répond pas, et rien ne lui est transmis")
     void modeleSansAutorisation() {
         consentir(true, true);
@@ -294,7 +332,7 @@ class PoserUneQuestionTest {
                                 true, true),
                         registreVide, etablissement -> Clock.fixed(MAINTENANT, ZoneOffset.UTC)),
                 episodes, attendues, education, consentements, consentementsDAide,
-                Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+                etablissement -> Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
         assertThatThrownBy(() -> parUnModele.executer(usager(), USAGER, "Quand est ma mesure ?"))
                 .isInstanceOf(ca.vinaitsolution.telesoin.domain.plateforme.AutorisationIaRequise.class)
@@ -387,6 +425,23 @@ class PoserUneQuestionTest {
                 .extracting(QuestionDuDomicile.ElementDuDossier::contenu)
                 .asString()
                 .contains("déjà passée");
+    }
+
+    @Test
+    @DisplayName("l'échéance se dit en français, à l'heure de l'établissement, jamais en instant universel")
+    void echeanceEnClair() {
+        // 15 h en temps universel, c'est 10 h à Québec : l'instant brut donnait une heure fausse, en chiffres ISO.
+        consentir(true, false);
+        attendues.enregistrer(MesureAttendue.planifier(new PlanificationMesure(USAGER, CIUSSS,
+                Parametre.SATURATION_OXYGENE, Instant.parse("2027-11-15T15:00:00Z"), Duration.ofHours(2), 1)));
+        PoserUneQuestion aQuebec = new PoserUneQuestion(assistant, episodesOuverts(), attendues, education,
+                consentements, consentementsDAide, Clock.fixed(MAINTENANT, java.time.ZoneId.of("America/Toronto")));
+
+        aQuebec.executer(usager(), USAGER, "Quand ?");
+
+        assertThat(assistant.recue.dossier()).singleElement()
+                .extracting(QuestionDuDomicile.ElementDuDossier::contenu).asString()
+                .isEqualTo("Saturation en oxygène, attendue le lundi 15 novembre à 10 h 00");
     }
 
     @Test

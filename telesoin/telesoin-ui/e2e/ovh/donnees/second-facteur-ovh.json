@@ -1,0 +1,78 @@
+{
+  "_description": "Second facteur d'authentification de l'application web, sur un vrai serveur (OVH ou pile locale) : activation, connexion en deux temps, code de secours, questions de récupération, vérification et désarmement par l'administration. Cas décrits dans second-facteur-ovh.cas.md. Aucun secret : la clé naît à l'écran et ne vit qu'en mémoire pendant l'exécution.",
+  "compte": "inscription",
+  "administration": "administration",
+  "largeurs": [
+    360,
+    390,
+    768,
+    1280,
+    1680
+  ],
+  "codeFaux": "000000",
+  "questions": [
+    [
+      "Le surnom que me donnait mon grand-père ?",
+      "Tibi"
+    ],
+    [
+      "La marque de mon premier vélo ?",
+      "Raleigh"
+    ],
+    [
+      "Le plat que je rate toujours ?",
+      "Pouding chômeur"
+    ]
+  ],
+  "mauvaisesReponses": [
+    "Bob",
+    "Peugeot",
+    "Tarte au sucre"
+  ],
+  "OVH-MFA-1": {
+    "titre": "activer le second facteur : code QR, code faux refusé, bon code accepté, codes de secours remis une fois",
+    "etapes": {
+      "compte": "L'agent d'inscription ouvre son compte, sur le vrai serveur. Le second facteur ajoute un code à six chiffres au mot de passe.",
+      "activer": "Il l'active : un code QR à scanner avec Microsoft Authenticator ou une autre application, et la même clé en texte.",
+      "refus": "Un code faux est refusé; rien n'est encore exigé.",
+      "confirmer": "Le code de l'application est accepté, et dix codes de secours sont remis, une seule fois.",
+      "noter": "Refermés, les codes ne s'affichent plus : le facteur est actif."
+    }
+  },
+  "OVH-MFA-2": {
+    "titre": "connexion en deux temps : le mot de passe ne suffit plus",
+    "etapes": {
+      "motDePasse": "À la connexion suivante, le mot de passe ne suffit plus : Télésoin demande le code.",
+      "refus": "Un code faux est refusé, et l'écran dit quoi vérifier.",
+      "entrer": "Avec le bon code, l'agent entre."
+    }
+  },
+  "OVH-MFA-3": {
+    "titre": "sans téléphone : un code de secours ouvre la session une seule fois",
+    "etapes": {
+      "motDePasse": "Sans son téléphone, l'agent donne son mot de passe.",
+      "secours": "Il choisit la voie du code de secours.",
+      "entrer": "Un code de secours ouvre la session.",
+      "rejeu": "Le même code, tapé une seconde fois, est refusé.",
+      "restants": "À son compte, un code de moins."
+    }
+  },
+  "OVH-MFA-4": {
+    "titre": "questions de récupération rédigées par la personne, qui n'ouvrent aucune session",
+    "etapes": {
+      "expliquer": "L'agent rédige ses questions de récupération. L'écran dit qu'elles n'ouvrent aucune session.",
+      "ecrire": "Trois questions, et des réponses que lui seul connaît.",
+      "enregistrer": "Enregistrées; seule une empreinte des réponses est gardée."
+    }
+  },
+  "OVH-MFA-5": {
+    "titre": "téléphone perdu : l'administration vérifie l'identité, puis désarme le facteur",
+    "etapes": {
+      "trouver": "L'administration trouve le compte de l'agent.",
+      "mauvaises": "De mauvaises réponses : ne pas rétablir l'accès.",
+      "bonnes": "Les bonnes réponses concordent; le verdict est journalisé.",
+      "desarmer": "Elle désarme le second facteur.",
+      "sansCode": "L'agent se connecte de nouveau avec son seul mot de passe, et pourra activer un nouveau téléphone."
+    }
+  }
+}

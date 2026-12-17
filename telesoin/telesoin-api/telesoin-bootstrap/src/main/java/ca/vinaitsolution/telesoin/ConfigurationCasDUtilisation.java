@@ -598,9 +598,10 @@ public class ConfigurationCasDUtilisation {
             DepotEpisodesSuivi depotEpisodes, DepotMesuresAttendues depotMesuresAttendues,
             ca.vinaitsolution.telesoin.domain.education.DepotEducation depotEducation,
             DepotConsentements depotConsentements,
-            DepotConsentementsDAideAutomatisee depotConsentementsDAide, Clock horloge) {
+            DepotConsentementsDAideAutomatisee depotConsentementsDAide,
+            ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements calendrier) {
         return new PoserUneQuestion(moteursDeLAssistant, depotEpisodes, depotMesuresAttendues, depotEducation,
-                depotConsentements, depotConsentementsDAide, horloge);
+                depotConsentements, depotConsentementsDAide, calendrier);
     }
 
     @Bean

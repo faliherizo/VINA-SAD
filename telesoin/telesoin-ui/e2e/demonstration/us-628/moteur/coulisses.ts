@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { APIRequestContext, expect, request } from '@playwright/test';
@@ -18,7 +18,7 @@ const AGE_MAXIMUM_MS = 10 * 60_000;
 
 export interface Coulisses {
   lire<T>(chemin: string): Promise<T>;
-  ecrire<T = unknown>(chemin: string, corps: unknown, methode?: 'post' | 'put'): Promise<T>;
+  ecrire<T = unknown>(chemin: string, corps: unknown, methode?: 'post' | 'put' | 'delete'): Promise<T>;
   /** Identifiant de la valeur d'un référentiel, par son code ou son libellé. */
   valeur(type: string, codeOuLibelle: string): Promise<string>;
 }
@@ -28,6 +28,18 @@ const fichierDeLaCle = (role: RoleDuFilm): string => join(SESSIONS, `${role}.tot
 
 export function cleDuSecondFacteur(role: RoleDuFilm): string | null {
   return existsSync(fichierDeLaCle(role)) ? readFileSync(fichierDeLaCle(role), 'utf8') : null;
+}
+
+/** Garde la clé qu'un compte vient d'activer à l'écran : les connexions suivantes, en coulisses ou filmées, en tirent leur code. */
+export function garderLaCleDuSecondFacteur(role: RoleDuFilm, cle: string): void {
+  mkdirSync(SESSIONS, { recursive: true });
+  writeFileSync(fichierDeLaCle(role), cle, { encoding: 'utf8', mode: 0o600 });
+}
+
+/** Le second facteur désarmé : la clé ne sert plus, et une prochaine activation en tirera une autre. */
+export function oublierLaCleDuSecondFacteur(role: RoleDuFilm): void {
+  rmSync(fichierDeLaCle(role), { force: true });
+  for (const usage of ['coulisses', 'film']) rmSync(join(SESSIONS, `${role}-${usage}.json`), { force: true });
 }
 
 export const jetonAntiRejeu = async (contexte: APIRequestContext): Promise<Record<string, string>> => ({
@@ -90,8 +102,7 @@ export async function enrolerLeSecondFacteur(role: RoleDuFilm): Promise<void> {
     data: { code: await codeFrais({ waitForTimeout: patienter }, role, cle) }, headers: await jetonAntiRejeu(contexte),
   });
   expect(confirmation.status(), `confirmation du second facteur de ${role}`).toBeLessThan(300);
-  mkdirSync(SESSIONS, { recursive: true });
-  writeFileSync(fichierDeLaCle(role), cle, { encoding: 'utf8', mode: 0o600 });
+  garderLaCleDuSecondFacteur(role, cle);
   await contexte.dispose();
 }
 
@@ -105,7 +116,7 @@ export async function enCoulisses<T>(role: RoleDuFilm, geste: (coulisses: Coulis
   try {
     return await geste({
       lire,
-      ecrire: async <V>(chemin: string, corps: unknown, methode: 'post' | 'put' = 'post'): Promise<V> => {
+      ecrire: async <V>(chemin: string, corps: unknown, methode: 'post' | 'put' | 'delete' = 'post'): Promise<V> => {
         const reponse = await contexte[methode](chemin, { data: corps, headers: await jetonAntiRejeu(contexte) });
         expect(reponse.status(), `${methode.toUpperCase()} ${chemin} (${role}) : ${await reponse.text()}`).toBeLessThan(300);
         return (await reponse.json().catch(() => undefined)) as V;

@@ -20,6 +20,7 @@ import ca.vinaitsolution.telesoin.domain.mesure.DepotMesuresAttendues;
 import ca.vinaitsolution.telesoin.domain.mesure.MesureAttendue;
 import ca.vinaitsolution.telesoin.domain.mesure.StatutMesureAttendue;
 import ca.vinaitsolution.telesoin.domain.partage.AccesRefuse;
+import ca.vinaitsolution.telesoin.domain.partage.CalendrierDesEtablissements;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
@@ -28,9 +29,12 @@ import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.ProtocoleDuSuivi;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -69,8 +73,16 @@ public class PoserUneQuestion {
     private final DepotMesuresAttendues depotMesuresAttendues;
     private final DepotEducation depotEducation;
     private final DepotConsentements depotConsentements;
+    /**
+     * L'échéance dite comme on la dit à quelqu'un : « mardi 15 décembre à 11 h 19 ». Une personne âgée lit son propre
+     * dossier, et un instant ISO en temps universel lui donne une heure fausse de cinq heures, dans une écriture
+     * qu'elle ne lit pas.
+     */
+    private static final DateTimeFormatter ECHEANCE =
+            DateTimeFormatter.ofPattern("EEEE d MMMM 'à' H 'h' mm", Locale.CANADA_FRENCH);
+
     private final DepotConsentementsDAideAutomatisee depotConsentementsDAide;
-    private final Clock horloge;
+    private final CalendrierDesEtablissements calendrier;
 
     /** Un seul assistant, que tout établissement emploie : ce qu'il déclare de lui-même décide de la garde. */
     public PoserUneQuestion(AssistantConversationnel assistant, DepotEpisodesSuivi depotEpisodes,
@@ -80,24 +92,25 @@ public class PoserUneQuestion {
                             Clock horloge) {
         this(MoteursDIa.unique("assistant", assistant, PoserUneQuestion::decrire, null, etablissement -> horloge),
                 depotEpisodes, depotMesuresAttendues, depotEducation, depotConsentements, depotConsentementsDAide,
-                horloge);
+                etablissement -> horloge);
     }
 
     /**
      * @param assistants les assistants offerts; chaque établissement emploie celui qu'il a retenu (ADR-0027)
+     * @param calendrier l'heure au fuseau de l'établissement, celle que lit la personne
      */
     public PoserUneQuestion(MoteursDIa<AssistantConversationnel> assistants, DepotEpisodesSuivi depotEpisodes,
                             DepotMesuresAttendues depotMesuresAttendues,
                             DepotEducation depotEducation, DepotConsentements depotConsentements,
                             DepotConsentementsDAideAutomatisee depotConsentementsDAide,
-                            Clock horloge) {
+                            CalendrierDesEtablissements calendrier) {
         this.assistants = assistants;
         this.depotEpisodes = depotEpisodes;
         this.depotMesuresAttendues = depotMesuresAttendues;
         this.depotEducation = depotEducation;
         this.depotConsentements = depotConsentements;
         this.depotConsentementsDAide = depotConsentementsDAide;
-        this.horloge = horloge;
+        this.calendrier = calendrier;
     }
 
     /** Ce que l'écran affiche : la réponse, sa provenance, et qui l'a rédigée. */
@@ -109,6 +122,7 @@ public class PoserUneQuestion {
     @Journalise(ActeJournalise.POSER_UNE_QUESTION)
     public VueReponse executer(ContexteAutorisation contexte, IdentifiantUsager usager,
                                String question) {
+        Clock horloge = calendrier.horlogeDe(contexte.etablissement());
         Instant maintenant = horloge.instant();
 
         AccesAuDossier.exiger(contexte, usager, AccesAuDossier.Action.CONSULTER,
@@ -123,11 +137,14 @@ public class PoserUneQuestion {
 
         ReponseAssistant reponse = assistant.repondre(new QuestionDuDomicile(question,
                 episode.protocole().map(ProtocoleDuSuivi::code).orElse(null), roleDuDemandeur(contexte),
-                assemblerLeDossier(contexte, usager, maintenant), maintenant));
+                assemblerLeDossier(contexte, usager, horloge), maintenant));
 
+        // Ce qui part à l'équipe au nom de la personne est ce qu'elle a écrit, jamais un texte rédigé
+        // par le modèle : un brouillon engendré peut prêter à la personne une réassurance clinique
+        // qu'elle n'a pas formulée (observé avec un petit modèle, US-628), et l'équipe le lirait comme sien.
+        String messageALEquipe = reponse.orienteVersLEquipe() ? question : null;
         return new VueReponse(reponse.texte(), reponse.sources(), reponse.orienteVersLEquipe(),
-                reponse.motifDOrientation(), reponse.messageProposeALEquipe(),
-                assistant.signature());
+                reponse.motifDOrientation(), messageALEquipe, assistant.signature());
     }
 
     /**
@@ -139,8 +156,10 @@ public class PoserUneQuestion {
      * est un acte clinique que personne n'a relu.
      */
     private List<ElementDuDossier> assemblerLeDossier(ContexteAutorisation contexte,
-                                                      IdentifiantUsager usager, Instant maintenant) {
+                                                      IdentifiantUsager usager, Clock horloge) {
         List<ElementDuDossier> elements = new ArrayList<>();
+        Instant maintenant = horloge.instant();
+        ZoneId fuseau = horloge.getZone();
 
         depotMesuresAttendues.recentesDe(contexte, usager, OCCURRENCES_EXAMINEES).stream()
                 .filter(occurrence -> occurrence.statut() == StatutMesureAttendue.PLANIFIEE
@@ -150,7 +169,7 @@ public class PoserUneQuestion {
                         "vos mesures attendues",
                         "%s, attendue le %s%s".formatted(
                                 occurrence.parametre().libelle(),
-                                occurrence.echeance(),
+                                ECHEANCE.format(occurrence.echeance().atZone(fuseau)),
                                 maintenant.isAfter(occurrence.fenetre().fin())
                                         ? " — déjà passée" : ""))));
 

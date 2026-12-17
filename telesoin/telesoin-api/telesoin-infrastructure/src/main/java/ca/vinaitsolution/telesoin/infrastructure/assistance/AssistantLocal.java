@@ -108,7 +108,7 @@ public class AssistantLocal implements AssistantConversationnel {
             if (!fiches.isEmpty()) {
                 ElementDuDossier derniere = fiches.getFirst();
                 return ReponseAssistant.appuyee(
-                        "La dernière fiche qui vous a été remise est " + derniere.source()
+                        "Voici la plus récente : " + derniere.source()
                                 + ". Vous la retrouvez dans l'onglet « Mes fiches ».",
                         List.of(derniere.source()));
             }

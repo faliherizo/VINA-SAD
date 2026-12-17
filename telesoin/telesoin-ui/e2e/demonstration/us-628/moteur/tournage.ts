@@ -192,6 +192,7 @@ class Prise {
     const { page, diapositive } = scene;
     await retirerLeCarton(page).catch(() => undefined);
     const seConnecteALEcran = diapositive.gestes[0]?.cle === 'connexion';
+    let ecranQuitte = false;
     if (seConnecteALEcran) {
       await page.context().clearCookies();
       await page.goto(this.surface === 'web' ? '/connexion' : '/', { waitUntil: 'networkidle' });
@@ -200,10 +201,14 @@ class Prise {
       const autreCompte = scene.compte !== this.compteConnecte;
       await this.renouvelerLaSession(page, scene.compte);
       // L'application garde l'identité par onglet : un premier écran, hors champ, la lui fait reprendre du serveur.
-      if ((autreCompte || !enchainee) && this.surface === 'web') await page.goto('/connexion', { waitUntil: 'networkidle' });
+      if ((autreCompte || !enchainee) && this.surface === 'web') {
+        await page.goto('/connexion', { waitUntil: 'networkidle' });
+        ecranQuitte = true;
+      }
     }
     if (mise.avant) await mise.avant(scene);
-    if (enchainee || seConnecteALEcran) return;
+    // Un changement de compte a quitté l'écran de la précédente : la diapositive ne s'y enchaîne plus.
+    if ((enchainee && !ecranQuitte) || seConnecteALEcran) return;
     if (mise.depart) return mise.depart(scene);
     await page.goto(this.surface === 'web' ? diapositive.ecran.route : '/', { waitUntil: 'networkidle' });
   }

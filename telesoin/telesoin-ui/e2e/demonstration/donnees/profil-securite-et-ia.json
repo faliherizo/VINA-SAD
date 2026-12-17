@@ -1,0 +1,636 @@
+{
+  "_description": "Démonstration US-628, acte 15 : sécurité du compte (second facteur, codes de secours, questions de récupération), horodatage VINA Time et assistant d'intelligence artificielle. Source unique du scénario profil-securite-et-ia.md (écrit par outils/ecrire-les-scenarios-du-film.mjs) et du spec filmé 15-securite-et-ia.spec.ts. Personnes fictives; aucun secret : la clé du second facteur naît à l'écran et n'est gardée que sur ce poste, hors dépôt.",
+  "profil": "sécurité et IA",
+  "compte": "inscription",
+  "identifiant": "agent.inscription, l'administration, l'exploitation, inf.tremblay et louise.tremblay, selon la diapositive",
+  "roles": [
+    "ROLE_TS_INSCRIPTION",
+    "ROLE_TS_ADMINISTRATION",
+    "ROLE_TS_EXPLOITATION",
+    "ROLE_TS_INTERVENANT",
+    "ROLE_TS_USAGER"
+  ],
+  "surface": "Application web, 1280 × 800",
+  "parties": [
+    {
+      "place": "Acte 15 du film : sécurité du compte, VINA Time et intelligence artificielle",
+      "premiere": "DEMO-SEC-01",
+      "derniere": "DEMO-SEC-12"
+    }
+  ],
+  "prealables": [
+    "La pile de tournage est montée avec `TELESOIN_TOURNAGE_SYSTEMES=oui` et `TELESOIN_TOURNAGE_ASSISTANT=oui` : VinaSign et VINA Time de bac à sable, et un petit modèle de langage ouvert servi sur le réseau interne.",
+    "Le compte agent.inscription n'a pas de second facteur au départ."
+  ],
+  "remise": [
+    "Le second facteur de agent.inscription est désarmé (DEMO-SEC-05).",
+    "Voie de signature et horodatage des plans remis; autorisation d'IA retirée, moteur local remis."
+  ],
+  "partage": {},
+  "diapositives": [
+    {
+      "id": "DEMO-SEC-01",
+      "numero": 1,
+      "criteres": [
+        "18.4",
+        "18.5"
+      ],
+      "titre": "Activer le second facteur d'authentification",
+      "sujet": "L'agent d'inscription active lui-même son second facteur : code QR à scanner, un code faux refusé, le bon accepté, puis ses codes de secours.",
+      "compte": "inscription",
+      "ecran": {
+        "route": "/mon-compte",
+        "titre": "Mon compte"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 90,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "« Mon compte », section « Second facteur d'authentification »",
+          "voir": "L'explication : un code à six chiffres qui change toutes les trente secondes, sans réseau",
+          "narration": "L'agent d'inscription ouvre son compte. Un second facteur s'ajoute au mot de passe : un code à six chiffres, qui change toutes les trente secondes."
+        },
+        {
+          "cle": "activer",
+          "geste": "« Activer le second facteur »",
+          "voir": "Le code QR, et la même clé en texte, groupée par quatre",
+          "narration": "Il l'active. Télésoin affiche un code QR, à scanner avec Microsoft Authenticator, Google Authenticator ou une autre application du même genre."
+        },
+        {
+          "cle": "refus",
+          "geste": "Taper un code faux, « Confirmer »",
+          "voir": "Le refus, qui dit quoi vérifier",
+          "narration": "Un code faux est refusé. Rien n'est encore exigé : tant que le facteur n'est pas confirmé, la connexion reste celle d'avant."
+        },
+        {
+          "cle": "confirmer",
+          "geste": "Taper le code affiché par l'application, « Confirmer »",
+          "voir": "Le second facteur actif, et les dix codes de secours",
+          "narration": "Il tape le code que montre son téléphone. Le facteur est actif, et Télésoin remet des codes de secours, une seule fois."
+        },
+        {
+          "cle": "noter",
+          "geste": "« Je les ai notés »",
+          "voir": "L'état : actif, dix codes de secours restants",
+          "narration": "Il les note, puis ferme. Les codes ne s'affichent plus jamais : on peut seulement les renouveler."
+        }
+      ],
+      "controles": [
+        "Le code juste est calculé hors champ à partir de la clé lue à l'écran (RFC 6238), comme le fait le téléphone; la clé n'est écrite nulle part.",
+        "Après la diapositive, le facteur reste actif jusqu'à DEMO-SEC-05, qui le désarme."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "codeFaux": "123456"
+      }
+    },
+    {
+      "id": "DEMO-SEC-02",
+      "numero": 2,
+      "criteres": [
+        "18.4",
+        "18.5"
+      ],
+      "titre": "Connexion en deux temps",
+      "sujet": "Le mot de passe ne suffit plus : Télésoin demande le code du téléphone, refuse un code faux, accepte le bon.",
+      "compte": "inscription",
+      "ecran": {
+        "route": "/connexion"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Identifiant et mot de passe, « Se connecter »",
+          "voir": "L'écran du code à six chiffres, à la place du mot de passe",
+          "narration": "Le lendemain, l'agent se connecte. Après le mot de passe, Télésoin demande le code du téléphone."
+        },
+        {
+          "cle": "refus",
+          "geste": "Taper un code faux",
+          "voir": "Le refus : vérifier l'heure de l'appareil, reprendre le code",
+          "narration": "Un code faux, ou périmé, est refusé, et l'écran dit quoi vérifier."
+        },
+        {
+          "cle": "entrer",
+          "geste": "Taper le code affiché par l'application",
+          "voir": "L'accueil de l'agent d'inscription",
+          "narration": "Avec le bon code, il entre. Un mot de passe volé ne suffit donc plus à ouvrir le compte."
+        }
+      ],
+      "controles": [
+        "Le code faux n'est jamais celui du pas de trente secondes en cours."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "codeFaux": "000000"
+      }
+    },
+    {
+      "id": "DEMO-SEC-03",
+      "numero": 3,
+      "criteres": [
+        "18.4"
+      ],
+      "titre": "Sans son téléphone : le code de secours",
+      "sujet": "Le téléphone oublié n'enferme personne : un code de secours ouvre la session, une seule fois.",
+      "compte": "inscription",
+      "ecran": {
+        "route": "/connexion"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "connexion",
+          "geste": "Identifiant et mot de passe, « Se connecter »",
+          "voir": "L'écran du code à six chiffres",
+          "narration": "Un autre jour, l'agent a oublié son téléphone."
+        },
+        {
+          "cle": "secours",
+          "geste": "« Je n'ai pas mon téléphone : utiliser un code de secours »",
+          "voir": "Le champ « Code de secours »",
+          "narration": "La voie de secours est offerte au moment où elle sert."
+        },
+        {
+          "cle": "entrer",
+          "geste": "Taper un des codes de secours, « Continuer »",
+          "voir": "L'accueil",
+          "narration": "Il tape l'un des codes notés. Il entre, et ce code ne servira plus."
+        },
+        {
+          "cle": "restants",
+          "geste": "« Mon compte »",
+          "voir": "Neuf codes de secours restants",
+          "narration": "À son compte, il ne lui en reste que neuf."
+        }
+      ],
+      "controles": [
+        "Le code de secours tapé est le premier de ceux qu'a remis DEMO-SEC-01, gardé hors champ par le tournage."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-SEC-04",
+      "numero": 4,
+      "criteres": [
+        "18.4"
+      ],
+      "titre": "Questions de récupération",
+      "sujet": "Chacun rédige ses propres questions; elles servent à l'administration à le reconnaître, et n'ouvrent aucune session.",
+      "compte": "inscription",
+      "ecran": {
+        "route": "/mon-compte",
+        "titre": "Mon compte"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "expliquer",
+          "geste": "Section « Questions de récupération »",
+          "voir": "Le texte : elles n'ouvrent aucune session",
+          "narration": "L'agent rédige aussi ses questions de récupération. L'écran le dit d'emblée : elles n'ouvrent aucune session."
+        },
+        {
+          "cle": "ecrire",
+          "geste": "Écrire trois questions et leurs réponses",
+          "voir": "Les trois questions, réponses masquées par l'usage",
+          "narration": "Il écrit trois questions à lui, et des réponses que personne d'autre ne connaît."
+        },
+        {
+          "cle": "enregistrer",
+          "geste": "« Enregistrer mes questions »",
+          "voir": "Trois questions enregistrées; les réponses ne sont pas conservées en clair",
+          "narration": "Il les enregistre. Seule une empreinte des réponses est gardée."
+        }
+      ],
+      "controles": [
+        "Les questions et réponses viennent de « donnees »; elles sont propres au tournage."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "questions": [
+          [
+            "Le surnom que me donnait mon grand-père ?",
+            "Tibi"
+          ],
+          [
+            "La marque de mon premier vélo ?",
+            "Raleigh"
+          ],
+          [
+            "Le plat que je rate toujours ?",
+            "Pouding chômeur"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "DEMO-SEC-05",
+      "numero": 5,
+      "criteres": [
+        "18.5",
+        "18.3"
+      ],
+      "titre": "Téléphone perdu : vérifier l'identité, puis désarmer",
+      "sujet": "L'administration vérifie l'identité par les questions de la personne, puis désarme son second facteur; tout est journalisé.",
+      "compte": "administration",
+      "ecran": {
+        "route": "/administration",
+        "titre": "Comptes de l'établissement"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 85,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "trouver",
+          "geste": "Chercher le compte de l'agent d'inscription",
+          "voir": "Sa ligne et ses actions",
+          "narration": "L'agent a perdu son téléphone et appelle l'administration. Elle trouve son compte."
+        },
+        {
+          "cle": "mauvaises",
+          "geste": "« Vérifier l'identité… », taper de mauvaises réponses, « Vérifier les réponses »",
+          "voir": "« Les réponses ne concordent pas : n'ouvrez pas l'accès »",
+          "narration": "Elle lui pose ses propres questions. Des réponses fausses : l'écran dit de ne pas rétablir l'accès."
+        },
+        {
+          "cle": "bonnes",
+          "geste": "Taper les bonnes réponses, « Vérifier les réponses »",
+          "voir": "« Les réponses concordent »",
+          "narration": "Les bonnes réponses concordent. Le verdict est consigné au journal, avant tout geste."
+        },
+        {
+          "cle": "desarmer",
+          "geste": "Fermer, puis « Désarmer le second facteur »",
+          "voir": "Le second facteur retiré du compte",
+          "narration": "Elle désarme alors le second facteur. Il pourra en activer un nouveau sur son prochain téléphone."
+        }
+      ],
+      "controles": [
+        "Personne ne peut inscrire un facteur à la place d'autrui : l'écran n'offre que le désarmement.",
+        "Hors champ, après la diapositive : le compte n'exige plus de code."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "mauvaises": [
+          "Bob",
+          "Peugeot",
+          "Tarte au sucre"
+        ]
+      }
+    },
+    {
+      "id": "DEMO-SEC-06",
+      "numero": 6,
+      "criteres": [
+        "4.8",
+        "20.3"
+      ],
+      "titre": "VINA Time : l'horodatage exigé par l'établissement",
+      "sujet": "L'administration exige l'horodatage des versions de plan; la signature reste celle de Télésoin, l'heure est attestée par VINA Time.",
+      "compte": "administration",
+      "ecran": {
+        "route": "/parametres",
+        "titre": "Paramètres"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "liaison",
+          "geste": "Ouvrir la page de VINA Time",
+          "voir": "Le schéma : Télésoin envoie une empreinte, VINA Time rend un jeton horodaté RFC 3161",
+          "narration": "VINA Time est l'autorité d'horodatage de VINA, livrée avec VinaSign. Télésoin ne lui envoie qu'une empreinte, et reçoit un jeton daté, signé par l'autorité."
+        },
+        {
+          "cle": "signature",
+          "geste": "« Signature des actes » : « Signature interne de Télésoin », « Fixer »",
+          "voir": "La signature interne en vigueur",
+          "narration": "L'administration garde la signature interne de Télésoin."
+        },
+        {
+          "cle": "horodatage",
+          "geste": "« Horodatage des versions de plan » : « Horodatage obligatoire », « Fixer »",
+          "voir": "L'horodatage obligatoire en vigueur pour les plans",
+          "narration": "Et pour les plans, elle rend l'horodatage obligatoire. Sans réponse de l'autorité, le plan ne se signe pas : l'heure n'est jamais inventée."
+        }
+      ],
+      "controles": [
+        "Hors champ, après la diapositive : la voie de signature revient à VinaSign, l'horodatage des plans à « si offert »."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "parametres": {
+          "signature": "Signature des actes et du manifeste d'export",
+          "horodatage": "Horodatage des versions de plan"
+        }
+      }
+    },
+    {
+      "id": "DEMO-SEC-07",
+      "numero": 7,
+      "criteres": [
+        "4.8",
+        "20.3"
+      ],
+      "titre": "VINA Time : un plan signé, horodaté, vérifié",
+      "sujet": "L'infirmière signe un plan; Télésoin le scelle, VINA Time en atteste l'heure, et la vérification le dit.",
+      "compte": "intervenante",
+      "ecran": {
+        "route": "/usagers/11111111-1111-4111-8111-111111111111/plans",
+        "titre": "Tremblay, Louise"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 75,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "lire",
+          "geste": "« Lire le plan »",
+          "voir": "Le plan et son panneau « Signature »",
+          "narration": "L'infirmière ouvre un plan d'intervention à signer."
+        },
+        {
+          "cle": "signer",
+          "geste": "« Signer le document »",
+          "voir": "La signature faite, et l'empreinte du contenu",
+          "narration": "Elle signe. Télésoin fige le contenu, et demande à VINA Time d'en dater l'empreinte."
+        },
+        {
+          "cle": "verifier",
+          "geste": "« Vérifier la signature »",
+          "voir": "« signature de Télésoin, horodatée par VinaSign Time », et la date de l'autorité",
+          "narration": "La vérification le confirme : contenu intact, signature de Télésoin, horodatée par l'autorité VINA Time."
+        },
+        {
+          "cle": "journal",
+          "geste": "Ouvrir le journal de l'autorité d'horodatage",
+          "voir": "La demande de jeton reçue à l'heure de la signature",
+          "narration": "Au journal de l'autorité, une demande de jeton à l'heure de la signature. Elle n'a reçu que l'empreinte."
+        }
+      ],
+      "controles": [
+        "Hors champ : le journal montré est celui du conteneur de l'autorité, lu à l'instant; vide, la diapositive échoue."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {}
+    },
+    {
+      "id": "DEMO-SEC-08",
+      "numero": 8,
+      "criteres": [
+        "20.1",
+        "21.1"
+      ],
+      "titre": "L'IA n'est permise que sur autorisation écrite",
+      "sujet": "L'exploitation inscrit l'autorisation écrite de l'organisme; sans elle, le module d'IA ne s'active pas.",
+      "compte": "exploitation",
+      "ecran": {
+        "route": "/exploitation",
+        "titre": "Registre des établissements"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 95,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "« Modules » de la Capitale-Nationale, panneau « Gouvernance de l'IA »",
+          "voir": "L'IA non autorisée, et le module d'assistance inactif",
+          "narration": "Aucune intelligence artificielle ne touche aux données sans autorisation écrite de l'organisme."
+        },
+        {
+          "cle": "refus",
+          "geste": "« Activer — Assistance par intelligence artificielle »",
+          "voir": "Le refus : aucune autorisation écrite en vigueur",
+          "narration": "Activer le module est refusé : aucune autorisation n'est inscrite."
+        },
+        {
+          "cle": "inscrire",
+          "geste": "« Inscrire une autorisation », remplir les rubriques a) à e), « Inscrire »",
+          "voir": "L'autorisation inscrite, IA autorisée",
+          "narration": "L'exploitation inscrit l'autorisation reçue : finalité, données, mesures, fournisseurs, lieu de traitement au Québec."
+        },
+        {
+          "cle": "activer",
+          "geste": "« Activer — Assistance par intelligence artificielle »",
+          "voir": "Le module actif pour la Capitale-Nationale",
+          "narration": "Le module s'active alors, pour cet établissement seulement."
+        }
+      ],
+      "controles": [
+        "Hors champ, avant : les autorisations de répétition sont retirées, le module désactivé."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "autorisation": {
+          "reference": "CN-IA-2026-12",
+          "natureEtFinalites": "Assistant du domicile : répondre aux questions des usagers sur leurs mesures et leurs fiches",
+          "typesDeDonnees": "Questions de l'usager, mesures attendues, fiches remises",
+          "mesures": "Modèle hébergé avec Télésoin, au Québec; aucune donnée transmise; revue par l'équipe",
+          "tiers": "Aucun",
+          "lieuDeTraitement": "Québec, hébergement de Télésoin"
+        }
+      }
+    },
+    {
+      "id": "DEMO-SEC-09",
+      "numero": 9,
+      "criteres": [
+        "21.2",
+        "21.4",
+        "20.3"
+      ],
+      "titre": "Le modèle d'IA retenu, et sa fiche",
+      "sujet": "L'administration lit la fiche de chaque système d'IA, retient le modèle hébergé avec Télésoin, motif à l'appui.",
+      "compte": "administration",
+      "ecran": {
+        "route": "/gouvernance-ia",
+        "titre": "Gouvernance de l'IA"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 80,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "fiche",
+          "geste": "La fiche « Assistant du domicile »",
+          "voir": "Finalité, données, limites, supervision humaine",
+          "narration": "Chaque système d'IA a sa fiche : finalité, données traitées, limites connues, supervision humaine."
+        },
+        {
+          "cle": "choisir",
+          "geste": "« Moteur à retenir » : le modèle hébergé avec Télésoin, motif, « Retenir ce moteur »",
+          "voir": "Le moteur retenu, daté et inscrit au registre",
+          "narration": "L'administration retient le modèle de langage hébergé avec Télésoin. Le choix est motivé, daté et inscrit."
+        },
+        {
+          "cle": "inventaire",
+          "geste": "« Exporter l'inventaire et les fiches »",
+          "voir": "L'inventaire exporté",
+          "narration": "L'inventaire de tous les systèmes d'IA s'exporte, pour l'organisme."
+        }
+      ],
+      "controles": [
+        "Le moteur offert est un vrai petit modèle de langage ouvert, servi sur le réseau interne de la pile (docker-compose.assistant.yml)."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "motif": "Décision du comité de direction : modèle hébergé au Québec, aucune donnée transmise"
+      }
+    },
+    {
+      "id": "DEMO-SEC-10",
+      "numero": 10,
+      "criteres": [
+        "21.2"
+      ],
+      "titre": "L'assistant IA répond à l'usagère, sources à l'appui",
+      "sujet": "Louise pose une question pratique : le modèle répond à partir de son dossier, cite sa source et se signe.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "/mon-espace/11111111-1111-4111-8111-111111111111",
+        "titre": "Bonjour"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 85,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "ouvrir",
+          "geste": "La section « Une question ? »",
+          "voir": "Le cadre : ce que l'assistant sait faire, et ce qu'il ne fait pas",
+          "narration": "Louise a une question. L'assistant de l'application lui dit d'abord ce qu'il peut faire : rien de clinique."
+        },
+        {
+          "cle": "poser",
+          "geste": "Taper « Que dit la fiche que mon infirmière m'a remise ? », « Poser ma question »",
+          "voir": "La réponse, sa source, et la signature du modèle",
+          "narration": "Elle demande ce que dit sa fiche. Le modèle répond à partir de son dossier, nomme sa source, et se signe : une aide automatisée, hébergée avec Télésoin."
+        },
+        {
+          "cle": "effacer",
+          "geste": "« Effacer cette réponse »",
+          "voir": "La réponse retirée de l'écran",
+          "narration": "Elle efface la réponse : sur une tablette partagée, personne d'autre ne la lira."
+        }
+      ],
+      "controles": [
+        "La réponse affichée est celle du modèle, à l'instant; la signature nomme le modèle et son hébergement."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "question": "Que dit la fiche que mon infirmière m'a remise ?"
+      }
+    },
+    {
+      "id": "DEMO-SEC-11",
+      "numero": 11,
+      "criteres": [
+        "21.2"
+      ],
+      "titre": "L'assistant IA passe la main à l'équipe",
+      "sujet": "Une question de santé n'obtient jamais d'avis : l'assistant propose de la transmettre, et l'infirmière la reçoit.",
+      "compte": "usagere",
+      "ecran": {
+        "route": "/mon-espace/11111111-1111-4111-8111-111111111111",
+        "titre": "Bonjour"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 85,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "poser",
+          "geste": "Taper « Je suis essoufflée depuis ce matin, est-ce normal ? », « Poser ma question »",
+          "voir": "L'orientation vers l'équipe, et le message déjà rédigé",
+          "narration": "Louise écrit qu'elle est essoufflée. L'assistant ne donne aucun avis : il oriente vers son équipe, et a déjà rédigé le message."
+        },
+        {
+          "cle": "transmettre",
+          "geste": "« Transmettre à mon équipe »",
+          "voir": "« Votre message est parti »",
+          "narration": "Elle le transmet d'un geste."
+        },
+        {
+          "cle": "equipe",
+          "geste": "Fil de Louise, à la messagerie de l'infirmière",
+          "voir": "Le message de Louise, arrivé",
+          "narration": "Chez l'infirmière, le message est arrivé. C'est une personne qui répond, pas le modèle."
+        }
+      ],
+      "controles": [
+        "Le message transmis est lu dans le fil de l'infirmière par l'API, puis montré à l'écran."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "question": "Je suis essoufflée depuis ce matin, est-ce normal ?"
+      }
+    },
+    {
+      "id": "DEMO-SEC-12",
+      "numero": 12,
+      "criteres": [
+        "20.1"
+      ],
+      "titre": "Retrait de l'autorisation : l'IA s'arrête",
+      "sujet": "L'organisme retire son autorisation : l'assistant disparaît de l'espace de l'usagère, sans rien laisser croire.",
+      "compte": "exploitation",
+      "ecran": {
+        "route": "/exploitation",
+        "titre": "Registre des établissements"
+      },
+      "depart": "L'écran de la diapositive, ouvert hors champ.",
+      "reprend": [],
+      "dureeCibleS": 70,
+      "defilerJusquEnBas": true,
+      "gestes": [
+        {
+          "cle": "retirer",
+          "geste": "« Restreindre ou retirer » l'autorisation, « Retrait », écrit et motif, « Retirer l'autorisation »",
+          "voir": "Autorisation retirée, usage suspendu",
+          "narration": "Si l'organisme retire son autorisation, l'exploitation l'inscrit, avec l'écrit et le motif."
+        },
+        {
+          "cle": "suspendu",
+          "geste": "Le panneau de gouvernance",
+          "voir": "« Usage suspendu »; l'historique de l'autorisation demeure",
+          "narration": "L'usage de l'IA cesse aussitôt. L'historique, lui, demeure."
+        }
+      ],
+      "controles": [
+        "Hors champ, après : l'autorisation de répétition est retirée, le moteur local est remis."
+      ],
+      "suite": "Le dernier écran reste affiché.",
+      "donnees": {
+        "retrait": {
+          "reference": "CN-IA-2026-13",
+          "motif": "Réévaluation demandée par le comité d'éthique"
+        }
+      }
+    }
+  ]
+}
