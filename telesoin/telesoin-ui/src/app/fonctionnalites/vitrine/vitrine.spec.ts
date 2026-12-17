@@ -191,6 +191,38 @@ describe('Vitrine', () => {
     expect(description.querySelector('.cas__description')?.textContent).toBe("L'infirmière confirme le service rendu.");
   });
 
+  it('décrit le film par profil acte par acte : début, exigence et ce que montre chaque diapositive', async () => {
+    const fixture = await ouvrir(manifeste({
+      film: { mp4: 'film/film-complet.mp4', poster: 'film/film-complet.jpg', duree: 6400, actes: [
+        { titre: 'Super-administration de la plateforme', debut: 0, chapitres: [
+          { id: 'DEMO-SUP-01', titre: 'Solution en français', criteres: ['1.1'], debut: 0, description: "L'exploitant se connecte." },
+          { id: 'DEMO-SUP-02', titre: 'Établissements', criteres: ['1.2', '1.3'], debut: 29, description: 'Deux établissements.' },
+        ] },
+        { titre: 'Sécurité du compte, VINA Time et IA', debut: 3725, chapitres: [
+          { id: 'DEMO-SEC-01', titre: 'Second facteur', criteres: ['17.6'], debut: 3725, description: 'Le code est demandé.' },
+        ] },
+      ] },
+    }));
+    const film = racine(fixture).querySelector('video')!;
+    const description = racine(fixture).querySelector(`#${film.getAttribute('aria-describedby')}`)!;
+    expect(description.textContent).toContain('une démonstration en 2 actes, un par profil d\'utilisateur, en 3 diapositives');
+    expect(description.textContent).not.toContain('critères filmés');
+
+    const actes = [...racine(fixture).querySelectorAll('.actes-du-film > li')];
+    expect(actes.map((acte) => acte.querySelector('summary')!.textContent!.trim())).toEqual([
+      '0:00 — Super-administration de la plateforme (2 diapositives)',
+      '1:02:05 — Sécurité du compte, VINA Time et IA (1 diapositives)',
+    ]);
+    const premier = actes[0]!.querySelectorAll('.actes-du-film__chapitres > li');
+    expect(premier[1]!.querySelector('.actes-du-film__titre')!.textContent!.trim()).toBe('0:29 · 1.2, 1.3 — Établissements');
+    expect(premier[1]!.textContent).toContain('Deux établissements.');
+  });
+
+  it('garde la description par critère quand le film n’a pas d’actes', async () => {
+    const fixture = await ouvrir(manifeste());
+    expect(racine(fixture).querySelector('.actes-du-film')).toBeNull();
+  });
+
   it('tait la narration d’un cas qui n’en a pas', async () => {
     const fixture = await ouvrir(manifeste());
     bouton(fixture, '1.1').click();

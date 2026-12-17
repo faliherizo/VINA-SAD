@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { ContexteUtilisateur } from './contexte-utilisateur';
+import { SANS_ANNONCE } from './sans-annonce';
 import { Session } from './session';
 
 /**
@@ -178,6 +179,21 @@ describe('Session', () => {
     await promesse;
     expect(contexte.utilisateur()?.nomAffichage).toBe('Louise Tremblay');
     expect(sessionStorage.getItem('telesoin.session')).toContain('inf.tremblay');
+  });
+
+  it('laisse l’écran de connexion dire lui-même un mot de passe ou un code refusé', async () => {
+    const parMotDePasse = session.ouvrirParMotDePasse('inf.tremblay', 'mauvais').catch(() => undefined);
+    const premiere = serveur.expectOne('/api/session');
+    expect(premiere.request.context.get(SANS_ANNONCE)).toBeTrue();
+    premiere.flush({}, { status: 401, statusText: 'Unauthorized' });
+    await parMotDePasse;
+
+    const parCode = session.acheverAvecLeSecondFacteur('000000', false).catch(() => undefined);
+    const seconde = serveur.expectOne('/api/session/second-facteur');
+    expect(seconde.request.context.get(SANS_ANNONCE)).toBeTrue();
+    seconde.flush({}, { status: 401, statusText: 'Unauthorized' });
+    await parCode;
+    expect(contexte.estAuthentifie()).toBeFalse();
   });
 
   it('ferme la session du serveur, et pas seulement celle de l’appareil', () => {

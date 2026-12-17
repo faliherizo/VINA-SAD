@@ -16,6 +16,26 @@ export interface Video {
   readonly poster: string;
   /** En secondes, à vitesse réelle. */
   readonly duree: number;
+  /** Présent quand le film est la démonstration par profil (US-628) : ses actes, décrits à côté du film. */
+  readonly actes?: readonly ActeDuFilm[];
+}
+
+/** Une diapositive de la démonstration par profil : une exigence montrée, et ce que la voix en dit. */
+export interface ChapitreDuFilm {
+  readonly id: string;
+  readonly titre: string;
+  readonly criteres: readonly string[];
+  /** En secondes, depuis le début du film. */
+  readonly debut: number;
+  readonly description: string;
+}
+
+/** Un acte de la démonstration : un profil, de sa connexion à sa dernière diapositive. */
+export interface ActeDuFilm {
+  readonly titre: string;
+  /** En secondes, depuis le début du film. */
+  readonly debut: number;
+  readonly chapitres: readonly ChapitreDuFilm[];
 }
 
 /** Ce qui est advenu du cas à l'enregistrement. */
