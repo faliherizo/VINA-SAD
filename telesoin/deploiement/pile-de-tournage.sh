@@ -10,6 +10,9 @@
 # Les secrets, tirés au hasard, vivent hors du dépôt (TELESOIN_TOURNAGE_DOSSIER, défaut ~/.telesoin-tournage, 0700).
 # TELESOIN_TOURNAGE_PORT_UI (14400), TELESOIN_CARTOGRAPHIE_DONNEES (défaut : bac-a-sable/donnees).
 # TELESOIN_TOURNAGE_SYSTEMES=oui ajoute les systèmes externes simulés et VinaSign (tournage/docker-compose.*.yml).
+# TELESOIN_TOURNAGE_ASSISTANT=oui ajoute un vrai modèle de langage hébergé ici (tournage/docker-compose.assistant.yml);
+# à préparer une fois (le volume modeles-ia les garde) : compose exec modele-ia ollama pull qwen2.5:1.5b, puis
+# compose exec modele-ia ollama create aide-telesoin -f /reglages/aide-telesoin.Modelfile
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -26,6 +29,7 @@ compose=(docker compose -p "$PROJET" --project-directory "$TELESOIN"
 SYSTEMES="${TELESOIN_TOURNAGE_SYSTEMES:-non}"
 [ "$SYSTEMES" = oui ] && compose+=(-f "$TELESOIN/deploiement/tournage/docker-compose.systemes-simules.yml"
                                    -f "$TELESOIN/deploiement/tournage/docker-compose.vinasign.yml")
+[ "${TELESOIN_TOURNAGE_ASSISTANT:-non}" = oui ] && compose+=(-f "$TELESOIN/deploiement/tournage/docker-compose.assistant.yml")
 
 hex() { openssl rand -hex "$1"; }
 echec() { echo "ÉCHEC : $*" >&2; exit 1; }
