@@ -163,7 +163,7 @@ export const COMPTE_PROTEGE: MisesEnScene = {
       },
       enregistrer: async (scene) => {
         await scene.cliquer(questions(scene).getByRole('button', { name: 'Enregistrer mes questions' }));
-        await scene.montrer(questions(scene).getByRole('status').filter({ hasText: /questions sont enregistrées/ }), 3000);
+        await scene.montrer(questions(scene).getByRole('status').filter({ hasText: 'Vos questions sont enregistrées.' }), 3000);
       },
     },
   },

@@ -42,12 +42,17 @@ env:
     element: "Écrire à mon équipe"
     direction: DOWN
     timeout: 90000
+# Le titre peut s'arrêter en bas de l'écran, le champ encore dessous.
+- scrollUntilVisible:
+    element: "Nouveau message"
+    direction: DOWN
 - tapOn:
     text: "Nouveau message"
     below: "Écrire à mon équipe"
 - inputText: "${PREFIXE} message écrit par le proche depuis le téléphone"
-# Le fil est long : l'étiquette du champ peut être hors de l'écran, clavier ouvert. Fermer le clavier directement.
-- hideKeyboard
+- takeScreenshot: OM-P-03-saisi
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier-du-fil.yaml
 - scrollUntilVisible:
     element: "Envoyer"
     direction: DOWN

@@ -18,6 +18,11 @@ tags: [us-610, ovh]
     text: "Ce qu’il faut faire"
     below: "Ce qu’il faut faire"
 - inputText: "${PREFIXE} tâche ajoutée depuis le téléphone"
+# Sur iPhone, le clavier ouvert couvre le champ suivant.
+- runFlow:
+    file: ../sous-parcours/fermer-le-clavier.yaml
+    env:
+      ETIQUETTE: "Ce qu’il faut faire"
 - tapOn:
     text: "Échéance \\(AAAA-MM-JJ\\)"
     below: "Échéance \\(AAAA-MM-JJ\\)"

@@ -1349,6 +1349,41 @@ class PlanificationApplicationTest {
         }
 
         @Test
+        @DisplayName("des annulations en nombre ne chassent pas la visite prévue : la borne vaut à part pour elles")
+        void annulationsSansChasserLaVisitePrevue() {
+            for (int heure = 0; heure <= ConsulterMesProchainesVisites.AU_PLUS; heure++) {
+                VueOccurrence annulee = unique(MARDI, String.format("%02d:00-%02d:00", heure, heure + 1));
+                planifier.annuler(pilote, annulee.identifiant(), "Usager hospitalisé");
+            }
+            VueOccurrence prevue = unique(MERCREDI, "09:00-10:00");
+
+            List<ConsulterMesProchainesVisites.ProchaineVisite> lues = prochaines.pourLaPersonne(laPersonne, louise);
+
+            assertThat(lues).filteredOn(ConsulterMesProchainesVisites.ProchaineVisite::annulee)
+                    .hasSize(ConsulterMesProchainesVisites.AU_PLUS)
+                    .extracting(ConsulterMesProchainesVisites.ProchaineVisite::vers).startsWith("00:00");
+            assertThat(lues.getLast().identifiant()).isEqualTo(prevue.identifiant());
+            assertThat(lues.getLast().annulee()).isFalse();
+        }
+
+        @Test
+        @DisplayName("une annulation plus lointaine que la dixième visite prévue n'est pas dite; plus proche, elle l'est")
+        void annulationAuDelaDeLaListe() {
+            planifier.planifier(pilote, visite(MARDI, "09:00-10:00",
+                    new CommandeRecurrence(FrequenceDeRecurrence.QUOTIDIENNE, 1, null, null, 14)));
+            VueOccurrence proche = unique(MARDI, "12:00-13:00");
+            VueOccurrence lointaine = unique(MARDI.plusDays(12), "12:00-13:00");
+            planifier.annuler(pilote, proche.identifiant(), "Usager hospitalisé");
+            planifier.annuler(pilote, lointaine.identifiant(), "Usager hospitalisé");
+
+            List<ConsulterMesProchainesVisites.ProchaineVisite> lues = prochaines.pourLaPersonne(laPersonne, louise);
+
+            assertThat(lues).extracting(ConsulterMesProchainesVisites.ProchaineVisite::identifiant)
+                    .contains(proche.identifiant()).doesNotContain(lointaine.identifiant());
+            assertThat(lues).filteredOn(visite -> !visite.annulee()).hasSize(ConsulterMesProchainesVisites.AU_PLUS);
+        }
+
+        @Test
         @DisplayName("rien à venir : une liste vide, sans lire les profils")
         void rienAVenir() {
             unique(LUNDI, "07:00-08:00");

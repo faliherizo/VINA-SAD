@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Les prochaines visites de la personne suivie, pour elle-même ou son proche consenti (US-594, maquette M11; Devis
@@ -41,8 +42,15 @@ import java.util.stream.Collectors;
  */
 public class ConsulterMesProchainesVisites {
 
-    /** Au-delà, l'écran d'accueil n'a rien à en faire : une série récurrente en matérialise des mois. */
+    /**
+     * Au-delà, l'écran d'accueil n'a rien à en faire : une série récurrente en matérialise des mois. La borne vaut pour
+     * les visites prévues, et à part pour les annulées : comptées ensemble, une suite d'annulations chassait de la
+     * liste la visite qui, elle, aura lieu, et l'écran disait « aucune visite prévue ».
+     */
     static final int AU_PLUS = 10;
+
+    private static final Comparator<OccurrenceDIntervention> PAR_DEBUT =
+            Comparator.comparing(occurrence -> occurrence.periode().debut());
 
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -71,11 +79,10 @@ public class ConsulterMesProchainesVisites {
         SourcesDeLaPlanification sources = acces.sources();
         sources.dossiers().portee().exigerLAcces(contexte, usager, AccesAuDossier.Action.CONSULTER);
         Instant maintenant = sources.calendrier().horlogeDe(contexte.etablissement()).instant();
-        List<OccurrenceDIntervention> aVenir = sources.interventions().deLUsager(contexte, usager).stream()
+        List<OccurrenceDIntervention> aVenir = retenues(sources.interventions().deLUsager(contexte, usager).stream()
                 .filter(occurrence -> occurrence.periode().fin().isAfter(maintenant))
                 .filter(occurrence -> !occurrence.estSuspendue())
-                .sorted(Comparator.comparing(occurrence -> occurrence.periode().debut()))
-                .limit(AU_PLUS).toList();
+                .sorted(PAR_DEBUT).toList());
         if (aVenir.isEmpty()) {
             return List.of();
         }
@@ -87,6 +94,20 @@ public class ConsulterMesProchainesVisites {
                 .map(occurrence -> visite(contexte, occurrence, series.get(occurrence.intervention()), fuseau,
                         profession))
                 .toList();
+    }
+
+    /**
+     * Les {@link #AU_PLUS} premières visites prévues, et les annulées qui tombent avant la dernière d'entre elles (au
+     * plus autant) : une annulation plus lointaine que la liste ne change rien à ce que la personne attend.
+     */
+    private static List<OccurrenceDIntervention> retenues(List<OccurrenceDIntervention> parDebut) {
+        List<OccurrenceDIntervention> prevues = parDebut.stream()
+                .filter(occurrence -> occurrence.annulationEventuelle().isEmpty()).limit(AU_PLUS).toList();
+        Instant borne = prevues.size() < AU_PLUS ? Instant.MAX : prevues.getLast().periode().debut();
+        List<OccurrenceDIntervention> annulees = parDebut.stream()
+                .filter(occurrence -> occurrence.annulationEventuelle().isPresent())
+                .filter(occurrence -> !occurrence.periode().debut().isAfter(borne)).limit(AU_PLUS).toList();
+        return Stream.concat(prevues.stream(), annulees.stream()).sorted(PAR_DEBUT).toList();
     }
 
     private ProchaineVisite visite(ContexteAutorisation contexte, OccurrenceDIntervention occurrence,

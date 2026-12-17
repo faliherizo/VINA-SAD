@@ -103,31 +103,53 @@ const heureDeLEtablissement = (date) => new Intl.DateTimeFormat('en-CA', {
   timeZone: FUSEAU, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 }).format(date);
 
-/** Une demi-heure entière à l'heure de l'établissement, décalée de quelques heures de maintenant. */
+/**
+ * Une demi-heure commençant au quart d'heure, à l'heure de l'établissement, décalée de quelques heures de maintenant.
+ * Au quart d'heure plutôt qu'à la demi-heure : une nuit de passes répétées prend sinon tous les débuts de la journée.
+ */
 function fenetre(maintenant, heures) {
   const debut = new Date(maintenant.getTime() + heures * 3_600_000);
-  debut.setUTCMinutes(debut.getUTCMinutes() < 30 ? 0 : 30, 0, 0);
+  debut.setUTCMinutes(Math.floor(debut.getUTCMinutes() / 15) * 15, 0, 0);
   const fin = new Date(debut.getTime() + DONNEES.planification.dureeMinutes * 60_000);
   return { jour: jourDeLEtablissement(debut), debut: heureDeLEtablissement(debut), fin: heureDeLEtablissement(fin) };
 }
 
 /**
- * Les débuts (« 2026-12-10 14:30 ») des visites non annulées de la tournée de l'intervenante : une passe lancée moins
+ * Les débuts (« 2026-12-10 14:30 ») de toutes les visites de la tournée de l'intervenante : une passe lancée moins
  * d'une demi-heure après la précédente tomberait sinon sur la visite que celle-ci a déjà rendue, et le parcours, qui
  * vise la visite par son heure, ouvrirait la mauvaise.
  */
 async function creneauxOccupes() {
   const { visites } = await lire('intervenante', '/api/terrain/tournee');
-  return new Set(visites.filter((visite) => !visite.annulee).map((visite) => `${visite.jour} ${visite.debut}`));
+  // Les visites annulées restent affichées dans la tournée, à leur heure : le parcours, qui vise une visite par son
+  // heure, ouvrirait celle qu'une passe précédente a annulée en se nettoyant. Leur créneau est donc pris aussi.
+  return new Set(visites.map((visite) => `${visite.jour} ${visite.debut}`));
 }
 
-/** La première demi-heure libre à partir de « heures », en reculant (pas < 0) ou en avançant (pas > 0). */
-function fenetreLibre(maintenant, heures, pas, occupees) {
-  for (let essai = 0; essai < 8; essai++) {
-    const candidate = fenetre(maintenant, heures + essai * pas);
-    if (!occupees.has(`${candidate.jour} ${candidate.debut}`)) return candidate;
+/**
+ * La première demi-heure libre parmi les décalages (en heures) essayés dans l'ordre. Une fenêtre doit tenir dans le
+ * jour de la tournée (« jour ») : l'API refuse celle qui franchit minuit, et la tournée du jour ne montrerait pas une
+ * visite de la veille.
+ */
+function fenetreLibre(maintenant, decalages, occupees, jour) {
+  for (const heures of decalages) {
+    const candidate = fenetre(maintenant, heures);
+    const tientDansLeJour = candidate.jour === jour && candidate.fin > candidate.debut;
+    if (tientDansLeJour && !occupees.has(`${candidate.jour} ${candidate.debut}`)) return candidate;
   }
   throw new Error('aucune demi-heure libre dans la tournée de l\'intervenante');
+}
+
+/** Les décalages à partir de « depuis », sur « nombre » pas de « pas » heures. */
+const quartsDHeure = (depuis, pas, nombre) => Array.from({ length: nombre }, (_, rang) => depuis + rang * pas);
+
+/**
+ * La visite passée : d'abord en reculant depuis l'heure visée, puis, si les passes précédentes ont pris le début de
+ * la journée, entre l'heure visée et une heure avant maintenant (la visite doit être finie pour se confirmer).
+ */
+function decalagesPasses(heuresAvant) {
+  const enRemontant = quartsDHeure(-heuresAvant + 0.25, 0.25, Math.max(0, (heuresAvant - 1) * 4));
+  return [...quartsDHeure(-heuresAvant, -0.25, 16), ...enRemontant];
 }
 
 async function valeur(type, code) {
@@ -161,8 +183,11 @@ async function preparer() {
   const maintenant = new Date();
   const p = DONNEES.planification;
   const occupees = await creneauxOccupes();
-  const passee = await planifier(execution, fenetreLibre(maintenant, -p.visitePasseeHeuresAvant, -0.5, occupees));
-  const aVenir = await planifier(execution, fenetreLibre(maintenant, p.visiteAVenirHeuresApres, 0.5, occupees));
+  const aujourdHui = jourDeLEtablissement(maintenant);
+  const passee = await planifier(execution,
+    fenetreLibre(maintenant, decalagesPasses(p.visitePasseeHeuresAvant), occupees, aujourdHui));
+  const aVenir = await planifier(execution,
+    fenetreLibre(maintenant, quartsDHeure(p.visiteAVenirHeuresApres, 0.25, 16), occupees, aujourdHui));
   const etat = { execution, debutDeLaPasse: maintenant.toISOString(), visites: { passee, aVenir } };
   ecrireLEtat(etat);
   // Les variables des parcours : le shell les lit telles quelles.

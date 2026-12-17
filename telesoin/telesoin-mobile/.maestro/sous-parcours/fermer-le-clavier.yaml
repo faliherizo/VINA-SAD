@@ -1,0 +1,19 @@
+# Ferme le clavier ouvert par une saisie. Sur Android, hideKeyboard suffit. Sur iPhone, le pavé numérique n'a pas de
+# touche de fermeture et Maestro ne sait pas le fermer : on touche l'étiquette du champ, un texte que rien ne capte,
+# et l'écran (keyboardShouldPersistTaps="handled") ferme le clavier. ETIQUETTE : le texte de l'étiquette.
+# Le champ porte le même nom accessible que son étiquette (WCAG 2.5.3) : « above » retient l'étiquette, posée au-dessus
+# du champ, et non le champ lui-même, que toucher garderait ouvert.
+appId: ca.vinaitsolution.telesoin
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: ${ETIQUETTE}
+          above: ${ETIQUETTE}
