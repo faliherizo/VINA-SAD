@@ -21,3 +21,4 @@ jusqu'à Android 12, `READ_MEDIA_IMAGES` au-delà.
 | CE-03 | `app.json` | Croiser déclarées et bloquées | Aucune permission à la fois déclarée et bloquée | Configuration non contradictoire |
 | CE-04 | `MonCompte.tsx` | Chercher une demande d'accès à la photothèque | Aucun appel à `requestMediaLibraryPermissionsAsync`; `launchImageLibraryAsync` ouvre le sélecteur | Le choix d'une photo n'exige aucune permission |
 | CE-05 | `app.json`, `SalleDAppel.tsx` (US-634) | Lire les textes d'usage iOS et l'ordre explication → demande | La caméra dit le repli audio, le micro dit pourquoi; l'explication à l'écran précède la demande du système | Permissions expliquées avant la demande |
+| CE-06 | `app.json` | Lire `allowBackup` | `false` : ni la session, ni la tournée, ni les mesures en attente ne partent dans la sauvegarde Android du téléphone; `outils/construire-apk.sh` le revérifie dans l'APK construit | 16.11, 23.9 : données locales protégées |

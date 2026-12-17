@@ -178,11 +178,7 @@ par diapositive (`tournage-appareil.ts`), de même forme que celles du navigateu
 
 ```bash
 # dans telesoin-mobile, l'APK relié à la pile de tournage (« adb reverse » fait le pont)
-export EXPO_PUBLIC_RACINE_API=http://localhost:14400 EXPO_PUBLIC_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
-npx expo export:embed --platform android --dev false --entry-file index.ts \
-  --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
-(cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64)
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+outils/construire-apk.sh film /tmp/telesoin-film.apk && adb install -r /tmp/telesoin-film.apk
 # une fois par téléphone simulé : le lecteur d'écran d'Appium (il reste en marche, « uiautomator dump » est trop lent)
 npm pack appium-uiautomator2-server@11.7.12 && tar xzf appium-uiautomator2-server-*.tgz
 for apk in package/apks/*.apk; do adb install -r -g "$apk"; done

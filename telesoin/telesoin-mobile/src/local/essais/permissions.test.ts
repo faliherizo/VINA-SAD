@@ -11,6 +11,7 @@ import { describe, it } from 'node:test';
 const RACINE = resolve(__dirname, '../../..');
 
 interface ConfigurationAndroid {
+  readonly allowBackup?: boolean;
   readonly permissions: readonly string[];
   readonly blockedPermissions: readonly string[];
 }
@@ -48,6 +49,10 @@ describe('Permissions de l’application mobile', () => {
   it('CE-03 — aucune permission n’est à la fois déclarée et bloquée', () => {
     const contradictoires = android.permissions.filter((nom) => android.blockedPermissions.includes(nom));
     assert.deepEqual(contradictoires, []);
+  });
+
+  it('CE-06 — Android ne copie pas les données de l’application dans la sauvegarde du téléphone (16.11, 23.9)', () => {
+    assert.equal(android.allowBackup, false);
   });
 
   it('CE-05 — la caméra et le micro de l’appel s’expliquent avant la demande du système (US-634)', () => {

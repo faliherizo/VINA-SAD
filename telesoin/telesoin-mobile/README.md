@@ -319,6 +319,13 @@ soient pas découverts la veille du dépôt.
 7. **Signature Android** : laisser EAS gérer la clé, ou déposer une clé existante. Une clé perdue ne
    se remplace pas : l'application doit alors être republiée sous un autre identifiant.
 
+## APK de livraison, construit sur ce poste
+
+`outils/construire-apk.sh livraison <fichier.apk>` régénère le projet natif depuis `app.json`, construit, signe, puis
+relit l'APK obtenu : adresse du serveur, permissions exigées et bloquées, sauvegarde Android interdite, ni débogage ni
+trafic en clair. La clé reste hors du dépôt (`~/cles-de-livraison/telesoin-android.p12`, mot de passe au trousseau
+macOS, service `telesoin-cle-android`) : sans elle, une mise à jour ne s'installe plus par-dessus la version en place.
+
 ## Démonstration sur simulateur et émulateur (ADR-0132)
 
 `outils/demontrer-sur-appareils.sh [ios|android|tous]` produit les projets natifs (`expo prebuild`; `android/` et
