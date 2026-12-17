@@ -58,7 +58,14 @@ until [[ "$("$ADB" -s "$SERIE" shell getprop sys.boot_completed | tr -d '\r')" =
 # OVH_APK : l'APK à éprouver, par exemple celle de livraison (outils/construire-apk.sh livraison), qui sera publiée.
 APK="${OVH_APK:-$ICI/android/app/build/outputs/apk/debug/app-debug.apk}"
 [[ -f "$APK" ]] || { noter "ÉCHOUÉ  APK absente : $APK (outils/demontrer-sur-appareils.sh android la construit)"; exit 1; }
-"$ADB" -s "$SERIE" install -r "$APK" >/dev/null
+# Une APK signée d'une autre clé (développement contre livraison) est refusée en mise à jour : Android garderait
+# l'ancienne, et la passe éprouverait une application qui n'est pas celle qu'on croit. On la retire d'abord.
+if ! POSE=$("$ADB" -s "$SERIE" install -r "$APK" 2>&1); then
+  grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE <<<"$POSE" \
+    || { noter "ÉCHOUÉ  installation de $APK : $(tail -1 <<<"$POSE")"; exit 1; }
+  "$ADB" -s "$SERIE" uninstall "$PAQUET" >/dev/null
+  "$ADB" -s "$SERIE" install "$APK" >/dev/null || { noter "ÉCHOUÉ  installation de $APK après retrait"; exit 1; }
+fi
 # Une configuration gérée laissée par la démonstration sur doublure (ordre d'effacement, serveur imposé) fausserait
 # la passe : l'émulateur est rendu sans console MDM.
 "$ADB" -s "$SERIE" root >/dev/null 2>&1 && "$ADB" -s "$SERIE" wait-for-device
