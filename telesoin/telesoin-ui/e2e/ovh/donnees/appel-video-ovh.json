@@ -1,0 +1,21 @@
+{
+  "_description": "Vidéoconférence sur un vrai serveur (OVH ou pile locale) et son serveur média : l'infirmière appelle l'usagère depuis le dossier, l'usagère répond, refuse ou voit l'appel cesser dans son espace web. Cas décrits dans appel-video-ovh.cas.md.",
+  "appelante": "intervenante",
+  "appelee": "usagere",
+  "usager": "11111111-1111-4111-8111-111111111111",
+  "nature": "Suivi programmé",
+  "relectureMs": 6000,
+  "largeurs": [360, 390, 768, 1280, 1680],
+  "libelles": {
+    "sonnerieVideo": "Appel vidéo de votre équipe de soins",
+    "sonnerieAudio": "Appel audio de votre équipe de soins",
+    "pasMaintenant": "Pas maintenant",
+    "enCours": "En cours",
+    "termine": "L'appel est terminé."
+  },
+  "etats": {
+    "termine": "TERMINE",
+    "refuse": "REFUSE",
+    "annule": "ANNULE"
+  }
+}

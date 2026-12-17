@@ -317,7 +317,12 @@ import { LIBELLES_APPEL } from './libelles-appel';
       align-items: center;
     }
 
-    .appel__scene video {
+    /* ::ng-deep : les vidéos sont créées par la bibliothèque du serveur média, sans l'attribut
+       d'encapsulation du composant; sans lui, la règle ne les atteint pas et une vidéo à sa
+       largeur native déborde d'un téléphone (378 px sur 360). La portée reste la scène. */
+    .appel__scene ::ng-deep video {
+      display: block;
+      max-width: 100%;
       width: 100%;
       border-radius: var(--ts-rayon-m);
       background: #000;
