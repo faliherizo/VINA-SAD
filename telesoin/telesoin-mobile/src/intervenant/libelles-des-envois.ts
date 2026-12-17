@@ -1,4 +1,5 @@
 import { IssueDeLaDecision } from './envois';
+import { echeanceDite } from './libelles-de-la-remise';
 
 /** Libellés du témoin et de l'écran « Envois et hors ligne » (M10) : l'écran n'écrit aucune phrase lui-même. */
 export const libellesDesEnvois = {
@@ -30,7 +31,7 @@ export const libellesDesEnvois = {
   garde: "Ce que garde l'appareil",
   chiffre: 'La tournée, les brouillons et les saisies en attente sont chiffrés; la clé reste dans le trousseau du système.',
   memoireSeule: 'Cet appareil n’offre pas de trousseau sécurisé : rien n’est écrit sur l’appareil, tout reste en mémoire.',
-  effacement: (le: string) => `Effacement le ${le}, réseau ou non.`,
+  effacement: (expireA: string, fuseau?: string) => `Effacement le ${echeanceDite(expireA, 'fr-CA', fuseau)}, réseau ou non.`,
 } as const;
 
 const ISSUES: Readonly<Record<IssueDeLaDecision, string>> = {

@@ -192,9 +192,9 @@ export function MaTournee({ tournee }: Proprietes) {
   return (
     <Ecran titre={libelles.titre}>
       <Text style={styles.texte} accessibilityLiveRegion="polite">
-        {provenance(origine, paquet?.telechargeA ?? null)}
+        {provenance(origine, paquet?.telechargeA ?? null, paquet?.fuseau)}
       </Text>
-      {paquet ? <Text style={styles.texte}>{expiration(paquet.expireA)}</Text> : null}
+      {paquet ? <Text style={styles.texte}>{expiration(paquet.expireA, paquet.fuseau)}</Text> : null}
       <BandeauHorsLigne enLigne={enLigne} traces={traces} />
       <View style={tournee.coffre.persistant ? styles.bandeau : styles.avertissement} accessibilityRole="text">
         <Text style={styles.texte}>{tournee.coffre.persistant ? libelles.chiffre : libelles.memoireSeule}</Text>
@@ -289,7 +289,7 @@ function Visite({ paquet, visite, ouverte, basculer, tournee, apresSaisie }: Pro
           <Text style={styles.texte}>{[visite.mode, visite.service].filter(Boolean).join(' · ')}</Text>
           {visite.annulee ? <Text style={styles.texteFort}>{libelles.annulee}</Text> : null}
         </View>
-        {dossier ? (
+        {dossier && !visite.annulee ? (
           <Fiche paquet={paquet} visite={visite} dossier={dossier} tournee={tournee} apresSaisie={apresSaisie}
             enCours={enCours} changer={setEnCours} />
         ) : null}

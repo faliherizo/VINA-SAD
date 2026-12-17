@@ -160,6 +160,7 @@ describe('CE-06 — Libellés de la journée', () => {
     assert.equal(l.visitesDetail(6, 4), "6 aujourd'hui · 4 à venir");
     assert.equal(l.tachesDetail(3, 1), '3 ouvertes · 1 en retard');
     assert.equal(l.tachesDetail(3, 0), '3 ouvertes');
+    assert.equal(l.tachesDetail(1, 0), '1 ouverte');
     assert.equal(l.tachesDetail(3, 1, 2), '2 à voir · 3 ouvertes · 1 en retard', 'US-632 : celles jamais ouvertes');
     assert.equal(l.tachesDetail(3, 0, 0), '3 ouvertes');
     assert.deepEqual([0, 1, 2].map(l.aSignerDetail), ['Rien à signer', '1 document en attente', '2 documents en attente']);

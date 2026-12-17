@@ -17,7 +17,7 @@ export const libellesDeLaJournee = {
   visitesDetail: (total: number, aVenir: number) => `${total} aujourd'hui · ${aVenir} à venir`,
   taches: 'Tâches',
   tachesDetail: (ouvertes: number, enRetard: number, aVoir = 0) =>
-    [aVoir > 0 ? `${aVoir} à voir` : '', `${ouvertes} ouvertes`, enRetard > 0 ? `${enRetard} en retard` : '']
+    [aVoir > 0 ? `${aVoir} à voir` : '', `${ouvertes} ouverte${ouvertes > 1 ? 's' : ''}`, enRetard > 0 ? `${enRetard} en retard` : '']
       .filter(Boolean).join(' · '),
   aSigner: 'À signer',
   aSignerDetail: (nombre: number) => (nombre > 0 ? `${nombre} document${nombre > 1 ? 's' : ''} en attente` : 'Rien à signer'),

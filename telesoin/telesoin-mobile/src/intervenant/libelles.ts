@@ -1,6 +1,7 @@
 import { RaisonSansCarte } from './carte-de-tournee';
 import { NatureDeSaisie, PlanDeTournee } from './contrats';
 import { EtatDeSaisie } from './file-de-saisies';
+import { echeanceDite } from './libelles-de-la-remise';
 import { BilanDeSynchronisation } from './synchroniseur';
 import { ProvenanceDuPaquet } from './tournee';
 
@@ -142,12 +143,12 @@ export function libelleDeLEtat(etat: EtatDeSaisie): string {
   return ETATS[etat];
 }
 
-export function provenance(provenanceDuPaquet: ProvenanceDuPaquet, telechargeA: string | null): string {
+export function provenance(provenanceDuPaquet: ProvenanceDuPaquet, telechargeA: string | null, fuseau?: string): string {
   if (provenanceDuPaquet === 'serveur') {
     return 'Tournée à jour, téléchargée à l’instant.';
   }
   return provenanceDuPaquet === 'appareil'
-    ? `Hors ligne : tournée téléchargée le ${telechargeA ?? '—'}.`
+    ? `Hors ligne : tournée téléchargée le ${telechargeA ? echeanceDite(telechargeA, 'fr-CA', fuseau) : '—'}.`
     : libelles.aucunPaquet;
 }
 
@@ -169,8 +170,8 @@ export function etatDuReseau(enLigne: boolean, enAttente: number): string | null
   return `Hors ligne : ${saisies} sur l’appareil; l’envoi partira de lui-même au retour du réseau.`;
 }
 
-export function expiration(expireA: string): string {
-  return `Cette tournée s’effacera de l’appareil le ${expireA}, réseau ou non.`;
+export function expiration(expireA: string, fuseau?: string): string {
+  return `Cette tournée s’effacera de l’appareil le ${echeanceDite(expireA, 'fr-CA', fuseau)}, réseau ou non.`;
 }
 
 export function bilan(resultat: BilanDeSynchronisation): string {

@@ -5467,7 +5467,7 @@
         },
         {
           "action": "voir",
-          "texte": "Cette tournée s’effacera de l’appareil le 2099-01-01T00:00:00Z, réseau ou non."
+          "texte": "Cette tournée s’effacera de l’appareil le 31 décembre 2098 à 19 h 00, réseau ou non."
         },
         {
           "action": "aucunEnvoi"
