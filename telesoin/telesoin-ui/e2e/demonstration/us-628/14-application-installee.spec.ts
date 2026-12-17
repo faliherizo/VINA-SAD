@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 
 import { USAGER, dansJours, partage } from './intervenante/communs';
+import { assurerLaFicheDeVisite } from './intervenante/fiche-de-visite';
 import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
 import { enCoulisses } from './moteur/coulisses';
 import { offrirLaSignatureDeLUsager } from './moteur/parametres';
@@ -104,6 +105,7 @@ async function depuisUneSaisieEnAttente(scene: SceneAuTelephone): Promise<void> 
 filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
   'DEMO-APP-01': {
     avant: async (scene) => {
+      await assurerLaFicheDeVisite(lireLeScenario(PROFIL).partage['fiche'] as Parameters<typeof assurerLaFicheDeVisite>[0]);
       await assurerLesVisites(scene);
       await depuisLaConnexion(scene);
     },
@@ -296,6 +298,8 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
       },
       sante: async (scene) => {
         await scene.ouvrirLOnglet('Ma santé');
+        // Défiler avant la réponse du serveur dépasserait ce qu'elle insère en tête de page.
+        await scene.telephone.attendre(/Insuffisance cardiaque/, 30_000);
         await scene.montrer(/Insuffisance cardiaque/, 2500);
       },
     },

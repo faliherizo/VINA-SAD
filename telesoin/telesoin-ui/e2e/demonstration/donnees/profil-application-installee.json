@@ -26,10 +26,21 @@
   ],
   "partage": {
     "visites": {
-      "premiereHeure": "15:00",
+      "premiereHeure": "08:30",
       "premiereLieu": "Domicile de l'usagère, au téléphone",
-      "secondeHeure": "16:00",
+      "secondeHeure": "10:00",
       "secondeLieu": "Domicile de l'usagère, sans réseau"
+    },
+    "fiche": {
+      "adresse": { "adresseCivique": "350, rue de la Démonstration", "complement": "app. 4", "municipalite": "Québec", "province": "QC", "codePostal": "G1K 3X2", "indications": "Sonner deux fois" },
+      "consigne": "Chien dans la cour : appeler avant d'entrer.",
+      "plan": {
+        "type": "Plan thérapeutique infirmier (PTI)",
+        "titre": "Plan thérapeutique infirmier — plaie au talon",
+        "problematique": "Plaie de pression au talon droit",
+        "objectif": "Cicatrisation complète en 4 semaines",
+        "moyens": "Pansement hydrocolloïde aux 2 jours; décharge du talon"
+      }
     }
   },
   "diapositives": [
