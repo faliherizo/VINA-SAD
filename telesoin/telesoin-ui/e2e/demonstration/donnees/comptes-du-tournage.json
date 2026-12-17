@@ -1,9 +1,17 @@
 {
   "_description": "Comptes ouverts par le tournage lui-même (acte 12, isolation des établissements), sur la pile locale de tournage seulement : ils n'existent ni au jeu de démonstration ni sur le serveur OVH. Noms fictifs; même mot de passe de démonstration que comptes-ovh.json.",
+  "profils": {
+    "_description": "Le nom et le métier que chacun inscrit à « Mon compte » avant le tournage de l'application mobile : sans eux, l'écran montre l'identifiant du compte. « collegue » est un compte du jeu de démonstration.",
+    "intervenante": { "nom": "Julie Tremblay", "metier": "INFIRMIERE" },
+    "collegue": { "nom": "Marie Côté", "metier": "INFIRMIERE" },
+    "usagere": { "nom": "Louise Tremblay", "metier": "AUTRE" },
+    "proche": { "nom": "Marc Tremblay", "metier": "AUTRE" }
+  },
   "comptes": {
     "administrationGaspesie": { "identifiant": "admin.gaspesie", "nom": "Hélène Arsenault" },
     "intervenanteGaspesie": { "identifiant": "inf.arsenault", "nom": "Nadine Arsenault" },
     "administrationBasSaintLaurent": { "identifiant": "admin.bas-saint-laurent", "nom": "Denis Pelletier" },
-    "intervenanteBasSaintLaurent": { "identifiant": "inf.pelletier", "nom": "Carole Pelletier" }
+    "intervenanteBasSaintLaurent": { "identifiant": "inf.pelletier", "nom": "Carole Pelletier" },
+    "collegue": { "identifiant": "inf.cote", "nom": "Marie Côté" }
   }
 }

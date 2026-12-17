@@ -5,6 +5,7 @@ import { assurerLaFicheDeVisite } from './intervenante/fiche-de-visite';
 import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
 import { enCoulisses } from './moteur/coulisses';
 import { offrirLaSignatureDeLUsager } from './moteur/parametres';
+import { assurerLesNoms } from './moteur/profils';
 import { motif } from './moteur/scene';
 import { lireLeScenario } from './moteur/scenario';
 import { SceneAuTelephone, contient, exact, filmerLApplicationInstallee } from './moteur/tournage-appareil';
@@ -45,6 +46,7 @@ let connecte: string | null = null;
 
 /** L'application telle qu'au premier jour, prête à la connexion filmée. */
 async function depuisLaConnexion(scene: SceneAuTelephone): Promise<void> {
+  await assurerLesNoms();
   await scene.telephone.retablirLeReseau();
   await scene.telephone.remettreANeuf();
   await scene.telephone.attendre(/Votre identifiant/, 120_000);
