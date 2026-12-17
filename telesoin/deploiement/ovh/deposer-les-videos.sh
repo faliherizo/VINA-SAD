@@ -52,8 +52,10 @@ fi
 grep -q '"version": 1' "$SOURCE/manifeste.json" \
     || { echo "$SOURCE/manifeste.json n'est pas un manifeste de vitrine (version 1) : relancer npm run videos:ovh" >&2; exit 65; }
 
-echo "Publication des vidéos dans ~/$racine/videos-des-exigences sur $hote…"
-tar --no-xattrs -C "$SOURCE" -cf - manifeste.json film criteres cas \
+echo "Publication des vidéos dans ~/$racine/videos-des-exigences sur ${hote}…"
+# COPYFILE_DISABLE : sans lui, le tar de macOS joint un « ._<nom> » (attributs AppleDouble) à chaque fichier, que la
+# vitrine servirait comme s'il s'agissait de vidéos.
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$SOURCE" -cf - manifeste.json film criteres cas \
     | "${SSH[@]}" "$hote" "set -e; r=~/$racine; test -f \$r/.env || { echo 'palier non préparé : ~/$racine/.env absent' >&2; exit 3; }; rm -rf \$r/videos-des-exigences.nouveau; mkdir -p \$r/videos-des-exigences.nouveau \$r/videos-des-exigences; tar -xf - -C \$r/videos-des-exigences.nouveau; chmod -R a+rX \$r/videos-des-exigences.nouveau; rm -rf \$r/videos-des-exigences.ancien; mv \$r/videos-des-exigences \$r/videos-des-exigences.ancien; mv \$r/videos-des-exigences.nouveau \$r/videos-des-exigences; rm -rf \$r/videos-des-exigences.ancien"
 
 # Réglage du palier : ajouté seulement s'il est absent — une valeur posée à la main l'emporte.

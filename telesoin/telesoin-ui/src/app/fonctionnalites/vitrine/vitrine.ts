@@ -15,6 +15,7 @@ import { libellesDeLEcran } from '../../noyau/libelles';
 import { LIBELLES_VITRINE } from './libelles-vitrine';
 import {
   CasFilme,
+  ActeDuFilm,
   CritereFilme,
   Manifeste,
   VideosDesExigences,
@@ -196,9 +197,35 @@ interface SectionFilmee {
                     <ng-container *ngTemplateOutlet="lecteur; context: { $implicit: film, decrit: 'description-du-film' }" />
                     <div class="lecteur__description" id="description-du-film">
                       <p class="lecteur__duree">{{ t('ecran.vitrine.duree', { duree: formater(film.duree) }) }}</p>
-                      <p>{{ t('ecran.vitrine.ce-que-montre-le-film', { criteres: criteresFilmes() }) }}</p>
+                      @if (film.actes?.length) {
+                        <p>{{ t('ecran.vitrine.ce-que-montre-le-film-par-profil', {
+                          actes: film.actes!.length, chapitres: nombreDeChapitres(film.actes!) }) }}</p>
+                      } @else {
+                        <p>{{ t('ecran.vitrine.ce-que-montre-le-film', { criteres: criteresFilmes() }) }}</p>
+                      }
                     </div>
                   </div>
+                  @if (film.actes?.length) {
+                    <ol class="actes-du-film">
+                      @for (acte of film.actes!; track acte.debut) {
+                        <li>
+                          <details>
+                            <summary>{{ t('ecran.vitrine.acte-du-film', {
+                              debut: formater(acte.debut), titre: acte.titre, chapitres: acte.chapitres.length }) }}</summary>
+                            <ol class="actes-du-film__chapitres">
+                              @for (chapitre of acte.chapitres; track chapitre.id) {
+                                <li>
+                                  <p class="actes-du-film__titre">{{ t('ecran.vitrine.chapitre-du-film', {
+                                    debut: formater(chapitre.debut), criteres: chapitre.criteres.join(', '), titre: chapitre.titre }) }}</p>
+                                  <p>{{ chapitre.description }}</p>
+                                </li>
+                              }
+                            </ol>
+                          </details>
+                        </li>
+                      }
+                    </ol>
+                  }
                 }
 
                 <h3 class="demonstration__titre">{{ t('ecran.vitrine.les-criteres-section-par-section') }}</h3>
@@ -539,6 +566,10 @@ export class Vitrine {
   }
 
   /** « 1:05 », ou « 1:02:05 » passé l'heure : la durée réelle, à vitesse 1×. */
+  protected nombreDeChapitres(actes: readonly ActeDuFilm[]): number {
+    return actes.reduce((somme, acte) => somme + acte.chapitres.length, 0);
+  }
+
   protected formater(secondes: number): string {
     const entieres = Math.round(secondes);
     const heures = Math.floor(entieres / 3600);
