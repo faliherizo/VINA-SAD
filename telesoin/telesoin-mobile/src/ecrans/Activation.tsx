@@ -68,7 +68,7 @@ export function Activation({ jeton, racine, onTermine }: Proprietes) {
 
   if (compte) {
     return (
-      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+      <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={styles.titre}>Votre compte est ouvert</Text>
         <Text style={styles.etiquette}>Votre identifiant de connexion :</Text>
         <Text style={styles.identifiant} selectable>{compte.identifiant}</Text>
@@ -87,7 +87,7 @@ export function Activation({ jeton, racine, onTermine }: Proprietes) {
   }
 
   return (
-    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]}>
+    <ScrollView style={styles.ecran} contentContainerStyle={[styles.contenu, borne]} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={styles.titre}>Activer votre compte</Text>
       <Text style={styles.precision}>
         Saisissez le code de remise que votre équipe de soins vous a donné et la date de naissance de la personne
