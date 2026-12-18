@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 import { USAGER, dansJours, partage } from './intervenante/communs';
 import { assurerLaFicheDeVisite } from './intervenante/fiche-de-visite';
 import { Visite, assurerLaVisiteDAujourdhui, plusTard } from './intervenante/visites';
+import { InfirmiereAuPoste, pontsDuServeurMedia } from './appel/infirmiere-au-poste';
 import { enCoulisses } from './moteur/coulisses';
 import { offrirLaSignatureDeLUsager } from './moteur/parametres';
 import { assurerLesNoms } from './moteur/profils';
@@ -39,6 +40,14 @@ function ligne(rang: Rang): RegExp {
   const { debut } = visites.get(rang)!;
   return new RegExp(`^${motif(`${debut}–${plusTard(debut, 30)} · ${USAGER.nom}. `)}Ouvrir`);
 }
+
+// ————— L'appel vidéo (DEMO-APP-12) : l'infirmière à son poste, la personne au téléphone —————
+
+const LOUISE = '11111111-1111-4111-8111-111111111111';
+const NATURE_DE_L_APPEL = 'Suivi programmé';
+interface AppelLu { readonly identifiant: string; readonly avecVideo: boolean; readonly etat: string; readonly participants: readonly unknown[] }
+let infirmiere: InfirmiereAuPoste | null = null;
+let appelFilme: string | null = null;
 
 // ————— Hors champ : qui tient le téléphone, et à quel écran —————
 
@@ -323,6 +332,48 @@ filmerLApplicationInstallee(PROFIL, "L'application mobile installée", {
         await scene.toucher(exact('Mes consentements'), { rang: -1 });
         await scene.montrer(/Communications/, 2500);
       },
+    },
+  },
+
+  'DEMO-APP-12': {
+    avant: async (scene) => {
+      await scene.telephone.joindreLeServeurMedia(pontsDuServeurMedia());
+      await dansLApplication(scene);
+      await scene.ouvrirLOnglet('Accueil');
+      infirmiere = await InfirmiereAuPoste.ouvrir();
+    },
+    gestes: {
+      sonnerie: async (scene) => {
+        appelFilme = await infirmiere!.appelerEnVideo(LOUISE, NATURE_DE_L_APPEL);
+        await scene.telephone.attendre(/Votre équipe vous appelle en vidéo/, 30_000);
+        await scene.montrer(/^Refuser l['’]appel/, 2500);
+      },
+      repondre: async (scene) => {
+        await scene.toucher(exact('Répondre'));
+        // Caméra et micro sont accordés à l'installation : l'explication qui les précède est épargnée (US-634).
+        await scene.telephone.attendre(/^Appel en cours/, 45_000);
+        await infirmiere!.attendreLaPersonne();
+        await scene.tenir(5000);
+      },
+      raccrocher: async (scene) => {
+        await scene.toucher(exact('Raccrocher'));
+        await infirmiere!.attendreLaFin();
+        await scene.telephone.attendre(exact('Prochaine visite'), 30_000);
+        await scene.tenir(2000);
+      },
+    },
+    apres: async () => {
+      try {
+        const appel = await enCoulisses('intervenante', ({ lire }) => lire<{ elements: readonly AppelLu[] }>(
+          `/api/appels/usagers/${LOUISE}?page=0&taille=20`));
+        const filme = appel.elements.find((un) => un.identifiant === appelFilme);
+        expect(filme?.avecVideo, 'un appel vidéo').toBe(true);
+        expect(filme?.etat, 'terminé par la personne').toBe('TERMINE');
+        expect(filme?.participants.length, 'la personne est entrée dans la salle').toBeGreaterThan(0);
+      } finally {
+        await infirmiere?.fermer();
+        infirmiere = null;
+      }
     },
   },
 

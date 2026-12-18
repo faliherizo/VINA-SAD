@@ -18,6 +18,9 @@ const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 // TELESOIN_VIDEOS_CAMPAGNE : les vidéos de la campagne OVH, quand elles ont été assemblées dans une autre copie du dépôt.
 const CAMPAGNE = process.env.TELESOIN_VIDEOS_CAMPAGNE ?? join(RACINE, 'src/assets/videos-ovh');
 const FILM = join(RACINE, 'e2e/resultats/demonstration/film');
+const EXIGENCES = join(RACINE, 'e2e/exigences/donnees');
+const DONNEES_DES_EXIGENCES = ['fonctionnelles-sections-01-a-04.json', 'fonctionnelles-sections-05-a-06.json',
+  'fonctionnelles-sections-07-a-12.json'];
 
 /** Le nom que la vitrine donne à chaque profil; un profil inconnu garde son nom de dossier, lisiblement. */
 const TITRES_DES_PROFILS = {
@@ -45,10 +48,26 @@ export function titreDuProfil(profil) {
 }
 
 /**
+ * Le statut de chaque critère tel que les données des exigences le portent aujourd'hui. Le manifeste de la campagne
+ * fige celui du jour du tournage : republier la vitrine sans le relire y laissait « partiel » des critères conformes.
+ */
+export function statutsDesExigences(donnees) {
+  const statuts = new Map();
+  const parcourir = (noeud) => {
+    if (Array.isArray(noeud)) return noeud.forEach(parcourir);
+    if (!noeud || typeof noeud !== 'object') return undefined;
+    if (/^\d+\.\d+$/.test(noeud.id ?? '') && typeof noeud.statut === 'string') statuts.set(noeud.id, noeud.statut);
+    return Object.values(noeud).forEach(parcourir);
+  };
+  donnees.forEach(parcourir);
+  return statuts;
+}
+
+/**
  * Le manifeste de la vitrine, dont le film devient celui par profil. Les débuts des diapositives du montage comptent
  * déjà depuis le début du film; un acte commence à sa première diapositive.
  */
-export function manifesteDeLaVitrine(campagne, film) {
+export function manifesteDeLaVitrine(campagne, film, statuts = new Map()) {
   const actes = film.actes.filter((acte) => acte.chapitres.length > 0).map((acte) => ({
     titre: titreDuProfil(acte.profil),
     debut: arrondi(acte.chapitres[0].debut),
@@ -58,8 +77,10 @@ export function manifesteDeLaVitrine(campagne, film) {
     })),
   }));
   const duree = arrondi(film.duree);
+  const criteres = campagne.criteres?.map((critere) => (statuts.has(critere.id) ? { ...critere, statut: statuts.get(critere.id) } : critere));
   return {
     ...campagne,
+    ...(criteres ? { criteres } : {}),
     totaux: { ...campagne.totaux, dureeDuFilm: duree },
     film: { mp4: 'film/film-complet.mp4', poster: 'film/film-complet.jpg', duree, actes },
   };
@@ -90,7 +111,8 @@ function principal(sortie) {
   // La vignette : une image du premier acte, passé son carton-titre.
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', '8', '-i', join(FILM, 'film-complet.mp4'),
     '-frames:v', '1', '-q:v', '4', join(sortie, 'film', 'film-complet.jpg')]);
-  const manifeste = manifesteDeLaVitrine(campagne, film);
+  const statuts = statutsDesExigences(DONNEES_DES_EXIGENCES.map((nom) => JSON.parse(readFileSync(join(EXIGENCES, nom), 'utf8'))));
+  const manifeste = manifesteDeLaVitrine(campagne, film, statuts);
   writeFileSync(join(sortie, 'manifeste.json'), `${JSON.stringify(manifeste, null, 2)}\n`);
   const chapitres = manifeste.film.actes.reduce((somme, acte) => somme + acte.chapitres.length, 0);
   console.log(`${manifeste.film.actes.length} actes, ${chapitres} diapositives, ${Math.round(manifeste.film.duree / 60)} min — ${sortie}`);

@@ -45,6 +45,9 @@ if [[ ${OVH_PLATEFORME:-android} == ios ]]; then
     || { noter "ÉCHOUÉ  application absente du simulateur $SERIE"; exit 1; }
   # La hiérarchie d'iOS est déjà en points.
   DENSITE=1
+  # Juste après le démarrage du simulateur, ou machine chargée, le pilote XCTest de Maestro dépasse son délai par
+  # défaut : le premier parcours (la connexion) échoue alors et entraîne tous les suivants.
+  export MAESTRO_DRIVER_STARTUP_TIMEOUT=${MAESTRO_DRIVER_STARTUP_TIMEOUT:-240000}
   trap 'node "$OUTIL" nettoyer >>"$SORTIES/controles.log" 2>&1' EXIT
   noter "[ios] $(xcrun simctl list devices booted | grep "$SERIE" | sed 's/^ *//')"
 else

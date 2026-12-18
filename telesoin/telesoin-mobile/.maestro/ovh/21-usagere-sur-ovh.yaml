@@ -124,9 +124,11 @@ env:
     visible: ".*Communications.*"
     timeout: 30000
 - takeScreenshot: OM-U-07-consentements
+# La page s'allonge avec l'historique de chaque consentement : vingt secondes de défilement n'atteignaient plus le bas.
 - scrollUntilVisible:
     element: "Revenir au compte"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Revenir au compte"
 - extendedWaitUntil:
     visible: "Mon compte"

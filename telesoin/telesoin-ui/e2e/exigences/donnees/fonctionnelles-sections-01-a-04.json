@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "1.2", "titre": "Configuration sans développement", "statut": "partielle",
+      "id": "1.2", "titre": "Configuration sans développement", "statut": "implementee",
       "reste": "Restent en français, annoncés lang=\"fr\" : contenus saisis, descriptions du dictionnaire, refus du domaine pas encore passés aux clés, notes de version sans version anglaise complète.",
       "cas": [
         { "id": "EF-1.2-1", "titre": "une valeur de liste s'ajoute; un code en double est refusé", "compte": "administration", "chemin": "/referentiels",
