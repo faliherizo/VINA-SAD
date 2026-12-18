@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { manifesteDeLaVitrine, titreDuProfil } from './vitrine-du-film-par-profil.mjs';
+import { manifesteDeLaVitrine, statutsDesExigences, titreDuProfil } from './vitrine-du-film-par-profil.mjs';
 
 const CAMPAGNE = {
   version: 1, base: '',
@@ -49,4 +49,15 @@ test('remplace le film de la campagne et sa durée, garde les critères et le bi
 test('nomme un profil inconnu par son dossier, lisiblement', () => {
   assert.equal(titreDuProfil('application installee'), 'Application mobile installée');
   assert.equal(titreDuProfil('nouveau-profil'), 'Nouveau profil');
+});
+
+test('porte le statut des données des exigences du jour, pas celui figé au tournage', () => {
+  const campagne = { ...CAMPAGNE, criteres: [{ id: '1.2', statut: 'partielle' }, { id: '9.9', statut: 'partielle' }] };
+  const statuts = statutsDesExigences([
+    { section: 1, exigences: [{ id: '1.2', statut: 'implementee', cas: [{ id: 'OVH-1.2-1', statut: 'x' }] }] },
+    [{ id: '7.6', statut: 'implementee' }],
+  ]);
+  assert.deepEqual([...statuts], [['1.2', 'implementee'], ['7.6', 'implementee']]);
+  const { criteres } = manifesteDeLaVitrine(campagne, FILM, statuts);
+  assert.deepEqual(criteres.map((critere) => critere.statut), ['implementee', 'partielle']);
 });
