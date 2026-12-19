@@ -56,6 +56,17 @@ Sortie : `e2e/resultats/ovh/` (vidéos brutes, `resultats.json`), puis `src/asse
 `montage.json` (ce que le montage a produit) et `manifeste.json`, la forme que lit la vitrine — les 70 critères, chaque
 cas avec sa narration écrite à côté de la vidéo, les cas mobiles rangés sous leur critère (table de la section M).
 
+Avant publication, l'élagage retire des vidéos de cas les passages à la fois **muets et vides** (page d'accueil
+publique ou page blanche filmée pendant qu'un profil se connecte, souvent une quinzaine de secondes), refait les vidéos
+des critères touchés, et donne à un critère sans cas filmé l'extrait des chapitres du film complet qui le démontrent
+(5.4, changements de situation venant de l'hôpital simulé). Le film complet n'est pas touché : les instants de ses
+chapitres, cités dans la grille de conformité, restent exacts.
+
+```bash
+npm run videos:elaguer -- --dossier <copie du dossier publié> --essai   # rapport seulement
+npm run videos:elaguer -- --dossier <copie du dossier publié>
+```
+
 Publication sur la vitrine du serveur, depuis un poste et hors de toute campagne en cours :
 
 ```bash
