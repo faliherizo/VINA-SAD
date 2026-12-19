@@ -75,14 +75,34 @@ class GardeDesLiensInternesTest {
         ConfigurationDuCourtierTempsReel.CourtierTempsReel sansCourtier =
                 new ConfigurationDuCourtierTempsReel.CourtierTempsReel("", 61613, "", "", "");
 
-        GardeDesLiensInternes garde = new ConfigurationDesLiensInternes().gardeDesLiensInternes(antivirus,
-                sansCourtier, true);
-        GardeDesLiensInternes sansAntivirus = new ConfigurationDesLiensInternes().gardeDesLiensInternes(
+        ConfigurationDesLiensInternes configuration = new ConfigurationDesLiensInternes();
+        ConfigurationDesRoutes.Adresses sansRoutes = configuration.adressesDesRoutes("", "", "");
+        GardeDesLiensInternes garde = configuration.gardeDesLiensInternes(antivirus, sansCourtier, sansRoutes, true);
+        GardeDesLiensInternes sansAntivirus = configuration.gardeDesLiensInternes(
                 new ConfigurationAntivirus.ServiceClamAv(null, 3310, Duration.ofSeconds(2), Duration.ofSeconds(30),
-                        1, ""), sansCourtier, true);
+                        1, ""), sansCourtier, sansRoutes, true);
 
         assertThatThrownBy(() -> garde.run(null)).hasMessageContaining("antivirus (clamd)");
         assertThatCode(() -> sansAntivirus.run(null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("ADR-0277 : un moteur des routes joint en clair fait refuser le démarrage; en https, il est admis")
+    void moteursDesRoutes() {
+        ConfigurationDesLiensInternes configuration = new ConfigurationDesLiensInternes();
+        ConfigurationAntivirus.ServiceClamAv sansAntivirus = new ConfigurationAntivirus.ServiceClamAv(null, 3310,
+                Duration.ofSeconds(2), Duration.ofSeconds(30), 1, "");
+        ConfigurationDuCourtierTempsReel.CourtierTempsReel sansCourtier =
+                new ConfigurationDuCourtierTempsReel.CourtierTempsReel("", 61613, "", "", "");
+
+        GardeDesLiensInternes enClair = configuration.gardeDesLiensInternes(sansAntivirus, sansCourtier,
+                configuration.adressesDesRoutes("https://geocodeur:8443", "http://itineraires:5000", ""), true);
+        GardeDesLiensInternes chiffres = configuration.gardeDesLiensInternes(sansAntivirus, sansCourtier,
+                configuration.adressesDesRoutes("https://geocodeur:8443", "https://itineraires:8443",
+                        "https://optimiseur:8443"), true);
+
+        assertThatThrownBy(() -> enClair.run(null)).hasMessageContaining("moteurs des routes (cartographie)");
+        assertThatCode(() -> chiffres.run(null)).doesNotThrowAnyException();
     }
 
     @Test

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Palier } from './paliers.mjs';
 import { ACTIONS } from './retour-arriere.mjs';
-import { COMMANDE_DE_RETOUR, argumentsDesImages, commandeHelm, commandesDAcces, deployerSurAzure } from './azure.mjs';
+import { COMMANDE_DE_RETOUR, argumentsDesImages, commandeHelm, commandesDAcces, deployerSurAzure, variablesDeLaGrappe } from './azure.mjs';
 import { ExecuteurDeDoublure, manifeste } from './essais/doublures.mjs';
 
 const M = manifeste('1.2.3');
@@ -45,6 +45,19 @@ describe('commandesDAcces', () => {
     assert.throws(() => commandesDAcces({ groupe: 'rg', nom: '' }), /TELESOIN_AKS_NOM/);
     assert.throws(() => commandesDAcces({ groupe: 'rg;rm', nom: 'a' }), /TELESOIN_AKS_GROUPE/);
     assert.throws(() => commandesDAcces({}), /requis/);
+  });
+});
+
+describe('variablesDeLaGrappe', () => {
+  it('reprend les sorties Terraform du palier sous les noms que lit la chaîne', () => {
+    const sorties = { TELESOIN_AKS_GROUPE: { value: 'rg-telesoin-production' }, TELESOIN_AKS_NOM: { value: 'aks-telesoin-production' }, autre: { value: 1 } };
+    assert.deepEqual(variablesDeLaGrappe(sorties), { TELESOIN_AKS_GROUPE: 'rg-telesoin-production', TELESOIN_AKS_NOM: 'aks-telesoin-production' });
+  });
+
+  it('refuse des sorties absentes ou piégées', () => {
+    assert.throws(() => variablesDeLaGrappe({}), /TELESOIN_AKS_GROUPE/);
+    assert.throws(() => variablesDeLaGrappe(undefined), /requis/);
+    assert.throws(() => variablesDeLaGrappe({ TELESOIN_AKS_GROUPE: { value: 'rg;rm -rf' }, TELESOIN_AKS_NOM: { value: 'a' } }), /requis/);
   });
 });
 

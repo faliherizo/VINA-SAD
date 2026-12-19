@@ -688,8 +688,14 @@ du dépôt, tous profils compris.
 > ```
 >
 > Les données vont dans `~/telesoin/cartographie`, hors des livraisons. Le `.env` reçoit
-> `TELESOIN_PROFIL_CARTOGRAPHIE=auto-heberge`, `TELESOIN_CARTOGRAPHIE_DONNEES`, les trois `TELESOIN_ROUTES_*` et
-> `TELESOIN_FOND_DE_CARTE`, sans écraser une valeur déjà posée.
+> `TELESOIN_PROFIL_CARTOGRAPHIE=auto-heberge`, `TELESOIN_CARTOGRAPHIE_DONNEES` et `TELESOIN_FOND_DE_CARTE`, sans
+> écraser une valeur déjà posée.
+>
+> - **Liens en TLS (ADR-0277) :** l'API joint les moteurs par leurs relais (`geocodeur-tls`, `itineraires-tls`,
+>   `optimiseur-tls`, port 8443). Le certificat est vérifié contre l'autorité de `certificats-cartographie`, distincte
+>   de celle des autres services. La surcharge **dérive** les `TELESOIN_ROUTES_*` de l'interrupteur : celles du
+>   `.env` (en `http://`, dépôt du 2026-12-10) sont ignorées. Elles peuvent être retirées. OSRM n'écoute que sur sa
+>   boucle locale. Nominatim (8080) et VROOM (3000) écoutent encore sur le réseau interne, sans autre appelant.
 >
 > - **Budget :** environ 0,45 Go de mémoire résidente (limites 96 / 192 / 640 Mio), 1,7 Go d'image Nominatim et
 >   0,4 Go de base de géocodage.

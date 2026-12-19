@@ -33,6 +33,20 @@ images:
   # Redis du serveur média en grappe, quand le chart le fournit (media.grappe.redis.interne, ADR-0210).
   redis: { depot: redis, etiquette: 7.4-alpine }
   courtier: { depot: apache/activemq-artemis, etiquette: "2.40.0" }
+  # Cartographie (ADR-0164, ADR-0277) : les images mêmes du docker-compose, fixées par empreinte (index multi-
+  # architecture relevé au registre public le 2026-12-18). En production, recopiées à l'identique dans l'ACR.
+  itineraires:
+    depot: ghcr.io/project-osrm/osrm-backend
+    etiquette: v5.27.1
+    empreinte: sha256:855614a38f464b0558a2ad6eaa7cb8c139f39887da9b38b485ce453c6e6e6124
+  optimiseur:
+    depot: ghcr.io/vroom-project/vroom-docker
+    etiquette: v1.14.0
+    empreinte: sha256:c0fab009b72c7e93d8614fdbfe16a7269520bd221735bfb62c18656bb7fe5eda
+  geocodeur:
+    depot: mediagis/nominatim
+    etiquette: "4.5"
+    empreinte: sha256:e25b434212b46fadb378fab8054fb3e96bdd69e8d174b0274e5f20e53f15e9f1
 
 # ---------------------------------------------------------------------------- Secrets
 secrets:
@@ -51,6 +65,8 @@ secrets:
     mediaRedis: telesoin-media-redis
     courtier: telesoin-courtier
     certificatsInternes: telesoin-certificats-internes
+    # Mot de passe de la base interne du géocodeur (NOMINATIM_PASSWORD), dans l'espace de noms du géocodeur.
+    geocodeur: telesoin-geocodeur
   # Noms des secrets au Key Vault, par clé du secret Kubernetes. Le certificat interne est un certificat du Key Vault
   # lu comme secret : clé privée et chaîne dans un seul PEM, que nginx et Artemis lisent tels quels.
   objetsKeyVault:
@@ -79,6 +95,8 @@ secrets:
       ca.crt: telesoin-autorite-interne
       public.crt: telesoin-certificat-interne
       private.key: telesoin-certificat-interne
+    geocodeur:
+      NOMINATIM_PASSWORD: telesoin-geocodeur-motdepasse
 
 # Identités de charge de travail (Entra ID) : une par fonction. La migration seule lit le mot de passe du propriétaire
 # du schéma; l'API, celui du compte d'exécution (ADR-0114). Requises avec « keyvault » (⛔ abonnement).
@@ -257,3 +275,58 @@ courtier:
     requests: { cpu: 100m, memory: 512Mi }
     limits: { memory: 1Gi }
   repartitionParZone: DoNotSchedule
+
+# ---------------------------------------------------------------------------- Cartographie
+# Calcul des routes et géocodage OpenStreetMap dans la grappe (P-04 § 2, G-03 § 2; ADR-0164, ADR-0212, ADR-0277) :
+# moteur d'itinéraires OSRM, optimiseur VROOM, géocodeur Nominatim, fond de carte servi par l'interface. Chaque moteur
+# n'écoute en clair que pour son relais TLS voisin (8443), seul port admis, et seulement depuis l'API. Aucune donnée de
+# santé n'y transite : des adresses de lieux et des coordonnées. L'extrait de la région (E-11) est déposé une fois
+# (docs/deploiement/04-azure-aks.md § 6).
+cartographie:
+  actif: false
+  donnees:
+    # Volume partagé en lecture (Azure Files ZRS, RWX) : graphe OSRM (<graphe>.osrm.*) et fond de carte (tuiles/).
+    # Conservé à la désinstallation. revendication : un PVC existant, à la place de celui du chart.
+    revendication: ""
+    classeDeStockage: azurefile-csi-premium
+    taille: 20Gi
+    graphe: rimouski
+    fondDeCarte: rimouski.pmtiles
+  itineraires:
+    repliques: 2
+    repartitionParZone: DoNotSchedule
+    tailleMaxDeMatrice: 1000
+    ressources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 2Gi }
+  optimiseur:
+    repliques: 2
+    repartitionParZone: DoNotSchedule
+    ressources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { memory: 512Mi }
+  geocodeur:
+    # L'image de Nominatim exige root (PostgreSQL embarqué, changement de compte au démarrage) : elle tourne dans son
+    # propre espace de noms, en Pod Security « baseline », hors de celui de Télésoin (« restricted ») — ADR-0277.
+    espaceDeNoms: telesoin-geocodeur
+    repliques: 1
+    # Extrait OpenStreetMap importé au premier démarrage : un fichier d'un PVC de l'espace de noms du géocodeur
+    # (revendication + fichier), ou une adresse HTTPS (PBF_URL). L'un des deux est requis.
+    extrait:
+      revendication: ""
+      fichier: rimouski-adresses.osm.bz2
+      adresse: ""
+    # Sorties HTTPS du téléchargement de l'extrait (avec extrait.adresse seulement).
+    sorties:
+      - ipBlock:
+          cidr: 0.0.0.0/0
+    # Base de Nominatim, une par réplique, reconstituable par un nouvel import (Azure Disk ZRS).
+    stockage:
+      classeDeStockage: managed-csi-premium
+      taille: 64Gi
+    # Import d'une province : plusieurs heures; la sonde de démarrage l'attend jusqu'à ce délai.
+    delaiDImportSecondes: 21600
+    fils: 4
+    ressources:
+      requests: { cpu: 500m, memory: 2Gi }
+      limits: { memory: 6Gi }

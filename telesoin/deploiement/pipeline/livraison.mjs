@@ -14,6 +14,7 @@
 //   verifier-apres-deploiement --adresse … --version … --environnement …
 //   configurer-entra         --configuration <fichier.json> [--simulation] [--rotation-oidc]
 //   amorcer-les-secrets      --key-vault <nom> [--simulation] [--rotation <nom,nom>]
+//   grappe-azure             --sorties <terraform output -json> --format github|azure-devops
 //
 // Les réglages propres à une cible viennent de l'environnement du palier (variables TELESOIN_*, doc 05 § 4) : ni
 // secret ni identifiant dans les arguments, que les journaux de l'orchestrateur affichent.
@@ -31,7 +32,7 @@ import {
   lireLesAttestations, nombreDeSignataires, predicatDePalier,
 } from './promotion.mjs';
 import { verifierApresDeploiement } from './verification.mjs';
-import { deployerSurAzure } from './azure.mjs';
+import { deployerSurAzure, variablesDeLaGrappe } from './azure.mjs';
 import { DeploiementOvh, argumentsSsh } from './ovh.mjs';
 import { executerLesEtapes } from './etapes.mjs';
 import { aReporter, planEntra } from './entra.mjs';
@@ -264,6 +265,13 @@ function commandeAmorcerLesSecrets(argv, d) {
   return 0;
 }
 
+// Les sorties Terraform du palier (deploiement/azure, ADR-0277) deviennent TELESOIN_AKS_GROUPE et TELESOIN_AKS_NOM.
+function commandeGrappeAzure(argv, d) {
+  const o = options(argv, { sorties: TEXTE, format: TEXTE }, ['sorties', 'format']);
+  enSorties(variablesDeLaGrappe(JSON.parse(d.lireFichier(o.sorties))), o.format).forEach((ligne) => d.sortie(ligne));
+  return 0;
+}
+
 // Registre des commandes : une commande nouvelle s'ajoute ici, sans toucher aux autres.
 export const COMMANDES = Object.freeze({
   parametres: commandeParametres,
@@ -275,6 +283,7 @@ export const COMMANDES = Object.freeze({
   'verifier-apres-deploiement': commandeVerifierApresDeploiement,
   'configurer-entra': commandeConfigurerEntra,
   'amorcer-les-secrets': commandeAmorcerLesSecrets,
+  'grappe-azure': commandeGrappeAzure,
 });
 
 export async function executerLaCommande([nom, ...argv], dependances) {

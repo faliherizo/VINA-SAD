@@ -31,6 +31,9 @@ services:
   certificats-d-essai:
     image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
     pull_policy: never
+  certificats-cartographie:
+    image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
+    pull_policy: never
   coffre-preparation:
     image: ${TELESOIN_IMAGE_OUTILLAGE:?l'image promue de l'outillage doit être définie dans .env.livraison}
     pull_policy: never

@@ -83,6 +83,9 @@ spec:
             - { name: autorite-interne, mountPath: /certificats, readOnly: true }
             - { name: base-autorite, mountPath: /certificats-base, readOnly: true }
             {{- include "telesoin.montageCsi" . | nindent 12 }}
+        # Flux internes chiffrés (annexe T § 16.9, ADR-0277) : l'interface et la supervision joignent l'API par ce relais
+        # TLS (8443), seul port admis par la politique réseau. Le 8080 en clair ne sert plus qu'aux sondes du kubelet.
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 8443 "amont" 8080 "sonde" "nc -z 127.0.0.1 8080" "csi" false) | nindent 8 }}
       volumes:
         - name: temporaire
           emptyDir: { sizeLimit: 512Mi }
@@ -94,8 +97,10 @@ spec:
               - { key: ca.crt, path: ca.crt }
         {{- include "telesoin.volumeAutoriteBase" (dict "racine" $racine "configMap" "base-autorite" "secret" $secret) | nindent 8 }}
         {{- include "telesoin.volumeCsi" (dict "racine" $racine "classe" "telesoin-api") | nindent 8 }}
+        {{- include "telesoin.volumesRelaisTlsSansCsi" . | nindent 8 }}
 ---
-# Nom fixe « api » : l'interface (nginx.conf de l'image) relaie /api et /ws vers http://api:8080.
+# Nom fixe « api » (porté par le certificat interne) : l'interface relaie /api et /ws vers https://api:8443, certificat
+# et nom vérifiés (amont-api.conf de ui.yaml).
 apiVersion: v1
 kind: Service
 metadata:
@@ -107,7 +112,7 @@ spec:
   selector:
     {{- include "telesoin.selecteur" $composant | nindent 4 }}
   ports:
-    - { name: http, port: 8080, targetPort: http, protocol: TCP }
+    - { name: https, port: 8443, targetPort: tls, protocol: TCP }
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

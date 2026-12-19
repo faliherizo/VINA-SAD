@@ -33,6 +33,15 @@ export function commandesDAcces({ groupe, nom }) {
   ];
 }
 
+// Raccord avec l'infrastructure en code (deploiement/azure, ADR-0277) : « terraform output -json » du palier nomme la
+// grappe par ses sorties TELESOIN_AKS_GROUPE et TELESOIN_AKS_NOM, que l'orchestrateur reprend tels quels.
+export function variablesDeLaGrappe(sortiesTerraform) {
+  const valeur = (nom) => sortiesTerraform?.[nom]?.value;
+  const aks = { groupe: valeur('TELESOIN_AKS_GROUPE'), nom: valeur('TELESOIN_AKS_NOM') };
+  commandesDAcces(aks);
+  return { TELESOIN_AKS_GROUPE: aks.groupe, TELESOIN_AKS_NOM: aks.nom };
+}
+
 export function commandeHelm({ palier, manifeste, chart, valeursAbonnement }) {
   if (!valeursAbonnement) throw new Error('valeurs de l\'abonnement requises (TELESOIN_VALEURS_ABONNEMENT) : identifiants hors dépôt');
   return [

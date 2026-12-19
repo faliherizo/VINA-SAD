@@ -26,6 +26,8 @@ export const SECRETS_PRODUITS = Object.freeze({
   'telesoin-alertmanager-jeton': { rotation: true },
   // Clé des défis anti-robot de la demande d'accès au portail (US-650) : la même pour toutes les instances de l'API.
   'telesoin-demandes-d-acces-cle-du-defi': { rotation: true },
+  // Base embarquée du géocodeur (ADR-0277) : fixé à l'import de l'extrait, comme ceux de la base de Télésoin.
+  'telesoin-geocodeur-motdepasse': { rotation: false },
 });
 
 // Fournis par l'exploitation : les certificats internes, émis par son autorité, et la clé d'accès d'Azure Cache for

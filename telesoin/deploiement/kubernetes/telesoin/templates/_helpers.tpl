@@ -90,7 +90,8 @@ lit. Arguments : dict racine, classe (nom de la SecretProviderClass).
 {{/*
 Relais TLS d'un service interne (Devis 16.9, ADR-0131), en conteneur voisin : même espace réseau que le service, qui
 n'écoute que sur la boucle locale. Configuration identique au docker-compose (files/, comparé à outils/tls par
-outils/kubernetes/verifier-le-chart.sh). Arguments : dict racine, port, amont, sonde (commande de disponibilité).
+outils/kubernetes/verifier-le-chart.sh). Arguments : dict racine, port, amont, sonde (commande de disponibilité), et
+csi (faux : le pod ne monte pas le Key Vault des services — l'API, qui a sa propre identité, ADR-0277).
 */}}
 {{- define "telesoin.relaisTls" -}}
 - name: relais-tls
@@ -122,10 +123,16 @@ outils/kubernetes/verifier-le-chart.sh). Arguments : dict racine, port, amont, s
     - { name: relais-tls-flux, mountPath: /etc/nginx/stream-conf.d }
     - { name: relais-tls-temporaire, mountPath: /tmp }
     - { name: certificats-internes, mountPath: /certificats, readOnly: true }
+    {{- if or (not (hasKey . "csi")) .csi }}
     {{- include "telesoin.montageCsi" .racine | nindent 4 }}
+    {{- end }}
 {{- end }}
 
-{{- define "telesoin.volumesRelaisTls" -}}
+{{/*
+Volumes du relais TLS sans le Key Vault des services : le certificat interne est lu dans le secret Kubernetes que
+synchronise la classe du pod lui-même. Pour un pod qui a sa propre identité (l'API, classe telesoin-api).
+*/}}
+{{- define "telesoin.volumesRelaisTlsSansCsi" -}}
 - name: relais-tls-configuration
   configMap:
     name: relais-tls-de-service
@@ -137,6 +144,10 @@ outils/kubernetes/verifier-le-chart.sh). Arguments : dict racine, port, amont, s
   secret:
     secretName: {{ .Values.secrets.noms.certificatsInternes }}
     defaultMode: 0440
+{{- end }}
+
+{{- define "telesoin.volumesRelaisTls" -}}
+{{ include "telesoin.volumesRelaisTlsSansCsi" . }}
 {{- include "telesoin.volumeCsi" (dict "racine" . "classe" "telesoin-services") }}
 {{- end }}
 

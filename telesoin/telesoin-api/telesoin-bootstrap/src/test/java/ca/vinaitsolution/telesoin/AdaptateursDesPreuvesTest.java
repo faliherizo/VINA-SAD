@@ -57,7 +57,7 @@ class AdaptateursDesPreuvesTest {
     @Test
     @DisplayName("le sceau du fournisseur de l'établissement, sur l'empreinte seule, traduit pour le suivi")
     void sceau() {
-        OutilsDesPreuves outils = AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, " ");
+        OutilsDesPreuves outils = AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, " ", "");
         String empreinte = SceauDeLaPreuve.empreinteDe("Récapitulatif");
 
         SceauDeLaPreuve sceau = outils.scellement().sceller(ICI, empreinte);
@@ -66,8 +66,8 @@ class AdaptateursDesPreuvesTest {
         assertThat(sceau.empreinte()).isEqualTo(empreinte);
         assertThat(sceau.porteSur("Récapitulatif")).isTrue();
         assertThat(sceau.scelleLe()).isEqualTo(HORLOGE.instant());
-        assertThat(AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, (String) null)).isNotNull();
-        assertThat(AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, "http://geocodeur.invalide"))
+        assertThat(AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, (String) null, null)).isNotNull();
+        assertThat(AdaptateursDesPreuves.outils(fournisseurs, new Lieux(), HORLOGE, "http://geocodeur.invalide", ""))
                 .as("un géocodeur configuré se construit sans être appelé").isNotNull();
     }
 

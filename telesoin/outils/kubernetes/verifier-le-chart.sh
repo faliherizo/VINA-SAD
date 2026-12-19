@@ -15,7 +15,8 @@
 #   4. grappe k3d (k3s : son contrôleur de politiques réseau applique les NetworkPolicy, sans Calico ni Cilium),
 #      espace de noms en Pod Security « restricted », PostgreSQL en pod (TLS), secrets Kubernetes à la place du CSI;
 #      rendu de production soumis à l'admission du serveur (dry-run) : aucune violation « restricted »;
-#   5. installation : migrations jouées par le travail, API prête, interface servie en TLS vérifié et relayant l'API,
+#   5. installation : migrations jouées par le travail, API prête, interface servie en TLS vérifié et relayant l'API
+#      par son relais TLS (ADR-0277),
 #      configuration de l'interface identique à celle du point d'entrée de l'image, paire de courtiers reliée,
 #      deux serveurs média inscrits au même Redis (ADR-0210);
 #   6. politiques réseau : un pod quelconque ne joint ni la base ni l'API; le même pod, aux étiquettes de l'API, joint
@@ -68,6 +69,7 @@ VALIDATION=(--set images.registre=registre.invalid --set secrets.keyVault.nom=kv
     --set "identites.services.clientId=$Z" --set base.hote=base.invalid --set-file "base.autoritePem=$TRAVAIL/validation.crt"
     --set entree.hote=telesoin.invalid --set media.ipPublique=192.0.2.10
     --set 'base.reseau[0].ipBlock.cidr=192.0.2.0/28' --set 'entree.reseau[0].ipBlock.cidr=192.0.2.16/28')
+ESPACE_GEOCODEUR=telesoin-geocodeur
 
 # ---------------------------------------------------------------------------------------------------------------- 1
 etape "1. Fichiers partagés avec docker-compose"
@@ -143,6 +145,41 @@ if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yam
 else
     echec "grappe média de production : rendu ou schéma invalide"
 fi
+# Cartographie (ADR-0277) : refusée sans extrait du géocodeur, ou avec le géocodeur dans l'espace de Télésoin; rendue,
+# chaque flux de l'API vers les moteurs passe par un relais TLS (https://…:8443) et l'interface joint l'API en TLS vérifié.
+refus_cartographie() {
+    local motif="$1"; shift
+    if helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-dev.yaml" "${VALIDATION[@]}" \
+        --set cartographie.actif=true "$@" >/dev/null 2>&1; then
+        echec "cartographie : rendu accepté — $motif"
+    else
+        ok "cartographie refusée — $motif"
+    fi
+}
+refus_cartographie "sans extrait du géocodeur"
+refus_cartographie "extrait téléchargé en clair" --set cartographie.geocodeur.extrait.adresse=http://extrait.invalid/q.pbf
+refus_cartographie "géocodeur dans l'espace « restricted »" --set cartographie.geocodeur.extrait.revendication=x \
+    --set "cartographie.geocodeur.espaceDeNoms=$ESPACE"
+helm template telesoin "$CHART" -n "$ESPACE" -f "$CHART/values-production.yaml" "${VALIDATION[@]}" >"$TRAVAIL/carto.yaml"
+if python3 - "$TRAVAIL/carto.yaml" "$ESPACE_GEOCODEUR" <<'PY'
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+config = next(d["data"] for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "api-configuration")
+attendu = {"TELESOIN_ROUTES_GEOCODEUR": f"https://geocodeur.{sys.argv[2]}.svc.cluster.local:8443",
+           "TELESOIN_ROUTES_ITINERAIRES": "https://itineraires:8443", "TELESOIN_ROUTES_OPTIMISEUR": "https://optimiseur:8443",
+           "TELESOIN_ROUTES_AUTORITE": "/certificats/ca.crt"}
+fautes = [f"{k} = {config.get(k)!r}" for k, v in attendu.items() if config.get(k) != v]
+amont = next(d["data"]["amont-api.conf"] for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "ui-configuration")
+if "proxy_pass https://api:8443;" not in amont or "proxy_ssl_verify on;" not in amont: fautes.append("interface → API sans TLS vérifié")
+services = {(d["metadata"]["name"], d["metadata"].get("namespace")): [p["port"] for p in d["spec"]["ports"]] for d in docs if d["kind"] == "Service"}
+for nom in (("api", None), ("itineraires", None), ("optimiseur", None), ("geocodeur", sys.argv[2])):
+    if services.get(nom) != [8443]: fautes.append(f"service {nom[0]} : ports {services.get(nom)} (8443 seul attendu)")
+if fautes: print("\n".join(fautes))
+sys.exit(1 if fautes else 0)
+PY
+then ok "cartographie de production : moteurs, API et interface joints en TLS seulement (8443)"
+else echec "cartographie de production : flux interne en clair"
+fi
 CATALOGUE='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 for jeu in production preprod dev demonstration local; do
     supplement=()
@@ -160,15 +197,25 @@ for jeu in production preprod dev demonstration local; do
     fi
 done
 # Chaque conteneur rendu, de chaque jeu, porte le profil « restricted » : contrôle statique, doublé à l'étape 4 par
-# l'admission du serveur.
+# l'admission du serveur. Seule exception, le géocodeur, dans son propre espace « baseline » (ADR-0277) : jamais
+# privilégié, sans élévation ni capacité hors du changement de compte, mémoire bornée.
 for jeu in production preprod dev demonstration local; do
-    if python3 - "$TRAVAIL/rendu-$jeu.yaml" <<'PY'
+    if python3 - "$TRAVAIL/rendu-$jeu.yaml" "$ESPACE_GEOCODEUR" <<'PY'
 import sys, yaml
 fautes = []
+ADMISES = {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"}
 for doc in yaml.safe_load_all(open(sys.argv[1])):
     if not doc or doc.get("kind") not in ("Deployment", "StatefulSet", "Job"):
         continue
     pod = doc["spec"]["template"]["spec"]
+    if doc["metadata"].get("namespace") == sys.argv[2]:
+        for c in pod["containers"]:
+            s = c.get("securityContext", {})
+            nom = f'{doc["metadata"]["name"]}/{c["name"]}'
+            if s.get("privileged") or s.get("allowPrivilegeEscalation") is not False: fautes.append(f"{nom} : privilège (baseline)")
+            if not set(s.get("capabilities", {}).get("add", [])) <= ADMISES: fautes.append(f"{nom} : capacité hors baseline")
+            if "memory" not in c.get("resources", {}).get("limits", {}): fautes.append(f"{nom} : sans limite mémoire")
+        continue
     if pod.get("automountServiceAccountToken") is not False:
         fautes.append(f'{doc["metadata"]["name"]} : jeton de compte de service monté')
     for c in pod.get("initContainers", []) + pod["containers"]:
@@ -233,7 +280,8 @@ kubectl label namespace "$ESPACE" pod-security.kubernetes.io/enforce=restricted 
 # Le rendu de PRODUCTION soumis à l'admission du serveur : toute violation « restricted » paraîtrait en avertissement.
 grep -v '^#' "$TRAVAIL/rendu-production.yaml" | python3 -c '
 import sys, yaml
-docs = [d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] in ("Deployment", "StatefulSet", "Job")]
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d and d["kind"] in ("Deployment", "StatefulSet", "Job")
+        and d["metadata"].get("namespace") in (None, "telesoin")]
 print(yaml.safe_dump_all(docs))' >"$TRAVAIL/charges-production.yaml"
 if kubectl apply -n "$ESPACE" --dry-run=server -f "$TRAVAIL/charges-production.yaml" >"$TRAVAIL/admission.txt" 2>&1 \
     && ! grep -qi "violate\|forbidden" "$TRAVAIL/admission.txt"; then
@@ -249,7 +297,7 @@ fi
 mkdir -p "$TRAVAIL/certificats" && chmod 0777 "$TRAVAIL/certificats"
 docker run --rm -e TELESOIN_CERTIFICATS_JOURS=2 -v "$TRAVAIL/certificats:/certificats" telesoin-outillage:k8s-essai \
     generer-certificats-d-essai.sh /certificats \
-    postgresql clamav media ui courtier-temps-reel "*.courtier-paire.$ESPACE.svc.cluster.local" >/dev/null
+    postgresql clamav media ui api courtier-temps-reel "*.courtier-paire.$ESPACE.svc.cluster.local" >/dev/null
 kubectl -n "$ESPACE" create secret generic telesoin-certificats-internes \
     --from-file="$TRAVAIL/certificats/ca.crt" --from-file="$TRAVAIL/certificats/public.crt" \
     --from-file="$TRAVAIL/certificats/private.key" >/dev/null
@@ -350,8 +398,8 @@ sonde() { # nom, étiquettes, hôte, port
 }
 r="$(sonde intrus-base app=intrus postgresql 5432)"
 [ "$r" = REFUSE ] && ok "pod non autorisé → postgresql:5432 : bloqué" || echec "pod non autorisé → postgresql:5432 : $r"
-r="$(sonde intrus-api app=intrus api 8080)"
-[ "$r" = REFUSE ] && ok "pod non autorisé → api:8080 : bloqué" || echec "pod non autorisé → api:8080 : $r"
+r="$(sonde intrus-api app=intrus api 8443)"
+[ "$r" = REFUSE ] && ok "pod non autorisé → api:8443 : bloqué" || echec "pod non autorisé → api:8443 : $r"
 r="$(sonde intrus-clamav app=intrus clamav 3311)"
 [ "$r" = REFUSE ] && ok "pod non autorisé → clamav:3311 : bloqué" || echec "pod non autorisé → clamav:3311 : $r"
 r="$(sonde temoin-api "app.kubernetes.io/name=telesoin,app.kubernetes.io/instance=telesoin,app.kubernetes.io/component=api" postgresql 5432)"

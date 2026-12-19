@@ -58,6 +58,14 @@ services:
       # démarrage. Le fournisseur de textos de l'organisme reste ⛔ (Q-638e). L'adresse publique des liens est celle de
       # l'interface : TELESOIN_INVITATIONS_ADRESSE_PUBLIQUE, sinon TELESOIN_ORIGINES_APPLICATION (une seule origine).
       TELESOIN_NOTIFICATIONS_CANAL: courriel
+      # Moteurs des routes de la cartographie de démonstration, par leurs relais TLS (Devis 16.9, ADR-0277) : dérivés de
+      # l'interrupteur du palier, et non du .env, qui portait les adresses en clair du dépôt de 2026-12-10 — le profil
+      # prod refuse désormais tout moteur joint autrement qu'en https. Cartographie éteinte : vides, planification
+      # indisponible et dite telle.
+      TELESOIN_ROUTES_GEOCODEUR: ${TELESOIN_PROFIL_CARTOGRAPHIE:+https://geocodeur:8443}
+      TELESOIN_ROUTES_ITINERAIRES: ${TELESOIN_PROFIL_CARTOGRAPHIE:+https://itineraires:8443}
+      TELESOIN_ROUTES_OPTIMISEUR: ${TELESOIN_PROFIL_CARTOGRAPHIE:+https://optimiseur:8443}
+      TELESOIN_ROUTES_AUTORITE: ${TELESOIN_PROFIL_CARTOGRAPHIE:+/certificats-cartographie/ca.crt}
       TELESOIN_NOTIFICATIONS_EXPEDITEUR: ${TELESOIN_NOTIFICATIONS_EXPEDITEUR:-telesoin@demonstration.invalid}
       SPRING_MAIL_HOST: courriel
       SPRING_MAIL_PORT: "1025"
@@ -137,6 +145,8 @@ services:
   # Canada (E-11) reste à retenir par l'organisme.
   itineraires:
     profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    # Boucle locale seulement : son relais TLS (itineraires-tls) est le seul port joignable du réseau interne.
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "1000", "--ip", "127.0.0.1", "/data/rimouski.osrm"]
     mem_limit: 96m
     logging: *journaux
     volumes: !override
@@ -161,6 +171,24 @@ services:
     volumes: !override
       - ${TELESOIN_CARTOGRAPHIE_DONNEES:-./bac-a-sable/donnees}:/donnees:ro
       - donnees-geocodeur:/var/lib/postgresql
+  # Relais TLS des moteurs et leur autorité (ADR-0277) : allumés avec la cartographie. Nominatim et VROOM écoutent
+  # encore sur le réseau interne (8080, 3000), leurs images ne sachant pas se limiter à la boucle locale : l'API ne les
+  # joint plus que par 8443, et rien d'autre sur ce réseau ne les appelle.
+  certificats-cartographie:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    logging: *journaux
+  geocodeur-tls:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 32m
+    logging: *journaux
+  itineraires-tls:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 32m
+    logging: *journaux
+  optimiseur-tls:
+    profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
+    mem_limit: 32m
+    logging: *journaux
   tuiles:
     profiles: ["${TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie}"]
     # Aucune construction sur le serveur : l'archive et ses glyphes, produits sur un poste par

@@ -32,3 +32,12 @@ courtier:
   repliques: 2
   repartitionParZone: ScheduleAnyway
   memoireJava: 384M
+
+# Cartographie (P-04 § 2; ADR-0212, ADR-0277) : comme en production, une réplique par moteur.
+cartographie:
+  actif: true
+  itineraires: { repliques: 1, repartitionParZone: ScheduleAnyway }
+  optimiseur: { repliques: 1, repartitionParZone: ScheduleAnyway }
+  geocodeur:
+    extrait:
+      revendication: cartographie-extrait

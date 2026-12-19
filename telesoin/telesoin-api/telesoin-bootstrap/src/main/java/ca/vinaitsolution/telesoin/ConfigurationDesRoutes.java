@@ -14,12 +14,17 @@ import ca.vinaitsolution.telesoin.infrastructure.route.TraceOsrm;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.stream.Stream;
 
 /**
  * Moteurs des routes (critère 6.1, ADR-0062) : géocodeur (format Nominatim), moteur d'itinéraires (OSRM : matrice et
  * tracés, ADR-0104) et
  * optimiseur (VROOM), chacun à son adresse. Sans adresse, le moteur se dit indisponible au premier usage plutôt que
  * d'inventer un lieu, un trajet ou une route; le service cartographique hébergé au Canada reste à fixer.
+ *
+ * <p>Les moteurs auto-hébergés sont des services internes : joints en TLS par leur relais (Devis 16.9, ADR-0277), ils
+ * ne font confiance qu'à l'autorité interne quand {@code telesoin.routes.autorite} la désigne. Sans autorité, le client
+ * garde le magasin de la JVM : celui d'un service hébergé ailleurs, sous certificat public.
  */
 public final class ConfigurationDesRoutes {
 
@@ -33,8 +38,11 @@ public final class ConfigurationDesRoutes {
      * Les moteurs, construits ici et non en bean : un enregistrement de la couche application ne se prête pas au
      * mandataire des aspects (voir ConfigurationPlanification).
      */
-    static PlanifierLesRoutes.Moteurs moteurs(String geocodeur, String itineraires, String optimiseur) {
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    static PlanifierLesRoutes.Moteurs moteurs(Adresses adresses, String autorite) {
+        HttpClient client = client(autorite);
+        String geocodeur = adresses.geocodeur();
+        String itineraires = adresses.itineraires();
+        String optimiseur = adresses.optimiseur();
         return new PlanifierLesRoutes.Moteurs(geocodeur(geocodeur, client), itineraires(itineraires, client),
                 optimiseur(optimiseur, client), traces(itineraires, client));
     }
@@ -71,12 +79,19 @@ public final class ConfigurationDesRoutes {
      * Le service d'itinéraires de la reprise des tracés (ADR-0144) : absent sans adresse — la reprise ne fait alors
      * rien et le dit, au lieu d'échouer.
      */
-    static ReconstituerLesTraces.ServiceDItineraires serviceDesTraces(String adresse) {
+    static ReconstituerLesTraces.ServiceDItineraires serviceDesTraces(String adresse, String autorite) {
         if (adresse == null || adresse.isBlank()) {
             return ReconstituerLesTraces.ServiceDItineraires.absent();
         }
-        return ReconstituerLesTraces.ServiceDItineraires.de(traces(adresse,
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()));
+        return ReconstituerLesTraces.ServiceDItineraires.de(traces(adresse, client(autorite)));
+    }
+
+    /** Le client HTTP des moteurs : limité à l'autorité interne si elle est désignée, TLS 1.2 au plus bas. */
+    static HttpClient client(String autorite) {
+        if (ServicesInternesEnTls.estVide(autorite)) {
+            return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        }
+        return ServicesInternesEnTls.client(autorite.strip());
     }
 
     static PlanDeRoutes.Optimiseur optimiseur(String adresse, HttpClient client) {
@@ -86,5 +101,24 @@ public final class ConfigurationDesRoutes {
             };
         }
         return new OptimiseurVroom(URI.create(adresse), client);
+    }
+
+    /**
+     * Les adresses des trois moteurs, telles que la garde des liens internes les examine (ADR-0131, ADR-0277) : un
+     * moteur sans adresse n'est pas un lien; un moteur joint autrement qu'en {@code https} est un lien en clair.
+     */
+    public record Adresses(String geocodeur, String itineraires, String optimiseur) {
+
+        private Stream<String> utilisees() {
+            return Stream.of(geocodeur, itineraires, optimiseur).filter(a -> !ServicesInternesEnTls.estVide(a));
+        }
+
+        public boolean estUtilise() {
+            return utilisees().findAny().isPresent();
+        }
+
+        public boolean estChiffre() {
+            return utilisees().allMatch(a -> a.strip().startsWith("https://"));
+        }
     }
 }

@@ -88,6 +88,7 @@ class RelaisTlsTest {
         ui = new GenericContainer<>(IMAGE_NGINX).withNetwork(reseau).withNetworkAliases("ui")
                 .withCopyFileToContainer(fichierDeLInterface("nginx.conf"), "/etc/nginx/conf.d/default.conf")
                 .withCopyFileToContainer(fichierDeLInterface("entetes-securite.conf"), "/etc/nginx/entetes-securite.conf")
+                .withCopyFileToContainer(fichierDeLInterface("amont-api.conf"), "/etc/nginx/amont-api.conf")
                 .withCopyFileToContainer(fichierDeLInterface("politique-contenu.conf"),
                         "/etc/nginx/politique-contenu.conf")
                 .withCopyToContainer(Transferable.of("<!doctype html><title>Télésoin</title>"),
