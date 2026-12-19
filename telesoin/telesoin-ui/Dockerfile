@@ -30,6 +30,7 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine AS execution
 
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx entetes-securite.conf /etc/nginx/entetes-securite.conf
+COPY --chown=nginx:nginx amont-api.conf /etc/nginx/amont-api.conf
 # Réécrit au démarrage pour y injecter l'origine du serveur média. Le fichier doit
 # exister et appartenir à nginx : le conteneur tourne sans privilèges.
 COPY --chown=nginx:nginx politique-contenu.conf /etc/nginx/politique-contenu.conf

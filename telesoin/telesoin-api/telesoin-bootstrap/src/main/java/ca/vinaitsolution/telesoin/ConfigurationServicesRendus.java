@@ -78,8 +78,9 @@ public class ConfigurationServicesRendus {
     static OutilsDesPreuvesBranches outilsDesPreuvesBranches(FournisseursDeSignatureElectronique fournisseurs,
                                                              DepotLieux lieux, Clock horloge,
                                                              @Value("${telesoin.routes.geocodeur:}") String geocodeur,
+                                                             @Value("${telesoin.routes.autorite:}") String autorite,
                                                              SignaturesSurPlace surPlace) {
-        OutilsDesPreuves outils = AdaptateursDesPreuves.outils(fournisseurs, lieux, horloge, geocodeur);
+        OutilsDesPreuves outils = AdaptateursDesPreuves.outils(fournisseurs, lieux, horloge, geocodeur, autorite);
         return new OutilsDesPreuvesBranches(new OutilsDesPreuves(outils.scellement(), outils.lieux(), surPlace));
     }
 

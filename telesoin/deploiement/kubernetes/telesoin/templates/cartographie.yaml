@@ -1,0 +1,366 @@
+{{- if .Values.cartographie.actif }}
+{{- $racine := . }}
+{{- $carto := .Values.cartographie }}
+{{- $donnees := $carto.donnees.revendication | default "cartographie-donnees" }}
+{{- /*
+Cartographie (P-04 § 2, G-03 § 2; ADR-0164, ADR-0212, ADR-0277) : les moteurs que l'API appelle pour planifier les
+routes. Chacun n'écoute en clair que pour son relais TLS voisin (8443), même pod; la politique réseau n'admet que ce
+port, depuis l'API seulement. Le géocodeur, dont l'image exige root, est dans son propre espace de noms (plus bas).
+*/ -}}
+{{- if not $carto.donnees.revendication }}
+# Graphe OSRM et fond de carte, déposés une fois (docs/deploiement/04-azure-aks.md § 6), lus par plusieurs pods
+# répartis sur les zones : Azure Files ZRS en lecture partagée. Gardé à la désinstallation : le redéposer prend du temps.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cartographie-donnees
+  labels:
+    {{- include "telesoin.etiquettes" (dict "racine" $racine "composant" "cartographie") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: {{ $carto.donnees.classeDeStockage }}
+  resources:
+    requests:
+      storage: {{ $carto.donnees.taille }}
+---
+{{- end }}
+{{- $moteurs := list
+  (dict "nom" "itineraires" "amont" 5000 "image" .Values.images.itineraires "reglages" $carto.itineraires
+    "commande" (list "osrm-routed" "--algorithm" "mld" "--max-table-size" (toString $carto.itineraires.tailleMaxDeMatrice)
+      "--ip" "127.0.0.1" "--port" "5000" (printf "/data/%s.osrm" $carto.donnees.graphe)))
+  (dict "nom" "optimiseur" "amont" 3000 "image" .Values.images.optimiseur "reglages" $carto.optimiseur "commande" list) }}
+{{- range $moteur := $moteurs }}
+{{- $composant := dict "racine" $racine "composant" $moteur.nom }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $moteur.nom }}
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  replicas: {{ $moteur.reglages.repliques }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $composant | nindent 8 }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "telesoin.securitePod" 65534 | nindent 8 }}
+      {{- include "telesoin.repartition" (dict "racine" $racine "composant" $moteur.nom "regle" $moteur.reglages.repartitionParZone) | nindent 6 }}
+      containers:
+        - name: {{ $moteur.nom }}
+          image: {{ include "telesoin.image" (list $racine $moteur.image) }}
+          imagePullPolicy: {{ $racine.Values.images.politiqueDeTirage }}
+          {{- with $moteur.commande }}
+          command: {{ toJson . }}
+          {{- end }}
+          securityContext:
+            {{- include "telesoin.securiteConteneur" $racine | nindent 12 }}
+          env:
+            # Sans compte propre dans l'image : npm (optimiseur) écrit son cache sous HOME, ici le volume temporaire.
+            - { name: HOME, value: /tmp }
+          # Ni curl ni wget dans ces images : l'ouverture d'une prise dit que le moteur écoute.
+          startupProbe:
+            exec: { command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/{{ $moteur.amont }}"] }
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec: { command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/{{ $moteur.amont }}"] }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml $moteur.reglages.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: temporaire, mountPath: /tmp }
+            {{- if eq $moteur.nom "itineraires" }}
+            - { name: donnees, mountPath: /data, readOnly: true }
+            {{- else }}
+            - { name: reglages-vroom, mountPath: /conf }
+            {{- end }}
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 8443 "amont" $moteur.amont "sonde" (printf "nc -z 127.0.0.1 %v" $moteur.amont)) | nindent 8 }}
+      volumes:
+        - name: temporaire
+          emptyDir: { sizeLimit: 256Mi }
+        {{- if eq $moteur.nom "itineraires" }}
+        - name: donnees
+          persistentVolumeClaim:
+            claimName: {{ $donnees }}
+            readOnly: true
+        {{- else }}
+        # Le point d'entrée de l'image y recopie sa configuration et y écrit ses journaux.
+        - name: reglages-vroom
+          emptyDir: { sizeLimit: 64Mi }
+        {{- end }}
+        {{- include "telesoin.volumesRelaisTls" $racine | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $moteur.nom }}
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $composant | nindent 4 }}
+  ports:
+    - { name: https, port: 8443, targetPort: tls, protocol: TCP }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $moteur.nom }}
+  labels:
+    {{- include "telesoin.etiquettes" $composant | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $composant | nindent 6 }}
+---
+{{- end }}
+{{- /* ------------------------------------------------------------------------------------------- Géocodeur */}}
+{{- $espace := $carto.geocodeur.espaceDeNoms }}
+{{- $geocodeur := dict "racine" $racine "composant" "geocodeur" }}
+{{- $kv := eq .Values.secrets.fournisseur "keyvault" }}
+# Espace de noms du géocodeur, créé par l'exploitation en Pod Security « baseline » (docs/deploiement/04 § 2) : l'image
+# officielle de Nominatim démarre sous root (PostgreSQL embarqué, changement de compte). Il ne reçoit que des adresses.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: telesoin-services
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+  {{- if $kv }}
+  annotations:
+    azure.workload.identity/client-id: {{ .Values.identites.services.clientId | quote }}
+    azure.workload.identity/tenant-id: {{ .Values.secrets.keyVault.locataire | quote }}
+  {{- end }}
+automountServiceAccountToken: false
+---
+{{- if $kv }}
+{{- $secrets := dict
+      .Values.secrets.noms.certificatsInternes .Values.secrets.objetsKeyVault.certificatsInternes
+      .Values.secrets.noms.geocodeur .Values.secrets.objetsKeyVault.geocodeur }}
+# Certificat interne du relais TLS et mot de passe de la base du géocodeur, lus au Key Vault par l'identité des
+# services, fédérée aussi pour cet espace de noms (deploiement/azure/identites.tf).
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: telesoin-services
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: {{ .Values.identites.services.clientId | quote }}
+    keyvaultName: {{ .Values.secrets.keyVault.nom | quote }}
+    tenantId: {{ .Values.secrets.keyVault.locataire | quote }}
+    objects: |
+      array:
+      {{- range $secret, $objets := $secrets }}
+      {{- range $cle, $objet := $objets }}
+        - |
+          objectName: {{ $objet }}
+          objectType: secret
+          objectAlias: {{ $secret }}.{{ $cle }}
+      {{- end }}
+      {{- end }}
+  secretObjects:
+    {{- range $secret, $objets := $secrets }}
+    - secretName: {{ $secret }}
+      type: Opaque
+      labels:
+        {{- include "telesoin.etiquettes" $geocodeur | nindent 8 }}
+      data:
+        {{- range $cle, $objet := $objets }}
+        - objectName: {{ $secret }}.{{ $cle }}
+          key: {{ $cle }}
+        {{- end }}
+    {{- end }}
+---
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: relais-tls-de-service
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+data:
+  nginx.conf: |-
+{{ .Files.Get "files/relais-tls-de-service.nginx.conf" | indent 4 }}
+  service.conf.stream-template: |-
+{{ .Files.Get "files/relais-tls-de-service.conf.stream-template" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: geocodeur
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+spec:
+  serviceName: geocodeur
+  replicas: {{ $carto.geocodeur.repliques }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $geocodeur | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "telesoin.etiquettes" $geocodeur | nindent 8 }}
+        {{- if $kv }}
+        azure.workload.identity/use: "true"
+        {{- end }}
+    spec:
+      serviceAccountName: telesoin-services
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 101
+      {{- include "telesoin.repartition" (dict "racine" $racine "composant" "geocodeur" "regle" "ScheduleAnyway") | nindent 6 }}
+      containers:
+        - name: nominatim
+          image: {{ include "telesoin.image" (list . .Values.images.geocodeur) }}
+          imagePullPolicy: {{ .Values.images.politiqueDeTirage }}
+          # Exception « baseline » motivée (ADR-0277) : root, système de fichiers inscriptible, capacités du changement
+          # de compte seulement; jamais d'élévation de privilèges ni de conteneur privilégié.
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"]
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            {{- if $carto.geocodeur.extrait.adresse }}
+            - { name: PBF_URL, value: {{ $carto.geocodeur.extrait.adresse | quote }} }
+            {{- else }}
+            - { name: PBF_PATH, value: {{ printf "/donnees/%s" $carto.geocodeur.extrait.fichier | quote }} }
+            {{- end }}
+            - { name: IMPORT_WIKIPEDIA, value: "false" }
+            - { name: IMPORT_STYLE, value: full }
+            - { name: THREADS, value: {{ $carto.geocodeur.fils | quote }} }
+            - name: NOMINATIM_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.secrets.noms.geocodeur }}, key: NOMINATIM_PASSWORD } }
+          startupProbe:
+            exec: { command: ["curl", "--fail", "--silent", "http://127.0.0.1:8080/status"] }
+            periodSeconds: 30
+            failureThreshold: {{ div $carto.geocodeur.delaiDImportSecondes 30 }}
+          readinessProbe:
+            exec: { command: ["curl", "--fail", "--silent", "http://127.0.0.1:8080/status"] }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: { command: ["curl", "--fail", "--silent", "http://127.0.0.1:8080/status"] }
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 4
+          resources:
+            {{- toYaml $carto.geocodeur.ressources | nindent 12 }}
+          volumeMounts:
+            - { name: base, mountPath: /var/lib/postgresql }
+            - { name: memoire-partagee, mountPath: /dev/shm }
+            {{- if not $carto.geocodeur.extrait.adresse }}
+            - { name: extrait, mountPath: /donnees, readOnly: true }
+            {{- end }}
+        {{- include "telesoin.relaisTls" (dict "racine" $racine "port" 8443 "amont" 8080 "sonde" "nc -z 127.0.0.1 8080") | nindent 8 }}
+      volumes:
+        - name: memoire-partagee
+          emptyDir: { medium: Memory, sizeLimit: 1Gi }
+        {{- if not $carto.geocodeur.extrait.adresse }}
+        - name: extrait
+          persistentVolumeClaim:
+            claimName: {{ $carto.geocodeur.extrait.revendication }}
+            readOnly: true
+        {{- end }}
+        {{- include "telesoin.volumesRelaisTls" $racine | nindent 8 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: base
+        labels:
+          {{- include "telesoin.etiquettes" $geocodeur | nindent 10 }}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: {{ $carto.geocodeur.stockage.classeDeStockage }}
+        resources:
+          requests:
+            storage: {{ $carto.geocodeur.stockage.taille }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: geocodeur
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "telesoin.selecteur" $geocodeur | nindent 4 }}
+  ports:
+    - { name: https, port: 8443, targetPort: tls, protocol: TCP }
+---
+# Politiques réseau de l'espace du géocodeur : refus par défaut; le relais TLS depuis l'API de Télésoin seulement.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: geocodeur
+  namespace: {{ $espace }}
+  labels:
+    {{- include "telesoin.etiquettes" $geocodeur | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "telesoin.selecteur" $geocodeur | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ .Release.Namespace }} }
+          podSelector:
+            matchLabels:
+              {{- include "telesoin.selecteur" (dict "racine" $racine "composant" "api") | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 8443 }
+  egress:
+    {{- include "telesoin.sortieDns" . | nindent 4 }}
+    {{- if and $carto.geocodeur.extrait.adresse $carto.geocodeur.sorties }}
+    # Téléchargement de l'extrait OpenStreetMap (PBF_URL), au premier démarrage.
+    - to:
+        {{- toYaml $carto.geocodeur.sorties | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 443 }
+    {{- end }}
+{{- end }}

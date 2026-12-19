@@ -40,6 +40,19 @@ data:
   TELESOIN_TEMPSREEL_COURTIER_UTILISATEUR: {{ .Values.courtier.utilisateur | quote }}
   TELESOIN_TEMPSREEL_COURTIER_AUTORITE: /certificats/ca.crt
   {{- end }}
+  {{- if .Values.cartographie.actif }}
+  {{- /* Moteurs des routes du chart, joints par leurs relais TLS (ADR-0277); api.configuration l'emporte. */}}
+  {{- $routes := dict
+        "TELESOIN_ROUTES_GEOCODEUR" (printf "https://geocodeur.%s.svc.cluster.local:8443" .Values.cartographie.geocodeur.espaceDeNoms)
+        "TELESOIN_ROUTES_ITINERAIRES" "https://itineraires:8443"
+        "TELESOIN_ROUTES_OPTIMISEUR" "https://optimiseur:8443"
+        "TELESOIN_ROUTES_AUTORITE" "/certificats/ca.crt" }}
+  {{- range $cle, $valeur := $routes }}
+  {{- if not (hasKey $racine.Values.api.configuration $cle) }}
+  {{ $cle }}: {{ $valeur | quote }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
   {{- range $cle, $valeur := .Values.api.configuration }}
   {{ $cle }}: {{ $valeur | quote }}
   {{- end }}

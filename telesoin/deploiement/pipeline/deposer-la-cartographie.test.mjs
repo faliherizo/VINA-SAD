@@ -72,10 +72,9 @@ describe('deposer-la-cartographie.sh', () => {
     const env = lireEnv();
     assert.match(env, /^TELESOIN_PROFIL_CARTOGRAPHIE=auto-heberge$/m);
     assert.match(env, new RegExp(`^TELESOIN_CARTOGRAPHIE_DONNEES=${HOTE}/telesoin/cartographie$`, 'm'));
-    assert.match(env, /^TELESOIN_ROUTES_ITINERAIRES=http:\/\/itineraires:5000$/m);
-    assert.match(env, /^TELESOIN_ROUTES_OPTIMISEUR=http:\/\/optimiseur:3000$/m);
+    assert.doesNotMatch(env, /^TELESOIN_ROUTES_(ITINERAIRES|OPTIMISEUR)=/m, 'adresses dérivées par la surcharge OVH, en TLS (ADR-0277)');
     assert.match(env, /^TELESOIN_FOND_DE_CARTE=\/tuiles\/rimouski\.pmtiles$/m);
-    assert.match(env, /^TELESOIN_ROUTES_GEOCODEUR=http:\/\/geocodeur-maison:8080$/m, 'la valeur existante l\'emporte');
+    assert.match(env, /^TELESOIN_ROUTES_GEOCODEUR=http:\/\/geocodeur-maison:8080$/m, 'un réglage existant n\'est pas touché');
     assert.equal(env.match(/^TELESOIN_ROUTES_GEOCODEUR=/gm).length, 1);
     assert.equal(env.match(/^TELESOIN_PROFIL_CARTOGRAPHIE=/gm).length, 1);
     assert.equal(env.match(/^# Cartographie de démonstration/gm).length, 1);
@@ -87,7 +86,7 @@ describe('deposer-la-cartographie.sh', () => {
     assert.equal(r.status, 0, r.stderr);
     const appel = readFileSync(JOURNAL_DOCKER, 'utf8').trim();
     assert.match(appel, /^compose -p telesoin --project-directory \S+\/telesoin\/courante --env-file \S+\/telesoin\/\.env --env-file \S+\/telesoin\/\.env\.livraison /);
-    assert.match(appel, /deploiement\/ovh\/docker-compose\.production\.yml -f \S+deploiement\/ovh\/docker-compose\.livraison\.yml --profile auto-heberge up -d --no-build itineraires optimiseur geocodeur tuiles api ui$/);
+    assert.match(appel, /deploiement\/ovh\/docker-compose\.production\.yml -f \S+deploiement\/ovh\/docker-compose\.livraison\.yml --profile auto-heberge up -d --no-build certificats-cartographie itineraires itineraires-tls optimiseur optimiseur-tls geocodeur geocodeur-tls tuiles api ui$/);
   });
 
   it('garde la composition propre à l\'hôte quand elle existe : recréer l\'API ne la débranche pas', () => {
@@ -119,5 +118,27 @@ describe('deposer-la-cartographie.sh', () => {
     assert.equal(deposer('hote.exemple', 'telesoin').status, 64);
     assert.equal(deposer('deploy@hote.exemple', '../telesoin').status, 64);
     assert.equal(deposer('deploy@hote.exemple', 'telesoin; rm -rf ~').status, 64);
+  });
+});
+
+// Surcharge OVH (ADR-0277) : les moteurs que le dépôt allume ne sont joints que par leurs relais TLS, quel que soit le
+// .env de l'hôte; et chaque service que le dépôt démarre est déclaré au profil interpolé du palier.
+describe('surcharge OVH de la cartographie', () => {
+  const SURCHARGE = readFileSync(fileURLToPath(new URL('../ovh/docker-compose.production.yml', import.meta.url)), 'utf8');
+
+  it('dérive les adresses des moteurs de l\'interrupteur, en https sur 8443, avec l\'autorité des relais', () => {
+    const routes = [...SURCHARGE.matchAll(/^\s+(TELESOIN_ROUTES_[A-Z]+): (.+)$/gm)].map(([, cle, valeur]) => [cle, valeur]);
+    assert.deepEqual(Object.fromEntries(routes), {
+      TELESOIN_ROUTES_GEOCODEUR: '${TELESOIN_PROFIL_CARTOGRAPHIE:+https://geocodeur:8443}',
+      TELESOIN_ROUTES_ITINERAIRES: '${TELESOIN_PROFIL_CARTOGRAPHIE:+https://itineraires:8443}',
+      TELESOIN_ROUTES_OPTIMISEUR: '${TELESOIN_PROFIL_CARTOGRAPHIE:+https://optimiseur:8443}',
+      TELESOIN_ROUTES_AUTORITE: '${TELESOIN_PROFIL_CARTOGRAPHIE:+/certificats-cartographie/ca.crt}',
+    });
+  });
+
+  it('allume les relais et leur autorité avec la cartographie', () => {
+    for (const service of ['certificats-cartographie', 'geocodeur-tls', 'itineraires-tls', 'optimiseur-tls']) {
+      assert.match(SURCHARGE, new RegExp(`^  ${service}:\\n    profiles: \\["\\$\\{TELESOIN_PROFIL_CARTOGRAPHIE:-cartographie\\}"\\]$`, 'm'), service);
+    }
   });
 });

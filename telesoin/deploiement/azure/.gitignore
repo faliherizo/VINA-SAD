@@ -1,0 +1,6 @@
+# État, fournisseurs téléchargés et configurations d'état réelles : jamais versionnés.
+.terraform/
+*.tfstate
+*.tfstate.*
+paliers/*.backend.hcl
+!paliers/backend.exemple.hcl

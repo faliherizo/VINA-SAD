@@ -103,7 +103,7 @@ Variables et secrets **par environnement** de palier :
 |---|---|---|---|
 | `TELESOIN_ADRESSE_PUBLIQUE` | variable | toutes | `https://<nom public du palier>` (essai de fumée, lien de l'environnement) |
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | variables | Azure (et ACR) | identité de livraison du palier (`configurer-entra`, doc 07) — **aucun secret Azure** |
-| `TELESOIN_AKS_GROUPE`, `TELESOIN_AKS_NOM` | variables | Azure | groupe de ressources et grappe du palier |
+| `TELESOIN_AKS_GROUPE`, `TELESOIN_AKS_NOM` | variables | Azure | groupe de ressources et grappe du palier : sorties Terraform de `deploiement/azure/` (ADR-0277), posées par `livraison.mjs grappe-azure --sorties <terraform output -json> --format github\|azure-devops` |
 | `TELESOIN_VALEURS_ABONNEMENT` | secret | Azure | fichier de valeurs de l'abonnement (YAML : identifiants, noms, plans d'adressage — doc 04 § 3) |
 | `TELESOIN_OVH_HOTE`, `TELESOIN_OVH_UTILISATEUR`, `TELESOIN_OVH_PORT` | variables | OVH | hôte, compte de déploiement (non root, groupe `docker`), port SSH |
 | `TELESOIN_OVH_KNOWN_HOSTS` | variable | OVH | empreinte d'hôte **épinglée** (`ssh-keyscan -t ed25519 <hôte>`, vérifiée hors bande contre la console OVH) |

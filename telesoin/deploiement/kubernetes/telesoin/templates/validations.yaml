@@ -46,3 +46,16 @@ exigé (⛔ tant que l'abonnement n'est pas souscrit), et la base doit avoir son
 {{- if not .Values.base.contextes }}
 {{- fail "base.contextes ne peut être vide : Liquibase sans contexte joue aussi les données de démonstration (« production » ou « demo »)" }}
 {{- end }}
+{{- if .Values.cartographie.actif }}
+{{- /* Cartographie (ADR-0277) : le géocodeur importe un extrait au premier démarrage, d'un volume ou d'une adresse. */}}
+{{- $extrait := .Values.cartographie.geocodeur.extrait }}
+{{- if not (or $extrait.adresse (and $extrait.revendication $extrait.fichier)) }}
+{{- fail "cartographie.geocodeur.extrait : revendication et fichier, ou adresse (HTTPS), sont requis" }}
+{{- end }}
+{{- if and $extrait.adresse (not (hasPrefix "https://" $extrait.adresse)) }}
+{{- fail "cartographie.geocodeur.extrait.adresse doit être en HTTPS" }}
+{{- end }}
+{{- if eq .Values.cartographie.geocodeur.espaceDeNoms .Release.Namespace }}
+{{- fail "cartographie.geocodeur.espaceDeNoms doit différer de l'espace de Télésoin : le géocodeur exige « baseline », Télésoin reste « restricted »" }}
+{{- end }}
+{{- end }}

@@ -11,9 +11,7 @@ import ca.vinaitsolution.telesoin.domain.servicerendu.SceauDeLaPreuve;
 import ca.vinaitsolution.telesoin.domain.signature.DocumentAHorodater;
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
-import java.net.http.HttpClient;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -30,12 +28,11 @@ final class AdaptateursDesPreuves {
     private AdaptateursDesPreuves() {
     }
 
-    /** Les outils, le géocodeur à son adresse s'il en a une. */
+    /** Les outils, le géocodeur à son adresse s'il en a une, joint sous l'autorité des routes (ADR-0277). */
     static OutilsDesPreuves outils(FournisseursDeSignatureElectronique fournisseurs, DepotLieux lieux, Clock horloge,
-                                   String geocodeur) {
+                                   String geocodeur, String autorite) {
         Optional<Geocodeur> configure = geocodeur == null || geocodeur.isBlank() ? Optional.empty()
-                : Optional.of(ConfigurationDesRoutes.geocodeur(geocodeur, HttpClient.newBuilder()
-                        .connectTimeout(Duration.ofSeconds(5)).build()));
+                : Optional.of(ConfigurationDesRoutes.geocodeur(geocodeur, ConfigurationDesRoutes.client(autorite)));
         return outils(fournisseurs, lieux, configure, horloge);
     }
 

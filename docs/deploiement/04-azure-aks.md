@@ -2,29 +2,38 @@
 
 > Cible de production retenue : **Microsoft Azure, régions canadiennes** (ADR-0133). Ce guide couvre la partie
 > Kubernetes (ADR-0136) : le chart Helm `telesoin/deploiement/kubernetes/telesoin`, ses valeurs par environnement et
-> la vérification sans abonnement. Le provisionnement des ressources Azure (abonnements, réseau virtuel, AKS,
-> Flexible Server, Key Vault, Application Gateway, ACR) relève de l'infrastructure en code de l'exploitation et
-> **attend l'abonnement** (⛔). Le serveur OVH de démonstration reste en docker-compose (`01-ovh-vps.md`).
+> la vérification sans abonnement. Les ressources Azure (réseau virtuel, AKS, Flexible Server, Key Vault, Application
+> Gateway, ACR, stockage immuable, surveillance) sont décrites en Terraform dans `telesoin/deploiement/azure/`
+> (§ 8, ADR-0277). Les appliquer **attend l'abonnement** (⛔). Le serveur OVH de démonstration reste en
+> docker-compose (`01-ovh-vps.md`).
 
 ## 1. Ce que le chart déploie
 
 | Charge de travail | Objet | Répliques (production) | Ports | Notes |
 |---|---|---|---|---|
-| API Spring Boot | Deployment `api`, HPA, PDB | 3 à 9 (HPA processeur 70 %), réparties sur les 3 zones | 8080 | sondes `startup`/`liveness` (`/actuator/health/liveness`) et `readiness` (`/actuator/health/readiness`, base comprise); arrêt gracieux; ne migre jamais |
+| API Spring Boot | Deployment `api`, HPA, PDB | 3 à 9 (HPA processeur 70 %), réparties sur les 3 zones | 8443 (relais TLS; 8080 sur la boucle du pod pour les sondes) | sondes `startup`/`liveness` (`/actuator/health/liveness`) et `readiness` (`/actuator/health/readiness`, base comprise); arrêt gracieux; ne migre jamais |
 | Migrations | Job `migration` (crochet `pre-install,pre-upgrade`) | 1 | — | compte d'exécution remis en conformité, puis Liquibase sous le propriétaire du schéma |
-| Interface | Deployment `ui`, PDB | 3 | 8443 (relais TLS) | nginx en lecture seule, configuration rendue par le chart |
+| Interface | Deployment `ui`, PDB | 3 | 8443 (relais TLS) | nginx en lecture seule, configuration rendue par le chart; joint l'API par `https://api:8443`, certificat et nom vérifiés (ADR-0277) |
 | Antivirus | Deployment `clamav` | 1 | 3311 (relais TLS) | clamd sur la boucle locale; freshclam en voisin |
 | Serveur média | Deployment `media`, Services `media` et `media-public` | 1 | 7443 (relais TLS), 7981/TCP, 30300/UDP | IP publique dédiée du Load Balancer |
 | Courtier temps réel | StatefulSet `courtier`, PDB | 2 (paire) | 61614 (relais TLS), 61616 (grappe, TLS) | grappe symétrique, rien de durable |
+| Itinéraires (OSRM) | Deployment `itineraires`, PDB | 2, réparties sur les zones | 8443 (relais TLS) | `cartographie.actif`; graphe lu sur le volume partagé `cartographie-donnees` |
+| Optimiseur (VROOM) | Deployment `optimiseur`, PDB | 2, réparties sur les zones | 8443 (relais TLS) | `cartographie.actif` |
+| Géocodeur (Nominatim) | StatefulSet `geocodeur`, espace `telesoin-geocodeur` | 2 | 8443 (relais TLS) | `cartographie.actif`; Pod Security « baseline » (root exigé par l'image); une base par réplique; import de l'extrait au premier démarrage |
 | Entrée | Ingress `ui`, `media-signalisation` | — | 443 public | Application Gateway v2 + WAF (AGIC), TLS de bout en bout |
 
 PostgreSQL est **Azure Database for PostgreSQL – Flexible Server**, hors grappe, joint en `sslmode=verify-full`.
 
-Le chart ne déploie **pas** la cartographie (ADR-0164). Les moteurs OSRM et VROOM, le géocodeur Nominatim et le fond
-de carte ne sont que dans le profil Compose `cartographie`; le chart prévoit seulement `ui.tuilesOrigine`, pour un
-fond de carte servi ailleurs. Leur place dans AKS en Canada Central (ADR-0133) attend la question 6.1 (E-11). D'ici
-là, l'API ne reçoit aucune adresse `TELESOIN_ROUTES_*`, et l'écran des routes dit que la planification est
-indisponible.
+**Cartographie** (ADR-0277, remplace la réserve de l'ADR-0164) : allumée en production, preprod et démonstration
+(`cartographie.actif`). L'API reçoit `TELESOIN_ROUTES_GEOCODEUR=https://geocodeur.telesoin-geocodeur.svc.cluster.local:8443`,
+`TELESOIN_ROUTES_ITINERAIRES=https://itineraires:8443`, `TELESOIN_ROUTES_OPTIMISEUR=https://optimiseur:8443` et
+`TELESOIN_ROUTES_AUTORITE=/certificats/ca.crt` (une valeur de `api.configuration` l'emporte). Sous le profil `prod`,
+un moteur joint en clair fait refuser le démarrage. L'interface sert le fond de carte depuis le même volume
+(`/tuiles/<cartographie.donnees.fondDeCarte>`). Les images sont celles de Compose, fixées par empreinte.
+
+**Flux en clair qui restent, à dessein** : les sondes du kubelet (adresse du pod ou boucle locale : API et interface
+8080, Nominatim 8080), et chaque relais vers son service sur la boucle locale du pod. Le Redis du serveur média du
+chart (`redis-media`) n'est admis qu'en local et en démonstration : la production joint Azure Cache for Redis en TLS.
 
 ## 2. Prérequis côté Azure (⛔ abonnement)
 
@@ -39,20 +48,32 @@ indisponible.
    kubectl label namespace telesoin pod-security.kubernetes.io/enforce=restricted \
      pod-security.kubernetes.io/enforce-version=latest pod-security.kubernetes.io/warn=restricted
    ```
+   Avec la cartographie, **espace de noms** `telesoin-geocodeur` en Pod Security `baseline` (l'image de Nominatim
+   démarre sous root; le chart refuse de l'y placer dans `telesoin`), et l'extrait OpenStreetMap déposé sur le PVC
+   `cartographie-extrait` de cet espace (§ 6) :
+   ```bash
+   kubectl create namespace telesoin-geocodeur
+   kubectl label namespace telesoin-geocodeur pod-security.kubernetes.io/enforce=baseline \
+     pod-security.kubernetes.io/enforce-version=latest pod-security.kubernetes.io/warn=restricted
+   ```
 3. **Trois identités gérées** et leurs informations d'identification fédérées (sujet
-   `system:serviceaccount:telesoin:<compte>`), rôle *Key Vault Secrets User* limité aux secrets nommés :
+   `system:serviceaccount:telesoin:<compte>`, et `system:serviceaccount:telesoin-geocodeur:telesoin-services` pour
+   le géocodeur — `deploiement/azure/identites.tf`), rôle *Key Vault Secrets User* limité aux secrets nommés :
 
    | Identité | Compte de service | Lit au Key Vault | Autres rôles |
    |---|---|---|---|
    | API | `telesoin-api` | mot de passe du compte d'exécution, clés du média, mots de passe du courtier, jetons de supervision, autorité interne | *Key Vault Crypto User* (clés des établissements, ADR-0060), *Storage Blob Data Contributor* (pièces jointes, ADR-0061; conteneur des témoins, ADR-0134) |
    | Migration | `telesoin-migration` | **mot de passe du propriétaire du schéma**, mot de passe du compte d'exécution | — |
-   | Services | `telesoin-services` | clés du média, mots de passe du courtier, certificat et autorité internes | — |
+   | Services | `telesoin-services` | clés du média, mots de passe du courtier, certificat et autorité internes, mot de passe de la base du géocodeur | — |
 
 4. **Secrets au Key Vault** (noms par défaut : `secrets.objetsKeyVault` de `values.yaml`). Chaque objet listé doit
    exister, sans quoi le pilote CSI refuse le montage et le pod reste en attente. Un secret facultatif (par exemple
    `telesoin-relais-secret` sans relais TURN) se retire de la liste par les valeurs (`… : null`).
-   Le certificat interne est un **certificat** du Key Vault (autorité interne, noms `ui`, `media`, `clamav`,
-   `courtier-temps-reel`, `*.courtier-paire.telesoin.svc.cluster.local`), lu comme secret : clé et chaîne dans un PEM.
+   Le certificat interne est un **certificat** du Key Vault (autorité interne, noms `ui`, `api`, `media`, `clamav`,
+   `courtier-temps-reel`, `*.courtier-paire.telesoin.svc.cluster.local`, et avec la cartographie `itineraires`,
+   `optimiseur`, `geocodeur.telesoin-geocodeur.svc.cluster.local`), lu comme secret : clé et chaîne dans un PEM. Les
+   classes `telesoin-api` et `telesoin-services` le synchronisent toutes deux (relais TLS de l'API, ADR-0277).
+   La supervision (Prometheus) joint l'API par `https://api:8443`, seul port admis par la politique réseau.
 5. **Flexible Server** : base `telesoin`, administrateur = propriétaire du schéma (non super-utilisateur, ADR-0134),
    `log_statement = none`, accès privé seulement; l'autorité publique de son certificat en PEM (`base.autoritePem`).
 6. **Application Gateway v2 + WAF** : certificat public importé du Key Vault (`entree.certificatAppGw`), racine de
@@ -108,7 +129,12 @@ Calico ni Cilium à installer. Cas d'essai : `telesoin/outils/kubernetes/cas-d-e
 
 ## 6. Ce qui reste à faire sur l'abonnement (⛔)
 
-- Provisionner les ressources du § 2 et relever leurs identifiants;
+- Appliquer `telesoin/deploiement/azure/` par palier (§ 8) et relever les sorties (`valeurs_helm_abonnement`);
+- déposer les données de la cartographie : graphe OSRM et `tuiles/` sur le volume `cartographie-donnees` (Azure Files,
+  par un pod de copie ou `az storage file upload-batch` depuis le réseau virtuel), extrait des adresses
+  (`rimouski-adresses.osm.bz2`, ou celui de la région desservie) sur le PVC `cartographie-extrait` de
+  `telesoin-geocodeur`; données préparées par `bac-a-sable/preparer-la-cartographie.sh` et
+  `bac-a-sable/tuiles/generer-les-tuiles.sh`;
 - installer le chart en préproduction, puis en production; constater les pods répartis sur trois zones;
 - éprouver : perte d'un nœud et d'une zone (PDB, répartition), bascule de Flexible Server, montée en charge (HPA),
   rotation d'un secret au Key Vault, TLS de bout en bout de l'Application Gateway (scan du point public),
@@ -138,3 +164,29 @@ Procédure complète, côté Entra et côté Télésoin :
 - Les migrations 202 (`liaison_institutionnelle`) et 384 (ADR-0249 : méthode du client, locataire, groupes) passent
   avec le Job `migration`; rien d'autre à déployer.
 - ⛔ Essai contre le locataire réel de l'organisme : `connexion-entra-reelle.spec.ts` (§ 9.5 du document 16).
+
+## 8. Infrastructure Azure en Terraform (ADR-0277)
+
+`telesoin/deploiement/azure/` décrit un palier complet (production, test ou formation), chacun dans **son propre
+abonnement** et son propre état :
+
+```bash
+cd telesoin/deploiement/azure
+export TF_VAR_abonnement_id=… TF_VAR_locataire_id=… TF_VAR_postgres_administrateur_mdp=…   # jamais versionnés
+terraform init -backend-config=paliers/production.backend.hcl        # d'après backend.exemple.hcl, hors dépôt
+terraform plan -var-file=paliers/production.tfvars -out production.plan
+terraform apply production.plan
+terraform output -json > sorties.json
+node ../pipeline/livraison.mjs grappe-azure --sorties sorties.json --format github   # ou azure-devops
+```
+
+- **Résidence** : `region` ne peut valoir que `canadacentral`, `region_releve` que `canadaeast`; deux affectations
+  Azure Policy en refus portent cette seule liste. `node --test deploiement/pipeline/politique-azure.test.mjs`
+  refuse toute autre région dans le code.
+- **Vérifié sans abonnement** : `terraform init -backend=false`, `terraform validate`, `terraform fmt -check
+  -recursive`, `terraform test` (fournisseur simulé, `tests/garde-fous.tftest.hcl`).
+- **À vérifier sur l'abonnement (⛔)** : fonction `EncryptionAtHost` enregistrée, quotas et SKU par zone, noms globaux
+  libres, rôles du compte de déploiement (Owner ou *User Access Administrator* pour les affectations de rôle), exécution
+  depuis un agent du réseau virtuel (coffre et stockage privés).
+- **Non décrit** : grappe AKS de relève en Canada Est et bascule DNS (G-13), groupes de sécurité réseau par
+  sous-réseau.

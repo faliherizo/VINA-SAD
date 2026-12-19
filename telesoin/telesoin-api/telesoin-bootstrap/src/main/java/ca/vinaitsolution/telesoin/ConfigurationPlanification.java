@@ -117,12 +117,14 @@ public class ConfigurationPlanification {
     public PlanifierLesRoutes planifierLesRoutes(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
                                                  @Value("${telesoin.routes.itineraires:}") String itineraires,
                                                  @Value("${telesoin.routes.optimiseur:}") String optimiseur,
+                                                 @Value("${telesoin.routes.autorite:}") String autorite,
                                                  DepotLieux lieux, DepotRoutes routes, DepotPortsDAttache portsDAttache,
                                                  TransactionUnique transaction, EmettreDesNotifications notifications,
                                                  DepotProfils profils, DepotComptes comptes,
                                                  ParametresDEtablissement parametres,
                                                  ConsulterLesReferentiels referentiels) {
-        return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(geocodeur, itineraires, optimiseur),
+        return new PlanifierLesRoutes(sources, ConfigurationDesRoutes.moteurs(
+                new ConfigurationDesRoutes.Adresses(geocodeur, itineraires, optimiseur), autorite),
                 new PlanifierLesRoutes.Registres(lieux, routes, portsDAttache, new PlanifierLesRoutes.Composition(
                         AdaptateursDeLaCompositionDesRoutes.categories(profils, comptes),
                         AdaptateursDeLaCompositionDesRoutes.regles(parametres, referentiels))),
@@ -136,12 +138,13 @@ public class ConfigurationPlanification {
     @Bean
     @SuppressWarnings("java:S107") // Configuration déclarative : chaque dépendance arrive par injection.
     public ReconstituerLesTraces reconstituerLesTraces(@Value("${telesoin.routes.itineraires:}") String itineraires,
+                                                       @Value("${telesoin.routes.autorite:}") String autorite,
                                                        @Value("${telesoin.routes.reprise-des-traces.lot:100}") int lot,
                                                        DepotTracesReconstituees traces, DepotLieux lieux,
                                                        DepotPortsDAttache portsDAttache,
                                                        DepotEtablissements etablissements) {
         return new ReconstituerLesTraces(sources, new ReconstituerLesTraces.Registres(traces, lieux, portsDAttache,
-                etablissements), ConfigurationDesRoutes.serviceDesTraces(itineraires), new TailleDeLot(lot));
+                etablissements), ConfigurationDesRoutes.serviceDesTraces(itineraires, autorite), new TailleDeLot(lot));
     }
 
     /** Appliquer le plan de routes aux assignations et aviser les intervenants touchés (critère 6.5, ADR-0069). */
@@ -208,9 +211,9 @@ public class ConfigurationPlanification {
     @Bean
     public RemplacerUnIntervenant remplacerUnIntervenant(@Value("${telesoin.routes.geocodeur:}") String geocodeur,
                                                          @Value("${telesoin.routes.itineraires:}") String itineraires,
+                                                         @Value("${telesoin.routes.autorite:}") String autorite,
                                                          DepotLieux lieux, DepotPortsDAttache portsDAttache) {
-        java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
-                .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+        java.net.http.HttpClient client = ConfigurationDesRoutes.client(autorite);
         return new RemplacerUnIntervenant(sources, new RemplacerUnIntervenant.MoteursDeProximite(
                 ConfigurationDesRoutes.geocodeur(geocodeur, client), ConfigurationDesRoutes.itineraires(itineraires, client),
                 lieux, portsDAttache));

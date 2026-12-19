@@ -1,6 +1,6 @@
 # ADR-0164 — Géocodeur Nominatim auto-hébergé, cartographie complète au profil `cartographie`
 
-- **Statut** : Accepté. Composition, données de démonstration et essais sur la pile réelle sont écrits. Leur exécution
+- **Statut** : Accepté, remplacé en partie par l'ADR-0277 (chart et flux en TLS). Composition, données de démonstration et essais sur la pile réelle sont écrits. Leur exécution
   sur conteneurs attend une machine libre (voir « Preuves »).
 - **Date** : 2026-11-28
 - **Exigences** : critères 6.1, 6.2, 6.3 et 6.6 (routes, matrice des déplacements, carte, route planifiée); 5.4 pour
@@ -57,9 +57,11 @@ service auto-hébergeable devient un composant réel; on n'écrit pas de produit
 - Les quatre cas de cartographie deviennent des essais sur la pile réelle (🐳). Ce qui reste hors logiciel est
   désormais porté par deux cas non applicables : EF-6.1-5 (service hébergé au Canada et ses critères, question 6.1)
   et EF-6.3-4 (hébergement au Canada, E-11).
-- Le serveur OVH et le chart Helm n'ont **pas** ces services. Ils n'ont pas non plus OSRM, VROOM ni le fond de carte;
-  le chart prévoit seulement une origine de tuiles. Les y ajouter attend la décision d'hébergement de la question
-  6.1. C'est consigné aux documents 01-ovh-vps et 04-azure-aks.
+- ~~Le serveur OVH et le chart Helm n'ont **pas** ces services.~~ **Remplacé** : OVH les a depuis l'ADR-0212
+  (démonstration), et le chart depuis l'ADR-0277 (`cartographie.actif`, géocodeur dans un espace « baseline »).
+  L'ADR-0277 fait aussi passer en TLS (relais voisins, port 8443) chaque flux de l'API vers les moteurs. Les adresses
+  `http://geocodeur:8080`, `http://itineraires:5000` et `http://optimiseur:3000` ci-dessus sont refusées sous le
+  profil `prod`.
 - L'extrait est versionné nulle part : il se reconstitue par le script. Overpass peut refuser ou ralentir une
   requête; la préparation se rejoue sans retélécharger ce qui est déjà là.
 - Le premier démarrage du géocodeur prend plusieurs minutes (import). Son contrôle de santé accorde vingt minutes.

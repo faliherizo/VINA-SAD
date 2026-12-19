@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.ConfigurationAntivirus;
 import ca.vinaitsolution.telesoin.ConfigurationDesLiensInternes;
+import ca.vinaitsolution.telesoin.ConfigurationDesRoutes;
 import ca.vinaitsolution.telesoin.ConfigurationDuCourtierTempsReel;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierDesDiffusions;
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.CourtierEnMemoire;
@@ -21,14 +22,17 @@ import java.time.Duration;
 import java.util.Base64;
 
 /**
- * Étapes de « l'antivirus et le courtier temps réel ne se joignent qu'en TLS » (US-511, CE-06 à CE-08) et du choix
- * du courtier des diffusions (US-510, CE-07 et CE-08) — ADR-0131.
+ * Étapes de « l'antivirus et le courtier temps réel ne se joignent qu'en TLS » (US-511, CE-06 à CE-08), des moteurs des
+ * routes joints en TLS (US-656, CE-01 et CE-02, ADR-0277) et du choix du courtier des diffusions (US-510, CE-07 et
+ * CE-08) — ADR-0131.
  */
 public class EtapesDesLiensInternes {
 
     private ConfigurationAntivirus.ServiceClamAv antivirus;
     private ConfigurationDuCourtierTempsReel.CourtierTempsReel courtier =
             new ConfigurationDuCourtierTempsReel.CourtierTempsReel("", 61613, "", "", "");
+    private final ConfigurationDesLiensInternes configuration = new ConfigurationDesLiensInternes();
+    private ConfigurationDesRoutes.Adresses routes = configuration.adressesDesRoutes("", "", "");
     private Exception refus;
     private CourtierDesDiffusions retenu;
 
@@ -79,10 +83,15 @@ public class EtapesDesLiensInternes {
                 autorite());
     }
 
+    @Et("les moteurs des routes joints à {string}, {string} et {string}")
+    public void moteursDesRoutes(String geocodeur, String itineraires, String optimiseur) {
+        routes = configuration.adressesDesRoutes(geocodeur, itineraires, optimiseur);
+    }
+
     @Quand("l'application démarre en exigeant TLS vers les liens internes")
     public void demarrer() {
         try {
-            new ConfigurationDesLiensInternes().gardeDesLiensInternes(antivirus, courtier, true).run(null);
+            configuration.gardeDesLiensInternes(antivirus, courtier, routes, true).run(null);
         } catch (Exception leve) {
             refus = leve;
         }

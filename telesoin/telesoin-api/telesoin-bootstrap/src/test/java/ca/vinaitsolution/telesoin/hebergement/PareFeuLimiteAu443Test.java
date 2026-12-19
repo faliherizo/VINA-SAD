@@ -167,6 +167,8 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
                         "/etc/nginx/conf.d/default.conf")
                 .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("entetes-securite.conf")),
                         "/etc/nginx/entetes-securite.conf")
+                .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("amont-api.conf")),
+                        "/etc/nginx/amont-api.conf")
                 .withCopyFileToContainer(MountableFile.forHostPath(INTERFACE.resolve("politique-contenu.conf")),
                         "/etc/nginx/politique-contenu.conf")
                 .withCopyToContainer(Transferable.of("""

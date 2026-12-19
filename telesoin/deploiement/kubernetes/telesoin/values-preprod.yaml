@@ -41,3 +41,12 @@ courtier:
   actif: true
   repliques: 2
   repartitionParZone: DoNotSchedule
+
+# Cartographie (P-04 § 2; ADR-0212, ADR-0277) : moteurs des routes joints en TLS par l'API. Graphe et fond de carte
+# sur le volume du chart, extrait OpenStreetMap sur un PVC de l'espace du géocodeur (docs/deploiement/04-azure-aks.md § 6).
+cartographie:
+  actif: true
+  geocodeur:
+    repliques: 2
+    extrait:
+      revendication: cartographie-extrait

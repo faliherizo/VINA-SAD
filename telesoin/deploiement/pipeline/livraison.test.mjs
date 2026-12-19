@@ -291,6 +291,24 @@ describe('configurer-entra et amorcer-les-secrets', () => {
   });
 
   it('déclare chaque commande au registre', () => {
-    assert.deepEqual(Object.keys(COMMANDES), ['parametres', 'version', 'verifier-palier', 'promouvoir', 'deployer', 'attester', 'verifier-apres-deploiement', 'configurer-entra', 'amorcer-les-secrets']);
+    assert.deepEqual(Object.keys(COMMANDES), ['parametres', 'version', 'verifier-palier', 'promouvoir', 'deployer', 'attester', 'verifier-apres-deploiement', 'configurer-entra', 'amorcer-les-secrets', 'grappe-azure']);
+  });
+});
+
+describe('grappe-azure', () => {
+  const SORTIES = JSON.stringify({ TELESOIN_AKS_GROUPE: { value: 'rg-telesoin-test' }, TELESOIN_AKS_NOM: { value: 'aks-telesoin-test' } });
+
+  it('écrit les variables de la grappe au format de l\'orchestrateur, depuis « terraform output -json »', async () => {
+    const d = dependances({ fichiers: { '/sorties.json': SORTIES } });
+    assert.equal(await executerLaCommande(['grappe-azure', '--sorties', '/sorties.json', '--format', 'github'], d), 0);
+    assert.deepEqual(d.sorties, ['TELESOIN_AKS_GROUPE=rg-telesoin-test', 'TELESOIN_AKS_NOM=aks-telesoin-test']);
+    const a = dependances({ fichiers: { '/sorties.json': SORTIES } });
+    await executerLaCommande(['grappe-azure', '--sorties', '/sorties.json', '--format', 'azure-devops'], a);
+    assert.match(a.sorties[0], /^##vso\[task\.setvariable variable=TELESOIN_AKS_GROUPE;isOutput=true\]rg-telesoin-test$/);
+  });
+
+  it('refuse des sorties sans grappe', async () => {
+    const d = dependances({ fichiers: { '/vide.json': '{}' } });
+    await assert.rejects(executerLaCommande(['grappe-azure', '--sorties', '/vide.json', '--format', 'github'], d), /TELESOIN_AKS_GROUPE/);
   });
 });

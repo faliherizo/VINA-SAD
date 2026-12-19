@@ -251,6 +251,10 @@ telesoin:
     geocodeur: ${TELESOIN_ROUTES_GEOCODEUR:}
     itineraires: ${TELESOIN_ROUTES_ITINERAIRES:}
     optimiseur: ${TELESOIN_ROUTES_OPTIMISEUR:}
+    # Autorité interne (PEM) des moteurs auto-hébergés, joints en TLS par leur relais (ADR-0277) : le client ne fait
+    # alors confiance qu'à elle. Vide : magasin de la JVM (service hébergé ailleurs, certificat public). Sous le
+    # profil prod, un moteur joint autrement qu'en https fait refuser le démarrage (telesoin.liens-internes.tls-exige).
+    autorite: ${TELESOIN_ROUTES_AUTORITE:}
   dossier-clinique:
     # Annuaire d'identités du dossier clinique informatisé, FHIR R4 (Patient?name=, Patient?identifier=). Vide :
     # annuaire de démonstration, que l'écran nomme comme tel. Surcharge docker-compose.dossier-clinique.yml : HAPI FHIR.
@@ -476,8 +480,8 @@ telesoin:
       validite: ${TELESOIN_TEMPSREEL_PRESENCE_VALIDITE:PT60S}
       renouvellement-ms: ${TELESOIN_TEMPSREEL_PRESENCE_RENOUVELLEMENT_MS:20000}
   liens-internes:
-    # Devis 16.9 (ADR-0131) : exige TLS vers l'antivirus et le courtier temps réel quand ils sont utilisés; sinon
-    # l'application ne démarre pas. Vrai sous le profil « prod ».
+    # Devis 16.9 (ADR-0131, ADR-0277) : exige TLS vers l'antivirus, le courtier temps réel et les moteurs des routes
+    # quand ils sont utilisés; sinon l'application ne démarre pas. Vrai sous le profil « prod ».
     tls-exige: false
   interpretation:
     # Aide à l'interprétation clinique — décision d'architecture AD-30.

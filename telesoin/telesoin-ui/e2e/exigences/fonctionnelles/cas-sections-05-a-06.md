@@ -259,8 +259,9 @@ Commandes :
 
 ```sh
 cd telesoin && bac-a-sable/preparer-la-cartographie.sh
-# .env : TELESOIN_ROUTES_GEOCODEUR=http://geocodeur:8080  TELESOIN_ROUTES_ITINERAIRES=http://itineraires:5000
-#        TELESOIN_ROUTES_OPTIMISEUR=http://optimiseur:3000  TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles
+# .env : TELESOIN_ROUTES_GEOCODEUR=https://geocodeur:8443  TELESOIN_ROUTES_ITINERAIRES=https://itineraires:8443
+#        TELESOIN_ROUTES_OPTIMISEUR=https://optimiseur:8443  TELESOIN_ROUTES_AUTORITE=/certificats-cartographie/ca.crt
+#        TELESOIN_FOND_DE_CARTE=/tuiles/rimouski.pmtiles   (relais TLS, ADR-0277)
 docker compose -f docker-compose.yml -f docker-compose.banc-hl7.yml --profile cartographie up -d --build
 cd telesoin-ui && TELESOIN_PILE_CARTOGRAPHIE=1 npx playwright test --project=pile-reelle cartographie-sur-pile-reelle
 (cd ~/project/vina-banc-hl7 && mvn -o -q -DskipTests package)

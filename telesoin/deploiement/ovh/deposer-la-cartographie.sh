@@ -15,8 +15,12 @@
 #   2. dépose le graphe, l'extrait des adresses et le fond de carte dans ~/<racine>/cartographie, hors des livraisons :
 #      une nouvelle livraison ne les efface pas;
 #   3. ajoute au .env du palier les réglages qui allument la cartographie, sans toucher à ceux qui y sont déjà;
-#   4. démarre les services de cartographie et recrée l'API et l'interface, qui lisent ces réglages au démarrage
-#      (sauf --sans-demarrage). Le géocodeur importe l'extrait au premier démarrage : quelques minutes.
+#   4. démarre les services de cartographie, leurs relais TLS et leur autorité (ADR-0277), et recrée l'API et
+#      l'interface, qui lisent ces réglages au démarrage (sauf --sans-demarrage). Le géocodeur importe l'extrait au
+#      premier démarrage : quelques minutes.
+#
+# Les adresses des moteurs ne sont pas écrites au .env : la surcharge OVH les dérive de l'interrupteur
+# (https://<moteur>:8443, autorité de certificats-cartographie), seule forme qu'admet le profil prod.
 #
 # Aucune donnée de santé ne transite : seulement des données OpenStreetMap publiques (ODbL).
 # TELESOIN_CARTOGRAPHIE_SOURCE : dossier des données préparées (défaut : bac-a-sable/donnees).
@@ -56,7 +60,7 @@ fichiers=()
 while IFS= read -r f; do fichiers+=("$f"); done < <(cd "$SOURCE" && ls rimouski.osrm.*)
 fichiers+=(rimouski-adresses.osm.bz2 tuiles)
 
-echo "Dépôt de la cartographie dans ~/$racine/cartographie sur $hote…"
+echo "Dépôt de la cartographie dans ~/$racine/cartographie sur ${hote}…"
 tar --no-xattrs -C "$SOURCE" -czf - "${fichiers[@]}" \
     | "${SSH[@]}" "$hote" "test -f ~/$racine/.env || { echo 'palier non préparé : ~/$racine/.env absent' >&2; exit 3; }; mkdir -p ~/$racine/cartographie && tar -xzf - -C ~/$racine/cartographie && chmod -R a+rX ~/$racine/cartographie"
 
@@ -69,9 +73,6 @@ ajouter() { grep -q "^$1=" "$env" || printf '%s=%s\n' "$1" "$2" >> "$env"; }
 grep -q '^# Cartographie de démonstration' "$env" || printf '\n# Cartographie de démonstration OpenStreetMap (US-612, ADR-0212)\n' >> "$env"
 ajouter TELESOIN_PROFIL_CARTOGRAPHIE auto-heberge
 ajouter TELESOIN_CARTOGRAPHIE_DONNEES "$HOME/$racine/cartographie"
-ajouter TELESOIN_ROUTES_GEOCODEUR http://geocodeur:8080
-ajouter TELESOIN_ROUTES_ITINERAIRES http://itineraires:5000
-ajouter TELESOIN_ROUTES_OPTIMISEUR http://optimiseur:3000
 ajouter TELESOIN_FOND_DE_CARTE /tuiles/rimouski.pmtiles
 DISTANT
 
@@ -81,5 +82,5 @@ if [ "$demarrer" = non ]; then
 fi
 
 # La même composition que la livraison (deploiement/pipeline/ovh.mjs, compose()).
-"${SSH[@]}" "$hote" "r=\$HOME/$racine; docker compose -p $racine --project-directory \$r/courante --env-file \$r/.env --env-file \$r/.env.livraison -f \$r/courante/docker-compose.yml -f \$r/courante/deploiement/ovh/docker-compose.production.yml -f \$r/courante/deploiement/ovh/docker-compose.livraison.yml \$(test -f \$r/surcharge.yml && echo -f \$r/surcharge.yml) --profile auto-heberge up -d --no-build itineraires optimiseur geocodeur tuiles api ui"
+"${SSH[@]}" "$hote" "r=\$HOME/$racine; docker compose -p $racine --project-directory \$r/courante --env-file \$r/.env --env-file \$r/.env.livraison -f \$r/courante/docker-compose.yml -f \$r/courante/deploiement/ovh/docker-compose.production.yml -f \$r/courante/deploiement/ovh/docker-compose.livraison.yml \$(test -f \$r/surcharge.yml && echo -f \$r/surcharge.yml) --profile auto-heberge up -d --no-build certificats-cartographie itineraires itineraires-tls optimiseur optimiseur-tls geocodeur geocodeur-tls tuiles api ui"
 echo "Cartographie démarrée. Le géocodeur importe l'extrait au premier démarrage (quelques minutes)."
