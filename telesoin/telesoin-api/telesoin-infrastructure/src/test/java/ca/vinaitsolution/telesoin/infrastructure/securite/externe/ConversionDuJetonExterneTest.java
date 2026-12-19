@@ -26,12 +26,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -46,9 +48,12 @@ class ConversionDuJetonExterneTest {
     private final CloisonnementDeLaBase cloisonnement = new CloisonnementDeLaBase(new ca.vinaitsolution.telesoin.infrastructure.cloisonnement.ContexteSessionPostgres(""));
     private final CertificatDuClient certificat = new CertificatDuClient(Optional.of("X-Certificat"));
 
+    /** La conversion précède toute identité : un fil qui en porterait une ne vérifierait pas ce cas. */
+    @BeforeEach
     @AfterEach
     void nettoyer() {
         RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clearContext();
     }
 
     private static Jwt jwt(Map<String, Object> revendications) {
