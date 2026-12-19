@@ -1,6 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.sonnerie;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -19,7 +20,7 @@ import java.util.regex.Pattern;
  */
 final class JetonsSignes {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern PEM = Pattern.compile(
             "-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\\s]+)-----END PRIVATE KEY-----");
     private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();
@@ -53,12 +54,12 @@ final class JetonsSignes {
             signature.initSign(cle);
             signature.update(signe.getBytes(StandardCharsets.US_ASCII));
             return signe + "." + BASE64_URL.encodeToString(signature.sign());
-        } catch (GeneralSecurityException | com.fasterxml.jackson.core.JsonProcessingException echec) {
+        } catch (GeneralSecurityException | tools.jackson.core.JacksonException echec) {
             throw new IllegalStateException("Signature du jeton " + algorithmeJwt + " impossible.", echec);
         }
     }
 
-    private static String morceau(Map<String, Object> contenu) throws com.fasterxml.jackson.core.JsonProcessingException {
+    private static String morceau(Map<String, Object> contenu) throws tools.jackson.core.JacksonException {
         return BASE64_URL.encodeToString(JSON.writeValueAsBytes(contenu));
     }
 }

@@ -16,8 +16,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.partage.RessourceIntrouvable;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Timestamp;
@@ -33,7 +34,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -57,7 +58,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Archivage, conservation semi-active, sur PostgreSQL (critère 16.19, ADR-0092)")
 class ArchivageSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
 
     @Autowired private MockMvc mvc;
@@ -206,17 +207,17 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
                 .isFalse();
         JsonNode refus = lire(admin(post("/api/conservation/calendrier"), ici, "admin.a").content(
                 JSON.writeValueAsString(Map.of("categorie", calendrier.get("categories").get(0).get("identifiant")
-                        .asText(), "dureeMois", 24, "permanente", false, "pointDeDepart", "INSCRIPTION",
+                        .asString(), "dureeMois", 24, "permanente", false, "pointDeDepart", "INSCRIPTION",
                         "enVigueurLe", "2020-01-01", "referenceDApprobation", "Calendrier approuvé, règle 100-12",
                         "aLEcheance", "ARCHIVER"))), 422);
-        assertThat(refus.get("detail").asText()).contains("réglages d'archivage", "incomplets");
+        assertThat(refus.get("detail").asString()).contains("réglages d'archivage", "incomplets");
         reglagesDArchivage(ici);
         calendrier = lire(admin(get("/api/conservation/calendrier"), ici, "admin.a"), 200);
         assertThat(calendrier.get("archivage").get("completes").asBoolean()).isTrue();
         String dossier = null;
         for (JsonNode vue : calendrier.get("categories")) {
-            if ("DOSSIER_DE_L_USAGER".equals(vue.path("objet").asText())) {
-                dossier = vue.get("identifiant").asText();
+            if ("DOSSIER_DE_L_USAGER".equals(vue.path("objet").asString())) {
+                dossier = vue.get("identifiant").asString();
             }
         }
         assertThat(dossier).isNotNull();
@@ -237,9 +238,9 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
 
         JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
         assertThat(proposee.get("elements")).hasSize(1);
-        assertThat(proposee.get("elements").get(0).get("aLEcheance").asText()).isEqualTo("ARCHIVER");
-        assertThat(proposee.get("elements").get(0).get("usager").asText()).isEqualTo(ancien.toString());
-        String identifiant = proposee.get("identifiant").asText();
+        assertThat(proposee.get("elements").get(0).get("aLEcheance").asString()).isEqualTo("ARCHIVER");
+        assertThat(proposee.get("elements").get(0).get("usager").asString()).isEqualTo(ancien.toString());
+        String identifiant = proposee.get("identifiant").asString();
         assertThat(compte("select count(*) from element_d_epuration where proposition = ?::uuid "
                 + "and a_l_echeance = 'ARCHIVER'", identifiant)).isOne();
 
@@ -247,10 +248,10 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
                 "admin.b").content("{}"), 200);
 
         JsonNode resultat = executee.get("rapport").get("resultats").get(0);
-        assertThat(resultat.get("issue").asText()).isEqualTo("ARCHIVE");
+        assertThat(resultat.get("issue").asString()).isEqualTo("ARCHIVE");
         assertThat(executee.get("rapport").get("archives").asInt()).isOne();
-        String empreinte = resultat.get("paquet").get("empreinte").asText();
-        assertThat(resultat.get("detail").asText()).contains(ancien.toString(), empreinte);
+        String empreinte = resultat.get("paquet").get("empreinte").asString();
+        assertThat(resultat.get("detail").asString()).contains(ancien.toString(), empreinte);
         assertThat(resultat.get("paquet").get("chiffre").asBoolean()).isFalse();
         assertThat(compte("select count(*) from usager where identifiant = ?", ancien)).as("rien n'est détruit").isOne();
         assertThat(compte("select count(*) from element_archive where usager_id = ? and empreinte = ?", ancien,
@@ -259,26 +260,26 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         assertThat(compte("select count(*) from element_archive where usager_id = ? and duree_mois = 120 and not "
                 + "permanente and lieu = 'REMISE_HORS_PLATEFORME' and destination = 'BAnQ — versement' and "
                 + "conserver_jusqu_au between current_date + interval '119 months' and current_date + interval '121 months'", ancien)).isOne();
-        assertThat(resultat.get("detail").asText()).contains("Archive conservée 120 mois, jusqu'au");
+        assertThat(resultat.get("detail").asString()).contains("Archive conservée 120 mois, jusqu'au");
 
         // Le rapport relu de la base nomme le paquet.
         JsonNode relu = lire(admin(get("/api/conservation/epurations/" + identifiant), ici, "admin.a"), 200);
-        assertThat(relu.get("rapport").get("resultats").get(0).get("paquet").get("empreinte").asText())
+        assertThat(relu.get("rapport").get("resultats").get(0).get("paquet").get("empreinte").asString())
                 .isEqualTo(empreinte);
 
         JsonNode archives = lire(admin(get("/api/conservation/archives"), ici, "admin.a"), 200);
         assertThat(archives).hasSize(1);
-        assertThat(archives.get(0).get("usager").asText()).isEqualTo(ancien.toString());
-        assertThat(archives.get(0).get("nomAffichage").asText()).startsWith("Archivé");
+        assertThat(archives.get(0).get("usager").asString()).isEqualTo(ancien.toString());
+        assertThat(archives.get(0).get("nomAffichage").asString()).startsWith("Archivé");
         assertThat(archives.get(0).get("conservation").get("dureeMois").asInt()).isEqualTo(120);
-        assertThat(archives.get(0).get("conservation").get("lieu").asText()).isEqualTo("REMISE_HORS_PLATEFORME");
-        assertThat(archives.get(0).get("conservation").get("destination").asText()).isEqualTo("BAnQ — versement");
+        assertThat(archives.get(0).get("conservation").get("lieu").asString()).isEqualTo("REMISE_HORS_PLATEFORME");
+        assertThat(archives.get(0).get("conservation").get("destination").asString()).isEqualTo("BAnQ — versement");
         MockHttpServletResponse paquet = reponse(admin(get("/api/conservation/archives/" + ancien + "/paquet"), ici,
                 "admin.a"), 200);
         assertThat(paquet.getContentType()).isEqualTo("application/zip");
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(paquet.getContentAsByteArray()))).isEqualTo(empreinte);
-        assertThat(manifeste(paquet.getContentAsByteArray()).get("conservationDeLArchive").get("lieu").asText())
+        assertThat(manifeste(paquet.getContentAsByteArray()).get("conservationDeLArchive").get("lieu").asString())
                 .as("le manifeste du paquet réel inscrit le lieu").isEqualTo("REMISE_HORS_PLATEFORME");
         assertThat(compte("select count(*) from journal_utilisation where usager_id = ? and acte = "
                 + "'TELECHARGER_UNE_ARCHIVE'", ancien)).as("relecture journalisée").isOne();
@@ -287,24 +288,24 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
 
         String deuxRoles = "ROLE_TS_ADMINISTRATION,ROLE_TS_INSCRIPTION";
         JsonNode registre = lire(comme(get("/api/registre-usagers"), ici, "admin.a", deuxRoles), 200);
-        assertThat(registre.get("elements")).extracting(ligne -> ligne.get("identifiant").asText())
+        assertThat(registre.get("elements")).extracting(ligne -> ligne.get("identifiant").asString())
                 .contains(courant.toString()).doesNotContain(ancien.toString());
         JsonNode filtre = lire(comme(get("/api/registre-usagers").param("archives", "true"), ici, "admin.a",
                 deuxRoles), 200);
-        assertThat(filtre.get("elements")).extracting(ligne -> ligne.get("identifiant").asText())
+        assertThat(filtre.get("elements")).extracting(ligne -> ligne.get("identifiant").asString())
                 .containsExactly(ancien.toString());
 
         JsonNode refus = lire(comme(post("/api/dossier-sante/usagers/" + ancien + "/pieces-jointes/"
                 + UUID.randomUUID() + "/retrait"), ici, "inf.essai", "ROLE_TS_INTERVENANT")
                 .content("{\"motif\":\"Doublon\"}"), 422);
-        assertThat(refus.get("detail").asText()).contains("archivé", "lecture seule");
+        assertThat(refus.get("detail").asString()).contains("archivé", "lecture seule");
         assertThat(compte("select count(*) from journal_utilisation where usager_id = ? and acte = "
                 + "'RETIRER_UNE_PIECE_JOINTE' and reussi = false", ancien)).as("refus journalisé").isOne();
         lire(comme(post("/api/dossier-sante/usagers/" + courant + "/pieces-jointes/" + UUID.randomUUID()
                 + "/retrait"), ici, "inf.essai", "ROLE_TS_INTERVENANT").content("{\"motif\":\"Doublon\"}"), 404);
 
         JsonNode suivante = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 422);
-        assertThat(suivante.get("detail").asText()).contains("déjà archivé");
+        assertThat(suivante.get("detail").asString()).contains("déjà archivé");
     }
 
     @Test
@@ -314,7 +315,7 @@ class ArchivageSurPostgresTest extends SurPostgresReel {
         regleDArchivage(ici);
         UUID ancien = usager(ici, "Archivé", LocalDate.of(2020, 1, 1));
         String identifiant = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         lire(admin(post("/api/conservation/epurations/" + identifiant + "/approbation"), ici, "admin.b")
                 .content("{}"), 200);
 

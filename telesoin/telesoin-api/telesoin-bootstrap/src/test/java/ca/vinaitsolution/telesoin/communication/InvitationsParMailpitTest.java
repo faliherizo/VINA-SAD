@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.usager.RemiseNonAboutie;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvitationsParCourriel;
 import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvitationsParTextoSimule;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -40,7 +41,7 @@ import org.testcontainers.utility.DockerImageName;
 class InvitationsParMailpitTest {
 
     private static final String IMAGE = "axllent/mailpit:v1.34.1";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String LIEN = "https://telesoin.demonstration.invalid/activation#jeton=Q2hhcHRlcl82NDQ";
     @SuppressWarnings("resource")
     private static final GenericContainer<?> MAILPIT = new GenericContainer<>(DockerImageName.parse(IMAGE))
@@ -86,12 +87,12 @@ class InvitationsParMailpitTest {
                         PartDeLInvitation.LIEN, LIEN, Optional.of("portail@cisss.demonstration.invalid")));
 
         JsonNode message = lire("/api/v1/messages").get("messages").get(0);
-        assertThat(message.get("From").get("Address").asText()).isEqualTo("portail@cisss.demonstration.invalid");
-        assertThat(message.get("To").get(0).get("Address").asText()).isEqualTo("rita.tremblay@exemple.invalid");
-        assertThat(message.get("Subject").asText()).isEqualTo("Votre invitation au portail VINA Télésoin");
-        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asText());
-        assertThat(complet.get("Text").asText()).contains(LIEN).contains("jamais envoyé par courriel");
-        assertThat(complet.get("HTML").asText()).contains("lang=\"fr-CA\"").contains("href=\"" + LIEN + "\"");
+        assertThat(message.get("From").get("Address").asString()).isEqualTo("portail@cisss.demonstration.invalid");
+        assertThat(message.get("To").get(0).get("Address").asString()).isEqualTo("rita.tremblay@exemple.invalid");
+        assertThat(message.get("Subject").asString()).isEqualTo("Votre invitation au portail VINA Télésoin");
+        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asString());
+        assertThat(complet.get("Text").asString()).contains(LIEN).contains("jamais envoyé par courriel");
+        assertThat(complet.get("HTML").asString()).contains("lang=\"fr-CA\"").contains("href=\"" + LIEN + "\"");
     }
 
     @Test
@@ -102,9 +103,9 @@ class InvitationsParMailpitTest {
                 LangueDeLInvitation.FRANCAIS, PartDeLInvitation.CODE, "K7PQ3MZD", Optional.empty()));
 
         JsonNode message = lire("/api/v1/messages").get("messages").get(0);
-        assertThat(message.get("To").get(0).get("Address").asText()).isEqualTo("4185550142@textos.demonstration.invalid");
-        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asText());
-        assertThat(complet.get("Text").asText()).contains("K7PQ3MZD").doesNotContain("activation#jeton");
+        assertThat(message.get("To").get(0).get("Address").asString()).isEqualTo("4185550142@textos.demonstration.invalid");
+        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asString());
+        assertThat(complet.get("Text").asString()).contains("K7PQ3MZD").doesNotContain("activation#jeton");
     }
 
     @Test

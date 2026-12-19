@@ -10,7 +10,7 @@ import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle
 import ca.vinaitsolution.telesoin.domain.signature.SignataireAtteste;
 import ca.vinaitsolution.telesoin.domain.signature.SignataireSurPlace;
 import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -92,11 +92,11 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
 
     @Override
     public SessionDeSignaturePersonnelle ouvrir(DemandeDeSignaturePersonnelle demande) {
-        String id = creer(demande).path("id").asText();
+        String id = creer(demande).path("id").asString();
         JsonNode definie = appeler(() -> client.put().uri(adresse("/api/v1/envelopes/" + id + "/signers")).header(HttpHeaders.AUTHORIZATION, porteur())
                 .contentType(MediaType.APPLICATION_JSON).body(List.of(signataire(demande)))
                 .retrieve().body(JsonNode.class));
-        String signataireVinaSign = definie.path("signataires").path(0).path("id").asText();
+        String signataireVinaSign = definie.path("signataires").path(0).path("id").asString();
         appeler(() -> client.post().uri(adresse("/api/v1/envelopes/" + id + "/send")).header(HttpHeaders.AUTHORIZATION, porteur())
                 .retrieve().body(JsonNode.class));
         JsonNode session = appeler(() -> client.post().uri(adresse("/api/v1/envelopes/" + id + "/sessions")).header(HttpHeaders.AUTHORIZATION, porteur())
@@ -105,8 +105,8 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
                         "attestation", attestations.attester(demande.signataire().atteste()),
                         "niveau", demande.niveau().code()))
                 .retrieve().body(JsonNode.class));
-        return new SessionDeSignaturePersonnelle(new EnveloppeDeSignature(id), URI.create(session.path("url").asText()),
-                Instant.parse(session.path("expireLe").asText()));
+        return new SessionDeSignaturePersonnelle(new EnveloppeDeSignature(id), URI.create(session.path("url").asString()),
+                Instant.parse(session.path("expireLe").asString()));
     }
 
     /**
@@ -150,21 +150,21 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
     public IssueDeSignaturePersonnelle issue(EnveloppeDeSignature enveloppe, EmpreinteDuContenu empreinte) {
         JsonNode vue = appeler(() -> client.get().uri(adresse("/api/v1/envelopes/"
                 + enveloppe.identifiant())).header(HttpHeaders.AUTHORIZATION, porteur()).retrieve().body(JsonNode.class));
-        if (!vue.path("referenceExterne").asText().startsWith(REFERENCE + empreinte.hex() + "-")) {
+        if (!vue.path("referenceExterne").asString().startsWith(REFERENCE + empreinte.hex() + "-")) {
             throw new ActeDeSignatureEnConflit("Cette enveloppe VinaSign ne porte pas l'empreinte de ce document.");
         }
         Optional<JsonNode> signataire = StreamSupport.stream(vue.path("signataires").spliterator(), false).findFirst();
-        IssueDeSignaturePersonnelle.Statut statut = statut(vue.path("statut").asText(),
-                signataire.map(un -> un.path("statut").asText()).orElse(""));
+        IssueDeSignaturePersonnelle.Statut statut = statut(vue.path("statut").asString(),
+                signataire.map(un -> un.path("statut").asString()).orElse(""));
         if (statut != IssueDeSignaturePersonnelle.Statut.SIGNEE) {
             return IssueDeSignaturePersonnelle.sans(statut);
         }
         Instant signeeLe = StreamSupport.stream(vue.path("evenements").spliterator(), false)
-                .filter(evenement -> "signataire-a-signe".equals(evenement.path("type").asText()))
-                .map(evenement -> Instant.parse(evenement.path("survenuLe").asText())).findFirst()
+                .filter(evenement -> "signataire-a-signe".equals(evenement.path("type").asString()))
+                .map(evenement -> Instant.parse(evenement.path("survenuLe").asString())).findFirst()
                 .orElseGet(horloge::instant);
         return IssueDeSignaturePersonnelle.signee(new IssueDeSignaturePersonnelle.SignatureRecueillie(
-                signataire.orElseThrow().path("id").asText(), signeeLe, cachet.sceller(empreinte)));
+                signataire.orElseThrow().path("id").asString(), signeeLe, cachet.sceller(empreinte)));
     }
 
     /** Statuts du référentiel de VinaSign ({@code statut-enveloppe}, {@code statut-signataire}). */
@@ -224,7 +224,7 @@ public final class SignaturePersonnelleVinaSign implements ServiceDeSignaturePer
             // Attestation refusée (niveau renforcé sans seconde preuve récente), signataire hors de son tour…
             throw new ActeDeSignatureEnConflit("VinaSign refuse la signature personnelle : "
                     + Optional.ofNullable(refus.getResponseBodyAs(JsonNode.class)).map(corps -> corps.path("detail")
-                    .asText("")).orElse("") + " Confirmez votre identité avec votre second facteur, puis réessayez.");
+                    .asString("")).orElse("") + " Confirmez votre identité avec votre second facteur, puis réessayez.");
         } catch (RestClientException panne) {
             throw new SignatureElectroniqueIndisponible("VinaSign ne répond pas; réessayez dans un moment.", panne);
         }

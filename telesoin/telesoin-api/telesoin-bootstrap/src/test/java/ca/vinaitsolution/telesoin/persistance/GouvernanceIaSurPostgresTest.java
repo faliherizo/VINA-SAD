@@ -9,13 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
@@ -75,7 +75,7 @@ class GouvernanceIaSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.etat").value("EN_VIGUEUR"))
                 .andExpect(jsonPath("$.inscritePar").value("exploitation.essai"))
                 .andReturn().getResponse().getContentAsString();
-        return json.readTree(reponse).get("identifiant").asText();
+        return json.readTree(reponse).get("identifiant").asString();
     }
 
     private void guide(IdentifiantEtablissement etablissement, ResultMatcher attendu)

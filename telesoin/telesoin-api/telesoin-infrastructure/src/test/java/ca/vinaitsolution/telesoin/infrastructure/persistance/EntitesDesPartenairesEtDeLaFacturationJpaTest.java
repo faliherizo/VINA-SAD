@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.partenaire.NatureDAvis;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Field;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -137,7 +138,7 @@ class EntitesDesPartenairesEtDeLaFacturationJpaTest {
     void publicationDevancee() {
         DataIntegrityViolationException unicite =
                 new DataIntegrityViolationException("unicité", new SQLException("doublon", "23505"));
-        DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(refusant(unicite), new ObjectMapper());
+        DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(refusant(unicite), JsonMapper.builderWithJackson2Defaults().build());
 
         assertThatThrownBy(() -> depot.publier(premiere())).isInstanceOf(RegleMetierViolee.class)
                 .hasMessageContaining("rechargez");
@@ -148,7 +149,7 @@ class EntitesDesPartenairesEtDeLaFacturationJpaTest {
     void publicationSansType() {
         DataIntegrityViolationException cleEtrangere =
                 new DataIntegrityViolationException("clé étrangère", new SQLException("absente", "23503"));
-        DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(refusant(cleEtrangere), new ObjectMapper());
+        DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(refusant(cleEtrangere), JsonMapper.builderWithJackson2Defaults().build());
 
         assertThatThrownBy(() -> depot.publier(premiere())).isSameAs(cleEtrangere);
     }

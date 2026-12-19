@@ -20,8 +20,9 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -47,7 +48,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaChronologie {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
     private static final String DOSSIER = "/api/registre-usagers/%s/dossier/%s";
 
@@ -145,18 +146,18 @@ public class EtapesDesPointsDEntreeDeLaChronologie {
     @Alors("la chronologie rendue contient une {string} et offre la rubrique {string}")
     public void chronologieRendue(String rubrique, String libelle) throws Exception {
         JsonNode corps = corps();
-        assertThat(corps.get("page").get("elements").findValuesAsText("rubrique")).contains(rubrique);
+        assertThat(corps.get("page").get("elements").findValuesAsString("rubrique")).contains(rubrique);
         assertThat(corps.get("page").get("total").asLong()).isPositive();
-        assertThat(corps.get("rubriques").findValuesAsText("libelle")).contains(libelle);
+        assertThat(corps.get("rubriques").findValuesAsString("libelle")).contains(libelle);
     }
 
     @Alors("l'historique rendu contient le changement {string} par l'inscription")
     public void historiqueRendu(String changement) throws Exception {
         JsonNode lignes = corps().get("page").get("elements");
         List<String> changements = new ArrayList<>();
-        lignes.forEach(ligne -> ligne.get("changements").forEach(texte -> changements.add(texte.asText())));
+        lignes.forEach(ligne -> ligne.get("changements").forEach(texte -> changements.add(texte.asString())));
         assertThat(changements).contains(changement);
-        assertThat(lignes.findValuesAsText("auteur")).contains("agent.inscription");
+        assertThat(lignes.findValuesAsString("auteur")).contains("agent.inscription");
     }
 
     @Alors("le journal de l'établissement porte l'acte {string} pour l'usager")
@@ -177,8 +178,8 @@ public class EtapesDesPointsDEntreeDeLaChronologie {
         MockHttpServletResponse lue = mvc.perform(comme(get("/api/referentiels/type-d-intervention"),
                 "admin-" + ici.code().toLowerCase(), "ROLE_TS_ADMINISTRATION")).andReturn().getResponse();
         for (JsonNode valeur : JSON.readTree(lue.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("Type d'intervention absent : " + code);

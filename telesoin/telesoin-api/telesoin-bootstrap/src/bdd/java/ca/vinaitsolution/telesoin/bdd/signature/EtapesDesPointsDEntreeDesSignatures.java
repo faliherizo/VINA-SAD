@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesSignatures {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String AUTRICE = "inf.bdd";
 
     private final MockMvc mvc;
@@ -303,7 +304,7 @@ public class EtapesDesPointsDEntreeDesSignatures {
     public void caseDuTypeDePlan(int etapes) throws Exception {
         for (JsonNode type : corps().get("types")) {
             for (JsonNode declinaison : type.get("declinaisons")) {
-                if (declinaison.get("code").asText().equals(typeDePlan.toString())) {
+                if (declinaison.get("code").asString().equals(typeDePlan.toString())) {
                     assertThat(declinaison.get("enVigueur").get("etapes")).hasSize(etapes);
                     return;
                 }
@@ -317,7 +318,7 @@ public class EtapesDesPointsDEntreeDesSignatures {
         JsonNode etape = corps().get("circuit").get("etapes").get(rang - 1);
         assertThat(etape.get("obtenues").asInt()).isEqualTo(obtenues);
         assertThat(etape.get("signaturesRequises").asInt()).isEqualTo(requises);
-        assertThat(etape.get("etat").asText()).isEqualTo(etat);
+        assertThat(etape.get("etat").asString()).isEqualTo(etat);
     }
 
     @Alors("la réponse est {int}")
@@ -328,26 +329,26 @@ public class EtapesDesPointsDEntreeDesSignatures {
     @Alors("l'état lu est {string} avec l'action {string}")
     public void etatEtAction(String etat, String action) throws Exception {
         etat(etat);
-        assertThat(corps().get("actions").get(0).asText()).isEqualTo(action);
+        assertThat(corps().get("actions").get(0).asString()).isEqualTo(action);
     }
 
     @Alors("l'état lu est {string}")
     public void etat(String etat) throws Exception {
-        assertThat(corps().get("etat").asText()).isEqualTo(etat);
+        assertThat(corps().get("etat").asString()).isEqualTo(etat);
     }
 
     @Alors("l'empreinte lue compte {int} caractères")
     public void empreinte(int longueur) throws Exception {
-        assertThat(corps().get("empreinte").asText()).hasSize(longueur);
+        assertThat(corps().get("empreinte").asString()).hasSize(longueur);
     }
 
     @Alors("la vérification dit le contenu intact avec {int} sceau {string} valide")
     public void verification(int nombre, String fournisseur) throws Exception {
         JsonNode lue = corps();
         assertThat(lue.get("contenuIntegre").asBoolean()).isTrue();
-        assertThat(lue.get("empreinteRecalculee").asText()).isEqualTo(lue.get("empreinteSignee").asText());
+        assertThat(lue.get("empreinteRecalculee").asString()).isEqualTo(lue.get("empreinteSignee").asString());
         assertThat(lue.get("sceaux")).hasSize(nombre).allSatisfy(sceau -> {
-            assertThat(sceau.get("fournisseur").asText()).isEqualTo(fournisseur);
+            assertThat(sceau.get("fournisseur").asString()).isEqualTo(fournisseur);
             assertThat(sceau.get("valide").asBoolean()).isTrue();
         });
     }
@@ -361,20 +362,20 @@ public class EtapesDesPointsDEntreeDesSignatures {
     @Alors("la file montre le plan à l'étape {string}")
     public void file(String etape) throws Exception {
         JsonNode premier = corps().get(0);
-        assertThat(premier.get("document").asText()).isEqualTo(versionDuPlan());
-        assertThat(premier.get("etape").asText()).isEqualTo(etape);
+        assertThat(premier.get("document").asString()).isEqualTo(versionDuPlan());
+        assertThat(premier.get("etape").asString()).isEqualTo(etape);
     }
 
     @Alors("les règles lues comptent {int} types et le rôle {string}")
     public void regles(int types, String role) throws Exception {
         assertThat(corps().get("types")).hasSize(types);
-        assertThat(corps().get("roles").findValuesAsText("code")).contains(role);
+        assertThat(corps().get("roles").findValuesAsString("code")).contains(role);
     }
 
     @Alors("la règle en vigueur pour {string} est la version {int}")
     public void enVigueur(String type, int version) throws Exception {
         for (JsonNode lu : corps().get("types")) {
-            if (lu.get("code").asText().equals(type)) {
+            if (lu.get("code").asString().equals(type)) {
                 assertThat(lu.get("enVigueur").get("version").asInt()).isEqualTo(version);
                 return;
             }

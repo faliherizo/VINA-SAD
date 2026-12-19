@@ -12,8 +12,9 @@ import ca.vinaitsolution.telesoin.domain.notification.RecuAttendu;
 import ca.vinaitsolution.telesoin.domain.notification.ResultatDeLivraison;
 import ca.vinaitsolution.telesoin.domain.notification.SujetDeNotification;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -57,7 +58,7 @@ class CanalExpoPushSurVinaPousseeTest extends ContratDuCanalDeNotification {
     /* Port local fermé : la passerelle « tombée », sans arrêter le conteneur partagé. */
     private static final URI INJOIGNABLE = URI.create("http://127.0.0.1:9");
     private static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     @SuppressWarnings("resource")
     private static final GenericContainer<?> POUSSEE = new GenericContainer<>(DockerImageName.parse(IMAGE))
             .withExposedPorts(8080)
@@ -145,8 +146,8 @@ class CanalExpoPushSurVinaPousseeTest extends ContratDuCanalDeNotification {
             assertThat(reponse.statusCode()).isEqualTo(200);
             List<String> corps = new ArrayList<>();
             for (JsonNode requete : JSON.readTree(reponse.body())) {
-                if (requete.path("chemin").asText().endsWith(CanalExpoPush.CHEMIN)) {
-                    corps.add(requete.path("corps").asText());
+                if (requete.path("chemin").asString().endsWith(CanalExpoPush.CHEMIN)) {
+                    corps.add(requete.path("corps").asString());
                 }
             }
             return corps;

@@ -86,13 +86,13 @@ import ca.vinaitsolution.telesoin.domain.suivi.EtatSuivi;
 import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.BeanDescription;
-import com.fasterxml.jackson.databind.SerializationConfig;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter;
-import com.fasterxml.jackson.databind.ser.BeanSerializerModifier;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.SerializationConfig;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.ValueSerializerModifier;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -275,7 +275,7 @@ public final class ValeursCodeesDesVues extends SimpleModule {
         setSerializerModifier(new Traduction(libelles, valeurs, phrases));
     }
 
-    static final class Traduction extends BeanSerializerModifier {
+    static final class Traduction extends ValueSerializerModifier {
 
         private final transient LibellesDesValeurs libelles;
         private final transient List<ValeurCodee> valeurs;
@@ -288,7 +288,7 @@ public final class ValeursCodeesDesVues extends SimpleModule {
         }
 
         @Override
-        public List<BeanPropertyWriter> changeProperties(SerializationConfig configuration, BeanDescription vue,
+        public List<BeanPropertyWriter> changeProperties(SerializationConfig configuration, BeanDescription.Supplier vue,
                                                          List<BeanPropertyWriter> proprietes) {
             valeurs.stream().filter(valeur -> valeur.vue().equals(vue.getBeanClass()))
                     .forEach(valeur -> traduire(valeur, proprietes));
@@ -340,14 +340,14 @@ public final class ValeursCodeesDesVues extends SimpleModule {
         }
 
         @Override
-        public void serializeAsField(Object vue, JsonGenerator generateur, SerializerProvider fournisseur)
+        public void serializeAsProperty(Object vue, JsonGenerator generateur, SerializationContext fournisseur)
                 throws Exception {
             Optional<Enum<?>> constante = valeur.constante(code.get(vue));
             if (!(get(vue) instanceof String francais) || constante.isEmpty()) {
-                super.serializeAsField(vue, generateur, fournisseur);
+                super.serializeAsProperty(vue, generateur, fournisseur);
                 return;
             }
-            generateur.writeFieldName(_name);
+            generateur.writeName(_name);
             generateur.writeString(libelles.libelle(constante.get(), francais));
         }
     }
@@ -367,13 +367,13 @@ public final class ValeursCodeesDesVues extends SimpleModule {
         }
 
         @Override
-        public void serializeAsField(Object vue, JsonGenerator generateur, SerializerProvider fournisseur)
+        public void serializeAsProperty(Object vue, JsonGenerator generateur, SerializationContext fournisseur)
                 throws Exception {
             if (!(phrase.get(vue) instanceof PhraseRedigee redigee)) {
-                super.serializeAsField(vue, generateur, fournisseur);
+                super.serializeAsProperty(vue, generateur, fournisseur);
                 return;
             }
-            generateur.writeFieldName(_name);
+            generateur.writeName(_name);
             generateur.writeString(libelles.phrase(redigee));
         }
     }

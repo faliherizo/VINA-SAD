@@ -5,10 +5,12 @@ import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.ProblemeDeRoutes;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -29,7 +31,7 @@ import java.util.Map;
  */
 public class OptimiseurVroom implements PlanDeRoutes.Optimiseur {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Duration DELAI = Duration.ofSeconds(60);
     /** Les compétences de verrou se numérotent au-delà des compétences ordinaires. */
     private static final int VERROU = 1_000_000;
@@ -133,10 +135,10 @@ public class OptimiseurVroom implements PlanDeRoutes.Optimiseur {
                 // Un refus du moteur n'est pas la faute du répartiteur : l'écran dit que la planification automatique
                 // manque et que la main reste ouverte (503); le code du moteur va au journal (US-635).
                 throw new MoteurDeRoutesIndisponible("L'optimiseur de routes a refusé le problème : "
-                        + corps.path("error").asText(String.valueOf(reponse.statusCode())));
+                        + corps.path("error").asString(String.valueOf(reponse.statusCode())));
             }
             return corps;
-        } catch (IOException echec) {
+        } catch (IOException | JacksonException echec) {
             throw new MoteurDeRoutesIndisponible("L'optimiseur de routes ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
@@ -156,7 +158,7 @@ public class OptimiseurVroom implements PlanDeRoutes.Optimiseur {
             for (JsonNode etape : route.path("steps")) {
                 long duree = etape.path("duration").asLong();
                 long distance = etape.path("distance").asLong();
-                String type = etape.path("type").asText();
+                String type = etape.path("type").asString();
                 if ("job".equals(type)) {
                     ProblemeDeRoutes.Arret arret = probleme.arrets().get(etape.get("job").asInt());
                     Instant debut = origine.plusSeconds(etape.path("arrival").asLong()

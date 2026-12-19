@@ -3,7 +3,8 @@ package ca.vinaitsolution.telesoin.infrastructure.plateforme;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.NoteDeLivraison;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ class NotesDeLivraisonFidelesALHistoriqueTest {
     @DisplayName("chaque note reprend la date, le titre et les références d'un commit réel")
     void fideles() throws Exception {
         Assumptions.assumeTrue(git("rev-parse", "--git-dir") != null, "historique git indisponible");
-        List<NoteDeLivraison> notes = new NotesDeLivraisonRessource(new ObjectMapper(), NotesDeLivraisonRessource.CHEMIN)
+        List<NoteDeLivraison> notes = new NotesDeLivraisonRessource(JsonMapper.builderWithJackson2Defaults().build(), NotesDeLivraisonRessource.CHEMIN)
                 .toutes();
         List<String> ecarts = new ArrayList<>();
 

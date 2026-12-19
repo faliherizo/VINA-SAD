@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plan.DepotGabaritsDePlan;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,7 +29,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,7 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Gabarits de plan sur PostgreSQL (critère 4.2, ADR-0142)")
 class GabaritsDePlanSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final Path PTI = Path.of("..", "..", "gabarits-de-plan", "pti-oiiq.json");
 
@@ -91,8 +92,8 @@ class GabaritsDePlanSurPostgresTest extends SurPostgresReel {
 
     private String type(IdentifiantEtablissement etablissement, String libelle) throws Exception {
         for (JsonNode type : lire(en(get("/api/plans-d-intervention/types"), etablissement, "ROLE_TS_INTERVENANT"))) {
-            if (type.get("libelle").asText().startsWith(libelle)) {
-                return type.get("identifiant").asText();
+            if (type.get("libelle").asString().startsWith(libelle)) {
+                return type.get("identifiant").asString();
             }
         }
         throw new AssertionError("type absent : " + libelle);
@@ -148,13 +149,13 @@ class GabaritsDePlanSurPostgresTest extends SurPostgresReel {
                            "valeurs":{"probleme-ou-besoin":"Plaie de pression au talon","heure":"09:30"}},
                           {"section":"directives","inscriteLe":"2026-10-01","initiales":"JT",
                            "valeurs":{"constat":"1","directive":"Pansement aux deux jours"}}]}}
-                        """.formatted(type))).get("identifiant").asText();
+                        """.formatted(type))).get("identifiant").asString();
         JsonNode lu = lire(en(get("/api/plans-d-intervention/usagers/{usager}/{plan}", usager, plan), ici,
                 "ROLE_TS_INTERVENANT"));
-        assertThat(lu.get("gabarit").get("code").asText()).isEqualTo("pti-oiiq");
+        assertThat(lu.get("gabarit").get("code").asString()).isEqualTo("pti-oiiq");
         JsonNode constat = lu.get("courante").get("inscriptions").get(0);
         assertThat(constat.get("numero").asInt()).isOne();
-        assertThat(constat.get("valeurs").get("heure").asText()).isEqualTo("09:30");
+        assertThat(constat.get("valeurs").get("heure").asString()).isEqualTo("09:30");
 
         mvc.perform(en(post("/api/plans-d-intervention/usagers/{usager}/{plan}/versions", usager, plan), ici,
                         "ROLE_TS_INTERVENANT").content("""
@@ -167,12 +168,12 @@ class GabaritsDePlanSurPostgresTest extends SurPostgresReel {
                            "closeLe":"2026-10-15","closePar":"JT"},
                           {"section":"constats","inscriteLe":"2026-10-15","initiales":"JT",
                            "valeurs":{"probleme-ou-besoin":"Risque de chute"}}]}}
-                        """.formatted(constat.get("cle").asText(),
-                        lu.get("courante").get("inscriptions").get(1).get("cle").asText())))
+                        """.formatted(constat.get("cle").asString(),
+                        lu.get("courante").get("inscriptions").get(1).get("cle").asString())))
                 .andExpect(status().isCreated());
         JsonNode comparaison = lire(en(get("/api/plans-d-intervention/usagers/{usager}/{plan}/comparaison", usager,
                 plan).param("de", "1").param("a", "2"), ici, "ROLE_TS_INTERVENANT"));
-        assertThat(comparaison.get("inscriptions")).extracting(changement -> changement.get("natureEnClair").asText())
+        assertThat(comparaison.get("inscriptions")).extracting(changement -> changement.get("natureEnClair").asString())
                 .containsExactly("Close", "Close", "Inscrite");
         assertThat(jdbc.queryForObject("select count(*) from plan_intervention_inscription where usager_id = ?",
                 Long.class, usager)).as("deux inscriptions en version 1, trois en version 2").isEqualTo(5);

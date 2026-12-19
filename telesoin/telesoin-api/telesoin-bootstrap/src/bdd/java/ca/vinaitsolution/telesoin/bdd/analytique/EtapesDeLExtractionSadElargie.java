@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.persistance.DossierSadDEssai;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDeLExtractionSadElargie {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -73,8 +74,8 @@ public class EtapesDeLExtractionSadElargie {
                 IdentifiantEtablissement.capitaleNationale(), "exploitation.bdd", "ROLE_TS_SUPER_ADMIN")
                 .content("{\"usage\":\"sad" + UUID.randomUUID().toString().substring(0, 6) + "\"}"));
         repond(201);
-        compte = corps().get("compte").get("nom").asText();
-        motDePasse = corps().get("motDePasse").asText();
+        compte = corps().get("compte").get("nom").asString();
+        motDePasse = corps().get("motDePasse").asString();
     }
 
     @Quand("le pilote lit le catalogue des vues SAD")
@@ -121,14 +122,14 @@ public class EtapesDeLExtractionSadElargie {
 
     @Alors("le catalogue contient les vues SAD {string}")
     public void catalogueContient(String vues) throws Exception {
-        assertThat(corps().findValuesAsText("nom")).containsAll(Arrays.asList(vues.split(",\\s*")));
+        assertThat(corps().findValuesAsString("nom")).containsAll(Arrays.asList(vues.split(",\\s*")));
     }
 
     @Alors("le compte SAD donne {int} pour {string}")
     public void compteDonne(int nombre, String valeur) throws Exception {
         JsonNode lignes = corps().get("lignes");
         assertThat(lignes).as(texte()).hasSize(1);
-        assertThat(lignes.get(0).get(0).asText()).isEqualTo(valeur);
+        assertThat(lignes.get(0).get(0).asString()).isEqualTo(valeur);
         assertThat(lignes.get(0).get(1).asInt()).isEqualTo(nombre);
     }
 

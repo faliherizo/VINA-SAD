@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,7 +27,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Services rendus sur PostgreSQL (critères 7.1 à 7.5, 2.3)")
 class ServicesRendusSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.services.intervenante";
     private static final String PILOTE = "essai.services.pilote";
@@ -78,22 +79,22 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
     }
 
     private UUID premiere(IdentifiantEtablissement ici, String type) throws Exception {
-        return UUID.fromString(lire(pilote(get("/api/referentiels/" + type), ici)).get(0).get("id").asText());
+        return UUID.fromString(lire(pilote(get("/api/referentiels/" + type), ici)).get(0).get("id").asString());
     }
 
     private UUID usager(IdentifiantEtablissement ici) throws Exception {
         return UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
                 "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText());
+                .get("identifiant").asString());
     }
 
     private static String nam() {
@@ -186,8 +187,8 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
         jdbc.update("insert into libelle_referentiel (valeur_id, langue, libelle) values (?, 'fr-CA', 'Pansement')",
                 pansement);
         JsonNode avant = lire(intervenante(get(occurrence), ici));
-        assertThat(avant.get("mecanismes").get(0).asText()).isEqualTo("PAR_L_INTERVENANT");
-        assertThat(avant.get("usager").asText()).isEqualTo("Tremblay, Louise");
+        assertThat(avant.get("mecanismes").get(0).asString()).isEqualTo("PAR_L_INTERVENANT");
+        assertThat(avant.get("usager").asString()).isEqualTo("Tremblay, Louise");
 
         LocalDateTime debutLocal = LocalDateTime.ofInstant(prevu.debut(), FUSEAU);
         Map<String, Object> confirmation = new HashMap<>(Map.of("mode", "PAR_L_INTERVENANT", "taches",
@@ -202,25 +203,25 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 LocalDateTime.class, prevu.demande())).isEqualTo(LocalDateTime.ofInstant(prevu.debut(), ZoneOffset.UTC));
 
         JsonNode confirme = lire(intervenante(get(occurrence), ici));
-        String service = confirme.get("serviceRendu").get("identifiant").asText();
+        String service = confirme.get("serviceRendu").get("identifiant").asString();
         assertThat(confirme.get("serviceRendu").get("versions").get(0).get("dureeMinutes").asInt()).isEqualTo(50);
-        assertThat(confirme.get("serviceRendu").get("versions").get(0).get("taches").get(0).get("libelle").asText())
+        assertThat(confirme.get("serviceRendu").get("versions").get(0).get("taches").get(0).get("libelle").asString())
                 .isEqualTo("Pansement");
 
         // Critère 3.6 (ADR-0042) : le service rendu entre dans la chronologie du dossier avec ses tâches
         // réalisées, lues par usager; le filtre « acte réalisé » le retrouve, et lui seul.
         String dossier = "/api/registre-usagers/" + louise + "/dossier/chronologie";
         JsonNode chronologie = lire(pilote(get(dossier), ici));
-        assertThat(chronologie.get("actes").findValuesAsText("libelle")).containsExactly("Pansement");
-        assertThat(chronologie.get("services").findValuesAsText("libelle")).isNotEmpty();
+        assertThat(chronologie.get("actes").findValuesAsString("libelle")).containsExactly("Pansement");
+        assertThat(chronologie.get("services").findValuesAsString("libelle")).isNotEmpty();
         JsonNode parActe = lire(pilote(get(dossier).param("acte", pansement.toString()), ici));
-        assertThat(parActe.get("page").get("elements").findValuesAsText("rubrique")).containsExactly("SERVICE_RENDU");
-        assertThat(parActe.get("page").get("elements").get(0).get("actes").get(0).get("libelle").asText())
+        assertThat(parActe.get("page").get("elements").findValuesAsString("rubrique")).containsExactly("SERVICE_RENDU");
+        assertThat(parActe.get("page").get("elements").get(0).get("actes").get(0).get("libelle").asString())
                 .isEqualTo("Pansement");
-        assertThat(parActe.get("page").get("elements").get(0).get("auteur").asText()).isEqualTo(INTERVENANTE);
-        String duService = parActe.get("page").get("elements").get(0).get("service").get("identifiant").asText();
+        assertThat(parActe.get("page").get("elements").get(0).get("auteur").asString()).isEqualTo(INTERVENANTE);
+        String duService = parActe.get("page").get("elements").get(0).get("service").get("identifiant").asString();
         assertThat(lire(pilote(get(dossier).param("service", duService), ici)).get("page").get("elements")
-                .findValuesAsText("rubrique")).contains("SERVICE_RENDU", "INTERVENTION_PLANIFIEE");
+                .findValuesAsString("rubrique")).contains("SERVICE_RENDU", "INTERVENTION_PLANIFIEE");
 
         Map<String, Object> correction = Map.of("motif", "L'usager était absent", "constat", Map.of(
                 "mode", "PAR_L_INTERVENANT", "statut", valeur(ici, "statut-de-realisation", "NON_REALISE").toString(),
@@ -238,15 +239,15 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 .andExpect(status().isForbidden());
         JsonNode decide = lire(pilote(post("/api/services-rendus/" + service + "/corrections/2/decision"), ici)
                 .content(JSON.writeValueAsString(Map.of("approuver", true))));
-        assertThat(decide.get("serviceRendu").get("versions").get(1).get("situation").asText()).isEqualTo("EN_VIGUEUR");
-        assertThat(decide.get("serviceRendu").get("versions").get(1).get("motif").get("libelle").asText())
+        assertThat(decide.get("serviceRendu").get("versions").get(1).get("situation").asString()).isEqualTo("EN_VIGUEUR");
+        assertThat(decide.get("serviceRendu").get("versions").get(1).get("motif").get("libelle").asString())
                 .isEqualTo("Usager absent");
 
         LocalDate hier = LocalDate.ofInstant(prevu.debut(), FUSEAU);
         JsonNode ecarts = lire(pilote(get("/api/services-rendus/ecarts?du=" + hier + "&au=" + hier + "&equipe="
                 + prevu.equipe()), ici));
         assertThat(ecarts.get("occurrencesRapprochees").asInt()).isEqualTo(1);
-        assertThat(ecarts.get("lignes").get(0).get("ecarts").findValuesAsText("nature"))
+        assertThat(ecarts.get("lignes").get(0).get("ecarts").findValuesAsString("nature"))
                 .contains("NON_ENTIEREMENT_REALISE");
 
         assertThatThrownBy(() -> jdbc.update("update service_rendu_version set lieu = 'réécrit' where service_rendu_id = ?",
@@ -286,16 +287,16 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 .content(JSON.writeValueAsString(constat(ici, signee, "SIGNATURE_DE_L_USAGER", Map.of("signature",
                         Map.of("signataire", "Louise Tremblay", "qualite", "USAGER", "trace", trace))))));
         JsonNode signature = parSignature.get("serviceRendu").get("versions").get(0).get("preuve").get("signature");
-        assertThat(signature.get("fournisseur").asText()).isEqualTo("interne");
+        assertThat(signature.get("fournisseur").asString()).isEqualTo("interne");
         assertThat(signature.get("integre").asBoolean()).isTrue();
-        assertThat(signature.get("trace").asText()).isEqualTo(trace);
-        assertThat(signature.get("recapitulatif").asText()).contains("Usager : Tremblay, Louise", "Lieu : 12, rue des");
+        assertThat(signature.get("trace").asString()).isEqualTo(trace);
+        assertThat(signature.get("recapitulatif").asString()).contains("Usager : Tremblay, Louise", "Lieu : 12, rue des");
 
         JsonNode parPosition = lire(intervenante(post("/api/services-rendus/occurrences/" + situee.occurrence()), ici)
                 .content(JSON.writeValueAsString(constat(ici, situee, "GEOLOCALISATION", Map.of("position",
                         Map.of("latitude", 46.8139 + 0.00108, "longitude", -71.2080, "precisionMetres", 12))))));
         JsonNode position = parPosition.get("serviceRendu").get("versions").get(0).get("preuve").get("position");
-        assertThat(position.get("constat").asText()).isEqualTo("DANS_LA_ZONE");
+        assertThat(position.get("constat").asString()).isEqualTo("DANS_LA_ZONE");
         assertThat(position.get("distanceMetres").asInt()).as("120 m, au pas de 200 m réglé").isEqualTo(200);
         assertThat(position.get("toleranceMetres").asInt()).isEqualTo(200);
 
@@ -385,7 +386,7 @@ class ServicesRendusSurPostgresTest extends SurPostgresReel {
                 + "intervenant, assigne_par, assigne_a) values (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), orpheline,
                 ici.code(), louise, INTERVENANTE, PILOTE, debut.minusDays(1));
         assertThat(lire(intervenante(get("/api/services-rendus/occurrences/" + orpheline), ici)).get("ecarts")
-                .findValuesAsText("nature")).contains("SANS_AUTORISATION");
+                .findValuesAsString("nature")).contains("SANS_AUTORISATION");
 
         mvc.perform(intervenante(get("/api/services-rendus/occurrences/" + prevu.occurrence()), ailleurs))
                 .andExpect(status().isNotFound());

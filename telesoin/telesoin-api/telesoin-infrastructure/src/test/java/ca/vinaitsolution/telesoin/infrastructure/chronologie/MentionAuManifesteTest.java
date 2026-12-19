@@ -8,8 +8,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Durée et lieu de l'archive au manifeste du paquet (critère 3.8, ADR-0138)")
 class MentionAuManifesteTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     static final MentionDArchivage EN_MOIS = new MentionDArchivage(Optional.of(120),
             Optional.of(LocalDate.of(2036, 11, 26)), "REMISE_HORS_PLATEFORME", "Remise hors de la plateforme",
             Optional.of("BAnQ <versement> & bordereau"), "Archive conservée 120 mois, jusqu'au 2036-11-26 · Remise");
@@ -62,9 +63,9 @@ class MentionAuManifesteTest {
                 .path("conservationDeLArchive");
         assertThat(conservation.path("dureeMois").asInt()).isEqualTo(120);
         assertThat(conservation.path("permanente").asBoolean()).isFalse();
-        assertThat(conservation.path("conserverJusquAu").asText()).isEqualTo("2036-11-26");
-        assertThat(conservation.path("lieu").asText()).isEqualTo("REMISE_HORS_PLATEFORME");
-        assertThat(conservation.path("destination").asText()).isEqualTo("BAnQ <versement> & bordereau");
+        assertThat(conservation.path("conserverJusquAu").asString()).isEqualTo("2036-11-26");
+        assertThat(conservation.path("lieu").asString()).isEqualTo("REMISE_HORS_PLATEFORME");
+        assertThat(conservation.path("destination").asString()).isEqualTo("BAnQ <versement> & bordereau");
         assertThat(MentionAuManifeste.porte(paquet, FormatDuDossierExporte.ARCHIVE, EN_MOIS)).isTrue();
         assertThat(MentionAuManifeste.porte(paquet, FormatDuDossierExporte.ARCHIVE, PERMANENTE))
                 .as("d'autres conditions que celles inscrites").isFalse();

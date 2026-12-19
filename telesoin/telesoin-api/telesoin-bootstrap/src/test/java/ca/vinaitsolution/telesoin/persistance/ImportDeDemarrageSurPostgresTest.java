@@ -19,8 +19,9 @@ import ca.vinaitsolution.telesoin.domain.protocole.DepotRedactionProtocoles;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.ParametreSuivi;
 import ca.vinaitsolution.telesoin.domain.protocole.VersionPubliee;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -31,12 +32,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /**
  * Critère 19.13 (ADR-0128) — l'import des dossiers de démarrage sur la vraie base : la simulation n'écrit rien,
@@ -48,7 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class ImportDeDemarrageSurPostgresTest extends SurPostgresReel {
 
     private static final String RACINE = "/api/administration/import-de-demarrage";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -70,14 +71,14 @@ class ImportDeDemarrageSurPostgresTest extends SurPostgresReel {
                 List.of(), Instant.now(), "pilote"));
     }
 
-    private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
+    private static AbstractMockHttpServletRequestBuilder<?> en(AbstractMockHttpServletRequestBuilder<?> requete,
                                                    IdentifiantEtablissement etablissement, String roles) {
         return requete.header("X-Telesoin-Utilisateur", "admin.demarrage")
                 .header("X-Telesoin-Etablissement", etablissement.code())
                 .header("X-Telesoin-Roles", roles);
     }
 
-    private MockHttpServletRequestBuilder admin(MockHttpServletRequestBuilder requete) {
+    private AbstractMockHttpServletRequestBuilder<?> admin(AbstractMockHttpServletRequestBuilder<?> requete) {
         return en(requete, ici, "ROLE_TS_ADMINISTRATION");
     }
 
@@ -127,7 +128,7 @@ class ImportDeDemarrageSurPostgresTest extends SurPostgresReel {
         assertThat(simulation.get("simulation").asBoolean()).isTrue();
         assertThat(simulation.at("/comptes/nouveaux").asInt()).isEqualTo(2);
         assertThat(simulation.at("/comptes/refusees").asInt()).isEqualTo(1);
-        assertThat(simulation.at("/lignes/2/raison").asText()).isEqualTo(
+        assertThat(simulation.at("/lignes/2/raison").asString()).isEqualTo(
                 "Date de naissance illisible : « 1950-13-01 ». Attendu : AAAA-MM-JJ.");
         assertThat(simulation.at("/lignes/2/numero").asInt()).isEqualTo(4);
         assertThat(compter("usager") + compter("episode_suivi") + compter("import_de_demarrage")).isZero();
@@ -159,7 +160,7 @@ class ImportDeDemarrageSurPostgresTest extends SurPostgresReel {
     @Test
     @DisplayName("les rapports se relisent et se téléchargent; un autre établissement ne les voit pas")
     void rapportsCloisonnes() throws Exception {
-        String identifiant = deposer("/execution", cohorte()).get("identifiant").asText();
+        String identifiant = deposer("/execution", cohorte()).get("identifiant").asString();
 
         mvc.perform(admin(get(RACINE + "/rapports")))
                 .andExpect(status().isOk())
@@ -201,8 +202,8 @@ class ImportDeDemarrageSurPostgresTest extends SurPostgresReel {
 
         JsonNode execution = deposer("/execution", cohorte());
 
-        assertThat(execution.at("/lignes/0/issue").asText()).isEqualTo("A_TRANCHER");
-        assertThat(execution.at("/lignes/0/ecarts/0").asText()).isEqualTo("nom");
+        assertThat(execution.at("/lignes/0/issue").asString()).isEqualTo("A_TRANCHER");
+        assertThat(execution.at("/lignes/0/ecarts/0").asString()).isEqualTo("nom");
         assertThat(jdbc.queryForObject("select nom from usager where etablissement = ? and nam = 'TREL48031212'",
                 String.class, ici.code())).isEqualTo("Tremblay-Côté");
         assertThat(compter("episode_suivi")).isZero();

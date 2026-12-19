@@ -3,8 +3,9 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +38,7 @@ import org.springframework.util.MultiValueMap;
  * que du jeu.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
@@ -46,7 +49,7 @@ import org.springframework.util.MultiValueMap;
 @DisplayName("Registre des usagers par HTTP")
 class RegistreUsagersHttpTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String NAM_LOUISE = "TREL48031212";
     private static final String NAM_ROBERT = "GAGR52110518";
 
@@ -82,9 +85,9 @@ class RegistreUsagersHttpTest {
 
         // Le libellé dit lequel des deux répond : rapatrier une identité fictive dans un dossier de
         // suivi réel serait une erreur difficile à défaire.
-        assertThat(corps.path("source").asText()).contains("démonstration");
+        assertThat(corps.path("source").asString()).contains("démonstration");
         assertThat(corps.path("identites")).isNotEmpty();
-        assertThat(corps.path("identites").get(0).path("namFormate").asText()).contains("-");
+        assertThat(corps.path("identites").get(0).path("namFormate").asString()).contains("-");
     }
 
     @Test
@@ -96,7 +99,7 @@ class RegistreUsagersHttpTest {
                  "telephone":"418-555-0000"}""".formatted(NAM_LOUISE));
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(JSON.readTree(reponse.getBody()).path("nomAffichage").asText())
+        assertThat(JSON.readTree(reponse.getBody()).path("nomAffichage").asString())
                 .isEqualTo("Tremblay, Louise");
     }
 
@@ -110,9 +113,9 @@ class RegistreUsagersHttpTest {
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode corps = JSON.readTree(reponse.getBody());
 
-        assertThat(corps.path("issue").asText()).isEqualTo("DIVERGENT");
+        assertThat(corps.path("issue").asString()).isEqualTo("DIVERGENT");
         assertThat(corps.path("ecarts")).anySatisfy(ecart ->
-                assertThat(ecart.path("champ").asText()).isEqualTo("telephone"));
+                assertThat(ecart.path("champ").asString()).isEqualTo("telephone"));
     }
 
     @Test
@@ -123,7 +126,7 @@ class RegistreUsagersHttpTest {
                 """
                 {"nam":"%s","ecraserLesEcarts":false}""".formatted(NAM_LOUISE));
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @Test
@@ -135,7 +138,7 @@ class RegistreUsagersHttpTest {
                 {"nam":"%s","ecraserLesEcarts":true}""".formatted(NAM_LOUISE));
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(JSON.readTree(reponse.getBody()).path("telephone").asText())
+        assertThat(JSON.readTree(reponse.getBody()).path("telephone").asString())
                 .isEqualTo("418-555-0148");
 
         JsonNode recherche = JSON.readTree(get("/api/registre-usagers?terme=Tremblay").getBody());
@@ -176,7 +179,7 @@ class RegistreUsagersHttpTest {
                 envoyerLeFichier(fichier.getBytes(StandardCharsets.ISO_8859_1)));
 
         assertThat(compte.path("creees").asInt()).isEqualTo(1);
-        assertThat(compte.path("usagers").get(0).path("nom").asText()).isEqualTo("Côté");
+        assertThat(compte.path("usagers").get(0).path("nom").asString()).isEqualTo("Côté");
     }
 
     @Test
@@ -186,7 +189,7 @@ class RegistreUsagersHttpTest {
         JsonNode format = JSON.readTree(get("/api/registre-usagers/import/format").getBody());
 
         assertThat(format.path("attendues")).isNotEmpty();
-        assertThat(format.path("exemple").asText()).contains("nam");
+        assertThat(format.path("exemple").asString()).contains("nam");
     }
 
     @Test

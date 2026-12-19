@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -43,7 +44,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
     private static final String PILOTAGE = "ROLE_TS_PILOTAGE";
     private static final String TEXTE = "Constat :\nSuite :";
@@ -146,7 +147,7 @@ public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
     public void ouvrir(String code) throws Exception {
         ouvrirDepuis(code);
         statut(201);
-        brouillon = corps().get("identifiant").asText();
+        brouillon = corps().get("identifiant").asString();
     }
 
     @Quand("l'infirmière relit son brouillon")
@@ -170,7 +171,7 @@ public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
         assertThat(essai.get("version").asInt()).isEqualTo(version);
         assertThat(essai.get("propose").asBoolean()).isTrue();
         assertThat(essai.get("motifs")).isEmpty();
-        assertThat(essai.get("texte").asText()).isEqualTo(TEXTE);
+        assertThat(essai.get("texte").asString()).isEqualTo(TEXTE);
     }
 
     @Alors("le pilotage ne lit aucun gabarit")
@@ -182,8 +183,8 @@ public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
 
     @Alors("le retrait relu porte le motif {string}")
     public void motif(String motif) throws Exception {
-        assertThat(corps().get("motif").asText()).isEqualTo(motif);
-        assertThat(corps().get("auteur").asText()).isEqualTo(pilote);
+        assertThat(corps().get("motif").asString()).isEqualTo(motif);
+        assertThat(corps().get("auteur").asString()).isEqualTo(pilote);
     }
 
     @Alors("la liste du pilotage dit {string} dans l'état {string}, motif {string}")
@@ -191,9 +192,9 @@ public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
         executer(comme(get("/api/interventions/gabarits"), pilote, PILOTAGE));
         statut(200);
         JsonNode gabarit = corps().get(0);
-        assertThat(gabarit.get("code").asText()).isEqualTo(code);
-        assertThat(gabarit.get("etat").asText()).isEqualTo(etat);
-        assertThat(gabarit.get("retrait").get("motif").asText()).isEqualTo(motif);
+        assertThat(gabarit.get("code").asString()).isEqualTo(code);
+        assertThat(gabarit.get("etat").asString()).isEqualTo(etat);
+        assertThat(gabarit.get("retrait").get("motif").asString()).isEqualTo(motif);
     }
 
     @Alors("l'infirmière ne se voit proposer aucun gabarit")
@@ -216,24 +217,24 @@ public class EtapesDesPointsDEntreeDuCycleDesGabaritsDeNote {
     public void versionsLues(String attendues) throws Exception {
         List<String> lues = new ArrayList<>();
         for (JsonNode version : corps()) {
-            lues.add(version.get("version").asInt() + ":" + version.get("etat").asText());
+            lues.add(version.get("version").asInt() + ":" + version.get("etat").asString());
         }
         assertThat(String.join(",", lues)).isEqualTo(attendues);
-        assertThat(corps().get(1).get("retrait").get("motif").asText()).isNotBlank();
+        assertThat(corps().get(1).get("retrait").get("motif").asString()).isNotBlank();
     }
 
     @Alors("le brouillon relu cite {string} en version {int} avec le texte du gabarit")
     public void brouillonCite(String code, int version) throws Exception {
         JsonNode lu = corps();
-        assertThat(lu.get("gabarit").asText()).isEqualTo(code);
+        assertThat(lu.get("gabarit").asString()).isEqualTo(code);
         assertThat(lu.get("gabaritVersion").asInt()).isEqualTo(version);
-        assertThat(lu.get("texte").asText()).isEqualTo(TEXTE);
+        assertThat(lu.get("texte").asString()).isEqualTo(TEXTE);
     }
 
     private List<String> proposes() throws Exception {
         executer(comme(get("/api/interventions/usagers/" + usager + "/gabarits"), infirmiere, INTERVENANT));
         statut(200);
-        return corps().findValuesAsText("code");
+        return corps().findValuesAsString("code");
     }
 
     private void ouvrirDepuis(String code) throws Exception {

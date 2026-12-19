@@ -8,8 +8,8 @@ import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -104,7 +104,7 @@ public class DepotAideRessource implements DepotAide {
         List<ArticleDAide> lus = new ArrayList<>();
         for (JsonNode ecran : fichier.path("ecrans")) {
             RattachementDAide rattachement = RattachementDAide.aLEcran(module,
-                    Surface.valueOf(ecran.path("surface").asText()), ecran.path("chemin").asText());
+                    Surface.valueOf(ecran.path("surface").asString()), ecran.path("chemin").asString());
             lus.add(new ArticleDAide(rattachement, section(ecran), langue));
         }
         for (JsonNode parcours : fichier.path("parcours")) {
@@ -113,8 +113,8 @@ public class DepotAideRessource implements DepotAide {
         for (JsonNode question : fichier.path("questions")) {
             // Les questions courantes ne portent aucun rôle : elles valent pour tout le monde.
             lus.add(new ArticleDAide(RattachementDAide.auModule(module), new SectionDAide(
-                    question.path("question").asText(), POUR_TOUT_LE_MONDE.getOrDefault(langue.code(), "Tout le monde"),
-                    List.of(), question.path("reponse").asText()), langue));
+                    question.path("question").asString(), POUR_TOUT_LE_MONDE.getOrDefault(langue.code(), "Tout le monde"),
+                    List.of(), question.path("reponse").asString()), langue));
         }
         return lus;
     }
@@ -130,18 +130,18 @@ public class DepotAideRessource implements DepotAide {
     private static SectionDAide section(JsonNode noeud) {
         StringBuilder contenu = new StringBuilder();
         for (JsonNode etape : noeud.path("etapes")) {
-            contenu.append(etape.path("titre").asText())
+            contenu.append(etape.path("titre").asString())
                     .append(" — ")
-                    .append(etape.path("texte").asText())
+                    .append(etape.path("texte").asString())
                     .append('\n');
         }
-        return new SectionDAide(noeud.path("titre").asText(), noeud.path("pourQui").asText(""),
+        return new SectionDAide(noeud.path("titre").asString(), noeud.path("pourQui").asString(""),
                 roles(noeud.path("roles")), contenu.toString().strip());
     }
 
     private static List<Role> roles(JsonNode noeud) {
         return StreamSupport.stream(noeud.spliterator(), false)
-                .map(valeur -> Role.valueOf(valeur.asText()))
+                .map(valeur -> Role.valueOf(valeur.asString()))
                 .toList();
     }
 }

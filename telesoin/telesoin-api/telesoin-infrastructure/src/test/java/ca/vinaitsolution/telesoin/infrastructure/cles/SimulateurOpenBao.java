@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.cles;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -31,7 +32,7 @@ final class SimulateurOpenBao implements AutoCloseable {
     private static final Pattern CHIFFRE = Pattern.compile("vault:v(\\d+):(.*)");
 
     private final HttpServer serveur;
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
     private final Map<String, Integer> versions = new ConcurrentHashMap<>();
     private final Map<String, Boolean> suppressionPermise = new ConcurrentHashMap<>();
     private final AtomicInteger connexions = new AtomicInteger();
@@ -116,7 +117,7 @@ final class SimulateurOpenBao implements AutoCloseable {
     }
 
     private void seConnecter(HttpExchange echange, JsonNode corps) throws IOException {
-        if (!ROLE.equals(corps.path("role_id").asText()) || !SECRET.equals(corps.path("secret_id").asText())) {
+        if (!ROLE.equals(corps.path("role_id").asString()) || !SECRET.equals(corps.path("secret_id").asString())) {
             repondre(echange, 400, "{\"errors\":[\"invalid role or secret ID\"]}");
             return;
         }
@@ -165,13 +166,13 @@ final class SimulateurOpenBao implements AutoCloseable {
             repondre(echange, 400, "{\"errors\":[\"encryption key not found\"]}");
             return;
         }
-        String clair = corps.path("plaintext").asText();
+        String clair = corps.path("plaintext").asString();
         String chiffre = Base64.getEncoder().encodeToString((nom + "|" + clair).getBytes(StandardCharsets.UTF_8));
         repondre(echange, 200, "{\"data\":{\"ciphertext\":\"vault:v" + derniere + ":" + chiffre + "\"}}");
     }
 
     private void dechiffrer(HttpExchange echange, String nom, Integer derniere, JsonNode corps) throws IOException {
-        Matcher chiffre = CHIFFRE.matcher(corps.path("ciphertext").asText());
+        Matcher chiffre = CHIFFRE.matcher(corps.path("ciphertext").asString());
         if (derniere == null || !chiffre.matches() || Integer.parseInt(chiffre.group(1)) > derniere) {
             repondre(echange, 400, "{\"errors\":[\"encryption key not found\"]}");
             return;

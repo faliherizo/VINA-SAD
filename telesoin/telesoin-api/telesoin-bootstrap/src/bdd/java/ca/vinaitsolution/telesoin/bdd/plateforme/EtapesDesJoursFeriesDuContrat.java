@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.After;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -35,7 +36,7 @@ public class EtapesDesJoursFeriesDuContrat {
     private static final String JOURS = "/api/exploitation/jours-feries";
     private static final ZoneId QUEBEC = ZoneId.of("America/Toronto");
     private static final Pattern JOUR_ISO = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -156,8 +157,8 @@ public class EtapesDesJoursFeriesDuContrat {
     public void listePorteCeJour() throws Exception {
         JsonNode inscrit = ligneDe(liste(), jour);
         assertThat(inscrit.get("retirable").asBoolean()).isTrue();
-        assertThat(inscrit.get("libelleEnAnglais").asText()).isEqualTo("Boxing Day");
-        assertThat(inscrit.get("inscritPar").asText()).isEqualTo(exploitant);
+        assertThat(inscrit.get("libelleEnAnglais").asString()).isEqualTo("Boxing Day");
+        assertThat(inscrit.get("inscritPar").asString()).isEqualTo(exploitant);
     }
 
     @Alors("l'acte {string} est journalisé pour les jours fériés")
@@ -180,14 +181,14 @@ public class EtapesDesJoursFeriesDuContrat {
     public void listePorte(String jourSaisi, String libelle, String anglais) throws Exception {
         JsonNode ligne = ligneDe(JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)),
                 LocalDate.parse(jourSaisi));
-        assertThat(ligne.get("libelle").asText()).isEqualTo(libelle);
-        assertThat(ligne.get("libelleEnAnglais").asText()).isEqualTo(anglais);
+        assertThat(ligne.get("libelle").asString()).isEqualTo(libelle);
+        assertThat(ligne.get("libelleEnAnglais").asString()).isEqualTo(anglais);
     }
 
     @Alors("la liste dit jusqu'à quand elle porte")
     public void couverture() throws Exception {
         JsonNode vue = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8));
-        assertThat(LocalDate.parse(vue.get("couvertJusquAu").asText())).isAfterOrEqualTo(LocalDate.of(2027, 12, 25));
+        assertThat(LocalDate.parse(vue.get("couvertJusquAu").asString())).isAfterOrEqualTo(LocalDate.of(2027, 12, 25));
     }
 
     private void inscrire(LocalDate inscrit, String corps, String role) throws Exception {
@@ -202,7 +203,7 @@ public class EtapesDesJoursFeriesDuContrat {
                 "ROLE_TS_SUPER_ADMIN").content(annonceDeTravaux)).andReturn().getResponse();
         assertThat(refus.getStatus()).isEqualTo(422);
         Matcher admis = JOUR_ISO.matcher(JSON.readTree(refus.getContentAsString(StandardCharsets.UTF_8))
-                .get("detail").asText());
+                .get("detail").asString());
         assertThat(admis.find()).as("le refus cite le premier début admis").isTrue();
         return LocalDate.parse(admis.group(1));
     }
@@ -214,7 +215,7 @@ public class EtapesDesJoursFeriesDuContrat {
 
     private static JsonNode ligneDe(JsonNode vue, LocalDate cherche) {
         for (JsonNode ligne : vue.get("jours")) {
-            if (cherche.toString().equals(ligne.get("jour").asText())) {
+            if (cherche.toString().equals(ligne.get("jour").asString())) {
                 return ligne;
             }
         }

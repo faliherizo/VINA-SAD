@@ -21,7 +21,7 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.facturationusagers.ReleveEnCsv;
 import ca.vinaitsolution.telesoin.infrastructure.facturationusagers.ReleveEnJson;
 import ca.vinaitsolution.telesoin.infrastructure.facturationusagers.ReleveEnPdf;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;

@@ -9,8 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ca.vinaitsolution.telesoin.domain.donnees.DepotFinsDeContrat;
 import ca.vinaitsolution.telesoin.domain.donnees.FinDeContrat;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,7 +29,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -46,7 +47,7 @@ class FinDeContratSurPostgresTest extends SurPostgresReel {
 
     private static final String REGISTRE = "/api/exploitation/etablissements";
     private static final String ACCUSE = "/api/fin-de-contrat/accuse-de-reception";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -101,11 +102,11 @@ class FinDeContratSurPostgresTest extends SurPostgresReel {
         LocalDate aujourdhui = LocalDate.now(ZoneId.of("America/Toronto"));
 
         JsonNode engagee = finDeContrat(code);
-        assertThat(engagee.get("expiration").asText()).isEqualTo(aujourdhui.toString());
-        assertThat(engagee.get("echeance").asText()).isEqualTo(aujourdhui.plusDays(30).toString());
+        assertThat(engagee.get("expiration").asString()).isEqualTo(aujourdhui.toString());
+        assertThat(engagee.get("echeance").asString()).isEqualTo(aujourdhui.plusDays(30).toString());
         assertThat(engagee.get("delaiEnJours").asInt()).isEqualTo(30);
-        assertThat(engagee.get("situation").asText()).isEqualTo("EN_COURS");
-        assertThat(engagee.get("engageePar").asText()).isEqualTo("exploitation.fdc");
+        assertThat(engagee.get("situation").asString()).isEqualTo("EN_COURS");
+        assertThat(engagee.get("engageePar").asString()).isEqualTo("exploitation.fdc");
 
         mvc.perform(exploitation(post(REGISTRE + "/" + code + "/cloture")))
                 .andExpect(status().isUnprocessableEntity())
@@ -117,12 +118,12 @@ class FinDeContratSurPostgresTest extends SurPostgresReel {
         String empreinte = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(archive));
         Map<String, byte[]> paquet = decompresser(archive);
         assertThat(new String(paquet.get("donnees/usager.csv"), StandardCharsets.UTF_8)).contains("Tremblay");
-        assertThat(JSON.readTree(paquet.get("manifeste.json")).get("etablissement").asText()).isEqualTo(code);
+        assertThat(JSON.readTree(paquet.get("manifeste.json")).get("etablissement").asString()).isEqualTo(code);
 
         JsonNode produit = finDeContrat(code).get("paquets").get(0);
-        assertThat(produit.get("empreinte").asText()).isEqualTo(empreinte);
+        assertThat(produit.get("empreinte").asString()).isEqualTo(empreinte);
         mvc.perform(exploitation(post(REGISTRE + "/" + code + "/fin-de-contrat/remise")).content("""
-                {"paquet":"%s","moyen":"Dépôt sécurisé de l'organisme"}""".formatted(produit.get("identifiant").asText())))
+                {"paquet":"%s","moyen":"Dépôt sécurisé de l'organisme"}""".formatted(produit.get("identifiant").asString())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.remise.empreinte").value(empreinte))
                 .andExpect(jsonPath("$.situation").value("REMISE_DANS_LE_DELAI"));
@@ -138,7 +139,7 @@ class FinDeContratSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.signataire").value("Marie Tremblay"));
         mvc.perform(post(ACCUSE).contentType(MediaType.APPLICATION_JSON).content(accuse(code, empreinte)))
                 .andExpect(status().isUnprocessableEntity());
-        assertThat(finDeContrat(code).get("accuse").get("fonction").asText()).isEqualTo("Responsable des archives");
+        assertThat(finDeContrat(code).get("accuse").get("fonction").asString()).isEqualTo("Responsable des archives");
 
         mvc.perform(exploitation(post(REGISTRE + "/" + code + "/cloture"))).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("select etat from etablissement where code = ?", String.class, code))

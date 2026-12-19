@@ -5,15 +5,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -43,14 +44,14 @@ class ContratDesDemandesDeRapportTest {
     void contratDecritLesParametres() throws Exception {
         String corps = mockMvc.perform(pilote(get("/api/openapi"))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        JsonNode chemins = new ObjectMapper().readTree(corps).path("paths");
+        JsonNode chemins = JsonMapper.builderWithJackson2Defaults().build().readTree(corps).path("paths");
 
         for (String chemin : List.of("/api/rapports/{code}", "/api/rapports/{code}/csv",
                 "/api/rapports/{code}/detail")) {
             List<String> enAdresse = new ArrayList<>();
             chemins.path(chemin).path("get").path("parameters").forEach(parametre -> {
-                if ("query".equals(parametre.path("in").asText())) {
-                    enAdresse.add(parametre.path("name").asText());
+                if ("query".equals(parametre.path("in").asString())) {
+                    enAdresse.add(parametre.path("name").asString());
                 }
             });
             assertThat(enAdresse).as(chemin).containsAll(PARAMETRES).doesNotContain("demande");

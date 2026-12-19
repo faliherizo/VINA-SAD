@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -21,7 +22,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Dérogation tracée à un conflit d'assignation sur PostgreSQL (US-585)")
 class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.derogation.intervenante";
     private static final String COLLEGUE = "essai.derogation.collegue";
@@ -70,8 +71,8 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -105,7 +106,7 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
                 "dureeMinutes", 60, "fenetreDebut", "09:00", "fenetreFin", "11:00", "premierJour", jour.toString()));
         commande.put("competences", List.of(valeur(ici, "competence", "PERMIS_DE_CONDUIRE")));
         return lire(pilote(post("/api/planification/interventions"), ici)
-                .content(JSON.writeValueAsString(commande))).get("occurrences").get(0).get("identifiant").asText();
+                .content(JSON.writeValueAsString(commande))).get("occurrences").get(0).get("identifiant").asString();
     }
 
     @Test
@@ -134,7 +135,7 @@ class DerogationAuxConflitsSurPostgresTest extends SurPostgresReel {
         assertThat(jdbc.queryForObject("select gravite from avertissement_accepte where etablissement = ? "
                 + "and nature = 'COMPETENCE_MANQUANTE'", String.class, ici.code())).isEqualTo("BLOCAGE");
         JsonNode lue = lire(pilote(get(adresse), ici));
-        assertThat(lue.get("participants").get(0).get("motifDAcceptation").asText())
+        assertThat(lue.get("participants").get(0).get("motifDAcceptation").asString())
                 .isEqualTo("Seule infirmière de garde");
         assertThat(lue.get("participants").get(0).get("avertissementsAcceptes").toString())
                 .contains("Bloquant — Compétence");

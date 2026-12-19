@@ -3,15 +3,17 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -33,6 +35,7 @@ import org.springframework.test.context.ActiveProfiles;
  * un compte se verrouille avant qu'un mot de passe ne se devine.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -45,7 +48,7 @@ import org.springframework.test.context.ActiveProfiles;
 @DisplayName("Authentification")
 class AuthentificationHttpTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String MOT_DE_PASSE = "Telesoin2026!";
 
     @Autowired
@@ -83,8 +86,8 @@ class AuthentificationHttpTest {
             assertThat(second.getBody()).isEqualTo(premier.getBody());
             JsonNode probleme = JSON.readTree(premier.getBody());
             assertThat(probleme.path("status").asInt()).isEqualTo(403);
-            assertThat(probleme.path("title").asText()).isEqualTo("Accès refusé");
-            assertThat(probleme.path("instance").asText()).isEqualTo("/api/demandes");
+            assertThat(probleme.path("title").asString()).isEqualTo("Accès refusé");
+            assertThat(probleme.path("instance").asString()).isEqualTo("/api/demandes");
             // Ni horodatage ni détail : le client garde son message traduit.
             assertThat(probleme.has("timestamp")).isFalse();
             assertThat(probleme.has("detail")).isFalse();
@@ -103,11 +106,11 @@ class AuthentificationHttpTest {
             assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
             JsonNode session = JSON.readTree(reponse.getBody());
 
-            assertThat(session.path("identifiant").asText()).isEqualTo("inf.tremblay");
-            assertThat(session.path("etablissement").asText()).isEqualTo("SQ-CN");
-            assertThat(session.path("nomEtablissement").asText()).contains("Capitale-Nationale");
+            assertThat(session.path("identifiant").asString()).isEqualTo("inf.tremblay");
+            assertThat(session.path("etablissement").asString()).isEqualTo("SQ-CN");
+            assertThat(session.path("nomEtablissement").asString()).contains("Capitale-Nationale");
             assertThat(session.path("roles")).anySatisfy(role ->
-                    assertThat(role.asText()).isEqualTo("ROLE_TS_INTERVENANT"));
+                    assertThat(role.asString()).isEqualTo("ROLE_TS_INTERVENANT"));
         }
 
         @Test
@@ -117,7 +120,7 @@ class AuthentificationHttpTest {
             JsonNode session = JSON.readTree(ouverture.getBody());
 
             List<String> permissions = new java.util.ArrayList<>();
-            session.path("permissions").forEach(permission -> permissions.add(permission.asText()));
+            session.path("permissions").forEach(permission -> permissions.add(permission.asString()));
             assertThat(permissions).contains("dossier-sante.dossier.consigner")
                     .doesNotContain("objets-connectes.parc.gerer")
                     .isSorted();
@@ -128,7 +131,7 @@ class AuthentificationHttpTest {
                     .map(temoin -> temoin.split(";", 2)[0]).toList());
             JsonNode relue = JSON.readTree(client.exchange("/api/session", HttpMethod.GET,
                     new HttpEntity<>(entetes), String.class).getBody());
-            assertThat(relue.path("nomEtablissement").asText()).isEqualTo(session.path("nomEtablissement").asText());
+            assertThat(relue.path("nomEtablissement").asString()).isEqualTo(session.path("nomEtablissement").asString());
             assertThat(relue.path("permissions")).isEqualTo(session.path("permissions"));
         }
 
@@ -156,7 +159,7 @@ class AuthentificationHttpTest {
              */
             JsonNode session = JSON.readTree(ouvrir("inf.tremblay", MOT_DE_PASSE).getBody());
 
-            assertThat(session.path("jetonAntiRejeu").asText())
+            assertThat(session.path("jetonAntiRejeu").asString())
                     .as("rendu à l'ouverture, où le client en a besoin dès sa première écriture")
                     .isNotBlank();
         }
@@ -178,7 +181,7 @@ class AuthentificationHttpTest {
             ResponseEntity<String> ouverture = ouvrir("inf.tremblay", MOT_DE_PASSE);
             String temoins = String.join("; ",
                     ouverture.getHeaders().getOrDefault(HttpHeaders.SET_COOKIE, List.of()));
-            String jeton = JSON.readTree(ouverture.getBody()).path("jetonAntiRejeu").asText();
+            String jeton = JSON.readTree(ouverture.getBody()).path("jetonAntiRejeu").asString();
 
             HttpHeaders sansJeton = new HttpHeaders();
             sansJeton.add(HttpHeaders.COOKIE, temoins);
@@ -220,11 +223,11 @@ class AuthentificationHttpTest {
 
             // Le domaine reconnaît l'usager en comparant l'identifiant de l'appelant à celui de son
             // dossier. Sans cette distinction, il devrait ouvrir sa session en tapant l'UUID.
-            assertThat(session.path("identifiant").asText())
+            assertThat(session.path("identifiant").asString())
                     .isEqualTo("11111111-1111-4111-8111-111111111111");
-            assertThat(session.path("nomAffichage").asText()).isEqualTo("Louise Tremblay");
+            assertThat(session.path("nomAffichage").asString()).isEqualTo("Louise Tremblay");
             assertThat(session.path("roles")).singleElement()
-                    .satisfies(role -> assertThat(role.asText()).isEqualTo("ROLE_TS_USAGER"));
+                    .satisfies(role -> assertThat(role.asString()).isEqualTo("ROLE_TS_USAGER"));
         }
     }
 

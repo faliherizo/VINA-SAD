@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -30,7 +31,7 @@ import java.util.stream.StreamSupport;
  */
 public class EtapesDuDossierEnFhir {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final IdentifiantUsager RITA = new IdentifiantUsager(new UUID(4, 39));
     private static final Instant LE = Instant.parse("2026-11-05T14:00:00Z");
 
@@ -80,13 +81,13 @@ public class EtapesDuDossierEnFhir {
 
     private JsonNode ressource(String type) {
         return StreamSupport.stream(bundle.get("entry").spliterator(), false).map(entree -> entree.get("resource"))
-                .filter(ressource -> ressource.get("resourceType").asText().equals(type)).findFirst().orElseThrow();
+                .filter(ressource -> ressource.get("resourceType").asString().equals(type)).findFirst().orElseThrow();
     }
 
     @Alors("le Bundle est de type {string} et commence par une {string}")
     public void document(String type, String premiere) {
-        assertThat(bundle.get("type").asText()).isEqualTo(type);
-        assertThat(bundle.get("entry").get(0).get("resource").get("resourceType").asText()).isEqualTo(premiere);
+        assertThat(bundle.get("type").asString()).isEqualTo(type);
+        assertThat(bundle.get("entry").get(0).get("resource").get("resourceType").asString()).isEqualTo(premiere);
     }
 
     @Alors("le Bundle tient les règles minimales de FHIR R4")
@@ -98,34 +99,34 @@ public class EtapesDuDossierEnFhir {
     public void texte(String type, String texte) {
         JsonNode code = ressource(type).has("code") ? ressource(type).get("code")
                 : ressource(type).get("medicationCodeableConcept");
-        assertThat(code.get("text").asText()).isEqualTo(texte);
+        assertThat(code.get("text").asString()).isEqualTo(texte);
         assertThat(code.has("coding")).isFalse();
     }
 
     @Alors("la ressource {string} a le statut {string}")
     public void statut(String type, String statut) {
-        assertThat(ressource(type).get("status").asText()).isEqualTo(statut);
+        assertThat(ressource(type).get("status").asString()).isEqualTo(statut);
     }
 
     @Alors("la note est un {string} de type codé sous {string}")
     public void note(String type, String systeme) {
         JsonNode codage = ressource(type).get("type").get("coding").get(0);
-        assertThat(codage.get("system").asText()).isEqualTo(systeme);
-        assertThat(codage.get("code").asText()).isEqualTo("NOTE_D_INTERVENTION");
+        assertThat(codage.get("system").asString()).isEqualTo(systeme);
+        assertThat(codage.get("code").asString()).isEqualTo("NOTE_D_INTERVENTION");
     }
 
     @Alors("la section {string} n'a aucune entrée et dit {string}")
     public void section(String code, String raison) {
         JsonNode section = StreamSupport.stream(ressource("Composition").get("section").spliterator(), false)
-                .filter(candidate -> candidate.path("code").path("coding").path(0).path("code").asText().equals(code))
+                .filter(candidate -> candidate.path("code").path("coding").path(0).path("code").asString().equals(code))
                 .findFirst().orElseThrow();
         assertThat(section.has("entry")).isFalse();
-        assertThat(section.get("emptyReason").get("coding").get(0).get("code").asText()).isEqualTo(raison);
+        assertThat(section.get("emptyReason").get("coding").get(0).get("code").asString()).isEqualTo(raison);
     }
 
     @Alors("aucun codage ne se réclame de {string} ni de {string}")
     public void aucuneTerminologie(String premiere, String seconde) {
-        assertThat(bundle.findValuesAsText("system")).isNotEmpty().doesNotContain(premiere, seconde);
+        assertThat(bundle.findValuesAsString("system")).isNotEmpty().doesNotContain(premiere, seconde);
     }
 
     @Alors("le fichier se nomme d'après l'identifiant au registre et le jour {string}, en {string}")

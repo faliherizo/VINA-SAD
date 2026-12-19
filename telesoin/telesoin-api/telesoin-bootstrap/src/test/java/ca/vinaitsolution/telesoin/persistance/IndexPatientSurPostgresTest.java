@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,7 +28,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -48,7 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Index patient maître sur MLLP et PostgreSQL (ADR-0065, Liquibase 109)")
 class IndexPatientSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ICI = ("T-IPM" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
 
     @DynamicPropertySource
@@ -216,7 +217,7 @@ class IndexPatientSurPostgresTest extends SurPostgresReel {
         assertThat(lire(chercher).get("personnes")).isEmpty();
         INDEX.pid = pid(ipm, nam, "Roy");
         JsonNode personne = lire(chercher).get("personnes").get(0);
-        assertThat(personne.get("issue").asText()).isEqualTo("NOUVEAU");
+        assertThat(personne.get("issue").asString()).isEqualTo("NOUVEAU");
         String retenue = "{\"identifiant\":\"" + ipm + "\"}";
         assertThat(lire(comme(post("/api/registre-usagers/index-patient/retenue"), "commis.essai",
                 "ROLE_TS_INSCRIPTION").content(retenue)).get("creee").asBoolean()).isTrue();
@@ -255,16 +256,16 @@ class IndexPatientSurPostgresTest extends SurPostgresReel {
 
         JsonNode doublon = lire(comme(get("/api/registre-usagers/doublons"), "commis.essai", "ROLE_TS_INSCRIPTION"))
                 .get(0);
-        assertThat(doublon.get("origine").asText()).isEqualTo("FUSION_A40");
-        assertThat(doublon.get("conserve").get("nom").asText()).isEqualTo("Tremblay-Côté, Louise");
-        String id = doublon.get("identifiant").asText();
+        assertThat(doublon.get("origine").asString()).isEqualTo("FUSION_A40");
+        assertThat(doublon.get("conserve").get("nom").asString()).isEqualTo("Tremblay-Côté, Louise");
+        String id = doublon.get("identifiant").asString();
         assertThat(lire(comme(post("/api/registre-usagers/doublons/" + id + "/fusion"), "commis.essai",
-                "ROLE_TS_INSCRIPTION").content("{\"motif\":\"Même personne à l'index\"}")).get("etat").asText())
+                "ROLE_TS_INSCRIPTION").content("{\"motif\":\"Même personne à l'index\"}")).get("etat").asString())
                 .isEqualTo("FUSIONNE");
         assertThat(lire(comme(post("/api/registre-usagers/doublons/" + id + "/annulation"), "commis.essai",
                 "ROLE_TS_INSCRIPTION").content("{\"motif\":\"Jumelles\"}")).get("decisions")).hasSize(2);
         assertThat(lire(comme(get("/api/registre-usagers/doublons?aDecider=false"), "commis.essai",
-                "ROLE_TS_INSCRIPTION")).get(0).get("etat").asText()).isEqualTo("ANNULE");
+                "ROLE_TS_INSCRIPTION")).get(0).get("etat").asString()).isEqualTo("ANNULE");
         assertThat(mvc.perform(comme(post("/api/registre-usagers/doublons/" + id + "/ecart"), "commis.essai",
                 "ROLE_TS_INSCRIPTION").content("{\"motif\":\"x\"}")).andReturn().getResponse().getStatus())
                 .isEqualTo(422);

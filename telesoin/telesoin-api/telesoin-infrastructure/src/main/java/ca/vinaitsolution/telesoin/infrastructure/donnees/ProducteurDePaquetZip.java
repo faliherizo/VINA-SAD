@@ -97,8 +97,8 @@ public class ProducteurDePaquetZip implements ProducteurDePaquet {
     static final String DOSSIERS_FHIR = "fhir/dossiers.ndjson";
     /** Les dossiers qu'aucun Bundle ne rend, chacun avec sa raison : jamais tus. */
     static final String DOSSIERS_NON_PRODUITS = "fhir/dossiers-non-produits.ndjson";
-    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
-            new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final tools.jackson.databind.ObjectMapper JSON =
+            tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build();
 
     private final Contenus contenus;
     private final DialecteSql dialecte;

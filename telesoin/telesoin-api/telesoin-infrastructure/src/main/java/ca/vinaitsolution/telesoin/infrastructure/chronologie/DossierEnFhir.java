@@ -11,13 +11,14 @@ import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -81,9 +82,10 @@ final class DossierEnFhir {
             + "sont locaux, sous le système urn:telesoin:etablissement:<code>.";
 
     private static final String XHTML = "<div xmlns=\"http://www.w3.org/1999/xhtml\">";
-    private static final ObjectMapper JSON = new ObjectMapper()
-            .setSerializationInclusion(JsonInclude.Include.NON_EMPTY)
-            .enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults()
+            .changeDefaultPropertyInclusion(inclusion ->
+                    JsonInclude.Value.construct(JsonInclude.Include.NON_EMPTY, JsonInclude.Include.NON_EMPTY))
+            .enable(SerializationFeature.INDENT_OUTPUT).build();
 
     /** Les rubriques qui ont une ressource FHIR propre; toute autre devient un {@code DocumentReference}. */
     private static final Map<RubriqueDuDossier, Correspondance> CORRESPONDANCES = new EnumMap<>(Map.of(
@@ -508,22 +510,22 @@ final class DossierEnFhir {
         }
 
         @Override
-        public void serialize(Joint joint, JsonGenerator sortie, SerializerProvider fournisseur) throws IOException {
+        public void serialize(Joint joint, JsonGenerator sortie, SerializationContext fournisseur) {
             PieceDuDossier.Fichier fichier = joint.piece().fichier();
             sortie.writeStartObject();
-            sortie.writeStringField("contentType", fichier.typeDuContenu());
+            sortie.writeStringProperty("contentType", fichier.typeDuContenu());
             if (joint.joint().contenusJoints() && joint.piece().contenuExporte()) {
                 byte[] contenu = joint.joint().contenu(joint.piece());
-                sortie.writeBinaryField("data", contenu);
-                sortie.writeStringField("hash", Base64.getEncoder().encodeToString(
+                sortie.writeBinaryProperty("data", contenu);
+                sortie.writeStringProperty("hash", Base64.getEncoder().encodeToString(
                         PaquetDuDossierZip.condensat("SHA-1").digest(contenu)));
             }
             if (joint.url() != null) {
-                sortie.writeStringField("url", joint.url());
+                sortie.writeStringProperty("url", joint.url());
             }
-            sortie.writeNumberField("size", fichier.taille());
-            sortie.writeStringField("title", fichier.nom());
-            sortie.writeStringField("creation", instant(joint.piece().depot().le()));
+            sortie.writeNumberProperty("size", fichier.taille());
+            sortie.writeStringProperty("title", fichier.nom());
+            sortie.writeStringProperty("creation", instant(joint.piece().depot().le()));
             sortie.writeEndObject();
         }
     }
@@ -532,7 +534,7 @@ final class DossierEnFhir {
     static byte[] json(Object contenu) {
         try {
             return JSON.writeValueAsBytes(contenu);
-        } catch (JsonProcessingException echec) {
+        } catch (JacksonException echec) {
             throw new IllegalStateException("Bundle FHIR du dossier impossible à écrire.", echec);
         }
     }

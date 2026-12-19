@@ -3,7 +3,8 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.MoteurOllamaDEssai;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -27,7 +28,7 @@ class GuideOuvertSurOllamaContratTest extends ContratDuGuideTest {
 
     @Override
     protected GuideDeLApplication guide() {
-        return new GuideOuvert(MoteurOllamaDEssai.partage().clientDuProtocoleOuvert(), new ObjectMapper(),
+        return new GuideOuvert(MoteurOllamaDEssai.partage().clientDuProtocoleOuvert(), JsonMapper.builderWithJackson2Defaults().build(),
                 MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false);
     }
 
@@ -35,6 +36,6 @@ class GuideOuvertSurOllamaContratTest extends ContratDuGuideTest {
     protected Optional<GuideDeLApplication> guideInjoignable() {
         return Optional.of(new GuideOuvert(
                 MoteurOllamaDEssai.clientDuProtocoleOuvert(MoteurOllamaDEssai.adresseInjoignable()),
-                new ObjectMapper(), MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false));
+                JsonMapper.builderWithJackson2Defaults().build(), MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false));
     }
 }

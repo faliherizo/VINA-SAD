@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,7 +28,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -49,7 +50,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Interfaces HL7 v2 sur MLLP et PostgreSQL (ADR-0063, Liquibase 107)")
 class InterfacesHl7SurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ICI = ("T-HL7" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
 
     @DynamicPropertySource
@@ -126,8 +127,8 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), "inf.essai", "ROLE_TS_INTERVENANT"))) {
-            if (code == null || valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (code == null || valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + " " + code);
@@ -137,7 +138,7 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
     private String usagerPortant(String nom, String identifiantIclsc) throws Exception {
         String usager = lire(comme(post("/api/registre-usagers"), "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", nom, "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asString();
         lire(comme(put("/api/registre-usagers/{id}/fiche", usager), "inf.essai", "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("version", 0, "identifiantsSources",
                         List.of(Map.of("systeme", valeur("systeme-source", "ICLSC"), "valeur", identifiantIclsc))))));
@@ -201,41 +202,41 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
 
         JsonNode tableau = lire(comme(get("/api/interfaces/suivi"), "pil.essai", "ROLE_TS_PILOTAGE"));
         JsonNode flux = tableau.get("flux").get(0);
-        assertThat(flux.get("code").asText()).isEqualTo("adt-essai");
+        assertThat(flux.get("code").asString()).isEqualTo("adt-essai");
         // Les rejets de l'autre essai, sur le même flux, peuvent s'ajouter aux reçus : on compte ce qui est propre ici.
         // L'essai des annulations (US-465) ajoute ses messages traités au même flux, selon l'ordre des essais.
         assertThat(List.of(flux.get("enErreur").asLong(), flux.get("doublons").asLong())).containsExactly(1L, 1L);
         assertThat(flux.get("traites").asLong()).isIn(1L, 3L);
         assertThat(flux.get("recus").asLong()).isGreaterThanOrEqualTo(2L);
-        assertThat(tableau.get("alertes").get(0).get("nature").asText()).isEqualTo("ERREURS");
+        assertThat(tableau.get("alertes").get(0).get("nature").asString()).isEqualTo("ERREURS");
 
         JsonNode enErreur = lire(comme(get("/api/interfaces/messages?statut=EN_ERREUR"), "pil.essai",
                 "ROLE_TS_PILOTAGE")).get(0);
-        String message = enErreur.get("identifiant").asText();
+        String message = enErreur.get("identifiant").asString();
         assertThat(lire(comme(get("/api/interfaces/messages/" + message + "/contenu"), "pil.essai",
-                "ROLE_TS_PILOTAGE")).get("segments").get(0).asText()).startsWith("MSH|");
+                "ROLE_TS_PILOTAGE")).get("segments").get(0).asString()).startsWith("MSH|");
         assertThat(lire(comme(get("/api/interfaces/messages/" + message), "pil.essai", "ROLE_TS_PILOTAGE"))
-                .get("traitements").get(0).get("codeDErreur").asText()).isEqualTo("204");
+                .get("traitements").get(0).get("codeDErreur").asString()).isEqualTo("204");
         usagerPortant("Gagnon", "R-99-" + suffixe);
         JsonNode repris = lire(comme(post("/api/interfaces/messages/" + message + "/reprise"), "pil.essai",
                 "ROLE_TS_PILOTAGE"));
-        assertThat(repris.get("message").get("statut").asText()).isEqualTo("TRAITE");
+        assertThat(repris.get("message").get("statut").asString()).isEqualTo("TRAITE");
         assertThat(repris.get("traitements")).hasSize(2);
 
         JsonNode changements = lire(comme(get("/api/interfaces/changements-de-situation"), "pil.essai",
                 "ROLE_TS_PILOTAGE"));
         assertThat(changements).hasSize(2);
-        String hospitalise = changements.get(0).get("identifiant").asText();
-        String retour = changements.get(1).get("identifiant").asText();
+        String hospitalise = changements.get(0).get("identifiant").asString();
+        String retour = changements.get(1).get("identifiant").asString();
         JsonNode suspendu = lire(comme(post("/api/interfaces/changements-de-situation/" + hospitalise + "/suspension"),
                 "pil.essai", "ROLE_TS_PILOTAGE").content(JSON.writeValueAsString(Map.of("motif",
                 valeur("motif-de-suspension", null), "precision", "Hospitalisé au CHU", "du",
                 java.time.LocalDate.now().plusDays(1).toString()))));
-        assertThat(suspendu.get("issue").asText()).isEqualTo("SUSPENDU");
+        assertThat(suspendu.get("issue").asString()).isEqualTo("SUSPENDU");
         assertThat(jdbc.queryForObject("select count(*) from suspension_de_services where identifiant = ?", Long.class,
-                UUID.fromString(suspendu.get("suspension").asText()))).isEqualTo(1);
+                UUID.fromString(suspendu.get("suspension").asString()))).isEqualTo(1);
         assertThat(lire(comme(post("/api/interfaces/changements-de-situation/" + retour + "/ecart"), "pil.essai",
-                "ROLE_TS_PILOTAGE").content("{\"motif\":\"Services déjà repris\"}")).get("issue").asText())
+                "ROLE_TS_PILOTAGE").content("{\"motif\":\"Services déjà repris\"}")).get("issue").asString())
                 .isEqualTo("ECARTE");
         assertThat(lire(comme(get("/api/interfaces/changements-de-situation"), "pil.essai", "ROLE_TS_PILOTAGE")))
                 .isEmpty();
@@ -258,8 +259,8 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
                 assertThat(accuse).contains("MSA|AA|"));
         JsonNode annule = lire(comme(get("/api/interfaces/changements-de-situation"), "pil.essai", "ROLE_TS_PILOTAGE"));
         assertThat(annule).anySatisfy(vue -> {
-            assertThat(vue.get("usager").asText()).isEqualTo(louise);
-            assertThat(vue.get("annulation").get("source").asText()).isEqualTo("DCI_CHU");
+            assertThat(vue.get("usager").asString()).isEqualTo(louise);
+            assertThat(vue.get("annulation").get("source").asString()).isEqualTo("DCI_CHU");
         });
         String changement = jdbc.queryForObject("select identifiant from changement_de_situation where usager_id = ?",
                 UUID.class, UUID.fromString(louise)).toString();
@@ -268,7 +269,7 @@ class InterfacesHl7SurPostgresTest extends SurPostgresReel {
                 .isEqualTo(400);
         assertThat(lire(comme(post("/api/interfaces/changements-de-situation/" + changement + "/prise-en-acte"),
                 "pil.essai", "ROLE_TS_PILOTAGE").content("{\"motif\":\"Services maintenus\"}")).get("annulation")
-                .get("motif").asText()).isEqualTo("Services maintenus");
+                .get("motif").asString()).isEqualTo("Services maintenus");
         for (String table : List.of("annulation_de_changement", "prise_en_acte_d_annulation")) {
             assertThatThrownBy(() -> jdbc.update("delete from " + table + " where etablissement = ?", ICI))
                     .hasMessageContaining("ajout seul");

@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
 import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -57,7 +57,7 @@ public final class SignatureElectroniqueVinaSign implements ServiceDeSignatureEl
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + jetons.jeton())
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("sha256", empreinte.hex()))
                 .retrieve().body(JsonNode.class));
-        String cms = signature.path("cms").asText();
+        String cms = signature.path("cms").asString();
         if (cms.isEmpty()) {
             throw new SignatureElectroniqueIndisponible("VinaSign n'a rendu aucune signature pour cette empreinte.");
         }
@@ -78,9 +78,9 @@ public final class SignatureElectroniqueVinaSign implements ServiceDeSignatureEl
         boolean toutesValides = StreamSupport.stream(rapport.path("signatures").spliterator(), false)
                 .allMatch(une -> une.path("valide").asBoolean());
         return new VerificationDuSceau(rapport.path("integre").asBoolean() && premiere.isPresent() && toutesValides,
-                premiere.map(une -> une.path("signataire").asText(null)),
-                premiere.map(une -> une.path("horodatage").asText(null)).map(Instant::parse),
-                Optional.ofNullable(rapport.path("niveau").asText(null)));
+                premiere.map(une -> une.path("signataire").asString(null)),
+                premiere.map(une -> une.path("horodatage").asString(null)).map(Instant::parse),
+                Optional.ofNullable(rapport.path("niveau").asString(null)));
     }
 
     private JsonNode appeler(Supplier<JsonNode> appel) {

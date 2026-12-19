@@ -11,7 +11,8 @@ import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation.Invite;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,7 +53,7 @@ class FederationOidcTest {
         fournisseur = new FournisseurOidcSimule(horloge);
         environnement = new java.util.HashMap<>(Map.of(VARIABLE, FournisseurOidcSimule.SECRET));
         RestClient client = RestClient.create();
-        ObjectMapper lecteur = new ObjectMapper();
+        ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(

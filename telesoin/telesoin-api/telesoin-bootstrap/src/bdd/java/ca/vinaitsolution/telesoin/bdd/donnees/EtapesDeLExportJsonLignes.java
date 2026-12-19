@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import ca.vinaitsolution.telesoin.persistance.ReimportDuPaquet;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 public class EtapesDeLExportJsonLignes {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -96,7 +97,7 @@ public class EtapesDeLExportJsonLignes {
         Map<String, byte[]> paquet = decompresser(reponse.getContentAsByteArray());
         Map<String, String> empreintes = new LinkedHashMap<>();
         JSON.readTree(paquet.get("manifeste.json")).get("fichiers")
-                .forEach(fichier -> empreintes.put(fichier.get("nom").asText(), fichier.get("sha256").asText()));
+                .forEach(fichier -> empreintes.put(fichier.get("nom").asString(), fichier.get("sha256").asString()));
         List<String> tables = paquet.keySet().stream().filter(nom -> nom.startsWith("donnees/"))
                 .map(nom -> nom.substring("donnees/".length(), nom.length() - ".csv".length())).toList();
         assertThat(tables).isNotEmpty();
@@ -107,15 +108,15 @@ public class EtapesDeLExportJsonLignes {
         }
         String usagers = new String(paquet.get("donnees-jsonl/usager.jsonl"), StandardCharsets.UTF_8);
         assertThat(usagers.lines()).singleElement().satisfies(ligne ->
-                assertThat(JSON.readTree(ligne).get("date_naissance").asText()).isEqualTo("1940-01-01"));
+                assertThat(JSON.readTree(ligne).get("date_naissance").asString()).isEqualTo("1940-01-01"));
     }
 
     @Alors("le dictionnaire nomme le fichier JSON Lines de chaque table")
     public void dictionnaire() throws Exception {
         JsonNode dictionnaire = JSON.readTree(decompresser(reponse.getContentAsByteArray()).get("dictionnaire.json"));
-        assertThat(dictionnaire.get("format").asText()).isEqualTo("telesoin-paquet-de-donnees/2");
-        dictionnaire.get("tables").forEach(table -> assertThat(table.get("fichierJsonLignes").asText())
-                .isEqualTo("donnees-jsonl/" + table.get("nom").asText() + ".jsonl"));
+        assertThat(dictionnaire.get("format").asString()).isEqualTo("telesoin-paquet-de-donnees/2");
+        dictionnaire.get("tables").forEach(table -> assertThat(table.get("fichierJsonLignes").asString())
+                .isEqualTo("donnees-jsonl/" + table.get("nom").asString() + ".jsonl"));
     }
 
     @Alors("chaque table rechargée concorde avec la base, en lignes et en empreinte du contenu")

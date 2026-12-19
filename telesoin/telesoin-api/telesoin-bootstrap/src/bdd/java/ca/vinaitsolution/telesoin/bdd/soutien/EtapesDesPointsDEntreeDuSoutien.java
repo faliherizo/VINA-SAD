@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDuSoutien {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String SOUTIEN = "soutien.bdd";
 
     private final MockMvc mvc;
@@ -103,7 +104,7 @@ public class EtapesDesPointsDEntreeDuSoutien {
         executer(soutien(post("/api/exploitation/etablissements/" + ici.code() + "/soutien"))
                 .content(demandeDe("Diagnostic d'un envoi de notifications", heures, portee)));
         if (reponse.getStatus() == 201) {
-            acces = corps().get("identifiant").asText();
+            acces = corps().get("identifiant").asString();
         }
     }
 
@@ -257,40 +258,40 @@ public class EtapesDesPointsDEntreeDuSoutien {
 
     @Alors("l'accès est « En attente »")
     public void enAttente() throws Exception {
-        assertThat(corps().get("situationEnClair").asText()).isEqualTo("En attente");
+        assertThat(corps().get("situationEnClair").asString()).isEqualTo("En attente");
     }
 
     @Alors("l'accès est « En cours » avec une échéance")
     public void enCoursAvecEcheance() throws Exception {
-        assertThat(corps().get("situationEnClair").asText()).isEqualTo("En cours");
+        assertThat(corps().get("situationEnClair").asString()).isEqualTo("En cours");
         assertThat(corps().get("echeanceLocale").isNull()).isFalse();
     }
 
     @Alors("l'accès est « Refusé »")
     public void refuse() throws Exception {
-        assertThat(corps().get("situationEnClair").asText()).isEqualTo("Refusé");
+        assertThat(corps().get("situationEnClair").asString()).isEqualTo("Refusé");
     }
 
     @Alors("l'accès est « Révoqué »")
     public void revoque() throws Exception {
-        assertThat(corps().get("situationEnClair").asText()).isEqualTo("Révoqué");
+        assertThat(corps().get("situationEnClair").asString()).isEqualTo("Révoqué");
     }
 
     @Alors("la liste contient l'accès")
     public void listeContient() throws Exception {
-        assertThat(corps().findValuesAsText("identifiant")).contains(acces);
+        assertThat(corps().findValuesAsString("identifiant")).contains(acces);
     }
 
     @Alors("la liste contient l'accès « En attente »")
     public void listeContientEnAttente() throws Exception {
         assertThat(corps()).hasSize(1);
-        assertThat(corps().get(0).get("identifiant").asText()).isEqualTo(acces);
-        assertThat(corps().get(0).get("situationEnClair").asText()).isEqualTo("En attente");
+        assertThat(corps().get(0).get("identifiant").asString()).isEqualTo(acces);
+        assertThat(corps().get(0).get("situationEnClair").asString()).isEqualTo("En attente");
     }
 
     @Alors("la configuration lue comprend le module {string}")
     public void configurationLue(String module) throws Exception {
-        assertThat(corps().findValuesAsText("module")).contains(module);
+        assertThat(corps().findValuesAsString("module")).contains(module);
     }
 
     @Alors("l'accès compte {int} acte(s) au registre")
@@ -315,13 +316,13 @@ public class EtapesDesPointsDEntreeDuSoutien {
     @Alors("la réponse compte {int} acte de portée {string}")
     public void actesLus(int nombre, String portee) throws Exception {
         assertThat(corps()).hasSize(nombre);
-        assertThat(corps().findValuesAsText("portee")).containsOnly(portee);
+        assertThat(corps().findValuesAsString("portee")).containsOnly(portee);
     }
 
     @Alors("la réponse compte {int} accès en cours")
     public void accesEnCours(int nombre) throws Exception {
         assertThat(corps()).hasSize(nombre);
-        assertThat(corps().get(0).get("situation").asText()).isEqualTo("EN_COURS");
+        assertThat(corps().get(0).get("situation").asString()).isEqualTo("EN_COURS");
     }
 
     private String decision(String suite) {

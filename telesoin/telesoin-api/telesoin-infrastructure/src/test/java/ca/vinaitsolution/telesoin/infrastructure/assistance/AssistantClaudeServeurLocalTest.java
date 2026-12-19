@@ -8,8 +8,9 @@ import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile.ElementDuDossier;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseAssistant;
 import ca.vinaitsolution.telesoin.infrastructure.ServeurAnthropicLocal;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -57,11 +58,11 @@ class AssistantClaudeServeurLocalTest {
         assertThat(reponse.texte()).isEqualTo("Votre saturation est attendue demain.");
         assertThat(reponse.sources()).containsExactly("vos mesures attendues");
         assertThat(reponse.orienteVersLEquipe()).isFalse();
-        JsonNode envoye = new ObjectMapper().readTree(serveur.derniereRequete());
-        assertThat(envoye.path("model").asText()).isEqualTo("modele-d-essai");
-        assertThat(envoye.path("system").path(0).path("text").asText())
+        JsonNode envoye = JsonMapper.builderWithJackson2Defaults().build().readTree(serveur.derniereRequete());
+        assertThat(envoye.path("model").asString()).isEqualTo("modele-d-essai");
+        assertThat(envoye.path("system").path(0).path("text").asString())
                 .isEqualTo(ConsigneDAssistance.TEXTE);
-        assertThat(envoye.path("system").path(0).path("cache_control").path("type").asText())
+        assertThat(envoye.path("system").path(0).path("cache_control").path("type").asString())
                 .isEqualTo("ephemeral");
         assertThat(envoye.path("output_config").path("format").isMissingNode())
                 .as("la sortie est contrainte par schéma, jamais du texte libre").isFalse();

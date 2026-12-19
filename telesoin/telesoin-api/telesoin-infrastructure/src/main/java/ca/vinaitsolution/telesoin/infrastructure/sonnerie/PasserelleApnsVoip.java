@@ -5,8 +5,10 @@ import ca.vinaitsolution.telesoin.domain.communication.sonnerie.JetonDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.PasserelleDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.SignalDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.VoieDeSonnerie;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,7 +36,7 @@ public class PasserelleApnsVoip implements PasserelleDeSonnerie {
 
     static final Duration VIE_DU_JWT = Duration.ofMinutes(50);
     private static final Duration DELAI = Duration.ofSeconds(10);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Set<String> JETON_PERIME = Set.of("BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic");
 
     /** Ce qui identifie l'application auprès d'APNs : l'équipe, la clé et le paquet. */
@@ -70,7 +72,7 @@ public class PasserelleApnsVoip implements PasserelleDeSonnerie {
         try {
             HttpResponse<String> reponse = client.send(requete(jeton, signal), HttpResponse.BodyHandlers.ofString());
             return interpreter(reponse);
-        } catch (IOException injoignable) {
+        } catch (IOException | JacksonException injoignable) {
             return new IssueDeSonnerie.Echec("APNs injoignable.", true);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
@@ -129,6 +131,6 @@ public class PasserelleApnsVoip implements PasserelleDeSonnerie {
     }
 
     private static String raison(String corps) throws IOException {
-        return corps == null || corps.isBlank() ? "" : JSON.readTree(corps).path("reason").asText();
+        return corps == null || corps.isBlank() ? "" : JSON.readTree(corps).path("reason").asString();
     }
 }

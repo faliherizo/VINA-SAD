@@ -10,7 +10,7 @@ import ca.vinaitsolution.telesoin.domain.communication.sonnerie.SignalDeSonnerie
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.VoieDeSonnerie;
 import ca.vinaitsolution.telesoin.infrastructure.sonnerie.SimulateurDeVoie.Reponse;
 import ca.vinaitsolution.telesoin.infrastructure.sonnerie.SimulateurDeVoie.Requete;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
 import java.security.KeyPair;
 import java.time.Clock;
@@ -95,7 +95,7 @@ class PasserelleApnsVoipTest implements ContratDeLaPasserelleDeSonnerie {
             Map<String, String> charge = new HashMap<>();
             corps.properties().forEach(entree -> {
                 if (!"aps".equals(entree.getKey())) {
-                    charge.put(entree.getKey(), entree.getValue().asText());
+                    charge.put(entree.getKey(), entree.getValue().asString());
                 }
             });
             return charge;
@@ -135,9 +135,9 @@ class PasserelleApnsVoipTest implements ContratDeLaPasserelleDeSonnerie {
         assertThat(apple.recues.get(2).entete("authorization")).isNotEqualTo(premier);
         JsonNode[] jwt = Cles.verifier(premier.substring("bearer ".length()), CLE.getPublic(),
                 "SHA256withECDSAinP1363Format");
-        assertThat(jwt[0].path("alg").asText()).isEqualTo("ES256");
-        assertThat(jwt[0].path("kid").asText()).isEqualTo("CLE9876543");
-        assertThat(jwt[1].path("iss").asText()).isEqualTo("EQUIPE1234");
+        assertThat(jwt[0].path("alg").asString()).isEqualTo("ES256");
+        assertThat(jwt[0].path("kid").asString()).isEqualTo("CLE9876543");
+        assertThat(jwt[1].path("iss").asString()).isEqualTo("EQUIPE1234");
         assertThat(jwt[1].path("iat").asLong()).isEqualTo(MAINTENANT.getEpochSecond());
     }
 

@@ -4,9 +4,10 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.CodesDesAutresEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -41,7 +42,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  */
 public final class ReimportDuPaquet {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     /**
      * Tables que l'export écrit lui-même, après avoir lu sa photographie : sa trace au journal (et la
@@ -102,7 +103,7 @@ public final class ReimportDuPaquet {
         Map<String, byte[]> paquet = decompresser(archive);
         Map<String, JsonNode> manifeste = new LinkedHashMap<>();
         JSON.readTree(paquet.get("manifeste.json")).get("fichiers")
-                .forEach(fichier -> manifeste.put(fichier.get("nom").asText(), fichier));
+                .forEach(fichier -> manifeste.put(fichier.get("nom").asString(), fichier));
         String bac = "reimport_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         jdbc.execute("create schema " + bac);
         try {
@@ -139,7 +140,7 @@ public final class ReimportDuPaquet {
             ObjectNode enregistrement = (ObjectNode) JSON.readTree(ligne);
             binaires.stream().filter(colonne -> enregistrement.hasNonNull(colonne)).forEach(colonne ->
                     enregistrement.put(colonne, "\\x" + HexFormat.of().formatHex(
-                            Base64.getDecoder().decode(enregistrement.get(colonne).asText()))));
+                            Base64.getDecoder().decode(enregistrement.get(colonne).asString()))));
             jdbc.update("insert into " + bac + "." + cite(nom) + " select * from jsonb_populate_record(null::"
                     + bac + "." + cite(nom) + ", ?::jsonb)", JSON.writeValueAsString(enregistrement));
             lignesDuFichier++;
@@ -150,7 +151,7 @@ public final class ReimportDuPaquet {
                 + " except all " + source + ") t", parametres, Long.class);
         return new Rapprochement(nom, decrit.get("lignes").asLong(), lignesDuFichier,
                 ((Number) enBase.get("lignes")).longValue(), ((Number) reimporte.get("lignes")).longValue(),
-                sha256(fichier).equals(decrit.get("sha256").asText()),
+                sha256(fichier).equals(decrit.get("sha256").asString()),
                 (String) enBase.get("empreinte"), (String) reimporte.get("empreinte"), absents);
     }
 

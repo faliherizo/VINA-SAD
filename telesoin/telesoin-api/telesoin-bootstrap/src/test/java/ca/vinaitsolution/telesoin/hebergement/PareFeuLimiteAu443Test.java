@@ -24,8 +24,9 @@ import ca.vinaitsolution.telesoin.hebergement.BacASableDHebergement.CertificatsD
 import ca.vinaitsolution.telesoin.infrastructure.tempsreel.DiffuseurTempsReel;
 import ca.vinaitsolution.telesoin.persistance.EcouteJoignableDesConteneurs;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -119,8 +120,8 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
 
     /** La version d'un paquet au verrou de l'interface : celle que ses essais et son paquet de production emploient. */
     private static String versionVerrouillee(String paquet) throws IOException {
-        String version = new ObjectMapper().readTree(INTERFACE.resolve("package-lock.json").toFile())
-                .at("/packages/node_modules~1" + paquet + "/version").asText();
+        String version = JsonMapper.builderWithJackson2Defaults().build().readTree(INTERFACE.resolve("package-lock.json").toFile())
+                .at("/packages/node_modules~1" + paquet + "/version").asString();
         assertThat(version).as("%s au verrou de l'interface", paquet).isNotBlank();
         return version;
     }
@@ -272,7 +273,7 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
         JetonAccesMedia jeton = new EmetteurJetonAvecRelais(emetteur, relaisTurn).emettre(appel, intervenante, true);
         assertThat(jeton.relais()).as("l'API annonce le relais TURN/TLS 443").isNotEmpty();
 
-        ObjectMapper json = new ObjectMapper();
+        ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
         poste.copyFileToContainer(Transferable.of(json.writeValueAsBytes(Map.of(
                 "origine", ORIGINE, "relais", RELAIS,
                 "compte", Map.of("identifiant", intervenante, "motDePasse", MOT_DE_PASSE),
@@ -302,13 +303,13 @@ class PareFeuLimiteAu443Test extends SurPostgresReel {
         JsonNode resultat = json.readTree(sortie.substring(sortie.lastIndexOf('\n') + 1));
 
         assertThat(resultat.at("/interface/statut").asInt()).as(sortie).isEqualTo(200);
-        assertThat(resultat.at("/interface/titre").asText()).isEqualTo("Télésoin");
-        assertThat(resultat.at("/interface/hsts").asText()).contains("max-age=63072000");
+        assertThat(resultat.at("/interface/titre").asString()).isEqualTo("Télésoin");
+        assertThat(resultat.at("/interface/hsts").asString()).contains("max-age=63072000");
         assertThat(resultat.at("/api/ouverture").asInt()).as(sortie).isEqualTo(200);
         assertThat(resultat.at("/api/lecture").asInt()).as(sortie).isEqualTo(200);
-        assertThat(resultat.at("/tempsReel/etat").asText()).as(sortie).isEqualTo("recu");
-        assertThat(resultat.at("/tempsReel/corps").asText()).contains("Diffusé au poste limité au 443");
-        assertThat(resultat.at("/visio/etat").asText()).as(sortie).isEqualTo("connected");
+        assertThat(resultat.at("/tempsReel/etat").asString()).as(sortie).isEqualTo("recu");
+        assertThat(resultat.at("/tempsReel/corps").asString()).contains("Diffusé au poste limité au 443");
+        assertThat(resultat.at("/visio/etat").asString()).as(sortie).isEqualTo("connected");
         assertThat(resultat.at("/visio/publie").asBoolean()).as(sortie).isTrue();
         assertThat(turn.getLogs()).as("le média passe par le relais TURN/TLS 443")
                 .contains("ALLOCATE processed, success").contains(adresseDuServeurMedia);

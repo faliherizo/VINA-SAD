@@ -10,8 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.PortefeuilleRapport;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.DelaisDesDemandesJpa;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +25,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Demandes de services sur PostgreSQL (critères 2.1 à 2.5)")
 class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String COLLEGUE_DU_SUD = "essai.sud";
@@ -78,8 +79,8 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement etablissement, String type, String code) throws Exception {
         for (JsonNode valeur : lire(intervenante(get("/api/referentiels/" + type), etablissement))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -92,7 +93,7 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement ici = nouvelEtablissement();
         String usager = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('GASPE', ?, 'RLS Gaspé', true)",
                 ici.code());
         return new Reseau(ici, usager, equipe(ici, "Soutien à domicile Nord", INTERVENANTE),
@@ -133,11 +134,11 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         JsonNode urgente = recevoir(reseau, "URGENTE", maintenant.minus(Duration.ofDays(2)), null);
         JsonNode echue = recevoir(reseau, "REGULIERE", maintenant.minus(Duration.ofDays(3)),
                 maintenant.minus(Duration.ofHours(1)));
-        String id = echue.get("identifiant").asText();
+        String id = echue.get("identifiant").asString();
 
         mvc.perform(intervenante(get("/api/demandes"), reseau.ici())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2))
-                .andExpect(jsonPath("$.elements[0].identifiant").value(urgente.get("identifiant").asText()))
+                .andExpect(jsonPath("$.elements[0].identifiant").value(urgente.get("identifiant").asString()))
                 .andExpect(jsonPath("$.elements[0].urgente").value(true))
                 .andExpect(jsonPath("$.elements[1].echue").value(true));
         mvc.perform(intervenante(get("/api/demandes").param("categorie", "ECHUES"), reseau.ici()))
@@ -184,7 +185,7 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         mvc.perform(intervenante(get("/api/registre-usagers/" + reseau.usager() + "/dossier/chronologie")
                         .param("rubriques", "DEMANDE_DE_SERVICES"), reseau.ici())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.total").value(2))
-                .andExpect(jsonPath("$.page.elements[0].identifiant").value(urgente.get("identifiant").asText()))
+                .andExpect(jsonPath("$.page.elements[0].identifiant").value(urgente.get("identifiant").asString()))
                 .andExpect(jsonPath("$.page.elements[1].complements.length()").value(7));
         mvc.perform(intervenante(get("/api/registre-usagers/" + reseau.usager() + "/dossier/historique")
                         .param("rubriques", "DEMANDE_DE_SERVICES"), reseau.ici())).andExpect(status().isOk())
@@ -202,7 +203,7 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('ROCHER', ?, 'RLS Rocher', true)",
                 reseau.ici().code());
         String gaspe = recevoir(reseau, "REGULIERE", Instant.now().minus(Duration.ofDays(1)), null).get("identifiant")
-                .asText();
+                .asString();
 
         mvc.perform(intervenante(get("/api/demandes").param("territoire", " gaspe "), reseau.ici()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
@@ -221,14 +222,14 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
     void orientation() throws Exception {
         Reseau reseau = reseau();
         String id = recevoir(reseau, "REGULIERE", Instant.now().minus(Duration.ofHours(5)), null).get("identifiant")
-                .asText();
+                .asString();
         JsonNode orientation = poster(reseau, "/api/demandes/" + id + "/orientations",
                 Map.of("equipe", reseau.sud().toString(), "motif", "Réside dans le secteur Sud"));
-        String orientationId = orientation.get("identifiant").asText();
+        String orientationId = orientation.get("identifiant").asString();
 
         JsonNode aRepondre = lire(comme(get("/api/demandes/orientations/a-repondre"), reseau.ici(), COLLEGUE_DU_SUD,
                 "ROLE_TS_INTERVENANT"));
-        assertThat(aRepondre.findValuesAsText("identifiant")).contains(orientationId);
+        assertThat(aRepondre.findValuesAsString("identifiant")).contains(orientationId);
         lire(comme(post("/api/demandes/orientations/" + orientationId + "/commentaires"), reseau.ici(),
                 COLLEGUE_DU_SUD, "ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(Map.of("texte", "Jeudi"))));
         mvc.perform(comme(post("/api/demandes/orientations/" + orientationId + "/reponse"), reseau.ici(),
@@ -252,11 +253,11 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
     void listeDAttente() throws Exception {
         Reseau reseau = reseau();
         String reguliere = recevoir(reseau, "REGULIERE", Instant.now().minus(Duration.ofDays(9)), null)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         String urgente = recevoir(reseau, "URGENTE", Instant.now().minus(Duration.ofDays(1)), null)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         String inscription = poster(reseau, "/api/demandes/" + reguliere + "/liste-d-attente", Map.of())
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         poster(reseau, "/api/demandes/" + urgente + "/liste-d-attente", Map.of());
         String soins = valeur(reseau.ici(), "service-offert", "SOINS_INFIRMIERS");
 
@@ -288,7 +289,7 @@ class DemandesDeServicesSurPostgresTest extends SurPostgresReel {
         Instant maintenant = Instant.now();
         for (int heures : List.of(2, 4, 10)) {
             String id = recevoir(reseau, "REGULIERE", maintenant.minus(Duration.ofDays(1)), null)
-                    .get("identifiant").asText();
+                    .get("identifiant").asString();
             poster(reseau, "/api/demandes/" + id + "/premiere-intervention", Map.of("le",
                     maintenant.minus(Duration.ofDays(1)).plus(Duration.ofHours(heures)).toString()));
         }

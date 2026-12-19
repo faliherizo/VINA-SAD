@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -41,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesPartenaires {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final String PILOTE = "essai.role_ts_pilotage";
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
@@ -105,7 +106,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
         rattacher("{partenaire}", acteurs.get("Julie")[0]);
         rattacher("{autre}", acteurs.get("Paul")[0]);
         executer(comme(get(remplacer("/api/partenaires/{partenaire}")), acteurs.get("le pilotage")));
-        reperes.put("{rattachement}", lu().get("comptes").get(0).get("identifiant").asText());
+        reperes.put("{rattachement}", lu().get("comptes").get(0).get("identifiant").asString());
 
         UUID demande = UUID.randomUUID();
         UUID louise = usager();
@@ -119,7 +120,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
         executer(comme(post(remplacer("/api/demandes/{demande}/orientations")), acteurs.get("l'intervenante"))
                 .content(remplacer("{\"partenaire\":\"{partenaire}\",\"motif\":\"Soins de plaie par l'EÉSAD\"}")));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        reperes.put("{orientation}", lu().get("identifiant").asText());
+        reperes.put("{orientation}", lu().get("identifiant").asString());
     }
 
     @Etantdonné("Julie a accepté l'orientation")
@@ -127,7 +128,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
         executer(comme(post(remplacer("/api/portail-partenaire/orientations/{orientation}/reponse")),
                 acteurs.get("Julie")).content("{\"statut\":\"ACCEPTEE\"}"));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(200);
-        reperes.put("{mandat}", lu().get("mandats").get(0).get("identifiant").asText());
+        reperes.put("{mandat}", lu().get("mandats").get(0).get("identifiant").asString());
     }
 
     @Etantdonné("Julie a écrit et signalé un écart sur le mandat")
@@ -137,7 +138,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
         executer(comme(post(remplacer("/api/portail-partenaire/mandats/{mandat}/signalements")), acteurs.get("Julie"))
                 .content(remplacer("{\"nature\":\"{ecart}\",\"description\":\"Usager absent au domicile\"}")));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        reperes.put("{signalement}", lu().get("mandats").get(0).get("signalements").get(0).get("identifiant").asText());
+        reperes.put("{signalement}", lu().get("mandats").get(0).get("signalements").get(0).get("identifiant").asString());
     }
 
     /** Écrit comme l'acceptation l'aurait fait hier : la visite d'aujourd'hui tombe pendant le mandat. */
@@ -218,7 +219,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
                 + "\",\"type\":\"{type}\",\"telephone\":\"418-555-0101\",\"territoires\":[\"GASPE\"],\"services\":"
                 + "[\"{service}\"],\"responsables\":[{\"nom\":\"Julie Cyr\",\"telephone\":\"418-555-0102\"}]}")));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        String identifiant = lu().get("partenaire").get("identifiant").asText();
+        String identifiant = lu().get("partenaire").get("identifiant").asString();
         executer(comme(post("/api/partenaires/" + identifiant + "/ententes"), acteurs.get("le pilotage"))
                 .content(remplacer("{\"reference\":\"C-2027-01\",\"services\":[\"{service}\"],\"debut\":\""
                         + LocalDate.now(TORONTO).minusDays(30) + "\"}")));
@@ -238,7 +239,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
                 Map.of("nam", "TREL" + nam(), "nom", "Tremblay", "prenom", "Louise",
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        return UUID.fromString(lu().get("identifiant").asText());
+        return UUID.fromString(lu().get("identifiant").asString());
     }
 
     /** Huit chiffres d'un NAM valide après les quatre lettres, au hasard pour ne pas heurter un autre scénario. */
@@ -259,8 +260,8 @@ public class EtapesDesPointsDEntreeDesPartenaires {
     private String valeur(String type, String code) throws Exception {
         executer(comme(get("/api/referentiels/" + type), new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
         for (JsonNode valeur : lu()) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -268,7 +269,7 @@ public class EtapesDesPointsDEntreeDesPartenaires {
 
     private String premiere(String type) throws Exception {
         executer(comme(get("/api/referentiels/" + type), new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
-        return lu().get(0).get("id").asText();
+        return lu().get(0).get("id").asString();
     }
 
     private String remplacer(String texte) {

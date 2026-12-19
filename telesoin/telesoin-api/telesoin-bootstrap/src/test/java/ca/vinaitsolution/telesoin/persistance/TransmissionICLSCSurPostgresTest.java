@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +32,7 @@ import org.apache.sshd.sftp.server.SftpSubsystemFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -53,7 +54,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Échanges avec I-CLSC sur PostgreSQL, MLLP et SFTP (ADR-0064, ADR-0112, ADR-0170)")
 class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Path RACINE;
     private static final SshServer SERVEUR;
     private static final String EMPREINTE;
@@ -172,8 +173,8 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, "inf.essai", "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -189,7 +190,7 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
     private String usager(IdentifiantEtablissement ici, String identifiantICLSC) throws Exception {
         String usager = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asString();
         if (identifiantICLSC != null) {
             lire(comme(put("/api/registre-usagers/{id}/fiche", usager), ici, "inf.essai", "ROLE_TS_INTERVENANT")
                     .content(JSON.writeValueAsString(Map.of("version", 0, "identifiantsSources", List.of(Map.of(
@@ -236,22 +237,22 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
                 + "'iclsc-entrant'", Long.class, ici.code())).isEqualTo(1);
         JsonNode faits = lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"));
         assertThat(faits).hasSize(2);
-        assertThat(faits.get(0).get("usager").asText()).isEqualTo(usager);
-        String fait = faits.get(0).get("identifiant").asText();
+        assertThat(faits.get(0).get("usager").asString()).isEqualTo(usager);
+        String fait = faits.get(0).get("identifiant").asString();
         assertThat(mvc.perform(comme(post("/api/interfaces/iclsc/faits/" + fait + "/ecart"), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE").content("{\"motif\":\" \"}")).andReturn().getResponse().getStatus())
                 .isEqualTo(422);
         assertThat(lire(comme(post("/api/interfaces/iclsc/faits/" + fait + "/acceptation"), ici, "pil.essai",
-                "ROLE_TS_PILOTAGE").content("{}")).get("issue").asText()).isEqualTo("ACCEPTE");
+                "ROLE_TS_PILOTAGE").content("{}")).get("issue").asString()).isEqualTo("ACCEPTE");
         JsonNode restant = lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"));
         assertThat(restant).hasSize(1);
-        JsonNode ecarte = lire(comme(post("/api/interfaces/iclsc/faits/" + restant.get(0).get("identifiant").asText()
+        JsonNode ecarte = lire(comme(post("/api/interfaces/iclsc/faits/" + restant.get(0).get("identifiant").asString()
                 + "/ecart"), ici, "pil.essai", "ROLE_TS_PILOTAGE").content("{\"motif\":\"Doublon du lot L-0\"}"));
-        assertThat(ecarte.get("issue").asText()).isEqualTo("ECARTE");
-        assertThat(ecarte.get("motif").asText()).isEqualTo("Doublon du lot L-0");
+        assertThat(ecarte.get("issue").asString()).isEqualTo("ECARTE");
+        assertThat(ecarte.get("motif").asString()).isEqualTo("Doublon du lot L-0");
         assertThat(lire(comme(get("/api/interfaces/iclsc/faits"), ici, "pil.essai", "ROLE_TS_PILOTAGE"))).isEmpty();
         assertThat(lire(comme(get("/api/interfaces/iclsc/faits").param("aDecider", "false"), ici, "pil.essai",
-                "ROLE_TS_PILOTAGE"))).extracting(vue -> vue.get("issue").asText())
+                "ROLE_TS_PILOTAGE"))).extracting(vue -> vue.get("issue").asString())
                 .containsExactlyInAnyOrder("ACCEPTE", "ECARTE");
         assertThat(lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux")
                 .toString()).contains("iclsc-entrant");
@@ -300,8 +301,8 @@ class TransmissionICLSCSurPostgresTest extends SurPostgresReel {
 
         JsonNode flux = lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux");
         assertThat(flux).anySatisfy(vue -> {
-            assertThat(vue.get("code").asText()).isEqualTo("iclsc");
-            assertThat(vue.get("direction").asText()).isEqualTo("SORTANT");
+            assertThat(vue.get("code").asString()).isEqualTo("iclsc");
+            assertThat(vue.get("direction").asString()).isEqualTo("SORTANT");
             assertThat(vue.get("traites").asLong()).isEqualTo(2);
         });
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(

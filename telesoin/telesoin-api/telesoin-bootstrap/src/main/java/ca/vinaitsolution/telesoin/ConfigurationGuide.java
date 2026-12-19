@@ -19,7 +19,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.DepotAideRessource;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.GuideLocal;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.GuideOuvert;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;

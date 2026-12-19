@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.communication.PasserelleCourrielSmtp;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -40,7 +41,7 @@ import org.testcontainers.utility.DockerImageName;
 class CourrielParMailpitTest {
 
     private static final String IMAGE = "axllent/mailpit:v1.34.1";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     @SuppressWarnings("resource")
     private static final GenericContainer<?> MAILPIT = new GenericContainer<>(DockerImageName.parse(IMAGE))
             .withExposedPorts(1025, 8025)
@@ -87,10 +88,10 @@ class CourrielParMailpitTest {
         JsonNode boite = lire("/api/v1/messages");
         assertThat(boite.get("total").asInt()).isEqualTo(1);
         JsonNode message = boite.get("messages").get(0);
-        assertThat(message.get("From").get("Address").asText()).isEqualTo("telesoin@demonstration.invalid");
-        assertThat(message.get("To").get(0).get("Address").asText()).isEqualTo("louise.tremblay@exemple.invalid");
-        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asText());
-        assertThat(complet.get("Text").asText()).contains("Votre mesure n'a pas encore été reçue.")
+        assertThat(message.get("From").get("Address").asString()).isEqualTo("telesoin@demonstration.invalid");
+        assertThat(message.get("To").get(0).get("Address").asString()).isEqualTo("louise.tremblay@exemple.invalid");
+        JsonNode complet = lire("/api/v1/message/" + message.get("ID").asString());
+        assertThat(complet.get("Text").asString()).contains("Votre mesure n'a pas encore été reçue.")
                 .contains("Ce message est automatique");
     }
 

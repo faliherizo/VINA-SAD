@@ -20,8 +20,9 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotConsignesDeSecurite;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFichesUsager;
 import ca.vinaitsolution.telesoin.domain.usager.FicheUsager;
 import ca.vinaitsolution.telesoin.domain.usager.ModificationDeLaFiche;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,7 +38,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,7 +53,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Fiche usager SAD sur PostgreSQL (critères 3.2 à 3.5)")
 class FicheUsagerSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
 
     @Autowired private MockMvc mvc;
@@ -89,8 +90,8 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement etablissement, String type, String code) throws Exception {
         for (JsonNode valeur : lire(intervenant(get("/api/referentiels/" + type), etablissement))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -100,7 +101,7 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
             throws Exception {
         return lire(en(post("/api/registre-usagers"), etablissement, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam, "nom", nom, "prenom", prenom,
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
     }
 
     private Map<String, Object> fiche(IdentifiantEtablissement etablissement, int version, String numero,
@@ -307,10 +308,10 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$[0].categorie.libelle").value("Intervention à deux"))
                 .andExpect(jsonPath("$[0].enVigueur").value(true));
         mvc.perform(intervenant(post("/api/registre-usagers/{id}/consignes-de-securite/{c}/retrait", usager,
-                        consigne.get("identifiant").asText()), ici).content("{\"motif\":\"Chien donné\"}"))
+                        consigne.get("identifiant").asString()), ici).content("{\"motif\":\"Chien donné\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(intervenant(post("/api/registre-usagers/{id}/consignes-de-securite/{c}/retrait", usager,
-                        consigne.get("identifiant").asText()), ici).content("{\"motif\":\"encore\"}"))
+                        consigne.get("identifiant").asString()), ici).content("{\"motif\":\"encore\"}"))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(intervenant(get("/api/registre-usagers/{id}/consignes-de-securite", usager), ici))
                 .andExpect(jsonPath("$.length()").value(0));
@@ -323,7 +324,7 @@ class FicheUsagerSurPostgresTest extends SurPostgresReel {
                 .content(JSON.writeValueAsString(Map.of("categorie", categorie, "texte", "x", "debut", aujourdHui))))
                 .andExpect(status().isForbidden());
 
-        UUID id = UUID.fromString(consigne.get("identifiant").asText());
+        UUID id = UUID.fromString(consigne.get("identifiant").asString());
         assertThatThrownBy(() -> jdbc.update("update consigne_securite set texte = 'réécrite' where identifiant = ?", id))
                 .hasMessageContaining("se retire une fois");
         assertThatThrownBy(() -> jdbc.update("delete from consigne_securite where identifiant = ?", id))

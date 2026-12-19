@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +34,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public interface ContratDuPortailDeLUsager {
 
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     MockMvc mvc();
 
@@ -81,7 +82,7 @@ public interface ContratDuPortailDeLUsager {
                 "dateDeNaissance", "1948-05-31"));
         fiche.putAll(coordonnees);
         return lire(comme(post("/api/registre-usagers"), etablissement(), "ROLE_TS_INSCRIPTION")
-                .content(JSON.writeValueAsString(fiche)), 201).get("identifiant").asText();
+                .content(JSON.writeValueAsString(fiche)), 201).get("identifiant").asString();
     }
 
     private MockHttpServletRequestBuilder remettre(String usager, String auteur, String lien, String code)
@@ -93,14 +94,14 @@ public interface ContratDuPortailDeLUsager {
     }
 
     private String refus(MockHttpServletRequestBuilder requete) throws Exception {
-        return lire(requete, 422).get("detail").asText();
+        return lire(requete, 422).get("detail").asString();
     }
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), etablissement(), "ROLE_TS_PILOTAGE"),
                 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -122,16 +123,16 @@ public interface ContratDuPortailDeLUsager {
     @DisplayName("sans accord au portail, refus; avec, le code et le lien partent une fois, rien de lisible n'est gardé")
     default void invitationDeLUsager() throws Exception {
         String rita = inscrire();
-        assertThat(lire(inviterLUsager(rita), 422).get("detail").asText()).contains("consignez son accord");
+        assertThat(lire(inviterLUsager(rita), 422).get("detail").asString()).contains("consignez son accord");
         accorderLePortail(rita);
 
         JsonNode remise = lire(inviterLUsager(rita), 201);
-        String code = remise.get("codeDeRemise").asText();
-        String jeton = remise.get("lienDActivation").asText().substring("/activation#jeton=".length());
+        String code = remise.get("codeDeRemise").asString();
+        String jeton = remise.get("lienDActivation").asString().substring("/activation#jeton=".length());
 
         assertThat(code).matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}");
-        assertThat(remise.get("invitation").get("etat").asText()).isEqualTo("ACTIVE");
-        assertThat(lire(inviterLUsager(rita), 422).get("detail").asText()).contains("révoquez-la");
+        assertThat(remise.get("invitation").get("etat").asString()).isEqualTo("ACTIVE");
+        assertThat(lire(inviterLUsager(rita), 422).get("detail").asString()).contains("révoquez-la");
         String portail = appeler(infirmiere(get("/api/registre-usagers/" + rita + "/portail")))
                 .getContentAsString(StandardCharsets.UTF_8);
         assertThat(portail).contains("\"etat\":\"ACTIVE\"").doesNotContain(code, jeton, "empreinte");
@@ -142,13 +143,13 @@ public interface ContratDuPortailDeLUsager {
     default void revocation() throws Exception {
         String rita = inscrire();
         accorderLePortail(rita);
-        String invitation = lire(inviterLUsager(rita), 201).get("invitation").get("identifiant").asText();
+        String invitation = lire(inviterLUsager(rita), 201).get("invitation").get("identifiant").asString();
         String revoquer = "/api/registre-usagers/" + rita + "/portail/invitations/" + invitation + "/revocation";
 
         lire(infirmiere(post(revoquer)), 204);
 
         assertThat(lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200)
-                .get("invitationDeLUsager").get("etat").asText()).isEqualTo("REVOQUEE");
+                .get("invitationDeLUsager").get("etat").asString()).isEqualTo("REVOQUEE");
         lire(infirmiere(post(revoquer)), 422);
         lire(infirmiere(post("/api/registre-usagers/" + rita + "/portail/invitations/" + UUID.randomUUID()
                 + "/revocation")), 404);
@@ -167,10 +168,10 @@ public interface ContratDuPortailDeLUsager {
 
         String consentement = lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of(
                 "identifiant", proche, "consultation", true, "saisie", false, "notifications", true))), 201)
-                .get("consentement").asText();
+                .get("consentement").asString();
         JsonNode lie = lire(infirmiere(get(base)), 200).get("prochesLies");
         assertThat(lie).hasSize(1);
-        assertThat(lie.get(0).get("nom").asText()).isEqualTo("Marc Boucher");
+        assertThat(lie.get(0).get("nom").asString()).isEqualTo("Marc Boucher");
         lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of("identifiant", proche,
                 "consultation", true))), 422);
         lire(infirmiere(post(base + "/proches")).content(JSON.writeValueAsString(Map.of("identifiant",
@@ -181,7 +182,7 @@ public interface ContratDuPortailDeLUsager {
 
         JsonNode invite = lire(infirmiere(post(base + "/invitations")).content(JSON.writeValueAsString(Map.of(
                 "nature", "PROCHE", "nomDuProche", "Hélène Côté", "consultation", true))), 201);
-        assertThat(invite.get("invitation").get("nature").asText()).isEqualTo("PROCHE");
+        assertThat(invite.get("invitation").get("nature").asString()).isEqualTo("PROCHE");
         assertThat(lire(infirmiere(get(base)), 200).get("invitationsDeProches")).hasSize(1);
     }
 
@@ -221,20 +222,20 @@ public interface ContratDuPortailDeLUsager {
 
         JsonNode lettre = lire(remettre(rita, auteur, "LETTRE", "LETTRE"), 201);
 
-        assertThat(lettre.get("codeDeRemise").asText()).hasSize(8);
-        assertThat(lettre.get("lienDActivation").asText()).startsWith("/activation#jeton=");
-        assertThat(lettre.get("remise").get("lien").asText()).isEqualTo("LETTRE");
+        assertThat(lettre.get("codeDeRemise").asString()).hasSize(8);
+        assertThat(lettre.get("lienDActivation").asString()).startsWith("/activation#jeton=");
+        assertThat(lettre.get("remise").get("lien").asString()).isEqualTo("LETTRE");
         JsonNode journal = lire(comme(get("/api/utilisation/journal?taille=100"), etablissement(),
                 "ROLE_TS_PILOTAGE"), 200).get("elements");
         List<String> precisions = new java.util.ArrayList<>();
         journal.forEach(entree -> {
-            if (auteur.equals(entree.get("auteur").asText()) && entree.get("reussi").asBoolean()) {
-                precisions.add(entree.get("precision").asText());
+            if (auteur.equals(entree.get("auteur").asString()) && entree.get("reussi").asBoolean()) {
+                precisions.add(entree.get("precision").asString());
             }
         });
         assertThat(precisions).containsExactly("remise : lien LETTRE, code LETTRE");
-        assertThat(journal.toString()).doesNotContain(lettre.get("codeDeRemise").asText(),
-                lettre.get("lienDActivation").asText().substring(18));
+        assertThat(journal.toString()).doesNotContain(lettre.get("codeDeRemise").asString(),
+                lettre.get("lienDActivation").asString().substring(18));
     }
 
     @Test

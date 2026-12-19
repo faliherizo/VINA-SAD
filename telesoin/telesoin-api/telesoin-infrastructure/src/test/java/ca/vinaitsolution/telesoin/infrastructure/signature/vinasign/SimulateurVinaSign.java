@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.signature.vinasign;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpExchange;
@@ -47,7 +48,7 @@ final class SimulateurVinaSign implements AutoCloseable {
     static final Instant HORODATAGE = Instant.parse("2026-12-15T21:59:58Z");
     private static final java.util.Set<String> PORTEES_DE_SERVICE = java.util.Set.of("empreintes-signer", "horodatage");
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final HttpServer serveur;
     private final RSAPublicKey clePublique;
@@ -131,7 +132,7 @@ final class SimulateurVinaSign implements AutoCloseable {
         if (!accueillir(echange)) {
             return;
         }
-        String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asText();
+        String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asString();
         if (panne == Panne.SANS_SIGNATURE) {
             repondre(echange, 200, Map.of("numeroSerie", "0a"));
             return;
@@ -163,7 +164,7 @@ final class SimulateurVinaSign implements AutoCloseable {
         if (!accueillir(echange)) {
             return;
         }
-        String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asText();
+        String sha256 = JSON.readTree(echange.getRequestBody()).path("sha256").asString();
         if (panne == Panne.SANS_SIGNATURE) {
             repondre(echange, 200, Map.of("horodatee", false));
             return;
@@ -174,8 +175,8 @@ final class SimulateurVinaSign implements AutoCloseable {
 
     private void verifier(HttpExchange echange) throws IOException {
         JsonNode corps = JSON.readTree(echange.getRequestBody());
-        String signe = new String(Base64.getDecoder().decode(corps.path("cms").asText()), StandardCharsets.UTF_8);
-        boolean integre = signe.equals("simule:" + corps.path("sha256").asText());
+        String signe = new String(Base64.getDecoder().decode(corps.path("cms").asString()), StandardCharsets.UTF_8);
+        boolean integre = signe.equals("simule:" + corps.path("sha256").asString());
         if (panne == Panne.SANS_SIGNATAIRE) {
             repondre(echange, 200, Map.of("integre", integre, "signatures", List.of()));
             return;
@@ -241,7 +242,7 @@ final class SimulateurVinaSign implements AutoCloseable {
     private void creer(HttpExchange echange) throws IOException {
         JsonNode corps = JSON.readTree(echange.getRequestBody());
         dernierCorpsDEnveloppe = corps;
-        derniereReference = corps.path("externalReference").asText();
+        derniereReference = corps.path("externalReference").asString();
         String id = java.util.UUID.randomUUID().toString();
         enveloppes.put(id, new Enveloppe(id, derniereReference, null, null, null, "brouillon", null, null));
         repondre(echange, 201, vue(enveloppes.get(id)));
@@ -250,12 +251,12 @@ final class SimulateurVinaSign implements AutoCloseable {
     private void definirLeSignataire(HttpExchange echange, Enveloppe enveloppe) throws IOException {
         JsonNode signataire = JSON.readTree(echange.getRequestBody()).path(0);
         dernierSignataire = signataire;
-        if ("sur-place".equals(signataire.path("type").asText()) && !surPlaceValide(signataire)) {
+        if ("sur-place".equals(signataire.path("type").asString()) && !surPlaceValide(signataire)) {
             repondre(echange, 422, Map.of("status", 422, "detail", "Signataire sur place invalide (VS-ADR-010)."));
             return;
         }
         Enveloppe definie = new Enveloppe(enveloppe.id(), enveloppe.reference(), java.util.UUID.randomUUID().toString(),
-                signataire.path("sujetExterne").asText(), signataire.path("niveau").asText(), enveloppe.statut(),
+                signataire.path("sujetExterne").asString(), signataire.path("niveau").asString(), enveloppe.statut(),
                 "en-attente", null);
         enveloppes.put(enveloppe.id(), definie);
         repondre(echange, 200, vue(definie));
@@ -266,9 +267,9 @@ final class SimulateurVinaSign implements AutoCloseable {
      * représentée.
      */
     private static boolean surPlaceValide(JsonNode signataire) {
-        String qualite = signataire.path("qualite").asText("");
+        String qualite = signataire.path("qualite").asString("");
         return !signataire.has("courriel") && !qualite.isEmpty()
-                && (!"representant-legal".equals(qualite) || !signataire.path("represente").asText("").isEmpty());
+                && (!"representant-legal".equals(qualite) || !signataire.path("represente").asString("").isEmpty());
     }
 
     /** Le dernier corps de création d'enveloppe reçu. */
@@ -284,7 +285,7 @@ final class SimulateurVinaSign implements AutoCloseable {
     /** VS-044 : l'attestation est vérifiée comme VinaSign le fait — signature, émetteur, audience, sujet, seconde preuve. */
     private void session(HttpExchange echange, Enveloppe enveloppe) throws IOException {
         JsonNode corps = JSON.readTree(echange.getRequestBody());
-        derniereAttestation = corps.path("attestation").asText();
+        derniereAttestation = corps.path("attestation").asString();
         if (panne == Panne.ATTESTATION_REFUSEE || !attestationValide(derniereAttestation, enveloppe)) {
             repondre(echange, 403, Map.of("status", 403, "detail", "Niveau renforcé : une seconde preuve (amr) est exigée."));
             return;

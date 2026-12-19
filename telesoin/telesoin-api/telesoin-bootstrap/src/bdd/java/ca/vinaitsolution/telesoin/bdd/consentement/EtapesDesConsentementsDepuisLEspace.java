@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Étapes de « L'usager consigne et révoque lui-même ses consentements » (US-472, CE-01 à CE-07). */
 public class EtapesDesConsentementsDepuisLEspace {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -97,15 +98,15 @@ public class EtapesDesConsentementsDepuisLEspace {
 
     @Alors("la finalité {string} est {string}")
     public void etat(String traitement, String etat) {
-        assertThat(vue(traitement).get("etat").asText()).isEqualTo(etat);
+        assertThat(vue(traitement).get("etat").asString()).isEqualTo(etat);
     }
 
     @Alors("la dernière déclaration est de l'usager, par le moyen {string}")
     public void derniere(String moyen) {
         JsonNode derniere = vue("RECHERCHE").get("historique").get(0);
-        assertThat(derniere.get("recueilliPar").asText()).isEqualTo(usager.toString());
-        assertThat(derniere.get("moyen").asText()).isEqualTo(moyen);
-        assertThat(derniere.get("versionDuTexte").asText()).isNotBlank();
+        assertThat(derniere.get("recueilliPar").asString()).isEqualTo(usager.toString());
+        assertThat(derniere.get("moyen").asString()).isEqualTo(moyen);
+        assertThat(derniere.get("versionDuTexte").asString()).isNotBlank();
     }
 
     @Alors("le journal compte {int} déclarations de l'usager sur lui-même")
@@ -124,14 +125,14 @@ public class EtapesDesConsentementsDepuisLEspace {
 
     private JsonNode vue(String traitement) {
         return StreamSupport.stream(finalites.spliterator(), false)
-                .filter(finalite -> traitement.equals(finalite.path("traitement").asText())).findFirst().orElseThrow();
+                .filter(finalite -> traitement.equals(finalite.path("traitement").asString())).findFirst().orElseThrow();
     }
 
     private String finalite(String traitement) throws Exception {
         if (finalites == null) {
             lire();
         }
-        return vue(traitement).get("identifiant").asText();
+        return vue(traitement).get("identifiant").asString();
     }
 
     private String chemin() {

@@ -10,8 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +28,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Planification des interventions et agenda sur PostgreSQL (critères 5.2, 5.3, 5.8)")
 class PlanificationSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.planification.intervenante";
     private static final String PILOTE = "essai.planification.pilote";
@@ -76,8 +77,8 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -104,7 +105,7 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
     private String usager(IdentifiantEtablissement ici) throws Exception {
         return lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
     }
 
     @Test
@@ -125,11 +126,11 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
 
         JsonNode serie = lire(pilote(post("/api/planification/interventions"), ici)
                 .content(JSON.writeValueAsString(commande)));
-        assertThat(serie.get("regleRfc5545").asText()).isEqualTo("FREQ=DAILY;INTERVAL=7;COUNT=3");
+        assertThat(serie.get("regleRfc5545").asString()).isEqualTo("FREQ=DAILY;INTERVAL=7;COUNT=3");
         assertThat(serie.get("occurrences")).hasSize(3);
-        String premiere = serie.get("occurrences").get(0).get("identifiant").asText();
-        assertThat(serie.get("occurrences").get(0).get("usager").get("nom").asText()).isEqualTo("Tremblay, Louise");
-        assertThat(serie.get("occurrences").get(0).get("competencesRequises").get(0).asText())
+        String premiere = serie.get("occurrences").get(0).get("identifiant").asString();
+        assertThat(serie.get("occurrences").get(0).get("usager").get("nom").asString()).isEqualTo("Tremblay, Louise");
+        assertThat(serie.get("occurrences").get(0).get("competencesRequises").get(0).asString())
                 .isEqualTo("Permis de conduire valide");
 
         Map<String, Object> assignation = Map.of("intervenants", List.of(INTERVENANTE),
@@ -143,31 +144,31 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
         JsonNode assignee = lire(pilote(post("/api/planification/occurrences/" + premiere + "/assignation"), ici)
                 .content(JSON.writeValueAsString(assignation)));
         assertThat(assignee.get("occurrences")).hasSize(3);
-        assertThat(assignee.get("avertissementsAcceptes").get(0).get("nature").asText())
+        assertThat(assignee.get("avertissementsAcceptes").get(0).get("nature").asString())
                 .as("compte connu par son seul jeton : ses rôles sont inconnus ici").isEqualTo("PERMISSION_MANQUANTE");
 
         JsonNode agenda = lire(comme(get("/api/planification/agenda").param("vue", "JOUR")
                 .param("jour", jour.toString()), ici, INTERVENANTE, "ROLE_TS_INTERVENANT"));
         JsonNode lue = agenda.get("jours").get(0).get("occurrences").get(0);
-        assertThat(lue.get("debut").asText()).isEqualTo("09:00");
-        assertThat(lue.get("participants").get(0).get("motifDAcceptation").asText()).isEqualTo("Compte fédéré");
-        assertThat(lue.get("participants").get(0).get("avertissementsAcceptes").get(0).asText())
+        assertThat(lue.get("debut").asString()).isEqualTo("09:00");
+        assertThat(lue.get("participants").get(0).get("motifDAcceptation").asString()).isEqualTo("Compte fédéré");
+        assertThat(lue.get("participants").get(0).get("avertissementsAcceptes").get(0).asString())
                 .contains("Permission");
-        assertThat(lue.get("recurrence").asText()).isEqualTo("Tous les 7 jours, 3 occurrence(s)");
+        assertThat(lue.get("recurrence").asString()).isEqualTo("Tous les 7 jours, 3 occurrence(s)");
 
-        String deuxieme = serie.get("occurrences").get(1).get("identifiant").asText();
+        String deuxieme = serie.get("occurrences").get(1).get("identifiant").asString();
         mvc.perform(pilote(post("/api/planification/occurrences/" + deuxieme + "/deplacement"), ici)
                         .content(JSON.writeValueAsString(Map.of("debut", jour.plusDays(7) + "T10:00",
                                 "motifDAcceptation", "Compte fédéré"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("DEPLACEE"))
                 .andExpect(jsonPath("$.debut").value("10:00"));
-        String troisieme = serie.get("occurrences").get(2).get("identifiant").asText();
+        String troisieme = serie.get("occurrences").get(2).get("identifiant").asString();
         mvc.perform(pilote(post("/api/planification/occurrences/" + troisieme + "/annulation"), ici)
                         .content("{\"motif\":\"Usagère hospitalisée\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("ANNULEE"));
         JsonNode semaineDEquipe = lire(pilote(get("/api/planification/equipes/" + equipe + "/agenda")
                 .param("vue", "JOUR").param("jour", jour.plusDays(14).toString()), ici));
-        assertThat(semaineDEquipe.get("jours").get(0).get("occurrences").get(0).get("motifAnnulation").asText())
+        assertThat(semaineDEquipe.get("jours").get(0).get("occurrences").get(0).get("motifAnnulation").asString())
                 .isEqualTo("Usagère hospitalisée");
 
         assertThatThrownBy(() -> jdbc.update("update participant_occurrence set motif_acceptation = 'réécrit' "
@@ -187,13 +188,13 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
         JsonNode chronologie = lire(pilote(get("/api/registre-usagers/" + louise + "/dossier/chronologie")
                 .param("rubriques", "INTERVENTION_PLANIFIEE"), ici));
         assertThat(chronologie.get("page").get("total").asInt()).isEqualTo(3);
-        assertThat(chronologie.get("page").get("elements").findValuesAsText("titre")).containsExactly(
+        assertThat(chronologie.get("page").get("elements").findValuesAsString("titre")).containsExactly(
                 "Soins infirmiers — Annulée", "Soins infirmiers — Déplacée", "Soins infirmiers — Prévue");
-        assertThat(chronologie.get("page").get("elements").get(0).get("equipe").asText()).isEqualTo(equipe.toString());
+        assertThat(chronologie.get("page").get("elements").get(0).get("equipe").asString()).isEqualTo(equipe.toString());
         JsonNode historique = lire(pilote(get("/api/registre-usagers/" + louise + "/dossier/historique")
                 .param("rubriques", "INTERVENTION_PLANIFIEE"), ici));
         assertThat(historique.get("page").get("total").asInt()).isEqualTo(2);
-        assertThat(historique.get("page").get("elements").findValuesAsText("auteur")).containsOnly(PILOTE);
+        assertThat(historique.get("page").get("elements").findValuesAsString("auteur")).containsOnly(PILOTE);
 
         IdentifiantEtablissement ailleurs = nouvelEtablissement();
         mvc.perform(pilote(get("/api/registre-usagers/" + louise + "/dossier/chronologie"), ailleurs))
@@ -211,7 +212,7 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
                 "priorite", valeur(ici, "priorite-d-intervention", "REGULIERE"), "lieu", "12, rue des Érables",
                 "dureeMinutes", 45, "fenetreDebut", "09:00", "fenetreFin", "11:00", "premierJour", jour.toString()));
         return lire(pilote(post("/api/planification/interventions"), ici).content(JSON.writeValueAsString(commande)))
-                .get("occurrences").get(0).get("identifiant").asText();
+                .get("occurrences").get(0).get("identifiant").asString();
     }
 
     private MockHttpServletRequestBuilder assigner(IdentifiantEtablissement ici, String occurrence, String motif,
@@ -232,8 +233,8 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
         String louise = usager(ici);
         JsonNode categories = lire(pilote(get("/api/referentiels/categorie-de-consigne-de-securite"), ici));
         Map<String, String> exigeDeux = new HashMap<>();
-        categories.forEach(categorie -> exigeDeux.put(categorie.get("code").asText(),
-                categorie.get("attributs").get("exigeDeuxIntervenants").asText()));
+        categories.forEach(categorie -> exigeDeux.put(categorie.get("code").asString(),
+                categorie.get("attributs").get("exigeDeuxIntervenants").asString()));
         assertThat(exigeDeux).as("semé à vrai sur la seule « intervention à deux »").containsExactlyInAnyOrderEntriesOf(
                 Map.of("RISQUE_AU_DOMICILE", "false", "CONSIGNE_DE_DEPLACEMENT", "false", "INTERVENTION_A_DEUX", "true"));
         String texte = "Chien agressif; entrer à deux";
@@ -249,7 +250,7 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.conflits[?(@.nature == 'DEUX_INTERVENANTS_REQUIS')].detail").value(enClair));
         JsonNode aDeux = lire(assigner(ici, seule, "Visite à deux", INTERVENANTE, PILOTE));
         assertThat(aDeux.get("occurrences").get(0).get("participants")).hasSize(2);
-        assertThat(aDeux.get("avertissementsAcceptes").findValuesAsText("nature"))
+        assertThat(aDeux.get("avertissementsAcceptes").findValuesAsString("nature"))
                 .doesNotContain("DEUX_INTERVENANTS_REQUIS");
 
         mvc.perform(comme(put("/api/administration/parametres/planification/conflitDeuxIntervenants"), ici, "admin",
@@ -267,11 +268,11 @@ class PlanificationSurPostgresTest extends SurPostgresReel {
                 .get("avertissementsAcceptes").toString()).as("relu de la base, la consigne dite").contains(enClair);
 
         mvc.perform(pilote(post("/api/registre-usagers/" + louise + "/consignes-de-securite/"
-                        + consigne.get("identifiant").asText() + "/retrait"), ici).content("{\"motif\":\"Chien donné\"}"))
+                        + consigne.get("identifiant").asString() + "/retrait"), ici).content("{\"motif\":\"Chien donné\"}"))
                 .andExpect(status().isNoContent());
         String retiree = visite(ici, equipe, louise, jour.plusDays(2));
         JsonNode sansConsigne = lire(assigner(ici, retiree, "Compte fédéré", INTERVENANTE));
-        assertThat(sansConsigne.get("avertissementsAcceptes").findValuesAsText("nature"))
+        assertThat(sansConsigne.get("avertissementsAcceptes").findValuesAsString("nature"))
                 .doesNotContain("DEUX_INTERVENANTS_REQUIS");
     }
 

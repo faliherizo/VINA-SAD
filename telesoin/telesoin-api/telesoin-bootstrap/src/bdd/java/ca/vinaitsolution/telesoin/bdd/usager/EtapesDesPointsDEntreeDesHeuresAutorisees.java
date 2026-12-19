@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -39,7 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesHeuresAutorisees {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String[] INTERVENANTE = {"essai.role_ts_intervenant", "ROLE_TS_INTERVENANT"};
     private static final String[] PILOTE = {"essai.role_ts_pilotage", "ROLE_TS_PILOTAGE"};
     private static final String SERVICE = "SOINS_INFIRMIERS";
@@ -83,7 +84,7 @@ public class EtapesDesPointsDEntreeDesHeuresAutorisees {
     @Quand("l'intervenante autorise {string} heures par semaine en remplacement des précédentes")
     public void remplacer(String heures) throws Exception {
         String precedente = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("enVigueur").get(0)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         autoriser(INTERVENANTE, corps(heures, aujourdHui().toString(), precedente));
     }
 
@@ -156,8 +157,8 @@ public class EtapesDesPointsDEntreeDesHeuresAutorisees {
         String corps = mvc.perform(comme(get("/api/referentiels/" + type), ici, PILOTE)).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         for (JsonNode valeur : JSON.readTree(corps)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

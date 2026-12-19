@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesServicesRendus {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String PILOTE = "essai.role_ts_pilotage";
@@ -102,7 +103,7 @@ public class EtapesDesPointsDEntreeDesServicesRendus {
                 + "\"statut\":\"{realise}\",\"debut\":\"{hier}T09:00\",\"fin\":\"{hier}T09:50\"}")));
         assertThat(reponse.getStatus()).as(reponse.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(201);
         JsonNode vue = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8));
-        reperes.put("{service}", vue.get("serviceRendu").get("identifiant").asText());
+        reperes.put("{service}", vue.get("serviceRendu").get("identifiant").asString());
     }
 
     @Quand("{acteur} appelle les services rendus en {word} {string}")
@@ -134,8 +135,8 @@ public class EtapesDesPointsDEntreeDesServicesRendus {
     private String valeur(String type, String code) throws Exception {
         executer(comme(get("/api/referentiels/" + type), ici, new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
         for (JsonNode valeur : JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

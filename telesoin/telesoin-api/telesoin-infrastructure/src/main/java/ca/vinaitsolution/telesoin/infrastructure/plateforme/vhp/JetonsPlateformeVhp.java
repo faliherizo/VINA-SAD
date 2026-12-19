@@ -2,7 +2,7 @@ package ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp;
 
 import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,7 +46,7 @@ public final class JetonsPlateformeVhp {
     synchronized String jeton() {
         if (jeton == null || !horloge.instant().isBefore(echeance.minus(MARGE))) {
             JsonNode reponse = demander();
-            jeton = reponse.path("access_token").asText();
+            jeton = reponse.path("access_token").asString();
             echeance = horloge.instant().plusSeconds(reponse.path("expires_in").asLong(VIE_PAR_DEFAUT));
         }
         return jeton;
@@ -66,7 +66,7 @@ public final class JetonsPlateformeVhp {
             JsonNode reponse = client.post().uri(pointDeJeton())
                     .headers(entetes -> entetes.setBasicAuth(compte.identifiant(), compte.secret()))
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(formulaire).retrieve().body(JsonNode.class);
-            if (reponse == null || reponse.path("access_token").asText().isEmpty()) {
+            if (reponse == null || reponse.path("access_token").asString().isEmpty()) {
                 throw new PlateformeVhpIndisponible("L'émetteur VHP n'a rendu aucun jeton de portée " + portee + ".");
             }
             return reponse;

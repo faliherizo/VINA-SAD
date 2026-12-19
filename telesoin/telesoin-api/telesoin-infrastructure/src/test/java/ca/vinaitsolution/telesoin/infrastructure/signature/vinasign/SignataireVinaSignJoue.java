@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.signature.vinasign;
 
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.util.Map;
 import org.springframework.http.MediaType;
@@ -31,8 +31,8 @@ final class SignataireVinaSignJoue {
         JsonNode vue = client.post().uri(serveur.resolve("/api/v1/signataire/ouverture"))
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("jeton", jeton)).retrieve().body(JsonNode.class);
         client.post().uri(serveur.resolve("/api/v1/signataire/consentement"))
-                .header("X-Session-Signataire", vue.path("jetonSession").asText())
-                .contentType(MediaType.APPLICATION_JSON).body(Map.of("version", vue.path("versionConsentement").asText()))
+                .header("X-Session-Signataire", vue.path("jetonSession").asString())
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("version", vue.path("versionConsentement").asString()))
                 .retrieve().toBodilessEntity();
         return vue;
     }
@@ -40,15 +40,15 @@ final class SignataireVinaSignJoue {
     void signer(SessionDeSignaturePersonnelle session) {
         JsonNode vue = ouvrir(session);
         client.post().uri(serveur.resolve("/api/v1/signataire/signature"))
-                .header("X-Session-Signataire", vue.path("jetonSession").asText())
-                .contentType(MediaType.APPLICATION_JSON).body(Map.of("nomSaisi", vue.path("nom").asText()))
+                .header("X-Session-Signataire", vue.path("jetonSession").asString())
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("nomSaisi", vue.path("nom").asString()))
                 .retrieve().toBodilessEntity();
     }
 
     void refuser(SessionDeSignaturePersonnelle session) {
         JsonNode vue = ouvrir(session);
         client.post().uri(serveur.resolve("/api/v1/signataire/refus"))
-                .header("X-Session-Signataire", vue.path("jetonSession").asText())
+                .header("X-Session-Signataire", vue.path("jetonSession").asString())
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of()).retrieve().toBodilessEntity();
     }
 
@@ -56,7 +56,7 @@ final class SignataireVinaSignJoue {
     int lireLeDocument(SessionDeSignaturePersonnelle session) {
         JsonNode vue = ouvrir(session);
         return client.get().uri(serveur.resolve("/api/v1/signataire/document"))
-                .header("X-Session-Signataire", vue.path("jetonSession").asText())
+                .header("X-Session-Signataire", vue.path("jetonSession").asString())
                 .exchange((requete, reponse) -> reponse.getStatusCode().value());
     }
 }

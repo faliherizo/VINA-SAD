@@ -3,7 +3,7 @@ package ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.EtatDesModulesVhp;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.EtatDuModuleVhp;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.LocataireVhp;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,7 +39,7 @@ public final class EtatDesModulesVhpHttp implements EtatDesModulesVhp {
     /* Seul un « moduleActif » booléen, pour ce module-ci, compte pour une réponse : le reste ne prouve rien. */
     private EtatDuModuleVhp interpreter(JsonNode corps, LocataireVhp locataire) {
         JsonNode actif = corps.path("moduleActif");
-        if (!appels.module().equals(corps.path("module").asText()) || !actif.isBoolean()) {
+        if (!appels.module().equals(corps.path("module").asString()) || !actif.isBoolean()) {
             JOURNAL.warn("État du module {} du tenant VHP {} invérifiable : réponse hors contrat.", appels.module(),
                     locataire);
             return EtatDuModuleVhp.INVERIFIABLE;

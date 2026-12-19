@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.interfacage.FluxHl7;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.infrastructure.interfacage.EcouteurMllp;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -28,7 +29,7 @@ import javax.net.ServerSocketFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -49,7 +50,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Versement au DCI sur MLLP et PostgreSQL (ADR-0066, Liquibase 110)")
 class VersementAuDciSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final List<String> RECUS = new CopyOnWriteArrayList<>();
     private static final EcouteurMllp DCI;
 
@@ -133,9 +134,9 @@ class VersementAuDciSurPostgresTest extends SurPostgresReel {
         String nam = nam();
         String louise = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam, "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asString();
         UUID type = UUID.fromString(lire(comme(get("/api/referentiels/type-d-intervention"), ici, "inf.essai",
-                "ROLE_TS_INTERVENANT")).get(0).get("id").asText());
+                "ROLE_TS_INTERVENANT")).get(0).get("id").asString());
         UUID note = UUID.randomUUID();
         Timestamp hier = Timestamp.from(Instant.now().minusSeconds(86_400));
         jdbc.update("insert into note_intervention (identifiant, usager_id, etablissement, type_valeur_id, resume, "
@@ -149,10 +150,10 @@ class VersementAuDciSurPostgresTest extends SurPostgresReel {
                 ici.code())).isEqualTo(1);
         assertThat(verser.executer(ici)).isEqualTo(new TransmettreAuDci.Bilan(0, 0));
         assertThat(lire(comme(get("/api/interfaces/suivi"), ici, "pil.essai", "ROLE_TS_PILOTAGE")).get("flux"))
-                .anySatisfy(flux -> assertThat(flux.get("code").asText()).isEqualTo("dci"));
+                .anySatisfy(flux -> assertThat(flux.get("code").asString()).isEqualTo("dci"));
 
         assertThat(lire(comme(get("/api/registre-usagers/contexte?nam=" + nam), ici, "inf.essai",
-                "ROLE_TS_INTERVENANT")).get("identifiant").asText()).isEqualTo(louise);
+                "ROLE_TS_INTERVENANT")).get("identifiant").asString()).isEqualTo(louise);
         assertThat(mvc.perform(comme(get("/api/registre-usagers/contexte?nam=GAGP48531216"), ici, "inf.essai",
                 "ROLE_TS_INTERVENANT")).andReturn().getResponse().getStatus()).isEqualTo(404);
     }

@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -22,7 +23,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @DisplayName("Épuration des pièces jointes par catégorie sur PostgreSQL (critère 16.19, ADR-0091)")
 class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
 
     @Autowired private MockMvc mvc;
@@ -84,8 +85,8 @@ class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
     private UUID categorieDePiece(IdentifiantEtablissement ici, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/categorie-de-piece-jointe"), ici, "inf.essai",
                 "ROLE_TS_INTERVENANT"), 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("catégorie absente des semences : " + code);
@@ -145,15 +146,15 @@ class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
         JsonNode calendrier = lire(admin(get("/api/conservation/calendrier"), ici, "admin.a"), 200);
         JsonNode photos = null;
         for (JsonNode vue : calendrier.get("categories")) {
-            if (vue.get("identifiant").asText().equals(categorie.get("id").asText())) {
+            if (vue.get("identifiant").asString().equals(categorie.get("id").asString())) {
                 photos = vue;
             }
         }
         assertThat(photos).isNotNull();
-        assertThat(photos.get("categorieDePiece").asText()).isEqualTo("PHOTO_CLINIQUE");
-        assertThat(photos.get("pointsDeDepartAdmis").get(0).asText()).isEqualTo("DATE_DU_DEPOT");
+        assertThat(photos.get("categorieDePiece").asString()).isEqualTo("PHOTO_CLINIQUE");
+        assertThat(photos.get("pointsDeDepartAdmis").get(0).asString()).isEqualTo("DATE_DU_DEPOT");
         lire(admin(post("/api/conservation/calendrier"), ici, "admin.a").content(JSON.writeValueAsString(Map.of(
-                "categorie", categorie.get("id").asText(), "dureeMois", mois, "permanente", false,
+                "categorie", categorie.get("id").asString(), "dureeMois", mois, "permanente", false,
                 "pointDeDepart", "DATE_DU_DEPOT", "enVigueurLe", "2020-01-01",
                 "referenceDApprobation", "Calendrier approuvé, règle 300-04"))), 201);
     }
@@ -179,11 +180,11 @@ class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
         JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
         assertThat(proposee.get("elements")).hasSize(1);
         JsonNode element = proposee.get("elements").get(0);
-        assertThat(element.get("objet").asText()).isEqualTo("PIECES_JOINTES");
-        assertThat(element.get("usager").asText()).isEqualTo(louise.toString());
-        assertThat(element.get("categorieDePiece").asText()).isEqualTo(photo.toString());
+        assertThat(element.get("objet").asString()).isEqualTo("PIECES_JOINTES");
+        assertThat(element.get("usager").asString()).isEqualTo(louise.toString());
+        assertThat(element.get("categorieDePiece").asString()).isEqualTo(photo.toString());
         assertThat(element.get("volume").asInt()).isOne();
-        String identifiant = proposee.get("identifiant").asText();
+        String identifiant = proposee.get("identifiant").asString();
 
         lire(admin(post("/api/conservation/epurations/" + identifiant + "/approbation"), ici, "admin.a")
                 .content("{}"), 403);
@@ -191,10 +192,10 @@ class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
                 "admin.b").content("{}"), 200);
 
         JsonNode resultat = executee.get("rapport").get("resultats").get(0);
-        assertThat(resultat.get("issue").asText()).isEqualTo("DETRUIT");
+        assertThat(resultat.get("issue").asString()).isEqualTo("DETRUIT");
         assertThat(resultat.get("effaces")).hasSize(1);
-        assertThat(resultat.get("effaces").get(0).asText()).isEqualTo(echue.toString());
-        String instruction = resultat.get("instruction").asText();
+        assertThat(resultat.get("effaces").get(0).asString()).isEqualTo(echue.toString());
+        String instruction = resultat.get("instruction").asString();
         assertThat(compte("select count(*) from piece_jointe where identifiant = ?", echue)).isZero();
         assertThat(compte("select count(*) from piece_jointe_retrait where piece_id = ?", echue)).isZero();
         assertThat(compte("select count(*) from partage_piece_partenaire where identifiant = ?", partageEchu)).isZero();
@@ -212,8 +213,8 @@ class EpurationDesPiecesSurPostgresTest extends SurPostgresReel {
                 + "and sort = 'EFFACEE'", instruction)).isEqualTo(4);
         assertThat(compte("select count(*) from element_efface_d_epuration where element = ?", echue)).isOne();
         assertThat(lire(admin(get("/api/conservation/epurations/" + identifiant), ici, "admin.c"), 200)
-                .get("rapport").get("resultats").get(0).get("effaces").get(0).asText()).isEqualTo(echue.toString());
-        assertThat(lire(admin(get("/api/destructions"), ici, "admin.c"), 200).get(0).get("pieces").get(0).asText())
+                .get("rapport").get("resultats").get(0).get("effaces").get(0).asString()).isEqualTo(echue.toString());
+        assertThat(lire(admin(get("/api/destructions"), ici, "admin.c"), 200).get(0).get("pieces").get(0).asString())
                 .isEqualTo(echue.toString());
     }
 

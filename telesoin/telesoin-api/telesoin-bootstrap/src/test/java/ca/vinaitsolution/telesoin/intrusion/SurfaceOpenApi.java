@@ -1,8 +1,8 @@
 package ca.vinaitsolution.telesoin.intrusion;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -66,7 +66,7 @@ final class SurfaceOpenApi {
 
     private List<Operation> lire() {
         List<Operation> lues = new ArrayList<>();
-        Iterator<Map.Entry<String, JsonNode>> chemins = description.path("paths").fields();
+        Iterator<Map.Entry<String, JsonNode>> chemins = description.path("paths").properties().iterator();
         while (chemins.hasNext()) {
             Map.Entry<String, JsonNode> chemin = chemins.next();
             for (String verbe : ORDRE_DES_VERBES) {
@@ -86,14 +86,14 @@ final class SurfaceOpenApi {
         for (JsonNode source : List.of(communs, operation.path("parameters"))) {
             for (JsonNode parametre : source) {
                 JsonNode resolu = resoudre(parametre, 0);
-                Emplacement emplacement = switch (resolu.path("in").asText()) {
+                Emplacement emplacement = switch (resolu.path("in").asString()) {
                     case "path" -> Emplacement.CHEMIN;
                     case "header" -> Emplacement.ENTETE;
                     case "query" -> Emplacement.REQUETE;
                     default -> null;
                 };
                 if (emplacement != null) {
-                    parametres.add(new Parametre(resolu.path("name").asText(), emplacement,
+                    parametres.add(new Parametre(resolu.path("name").asString(), emplacement,
                             resoudre(resolu.path("schema"), 0), resolu.path("required").asBoolean(false)));
                 }
             }
@@ -108,8 +108,8 @@ final class SurfaceOpenApi {
                 break;
             }
         }
-        if (type == null && contenus.fieldNames().hasNext()) {
-            type = contenus.fieldNames().next();
+        if (type == null && !contenus.propertyNames().isEmpty()) {
+            type = contenus.propertyNames().iterator().next();
             corps = resoudre(contenus.path(type).path("schema"), 0);
         }
         return new Operation(HttpMethod.valueOf(verbe.toUpperCase(Locale.ROOT)), chemin, List.copyOf(parametres),
@@ -122,7 +122,7 @@ final class SurfaceOpenApi {
             return JsonNodeFactory.instance.objectNode();
         }
         if (noeud.has("$ref")) {
-            return resoudre(description.at(noeud.get("$ref").asText().substring(1)), profondeur + 1);
+            return resoudre(description.at(noeud.get("$ref").asString().substring(1)), profondeur + 1);
         }
         if (noeud.has("allOf")) {
             ObjectNode fusion = JsonNodeFactory.instance.objectNode();
@@ -130,7 +130,7 @@ final class SurfaceOpenApi {
             fusion.put("type", "object");
             for (JsonNode partie : noeud.get("allOf")) {
                 JsonNode resolue = resoudre(partie, profondeur + 1);
-                resolue.path("properties").fields().forEachRemaining(champ ->
+                resolue.path("properties").properties().forEach(champ ->
                         proprietes.set(champ.getKey(), champ.getValue()));
             }
             return fusion;

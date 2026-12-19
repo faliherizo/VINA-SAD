@@ -1,8 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.LocataireVhp;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -34,7 +35,7 @@ public final class SimulateurPlateformeVhp implements AutoCloseable {
     public static final String CLIENT = "vhp-sad-api";
     public static final String SECRET = "secret-d-essai";
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ROYAUME = "/realms/vhp";
     private static final String SERVICE = "/api/v1/service/";
 
@@ -218,7 +219,7 @@ public final class SimulateurPlateformeVhp implements AutoCloseable {
     private void enregistrer(HttpExchange echange) throws IOException {
         JsonNode recu = JSON.readTree(echange.getRequestBody());
         String module = echange.getRequestURI().getPath().substring(SERVICE.length()).split("/")[1];
-        if (!module.equals(recu.path("code").asText()) || !recu.path("parametres").isArray()) {
+        if (!module.equals(recu.path("code").asString()) || !recu.path("parametres").isArray()) {
             repondre(echange, 422, Map.of("status", 422));
             return;
         }
@@ -230,7 +231,7 @@ public final class SimulateurPlateformeVhp implements AutoCloseable {
     }
 
     private static int[] version(JsonNode declare) {
-        return Arrays.stream(declare.path("version").asText().split("\\.")).mapToInt(Integer::parseInt).toArray();
+        return Arrays.stream(declare.path("version").asString().split("\\.")).mapToInt(Integer::parseInt).toArray();
     }
 
     private static void repondre(HttpExchange echange, int statut, Object corps) throws IOException {

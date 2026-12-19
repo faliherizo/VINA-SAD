@@ -17,8 +17,9 @@ import ca.vinaitsolution.telesoin.infrastructure.communication.MessagerieDesInvi
 import ca.vinaitsolution.telesoin.infrastructure.communication.PasserelleCourrielSmtp;
 import ca.vinaitsolution.telesoin.infrastructure.travaux.ContratDuCourrierDesTravaux;
 import ca.vinaitsolution.telesoin.infrastructure.travaux.CourrierDesTravauxSmtp;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -55,7 +56,7 @@ class RelaisSmtpSurMailpitContratTest {
 
     private static final String IMAGE = "axllent/mailpit:v1.34.1";
     private static final String EXPEDITEUR = "telesoin@demonstration.invalid";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     @SuppressWarnings("resource")
     private static final GenericContainer<?> MAILPIT = new GenericContainer<>(DockerImageName.parse(IMAGE))
             .withExposedPorts(1025, 8025)
@@ -114,8 +115,8 @@ class RelaisSmtpSurMailpitContratTest {
         public List<String> textes() {
             List<String> textes = new ArrayList<>();
             for (JsonNode message : messages()) {
-                JsonNode complet = lire("/api/v1/message/" + message.get("ID").asText());
-                textes.add(complet.get("Subject").asText() + "\n" + complet.get("Text").asText());
+                JsonNode complet = lire("/api/v1/message/" + message.get("ID").asString());
+                textes.add(complet.get("Subject").asString() + "\n" + complet.get("Text").asString());
             }
             return textes;
         }
@@ -124,7 +125,7 @@ class RelaisSmtpSurMailpitContratTest {
         public List<String> destinataires() {
             List<String> destinataires = new ArrayList<>();
             messages().forEach(message -> message.get("To")
-                    .forEach(destinataire -> destinataires.add(destinataire.get("Address").asText())));
+                    .forEach(destinataire -> destinataires.add(destinataire.get("Address").asString())));
             return destinataires;
         }
 

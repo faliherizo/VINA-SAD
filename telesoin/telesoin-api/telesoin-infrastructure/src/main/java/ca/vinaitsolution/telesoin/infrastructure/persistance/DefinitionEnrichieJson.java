@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Section;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ValidationCroisee;
 import ca.vinaitsolution.telesoin.domain.questionnaire.expression.Expression;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

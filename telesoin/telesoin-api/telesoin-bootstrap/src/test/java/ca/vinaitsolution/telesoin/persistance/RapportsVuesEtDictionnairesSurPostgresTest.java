@@ -9,8 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +25,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Rapports, vues et dictionnaires sur PostgreSQL (critères 11.2 à 11.4)")
 class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String PILOTE = "essai.pilote";
@@ -83,8 +84,8 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement etablissement, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), etablissement))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -98,7 +99,7 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement ici = nouvelEtablissement();
         String usager = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         jdbc.update("insert into territoire (code, etablissement, libelle, actif) values ('GASPE', ?, 'RLS Gaspé', true)",
                 ici.code());
         UUID equipe = UUID.randomUUID();
@@ -113,7 +114,7 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
                     "priorite", valeur(ici, "priorite-de-demande", "REGULIERE"), "objet", "Soins de plaie",
                     "equipe", equipe.toString(), "recueA", recue.toString()));
             String id = lire(comme(post("/api/demandes"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
-                    .content(JSON.writeValueAsString(commande))).get("identifiant").asText();
+                    .content(JSON.writeValueAsString(commande))).get("identifiant").asString();
             lire(comme(post("/api/demandes/" + id + "/assignation"), ici, INTERVENANTE, "ROLE_TS_INTERVENANT")
                     .content(JSON.writeValueAsString(Map.of("intervenant", INTERVENANTE))));
             // L'assignation est horodatée à l'instant du geste, et son historique est en ajout seul : c'est la
@@ -206,7 +207,7 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
                 "triColonne", "mediane_heures", "triSens", "DECROISSANT", "partage", "PERSONNELLE"));
 
         JsonNode vue = lire(pilote(post("/api/rapports/vues"), ici).content(JSON.writeValueAsString(saisie)));
-        String id = vue.get("identifiant").asText();
+        String id = vue.get("identifiant").asString();
         assertThat(vue.get("filtres")).hasSize(2);
         assertThat(jdbc.queryForList("select colonne from vue_de_rapport_filtre where vue_id = ? order by rang",
                 String.class, UUID.fromString(id))).containsExactly("intervalle", "mediane_heures");
@@ -277,16 +278,16 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
         JsonNode fiches = lire(pilote(get("/api/dictionnaire-des-interventions"), ici));
         JsonNode fiche = null;
         for (JsonNode candidate : fiches) {
-            if (candidate.get("valeur").asText().equals(soins)) {
+            if (candidate.get("valeur").asString().equals(soins)) {
                 fiche = candidate;
             }
         }
         assertThat(fiche).isNotNull();
-        assertThat(fiche.get("unite").get("code").asText()).isEqualTo("HEURE");
+        assertThat(fiche.get("unite").get("code").asString()).isEqualTo("HEURE");
         assertThat(fiche.get("dureeNormeeMinutes").asInt()).isEqualTo(45);
-        assertThat(fiche.get("correspondances").get(0).get("code").asText()).isEqualTo("SI-01");
-        assertThat(fiches.findValuesAsText("type")).contains("type-d-intervention", "service-offert");
-        String correspondance = fiche.get("correspondances").get(0).get("identifiant").asText();
+        assertThat(fiche.get("correspondances").get(0).get("code").asString()).isEqualTo("SI-01");
+        assertThat(fiches.findValuesAsString("type")).contains("type-d-intervention", "service-offert");
+        String correspondance = fiche.get("correspondances").get(0).get("identifiant").asString();
 
         String csv = mvc.perform(pilote(get("/api/dictionnaire-des-interventions/csv"), ici)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -333,15 +334,15 @@ class RapportsVuesEtDictionnairesSurPostgresTest extends SurPostgresReel {
 
         JsonNode fiche = null;
         for (JsonNode candidate : lire(pilote(get("/api/dictionnaire-des-interventions"), ici))) {
-            if (candidate.get("valeur").asText().equals(soins)) {
+            if (candidate.get("valeur").asString().equals(soins)) {
                 fiche = candidate;
             }
         }
         assertThat(fiche).isNotNull();
         List<String> codes = new ArrayList<>();
         for (JsonNode correspondance : fiche.get("correspondances")) {
-            codes.add(correspondance.get("code").asText());
-            assertThat(correspondance.get("retiree").asBoolean()).isEqualTo(correspondance.get("code").asText().equals("SI-0I"));
+            codes.add(correspondance.get("code").asString());
+            assertThat(correspondance.get("retiree").asBoolean()).isEqualTo(correspondance.get("code").asString().equals("SI-0I"));
         }
         assertThat(codes).containsExactlyInAnyOrder("SI-0I", "SI-01");
         String csv = mvc.perform(pilote(get("/api/dictionnaire-des-interventions/csv"), ici)).andExpect(status().isOk())

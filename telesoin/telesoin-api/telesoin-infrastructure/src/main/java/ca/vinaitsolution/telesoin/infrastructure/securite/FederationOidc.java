@@ -7,8 +7,8 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.IdentiteAttestee;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -136,12 +136,12 @@ public class FederationOidc implements ProtocoleDeFederation {
     private String jetonDIdentite(String reponse) {
         try {
             JsonNode jetons = lecteur.readTree(reponse == null ? "" : reponse);
-            String jeton = jetons.path("id_token").asText(null);
+            String jeton = jetons.path("id_token").asString(null);
             if (jeton == null || jeton.isBlank()) {
                 throw new AttestationRefusee(Motif.JETON_ABSENT);
             }
             return jeton;
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new AttestationRefusee(Motif.JETON_ABSENT);
         }
     }

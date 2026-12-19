@@ -3,8 +3,9 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -35,6 +37,7 @@ import org.springframework.test.context.ActiveProfiles;
  * savoir ici que le découvrir en production.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
@@ -45,7 +48,7 @@ import org.springframework.test.context.ActiveProfiles;
 @DisplayName("Dossier de santé et aide à l'interprétation par HTTP")
 class DossierDeSanteHttpTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String LOUISE = "11111111-1111-4111-8111-111111111111";
     private static final String MARGUERITE = "44444444-4444-4444-8444-444444444444";
     private static final String NATHALIE = "55555555-5555-4555-8555-555555555555";
@@ -102,11 +105,11 @@ class DossierDeSanteHttpTest {
     private String valeur(String type, String code, HttpHeaders entetes) {
         try {
             for (JsonNode valeur : JSON.readTree(get("/api/referentiels/" + type, entetes).getBody())) {
-                if (valeur.get("code").asText().equals(code)) {
-                    return valeur.get("id").asText();
+                if (valeur.get("code").asString().equals(code)) {
+                    return valeur.get("id").asString();
                 }
             }
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new AssertionError(illisible);
         }
         throw new AssertionError("valeur absente du référentiel « " + type + " » : " + code);
@@ -115,8 +118,8 @@ class DossierDeSanteHttpTest {
     /** La voie orale du référentiel de l'établissement (FONC-T03) : on transmet son identifiant. */
     private String voieOrale() throws Exception {
         for (JsonNode valeur : JSON.readTree(get("/api/referentiels/voie-d-administration", infirmiere()).getBody())) {
-            if (valeur.get("code").asText().equals("ORALE")) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals("ORALE")) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("voie orale absente du référentiel");
@@ -152,9 +155,9 @@ class DossierDeSanteHttpTest {
         assertThat(dossier.get("problemes")).isNotEmpty();
         assertThat(dossier.get("medication")).isNotEmpty();
         assertThat(dossier.get("consultations")).isNotEmpty();
-        assertThat(dossier.get("allergies").get("statut").get("etat").asText())
+        assertThat(dossier.get("allergies").get("statut").get("etat").asString())
                 .isEqualTo("DOCUMENTE");
-        assertThat(dossier.get("allergies").get("allergies").get(0).get("criticiteLibelle").asText())
+        assertThat(dossier.get("allergies").get("allergies").get(0).get("criticiteLibelle").asString())
                 .isEqualTo("Potentiellement fatale");
     }
 
@@ -163,7 +166,7 @@ class DossierDeSanteHttpTest {
     @DisplayName("le volet allergique distingue « aucune connue » de « non documenté »")
     void statutAllergique() throws Exception {
         JsonNode nonDocumente = corps(get("/api/usagers/" + MARGUERITE + "/sante", infirmiere()));
-        assertThat(nonDocumente.get("allergies").get("statut").get("etat").asText())
+        assertThat(nonDocumente.get("allergies").get("statut").get("etat").asString())
                 .isEqualTo("NON_DOCUMENTE");
         assertThat(nonDocumente.get("allergies").get("statut").get("questionPosee").asBoolean())
                 .isFalse();
@@ -171,7 +174,7 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> declaration = post(
                 "/api/usagers/" + MARGUERITE + "/sante/allergies/aucune-connue", "", infirmiere());
         assertThat(declaration.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(corps(declaration).get("statut").get("etat").asText()).isEqualTo("AUCUNE_CONNUE");
+        assertThat(corps(declaration).get("statut").get("etat").asString()).isEqualTo("AUCUNE_CONNUE");
     }
 
     @Test
@@ -189,7 +192,7 @@ class DossierDeSanteHttpTest {
 
         Instant precedente = null;
         for (JsonNode entree : entrees) {
-            Instant survenue = Instant.parse(entree.get("survenueA").asText());
+            Instant survenue = Instant.parse(entree.get("survenueA").asString());
             if (precedente != null) {
                 assertThat(survenue).isBeforeOrEqualTo(precedente);
             }
@@ -211,9 +214,9 @@ class DossierDeSanteHttpTest {
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode probleme = corps(consignation);
-        assertThat(probleme.get("code").asText()).isEqualTo("I10");
+        assertThat(probleme.get("code").asString()).isEqualTo("I10");
         assertThat(probleme.get("actif").asBoolean()).isTrue();
-        String identifiant = probleme.get("identifiant").asText();
+        String identifiant = probleme.get("identifiant").asString();
 
         // Le doublon sur le code est refusé : deux problèmes actifs de même code feraient compter
         // la même personne deux fois dans une cohorte.
@@ -221,26 +224,26 @@ class DossierDeSanteHttpTest {
                 """
                 {"libelle":"HTA","systemeDeCodage":"CIM_10","code":"I10","constateA":"%s"}
                 """.formatted(hier()), infirmiere());
-        assertThat(doublon.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(doublon.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
 
         ResponseEntity<String> resolution = post(
                 "/api/usagers/" + MARGUERITE + "/sante/problemes/" + identifiant + "/resolution",
                 "{\"resoluA\":\"" + Instant.now().toString() + "\"}", infirmiere());
         assertThat(resolution.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(corps(resolution).get("statut").asText()).isEqualTo("RESOLU");
+        assertThat(corps(resolution).get("statut").asString()).isEqualTo("RESOLU");
 
         ResponseEntity<String> autre = post("/api/usagers/" + MARGUERITE + "/sante/problemes",
                 """
                 {"libelle":"Saisie fautive","constateA":"%s"}
                 """.formatted(hier()), infirmiere());
-        String aCorriger = corps(autre).get("identifiant").asText();
+        String aCorriger = corps(autre).get("identifiant").asString();
 
         ResponseEntity<String> erreur = post(
                 "/api/usagers/" + MARGUERITE + "/sante/problemes/" + aCorriger + "/erreur",
                 "{\"motif\":\"Confusion avec le dossier voisin\"}", infirmiere());
         assertThat(erreur.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(corps(erreur).get("statut").asText()).isEqualTo("ERRONE");
-        assertThat(corps(erreur).get("motifDErreur").asText())
+        assertThat(corps(erreur).get("statut").asString()).isEqualTo("ERRONE");
+        assertThat(corps(erreur).get("motifDErreur").asString())
                 .isEqualTo("Confusion avec le dossier voisin");
     }
 
@@ -253,8 +256,8 @@ class DossierDeSanteHttpTest {
                 {"libelle":"Problème","systemeDeCodage":"CIM_10","constateA":"%s"}
                 """.formatted(hier()), infirmiere());
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(reponse).get("detail").asText()).contains("entier ou pas du tout");
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(reponse).get("detail").asString()).contains("entier ou pas du tout");
     }
 
     @Test
@@ -283,8 +286,8 @@ class DossierDeSanteHttpTest {
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode volet = corps(consignation);
-        assertThat(volet.get("statut").get("etat").asText()).isEqualTo("DOCUMENTE");
-        String identifiant = volet.get("allergies").get(0).get("identifiant").asText();
+        assertThat(volet.get("statut").get("etat").asString()).isEqualTo("DOCUMENTE");
+        String identifiant = volet.get("allergies").get(0).get("identifiant").asString();
 
         ResponseEntity<String> revision = post(
                 "/api/usagers/" + ROBERT + "/sante/allergies/" + identifiant + "/revision",
@@ -294,7 +297,7 @@ class DossierDeSanteHttpTest {
                 """.transform(corps -> resoudre(corps, infirmiereAbitibi())), infirmiereAbitibi());
 
         assertThat(revision.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(corps(revision).get("allergies").get(0).get("statut").asText())
+        assertThat(corps(revision).get("allergies").get(0).get("statut").asString())
                 .isEqualTo("REQUALIFIEE");
     }
 
@@ -308,8 +311,8 @@ class DossierDeSanteHttpTest {
                  "criticite":"@criticite-d-allergie:POTENTIELLEMENT_FATALE@"}
                 """.transform(corps -> resoudre(corps, infirmiereAbitibi())), infirmiereAbitibi());
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(reponse).get("detail").asText()).contains("n'aide personne à juger");
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(reponse).get("detail").asString()).contains("n'aide personne à juger");
     }
 
     @Test
@@ -341,8 +344,8 @@ class DossierDeSanteHttpTest {
         assertThat(produits).isNotEmpty();
         // « met » ramène la metformine comme le métoprolol : c'est bien ce qu'on veut, la liste
         // étant ordonnée alphabétiquement et non par une pertinence que rien ne fonderait.
-        assertThat(produits).anyMatch(p -> p.get("libelle").asText().contains("Metoprolol"));
-        assertThat(produits).anyMatch(p -> p.get("libelle").asText().contains("Metformine"));
+        assertThat(produits).anyMatch(p -> p.get("libelle").asString().contains("Metoprolol"));
+        assertThat(produits).anyMatch(p -> p.get("libelle").asString().contains("Metformine"));
         assertThat(produits.get(0).has("nomGenerique")).isTrue();
     }
 
@@ -352,11 +355,11 @@ class DossierDeSanteHttpTest {
     void voiesMigreesSansPerte() throws Exception {
         JsonNode dossier = corps(get("/api/usagers/" + LOUISE + "/sante", infirmiere()));
         JsonNode tiotropium = dossier.findParents("denomination").stream()
-                .filter(ligne -> ligne.get("denomination").asText().startsWith("Tiotropium"))
+                .filter(ligne -> ligne.get("denomination").asString().startsWith("Tiotropium"))
                 .findFirst().orElse(null);
         assertThat(tiotropium).as("ligne de démonstration").isNotNull();
-        assertThat(tiotropium.get("voieLibelle").asText()).isEqualTo("Voie inhalée");
-        assertThat(tiotropium.get("voie").asText()).matches("[0-9a-f-]{36}");
+        assertThat(tiotropium.get("voieLibelle").asString()).isEqualTo("Voie inhalée");
+        assertThat(tiotropium.get("voie").asString()).matches("[0-9a-f-]{36}");
     }
 
     @Test
@@ -366,22 +369,22 @@ class DossierDeSanteHttpTest {
         JsonNode dossier = corps(get("/api/usagers/" + LOUISE + "/sante", infirmiere()));
 
         JsonNode penicilline = dossier.get("allergies").get("allergies").get(0);
-        assertThat(penicilline.get("substance").asText()).isEqualTo("Pénicilline");
-        assertThat(penicilline.get("categorie").asText()).isEqualTo(valeur("categorie-d-allergie", "MEDICAMENT"));
-        assertThat(penicilline.get("categorieLibelle").asText()).isEqualTo("Médicament");
-        assertThat(penicilline.get("criticite").asText()).isEqualTo(valeur("criticite-d-allergie", "POTENTIELLEMENT_FATALE"));
+        assertThat(penicilline.get("substance").asString()).isEqualTo("Pénicilline");
+        assertThat(penicilline.get("categorie").asString()).isEqualTo(valeur("categorie-d-allergie", "MEDICAMENT"));
+        assertThat(penicilline.get("categorieLibelle").asString()).isEqualTo("Médicament");
+        assertThat(penicilline.get("criticite").asString()).isEqualTo(valeur("criticite-d-allergie", "POTENTIELLEMENT_FATALE"));
         assertThat(penicilline.get("gravite").asInt()).isEqualTo(4);
-        assertThat(dossier.get("allergies").get("allergies").get(1).get("criticiteLibelle").asText()).isEqualTo("Modérée");
+        assertThat(dossier.get("allergies").get("allergies").get(1).get("criticiteLibelle").asString()).isEqualTo("Modérée");
 
-        assertThat(dossier.get("medication").findValuesAsText("sourceLibelle")).contains("Prescription");
-        assertThat(dossier.get("medication").findValuesAsText("source"))
+        assertThat(dossier.get("medication").findValuesAsString("sourceLibelle")).contains("Prescription");
+        assertThat(dossier.get("medication").findValuesAsString("source"))
                 .contains(valeur("source-de-la-medication", "PRESCRIPTION"));
 
         JsonNode exacerbation = dossier.get("consultations").findParents("motif").stream()
-                .filter(consultation -> consultation.get("motif").asText().startsWith("Essoufflement"))
+                .filter(consultation -> consultation.get("motif").asString().startsWith("Essoufflement"))
                 .findFirst().orElseThrow();
-        assertThat(exacerbation.get("niveauDUrgence").asText()).isEqualTo(valeur("niveau-d-urgence", "CONSULTATION_SOUS_24H"));
-        assertThat(exacerbation.get("niveauDUrgenceLibelle").asText()).isEqualTo("Consultation dans les 24 heures");
+        assertThat(exacerbation.get("niveauDUrgence").asString()).isEqualTo(valeur("niveau-d-urgence", "CONSULTATION_SOUS_24H"));
+        assertThat(exacerbation.get("niveauDUrgenceLibelle").asString()).isEqualTo("Consultation dans les 24 heures");
     }
 
     @Test
@@ -396,17 +399,17 @@ class DossierDeSanteHttpTest {
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode profil = corps(consignation);
-        assertThat(profil.get(0).get("denomination").asText()).isEqualTo("Ramipril 5 mg, capsule");
+        assertThat(profil.get(0).get("denomination").asString()).isEqualTo("Ramipril 5 mg, capsule");
         assertThat(profil.get(0).get("active").asBoolean()).isTrue();
-        String identifiant = profil.get(0).get("identifiant").asText();
+        String identifiant = profil.get(0).get("identifiant").asString();
 
         ResponseEntity<String> doublon = post("/api/usagers/" + MARGUERITE + "/sante/medication",
                 """
                 {"codeProduit":"02198765","denomination":"Ramipril","posologie":"1 capsule",
                  "voie":"@VOIE_ORALE@","source":"@source-de-la-medication:RELEVE_PHARMACIE@","debutA":"%s"}
                 """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()).transform(this::resoudre), infirmiere());
-        assertThat(doublon.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(doublon).get("detail").asText()).contains("dose double");
+        assertThat(doublon.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(doublon).get("detail").asString()).contains("dose double");
 
         ResponseEntity<String> arret = post(
                 "/api/usagers/" + MARGUERITE + "/sante/medication/" + identifiant + "/arret",
@@ -416,7 +419,7 @@ class DossierDeSanteHttpTest {
 
         assertThat(arret.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(corps(arret).get(0).get("active").asBoolean()).isFalse();
-        assertThat(corps(arret).get(0).get("motifDArret").asText())
+        assertThat(corps(arret).get(0).get("motifDArret").asString())
                 .isEqualTo("Toux sèche persistante.");
     }
 
@@ -430,8 +433,8 @@ class DossierDeSanteHttpTest {
                  "voie":"@VOIE_ORALE@","source":"@source-de-la-medication:PRESCRIPTION@","prescripteur":"Dre Gagnon","debutA":"%s"}
                 """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()).transform(this::resoudre), infirmiere());
 
-        assertThat(refus.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(refus).get("detail").asText())
+        assertThat(refus.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(refus).get("detail").asString())
                 .contains("Pénicilline").contains("dérogation");
 
         ResponseEntity<String> derogation = post("/api/usagers/" + LOUISE + "/sante/medication",
@@ -455,8 +458,8 @@ class DossierDeSanteHttpTest {
                  "source":"@source-de-la-medication:DECLARATION_USAGER@","prescripteur":"Dre Gagnon","debutA":"%s"}
                 """.formatted(hier()).replace("@VOIE_ORALE@", voieOrale()).transform(this::resoudre), infirmiere());
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(reponse).get("detail").asText()).contains("apparence d'une ordonnance");
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(reponse).get("detail").asString()).contains("apparence d'une ordonnance");
     }
 
     // ------------------------------------------------------------------ Consultations
@@ -477,10 +480,10 @@ class DossierDeSanteHttpTest {
 
         assertThat(consignation.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode ouverte = corps(consignation);
-        assertThat(ouverte.get("statut").asText()).isEqualTo("EN_COURS");
+        assertThat(ouverte.get("statut").asString()).isEqualTo("EN_COURS");
         assertThat(ouverte.get("problemesFiges")).isEmpty();
         assertThat(ouverte.get("signesVitaux").get("lignes").toString()).contains("axillaire");
-        String identifiant = ouverte.get("identifiant").asText();
+        String identifiant = ouverte.get("identifiant").asString();
 
         ResponseEntity<String> cloture = post(
                 "/api/usagers/" + LOUISE + "/sante/consultations/" + identifiant + "/cloture",
@@ -491,7 +494,7 @@ class DossierDeSanteHttpTest {
 
         assertThat(cloture.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode close = corps(cloture);
-        assertThat(close.get("statut").asText()).isEqualTo("CLOSE");
+        assertThat(close.get("statut").asString()).isEqualTo("CLOSE");
         assertThat(close.get("faitFoi").asBoolean()).isTrue();
         assertThat(close.get("problemesFiges")).isNotEmpty();
         assertThat(close.get("allergiesFigees").toString()).contains("Pénicilline");
@@ -504,7 +507,7 @@ class DossierDeSanteHttpTest {
                 """.formatted(hier(), identifiant).transform(this::resoudre), infirmiere());
 
         assertThat(rectification.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(corps(rectification).get("consultationRectifiee").asText())
+        assertThat(corps(rectification).get("consultationRectifiee").asString())
                 .isEqualTo(identifiant);
     }
 
@@ -518,8 +521,8 @@ class DossierDeSanteHttpTest {
                  "signesVitaux":{"temperature":38.2}}
                 """.formatted(hier()).transform(this::resoudre), infirmiere());
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(reponse).get("detail").asText()).contains("voie de mesure");
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(reponse).get("detail").asString()).contains("voie de mesure");
     }
 
     @Test
@@ -530,15 +533,15 @@ class DossierDeSanteHttpTest {
                 """
                 {"type":"@type-de-consultation:APPEL_URGENT@","motif":"Douleur thoracique","realiseeA":"%s"}
                 """.formatted(hier()).transform(this::resoudre), infirmiere());
-        String identifiant = corps(consignation).get("identifiant").asText();
+        String identifiant = corps(consignation).get("identifiant").asString();
 
         ResponseEntity<String> reponse = post(
                 "/api/usagers/" + LOUISE + "/sante/consultations/" + identifiant + "/cloture",
                 resoudre("{\"constat\":\"Douleur atypique\",\"niveauDUrgence\":\"@niveau-d-urgence:CONSULTATION_IMMEDIATE@\"}"),
                 infirmiere());
 
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(corps(reponse).get("detail").asText()).contains("alarme sans rien engager");
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(corps(reponse).get("detail").asString()).contains("alarme sans rien engager");
     }
 
     // ------------------------------------------------------------------ Habilitations
@@ -612,7 +615,7 @@ class DossierDeSanteHttpTest {
                 corps(get("/api/usagers/" + LOUISE + "/consentement-aide", infirmiere()));
         assertThat(decision.get("sollicite").asBoolean()).isTrue();
         assertThat(decision.get("accorde").asBoolean()).isTrue();
-        assertThat(decision.get("redacteurConfigure").asText()).contains("Règles locales");
+        assertThat(decision.get("redacteurConfigure").asString()).contains("Règles locales");
         assertThat(decision.get("redacteurTransmetHorsDuParc").asBoolean()).isFalse();
         // Des règles locales ne sont pas de l'IA (ADR-0020) : le registre ne les empêche jamais.
         assertThat(decision.get("redacteurFondeSurUnModele").asBoolean()).isFalse();
@@ -638,7 +641,7 @@ class DossierDeSanteHttpTest {
                 {"accorde":true,"autoriseLeRedacteurDistant":true,"note":"Je maintiens mon accord."}
                 """, usager(LOUISE));
         assertThat(revision.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(corps(revision).get("recueilliPar").asText()).isEqualTo(LOUISE);
+        assertThat(corps(revision).get("recueilliPar").asString()).isEqualTo(LOUISE);
     }
 
     @Test
@@ -650,7 +653,7 @@ class DossierDeSanteHttpTest {
                 entetes("inf.abitibi", "SQ-AT", "ROLE_TS_INTERVENANT"));
 
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(corps(reponse).get("detail").asText()).contains("refusé l'aide automatisée");
+        assertThat(corps(reponse).get("detail").asString()).contains("refusé l'aide automatisée");
     }
 
     @Test
@@ -664,39 +667,39 @@ class DossierDeSanteHttpTest {
 
         assertThat(demande.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         JsonNode synthese = corps(demande);
-        assertThat(synthese.get("signature").asText()).contains("Règles locales");
+        assertThat(synthese.get("signature").asString()).contains("Règles locales");
         assertThat(synthese.get("statuee").asBoolean()).isFalse();
         assertThat(synthese.get("opposable").asBoolean()).isFalse();
         assertThat(synthese.get("sourcesLues").asInt()).isPositive();
-        String identifiant = synthese.get("identifiant").asText();
+        String identifiant = synthese.get("identifiant").asString();
 
         // Le dossier de santé nourrit la lecture : la synthèse a vu les problèmes actifs.
-        assertThat(synthese.get("declencheur").asText()).contains("soignante");
+        assertThat(synthese.get("declencheur").asString()).contains("soignante");
 
         assertThat(corps(get("/api/usagers/" + LOUISE + "/interpretations", infirmiere())))
                 .isNotEmpty();
         assertThat(corps(get("/api/interpretations/" + identifiant, infirmiere()))
-                .get("identifiant").asText()).isEqualTo(identifiant);
+                .get("identifiant").asString()).isEqualTo(identifiant);
 
         JsonNode file = corps(get("/api/interpretations/en-attente?limite=5", infirmiere()));
         assertThat(file).isNotEmpty();
 
         // Aucune tâche ne s'ouvre depuis une lecture que personne n'a relue.
         assertThat(post("/api/interpretations/" + identifiant + "/recommandations/0/retenir", "",
-                infirmiere()).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                infirmiere()).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
 
         ResponseEntity<String> revue = post("/api/interpretations/" + identifiant + "/revue",
                 "{\"statut\":\"VALIDEE\"}", infirmiere());
         assertThat(revue.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(corps(revue).get("opposable").asBoolean()).isTrue();
-        assertThat(corps(revue).get("revue").get("auteur").asText()).isEqualTo("inf.tremblay");
+        assertThat(corps(revue).get("revue").get("auteur").asString()).isEqualTo("inf.tremblay");
 
         ResponseEntity<String> retenue = post(
                 "/api/interpretations/" + identifiant + "/recommandations/0/retenir", "",
                 infirmiere());
         assertThat(retenue.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(corps(retenue).get("dejaOuverte").asBoolean()).isFalse();
-        assertThat(corps(retenue).get("libelle").asText()).isNotBlank();
+        assertThat(corps(retenue).get("libelle").asString()).isNotBlank();
 
         // Retenue deux fois, elle n'ouvre qu'une tâche.
         assertThat(corps(post("/api/interpretations/" + identifiant + "/recommandations/0/retenir",
@@ -728,8 +731,8 @@ class DossierDeSanteHttpTest {
         ResponseEntity<String> demande = post(
                 "/api/espace-usager/" + LOUISE + "/rapport-de-sante", "", usager(LOUISE));
         assertThat(demande.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-        assertThat(corps(demande).get("message").asText()).contains("après relecture");
-        String identifiant = corps(demande).get("identifiant").asText();
+        assertThat(corps(demande).get("message").asString()).contains("après relecture");
+        String identifiant = corps(demande).get("identifiant").asString();
 
         assertThat(corps(get("/api/espace-usager/" + LOUISE + "/rapport-de-sante", usager(LOUISE))))
                 .hasSize(dejaRelus);
@@ -742,7 +745,7 @@ class DossierDeSanteHttpTest {
                 corps(get("/api/espace-usager/" + LOUISE + "/rapport-de-sante", usager(LOUISE)));
         assertThat(apres).hasSize(dejaRelus + 1);
         JsonNode rapport = apres.get(0);
-        assertThat(rapport.get("reluPar").asText()).isEqualTo("inf.tremblay");
+        assertThat(rapport.get("reluPar").asString()).isEqualTo("inf.tremblay");
         assertThat(rapport.has("resume")).isTrue();
         // Les pistes cliniques ne sortent jamais vers l'usager.
         assertThat(rapport.has("pistes")).isFalse();

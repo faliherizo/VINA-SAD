@@ -43,9 +43,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.context.WebServerApplicationContext;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpEntity;
@@ -85,6 +86,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
  * boucle locale, derrière le relais TLS livré qui partage son espace réseau — la configuration du profil
  * « courtier » du docker-compose. Chaque instance ne voit de l'autre que ce qui passe par le courtier.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "telesoin.securite.entetes-de-developpement=false")
 @DisplayName("Temps réel sur deux instances par un courtier externe en TLS (ADR-0131)")

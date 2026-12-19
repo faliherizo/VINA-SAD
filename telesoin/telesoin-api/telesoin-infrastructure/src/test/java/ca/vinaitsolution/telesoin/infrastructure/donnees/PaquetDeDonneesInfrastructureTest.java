@@ -7,8 +7,9 @@ import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
 import ca.vinaitsolution.telesoin.domain.journal.Empreinte;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -179,7 +180,7 @@ class PaquetDeDonneesInfrastructureTest {
                     + "\"grand\":123456789012345678901234567890,\"ratio\":0.25,\"simple\":1.5,\"absent\":null,"
                     + "\"vide\":\"\",\"naissance\":\"1950-01-02\",\"recu_a\":\"2026-11-17T15:00:01\",\"photo\":\"AQID\","
                     + "\"uuid\":\"0f0f0f0f-0000-4000-8000-000000000001\"}");
-            JsonNode relu = new ObjectMapper().readTree(ligne);
+            JsonNode relu = JsonMapper.builderWithJackson2Defaults().build().readTree(ligne);
             assertThat(relu.get("total").isNumber()).isTrue();
             assertThat(relu.get("absent").isNull()).isTrue();
             assertThat(relu.get("actif").isBoolean()).isTrue();
@@ -279,16 +280,16 @@ class PaquetDeDonneesInfrastructureTest {
         @Test
         @DisplayName("le dictionnaire décrit chaque table et colonne exportée, et ce qui est laissé")
         void dictionnaire() throws IOException {
-            JsonNode dictionnaire = new ObjectMapper().readTree(
+            JsonNode dictionnaire = JsonMapper.builderWithJackson2Defaults().build().readTree(
                     DescriptionDuPaquet.dictionnaireJson(tables, perimetre.exclusions()));
 
-            assertThat(dictionnaire.get("format").asText()).isEqualTo(DescriptionDuPaquet.FORMAT);
+            assertThat(dictionnaire.get("format").asString()).isEqualTo(DescriptionDuPaquet.FORMAT);
             JsonNode usager = dictionnaire.get("tables").get(0);
-            assertThat(usager.get("fichier").asText()).isEqualTo("donnees/usager.csv");
-            assertThat(usager.get("fichierJsonLignes").asText()).isEqualTo("donnees-jsonl/usager.jsonl");
-            assertThat(usager.get("signification").asText()).isEqualTo("Table usager");
+            assertThat(usager.get("fichier").asString()).isEqualTo("donnees/usager.csv");
+            assertThat(usager.get("fichierJsonLignes").asString()).isEqualTo("donnees-jsonl/usager.jsonl");
+            assertThat(usager.get("signification").asString()).isEqualTo("Table usager");
             assertThat(usager.get("colonnes")).hasSize(3);
-            assertThat(usager.get("colonnes").get(2).get("nom").asText()).isEqualTo("nam");
+            assertThat(usager.get("colonnes").get(2).get("nom").asString()).isEqualTo("nam");
             assertThat(dictionnaire.get("exclusions").size()).isEqualTo(perimetre.exclusions().size());
 
             DescriptionDuPaquet.ContenuTexte csv = DescriptionDuPaquet.dictionnaireCsv(tables);
@@ -349,19 +350,19 @@ class PaquetDeDonneesInfrastructureTest {
             List<FichierDuPaquet> fichiers = List.of(
                     new FichierDuPaquet("donnees/usager.csv", 2, 90, new Empreinte("c".repeat(64))));
 
-            JsonNode manifeste = new ObjectMapper().readTree(DescriptionDuPaquet.manifeste(entete,
+            JsonNode manifeste = JsonMapper.builderWithJackson2Defaults().build().readTree(DescriptionDuPaquet.manifeste(entete,
                     "045-donnees-de-l-etablissement", fichiers, perimetre.exclusions()));
 
-            assertThat(manifeste.get("paquet").asText()).isEqualTo("0f0f0f0f-0000-4000-8000-000000000001");
-            assertThat(manifeste.get("etablissement").asText()).isEqualTo("SQ-CN");
-            assertThat(manifeste.get("produitA").asText()).isEqualTo("2026-11-17T15:00:00Z");
-            assertThat(manifeste.get("produitPar").asText()).isEqualTo("admin.cn");
-            assertThat(manifeste.get("versionDuSchema").asText()).isEqualTo("045-donnees-de-l-etablissement");
-            assertThat(manifeste.get("algorithmeDEmpreinte").asText()).isEqualTo("SHA-256");
-            assertThat(manifeste.get("conventions").asText()).contains("RFC 4180", "UTC");
-            assertThat(manifeste.get("conventionsJsonLignes").asText()).contains("JSON Lines", "ISO 8601", "null");
-            assertThat(manifeste.get("format").asText()).isEqualTo("telesoin-paquet-de-donnees/2");
-            assertThat(manifeste.get("fichiers").get(0).get("sha256").asText()).isEqualTo("c".repeat(64));
+            assertThat(manifeste.get("paquet").asString()).isEqualTo("0f0f0f0f-0000-4000-8000-000000000001");
+            assertThat(manifeste.get("etablissement").asString()).isEqualTo("SQ-CN");
+            assertThat(manifeste.get("produitA").asString()).isEqualTo("2026-11-17T15:00:00Z");
+            assertThat(manifeste.get("produitPar").asString()).isEqualTo("admin.cn");
+            assertThat(manifeste.get("versionDuSchema").asString()).isEqualTo("045-donnees-de-l-etablissement");
+            assertThat(manifeste.get("algorithmeDEmpreinte").asString()).isEqualTo("SHA-256");
+            assertThat(manifeste.get("conventions").asString()).contains("RFC 4180", "UTC");
+            assertThat(manifeste.get("conventionsJsonLignes").asString()).contains("JSON Lines", "ISO 8601", "null");
+            assertThat(manifeste.get("format").asString()).isEqualTo("telesoin-paquet-de-donnees/2");
+            assertThat(manifeste.get("fichiers").get(0).get("sha256").asString()).isEqualTo("c".repeat(64));
             assertThat(manifeste.get("fichiers").get(0).get("lignes").asLong()).isEqualTo(2);
             assertThat(manifeste.get("fichiers").get(0).get("octets").asLong()).isEqualTo(90);
         }

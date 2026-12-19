@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.GenerateurDEtatSecurise;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIdentite;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -44,7 +45,7 @@ class FederationOidcSurKeycloakContratTest extends ContratDuProtocoleDeFederatio
 
     FederationOidcSurKeycloakContratTest() {
         RestClient client = RestClient.create();
-        ObjectMapper lecteur = new ObjectMapper();
+        ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(

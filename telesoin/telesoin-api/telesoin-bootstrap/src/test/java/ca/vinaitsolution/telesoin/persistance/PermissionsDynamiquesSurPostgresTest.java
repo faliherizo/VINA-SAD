@@ -33,7 +33,7 @@ import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
 import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -42,7 +42,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -102,7 +102,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                         {"code":"%s","libelle":"Rôle %s","permissions":["%s"]}""".formatted(code, code, permission)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return json.readTree(cree).get("id").asText();
+        return json.readTree(cree).get("id").asString();
     }
 
     @Test
@@ -198,7 +198,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                         "telesurveillance.cohorte.consulter","prise-en-charge.taches.consulter",
                         "dossier-sante.dossier.consulter"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
                         .content("{\"portee\":\"EQUIPE\"}"))
                 .andExpect(status().isOk());
@@ -262,7 +262,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                         {"code":"DOSSIER_EST","libelle":"Dossier de l'Est","permissions":["dossier-sante.dossier.consulter",
                         "dossier-sante.dossier.consigner","communication.messages.echanger"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
                         .content("{\"portee\":\"EQUIPE\"}"))
                 .andExpect(status().isOk());
@@ -337,7 +337,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                         {"code":"LECTURES_EST","libelle":"Lectures de l'Est","permissions":["dossier-sante.dossier.consulter",
                         "telesurveillance.interpretations.consulter"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
                         .content("{\"portee\":\"EQUIPE\"}"))
                 .andExpect(status().isOk());
@@ -412,7 +412,7 @@ class PermissionsDynamiquesSurPostgresTest extends SurPostgresReel {
                         "communication.messages.ecrire-au-dossier","communication.appels.participer",
                         "telesurveillance.mesures.saisir-pour-autrui","telesurveillance.interpretations.demander"]}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + id + "/portee"), etablissement, "admin", ADMIN)
                         .content("{\"portee\":\"EQUIPE\"}"))
                 .andExpect(status().isOk());

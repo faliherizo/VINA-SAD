@@ -7,7 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,7 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Affichage du NAM consigné au journal, sur PostgreSQL (Q-E05-2)")
 class AffichageDuNamSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ACTE = "CONSULTER_LE_NAM_D_UN_USAGER";
 
     @Autowired private MockMvc mvc;
@@ -60,7 +61,7 @@ class AffichageDuNamSurPostgresTest extends SurPostgresReel {
                                 "dateDeNaissance", "1948-03-12"))))
                 .andExpect(status().is2xxSuccessful()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
-        return JSON.readTree(corps).get("identifiant").asText();
+        return JSON.readTree(corps).get("identifiant").asString();
     }
 
     @Test

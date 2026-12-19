@@ -35,7 +35,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -68,6 +69,7 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
  * <p>Les en-têtes de développement sont éteints : c'est la configuration de production qui est
  * éprouvée, et ces essais ne prouveraient rien s'ils pouvaient s'en passer.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "telesoin.securite.entetes-de-developpement=false")
 @DisplayName("Voie temps réel authentifiée par la session, sur PostgreSQL (ADR-0022)")

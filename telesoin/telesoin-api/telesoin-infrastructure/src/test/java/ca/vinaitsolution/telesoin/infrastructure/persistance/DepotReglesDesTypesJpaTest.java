@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.partenaire.ReglesDuTypeDePartenaire;
 import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Règles d'un type de prestataire figées en JSON (ADR-0141)")
 class DepotReglesDesTypesJpaTest {
 
-    private final DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(null, new ObjectMapper());
+    private final DepotReglesDesTypesJpa depot = new DepotReglesDesTypesJpa(null, JsonMapper.builderWithJackson2Defaults().build());
 
     @Test
     @DisplayName("des règles figées puis dégelées sont les mêmes")
@@ -53,8 +54,8 @@ class DepotReglesDesTypesJpaTest {
     void nonSerialisables() {
         ObjectMapper enPanne = new ObjectMapper() {
             @Override
-            public String writeValueAsString(Object valeur) throws JsonProcessingException {
-                throw new JsonProcessingException("panne simulée") { };
+            public String writeValueAsString(Object valeur) throws JacksonException {
+                throw new JacksonException("panne simulée") { };
             }
         };
 

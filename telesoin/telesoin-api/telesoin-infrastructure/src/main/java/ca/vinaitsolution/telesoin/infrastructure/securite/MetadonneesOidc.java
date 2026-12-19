@@ -2,8 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.securite;
 
 import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee;
 import ca.vinaitsolution.telesoin.domain.identite.AttestationRefusee.Motif;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
 import java.net.URI;
@@ -115,7 +115,7 @@ public class MetadonneesOidc {
 
     private Points decouvrir(String emetteur) {
         JsonNode document = lireJson(URI.create(emetteur + "/.well-known/openid-configuration"));
-        String declare = document.path("issuer").asText("");
+        String declare = document.path("issuer").asString("");
         if (!sansBarreFinale(declare).equals(emetteur)) {
             throw new AttestationRefusee(Motif.DECOUVERTE_INVALIDE);
         }
@@ -124,7 +124,7 @@ public class MetadonneesOidc {
     }
 
     private static URI adresse(JsonNode document, String champ) {
-        String valeur = document.path(champ).asText("");
+        String valeur = document.path(champ).asString("");
         try {
             URI adresse = URI.create(valeur);
             boolean local = "localhost".equals(adresse.getHost()) || "127.0.0.1".equals(adresse.getHost());
@@ -148,7 +148,7 @@ public class MetadonneesOidc {
     private JsonNode lireJson(URI adresse) {
         try {
             return lecteur.readTree(lireTexte(adresse));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new AttestationRefusee(Motif.DECOUVERTE_INVALIDE);
         }
     }

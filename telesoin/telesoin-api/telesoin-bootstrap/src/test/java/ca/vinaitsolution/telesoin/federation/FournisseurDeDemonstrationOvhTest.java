@@ -11,10 +11,11 @@ import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -41,7 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -87,7 +88,7 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
     private static final String SECRET_SANS_MFA = "banc-d-essai-us631-secret-sans-mfa-non-confidentiel";
     /** Graine brute, telle que Keycloak la garde; l'application du téléphone en reçoit l'encodage base32. */
     private static final String GRAINE = "BancUS631GraineTotpA";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     /** Une balise de formulaire de Keycloak, quel que soit l'ordre de ses attributs. */
     private static final Pattern FORMULAIRE = Pattern.compile("<form\\b[^>]*\\bid=\"kc-[^>]*>");
     private static final Pattern IDENTIFIANT = Pattern.compile("\\bid=\"(kc-[a-z-]+)\"");
@@ -339,7 +340,7 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
         MvcResult depart = mvc.perform(depuis(get("/api/session/federation/depart")
                 .param("etablissement", etablissement.code()))).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
-        URI adresse = URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI adresse = URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         MockHttpSession session = (MockHttpSession) depart.getRequest().getSession(false);
         Parcours parcours = chezKeycloak(adresse, utilisateur);
         MvcResult fin = mvc.perform(depuis(get("/api/session/federation/retour?" + parcours.retour().getRawQuery()))
@@ -366,7 +367,7 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formulaire)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
-        String jeton = JSON.readTree(reponse.body()).get("id_token").asText();
+        String jeton = JSON.readTree(reponse.body()).get("id_token").asString();
         return JSON.readTree(Base64.getUrlDecoder().decode(jeton.split("\\.")[1]));
     }
 
@@ -376,33 +377,33 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
     @DisplayName("le royaume versionné : client confidentiel, PKCE S256, retour exact, openid seul, sécurité du royaume")
     void royaumeVersionneConforme() throws Exception {
         JsonNode royaume = royaumeVersionne();
-        assertThat(royaume.path("sslRequired").asText()).isEqualTo("all");
-        assertThat(royaume.path("loginTheme").asText()).isEqualTo("vina-telesoin");
-        assertThat(royaume.path("defaultLocale").asText()).isEqualTo("fr");
+        assertThat(royaume.path("sslRequired").asString()).isEqualTo("all");
+        assertThat(royaume.path("loginTheme").asString()).isEqualTo("vina-telesoin");
+        assertThat(royaume.path("defaultLocale").asString()).isEqualTo("fr");
         assertThat(royaume.path("supportedLocales").toString()).isEqualTo("[\"fr\",\"en\"]");
         // 18.14 : force brute et politique de mots de passe.
         assertThat(royaume.path("bruteForceProtected").asBoolean()).isTrue();
         assertThat(royaume.path("failureFactor").asInt()).isBetween(1, 5);
-        assertThat(royaume.path("passwordPolicy").asText()).contains("length(12)", "notUsername", "passwordHistory(");
+        assertThat(royaume.path("passwordPolicy").asString()).contains("length(12)", "notUsername", "passwordHistory(");
         assertThat(royaume.path("ssoSessionIdleTimeout").asInt()).isLessThanOrEqualTo(1800);
         assertThat(royaume.path("ssoSessionMaxLifespan").asInt()).isLessThanOrEqualTo(36000);
         // 18.13 : événements de connexion et d'administration, conservés 90 jours.
         assertThat(royaume.path("eventsEnabled").asBoolean()).isTrue();
         assertThat(royaume.path("adminEventsEnabled").asBoolean()).isTrue();
         assertThat(royaume.path("eventsExpiration").asLong()).isEqualTo(7_776_000L);
-        assertThat(royaume.path("attributes").path("adminEventsExpiration").asText()).isEqualTo("7776000");
+        assertThat(royaume.path("attributes").path("adminEventsExpiration").asString()).isEqualTo("7776000");
         // 18.4 : TOTP inscrit par tous, parcours de connexion au second facteur obligatoire.
-        assertThat(royaume.path("browserFlow").asText()).isEqualTo("navigateur-telesoin");
-        assertThat(royaume.path("requiredActions").findValuesAsText("alias")).contains("CONFIGURE_TOTP",
+        assertThat(royaume.path("browserFlow").asString()).isEqualTo("navigateur-telesoin");
+        assertThat(royaume.path("requiredActions").findValuesAsString("alias")).contains("CONFIGURE_TOTP",
                 "webauthn-register");
         royaume.path("requiredActions").forEach(action -> {
-            if ("CONFIGURE_TOTP".equals(action.path("alias").asText())) {
+            if ("CONFIGURE_TOTP".equals(action.path("alias").asString())) {
                 assertThat(action.path("defaultAction").asBoolean()).isTrue();
             }
         });
 
         JsonNode client = royaume.path("clients").get(0);
-        assertThat(client.path("clientId").asText()).isEqualTo("telesoin");
+        assertThat(client.path("clientId").asString()).isEqualTo("telesoin");
         assertThat(client.has("secret")).as("aucun secret versionné").isFalse();
         assertThat(client.path("publicClient").asBoolean()).isFalse();
         assertThat(client.path("standardFlowEnabled").asBoolean()).isTrue();
@@ -411,11 +412,11 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
         assertThat(client.path("serviceAccountsEnabled").asBoolean()).isFalse();
         assertThat(client.path("frontchannelLogout").asBoolean()).isFalse();
         assertThat(client.path("redirectUris").toString()).isEqualTo("[\"" + RETOUR + "\"]");
-        assertThat(client.path("attributes").path("pkce.code.challenge.method").asText()).isEqualTo("S256");
+        assertThat(client.path("attributes").path("pkce.code.challenge.method").asString()).isEqualTo("S256");
         // 18.2 : aucune portée « profile », « email » ni « roles » par défaut.
         assertThat(client.path("defaultClientScopes").toString()).isEqualTo("[\"basic\",\"acr\"]");
         assertThat(client.path("optionalClientScopes").size()).isZero();
-        assertThat(client.path("protocolMappers").findValuesAsText("protocolMapper")).contains("oidc-amr-mapper");
+        assertThat(client.path("protocolMappers").findValuesAsString("protocolMapper")).contains("oidc-amr-mapper");
     }
 
     @Test
@@ -441,8 +442,8 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
     void revendicationAmr() throws Exception {
         JsonNode jeton = revendications("telesoin", SECRET, "banc.jeton");
         assertThat(jeton.path("amr").toString()).isEqualTo("[\"pwd\",\"otp\",\"mfa\"]");
-        assertThat(jeton.path("preferred_username").asText()).isEqualTo("banc.jeton");
-        assertThat(jeton.path("sub").asText()).isEqualTo("7e1e5011-0c00-4000-8000-0000000b0105");
+        assertThat(jeton.path("preferred_username").asString()).isEqualTo("banc.jeton");
+        assertThat(jeton.path("sub").asString()).isEqualTo("7e1e5011-0c00-4000-8000-0000000b0105");
         assertThat(jeton.has("email")).isFalse();
         assertThat(jeton.has("name")).isFalse();
         assertThat(jeton.has("given_name")).isFalse();
@@ -502,7 +503,7 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
                 .POST(HttpRequest.BodyPublishers.ofString(
                         "grant_type=password&client_id=admin-cli&username=admin&password=admin-du-banc")).build(),
                 HttpResponse.BodyHandlers.ofString());
-        String administrateur = JSON.readTree(jeton.body()).get("access_token").asText();
+        String administrateur = JSON.readTree(jeton.body()).get("access_token").asString();
         HttpResponse<String> desactivee = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(base
                         + "/admin/realms/" + ROYAUME + "/users/7e1e5011-0c00-4000-8000-0000000b0106"))
                 .header("Authorization", "Bearer " + administrateur).header("Content-Type", "application/json")
@@ -512,7 +513,7 @@ class FournisseurDeDemonstrationOvhTest extends SurPostgresReel {
 
         MvcResult depart = mvc.perform(depuis(get("/api/session/federation/depart")
                 .param("etablissement", demonstration.code()))).andReturn();
-        URI adresse = URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI adresse = URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         Navigateur navigateur = new Navigateur();
         Matcher formulaire = FORMULAIRE.matcher(navigateur.obtenir(adresse).body());
         assertThat(formulaire.find()).isTrue();

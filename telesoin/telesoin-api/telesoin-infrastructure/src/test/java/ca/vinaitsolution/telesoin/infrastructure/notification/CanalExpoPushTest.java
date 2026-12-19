@@ -185,7 +185,7 @@ class CanalExpoPushTest extends ContratDuCanalDeNotification {
     void message() {
         NotificationPoussee notification = notification(SujetDeNotification.INTERVENTION_A_PLANIFIER, Canal.MOBILE);
 
-        assertThat(CanalExpoPush.message(notification, IPHONE).fieldNames()).toIterable()
+        assertThat(CanalExpoPush.message(notification, IPHONE).propertyNames())
                 .containsExactly("to", "title", "body", "sound", "priority", "data");
     }
 }

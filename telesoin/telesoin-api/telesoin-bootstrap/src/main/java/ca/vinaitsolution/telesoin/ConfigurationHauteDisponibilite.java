@@ -26,7 +26,7 @@ import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.boot.context.properties.PropertyMapper;
 import org.springframework.boot.web.server.Cookie;
 import org.springframework.boot.web.server.Cookie.SameSite;
@@ -95,7 +95,7 @@ public class ConfigurationHauteDisponibilite {
     public CookieSerializer temoinDeSession(ServerProperties serveur) {
         Cookie reglages = serveur.getServlet().getSession().getCookie();
         DefaultCookieSerializer ordinaire = new DefaultCookieSerializer();
-        PropertyMapper reprise = PropertyMapper.get().alwaysApplyingWhenNonNull();
+        PropertyMapper reprise = PropertyMapper.get();
         reprise.from(reglages::getName).to(ordinaire::setCookieName);
         reprise.from(reglages::getSecure).to(ordinaire::setUseSecureCookie);
         reprise.from(reglages::getHttpOnly).to(ordinaire::setUseHttpOnlyCookie);

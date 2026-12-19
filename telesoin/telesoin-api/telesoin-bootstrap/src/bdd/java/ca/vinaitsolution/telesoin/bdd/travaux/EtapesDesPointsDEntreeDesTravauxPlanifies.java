@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesTravauxPlanifies {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String TRAVAUX = "/api/exploitation/travaux-planifies";
     private static final ZoneId MONTREAL = ZoneId.of("America/Toronto");
 
@@ -141,14 +142,14 @@ public class EtapesDesPointsDEntreeDesTravauxPlanifies {
     @Alors("la fenêtre est planifiée et l'établissement figure parmi ceux sans contact")
     public void planifiee() throws Exception {
         JsonNode vue = lu();
-        assertThat(vue.get("etat").asText()).isEqualTo("PLANIFIEE");
+        assertThat(vue.get("etat").asString()).isEqualTo("PLANIFIEE");
         assertThat(StreamSupport.stream(vue.get("avis").get("etablissementsSansContact").spliterator(), false)
                 .map(JsonNode::asText)).containsExactly(etablissement.code());
     }
 
     @Alors("la fenêtre est annulée")
     public void annulee() throws Exception {
-        assertThat(lu().get("etat").asText()).isEqualTo("ANNULEE");
+        assertThat(lu().get("etat").asString()).isEqualTo("ANNULEE");
     }
 
     @Alors("l'acte {string} est journalisé")
@@ -159,7 +160,7 @@ public class EtapesDesPointsDEntreeDesTravauxPlanifies {
 
     @Alors("la fenêtre figure parmi les travaux annoncés")
     public void figure() throws Exception {
-        assertThat(StreamSupport.stream(lu().spliterator(), false).map(annonce -> annonce.get("identifiant").asText()))
+        assertThat(StreamSupport.stream(lu().spliterator(), false).map(annonce -> annonce.get("identifiant").asString()))
                 .contains(fenetre);
     }
 
@@ -180,7 +181,7 @@ public class EtapesDesPointsDEntreeDesTravauxPlanifies {
     private void annoncer(String corps, String role) throws Exception {
         reponse = mvc.perform(en(post(TRAVAUX), role).content(corps)).andReturn().getResponse();
         if (reponse.getStatus() == 201) {
-            fenetre = lu().get("identifiant").asText();
+            fenetre = lu().get("identifiant").asString();
         }
     }
 

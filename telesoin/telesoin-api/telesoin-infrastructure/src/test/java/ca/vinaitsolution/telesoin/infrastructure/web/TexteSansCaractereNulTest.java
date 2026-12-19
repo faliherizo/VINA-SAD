@@ -3,8 +3,9 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.exc.InvalidFormatException;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Texte JSON sans caractère nul (TI-INJ-09, ADR-0145)")
 class TexteSansCaractereNulTest {
 
-    private final ObjectMapper lecteur = new ObjectMapper().registerModule(new TexteSansCaractereNul());
+    private final ObjectMapper lecteur = JsonMapper.builder().addModule(new TexteSansCaractereNul()).build();
 
     record Demande(String libelle) {
     }
@@ -31,7 +32,7 @@ class TexteSansCaractereNulTest {
         assertThatThrownBy(() -> lecteur.readValue("{\"libelle\":\"a\\u0000b\"}", Demande.class))
                 .isInstanceOf(InvalidFormatException.class).hasMessageContaining("caractère nul");
         assertThatThrownBy(() -> lecteur.readValue("{\"cle\":\"\\u0000\"}",
-                new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() { }))
+                new tools.jackson.core.type.TypeReference<Map<String, String>>() { }))
                 .isInstanceOf(InvalidFormatException.class);
     }
 }

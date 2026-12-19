@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.infrastructure.chronologie.ReglesMinimalesFhirR4;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.io.ByteArrayInputStream;
@@ -29,7 +30,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -46,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Export complet du dossier d'un usager sur PostgreSQL (critère 3.8)")
 class ExportDuDossierSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String PILOTE = "essai.export.pilote";
     private static final String PILOTE_FHIR = "essai.export.fhir";
     private static final String LOUISE_DE_LA_DEMONSTRATION = "11111111-1111-4111-8111-111111111111";
@@ -71,7 +72,7 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
                 "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
                 .andReturn().getResponse();
         assertThat(reponse.getStatus()).as(reponse.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(201);
-        return JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asText();
+        return JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asString();
     }
 
     private static Map<String, byte[]> lire(byte[] archive) throws Exception {
@@ -116,32 +117,32 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(fichiers).containsKeys("dossier.pdf", "manifeste.json", "rubriques/note_d_intervention.json",
                 "rubriques/fiche_usager.json");
         JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
-        assertThat(manifeste.get("origine").get("etablissement").asText()).isEqualTo(ici.code());
-        assertThat(manifeste.get("origine").get("produitPar").asText()).isEqualTo(PILOTE);
-        assertThat(manifeste.get("origine").get("usager").get("identifiant").asText()).isEqualTo(louise);
+        assertThat(manifeste.get("origine").get("etablissement").asString()).isEqualTo(ici.code());
+        assertThat(manifeste.get("origine").get("produitPar").asString()).isEqualTo(PILOTE);
+        assertThat(manifeste.get("origine").get("usager").get("identifiant").asString()).isEqualTo(louise);
         // Le manifeste ne se décrit pas, ni le sceau qui le scelle (ADR-0113).
         assertThat(manifeste.get("fichiers")).hasSize(fichiers.size() - 2);
         for (JsonNode fichier : manifeste.get("fichiers")) {
-            assertThat(fichier.get("sha256").asText()).as(fichier.get("nom").asText())
-                    .isEqualTo(sha256(fichiers.get(fichier.get("nom").asText())));
+            assertThat(fichier.get("sha256").asString()).as(fichier.get("nom").asString())
+                    .isEqualTo(sha256(fichiers.get(fichier.get("nom").asString())));
         }
         // Le pilotage ne remplit pas de formulaires : les fiches sont exclues, et le manifeste le dit.
         assertThat(manifeste.get("rubriquesExclues")).anySatisfy(exclue -> {
-            assertThat(exclue.get("code").asText()).isEqualTo("FICHE_DE_FORMULAIRE");
-            assertThat(exclue.get("raison").asText()).isEqualTo("DROIT_MANQUANT");
+            assertThat(exclue.get("code").asString()).isEqualTo("FICHE_DE_FORMULAIRE");
+            assertThat(exclue.get("raison").asString()).isEqualTo("DROIT_MANQUANT");
         });
         // Les pièces jointes sont tenues (ADR-0130) : sans pièce au dossier, la rubrique est incluse, vide.
-        assertThat(manifeste.get("rubriquesExclues").findValuesAsText("code")).doesNotContain("PIECES_JOINTES");
-        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).contains("PIECES_JOINTES");
-        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code"))
+        assertThat(manifeste.get("rubriquesExclues").findValuesAsString("code")).doesNotContain("PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsString("code")).contains("PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsString("code"))
                 .contains("NOTE_D_INTERVENTION", "FICHE_USAGER").doesNotContain("FICHE_DE_FORMULAIRE");
         assertThat(fichiers.keySet()).doesNotContain("rubriques/fiche_de_formulaire.json");
 
         JsonNode notes = JSON.readTree(fichiers.get("rubriques/note_d_intervention.json"));
         assertThat(notes.get("elements")).hasSize(1);
-        assertThat(notes.get("elements").get(0).get("complements").get(0).get("texte").asText()).isEqualTo("addenda-b4");
+        assertThat(notes.get("elements").get(0).get("complements").get(0).get("texte").asString()).isEqualTo("addenda-b4");
         assertThat(JSON.readTree(fichiers.get("rubriques/fiche_usager.json")).get("modifications").get(0)
-                .get("auteur").asText()).isEqualTo("auteur-b4");
+                .get("auteur").asString()).isEqualTo("auteur-b4");
         PdfReader pdf = new PdfReader(fichiers.get("dossier.pdf"));
         assertThat(new PdfTextExtractor(pdf).getTextFromPage(1)).contains("Louise Tremblay", ici.code(), PILOTE);
 
@@ -188,8 +189,8 @@ class ExportDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(reponse.getHeader("X-Telesoin-Empreinte-Sha256")).isEqualTo(sha256(bundle));
         assertThat(ReglesMinimalesFhirR4.violations(bundle)).isEmpty();
         JsonNode lu = JSON.readTree(bundle);
-        assertThat(lu.get("type").asText()).isEqualTo("document");
-        assertThat(lu.findValuesAsText("resourceType")).contains("Composition", "Patient", "Organization");
+        assertThat(lu.get("type").asString()).isEqualTo("document");
+        assertThat(lu.findValuesAsString("resourceType")).contains("Composition", "Patient", "Organization");
         if (Boolean.getBoolean("exemple-fhir.consigner")) {
             Files.write(Path.of(EXEMPLE), bundle);
         }

@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.sonnerie;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -13,7 +14,7 @@ import java.util.Base64;
 /** Clés d'essai engendrées à la volée — aucune clé n'est versionnée —, et la vérification des JWT reçus. */
 final class Cles {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private Cles() {
     }

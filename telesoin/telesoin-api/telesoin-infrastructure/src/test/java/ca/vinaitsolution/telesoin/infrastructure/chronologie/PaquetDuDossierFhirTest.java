@@ -14,8 +14,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -39,7 +40,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Dossier exporté en FHIR R4 (critères 3.8 et 22.2)")
 class PaquetDuDossierFhirTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Instant LE = Instant.parse("2026-11-05T14:00:00Z");
     private static final IdentifiantUsager RITA = new IdentifiantUsager(new UUID(4, 39));
     private static final String SYSTEME = "urn:telesoin:etablissement:SQ-CN";
@@ -91,17 +92,17 @@ class PaquetDuDossierFhirTest {
 
     private static JsonNode ressource(JsonNode bundle, String type) {
         return StreamSupport.stream(bundle.get("entry").spliterator(), false).map(entree -> entree.get("resource"))
-                .filter(ressource -> ressource.get("resourceType").asText().equals(type)).findFirst().orElseThrow();
+                .filter(ressource -> ressource.get("resourceType").asString().equals(type)).findFirst().orElseThrow();
     }
 
     private static List<JsonNode> ressources(JsonNode bundle, String type) {
         return StreamSupport.stream(bundle.get("entry").spliterator(), false).map(entree -> entree.get("resource"))
-                .filter(ressource -> ressource.get("resourceType").asText().equals(type)).toList();
+                .filter(ressource -> ressource.get("resourceType").asString().equals(type)).toList();
     }
 
     private static JsonNode section(JsonNode bundle, String code) {
         return StreamSupport.stream(ressource(bundle, "Composition").get("section").spliterator(), false)
-                .filter(section -> section.path("code").path("coding").path(0).path("code").asText().equals(code))
+                .filter(section -> section.path("code").path("coding").path(0).path("code").asString().equals(code))
                 .findFirst().orElseThrow();
     }
 
@@ -122,20 +123,20 @@ class PaquetDuDossierFhirTest {
     void document() throws IOException {
         JsonNode bundle = bundle();
 
-        assertThat(bundle.get("type").asText()).isEqualTo("document");
-        assertThat(bundle.get("timestamp").asText()).isEqualTo("2026-11-20T09:30:00-05:00");
-        assertThat(bundle.get("identifier").get("system").asText()).isEqualTo(DossierEnFhir.RFC_3986);
-        assertThat(bundle.get("identifier").get("value").asText()).startsWith("urn:uuid:")
-                .endsWith(bundle.get("id").asText());
+        assertThat(bundle.get("type").asString()).isEqualTo("document");
+        assertThat(bundle.get("timestamp").asString()).isEqualTo("2026-11-20T09:30:00-05:00");
+        assertThat(bundle.get("identifier").get("system").asString()).isEqualTo(DossierEnFhir.RFC_3986);
+        assertThat(bundle.get("identifier").get("value").asString()).startsWith("urn:uuid:")
+                .endsWith(bundle.get("id").asString());
         JsonNode composition = bundle.get("entry").get(0).get("resource");
-        assertThat(composition.get("resourceType").asText()).isEqualTo("Composition");
-        assertThat(composition.get("status").asText()).isEqualTo("final");
-        assertThat(composition.get("type").get("coding").get(0).get("system").asText())
+        assertThat(composition.get("resourceType").asString()).isEqualTo("Composition");
+        assertThat(composition.get("status").asString()).isEqualTo("final");
+        assertThat(composition.get("type").get("coding").get(0).get("system").asString())
                 .isEqualTo(SYSTEME + ":type-de-document");
-        assertThat(composition.get("author").get(0).get("display").asText()).isEqualTo("pilote.essai");
-        assertThat(composition.get("subject").get("reference").asText()).isEqualTo("urn:uuid:" + RITA.valeur());
-        assertThat(composition.get("custodian").get("reference").asText())
-                .isEqualTo(bundle.get("entry").get(2).get("fullUrl").asText());
+        assertThat(composition.get("author").get(0).get("display").asString()).isEqualTo("pilote.essai");
+        assertThat(composition.get("subject").get("reference").asString()).isEqualTo("urn:uuid:" + RITA.valeur());
+        assertThat(composition.get("custodian").get("reference").asString())
+                .isEqualTo(bundle.get("entry").get(2).get("fullUrl").asString());
     }
 
     @Test
@@ -144,17 +145,17 @@ class PaquetDuDossierFhirTest {
         JsonNode bundle = bundle();
         JsonNode patient = ressource(bundle, "Patient");
 
-        assertThat(patient.get("id").asText()).isEqualTo(RITA.valeur().toString());
-        assertThat(patient.get("identifier").get(0).get("system").asText()).isEqualTo(SYSTEME + ":usager");
-        assertThat(patient.get("name").get(0).get("family").asText()).isEqualTo("Tremblay");
-        assertThat(patient.get("name").get(0).get("given").get(0).asText()).isEqualTo("Rita");
-        assertThat(patient.get("birthDate").asText()).isEqualTo("1941-03-02");
+        assertThat(patient.get("id").asString()).isEqualTo(RITA.valeur().toString());
+        assertThat(patient.get("identifier").get(0).get("system").asString()).isEqualTo(SYSTEME + ":usager");
+        assertThat(patient.get("name").get(0).get("family").asString()).isEqualTo("Tremblay");
+        assertThat(patient.get("name").get(0).get("given").get(0).asString()).isEqualTo("Rita");
+        assertThat(patient.get("birthDate").asString()).isEqualTo("1941-03-02");
         assertThat(patient.get("identifier")).hasSize(1);
         assertThat(patient.toString()).doesNotContain("JHN");
         JsonNode organisation = ressource(bundle, "Organization");
-        assertThat(organisation.get("identifier").get(0).get("system").asText())
+        assertThat(organisation.get("identifier").get(0).get("system").asString())
                 .isEqualTo(DossierEnFhir.REGISTRE_DES_ETABLISSEMENTS);
-        assertThat(organisation.get("identifier").get(0).get("value").asText()).isEqualTo("SQ-CN");
+        assertThat(organisation.get("identifier").get(0).get("value").asString()).isEqualTo("SQ-CN");
     }
 
     @Test
@@ -163,28 +164,28 @@ class PaquetDuDossierFhirTest {
         JsonNode bundle = bundle();
 
         JsonNode probleme = ressource(bundle, "Condition");
-        assertThat(probleme.get("code").get("text").asText()).isEqualTo("Maladie pulmonaire obstructive chronique");
+        assertThat(probleme.get("code").get("text").asString()).isEqualTo("Maladie pulmonaire obstructive chronique");
         assertThat(probleme.get("code").has("coding")).isFalse();
         assertThat(probleme.has("clinicalStatus")).isFalse();
-        assertThat(probleme.get("onsetDateTime").asText()).isEqualTo("2026-11-05T14:00:00Z");
-        assertThat(probleme.get("recordedDate").asText()).isEqualTo("2026-11-05T15:00:00Z");
-        assertThat(probleme.get("recorder").get("display").asText()).isEqualTo("inf.tremblay");
-        assertThat(probleme.get("note").get(0).get("text").asText()).isEqualTo("Actif");
-        assertThat(probleme.get("identifier").get(0).get("system").asText())
+        assertThat(probleme.get("onsetDateTime").asString()).isEqualTo("2026-11-05T14:00:00Z");
+        assertThat(probleme.get("recordedDate").asString()).isEqualTo("2026-11-05T15:00:00Z");
+        assertThat(probleme.get("recorder").get("display").asString()).isEqualTo("inf.tremblay");
+        assertThat(probleme.get("note").get(0).get("text").asString()).isEqualTo("Actif");
+        assertThat(probleme.get("identifier").get(0).get("system").asString())
                 .isEqualTo(SYSTEME + ":element:probleme-de-sante");
-        assertThat(probleme.get("identifier").get(0).get("value").asText()).isEqualTo("p-1");
+        assertThat(probleme.get("identifier").get(0).get("value").asString()).isEqualTo("p-1");
 
         JsonNode allergie = ressource(bundle, "AllergyIntolerance");
-        assertThat(allergie.get("code").get("text").asText()).isEqualTo("Pénicilline");
-        assertThat(allergie.get("patient").get("reference").asText()).isEqualTo("urn:uuid:" + RITA.valeur());
+        assertThat(allergie.get("code").get("text").asString()).isEqualTo("Pénicilline");
+        assertThat(allergie.get("patient").get("reference").asString()).isEqualTo("urn:uuid:" + RITA.valeur());
         assertThat(allergie.has("onsetDateTime")).isFalse();
         assertThat(allergie.has("criticality")).isFalse();
 
         JsonNode medication = ressource(bundle, "MedicationStatement");
-        assertThat(medication.get("status").asText()).isEqualTo("unknown");
-        assertThat(medication.get("medicationCodeableConcept").get("text").asText()).isEqualTo("Début — Furosémide");
+        assertThat(medication.get("status").asString()).isEqualTo("unknown");
+        assertThat(medication.get("medicationCodeableConcept").get("text").asString()).isEqualTo("Début — Furosémide");
         assertThat(medication.has("informationSource")).isFalse();
-        assertThat(medication.get("note").get(0).get("text").asText()).isEqualTo("40 mg die");
+        assertThat(medication.get("note").get(0).get("text").asString()).isEqualTo("40 mg die");
         assertThat(bundle.toString()).doesNotContain("snomed").doesNotContain("loinc");
     }
 
@@ -196,15 +197,15 @@ class PaquetDuDossierFhirTest {
 
         assertThat(documents).hasSize(2);
         JsonNode note = documents.stream().filter(document -> document.get("type").get("coding").get(0).get("code")
-                .asText().equals("NOTE_D_INTERVENTION")).findFirst().orElseThrow();
-        assertThat(note.get("status").asText()).isEqualTo("current");
-        assertThat(note.get("type").get("coding").get(0).get("system").asText())
+                .asString().equals("NOTE_D_INTERVENTION")).findFirst().orElseThrow();
+        assertThat(note.get("status").asString()).isEqualTo("current");
+        assertThat(note.get("type").get("coding").get(0).get("system").asString())
                 .isEqualTo(SYSTEME + ":rubrique-du-dossier");
-        assertThat(note.get("author").get(0).get("display").asText()).isEqualTo("inf.essai");
-        assertThat(note.get("context").get("period").get("start").asText()).isEqualTo("2026-11-05T14:00:00Z");
+        assertThat(note.get("author").get(0).get("display").asString()).isEqualTo("inf.essai");
+        assertThat(note.get("context").get("period").get("start").asString()).isEqualTo("2026-11-05T14:00:00Z");
         JsonNode piece = note.get("content").get(0).get("attachment");
-        assertThat(piece.get("contentType").asText()).isEqualTo("text/plain; charset=utf-8");
-        assertThat(new String(Base64.getDecoder().decode(piece.get("data").asText()), StandardCharsets.UTF_8))
+        assertThat(piece.get("contentType").asString()).isEqualTo("text/plain; charset=utf-8");
+        assertThat(new String(Base64.getDecoder().decode(piece.get("data").asString()), StandardCharsets.UTF_8))
                 .isEqualTo("""
                         Visite <à domicile>
                         Pansement refait & plaie propre.
@@ -223,15 +224,15 @@ class PaquetDuDossierFhirTest {
 
         JsonNode notes = section(bundle, "NOTE_D_INTERVENTION");
         assertThat(notes.get("entry")).hasSize(1);
-        assertThat(notes.get("text").get("div").asText()).contains("Visite &lt;à domicile&gt;")
+        assertThat(notes.get("text").get("div").asString()).contains("Visite &lt;à domicile&gt;")
                 .doesNotContain("<à domicile>");
         JsonNode fiche = section(bundle, "FICHE_USAGER");
         assertThat(fiche.has("entry")).isFalse();
-        assertThat(fiche.get("text").get("div").asText()).contains("Aucun élément au dossier.")
+        assertThat(fiche.get("text").get("div").asString()).contains("Aucun élément au dossier.")
                 .contains("agent.inscription — Fiche de l'usager — version 2 : Téléphone : 418 555-0101 → 418 555-0199")
                 .contains("agent — Fiche de l'usager — version 3</li>");
         JsonNode consentements = section(bundle, "CONSENTEMENT");
-        assertThat(consentements.get("text").get("div").asText()).contains("Aucun élément au dossier.")
+        assertThat(consentements.get("text").get("div").asString()).contains("Aucun élément au dossier.")
                 .doesNotContain("Historique");
     }
 
@@ -242,15 +243,15 @@ class PaquetDuDossierFhirTest {
 
         JsonNode fiches = section(bundle, "FICHE_DE_FORMULAIRE");
         assertThat(fiches.has("entry")).isFalse();
-        assertThat(fiches.get("emptyReason").get("coding").get(0).get("system").asText())
+        assertThat(fiches.get("emptyReason").get("coding").get(0).get("system").asString())
                 .isEqualTo(SYSTEME + ":raison-d-exclusion");
-        assertThat(fiches.get("emptyReason").get("coding").get(0).get("code").asText()).isEqualTo("DROIT_MANQUANT");
-        assertThat(section(bundle, "PIECES_JOINTES").get("emptyReason").get("coding").get(0).get("code").asText())
+        assertThat(fiches.get("emptyReason").get("coding").get(0).get("code").asString()).isEqualTo("DROIT_MANQUANT");
+        assertThat(section(bundle, "PIECES_JOINTES").get("emptyReason").get("coding").get(0).get("code").asString())
                 .isEqualTo("NON_TENUE");
         JsonNode sections = ressource(bundle, "Composition").get("section");
         JsonNode limites = sections.get(sections.size() - 1);
-        assertThat(limites.get("title").asText()).isEqualTo("Limites de l'export");
-        assertThat(limites.get("text").get("div").asText()).contains("non confirmé").contains("question 3.8");
+        assertThat(limites.get("title").asString()).isEqualTo("Limites de l'export");
+        assertThat(limites.get("text").get("div").asString()).contains("non confirmé").contains("question 3.8");
     }
 
     @Test
@@ -282,35 +283,35 @@ class PaquetDuDossierFhirTest {
 
         assertThat(ReglesMinimalesFhirR4.violations(octets)).isEmpty();
         List<JsonNode> pieces = ressources(bundle, "DocumentReference").stream().filter(document ->
-                document.path("type").path("coding").path(0).path("code").asText().equals("PIECES_JOINTES")).toList();
+                document.path("type").path("coding").path(0).path("code").asString().equals("PIECES_JOINTES")).toList();
         assertThat(pieces).hasSize(2);
         JsonNode photo = pieces.get(0);
-        assertThat(photo.get("status").asText()).isEqualTo("current");
-        assertThat(photo.get("identifier").get(0).get("system").asText()).isEqualTo(
+        assertThat(photo.get("status").asString()).isEqualTo("current");
+        assertThat(photo.get("identifier").get(0).get("system").asString()).isEqualTo(
                 "urn:telesoin:etablissement:" + PaquetDuDossierZipTest.PHOTO_ETABLISSEMENT + ":piece-jointe");
-        assertThat(photo.get("category").get(0).get("text").asText()).isEqualTo("Photo clinique");
-        assertThat(photo.get("description").asText()).isEqualTo("Plaie au talon");
+        assertThat(photo.get("category").get(0).get("text").asString()).isEqualTo("Photo clinique");
+        assertThat(photo.get("description").asString()).isEqualTo("Plaie au talon");
         JsonNode joint = photo.get("content").get(0).get("attachment");
-        assertThat(java.util.Base64.getDecoder().decode(joint.get("data").asText()))
+        assertThat(java.util.Base64.getDecoder().decode(joint.get("data").asString()))
                 .isEqualTo(PaquetDuDossierZipTest.PNG);
-        assertThat(joint.get("hash").asText()).isEqualTo(java.util.Base64.getEncoder().encodeToString(
+        assertThat(joint.get("hash").asString()).isEqualTo(java.util.Base64.getEncoder().encodeToString(
                 PaquetDuDossierZip.condensat("SHA-1").digest(PaquetDuDossierZipTest.PNG)));
-        assertThat(joint.get("contentType").asText()).isEqualTo("image/png");
+        assertThat(joint.get("contentType").asString()).isEqualTo("image/png");
         assertThat(joint.get("size").asLong()).isEqualTo(PaquetDuDossierZipTest.PNG.length);
-        assertThat(joint.get("title").asText()).isEqualTo("plaie.png");
-        assertThat(joint.get("creation").asText()).isEqualTo("2026-11-05T14:00:00Z");
+        assertThat(joint.get("title").asString()).isEqualTo("plaie.png");
+        assertThat(joint.get("creation").asString()).isEqualTo("2026-11-05T14:00:00Z");
         assertThat(joint.has("url")).isFalse();
 
         JsonNode retiree = pieces.get(1);
-        assertThat(retiree.get("status").asText()).isEqualTo("entered-in-error");
-        assertThat(retiree.get("description").asText()).contains("Mauvais usager");
+        assertThat(retiree.get("status").asString()).isEqualTo("entered-in-error");
+        assertThat(retiree.get("description").asString()).contains("Mauvais usager");
         assertThat(retiree.get("content").get(0).get("attachment").has("data")).isFalse();
         assertThat(lues).containsExactly(PaquetDuDossierZipTest.PHOTO.identifiant());
 
         JsonNode section = section(bundle, "PIECES_JOINTES");
         assertThat(section.get("entry")).hasSize(2);
         assertThat(section.has("emptyReason")).isFalse();
-        assertThat(section.get("text").get("div").asText()).contains("Plaie au talon", "retirée, contenu non livré");
+        assertThat(section.get("text").get("div").asString()).contains("Plaie au talon", "retirée, contenu non livré");
     }
 
     @Test
@@ -327,7 +328,7 @@ class PaquetDuDossierFhirTest {
         JsonNode joint = ressources(JSON.readTree(octets), "DocumentReference").getFirst().get("content").get(0)
                 .get("attachment");
         assertThat(joint.has("data")).isFalse();
-        assertThat(joint.get("url").asText()).isEqualTo("pieces-jointes/"
+        assertThat(joint.get("url").asString()).isEqualTo("pieces-jointes/"
                 + dossier.entete().usager().identifiant().valeur() + "/" + PaquetDuDossierZipTest.PHOTO.identifiant()
                 + "-plaie.png");
     }
@@ -339,6 +340,6 @@ class PaquetDuDossierFhirTest {
                 .entete()).piecesLues(List.of(), piece -> new byte[0]).dossier();
         JsonNode section = section(JSON.readTree(DossierEnFhir.octets(dossier)), "PIECES_JOINTES");
         assertThat(section.has("entry")).isFalse();
-        assertThat(section.get("text").get("div").asText()).contains("Aucune pièce jointe au dossier.");
+        assertThat(section.get("text").get("div").asString()).contains("Aucune pièce jointe au dossier.");
     }
 }

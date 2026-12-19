@@ -15,8 +15,9 @@ import ca.vinaitsolution.telesoin.domain.suivi.DepotEpisodesSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.EpisodeSuivi;
 import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -46,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaMedicationEnSad {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String[] INTERVENANTE = {"essai.role_ts_intervenant", "ROLE_TS_INTERVENANT"};
     private static final String[] PILOTE = {"essai.role_ts_pilotage", "ROLE_TS_PILOTAGE"};
     private static final String[] ADMINISTRATION = {"essai.role_ts_administration", "ROLE_TS_ADMINISTRATION"};
@@ -88,7 +89,7 @@ public class EtapesDesPointsDEntreeDeLaMedicationEnSad {
         executer(comme(post("/api/usagers/" + rita + "/sante/medication"), ici, INTERVENANTE)
                 .content(JSON.writeValueAsString(ligne)));
         assertThat(reponse.getStatus()).as(texte()).isEqualTo(201);
-        metoprolol = JSON.readTree(texte()).get(0).get("identifiant").asText();
+        metoprolol = JSON.readTree(texte()).get(0).get("identifiant").asString();
     }
 
     @Etantdonné("une prise de Metoprolol prévue à 8 h pour Rita")
@@ -125,7 +126,7 @@ public class EtapesDesPointsDEntreeDeLaMedicationEnSad {
 
     @Quand("l'intervenante consigne la prise de 8 h donnée")
     public void documenter() throws Exception {
-        String prevue = JSON.readTree(texte()).get("administrations").get(0).get("identifiant").asText();
+        String prevue = JSON.readTree(texte()).get("administrations").get(0).get("identifiant").asString();
         administrer(INTERVENANTE, administration("DONNEE", Map.of("administreeA", huitHeures(), "dose", "1 comprimé",
                 "realise", prevue)));
     }
@@ -209,7 +210,7 @@ public class EtapesDesPointsDEntreeDeLaMedicationEnSad {
 
     @Alors("une tâche d'origine {string} est ouverte pour Rita")
     public void tache(String origine) throws Exception {
-        String observation = JSON.readTree(texte()).get("observations").get(0).get("identifiant").asText();
+        String observation = JSON.readTree(texte()).get("observations").get(0).get("identifiant").asString();
         assertThat(jdbc.queryForList("select fait_declencheur from tache where etablissement = ? and usager_id = ? "
                 + "and origine = ?", UUID.class, ici.code(), rita, origine)).containsExactly(UUID.fromString(observation));
     }
@@ -258,8 +259,8 @@ public class EtapesDesPointsDEntreeDeLaMedicationEnSad {
         String corps = mvc.perform(comme(get("/api/referentiels/" + type), ici, PILOTE)).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         for (JsonNode valeur : JSON.readTree(corps)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

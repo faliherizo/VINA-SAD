@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class ConfigurationAssistantTest {
 
     private final ConfigurationAssistant configuration = new ConfigurationAssistant();
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
     private AssistantConversationnel choisir(String moteur, String modele, String cle, String url,
                                              boolean horsDuParc) {

@@ -259,7 +259,8 @@ d'architecture avant le début de la release concernée.
 | [0273](ADR-0273-horodatage-par-document-et-vinasign-time.md) | Horodaté ou simplement signé : une règle par document, réglable par l'établissement, et VinaSign Time (RFC 3161) comme autorité d'horodatage | 4.8, 7.6, 20.2, 22.1 | US-653 | — |
 | [0274](ADR-0274-temoin-de-session-date-pour-l-application-installee.md) | Témoin de session daté (8 h) pour la seule application installée, qui se nomme par `X-Telesoin-Client` : iOS effaçait à la fermeture un témoin sans durée; navigateurs inchangés, fin de session toujours décidée au serveur | Devis 18.14, 23.7, 6.8; ADR-0025, ADR-0049 | US-654 | R2 |
 | [0275](ADR-0275-message-a-l-equipe-dans-les-mots-de-la-personne.md) | Une question renvoyée à l'équipe part dans les mots de la personne : le brouillon du modèle est ignoré, quel que soit le moteur (réassurance clinique inventée observée avec un petit modèle) | Contrat 10.26; ADR-0020, ADR-0027 | US-628 | — |
+| [0276](ADR-0276-migration-spring-boot-4.md) | L'API passe de Spring Boot 3.5.16 à 4.0.11 (Spring Framework 7.0.12, Spring Security 7.0.10, Hibernate 7.2, Jackson 3 aux défauts de Jackson 2, Tomcat 11, JUnit 6, Testcontainers 2) : les 35 exceptions Spring du registre sont retirées; Liquibase reste en 4.31.1 (la 5.0 est sous FSL, non libre) | Devis 13.11, 16.3, 16.4; ADR-0046, ADR-0106 | US-655 | — |
 
 Décisions de l'ancienne analyse (ADR-01 à ADR-07 synthétiques) : reprises et détaillées ici; le choix
-« React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 3.5, PostgreSQL 16,
+« React / PWA » est **abandonné** au profit de la pile réelle (Angular 21, Spring Boot 4.0, PostgreSQL 16,
 Expo) — voir errata E-01.

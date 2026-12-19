@@ -9,8 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Socle organisationnel SAD sur PostgreSQL (critères 1.3, 12.1)")
 class SocleOrganisationnelSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final java.util.concurrent.atomic.AtomicInteger NAMS = new java.util.concurrent.atomic.AtomicInteger();
     private static final String CIBLE = "chargeDeCasCibleParIntervenant";
     private static final List<String> RLS_GASPESIE = List.of("La Côte-de-Gaspé", "La Baie-des-Chaleurs",
@@ -98,8 +99,8 @@ class SocleOrganisationnelSurPostgresTest extends SurPostgresReel {
         JsonNode valeurs = JSON.readTree(mvc.perform(pilote(get("/api/referentiels/" + type), etablissement))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         for (JsonNode valeur : valeurs) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -309,8 +310,8 @@ class SocleOrganisationnelSurPostgresTest extends SurPostgresReel {
                         .header("X-Telesoin-Etablissement", etablissement.code())
                         .header("X-Telesoin-Roles", "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
-        return Duration.between(Instant.parse(paquet.get("telechargeA").asText()),
-                Instant.parse(paquet.get("expireA").asText()));
+        return Duration.between(Instant.parse(paquet.get("telechargeA").asString()),
+                Instant.parse(paquet.get("expireA").asString()));
     }
 
     private org.springframework.test.web.servlet.ResultActions surcharge(IdentifiantEtablissement etablissement,

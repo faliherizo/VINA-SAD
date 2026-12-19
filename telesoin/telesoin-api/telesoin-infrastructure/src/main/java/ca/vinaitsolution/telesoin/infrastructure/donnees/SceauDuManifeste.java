@@ -1,9 +1,10 @@
 package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.SerializationFeature;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,7 +26,7 @@ public final class SceauDuManifeste {
     static final String VERIFICATION_INTERNE = "Sceau interne (aucun jeton cryptographique) : comparer sha256sum "
             + "manifeste.json à l'empreinte ci-dessus, puis chaque fichier à son empreinte au manifeste; l'empreinte "
             + "est aussi consignée à la preuve du paquet.";
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     private SceauDuManifeste() {
     }
@@ -56,7 +57,7 @@ public final class SceauDuManifeste {
     static byte[] json(Object description) {
         try {
             return JSON.writeValueAsBytes(description);
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalStateException("Description du sceau impossible à écrire.", impossible);
         }
     }

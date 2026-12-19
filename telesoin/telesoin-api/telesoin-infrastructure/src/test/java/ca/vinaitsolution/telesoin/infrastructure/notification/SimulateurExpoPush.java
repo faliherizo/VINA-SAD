@@ -1,9 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.notification;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -41,7 +43,7 @@ public final class SimulateurExpoPush implements AutoCloseable {
 
     static final String CHEMIN = "/--/api/v2/push/send";
     static final String CHEMIN_DES_RECUS = "/--/api/v2/push/getReceipts";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern JETON = Pattern.compile("^Expo(nent)?PushToken\\[[^\\]]+]$");
 
     /** Une requête reçue : son corps et ses en-têtes. */
@@ -165,9 +167,9 @@ public final class SimulateurExpoPush implements AutoCloseable {
             return reponse.toString();
         }
         for (JsonNode id : ids) {
-            String jeton = jetonsParTicket.get(id.asText());
+            String jeton = jetonsParTicket.get(id.asString());
             if (jeton != null) {
-                data.set(id.asText(), recu(jeton));
+                data.set(id.asString(), recu(jeton));
             }
         }
         return reponse.toString();
@@ -188,7 +190,7 @@ public final class SimulateurExpoPush implements AutoCloseable {
         byte[] octets = echange.getRequestBody().readAllBytes();
         try {
             return JSON.readTree(octets);
-        } catch (IOException illisible) {
+        } catch (JacksonException illisible) {
             return JSON.nullNode();
         }
     }
@@ -203,7 +205,7 @@ public final class SimulateurExpoPush implements AutoCloseable {
             return "Le corps est un tableau de 1 à 100 messages.";
         }
         for (JsonNode message : corps) {
-            if (!JETON.matcher(message.path("to").asText()).matches()) {
+            if (!JETON.matcher(message.path("to").asString()).matches()) {
                 return "\"to\" doit être un jeton Expo.";
             }
         }
@@ -214,7 +216,7 @@ public final class SimulateurExpoPush implements AutoCloseable {
         ObjectNode reponse = JSON.createObjectNode();
         ArrayNode data = reponse.putArray("data");
         for (JsonNode message : messages) {
-            data.add(ticket(message.path("to").asText()));
+            data.add(ticket(message.path("to").asString()));
         }
         if (reponseTronquee) {
             reponseTronquee = false;

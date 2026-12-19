@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotEvaluationsRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.DepotFormatsRsipa;
 import ca.vinaitsolution.telesoin.domain.usager.RepertoireRsipaDesUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.UsagerApparie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -36,7 +37,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,7 +54,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Évaluations du RSIPA lues d'un fichier CSV sur PostgreSQL (addenda 1, Q13; ADR-0177)")
 class EvaluationsRsipaSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final String ENTETE = "NAM;NO_USAGER_RSIPA;NOM;DATE_EVALUATION;PROFIL_ISO_SMAF;SCORE_SMAF;"
             + "TYPE_EVALUATION;NO_EVALUATION;SOMMAIRE_OEMC";
@@ -214,7 +215,7 @@ class EvaluationsRsipaSurPostgresTest extends SurPostgresReel {
         assertThat(essai.get("comptes").get("aVerser").asInt()).isOne();
         assertThat(essai.get("comptes").get("ambigues").asInt()).isOne();
         assertThat(essai.get("comptes").get("rejetees").asInt()).isOne();
-        assertThat(essai.get("lignes").get(1).get("motif").asText()).isEqualTo("IDENTIFIANTS_DISCORDANTS");
+        assertThat(essai.get("lignes").get(1).get("motif").asString()).isEqualTo("IDENTIFIANTS_DISCORDANTS");
         assertThat(essai.toString()).as("le NAM lu n'est pas recopié").doesNotContain(namLouise);
         assertThat(jdbc.queryForObject("select count(*) from evaluation_rsipa where etablissement = ?", Long.class,
                 ici.code())).as("l'essai ne verse rien").isZero();
@@ -324,7 +325,7 @@ class EvaluationsRsipaSurPostgresTest extends SurPostgresReel {
         }
         List<String> systemes = new ArrayList<>();
         lire(comme(get("/api/referentiels/systeme-source"), ici, "ROLE_TS_PILOTAGE"), 200)
-                .forEach(valeur -> systemes.add(valeur.get("code").asText()));
+                .forEach(valeur -> systemes.add(valeur.get("code").asString()));
         assertThat(systemes).as("le RSIPA est un système source semé").contains("RSIPA", "ICLSC", "IPM");
     }
 }

@@ -13,9 +13,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,7 +35,7 @@ public class DepotTableauxDeBordJpa implements DepotTableauxDeBord {
     };
 
     private final TableauxDeBordRepository tableaux;
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
 
     public DepotTableauxDeBordJpa(TableauxDeBordRepository tableaux) {
         this.tableaux = tableaux;
@@ -118,7 +119,7 @@ public class DepotTableauxDeBordJpa implements DepotTableauxDeBord {
     private List<TuileEnregistree> lire(String texte) {
         try {
             return json.readValue(texte, TUILES);
-        } catch (JsonProcessingException illisible) {
+        } catch (JacksonException illisible) {
             throw new IllegalStateException("Tuiles de tableau de bord illisibles en base.", illisible);
         }
     }

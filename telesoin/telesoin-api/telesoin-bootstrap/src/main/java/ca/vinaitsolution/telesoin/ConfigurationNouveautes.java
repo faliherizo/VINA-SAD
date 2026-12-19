@@ -7,7 +7,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotNotesDeVersion;
 import ca.vinaitsolution.telesoin.domain.plateforme.SourceDeLaVersion;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.NotesDeLivraisonRessource;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.VersionDeLaConstruction;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.ZoneId;

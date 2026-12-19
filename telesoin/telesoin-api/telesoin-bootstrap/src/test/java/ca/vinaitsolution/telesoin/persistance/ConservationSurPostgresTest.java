@@ -33,8 +33,9 @@ import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -51,7 +52,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -67,7 +68,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Conservation, gel et épuration sur PostgreSQL (critères 16.19, 16.14)")
 class ConservationSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
 
     @Autowired private MockMvc mvc;
@@ -112,8 +113,8 @@ class ConservationSurPostgresTest extends SurPostgresReel {
 
     private String categorie(IdentifiantEtablissement ici, String libelle) throws Exception {
         for (JsonNode categorie : lire(admin(get("/api/conservation/calendrier"), ici, "admin.a"), 200).get("categories")) {
-            if (categorie.get("libelle").asText().equals(libelle)) {
-                return categorie.get("identifiant").asText();
+            if (categorie.get("libelle").asString().equals(libelle)) {
+                return categorie.get("identifiant").asString();
             }
         }
         throw new AssertionError("catégorie absente : " + libelle);
@@ -155,8 +156,8 @@ class ConservationSurPostgresTest extends SurPostgresReel {
 
         JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
         assertThat(proposee.get("elements")).hasSize(1);
-        assertThat(proposee.get("elements").get(0).get("usager").asText()).isEqualTo(echu.toString());
-        String identifiant = proposee.get("identifiant").asText();
+        assertThat(proposee.get("elements").get(0).get("usager").asString()).isEqualTo(echu.toString());
+        String identifiant = proposee.get("identifiant").asString();
 
         lire(admin(post("/api/conservation/epurations/" + identifiant + "/approbation"), ici, "admin.a")
                 .content("{}"), 403);
@@ -164,9 +165,9 @@ class ConservationSurPostgresTest extends SurPostgresReel {
         JsonNode executee = lire(admin(post("/api/conservation/epurations/" + identifiant + "/approbation"), ici,
                 "admin.b").content("{\"motif\":\"Conforme\"}"), 200);
 
-        assertThat(executee.get("situation").asText()).isEqualTo("APPROUVEE");
+        assertThat(executee.get("situation").asString()).isEqualTo("APPROUVEE");
         assertThat(executee.get("rapport").get("detruits").asInt()).isOne();
-        String instruction = executee.get("rapport").get("resultats").get(0).get("instruction").asText();
+        String instruction = executee.get("rapport").get("resultats").get(0).get("instruction").asString();
         assertThat(jdbc.queryForObject("select count(*) from usager where identifiant = ?", Long.class, echu)).isZero();
         assertThat(jdbc.queryForObject("select count(*) from usager where identifiant in (?, ?, ?)", Long.class,
                 gele, recent, ailleurs)).isEqualTo(3);
@@ -183,7 +184,7 @@ class ConservationSurPostgresTest extends SurPostgresReel {
         assertThat(lire(admin(get("/api/conservation/epurations"), ici, "admin.c"), 200).get(0).get("detruits").asInt())
                 .isOne();
         assertThat(lire(admin(get("/api/conservation/epurations/" + identifiant), ici, "admin.c"), 200)
-                .get("rapport").get("executeePar").asText()).isEqualTo("admin.b");
+                .get("rapport").get("executeePar").asString()).isEqualTo("admin.b");
     }
 
     @Test
@@ -250,12 +251,12 @@ class ConservationSurPostgresTest extends SurPostgresReel {
 
         JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
         assertThat(proposee.get("elements").get(0).get("volume").asInt()).isOne();
-        JsonNode executee = lire(admin(post("/api/conservation/epurations/" + proposee.get("identifiant").asText()
+        JsonNode executee = lire(admin(post("/api/conservation/epurations/" + proposee.get("identifiant").asString()
                 + "/approbation"), ici, "admin.b").content("{}"), 200);
 
         JsonNode resultat = executee.get("rapport").get("resultats").get(0);
         assertThat(resultat.get("volume").asInt()).isOne();
-        assertThat(resultat.get("detail").asText()).contains("première entrée qui désigne un usager gelé");
+        assertThat(resultat.get("detail").asString()).contains("première entrée qui désigne un usager gelé");
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and auteur = "
                 + "'inf.ancien'", Long.class, ici.code())).as("l'entrée gelée et celle qui la suit").isEqualTo(2);
         assertThat(verifier.executer(new ContexteAutorisation("admin.a", ici, Set.of(),
@@ -278,7 +279,7 @@ class ConservationSurPostgresTest extends SurPostgresReel {
 
         JsonNode proposee = lire(admin(post("/api/conservation/epurations"), ici, "admin.a"), 201);
         assertThat(proposee.get("elements").get(0).get("volume").asInt()).isEqualTo(3);
-        JsonNode executee = lire(admin(post("/api/conservation/epurations/" + proposee.get("identifiant").asText()
+        JsonNode executee = lire(admin(post("/api/conservation/epurations/" + proposee.get("identifiant").asString()
                 + "/approbation"), ici, "admin.b").content("{}"), 200);
 
         assertThat(executee.get("rapport").get("resultats").get(0).get("volume").asInt()).isEqualTo(3);

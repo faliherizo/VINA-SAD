@@ -15,8 +15,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEquipe;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.io.ByteArrayInputStream;
@@ -45,7 +46,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Archive de l'export d'un dossier (critère 3.8)")
 class PaquetDuDossierZipTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final Instant LE = Instant.parse("2026-11-05T14:00:00Z");
     private static final IdentifiantUsager RITA = new IdentifiantUsager(new UUID(4, 19));
@@ -138,7 +139,7 @@ class PaquetDuDossierZipTest {
         Map<String, byte[]> fichiers = lire(paquet.octets());
         assertThat(scelles).containsExactly("SQ-CN");
         assertThat(fichiers.keySet()).endsWith("manifeste.json", "manifeste.sceau.json", "manifeste.p7s");
-        assertThat(JSON.readTree(fichiers.get("manifeste.sceau.json")).get("empreinte").asText())
+        assertThat(JSON.readTree(fichiers.get("manifeste.sceau.json")).get("empreinte").asString())
                 .isEqualTo(PaquetDuDossierZip.sha256(fichiers.get("manifeste.json")));
         assertThat(JSON.readTree(fichiers.get("manifeste.json")).get("fichiers")).hasSize(5);
     }
@@ -155,44 +156,44 @@ class PaquetDuDossierZipTest {
                 "rubriques/allergie.json", "rubriques/mesure.json", "rubriques/fiche_usager.json", "manifeste.json");
 
         JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
-        assertThat(manifeste.get("format").asText()).isEqualTo("telesoin-dossier-usager/manifeste/1");
-        assertThat(manifeste.get("origine").get("etablissement").asText()).isEqualTo("SQ-CN");
-        assertThat(manifeste.get("origine").get("produitPar").asText()).isEqualTo("pilote.essai");
-        assertThat(manifeste.get("origine").get("produitLe").asText()).isEqualTo("2026-11-20T09:30-05:00");
-        assertThat(manifeste.get("origine").get("fuseau").asText()).isEqualTo("America/Toronto");
-        assertThat(manifeste.get("origine").get("usager").get("nom").asText()).isEqualTo("Tremblay");
-        assertThat(manifeste.get("formatDArchivage").asText()).contains("Non confirmé",
+        assertThat(manifeste.get("format").asString()).isEqualTo("telesoin-dossier-usager/manifeste/1");
+        assertThat(manifeste.get("origine").get("etablissement").asString()).isEqualTo("SQ-CN");
+        assertThat(manifeste.get("origine").get("produitPar").asString()).isEqualTo("pilote.essai");
+        assertThat(manifeste.get("origine").get("produitLe").asString()).isEqualTo("2026-11-20T09:30-05:00");
+        assertThat(manifeste.get("origine").get("fuseau").asString()).isEqualTo("America/Toronto");
+        assertThat(manifeste.get("origine").get("usager").get("nom").asString()).isEqualTo("Tremblay");
+        assertThat(manifeste.get("formatDArchivage").asString()).contains("Non confirmé",
                 "PDF/A-2b (ISO 19005-2:2011", "sRGB", "XMP", "ni FHIR ni CDA");
         assertThat(manifeste.get("fichiers")).hasSize(5);
         for (JsonNode fichier : manifeste.get("fichiers")) {
-            byte[] contenu = fichiers.get(fichier.get("nom").asText());
-            assertThat(fichier.get("sha256").asText()).as(fichier.get("nom").asText())
+            byte[] contenu = fichiers.get(fichier.get("nom").asString());
+            assertThat(fichier.get("sha256").asString()).as(fichier.get("nom").asString())
                     .isEqualTo(PaquetDuDossierZip.sha256(contenu));
             assertThat(fichier.get("octets").asLong()).isEqualTo(contenu.length);
         }
-        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).containsExactly(
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsString("code")).containsExactly(
                 "NOTE_D_INTERVENTION", "ALLERGIE", "MESURE", "FICHE_USAGER");
-        assertThat(manifeste.get("rubriquesExclues").findValuesAsText("code"))
+        assertThat(manifeste.get("rubriquesExclues").findValuesAsString("code"))
                 .containsExactly("FICHE_DE_FORMULAIRE", "PIECES_JOINTES");
-        assertThat(manifeste.get("rubriquesExclues").get(0).get("raison").asText()).isEqualTo("DROIT_MANQUANT");
-        assertThat(manifeste.get("rubriquesExclues").get(1).get("motif").asText()).contains("ne tient pas");
+        assertThat(manifeste.get("rubriquesExclues").get(0).get("raison").asString()).isEqualTo("DROIT_MANQUANT");
+        assertThat(manifeste.get("rubriquesExclues").get(1).get("motif").asString()).contains("ne tient pas");
         assertThat(manifeste.get("limites")).hasSize(3);
-        assertThat(manifeste.get("limites").get(1).asText()).contains("page après page", "ne s'appliquent pas");
+        assertThat(manifeste.get("limites").get(1).asString()).contains("page après page", "ne s'appliquent pas");
 
         JsonNode note = JSON.readTree(fichiers.get("rubriques/note_d_intervention.json"));
-        assertThat(note.get("usager").asText()).isEqualTo(RITA.valeur().toString());
+        assertThat(note.get("usager").asString()).isEqualTo(RITA.valeur().toString());
         JsonNode element = note.get("elements").get(0);
-        assertThat(element.get("effetA").asText()).isEqualTo("2026-11-05T14:00:00Z");
-        assertThat(element.get("equipe").asText()).isEqualTo(new UUID(7, 1).toString());
-        assertThat(element.get("signalements").get(0).asText()).isEqualTo("Note tardive");
-        assertThat(element.get("complements").get(0).get("texte").asText()).isEqualTo("Famille avisée.");
-        assertThat(element.get("lieA").asText()).isEqualTo("n-0");
+        assertThat(element.get("effetA").asString()).isEqualTo("2026-11-05T14:00:00Z");
+        assertThat(element.get("equipe").asString()).isEqualTo(new UUID(7, 1).toString());
+        assertThat(element.get("signalements").get(0).asString()).isEqualTo("Note tardive");
+        assertThat(element.get("complements").get(0).get("texte").asString()).isEqualTo("Famille avisée.");
+        assertThat(element.get("lieA").asString()).isEqualTo("n-0");
         JsonNode mesure = JSON.readTree(fichiers.get("rubriques/mesure.json")).get("elements").get(0);
         assertThat(mesure.get("auteur").isNull()).isTrue();
         assertThat(mesure.get("equipe").isNull()).isTrue();
         assertThat(mesure.get("lieA").isNull()).isTrue();
         JsonNode modification = JSON.readTree(fichiers.get("rubriques/fiche_usager.json")).get("modifications").get(0);
-        assertThat(modification.get("changements").get(0).asText()).isEqualTo("Téléphone : 418 555-0101 → 418 555-0199");
+        assertThat(modification.get("changements").get(0).asString()).isEqualTo("Téléphone : 418 555-0101 → 418 555-0199");
     }
 
     @Test
@@ -272,25 +273,25 @@ class PaquetDuDossierZipTest {
 
         JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
         JsonNode photo = java.util.stream.StreamSupport.stream(manifeste.get("fichiers").spliterator(), false)
-                .filter(fichier -> fichier.get("nom").asText().equals(chemin)).findFirst().orElseThrow();
-        assertThat(photo.get("sha256").asText()).isEqualTo(PHOTO.fichier().empreinte());
+                .filter(fichier -> fichier.get("nom").asString().equals(chemin)).findFirst().orElseThrow();
+        assertThat(photo.get("sha256").asString()).isEqualTo(PHOTO.fichier().empreinte());
         assertThat(photo.get("octets").asLong()).isEqualTo(PNG.length);
-        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).containsExactly(
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsString("code")).containsExactly(
                 "NOTE_D_INTERVENTION", "PIECES_JOINTES");
         assertThat(manifeste.get("rubriquesIncluses").get(1).get("elements").asInt()).isEqualTo(2);
         assertThat(manifeste.get("rubriquesExclues")).isEmpty();
 
         JsonNode pieces = JSON.readTree(fichiers.get("rubriques/pieces_jointes.json"));
-        assertThat(pieces.get("format").asText()).isEqualTo("telesoin-dossier-usager/pieces-jointes/1");
+        assertThat(pieces.get("format").asString()).isEqualTo("telesoin-dossier-usager/pieces-jointes/1");
         assertThat(pieces.get("pieces")).hasSize(2);
         JsonNode versee = pieces.get("pieces").get(0);
-        assertThat(versee.get("fichier").asText()).isEqualTo(chemin);
-        assertThat(versee.get("categorie").asText()).isEqualTo("Photo clinique");
-        assertThat(versee.get("analyseAntivirus").asText()).isEqualTo("SAIN");
+        assertThat(versee.get("fichier").asString()).isEqualTo(chemin);
+        assertThat(versee.get("categorie").asString()).isEqualTo("Photo clinique");
+        assertThat(versee.get("analyseAntivirus").asString()).isEqualTo("SAIN");
         assertThat(versee.get("retiree").asBoolean()).isFalse();
         JsonNode retiree = pieces.get("pieces").get(1);
         assertThat(retiree.get("retiree").asBoolean()).isTrue();
-        assertThat(retiree.get("motifDuRetrait").asText()).isEqualTo("Mauvais usager");
+        assertThat(retiree.get("motifDuRetrait").asString()).isEqualTo("Mauvais usager");
         assertThat(retiree.get("fichier").isNull()).as("le contenu d'une pièce retirée n'est pas livré").isTrue();
 
         assertThat(texteDuPdf(fichiers.get("dossier.pdf"))).contains("Pièces jointes", "Plaie au talon",

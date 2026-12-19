@@ -30,8 +30,9 @@ import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.RattachementDeLUsager;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -57,7 +58,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDeLAccesAuDossierLimiteAuTerritoire {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String MODULE = "usager";
     private static final String CLE = "accesAuDossierLimiteAuTerritoire";
     private static final String PARC = "ROLE_TS_PARC";
@@ -146,9 +147,9 @@ public class EtapesDeLAccesAuDossierLimiteAuTerritoire {
     public void parametre(String cle, String module, String valeur) throws Exception {
         assertThat(reponse.getStatus()).isEqualTo(200);
         for (JsonNode vue : JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8))) {
-            if (module.equals(vue.get("module").asText())) {
-                assertThat(vue.get("champs").findValuesAsText("cle")).contains(cle);
-                assertThat(vue.get("enVigueur").get(cle).asText()).isEqualTo(valeur);
+            if (module.equals(vue.get("module").asString())) {
+                assertThat(vue.get("champs").findValuesAsString("cle")).contains(cle);
+                assertThat(vue.get("enVigueur").get(cle).asString()).isEqualTo(valeur);
                 return;
             }
         }
@@ -183,7 +184,7 @@ public class EtapesDeLAccesAuDossierLimiteAuTerritoire {
                 {"code":"DOSSIER_EQUIPE","libelle":"Dossier de l'équipe","permissions":["dossier-sante.dossier.consulter"]}
                 """)).andReturn().getResponse();
         repond(201);
-        String role = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("id").asText();
+        String role = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("id").asString();
         reponse = mvc.perform(comme(put(roles + "/" + role + "/portee"), administration(), ADMIN)
                 .content("{\"portee\":\"EQUIPE\"}")).andReturn().getResponse();
         repond(200);

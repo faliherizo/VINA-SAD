@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import ca.vinaitsolution.telesoin.domain.identite.CalculTotp;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public interface ContratDeLActivation {
 
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     String NAISSANCE = "1948-05-31";
     String MOT_DE_PASSE = "Un mot de passe assez long 643";
 
@@ -113,14 +114,14 @@ public interface ContratDeLActivation {
     private String inscrire() throws Exception {
         return lire(comme(post("/api/registre-usagers"), etablissement(), "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Rita",
-                        "dateDeNaissance", NAISSANCE))), 201).get("identifiant").asText();
+                        "dateDeNaissance", NAISSANCE))), 201).get("identifiant").asString();
     }
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), etablissement(), "ROLE_TS_PILOTAGE"),
                 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -129,8 +130,8 @@ public interface ContratDeLActivation {
     private Recue inviter(String usager, Map<String, Object> demande) throws Exception {
         JsonNode remise = lire(infirmiere(post("/api/registre-usagers/" + usager + "/portail/invitations"))
                 .content(JSON.writeValueAsString(demande)), 201);
-        return new Recue(remise.get("lienDActivation").asText().substring("/activation#jeton=".length()),
-                remise.get("codeDeRemise").asText(), remise.get("invitation").get("identifiant").asText());
+        return new Recue(remise.get("lienDActivation").asString().substring("/activation#jeton=".length()),
+                remise.get("codeDeRemise").asString(), remise.get("invitation").get("identifiant").asString());
     }
 
     private Recue inviterLUsager(String usager) throws Exception {
@@ -143,13 +144,13 @@ public interface ContratDeLActivation {
 
     private String etatDeLInvitationDeLUsager(String usager) throws Exception {
         return lire(infirmiere(get("/api/registre-usagers/" + usager + "/portail")), 200)
-                .get("invitationDeLUsager").get("etat").asText();
+                .get("invitationDeLUsager").get("etat").asString();
     }
 
     private List<String> comptesDe(String etablissement) throws Exception {
         List<String> identifiants = new ArrayList<>();
         lire(comme(get("/api/administration/comptes"), etablissement, "ROLE_TS_ADMINISTRATION"), 200)
-                .forEach(compte -> identifiants.add(compte.get("identifiant").asText()));
+                .forEach(compte -> identifiants.add(compte.get("identifiant").asString()));
         return identifiants;
     }
 
@@ -199,15 +200,15 @@ public interface ContratDeLActivation {
 
         JsonNode active = lire(activation(recue, recue.code().toLowerCase(), NAISSANCE, adresse()), 200);
 
-        String identifiant = active.get("identifiant").asText();
+        String identifiant = active.get("identifiant").asString();
         assertThat(identifiant).matches("[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{2}");
-        assertThat(active.get("nature").asText()).isEqualTo("USAGER");
-        assertThat(active.get("secondFacteur").asText()).isEqualTo("PROPOSE");
+        assertThat(active.get("nature").asString()).isEqualTo("USAGER");
+        assertThat(active.get("secondFacteur").asString()).isEqualTo("PROPOSE");
         assertThat(etatDeLInvitationDeLUsager(rita)).isEqualTo("CONSOMMEE");
         assertThat(comptesDe(etablissement())).contains(identifiant);
         assertThat(comptesDe(autreEtablissement())).doesNotContain(identifiant);
         JsonNode session = lire(connexion(identifiant), 200);
-        assertThat(session.get("identifiant").asText()).isEqualTo(rita);
+        assertThat(session.get("identifiant").asString()).isEqualTo(rita);
         assertThat(session.get("roles").toString()).contains("ROLE_TS_USAGER");
         assertThat(appeler(comme(get("/api/registre-usagers/" + rita + "/portail"), autreEtablissement(),
                 "ROLE_TS_INTERVENANT")).getStatus()).isEqualTo(404);
@@ -268,10 +269,10 @@ public interface ContratDeLActivation {
 
         JsonNode active = lire(activation(recue, recue.code(), NAISSANCE, adresse()), 200);
 
-        assertThat(active.get("nature").asText()).isEqualTo("PROCHE");
+        assertThat(active.get("nature").asString()).isEqualTo("PROCHE");
         JsonNode lies = lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200).get("prochesLies");
         assertThat(lies).hasSize(1);
-        assertThat(lies.get(0).get("nom").asText()).isEqualTo("Hélène Côté");
+        assertThat(lies.get(0).get("nom").asString()).isEqualTo("Hélène Côté");
     }
 
     @Test
@@ -283,9 +284,9 @@ public interface ContratDeLActivation {
 
         MvcResult resultat = mvc().perform(activation(recue, recue.code(), NAISSANCE, adresse())).andReturn();
         String identifiant = JSON.readTree(resultat.getResponse().getContentAsString(StandardCharsets.UTF_8))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         MockHttpSession session = (MockHttpSession) resultat.getRequest().getSession(false);
-        String secret = lire(post("/api/activation/second-facteur").session(session), 200).get("secret").asText();
+        String secret = lire(post("/api/activation/second-facteur").session(session), 200).get("secret").asString();
         String code = calculTotp().codePour(secret, Instant.now().getEpochSecond() / CalculTotp.SECONDES_PAR_PAS);
         JsonNode secours = lire(post("/api/activation/second-facteur/confirmation").session(session)
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("code", code))), 200);
@@ -311,7 +312,7 @@ public interface ContratDeLActivation {
                 .toList();
         assertThat(reussies).hasSize(1);
         String identifiant = JSON.readTree(reussies.get(0).getContentAsString(StandardCharsets.UTF_8))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         List<String> ouverts = new ArrayList<>(comptesDe(etablissement()));
         ouverts.removeAll(avant);
         assertThat(ouverts).containsExactly(identifiant);
@@ -345,8 +346,8 @@ public interface ContratDeLActivation {
         List<String> actes = new ArrayList<>();
         lire(comme(get("/api/utilisation/journal?taille=100"), etablissement(), "ROLE_TS_PILOTAGE"), 200)
                 .get("elements").forEach(entree -> {
-                    if (auteur.equals(entree.get("auteur").asText()) && entree.get("reussi").asBoolean()) {
-                        actes.add(entree.path("acte").asText() + " " + entree.path("precision").asText(""));
+                    if (auteur.equals(entree.get("auteur").asString()) && entree.get("reussi").asBoolean()) {
+                        actes.add(entree.path("acte").asString() + " " + entree.path("precision").asString(""));
                     }
                 });
         return actes;
@@ -359,18 +360,18 @@ public interface ContratDeLActivation {
         String rita = inscrire();
         Recue premiere = inviterLUsager(rita);
         String identifiant = lire(activation(premiere, premiere.code(), NAISSANCE, adresse()), 200)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
 
         JsonNode remise = lire(infirmiere(post("/api/registre-usagers/" + rita + "/portail/invitations/reemission"))
                 .content("{}"), 201);
-        Recue reemise = new Recue(remise.get("lienDActivation").asText().substring("/activation#jeton=".length()),
-                remise.get("codeDeRemise").asText(), remise.get("invitation").get("identifiant").asText());
+        Recue reemise = new Recue(remise.get("lienDActivation").asString().substring("/activation#jeton=".length()),
+                remise.get("codeDeRemise").asString(), remise.get("invitation").get("identifiant").asString());
         JsonNode reprise = lire(activation(reemise, reemise.code(), NAISSANCE, adresse()), 200);
 
-        assertThat(reprise.get("identifiant").asText()).isEqualTo(identifiant);
-        assertThat(lire(connexion(identifiant), 200).get("identifiant").asText()).isEqualTo(rita);
+        assertThat(reprise.get("identifiant").asString()).isEqualTo(identifiant);
+        assertThat(lire(connexion(identifiant), 200).get("identifiant").asString()).isEqualTo(rita);
         JsonNode compte = lire(infirmiere(get("/api/registre-usagers/" + rita + "/portail")), 200).get("compte");
-        assertThat(compte.get("identifiant").asText()).isEqualTo(identifiant);
+        assertThat(compte.get("identifiant").asString()).isEqualTo(identifiant);
         assertThat(compte.get("actif").asBoolean()).isTrue();
         assertThat(actesReussisDe("essai.643.role_ts_intervenant")).anyMatch(acte -> acte.startsWith(
                 "REEMETTRE_L_INVITATION"));
@@ -386,7 +387,7 @@ public interface ContratDeLActivation {
         Recue recue = inviterLUsager(rita);
         MvcResult resultat = mvc().perform(activation(recue, recue.code(), NAISSANCE, adresse())).andReturn();
         MockHttpSession session = (MockHttpSession) resultat.getRequest().getSession(false);
-        String secret = lire(post("/api/activation/second-facteur").session(session), 200).get("secret").asText();
+        String secret = lire(post("/api/activation/second-facteur").session(session), 200).get("secret").asString();
         String code = calculTotp().codePour(secret, Instant.now().getEpochSecond() / CalculTotp.SECONDES_PAR_PAS);
         lire(post("/api/activation/second-facteur/confirmation").session(session)
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("code", code))), 200);

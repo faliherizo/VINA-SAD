@@ -3,8 +3,8 @@ package ca.vinaitsolution.telesoin.infrastructure.dossierclinique;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -169,9 +169,9 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
             JsonNode nom = premierNom(patient);
             return Optional.of(new Usager.Identite(
                     new NumeroAssuranceMaladie(nam),
-                    nom.path("family").asText(null),
+                    nom.path("family").asString(null),
                     nom.path("given").isArray() && !nom.path("given").isEmpty()
-                            ? nom.path("given").get(0).asText(null) : null,
+                            ? nom.path("given").get(0).asString(null) : null,
                     dateDeNaissance(patient),
                     telecom(patient, "phone"),
                     telecom(patient, "email")));
@@ -185,8 +185,8 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
     private static String numeroAssuranceMaladie(JsonNode patient) {
         for (JsonNode identifiant : patient.path("identifier")) {
             for (JsonNode codage : identifiant.path("type").path("coding")) {
-                if ("JHN".equalsIgnoreCase(codage.path("code").asText(""))) {
-                    return identifiant.path("value").asText(null);
+                if ("JHN".equalsIgnoreCase(codage.path("code").asString(""))) {
+                    return identifiant.path("value").asString(null);
                 }
             }
         }
@@ -195,7 +195,7 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
 
     private static JsonNode premierNom(JsonNode patient) {
         for (JsonNode nom : patient.path("name")) {
-            if ("official".equals(nom.path("use").asText(""))) {
+            if ("official".equals(nom.path("use").asString(""))) {
                 return nom;
             }
         }
@@ -205,14 +205,14 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
     }
 
     private static LocalDate dateDeNaissance(JsonNode patient) {
-        String valeur = patient.path("birthDate").asText(null);
+        String valeur = patient.path("birthDate").asString(null);
         return valeur == null || valeur.isBlank() ? null : LocalDate.parse(valeur);
     }
 
     private static String telecom(JsonNode patient, String systeme) {
         for (JsonNode contact : patient.path("telecom")) {
-            if (systeme.equals(contact.path("system").asText(""))) {
-                return contact.path("value").asText(null);
+            if (systeme.equals(contact.path("system").asString(""))) {
+                return contact.path("value").asString(null);
             }
         }
         return null;
@@ -221,7 +221,7 @@ public class AnnuaireFhirDossierClinique implements AnnuaireDossierClinique {
     private List<Usager.Identite> demonstration() {
         try {
             return convertir(json.readTree(BUNDLE_DEMONSTRATION));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             JOURNAL.error("Annuaire de démonstration illisible", illisible);
             return List.of();
         }

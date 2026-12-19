@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -37,7 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDuPointDEntreeDesDemandes {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
 
     private final MockMvc mvc;
@@ -63,7 +64,7 @@ public class EtapesDuPointDEntreeDesDemandes {
         usager = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", parties[1], "prenom", parties[0],
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         UUID identifiant = UUID.randomUUID();
         jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
                 + "values (?, ?, 'CLSC', ?, true)", identifiant, ici.code(), "Soutien à domicile " + equipe);
@@ -89,7 +90,7 @@ public class EtapesDuPointDEntreeDesDemandes {
         executer(comme(post("/api/demandes"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(commande)));
         if (reponse.getStatus() == 201) {
-            demande = corps().get("identifiant").asText();
+            demande = corps().get("identifiant").asString();
         }
     }
 
@@ -137,7 +138,7 @@ public class EtapesDuPointDEntreeDesDemandes {
 
     private void etat(String libelle) throws Exception {
         JsonNode lu = lire(intervenante(get("/api/demandes/" + demande), ici));
-        assertThat(lu.get("demande").get("libelleEtat").asText()).isEqualTo(libelle);
+        assertThat(lu.get("demande").get("libelleEtat").asString()).isEqualTo(libelle);
     }
 
     private void executer(MockHttpServletRequestBuilder requete) throws Exception {
@@ -156,8 +157,8 @@ public class EtapesDuPointDEntreeDesDemandes {
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(intervenante(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);

@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.pdf;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -34,7 +35,7 @@ public final class ValidateurVeraPdf implements AutoCloseable {
     public record Rapport(String profil, boolean conforme, int reglesVerifiees, List<NonConformite> nonConformites) {
     }
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final GenericContainer<?> conteneur;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -77,11 +78,11 @@ public final class ValidateurVeraPdf implements AutoCloseable {
         }
         List<NonConformite> nonConformites = new ArrayList<>();
         for (JsonNode regle : resultat.path("details").path("ruleSummaries")) {
-            nonConformites.add(new NonConformite(regle.path("clause").asText(), regle.path("testNumber").asInt(),
-                    regle.path("description").asText(), regle.path("failedChecks").asInt()));
+            nonConformites.add(new NonConformite(regle.path("clause").asString(), regle.path("testNumber").asInt(),
+                    regle.path("description").asString(), regle.path("failedChecks").asInt()));
         }
         JsonNode details = resultat.path("details");
-        return new Rapport(resultat.path("profileName").asText(), resultat.path("compliant").asBoolean(),
+        return new Rapport(resultat.path("profileName").asString(), resultat.path("compliant").asBoolean(),
                 details.path("passedRules").asInt() + details.path("failedRules").asInt(), nonConformites);
     }
 

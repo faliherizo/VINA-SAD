@@ -1,10 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Documents JSON que la persistance écrit et relit elle-même (définition enrichie d'un formulaire,
@@ -13,9 +14,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 final class DocumentsJson {
 
-    private static final ObjectMapper JSON = new ObjectMapper()
-            .setSerializationInclusion(JsonInclude.Include.NON_NULL)
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults()
+            .changeDefaultPropertyInclusion(inclusion ->
+                    JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, JsonInclude.Include.NON_NULL))
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     private DocumentsJson() {
     }
@@ -23,7 +25,7 @@ final class DocumentsJson {
     static String ecrire(Object document) {
         try {
             return JSON.writeValueAsString(document);
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalStateException("Document impossible à écrire en JSON.", impossible);
         }
     }
@@ -31,7 +33,7 @@ final class DocumentsJson {
     static <T> T lire(String colonne, TypeReference<T> type) {
         try {
             return JSON.readValue(colonne, type);
-        } catch (JsonProcessingException illisible) {
+        } catch (JacksonException illisible) {
             throw new IllegalStateException("Document JSON illisible en base.", illisible);
         }
     }

@@ -3,8 +3,9 @@ package ca.vinaitsolution.telesoin.persistance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 public interface ContratDeLIdentifiantIndisponible {
 
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     String MOT_DE_PASSE = "MotDePasseAssezLong648!";
 
     MockMvc mvc();
@@ -68,7 +69,7 @@ public interface ContratDeLIdentifiantIndisponible {
         assertThat(ici.getStatus()).isEqualTo(422);
         assertThat(ailleurs.getStatus()).isEqualTo(422);
         assertThat(corps(ailleurs)).isEqualTo(corps(ici));
-        assertThat(JSON.readTree(corps(ici)).get("detail").asText())
+        assertThat(JSON.readTree(corps(ici)).get("detail").asString())
                 .isEqualTo("Identifiant indisponible : choisissez-en un autre.");
         assertThat(corps(ici).toLowerCase()).doesNotContain(identifiant);
     }
@@ -83,8 +84,8 @@ public interface ContratDeLIdentifiantIndisponible {
 
         assertThat(corps(ailleurs)).isEqualTo(corps(ici));
         JsonNode refus = JSON.readTree(corps(ailleurs));
-        assertThat(refus.get("detail").asText()).isEqualTo("Identifier unavailable: choose another one.");
-        assertThat(refus.get("langue").asText()).isEqualTo("en");
+        assertThat(refus.get("detail").asString()).isEqualTo("Identifier unavailable: choose another one.");
+        assertThat(refus.get("langue").asString()).isEqualTo("en");
         assertThat(corps(ailleurs).toLowerCase()).doesNotContain(identifiant);
     }
 
@@ -108,7 +109,7 @@ public interface ContratDeLIdentifiantIndisponible {
         assertThat(ailleurs.getStatus()).isEqualTo(404).isEqualTo(inexistant.getStatus());
         assertThat(JSON.readTree(corps(ailleurs)).get("detail")).isEqualTo(JSON.readTree(corps(inexistant)).get("detail"));
         // « instance » reprend le chemin demandé par l'appelant lui-même; le refus, lui, ne cite rien.
-        assertThat(JSON.readTree(corps(ailleurs)).get("detail").asText().toLowerCase()).doesNotContain(identifiant);
+        assertThat(JSON.readTree(corps(ailleurs)).get("detail").asString().toLowerCase()).doesNotContain(identifiant);
     }
 
     private MockHttpServletResponse seConnecter(String identifiant, String motDePasse) throws Exception {

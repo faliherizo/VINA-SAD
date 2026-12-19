@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.intrusion;
 
 import ca.vinaitsolution.telesoin.intrusion.ComposeurDeRequetes.Requete;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
@@ -50,7 +51,7 @@ final class ClientDIntrusion {
     record Session(String temoins, String jeton) {
     }
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final RestTemplate http;
     private final String racine;
@@ -88,8 +89,8 @@ final class ClientDIntrusion {
         String temoins = String.join("; ", reponse.getHeaders().getOrDefault(HttpHeaders.SET_COOKIE, List.of())
                 .stream().map(temoin -> temoin.split(";", 2)[0]).toList());
         try {
-            return new Session(temoins, JSON.readTree(reponse.getBody()).path("jetonAntiRejeu").asText());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+            return new Session(temoins, JSON.readTree(reponse.getBody()).path("jetonAntiRejeu").asString());
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new IllegalStateException("Réponse de connexion illisible", illisible);
         }
     }

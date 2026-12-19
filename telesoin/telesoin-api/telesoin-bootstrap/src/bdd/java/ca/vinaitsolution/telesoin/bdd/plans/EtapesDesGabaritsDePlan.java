@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Et;
 import io.cucumber.java.fr.Etantdonné;
@@ -37,7 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesGabaritsDePlan {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Path DEPART = Path.of("..", "..", "gabarits-de-plan");
     private static final String GABARITS = "/api/plans-d-intervention/gabarits";
 
@@ -128,43 +129,43 @@ public class EtapesDesGabaritsDePlan {
     @Et("la version {int} de {string} est marquée à confirmer par l'organisme")
     public void aConfirmer(int version, String code) throws Exception {
         JsonNode importe = corps();
-        assertThat(importe.get("code").asText()).isEqualTo(code);
+        assertThat(importe.get("code").asString()).isEqualTo(code);
         assertThat(importe.get("version").asInt()).isEqualTo(version);
         assertThat(importe.get("aConfirmer").asBoolean()).isTrue();
-        assertThat(importe.get("source").asText()).contains("à confirmer par l'organisme");
+        assertThat(importe.get("source").asString()).contains("à confirmer par l'organisme");
     }
 
     @Et("le plan relu suit {string} version {int}, avec le constat {int}")
     public void planRelu(String code, int version, int numero) throws Exception {
         JsonNode lu = lire(comme(get("/api/plans-d-intervention/usagers/" + usager + "/" + plan),
                 "ROLE_TS_INTERVENANT"));
-        assertThat(lu.get("gabarit").get("code").asText()).isEqualTo(code);
+        assertThat(lu.get("gabarit").get("code").asString()).isEqualTo(code);
         assertThat(lu.get("gabarit").get("version").asInt()).isEqualTo(version);
         assertThat(lu.get("courante").get("inscriptions").get(0).get("numero").asInt()).isEqualTo(numero);
     }
 
     @Et("le refus du gabarit dit « {}")
     public void refus(String extrait) throws Exception {
-        assertThat(corps().get("detail").asText()).contains("« " + extrait);
+        assertThat(corps().get("detail").asString()).contains("« " + extrait);
     }
 
     private void ouvrir(Map<String, Object> inscription) throws Exception {
         usager = lire(comme(post("/api/registre-usagers"), "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(
                 Map.of("nam", nam(), "nom", "Gagnon", "prenom", "Paul", "dateDeNaissance", "1940-01-01",
-                        "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "telephone", "418-555-0148")))).get("identifiant").asString();
         executer(comme(post("/api/plans-d-intervention/usagers/" + usager), "ROLE_TS_INTERVENANT").content(
                 JSON.writeValueAsString(Map.of("type", pti(), "titre", "PTI de M. Gagnon", "contenu", Map.of(
                         "enVigueurLe", LocalDate.now().toString(), "elements", List.of(),
                         "inscriptions", List.of(inscription))))));
         if (reponse.getStatus() == 201) {
-            plan = corps().get("identifiant").asText();
+            plan = corps().get("identifiant").asString();
         }
     }
 
     private String pti() throws Exception {
         for (JsonNode type : lire(comme(get("/api/plans-d-intervention/types"), "ROLE_TS_INTERVENANT"))) {
-            if (type.get("libelle").asText().startsWith("Plan thérapeutique infirmier")) {
-                return type.get("identifiant").asText();
+            if (type.get("libelle").asString().startsWith("Plan thérapeutique infirmier")) {
+                return type.get("identifiant").asString();
             }
         }
         throw new AssertionError("type PTI absent");

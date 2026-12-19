@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -45,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesPlansPartages {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
 
@@ -113,7 +114,7 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
         appelleAvec("l'intervenante", "POST", "/api/partenaires-des-plans/usagers/{louise}/plans/{psi}",
                 "{\"partenaire\":\"{eesad}\",\"role\":\"Aide à l'hygiène\"}");
         statut(201);
-        reperes.put("{nomination}", lu().get("nominations").get(0).get("identifiant").asText());
+        reperes.put("{nomination}", lu().get("nominations").get(0).get("identifiant").asString());
     }
 
     @Etantdonné("le PSI ouvert à l'EÉSAD de la Côte, portée {string}")
@@ -123,7 +124,7 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
                 "/api/partenaires-des-plans/usagers/{louise}/plans/{psi}/nominations/{nomination}/acces",
                 "{\"portee\":\"" + portee + "\",\"jusquAu\":\"{dans-un-mois}\"}");
         statut(201);
-        reperes.put("{acces}", lu().get("nominations").get(0).get("acces").get(0).get("identifiant").asText());
+        reperes.put("{acces}", lu().get("nominations").get(0).get("acces").get(0).get("identifiant").asString());
     }
 
     @Etantdonné("Julie a lu le plan")
@@ -211,7 +212,7 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
                 + "\",\"type\":\"{type}\",\"telephone\":\"418-555-0101\",\"territoires\":[\"GASPE\"],\"services\":"
                 + "[\"{service}\"],\"responsables\":[{\"nom\":\"Julie Cyr\",\"telephone\":\"418-555-0102\"}]}")));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        return lu().get("partenaire").get("identifiant").asText();
+        return lu().get("partenaire").get("identifiant").asString();
     }
 
     private void rattacher(String partenaire, String compte) throws Exception {
@@ -226,7 +227,7 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
                 Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12",
                         "telephone", "418-555-0148"))));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        return lu().get("identifiant").asText();
+        return lu().get("identifiant").asString();
     }
 
     private String plan(String type, String titre) throws Exception {
@@ -237,7 +238,7 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
                 "contenu", Map.of("enVigueurLe", LocalDate.now(TORONTO).minusDays(1).toString(), "elements",
                         "PSI".equals(type) ? List.of(hygiene, repas) : List.of(sansPartenaire(hygiene)))))));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        return lu().get("identifiant").asText();
+        return lu().get("identifiant").asString();
     }
 
     private static Map<String, Object> element(String objectif, String partenaire) {
@@ -254,8 +255,8 @@ public class EtapesDesPointsDEntreeDesPlansPartages {
     private String valeur(String type, String code) throws Exception {
         executer(comme(get("/api/referentiels/" + type), acteurs.get("le pilotage"), ici));
         for (JsonNode valeur : lu()) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

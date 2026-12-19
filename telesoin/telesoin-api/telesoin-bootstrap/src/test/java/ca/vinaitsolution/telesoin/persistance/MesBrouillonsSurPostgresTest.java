@@ -14,8 +14,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.PorteeDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -27,7 +28,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -42,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Mes brouillons à terminer, sur PostgreSQL (Q-E01-1)")
 class MesBrouillonsSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ADRESSE = "/api/interventions/brouillons/miens";
     private static final String AUTEUR = "essai.brouillons.inf";
 
@@ -108,16 +109,16 @@ class MesBrouillonsSurPostgresTest extends SurPostgresReel {
         JsonNode lus = lire(ici, AUTEUR);
 
         assertThat(lus).hasSize(3);
-        assertThat(lus.findValuesAsText("identifiant"))
+        assertThat(lus.findValuesAsString("identifiant"))
                 .containsExactly(recente.toString(), saisie.toString(), ancienne.toString());
-        assertThat(lus.findValuesAsText("nature")).containsExactly("NOTE", "FORMULAIRE", "NOTE");
-        assertThat(lus.get(1).get("usager").asText()).isEqualTo(lucie.valeur().toString());
-        assertThat(lus.get(1).get("nomDeLUsager").asText()).isEqualTo("Lucie Essai");
+        assertThat(lus.findValuesAsString("nature")).containsExactly("NOTE", "FORMULAIRE", "NOTE");
+        assertThat(lus.get(1).get("usager").asString()).isEqualTo(lucie.valeur().toString());
+        assertThat(lus.get(1).get("nomDeLUsager").asString()).isEqualTo("Lucie Essai");
         // Sans version publiée, le formulaire se nomme par son code.
-        assertThat(lus.get(1).get("libelle").asText()).isEqualTo("ESSAI-CHUTES");
+        assertThat(lus.get(1).get("libelle").asString()).isEqualTo("ESSAI-CHUTES");
         // Une note libre n'a pas de libellé : le champ est omis, comme toute valeur nulle de l'API.
         assertThat(lus.get(0).path("libelle").isMissingNode() || lus.get(0).path("libelle").isNull()).isTrue();
-        assertThat(lus.get(0).get("modifieA").asText()).isNotBlank();
+        assertThat(lus.get(0).get("modifieA").asString()).isNotBlank();
 
         // Cloisonnement : la même personne, dans un autre établissement, n'y voit rien.
         assertThat(lire(nouvelEtablissement(), AUTEUR)).isEmpty();

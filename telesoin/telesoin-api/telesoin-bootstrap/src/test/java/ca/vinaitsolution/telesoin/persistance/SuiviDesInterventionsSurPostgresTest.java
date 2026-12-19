@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -22,7 +23,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Suivi des interventions et consignes à l'agenda sur PostgreSQL (critères 5.6, 3.5)")
 class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.suivi.intervenante";
     private static final String PILOTE = "essai.suivi.pilote";
@@ -69,8 +70,8 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -80,7 +81,7 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
         return UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
                 "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText());
+                .get("identifiant").asString());
     }
 
     private static String nam() {
@@ -163,7 +164,7 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
 
     private static long nombre(JsonNode suivi, String etat) {
         for (JsonNode ligne : suivi.get("decompte")) {
-            if (ligne.get("etat").asText().equals(etat)) {
+            if (ligne.get("etat").asString().equals(etat)) {
                 return ligne.get("nombre").asLong();
             }
         }
@@ -184,7 +185,7 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
         JsonNode suivi = lire(pilote(get(adresse), ici));
 
         assertThat(suivi.get("total").asInt()).isEqualTo(4);
-        assertThat(suivi.get("interventions").findValuesAsText("libelleEtat")).containsExactly("Réalisée",
+        assertThat(suivi.get("interventions").findValuesAsString("libelleEtat")).containsExactly("Réalisée",
                 "Non assignée", "Annulée", "Suspendue avec les services de l'usager");
         assertThat(nombre(suivi, "REALISEE")).isEqualTo(1);
         assertThat(nombre(suivi, "NON_ASSIGNEE")).isEqualTo(1);
@@ -192,11 +193,11 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
         assertThat(nombre(suivi, "SUSPENDUE")).isEqualTo(1);
         assertThat(nombre(suivi, "REFUSEE")).isZero();
         JsonNode realisee = suivi.get("interventions").get(0);
-        assertThat(realisee.get("statut").asText()).isEqualTo("Réalisé");
-        assertThat(realisee.get("mode").get("libelle").asText()).isEqualTo("Visite à domicile");
-        assertThat(realisee.get("usager").get("nom").asText()).contains("Tremblay");
-        assertThat(realisee.get("consignes").get(0).get("categorie").asText()).isEqualTo("Intervention à deux");
-        assertThat(realisee.get("consignes").get(0).get("texte").asText()).isEqualTo("Chien non attaché");
+        assertThat(realisee.get("statut").asString()).isEqualTo("Réalisé");
+        assertThat(realisee.get("mode").get("libelle").asString()).isEqualTo("Visite à domicile");
+        assertThat(realisee.get("usager").get("nom").asString()).contains("Tremblay");
+        assertThat(realisee.get("consignes").get(0).get("categorie").asString()).isEqualTo("Intervention à deux");
+        assertThat(realisee.get("consignes").get(0).get("texte").asString()).isEqualTo("Chien non attaché");
 
         assertThat(lire(pilote(get(adresse + "&etat=NON_ASSIGNEE"), ici)).get("interventions")).hasSize(1);
         assertThat(lire(pilote(get(adresse + "&intervenant=" + INTERVENANTE), ici)).get("total").asInt())
@@ -231,11 +232,11 @@ class SuiviDesInterventionsSurPostgresTest extends SurPostgresReel {
         JsonNode occurrences = agenda.get("jours").get(0).get("occurrences");
         assertThat(occurrences).isNotEmpty();
         for (JsonNode occurrence : occurrences) {
-            assertThat(occurrence.get("consignes").get(0).get("texte").asText()).isEqualTo("Chien non attaché");
+            assertThat(occurrence.get("consignes").get(0).get("texte").asString()).isEqualTo("Chien non attaché");
         }
         JsonNode leSien = lire(comme(get("/api/planification/agenda?vue=JOUR&jour=" + prevu.hier()), ici,
                 INTERVENANTE, "ROLE_TS_INTERVENANT"));
         assertThat(leSien.get("jours").get(0).get("occurrences").get(0).get("consignes").get(0).get("categorie")
-                .asText()).isEqualTo("Intervention à deux");
+                .asString()).isEqualTo("Intervention à deux");
     }
 }

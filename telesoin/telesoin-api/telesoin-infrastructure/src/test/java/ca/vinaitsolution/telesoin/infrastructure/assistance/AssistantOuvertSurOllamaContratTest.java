@@ -3,7 +3,8 @@ package ca.vinaitsolution.telesoin.infrastructure.assistance;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.MoteurOllamaDEssai;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -27,7 +28,7 @@ class AssistantOuvertSurOllamaContratTest extends ContratDAssistantTest {
 
     @Override
     protected AssistantConversationnel assistant() {
-        return new AssistantOuvert(MoteurOllamaDEssai.partage().clientDuProtocoleOuvert(), new ObjectMapper(),
+        return new AssistantOuvert(MoteurOllamaDEssai.partage().clientDuProtocoleOuvert(), JsonMapper.builderWithJackson2Defaults().build(),
                 MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false);
     }
 
@@ -35,6 +36,6 @@ class AssistantOuvertSurOllamaContratTest extends ContratDAssistantTest {
     protected Optional<AssistantConversationnel> assistantInjoignable() {
         return Optional.of(new AssistantOuvert(
                 MoteurOllamaDEssai.clientDuProtocoleOuvert(MoteurOllamaDEssai.adresseInjoignable()),
-                new ObjectMapper(), MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false));
+                JsonMapper.builderWithJackson2Defaults().build(), MoteurOllamaDEssai.MODELE, "Ollama, moteur d'essai", false));
     }
 }

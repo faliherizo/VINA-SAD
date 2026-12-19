@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public interface ContratDesDemandesDAcces {
 
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     String NAISSANCE = "1948-05-31";
     String MOT_DE_PASSE = "Un mot de passe assez long 650";
     Pattern LIEN = Pattern.compile("/activation#jeton=([A-Za-z0-9_-]+)&demande=1");
@@ -110,13 +111,13 @@ public interface ContratDesDemandesDAcces {
             fiche.put("courriel", courriel);
         }
         return lire(comme(post("/api/registre-usagers"), etablissement(), "ROLE_TS_INSCRIPTION")
-                .content(JSON.writeValueAsString(fiche)), 201).get("identifiant").asText();
+                .content(JSON.writeValueAsString(fiche)), 201).get("identifiant").asString();
     }
 
     /** Le défi servi au formulaire, et la preuve de travail que le navigateur aurait trouvée. */
     private Map<String, String> defiResolu() throws Exception {
         JsonNode defi = lire(get("/api/demandes-d-acces/defi"), 200);
-        String corps = defi.get("defi").asText();
+        String corps = defi.get("defi").asString();
         int difficulte = defi.get("difficulte").asInt();
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         for (long preuve = 0; ; preuve++) {
@@ -169,18 +170,18 @@ public interface ContratDesDemandesDAcces {
     }
 
     private List<String> nomsEnFile(String etablissement) throws Exception {
-        return file(etablissement).stream().map(vue -> vue.get("nom").asText()).toList();
+        return file(etablissement).stream().map(vue -> vue.get("nom").asString()).toList();
     }
 
     private String identifiantEnFile(String nom) throws Exception {
-        return file(etablissement()).stream().filter(vue -> vue.get("nom").asText().equals(nom)).findFirst()
-                .orElseThrow(() -> new AssertionError("absente de la file : " + nom)).get("identifiant").asText();
+        return file(etablissement()).stream().filter(vue -> vue.get("nom").asString().equals(nom)).findFirst()
+                .orElseThrow(() -> new AssertionError("absente de la file : " + nom)).get("identifiant").asString();
     }
 
     private String etatDuPortail(String usager) throws Exception {
         JsonNode invitation = lire(intervenante(get("/api/registre-usagers/" + usager + "/portail")), 200)
                 .get("invitationDeLUsager");
-        return invitation == null || invitation.isNull() ? "AUCUNE" : invitation.get("etat").asText();
+        return invitation == null || invitation.isNull() ? "AUCUNE" : invitation.get("etat").asString();
     }
 
     private String jetonRecu(String courriel) {
@@ -247,8 +248,8 @@ public interface ContratDesDemandesDAcces {
         lire(activation(jeton, "1948-05-30"), 403);
         JsonNode active = lire(activation(jeton, NAISSANCE), 200);
 
-        assertThat(active.get("nature").asText()).isEqualTo("USAGER");
-        assertThat(active.get("secondFacteur").asText()).isEqualTo("IMPOSE");
+        assertThat(active.get("nature").asString()).isEqualTo("USAGER");
+        assertThat(active.get("secondFacteur").asString()).isEqualTo("IMPOSE");
     }
 
     private MockHttpServletRequestBuilder activation(String jeton, String naissance) throws Exception {

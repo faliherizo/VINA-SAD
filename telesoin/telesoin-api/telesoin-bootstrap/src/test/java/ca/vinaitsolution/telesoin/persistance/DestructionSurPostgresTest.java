@@ -26,7 +26,8 @@ import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.domain.tache.Tache;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.nio.charset.StandardCharsets;
@@ -43,7 +44,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,7 +62,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @DisplayName("Destruction des renseignements sur PostgreSQL (FONC-S06, FONC-S07)")
 class DestructionSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Set<String> CONSERVEES_A_LA_FIN = Set.of("etablissement", "contrat_etablissement",
             "instruction_destruction", "journal_effacement", "journal_effacement_table", "piece_visee_par_destruction");
 
@@ -218,7 +219,7 @@ class DestructionSurPostgresTest extends SurPostgresReel {
                         etablissement.code())).content(corps))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        return JSON.readTree(reponse).get("identifiant").asText();
+        return JSON.readTree(reponse).get("identifiant").asString();
     }
 
     private void cloturer(IdentifiantEtablissement code) {

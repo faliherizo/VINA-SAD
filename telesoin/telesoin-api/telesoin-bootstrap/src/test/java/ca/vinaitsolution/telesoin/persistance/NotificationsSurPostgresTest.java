@@ -24,8 +24,9 @@ import ca.vinaitsolution.telesoin.infrastructure.notification.CanalExpoPush;
 import ca.vinaitsolution.telesoin.infrastructure.notification.ContratDeLaBoiteDEnvoi;
 import ca.vinaitsolution.telesoin.infrastructure.notification.ContratDesRecusDeLivraison;
 import ca.vinaitsolution.telesoin.infrastructure.notification.SimulateurExpoPush;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -38,7 +39,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
@@ -56,7 +57,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Notifications poussées sur PostgreSQL (critères 6.5 et 6.7; Liquibase 136)")
 class NotificationsSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String RENFORT = "essai.notif.renfort";
     private static final String SANS_APPAREIL = "essai.notif.sans-appareil";
 
@@ -144,9 +145,9 @@ class NotificationsSurPostgresTest extends SurPostgresReel {
         JsonNode miennes = JSON.readTree(executer(comme(get("/api/notifications"), ici, RENFORT, "ROLE_TS_INTERVENANT"))
                 .getContentAsString(StandardCharsets.UTF_8));
         assertThat(miennes).hasSize(1);
-        assertThat(miennes.get(0).get("titre").asText()).isEqualTo("Votre tournée a changé");
-        assertThat(miennes.get(0).get("lien").asText()).isEqualTo("/agenda");
-        assertThat(miennes.get(0).get("sujet").asText()).isEqualTo("TOURNEE_MODIFIEE");
+        assertThat(miennes.get(0).get("titre").asString()).isEqualTo("Votre tournée a changé");
+        assertThat(miennes.get(0).get("lien").asString()).isEqualTo("/agenda");
+        assertThat(miennes.get(0).get("sujet").asString()).isEqualTo("TOURNEE_MODIFIEE");
         assertThat(JSON.readTree(executer(comme(get("/api/notifications"), ailleurs, RENFORT, "ROLE_TS_INTERVENANT"))
                 .getContentAsString(StandardCharsets.UTF_8))).as("rien d'un autre établissement").isEmpty();
         assertThat(executer(comme(get("/api/notifications"), ici, "louise", "ROLE_TS_USAGER")).getStatus())

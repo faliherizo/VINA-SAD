@@ -3,12 +3,13 @@ package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Règles minimales de FHIR R4 — chaque règle mord")
 class ReglesMinimalesFhirR4Test {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private static ObjectNode valide() throws IOException {
         return (ObjectNode) JSON.readTree(new PaquetDuDossierFhir().produire(PaquetDuDossierFhirTest.peuple())
@@ -32,7 +33,7 @@ class ReglesMinimalesFhirR4Test {
     private static ObjectNode ressource(ObjectNode bundle, String type) {
         return (ObjectNode) StreamSupport.stream(bundle.get("entry").spliterator(), false)
                 .map(entree -> entree.get("resource"))
-                .filter(ressource -> ressource.get("resourceType").asText().equals(type)).findFirst().orElseThrow();
+                .filter(ressource -> ressource.get("resourceType").asString().equals(type)).findFirst().orElseThrow();
     }
 
     private static void attendre(Consumer<ObjectNode> alteration, String violation) throws IOException {
@@ -47,7 +48,7 @@ class ReglesMinimalesFhirR4Test {
     void valideEtIllisible() throws IOException {
         assertThat(ReglesMinimalesFhirR4.violations(valide())).isEmpty();
         assertThatThrownBy(() -> ReglesMinimalesFhirR4.violations("{".getBytes(StandardCharsets.UTF_8)))
-                .isInstanceOf(UncheckedIOException.class);
+                .isInstanceOf(JacksonException.class);
     }
 
     @Test

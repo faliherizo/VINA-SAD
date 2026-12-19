@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ca.vinaitsolution.telesoin.application.tournee.SaisieDeFormulaire;
 import ca.vinaitsolution.telesoin.application.tournee.VuesDeLaTournee.VueDossier;
 import ca.vinaitsolution.telesoin.domain.tournee.PreremplissageDeTournee;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Contrat JSON du préremplissage hors ligne (6.8, ADR-0143)")
 class TerrainControllerJsonTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build();
 
     @Test
     @DisplayName("une saisie de formulaire reçoit les valeurs reprises, datées; une application antérieure n'en envoie pas")

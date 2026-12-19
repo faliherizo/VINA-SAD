@@ -20,8 +20,9 @@ import ca.vinaitsolution.telesoin.domain.signature.NiveauDeSignature;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.domain.signature.SessionDeSignaturePersonnelle;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.EvenementsVinaSign;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -37,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -61,7 +62,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Signatures personnelles sur PostgreSQL : points d'entrée, webhook, preuves (critère 4.8, ADR-0126)")
 class SignaturesPersonnellesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String AUTRICE = "inf.sp";
     private static final String SECRET = "secret-des-essais";
     static final FournisseurDEssai FOURNISSEUR = new FournisseurDEssai();
@@ -172,7 +173,7 @@ class SignaturesPersonnellesSurPostgresTest extends SurPostgresReel {
         String corps = mvc.perform(comme(post(document.adresse() + "/signature-personnelle"), document)
                         .content("{\"etape\":\"SIGNATURE\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        return JSON.readTree(corps).path("enveloppe").asText();
+        return JSON.readTree(corps).path("enveloppe").asString();
     }
 
     private int webhook(String identifiant, String type, String enveloppe, String secret) throws Exception {
@@ -216,7 +217,7 @@ class SignaturesPersonnellesSurPostgresTest extends SurPostgresReel {
         JsonNode verification = JSON.readTree(mvc.perform(comme(get(document.adresse() + "/verification"), document))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(verification.path("sceaux").path(0).path("valide").asBoolean()).isTrue();
-        assertThat(verification.path("sceaux").path(0).path("personnelle").path("enveloppe").asText()).isEqualTo(enveloppe);
+        assertThat(verification.path("sceaux").path(0).path("personnelle").path("enveloppe").asString()).isEqualTo(enveloppe);
         mvc.perform(comme(get(document.adresse()), document))
                 .andExpect(jsonPath("$.signaturePersonnelle.derniere.etat").value("CONCLUE"));
     }

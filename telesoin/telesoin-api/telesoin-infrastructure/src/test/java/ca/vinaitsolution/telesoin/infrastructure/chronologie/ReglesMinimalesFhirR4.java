@@ -1,9 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -37,7 +36,7 @@ import java.util.regex.Pattern;
  */
 public final class ReglesMinimalesFhirR4 {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9\\-.]{1,64}");
     private static final Pattern DATE = Pattern.compile("\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?");
     private static final Pattern DATE_HEURE = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])"
@@ -69,11 +68,7 @@ public final class ReglesMinimalesFhirR4 {
 
     /** Les violations du Bundle reçu en octets; aucune s'il tient les règles. */
     public static List<String> violations(byte[] bundle) {
-        try {
-            return violations(JSON.readTree(bundle));
-        } catch (IOException illisible) {
-            throw new UncheckedIOException(illisible);
-        }
+        return violations(JSON.readTree(bundle));
     }
 
     public static List<String> violations(JsonNode bundle) {
@@ -97,14 +92,14 @@ public final class ReglesMinimalesFhirR4 {
             violations.add("Bundle : aucune entrée");
             return;
         }
-        if (!"Composition".equals(entrees.get(0).path("resource").path("resourceType").asText())) {
+        if (!"Composition".equals(entrees.get(0).path("resource").path("resourceType").asString())) {
             violations.add("Bundle document : la première entrée n'est pas une Composition (bdl-11)");
         }
         entrees.forEach(this::entree);
     }
 
     private void entree(JsonNode entree) {
-        String fullUrl = entree.path("fullUrl").asText("");
+        String fullUrl = entree.path("fullUrl").asString("");
         if (!fullUrl.startsWith("urn:uuid:")) {
             violations.add("entrée sans fullUrl urn:uuid : " + fullUrl);
         }
@@ -112,13 +107,13 @@ public final class ReglesMinimalesFhirR4 {
             violations.add("fullUrl en double (bdl-7) : " + fullUrl);
         }
         JsonNode ressource = entree.path("resource");
-        String type = ressource.path("resourceType").asText("");
+        String type = ressource.path("resourceType").asString("");
         if (!REQUIS.containsKey(type)) {
             violations.add("ressource sans type connu : " + fullUrl);
             return;
         }
         exigerId(type, ressource);
-        if (!fullUrl.endsWith(ressource.path("id").asText("?"))) {
+        if (!fullUrl.endsWith(ressource.path("id").asString("?"))) {
             violations.add(type + " : fullUrl et id discordants");
         }
         REQUIS.get(type).forEach(champ -> exigerPresent(type, ressource, champ));
@@ -171,10 +166,10 @@ public final class ReglesMinimalesFhirR4 {
     }
 
     private void narratif(JsonNode texte) {
-        if (!Set.of("generated", "extensions", "additional", "empty").contains(texte.path("status").asText())) {
+        if (!Set.of("generated", "extensions", "additional", "empty").contains(texte.path("status").asString())) {
             violations.add("narratif : statut hors du jeu de valeurs");
         }
-        String div = texte.path("div").asText("");
+        String div = texte.path("div").asString("");
         if (!div.startsWith("<div xmlns=\"http://www.w3.org/1999/xhtml\">") || !div.endsWith("</div>")) {
             violations.add("narratif : div XHTML attendu");
         }
@@ -182,15 +177,15 @@ public final class ReglesMinimalesFhirR4 {
 
     private void statut(String type, JsonNode ressource) {
         Set<String> admis = STATUTS.get(type);
-        if (admis != null && !admis.contains(ressource.path("status").asText())) {
+        if (admis != null && !admis.contains(ressource.path("status").asString())) {
             violations.add(type + " : statut hors du jeu de valeurs requis : " + ressource.path("status"));
         }
     }
 
     /** Parcourt tout l'arbre : JSON FHIR, renvois, formats de date, systèmes de codage. */
     private void parcourir(String chemin, JsonNode noeud) {
-        if (noeud.isNull() || (noeud.isTextual() && noeud.asText().isEmpty())
-                || (noeud.isContainerNode() && noeud.isEmpty())) {
+        if (noeud.isNull() || (noeud.isTextual() && noeud.asString().isEmpty())
+                || (noeud.isContainer() && noeud.isEmpty())) {
             violations.add("valeur vide ou nulle : " + chemin);
             return;
         }
@@ -198,7 +193,7 @@ public final class ReglesMinimalesFhirR4 {
             noeud.forEach(enfant -> parcourir(chemin + "[]", enfant));
             return;
         }
-        for (Iterator<Map.Entry<String, JsonNode>> champs = noeud.fields(); champs.hasNext(); ) {
+        for (Iterator<Map.Entry<String, JsonNode>> champs = noeud.properties().iterator(); champs.hasNext(); ) {
             Map.Entry<String, JsonNode> champ = champs.next();
             String nom = champ.getKey();
             JsonNode valeur = champ.getValue();
@@ -208,7 +203,7 @@ public final class ReglesMinimalesFhirR4 {
     }
 
     private void verifierLeChamp(String chemin, String nom, JsonNode valeur) {
-        String texte = valeur.asText();
+        String texte = valeur.asString("");
         if ("reference".equals(nom)) {
             renvois.add(texte);
         }
@@ -224,19 +219,19 @@ public final class ReglesMinimalesFhirR4 {
     }
 
     private void exigerId(String type, JsonNode ressource) {
-        if (!ID.matcher(ressource.path("id").asText("")).matches()) {
+        if (!ID.matcher(ressource.path("id").asString("")).matches()) {
             violations.add(type + " : id absent ou non conforme : " + ressource.path("id"));
         }
     }
 
     private void exiger(JsonNode noeud, String champ, String attendu) {
-        if (!attendu.equals(noeud.path(champ).asText())) {
+        if (!attendu.equals(noeud.path(champ).asString())) {
             violations.add(champ + " attendu « " + attendu + " » : " + noeud.path(champ));
         }
     }
 
     private void exigerTexte(String type, JsonNode noeud, String champ) {
-        if (noeud.path(champ).asText("").isBlank()) {
+        if (noeud.path(champ).asString("").isBlank()) {
             violations.add(type + " : " + champ + " manquant");
         }
     }

@@ -19,8 +19,8 @@ import ca.vinaitsolution.telesoin.domain.partage.Pagination;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.protocole.Parametre;
 import ca.vinaitsolution.telesoin.domain.protocole.Seuil;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -30,7 +30,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,8 +69,8 @@ class ReferentielsSurPostgresTest extends SurPostgresReel {
 
     private UUID idDe(IdentifiantEtablissement etablissement, String code) throws Exception {
         for (JsonNode valeur : lire(en(get(TYPE), etablissement, "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError(code + " absent");
@@ -105,7 +105,7 @@ class ReferentielsSurPostgresTest extends SurPostgresReel {
         JsonNode conjointe = lire(en(post(ADMINISTRATION), etablissement, "ROLE_TS_ADMINISTRATION").content("""
                 {"code":"VISITE_CONJOINTE","libelleFrancais":"Visite conjointe","libelleAnglais":"Joint visit"}
                 """));
-        String id = conjointe.get("id").asText();
+        String id = conjointe.get("id").asString();
         mvc.perform(en(put(ADMINISTRATION + "/" + id), etablissement, "ROLE_TS_ADMINISTRATION")
                         .content("{\"libelleFrancais\":\"Visite conjointe à domicile\"}"))
                 .andExpect(jsonPath("$.libelleFrancais").value("Visite conjointe à domicile"));

@@ -1,8 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -23,7 +24,7 @@ class JsonFige {
     private static final TypeReference<Map<String, String>> DICTIONNAIRE = new TypeReference<>() {
     };
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
 
     String liste(SortedSet<String> valeurs) {
         return ecrire(List.copyOf(valeurs));
@@ -49,7 +50,7 @@ class JsonFige {
     private <T> T lire(String texte, TypeReference<T> type) {
         try {
             return json.readValue(texte, type);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Version de configuration illisible : JSON altéré.", e);
         }
     }

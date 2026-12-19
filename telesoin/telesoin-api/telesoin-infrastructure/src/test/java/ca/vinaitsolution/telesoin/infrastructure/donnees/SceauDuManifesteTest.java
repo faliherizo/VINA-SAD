@@ -5,8 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
@@ -28,12 +29,12 @@ class SceauDuManifesteTest {
         Map<String, byte[]> fichiers = SceauDuManifeste.fichiers(Optional.of(new SceauElectronique("interne",
                 EMPREINTE, Optional.empty(), false, LE)));
         assertThat(fichiers).containsOnlyKeys(SceauDuManifeste.DESCRIPTION);
-        JsonNode description = new ObjectMapper().readTree(fichiers.get(SceauDuManifeste.DESCRIPTION));
-        assertThat(description.get("empreinte").asText()).isEqualTo(EMPREINTE.hex());
-        assertThat(description.get("fichierScelle").asText()).isEqualTo("manifeste.json");
+        JsonNode description = JsonMapper.builderWithJackson2Defaults().build().readTree(fichiers.get(SceauDuManifeste.DESCRIPTION));
+        assertThat(description.get("empreinte").asString()).isEqualTo(EMPREINTE.hex());
+        assertThat(description.get("fichierScelle").asString()).isEqualTo("manifeste.json");
         assertThat(description.get("signature").isNull()).isTrue();
-        assertThat(description.get("verification").asText()).isEqualTo(SceauDuManifeste.VERIFICATION_INTERNE);
-        assertThat(description.get("scelleLe").asText()).isEqualTo(LE.toString());
+        assertThat(description.get("verification").asString()).isEqualTo(SceauDuManifeste.VERIFICATION_INTERNE);
+        assertThat(description.get("scelleLe").asString()).isEqualTo(LE.toString());
     }
 
     @Test
@@ -43,10 +44,10 @@ class SceauDuManifesteTest {
         Map<String, byte[]> fichiers = SceauDuManifeste.fichiers(Optional.of(new SceauElectronique("vinasign",
                 EMPREINTE, Optional.of(Base64.getEncoder().encodeToString(der)), true, LE)));
         assertThat(fichiers.get(SceauDuManifeste.SIGNATURE)).containsExactly(der);
-        JsonNode description = new ObjectMapper().readTree(fichiers.get(SceauDuManifeste.DESCRIPTION));
-        assertThat(description.get("signature").asText()).isEqualTo(SceauDuManifeste.SIGNATURE);
+        JsonNode description = JsonMapper.builderWithJackson2Defaults().build().readTree(fichiers.get(SceauDuManifeste.DESCRIPTION));
+        assertThat(description.get("signature").asString()).isEqualTo(SceauDuManifeste.SIGNATURE);
         assertThat(description.get("horodate").asBoolean()).isTrue();
-        assertThat(description.get("verification").asText()).contains("openssl cms -verify");
+        assertThat(description.get("verification").asString()).contains("openssl cms -verify");
     }
 
     @Test
@@ -62,6 +63,6 @@ class SceauDuManifesteTest {
         assertThatThrownBy(() -> SceauDuManifeste.json(illisible))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Description du sceau impossible à écrire.")
-                .hasCauseInstanceOf(com.fasterxml.jackson.core.JsonProcessingException.class);
+                .hasCauseInstanceOf(tools.jackson.core.JacksonException.class);
     }
 }

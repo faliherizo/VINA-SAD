@@ -6,9 +6,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.RapportAnalytique;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
 import ca.vinaitsolution.telesoin.domain.rapport.PorteeDuPartage;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,7 +29,7 @@ public class DepotRapportsAnalytiquesJpa implements DepotRapportsAnalytiques {
     };
 
     private final RapportsAnalytiquesRepository rapports;
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
 
     public DepotRapportsAnalytiquesJpa(RapportsAnalytiquesRepository rapports) {
         this.rapports = rapports;
@@ -96,7 +97,7 @@ public class DepotRapportsAnalytiquesJpa implements DepotRapportsAnalytiques {
     private <T> T lire(String texte, TypeReference<T> type) {
         try {
             return json.readValue(texte, type);
-        } catch (JsonProcessingException illisible) {
+        } catch (JacksonException illisible) {
             throw new IllegalStateException("Définition de rapport illisible en base.", illisible);
         }
     }

@@ -6,7 +6,7 @@ import ca.vinaitsolution.telesoin.domain.signature.SceauElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.ServiceDeSignatureElectronique;
 import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
 import ca.vinaitsolution.telesoin.domain.signature.VerificationDuSceau;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
@@ -85,7 +85,7 @@ public final class HorodatageVinaSignTime implements ServiceDeSignatureElectroni
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + jetons.jeton())
                     .contentType(MediaType.APPLICATION_JSON).body(Map.of("sha256", empreinte.hex()))
                     .retrieve().body(JsonNode.class);
-            return Optional.ofNullable(reponse).map(corps -> corps.path("jeton").asText())
+            return Optional.ofNullable(reponse).map(corps -> corps.path("jeton").asString())
                     .filter(jeton -> !jeton.isEmpty()).orElseThrow(() -> new SignatureElectroniqueIndisponible(
                             "VinaSign Time n'a rendu aucun jeton d'horodatage."));
         } catch (HttpClientErrorException.Unauthorized jetonRefuse) {

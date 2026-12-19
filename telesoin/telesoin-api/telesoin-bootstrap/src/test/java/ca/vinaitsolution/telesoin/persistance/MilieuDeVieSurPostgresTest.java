@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotMilieuxDeVie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,7 +29,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Milieu de vie au dossier sur PostgreSQL (addenda 1, Q15; ADR-0172)")
 class MilieuDeVieSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
 
@@ -105,8 +106,8 @@ class MilieuDeVieSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, "ROLE_TS_PILOTAGE"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -115,7 +116,7 @@ class MilieuDeVieSurPostgresTest extends SurPostgresReel {
     private String usager(IdentifiantEtablissement ici) throws Exception {
         return lire(comme(post("/api/registre-usagers"), ici, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
     }
 
     /** Une RPA au répertoire des partenaires, active, avec son adresse (Liquibase 092). */
@@ -172,10 +173,10 @@ class MilieuDeVieSurPostgresTest extends SurPostgresReel {
 
         JsonNode lieu = lire(comme(get("/api/planification/usagers/" + louise + "/lieu-par-defaut?jour="
                 + aujourdHui.minusDays(1)), ici, "ROLE_TS_PILOTAGE"));
-        assertThat(lieu.get("adresse").asText()).isEqualTo("12, rue des Érables, Gaspé");
-        assertThat(lieu.get("milieu").asText()).isEqualTo("Domicile");
+        assertThat(lieu.get("adresse").asString()).isEqualTo("12, rue des Érables, Gaspé");
+        assertThat(lieu.get("milieu").asString()).isEqualTo("Domicile");
         assertThat(lire(comme(get("/api/planification/usagers/" + louise + "/lieu-par-defaut"), ici,
-                "ROLE_TS_PILOTAGE")).get("adresse").asText()).isEqualTo("300, boulevard de Gaspé, Gaspé");
+                "ROLE_TS_PILOTAGE")).get("adresse").asString()).isEqualTo("300, boulevard de Gaspé, Gaspé");
 
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and acte = "
                 + "'DECLARER_UN_MILIEU_DE_VIE' and usager_id = ? and reussi", Long.class, ici.code(),

@@ -52,7 +52,7 @@ public class ServiceDeClesOpenBao implements ServiceDeCles {
         exigerLaCle(etablissement);
         Reponse chiffre = exiger(client.envoyer("POST", chemin("encrypt", etablissement),
                 Map.of("plaintext", Base64.getEncoder().encodeToString(cleDeDonnees))), "enveloppe");
-        String enveloppe = chiffre.corps().path("data").path("ciphertext").asText("");
+        String enveloppe = chiffre.corps().path("data").path("ciphertext").asString("");
         Matcher version = VERSION_DU_CHIFFRE.matcher(enveloppe);
         if (!version.find()) {
             throw new CoffreDeClesInjoignable("Enveloppe sans version rendue par le coffre de clés.");
@@ -70,7 +70,7 @@ public class ServiceDeClesOpenBao implements ServiceDeCles {
         Reponse clair = client.envoyer("POST", chemin("decrypt", etablissement),
                 Map.of("ciphertext", new String(cle.octets(), StandardCharsets.UTF_8)));
         if (clair.reussie()) {
-            return Base64.getDecoder().decode(clair.corps().path("data").path("plaintext").asText(""));
+            return Base64.getDecoder().decode(clair.corps().path("data").path("plaintext").asString(""));
         }
         if (lireLaCle(etablissement).statut() == INTROUVABLE) {
             throw new CleDetruite("La clé de l'établissement %s a été détruite.".formatted(etablissement.code()));

@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,7 +21,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -51,7 +52,7 @@ class PlanDInventaireCouvreChaqueOperationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
     @Test
     @DisplayName("l'instantané versionné décrit exactement les opérations que l'API sert")
@@ -88,7 +89,7 @@ class PlanDInventaireCouvreChaqueOperationTest {
 
     private static Set<String> operations(JsonNode description) {
         Set<String> operations = new TreeSet<>();
-        description.path("paths").fields().forEachRemaining(chemin -> VERBES.stream()
+        description.path("paths").properties().forEach(chemin -> VERBES.stream()
                 .filter(verbe -> chemin.getValue().has(verbe))
                 .forEach(verbe -> operations.add(verbe.toUpperCase(Locale.ROOT) + " " + chemin.getKey())));
         return operations;
