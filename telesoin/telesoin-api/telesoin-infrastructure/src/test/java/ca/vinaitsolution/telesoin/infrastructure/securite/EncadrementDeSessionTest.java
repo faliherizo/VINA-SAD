@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -15,6 +16,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
  * Encadrement d'une session ouverte par connexion : inactivité, revalidation institutionnelle,
@@ -50,6 +52,12 @@ class EncadrementDeSessionTest {
     @BeforeEach
     void preparer() {
         ouvrir(ouverte(null, null, false));
+    }
+
+    /** Ouvrir une session pose l'identité sur le fil : la laisser fausserait le cloisonnement des essais suivants. */
+    @AfterEach
+    void nettoyer() {
+        SecurityContextHolder.clearContext();
     }
 
     private MockHttpServletResponse passer(org.springframework.web.filter.OncePerRequestFilter filtre,
