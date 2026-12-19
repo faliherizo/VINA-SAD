@@ -8,9 +8,10 @@ import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.HorsCloisonnement
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.EvenementsVinaSign;
 import ca.vinaitsolution.telesoin.infrastructure.signature.vinasign.SignatureElectroniqueVinaSign;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class EvenementsVinaSignController {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final RecevoirLesEvenementsDeSignature recevoir;
     private final ObjectProvider<EvenementsVinaSign> verification;
@@ -54,9 +55,9 @@ public class EvenementsVinaSignController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         JsonNode lu = lire(corps);
-        String type = lu.path("type").asText();
+        String type = lu.path("type").asString();
         recevoir.recevoir(new EvenementDeSignatureRecu(SignatureElectroniqueVinaSign.FOURNISSEUR,
-                lu.path("id").asText(), type, new EnveloppeDeSignature(lu.path("data").path("envelopeId").asText()),
+                lu.path("id").asString(), type, new EnveloppeDeSignature(lu.path("data").path("envelopeId").asString()),
                 EvenementsVinaSign.statut(type), horloge.instant()));
         return ResponseEntity.noContent().build();
     }
@@ -64,7 +65,7 @@ public class EvenementsVinaSignController {
     private static JsonNode lire(byte[] corps) {
         try {
             return JSON.readTree(corps);
-        } catch (IOException illisible) {
+        } catch (JacksonException illisible) {
             throw new RegleMetierViolee("refus.web.signature.evenement-illisible",
                     "Corps d'événement illisible : JSON attendu.");
         }

@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.securite.CertificatDEssai;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurOidcSimule;
 import ca.vinaitsolution.telesoin.infrastructure.securite.HorlogeReglable;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -51,7 +52,7 @@ public interface ContratDeLaFederationEntra {
     CertificatDEssai CERTIFICAT = new CertificatDEssai(HORLOGE.instant().plus(Duration.ofDays(365)));
     FournisseurOidcSimule FOURNISSEUR = new FournisseurOidcSimule(HORLOGE, LOCATAIRE)
             .exigerLeCertificat(CERTIFICAT.certificat());
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     AtomicInteger ADRESSES = new AtomicInteger();
 
     /** L'horloge réglable et le PEM du certificat, tel que le pilote CSI de Key Vault le verserait. */
@@ -133,7 +134,7 @@ public interface ContratDeLaFederationEntra {
                 })).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
         MockHttpSession session = (MockHttpSession) depart.getRequest().getSession(false);
-        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         return mvc().perform(get("/api/session/federation/retour?" + retour.getRawQuery()).session(session)
                 .with(requete -> {
                     requete.setRemoteAddr(ip);
@@ -146,16 +147,16 @@ public interface ContratDeLaFederationEntra {
     default void reglageEtEssai() throws Exception {
         JsonNode federation = lire(sous(get("/api/exploitation/etablissements/{code}/federation", capitale().code()),
                 capitale(), "ROLE_TS_SUPER_ADMIN"));
-        assertThat(federation.get("methodeDuClient").asText()).isEqualTo("CERTIFICAT");
-        assertThat(federation.get("locataire").asText()).isEqualTo(LOCATAIRE);
+        assertThat(federation.get("methodeDuClient").asString()).isEqualTo("CERTIFICAT");
+        assertThat(federation.get("locataire").asString()).isEqualTo(LOCATAIRE);
         assertThat(federation.get("lireLesGroupes").asBoolean()).isTrue();
-        assertThat(federation.get("certificatExpireLe").asText()).isNotBlank();
+        assertThat(federation.get("certificatExpireLe").asString()).isNotBlank();
         assertThat(federation.get("certificatBientotEchu").asBoolean()).isFalse();
 
         JsonNode essai = lire(sous(get("/api/exploitation/etablissements/{code}/federation/essai", capitale().code()),
                 capitale(), "ROLE_TS_SUPER_ADMIN"));
         assertThat(essai.get("reussi").asBoolean()).as(essai.toString()).isTrue();
-        assertThat(essai.get("verifications").findValuesAsText("code")).containsExactly("DECOUVERTE",
+        assertThat(essai.get("verifications").findValuesAsString("code")).containsExactly("DECOUVERTE",
                 "CLEFS_PUBLIEES", "LOCATAIRE", "IDENTIFIANTS_DU_CLIENT", "ECHEANCE_DU_CERTIFICAT");
         assertThat(enBase("select count(*) from federation_etablissement where reference_secret like ?",
                 Integer.class, "%PRIVATE KEY%")).as("la clef ne touche jamais la base").isZero();
@@ -200,10 +201,10 @@ public interface ContratDeLaFederationEntra {
         assertThat(mvc().perform(sous(post("/api/administration/roles/groupes-du-fournisseur"), capitale(),
                         "ROLE_TS_ADMINISTRATION").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"groupe\":\"%s\",\"libelleDuGroupe\":\"SAD — Infirmières\",\"role\":\"%s\"}"
-                                .formatted(groupe, role.get("id").asText())))
+                                .formatted(groupe, role.get("id").asString())))
                 .andReturn().getResponse().getStatus()).isEqualTo(201);
         assertThat(lire(sous(get("/api/administration/roles/groupes-du-fournisseur"), capitale(),
-                "ROLE_TS_ADMINISTRATION")).findValuesAsText("groupe")).contains(groupe);
+                "ROLE_TS_ADMINISTRATION")).findValuesAsString("groupe")).contains(groupe);
 
         FOURNISSEUR.groupes(groupe, "groupe-sans-correspondance");
         assertThat(seConnecter(capitale(), infirmiere())).isEqualTo("/connexion?federation=ok");
@@ -212,7 +213,7 @@ public interface ContratDeLaFederationEntra {
         List<JsonNode> propositions = new java.util.ArrayList<>();
         lire(sous(get("/api/administration/roles/propositions"), capitale(), "ROLE_TS_ADMINISTRATION"))
                 .forEach(vue -> {
-                    if (vue.get("compte").asText().equals(infirmiere())) {
+                    if (vue.get("compte").asString().equals(infirmiere())) {
                         propositions.add(vue);
                     }
                 });
@@ -221,7 +222,7 @@ public interface ContratDeLaFederationEntra {
                 .as("une proposition n'attribue rien").isZero();
 
         assertThat(mvc().perform(sous(post("/api/administration/roles/propositions/{id}/confirmation",
-                        propositions.get(0).get("id").asText()), capitale(), "ROLE_TS_ADMINISTRATION"))
+                        propositions.get(0).get("id").asString()), capitale(), "ROLE_TS_ADMINISTRATION"))
                 .andReturn().getResponse().getStatus()).isEqualTo(204);
         assertThat(enBase("select count(*) from attribution_role where compte = ?", Integer.class, infirmiere()))
                 .isEqualTo(1);
@@ -253,9 +254,9 @@ public interface ContratDeLaFederationEntra {
                 .content("{\"objet\":\"%s\"}".formatted(oidDe(infirmiere()).toUpperCase()))).andReturn();
         assertThat(preparee.getResponse().getStatus()).as(preparee.getResponse().getContentAsString()).isEqualTo(201);
         assertThat(lire(sous(get(comptes + "liaisons-preparees"), abitibi(), "ROLE_TS_ADMINISTRATION"))
-                .findValuesAsText("objet")).containsExactly(oidDe(infirmiere()));
+                .findValuesAsString("objet")).containsExactly(oidDe(infirmiere()));
         assertThat(lire(sous(get(comptes + infirmier() + "/liaison-institutionnelle"), abitibi(),
-                "ROLE_TS_ADMINISTRATION")).get("preparee").get("expireLe").asText()).isNotBlank();
+                "ROLE_TS_ADMINISTRATION")).get("preparee").get("expireLe").asString()).isNotBlank();
 
         assertThat(seConnecter(abitibi(), infirmiere())).as("même identité, second établissement")
                 .isEqualTo("/connexion?federation=ok");

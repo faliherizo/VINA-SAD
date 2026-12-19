@@ -17,7 +17,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.read.ListAppender;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -89,7 +90,7 @@ class JournalTechniqueSansRenseignementDeSanteTest {
     @Test
     @DisplayName("la recherche au dossier clinique ne journalise ni le NAM ni le nom cherchés")
     void dossierClinique() {
-        AnnuaireFhirDossierClinique annuaire = new AnnuaireFhirDossierClinique(new ObjectMapper(),
+        AnnuaireFhirDossierClinique annuaire = new AnnuaireFhirDossierClinique(JsonMapper.builderWithJackson2Defaults().build(),
                 "http://127.0.0.1:1");
 
         annuaire.parNam(new NumeroAssuranceMaladie(NAM));

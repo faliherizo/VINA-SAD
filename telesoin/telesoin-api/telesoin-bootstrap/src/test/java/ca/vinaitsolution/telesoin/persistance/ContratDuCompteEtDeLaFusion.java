@@ -14,8 +14,9 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotDoublonsDUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.DoublonDUsagers;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -41,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public interface ContratDuCompteEtDeLaFusion {
 
-    ObjectMapper JSON = new ObjectMapper();
+    ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     String NAISSANCE = "1948-05-31";
     String MOT_DE_PASSE = "Un mot de passe assez long 647";
 
@@ -95,14 +96,14 @@ public interface ContratDuCompteEtDeLaFusion {
 
     private String inscrire() throws Exception {
         return lire(inscription(post("/api/registre-usagers")).content(JSON.writeValueAsString(Map.of("nam", nam(),
-                "nom", "Tremblay", "prenom", "Rita", "dateDeNaissance", NAISSANCE))), 201).get("identifiant").asText();
+                "nom", "Tremblay", "prenom", "Rita", "dateDeNaissance", NAISSANCE))), 201).get("identifiant").asString();
     }
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), etablissement(), "essai.647.pilotage",
                 "ROLE_TS_PILOTAGE"), 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -118,14 +119,14 @@ public interface ContratDuCompteEtDeLaFusion {
         JsonNode remise = lire(comme(post("/api/registre-usagers/" + usager + "/portail/invitations"),
                 etablissement(), "essai.647.infirmiere", "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("nature", "USAGER"))), 201);
-        String jeton = remise.get("lienDActivation").asText().substring("/activation#jeton=".length());
+        String jeton = remise.get("lienDActivation").asString().substring("/activation#jeton=".length());
         return lire(post("/api/activation").contentType(MediaType.APPLICATION_JSON).header("Accept-Language", "fr-CA")
-                .content(JSON.writeValueAsString(Map.of("jeton", jeton, "code", remise.get("codeDeRemise").asText(),
+                .content(JSON.writeValueAsString(Map.of("jeton", jeton, "code", remise.get("codeDeRemise").asString(),
                         "dateDeNaissance", NAISSANCE, "motDePasse", MOT_DE_PASSE)))
                 .with(demande -> {
                     demande.setRemoteAddr(adresse());
                     return demande;
-                }), 200).get("identifiant").asText();
+                }), 200).get("identifiant").asString();
     }
 
     private MvcResult connecter(String identifiant) throws Exception {
@@ -141,7 +142,7 @@ public interface ContratDuCompteEtDeLaFusion {
         MvcResult connexion = connecter(identifiant);
         String corps = connexion.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(connexion.getResponse().getStatus()).as(corps).isEqualTo(200);
-        assertThat(JSON.readTree(corps).get("identifiant").asText()).isEqualTo(dossierAttendu);
+        assertThat(JSON.readTree(corps).get("identifiant").asString()).isEqualTo(dossierAttendu);
         return (MockHttpSession) connexion.getRequest().getSession(false);
     }
 
@@ -182,7 +183,7 @@ public interface ContratDuCompteEtDeLaFusion {
 
     private List<String> naturesDesAvis(MockHttpSession session) throws Exception {
         return JSON.readerForListOf(JsonNode.class).<List<JsonNode>>readValue(lire(get("/api/mes-avis-de-compte")
-                .session(session), 200)).stream().map(avis -> avis.get("nature").asText()).toList();
+                .session(session), 200)).stream().map(avis -> avis.get("nature").asString()).toList();
     }
 
     @Test
@@ -195,7 +196,7 @@ public interface ContratDuCompteEtDeLaFusion {
 
         JsonNode decision = decider(doublon, "fusion", etablissement(), 200);
 
-        assertThat(decision.get("effet").get("surLesComptes").asText()).isEqualTo("REDIRIGE");
+        assertThat(decision.get("effet").get("surLesComptes").asString()).isEqualTo("REDIRIGE");
         MockHttpSession session = sessionDe(compte, conserve);
         assertThat(appeler(get("/api/communication/usagers/" + conserve + "/rappels").session(session)).getStatus())
                 .isEqualTo(200);
@@ -203,8 +204,8 @@ public interface ContratDuCompteEtDeLaFusion {
                 .isEqualTo(403);
         JsonNode avis = lire(get("/api/mes-avis-de-compte").session(session), 200);
         assertThat(avis).singleElement().satisfies(un ->
-                assertThat(un.get("nature").asText()).isEqualTo("DOSSIER_REGROUPE"));
-        lire(post("/api/mes-avis-de-compte/" + avis.get(0).get("identifiant").asText() + "/lu").session(session), 204);
+                assertThat(un.get("nature").asString()).isEqualTo("DOSSIER_REGROUPE"));
+        lire(post("/api/mes-avis-de-compte/" + avis.get(0).get("identifiant").asString() + "/lu").session(session), 204);
         assertThat(naturesDesAvis(session)).isEmpty();
     }
 
@@ -218,7 +219,7 @@ public interface ContratDuCompteEtDeLaFusion {
         decider(doublon, "fusion", etablissement(), 200);
         MockHttpSession auConserve = sessionDe(compte, conserve);
 
-        assertThat(decider(doublon, "annulation", etablissement(), 200).get("effet").get("surLesComptes").asText())
+        assertThat(decider(doublon, "annulation", etablissement(), 200).get("effet").get("surLesComptes").asString())
                 .isEqualTo("RETABLI");
 
         assertThat(appeler(get("/api/mes-avis-de-compte").session(auConserve)).getStatus()).isEqualTo(401);
@@ -235,7 +236,7 @@ public interface ContratDuCompteEtDeLaFusion {
         String compteVerse = ouvrirLeCompte(verse);
         String doublon = signaler(conserve, verse);
 
-        assertThat(decider(doublon, "fusion", etablissement(), 200).get("effet").get("surLesComptes").asText())
+        assertThat(decider(doublon, "fusion", etablissement(), 200).get("effet").get("surLesComptes").asString())
                 .isEqualTo("SUSPENDU");
 
         assertThat(connecter(compteVerse).getResponse().getStatus()).isEqualTo(401);

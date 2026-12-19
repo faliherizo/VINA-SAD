@@ -10,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.identite.MethodeDAuthentificationDuClie
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.identite.VerificationDuFournisseur;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -39,7 +40,7 @@ class EssaiDuFournisseurOidcTest {
     private final HorlogeReglable horloge = new HorlogeReglable(Instant.parse("2026-11-18T14:00:00Z"));
     private final Map<String, String> environnement = new HashMap<>();
     private final EssaiDuFournisseurOidc essai = new EssaiDuFournisseurOidc(
-            new MetadonneesOidc(RestClient.create(), new ObjectMapper(), horloge),
+            new MetadonneesOidc(RestClient.create(), JsonMapper.builderWithJackson2Defaults().build(), horloge),
             new CoffreParVariablesDEnvironnement(environnement::get), horloge);
     private FournisseurOidcSimule fournisseur;
     private HttpServer serveur;

@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -23,7 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -56,7 +57,7 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
     private static final String SECRET_GAMMA = "bac-a-sable-secret-gamma-non-confidentiel";
     private static final String RELEVE = "releve-des-horaires";
     private static final String SECRET_RELEVE = "bac-a-sable-secret-releve-non-confidentiel";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static GenericContainer<?> keycloak;
 
     @Autowired private MockMvc mvc;
@@ -147,7 +148,7 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
                 situation.orientation()).content("{\"statut\":\"ACCEPTEE\"}"), repondre);
         assertThat(accepte.getStatus()).as(accepte.getContentAsString()).isEqualTo(200);
         String mandat = JSON.readTree(accepte.getContentAsString(StandardCharsets.UTF_8)).get("mandats").get(0)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         assertThat(executer(post("/api/externe/v1/mandats/{m}/messages", mandat)
                 .content("{\"texte\":\"Première visite planifiée.\"}"), repondre).getStatus()).isEqualTo(200);
         assertThat(jdbc.queryForObject("select accepte_par from mandat_partenaire where identifiant = ?::uuid",
@@ -185,9 +186,9 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
                 jeton(RELEVE, SECRET_RELEVE, "telesoin.horaires.relever"));
         assertThat(releve.getStatus()).as(releve.getContentAsString()).isEqualTo(200);
         JsonNode corps = JSON.readTree(releve.getContentAsString(StandardCharsets.UTF_8));
-        assertThat(corps.get("format").asText()).isEqualTo("telesoin.releve-des-horaires");
-        assertThat(corps.get("client").asText()).isEqualTo(RELEVE);
-        assertThat(corps.get("etablissement").asText()).isEqualTo(situation.etablissement().code());
+        assertThat(corps.get("format").asString()).isEqualTo("telesoin.releve-des-horaires");
+        assertThat(corps.get("client").asString()).isEqualTo(RELEVE);
+        assertThat(corps.get("etablissement").asString()).isEqualTo(situation.etablissement().code());
 
         assertThat(statut(get("/api/externe/v1/releve/horaires"), jeton(ALPHA, SECRET_ALPHA,
                 "telesoin.demandes.lire"))).as("sans le scope du relevé").isEqualTo(403);
@@ -214,7 +215,7 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
                 "identifiantDeClient", client, "compte", situation.compteDeService(), "scopes", scopes,
                 "liaisonAuCertificat", false)))).andReturn().getResponse();
         assertThat(enregistre.getStatus()).as(enregistre.getContentAsString()).isEqualTo(201);
-        return JSON.readTree(enregistre.getContentAsString()).get("identifiant").asText();
+        return JSON.readTree(enregistre.getContentAsString()).get("identifiant").asString();
     }
 
     /** Un vrai jeton client_credentials du royaume du bac à sable. */
@@ -228,7 +229,7 @@ class ApiExterneSurKeycloakTest extends SurPostgresReel {
                     .POST(HttpRequest.BodyPublishers.ofString(formulaire)).build(), HttpResponse.BodyHandlers.ofString());
             JsonNode corps = JSON.readTree(reponse.body());
             assertThat(corps.has("access_token")).as(reponse.body()).isTrue();
-            return corps.get("access_token").asText();
+            return corps.get("access_token").asString();
         }
     }
 

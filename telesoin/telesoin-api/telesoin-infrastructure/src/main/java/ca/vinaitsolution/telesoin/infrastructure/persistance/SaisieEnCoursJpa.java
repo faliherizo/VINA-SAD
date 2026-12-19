@@ -5,7 +5,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.questionnaire.OrigineDuPreremplissage;
 import ca.vinaitsolution.telesoin.domain.questionnaire.SaisieEnCours;
 import ca.vinaitsolution.telesoin.domain.questionnaire.StatutDeSaisie;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

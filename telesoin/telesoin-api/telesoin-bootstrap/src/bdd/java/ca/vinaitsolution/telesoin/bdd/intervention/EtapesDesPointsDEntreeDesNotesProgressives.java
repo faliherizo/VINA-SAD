@@ -19,8 +19,9 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -45,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesNotesProgressives {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
     private static final String PILOTAGE = "ROLE_TS_PILOTAGE";
     private static final String TEXTE_DU_GABARIT = "Constat :\nSuite :";
@@ -88,7 +89,7 @@ public class EtapesDesPointsDEntreeDesNotesProgressives {
     public void ouvrir() throws Exception {
         executer(comme(post(brouillons()), infirmiere, INTERVENANT).content("{}"));
         if (reponse.getStatus() == 201) {
-            brouillon = corps().get("identifiant").asText();
+            brouillon = corps().get("identifiant").asString();
         }
     }
 
@@ -143,12 +144,12 @@ public class EtapesDesPointsDEntreeDesNotesProgressives {
 
     @Alors("le brouillon relu est {string}")
     public void statutDuBrouillon(String statut) throws Exception {
-        assertThat(corps().get("statut").asText()).isEqualTo(statut);
+        assertThat(corps().get("statut").asString()).isEqualTo(statut);
     }
 
     @Alors("le brouillon relu porte le texte {string}")
     public void texte(String texte) throws Exception {
-        assertThat(corps().get("texte").asText()).isEqualTo(texte.replace("\\n", "\n"));
+        assertThat(corps().get("texte").asString()).isEqualTo(texte.replace("\\n", "\n"));
     }
 
     @Alors("la liste compte {int} brouillon")
@@ -165,7 +166,7 @@ public class EtapesDesPointsDEntreeDesNotesProgressives {
     public void noteAuDossier(String texte) throws Exception {
         executer(comme(get("/api/interventions/usagers/" + usager), infirmiere, INTERVENANT));
         statut(200);
-        assertThat(corps().get("elements").findValuesAsText("resume")).containsExactly(texte);
+        assertThat(corps().get("elements").findValuesAsString("resume")).containsExactly(texte);
     }
 
     @Alors("l'infirmière n'a plus de brouillon")
@@ -230,12 +231,12 @@ public class EtapesDesPointsDEntreeDesNotesProgressives {
 
     @Alors("les gabarits proposés sont {string}")
     public void gabaritsProposes(String codes) throws Exception {
-        assertThat(corps().findValuesAsText("code")).containsExactlyInAnyOrder(codes.split(","));
+        assertThat(corps().findValuesAsString("code")).containsExactlyInAnyOrder(codes.split(","));
     }
 
     @Alors("les gabarits listés comprennent {string}")
     public void gabaritsListes(String code) throws Exception {
-        assertThat(corps().findValuesAsText("code")).contains(code);
+        assertThat(corps().findValuesAsString("code")).contains(code);
     }
 
     @Alors("le gabarit relu est en version {int}")
@@ -269,8 +270,8 @@ public class EtapesDesPointsDEntreeDesNotesProgressives {
                 "admin-" + ici.code().toLowerCase(), "ROLE_TS_ADMINISTRATION")).andReturn().getResponse();
         List<String> trouves = new ArrayList<>();
         for (JsonNode valeur : JSON.readTree(lue.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                trouves.add(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                trouves.add(valeur.get("id").asString());
             }
         }
         assertThat(trouves).as("valeur %s de %s", code, referentiel).hasSize(1);

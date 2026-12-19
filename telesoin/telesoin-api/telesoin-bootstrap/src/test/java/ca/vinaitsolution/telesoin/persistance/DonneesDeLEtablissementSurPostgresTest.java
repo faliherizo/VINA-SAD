@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.infrastructure.donnees.PerimetreDeLExport;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.ProducteurDePaquetZip;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.SchemaDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.donnees.TableDuSchema;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -40,7 +41,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -57,7 +58,7 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
 
     private static final String EXPORT = "/api/administration/donnees/export";
     private static final String DEMANDES = "/api/administration/donnees/demandes";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -211,9 +212,9 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(decompresser(dechiffre.contenu())).containsKeys("manifeste.json", "donnees/etablissement.csv");
         JsonNode preuve = JSON.readTree(mvc.perform(administration(get("/api/administration/donnees/paquets"), ici))
                 .andReturn().getResponse().getContentAsString()).get(0);
-        assertThat(preuve.get("empreinte").asText()).isEqualTo(sha256(dechiffre.contenu()));
-        assertThat(preuve.at("/chiffrement/cleDuDestinataire").asText()).isEqualTo(empreinte);
-        assertThat(preuve.at("/chiffrement/empreinte").asText()).isEqualTo(sha256(chiffre));
+        assertThat(preuve.get("empreinte").asString()).isEqualTo(sha256(dechiffre.contenu()));
+        assertThat(preuve.at("/chiffrement/cleDuDestinataire").asString()).isEqualTo(empreinte);
+        assertThat(preuve.at("/chiffrement/empreinte").asString()).isEqualTo(sha256(chiffre));
         assertThat(preuve.at("/chiffrement/octets").asLong()).isEqualTo(chiffre.length);
         assertThat(jdbc.queryForList("select precision_de_l_acte from journal_utilisation where etablissement = ? "
                 + "and acte in ('EXPORTER_LES_DONNEES', 'ENREGISTRER_LA_CLE_DU_DESTINATAIRE') and reussi "
@@ -435,10 +436,10 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
             byte[] bundle = ligne.getBytes(StandardCharsets.UTF_8);
             assertThat(ca.vinaitsolution.telesoin.infrastructure.chronologie.ReglesMinimalesFhirR4.violations(bundle))
                     .isEmpty();
-            assertThat(JSON.readTree(bundle).get("type").asText()).isEqualTo("document");
+            assertThat(JSON.readTree(bundle).get("type").asString()).isEqualTo("document");
         }
         JsonNode decrit = java.util.stream.StreamSupport.stream(JSON.readTree(paquet.get("manifeste.json"))
-                .get("fichiers").spliterator(), false).filter(fichier -> fichier.get("nom").asText()
+                .get("fichiers").spliterator(), false).filter(fichier -> fichier.get("nom").asString()
                 .equals("fhir/dossiers.ndjson")).findFirst().orElseThrow();
         assertThat(decrit.get("lignes").asInt()).isEqualTo(lignes.size());
         if (Boolean.getBoolean("exemple-fhir-paquet.consigner")) {
@@ -467,14 +468,14 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         Map<String, byte[]> paquet = decompresser(archive);
         JsonNode manifeste = JSON.readTree(paquet.get("manifeste.json"));
 
-        assertThat(manifeste.get("etablissement").asText()).isEqualTo(ici.code());
-        assertThat(manifeste.get("versionDuSchema").asText()).isEqualTo(jdbc.queryForObject(
+        assertThat(manifeste.get("etablissement").asString()).isEqualTo(ici.code());
+        assertThat(manifeste.get("versionDuSchema").asString()).isEqualTo(jdbc.queryForObject(
                 "select id from databasechangelog order by orderexecuted desc limit 1", String.class));
         List<String> decrits = new ArrayList<>();
         for (JsonNode fichier : manifeste.get("fichiers")) {
-            String nom = fichier.get("nom").asText();
+            String nom = fichier.get("nom").asString();
             decrits.add(nom);
-            assertThat(sha256(paquet.get(nom))).as(nom).isEqualTo(fichier.get("sha256").asText());
+            assertThat(sha256(paquet.get(nom))).as(nom).isEqualTo(fichier.get("sha256").asString());
             assertThat((long) paquet.get(nom).length).as(nom).isEqualTo(fichier.get("octets").asLong());
             if (nom.startsWith("donnees/")) {
                 assertThat(texte(paquet, nom).split("\r\n", -1).length - 2).as(nom)
@@ -485,14 +486,14 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         assertThat(decrits).containsExactlyInAnyOrderElementsOf(paquet.keySet().stream()
                 .filter(nom -> !nom.startsWith("manifeste.")).toList());
         JsonNode sceau = JSON.readTree(paquet.get("manifeste.sceau.json"));
-        assertThat(sceau.get("empreinte").asText()).isEqualTo(sha256(paquet.get("manifeste.json")));
-        assertThat(sceau.get("fournisseur").asText()).isEqualTo("interne");
+        assertThat(sceau.get("empreinte").asString()).isEqualTo(sha256(paquet.get("manifeste.json")));
+        assertThat(sceau.get("fournisseur").asString()).isEqualTo("interne");
 
         mvc.perform(administration(get("/api/administration/donnees/paquets"), ici))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].empreinte").value(sha256(archive)))
                 .andExpect(jsonPath("$[0].octets").value(archive.length))
-                .andExpect(jsonPath("$[0].identifiant").value(manifeste.get("paquet").asText()))
+                .andExpect(jsonPath("$[0].identifiant").value(manifeste.get("paquet").asString()))
                 .andExpect(jsonPath("$[0].fichiers.length()").value(paquet.size()));
         mvc.perform(administration(get("/api/utilisation/journal"), ici))
                 .andExpect(jsonPath("$.elements[?(@.acte == 'EXPORTER_LES_DONNEES')].reussi").value(true));
@@ -517,16 +518,16 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
         String usagers = texte(paquet, "donnees-jsonl/usager.jsonl");
         JsonNode usager = JSON.readTree(usagers.lines().filter(ligne -> ligne.contains("NAM" + marque)).findFirst()
                 .orElseThrow());
-        assertThat(usager.get("date_naissance").asText()).isEqualTo("1950-01-02");
-        assertThat(usager.get("prenom").asText()).isEqualTo("Prenom, \"" + marque + "\"");
+        assertThat(usager.get("date_naissance").asString()).isEqualTo("1950-01-02");
+        assertThat(usager.get("prenom").asString()).isEqualTo("Prenom, \"" + marque + "\"");
         JsonNode compte = JSON.readTree(texte(paquet, "donnees-jsonl/compte_utilisateur.jsonl").lines()
                 .filter(ligne -> ligne.contains("compte-" + marque)).findFirst().orElseThrow());
         assertThat(compte.get("actif").isBoolean()).isTrue();
         assertThat(compte.get("echecs_consecutifs").isNumber()).isTrue();
         assertThat(compte.has("empreinte_mot_de_passe")).isFalse();
         JsonNode dictionnaire = JSON.readTree(paquet.get("dictionnaire.json"));
-        assertThat(dictionnaire.get("format").asText()).isEqualTo("telesoin-paquet-de-donnees/2");
-        assertThat(dictionnaire.get("tables").get(0).get("fichierJsonLignes").asText()).startsWith("donnees-jsonl/");
+        assertThat(dictionnaire.get("format").asString()).isEqualTo("telesoin-paquet-de-donnees/2");
+        assertThat(dictionnaire.get("tables").get(0).get("fichierJsonLignes").asString()).startsWith("donnees-jsonl/");
         assertThat(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees-jsonl/")).count())
                 .isEqualTo(paquet.keySet().stream().filter(nom -> nom.startsWith("donnees/")).count());
 
@@ -575,9 +576,9 @@ class DonneesDeLEtablissementSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.joursRestants").value(5))
                 .andExpect(jsonPath("$.consigneePar").value("admin.donnees"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        String demande = JSON.readTree(consignee).get("identifiant").asText();
+        String demande = JSON.readTree(consignee).get("identifiant").asString();
         String chezLeVoisin = JSON.readTree(mvc.perform(administration(post(DEMANDES), voisin).content(corps))
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asText();
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asString();
 
         byte[] archive = exporter(ici, demande);
 

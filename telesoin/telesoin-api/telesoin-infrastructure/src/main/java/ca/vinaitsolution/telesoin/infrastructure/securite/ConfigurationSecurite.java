@@ -116,30 +116,30 @@ public class ConfigurationSecurite {
                                  * demander la clé pour entrer chercher la clé.
                                  */
                                 .ignoringRequestMatchers(
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/session"),
                                         // Même raison pour la seconde étape : le jeton anti-rejeu
                                         // est rendu par la première, mais l'écran de saisie du
                                         // code n'a pas rechargé la page entre les deux.
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/session/second-facteur"),
                                         // FONC-S05 : l'accusé de fin de contrat est donné sans
                                         // session, donc sans créance ambiante à protéger; ce qui
                                         // l'autorise est l'empreinte de l'archive, qu'un site tiers
                                         // ne connaît pas.
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/fin-de-contrat/accuse-de-reception"),
                                         // ADR-0126 : les événements du fournisseur de signature arrivent de son
                                         // serveur, sans session ni créance ambiante; ce qui les autorise est la
                                         // signature HMAC horodatée de leur corps, vérifiée par le contrôleur.
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/integrations/vinasign/evenements"),
                                         // US-643 (ADR-0244) : l'activation précède tout compte, donc toute créance
@@ -147,32 +147,32 @@ public class ConfigurationSecurite {
                                         // date de naissance. L'enrôlement qui la suit ne touche que le compte retenu
                                         // en session par elle, et exige un code tiré d'un secret qu'aucun site tiers
                                         // ne peut lire.
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/activation"),
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/activation/second-facteur/**"),
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/activation/second-facteur"),
                                         // US-649 (ADR-0264) : l'activation par l'identité numérique précède tout
                                         // compte, comme l'activation par mot de passe; elle n'ouvre rien elle-même,
                                         // ne fait que retenir l'aller-retour en session, et le compte ne s'ouvre qu'au
                                         // retour du fournisseur, sur la demande retenue (état, nonce, PKCE).
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/activation/identite-numerique"),
                                         // US-650 (ADR-0244) : la demande d'accès au portail précède tout compte, donc
                                         // toute créance ambiante; elle n'ouvre rien, n'envoie rien et répond toujours
                                         // le même accusé. Un site tiers qui la forgerait n'apprendrait rien et ne
                                         // ferait qu'ajouter une demande à la file, ce que le défi et le frein bornent.
-                                        org.springframework.security.web.util.matcher
-                                                .AntPathRequestMatcher.antMatcher(
+                                        org.springframework.security.web.servlet.util.matcher
+                                                .PathPatternRequestMatcher.withDefaults().matcher(
                                                         org.springframework.http.HttpMethod.POST,
                                                         "/api/demandes-d-acces"));
                     }

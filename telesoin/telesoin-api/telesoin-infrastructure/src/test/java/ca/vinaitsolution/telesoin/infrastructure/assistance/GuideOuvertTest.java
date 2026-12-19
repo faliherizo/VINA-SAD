@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
 import ca.vinaitsolution.telesoin.domain.documentation.SectionDAide;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.RecordComponent;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -42,7 +43,7 @@ class GuideOuvertTest {
 
     private RestClient.Builder constructeur;
     private MockRestServiceServer serveur;
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
     @BeforeEach
     void preparer() {
@@ -108,11 +109,11 @@ class GuideOuvertTest {
                             StandardCharsets.UTF_8));
                     // La consigne part telle quelle : c'est elle qui interdit l'avis clinique et
                     // l'invention d'un nom d'écran.
-                    assertThat(envoye.path("messages").path(0).path("content").asText())
+                    assertThat(envoye.path("messages").path(0).path("content").asString())
                             .isEqualTo(ConsigneDuGuide.TEXTE);
                     // Le mode d'emploi part avec la question : sans lui, le modèle répondrait de
                     // mémoire, c'est-à-dire d'après d'autres logiciels.
-                    assertThat(envoye.path("messages").path(1).path("content").asText())
+                    assertThat(envoye.path("messages").path(1).path("content").asString())
                             .contains("Suivre sa cohorte");
                     // Sans « strict », la plupart des fournisseurs cessent de garantir la structure.
                     assertThat(envoye.path("response_format").path("json_schema").path("strict")

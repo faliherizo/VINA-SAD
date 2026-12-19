@@ -3,8 +3,9 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -19,7 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +46,7 @@ import org.springframework.util.MultiValueMap;
  * invisible — la photo s'afficherait parfaitement.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
@@ -54,7 +57,7 @@ import org.springframework.util.MultiValueMap;
 @DisplayName("Profils par HTTP")
 class ProfilsHttpTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired
     private TestRestTemplate client;
@@ -64,8 +67,8 @@ class ProfilsHttpTest {
         ResponseEntity<String> reponse = client.exchange("/api/referentiels/profession", HttpMethod.GET,
                 new HttpEntity<>(entetes()), String.class);
         for (JsonNode valeur : JSON.readTree(reponse.getBody())) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError(code + " absent du référentiel des métiers");
@@ -185,7 +188,7 @@ class ProfilsHttpTest {
 
         // Le nom et le type déclarés sont des affirmations du client : seul le décodage établit
         // qu'il s'agissait d'une image.
-        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @Test

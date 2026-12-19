@@ -5,7 +5,7 @@ import ca.vinaitsolution.telesoin.domain.plan.NatureDeChamp;
 import ca.vinaitsolution.telesoin.domain.plan.NatureDeSection;
 import ca.vinaitsolution.telesoin.domain.plan.SectionDuGabarit;
 import ca.vinaitsolution.telesoin.domain.referentiel.Libelles;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import java.util.List;
 import java.util.Optional;
 

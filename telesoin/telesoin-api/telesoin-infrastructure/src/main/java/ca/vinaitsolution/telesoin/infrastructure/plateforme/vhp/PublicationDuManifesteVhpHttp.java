@@ -23,7 +23,7 @@ public final class PublicationDuManifesteVhpHttp implements PublicationDuManifes
     public Resultat publier(ManifesteVhp manifeste) {
         String chemin = "/api/v1/service/modules/" + manifeste.identite().code() + "/manifeste";
         try {
-            return resultat(appels.deposer(chemin, ManifesteVhpJson.de(manifeste)).path("resultat").asText());
+            return resultat(appels.deposer(chemin, ManifesteVhpJson.de(manifeste)).path("resultat").asString());
         } catch (PlateformeVhpIndisponible panne) {
             throw new PublicationVhpImpossible(panne.getMessage(), panne);
         }

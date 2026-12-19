@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,7 +37,7 @@ public final class PortailDEssai {
     public static final String INTERVENANTE = "essai.role_ts_intervenant";
     public static final String ADMINISTRATION = "essai.role_ts_administration";
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
 
     private final MockMvc mvc;
@@ -83,7 +84,7 @@ public final class PortailDEssai {
                 UUID.fromString(premiere("priorite-de-demande")), LocalDateTime.now(ZoneOffset.UTC).minusDays(3), equipe);
         String orientation = executer(comme(post("/api/demandes/" + demande + "/orientations"), INTERVENANTE,
                 "ROLE_TS_INTERVENANT").content("{\"partenaire\":\"" + partenaire
-                + "\",\"motif\":\"Soins de plaie par l'EÉSAD\"}"), 201).get("identifiant").asText();
+                + "\",\"motif\":\"Soins de plaie par l'EÉSAD\"}"), 201).get("identifiant").asString();
         return new Situation(ici, compte, partenaire, orientation, demande.toString(), usager);
     }
 
@@ -105,7 +106,7 @@ public final class PortailDEssai {
                 "{\"nom\":\"EÉSAD de la Côte\",\"type\":\"" + type + "\",\"telephone\":\"418-555-0101\","
                         + "\"territoires\":[\"GASPE\"],\"services\":[\"" + service + "\"],\"responsables\":"
                         + "[{\"nom\":\"Julie Cyr\",\"telephone\":\"418-555-0102\"}]}"), 201)
-                .get("partenaire").get("identifiant").asText();
+                .get("partenaire").get("identifiant").asString();
         executer(comme(post("/api/partenaires/" + identifiant + "/ententes"), PILOTE, "ROLE_TS_PILOTAGE")
                 .content("{\"reference\":\"C-2027-01\",\"services\":[\"" + service + "\"],\"debut\":\""
                         + LocalDate.now(TORONTO).minusDays(30) + "\"}"), 201);
@@ -116,7 +117,7 @@ public final class PortailDEssai {
         return executer(comme(post("/api/registre-usagers"), "essai.role_ts_inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", "TREL" + nam(), "nom", "Tremblay", "prenom", "Louise",
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))), 201)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
     }
 
     /** Huit chiffres d'un NAM valide après les quatre lettres, au hasard pour ne pas heurter un autre essai. */
@@ -135,8 +136,8 @@ public final class PortailDEssai {
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : executer(comme(get("/api/referentiels/" + type), PILOTE, "ROLE_TS_PILOTAGE"), 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -144,7 +145,7 @@ public final class PortailDEssai {
 
     private String premiere(String type) throws Exception {
         return executer(comme(get("/api/referentiels/" + type), PILOTE, "ROLE_TS_PILOTAGE"), 200).get(0).get("id")
-                .asText();
+                .asString();
     }
 
     private JsonNode executer(MockHttpServletRequestBuilder requete, int attendu) throws Exception {

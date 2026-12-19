@@ -4,9 +4,9 @@ import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
 import ca.vinaitsolution.telesoin.domain.assistance.AssistantConversationnel;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseAssistant;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.util.RawValue;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.util.RawValue;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
@@ -158,11 +158,11 @@ public class AssistantOuvert implements AssistantConversationnel {
         try {
             JsonNode contenu = lecteur.readTree(corps)
                     .path("choices").path(0).path("message").path("content");
-            if (contenu.isMissingNode() || !contenu.isTextual() || contenu.asText().isBlank()) {
+            if (contenu.isMissingNode() || !contenu.isTextual() || contenu.asString().isBlank()) {
                 throw new AssistanceIndisponible(
                         "L'assistant distant n'a produit aucune réponse exploitable.");
             }
-            return lecteur.readValue(contenu.asText(), ConsigneDAssistance.ReponseJson.class);
+            return lecteur.readValue(contenu.asString(), ConsigneDAssistance.ReponseJson.class);
         } catch (AssistanceIndisponible connue) {
             throw connue;
         } catch (Exception erreur) {

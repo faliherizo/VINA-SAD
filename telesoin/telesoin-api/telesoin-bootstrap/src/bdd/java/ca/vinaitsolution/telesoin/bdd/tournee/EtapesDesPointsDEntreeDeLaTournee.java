@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.signature.EmpreinteDuContenu;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tournee.NoteSigneeHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.SignatureHorsLigne;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -48,7 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaTournee {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String PILOTE = "essai.role_ts_pilotage";
@@ -75,7 +76,7 @@ public class EtapesDesPointsDEntreeDeLaTournee {
         executer(comme(post("/api/registre-usagers"), ici, new String[]{"essai.inscription", "ROLE_TS_INSCRIPTION"})
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))));
-        louise = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asText();
+        louise = JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asString();
         equipe = UUID.randomUUID();
         jdbc.update("insert into equipe (identifiant, etablissement, code_point_de_service, libelle, active) "
                 + "values (?, ?, 'CLSC', 'Soutien à domicile', true)", equipe, ici.code());
@@ -223,8 +224,8 @@ public class EtapesDesPointsDEntreeDeLaTournee {
     private String valeur(String type, String code) throws Exception {
         executer(comme(get("/api/referentiels/" + type), ici, new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
         for (JsonNode valeur : JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -232,7 +233,7 @@ public class EtapesDesPointsDEntreeDeLaTournee {
 
     private String premiereValeur(String type) throws Exception {
         executer(comme(get("/api/referentiels/" + type), ici, new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
-        return JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get(0).get("id").asText();
+        return JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get(0).get("id").asString();
     }
 
     private String remplacer(String texte) {

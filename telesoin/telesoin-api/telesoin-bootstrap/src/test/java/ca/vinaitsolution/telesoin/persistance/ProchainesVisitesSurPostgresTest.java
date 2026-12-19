@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -20,7 +21,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Prochaines visites de la personne suivie sur PostgreSQL (US-594, E-M1)")
 class ProchainesVisitesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String PILOTE = "essai.prochaines.pilote";
     private static final String INTERVENANTE = "essai.prochaines.intervenante";
@@ -58,8 +59,8 @@ class ProchainesVisitesSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, PILOTE, "ROLE_TS_PILOTAGE"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -68,7 +69,7 @@ class ProchainesVisitesSurPostgresTest extends SurPostgresReel {
     private String inscrire(IdentifiantEtablissement ici, String prenom) throws Exception {
         return lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", prenom,
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
     }
 
     @Test
@@ -95,13 +96,13 @@ class ProchainesVisitesSurPostgresTest extends SurPostgresReel {
 
         assertThat(visites).hasSize(1);
         JsonNode visite = visites.get(0);
-        assertThat(visite.get("jour").asText()).isEqualTo(jour.toString());
-        assertThat(visite.get("vers").asText()).isEqualTo("09:00");
-        assertThat(visite.get("service").asText()).isEqualTo("Soins infirmiers");
+        assertThat(visite.get("jour").asString()).isEqualTo(jour.toString());
+        assertThat(visite.get("vers").asString()).isEqualTo("09:00");
+        assertThat(visite.get("service").asString()).isEqualTo("Soins infirmiers");
         assertThat(visite.get("annulee").asBoolean()).isFalse();
         assertThat(visite.has("profession")).as("personne n'est encore assigné : le champ est omis").isFalse();
         List<String> champs = new java.util.ArrayList<>();
-        visite.fieldNames().forEachRemaining(champs::add);
+        visite.propertyNames().forEach(champs::add);
         assertThat(champs).containsExactlyInAnyOrder("identifiant", "jour", "vers", "dureeMinutes", "service", "mode",
                 "deplacee", "annulee");
         assertThat(visite.toString()).doesNotContain("Érables", INTERVENANTE, equipe.toString());

@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.persistance;
 
 import ca.vinaitsolution.telesoin.domain.plan.EntreeDeRegistre;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

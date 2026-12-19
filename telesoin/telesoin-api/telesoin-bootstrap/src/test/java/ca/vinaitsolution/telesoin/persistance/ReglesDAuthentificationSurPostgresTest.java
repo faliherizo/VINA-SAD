@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotParametres;
 import ca.vinaitsolution.telesoin.domain.plateforme.ValeurDeParametre;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurOidcSimule;
 import ca.vinaitsolution.telesoin.infrastructure.securite.HorlogeReglable;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -69,7 +70,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
 
     private static final HorlogeReglable HORLOGE = new HorlogeReglable(Instant.now().truncatedTo(ChronoUnit.SECONDS));
     private static final FournisseurOidcSimule FOURNISSEUR = new FournisseurOidcSimule(HORLOGE);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String MOT_DE_PASSE = "MotDePasseAssezLong!";
 
     @TestConfiguration
@@ -171,7 +172,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
                 .param("etablissement", etablissement.code()))).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
         MockHttpSession session = (MockHttpSession) depart.getRequest().getSession(false);
-        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         MvcResult fin = mvc.perform(depuis(get("/api/session/federation/retour?" + retour.getRawQuery()))
                 .session(session)).andReturn();
         return new Retour(fin.getResponse().getRedirectedUrl(), (MockHttpSession) fin.getRequest().getSession(false));
@@ -197,7 +198,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
     void connexionInstitutionnelle() throws Exception {
         JsonNode offres = JSON.readTree(mvc.perform(get("/api/session/federation")).andReturn().getResponse()
                 .getContentAsString());
-        assertThat(offres.findValuesAsText("etablissement")).contains(etablissement.code());
+        assertThat(offres.findValuesAsString("etablissement")).contains(etablissement.code());
 
         Retour retour = parLeFournisseur(intervenant);
         assertThat(retour.destination()).isEqualTo("/connexion?federation=ok");
@@ -205,8 +206,8 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
                 .containsEntry("code_challenge_method", "S256").containsKey("nonce");
         JsonNode session = JSON.readTree(mvc.perform(get("/api/session").session(retour.session())).andReturn()
                 .getResponse().getContentAsString());
-        assertThat(session.get("identifiant").asText()).isEqualTo(intervenant);
-        assertThat(session.get("etablissementFederation").asText()).isEqualTo(etablissement.code());
+        assertThat(session.get("identifiant").asString()).isEqualTo(intervenant);
+        assertThat(session.get("etablissementFederation").asString()).isEqualTo(etablissement.code());
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where etablissement = ? and auteur = ? "
                 + "and acte = 'OUVRIR_SESSION' and reussi = true", Integer.class, etablissement.code(), intervenant))
                 .isEqualTo(1);
@@ -235,7 +236,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         FOURNISSEUR.connecter(intervenant, "pwd", "mfa");
         MvcResult depart = mvc.perform(depuis(get("/api/session/federation/depart")
                 .param("etablissement", etablissement.code()))).andReturn();
-        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI retour = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         MvcResult fin = mvc.perform(depuis(get("/api/session/federation/retour?" + retour.getRawQuery()))
                 .session((MockHttpSession) depart.getRequest().getSession(false))).andReturn();
         assertThat(fin.getResponse().getRedirectedUrl()).isEqualTo("/connexion?federation=ok");
@@ -284,7 +285,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         // L'enrôlement guidé : amorcer, confirmer le code de l'application; la session cesse d'être limitée.
         JsonNode amorce = JSON.readTree(mvc.perform(post("/api/second-facteur").session(session)).andReturn()
                 .getResponse().getContentAsString());
-        String code = calcul.codePour(amorce.get("secret").asText(), HORLOGE.instant().getEpochSecond() / 30);
+        String code = calcul.codePour(amorce.get("secret").asString(), HORLOGE.instant().getEpochSecond() / 30);
         assertThat(mvc.perform(post("/api/second-facteur/confirmation").session(session)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"%s\"}".formatted(code)))
                 .andReturn().getResponse().getStatus()).isEqualTo(200);
@@ -498,7 +499,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
                 .andReturn();
         assertThat(second.getResponse().getStatus()).isEqualTo(200);
         JsonNode ouverte = JSON.readTree(second.getResponse().getContentAsString());
-        assertThat(ouverte.get("etablissementFederation").asText()).isEqualTo(etablissement.code());
+        assertThat(ouverte.get("etablissementFederation").asString()).isEqualTo(etablissement.code());
         MockHttpSession session = sessionDe(second);
 
         // Une session institutionnelle ne se réauthentifie pas par un mot de passe local.
@@ -514,7 +515,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
                 .param("etablissement", etablissement.code()).param("invite", "reauthentification"))
                 .session(session)).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
-        URI adresse = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText());
+        URI adresse = FOURNISSEUR.suivre(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString());
         assertThat(FOURNISSEUR.derniereAutorisation()).containsEntry("prompt", "login").containsEntry("max_age", "0");
         assertThat(mvc.perform(depuis(get("/api/session/federation/retour?" + adresse.getRawQuery())).session(session))
                 .andReturn().getResponse().getRedirectedUrl()).isEqualTo("/connexion?federation=reauthentifiee");
@@ -523,7 +524,7 @@ class ReglesDAuthentificationSurPostgresTest extends SurPostgresReel {
         MvcResult autre = mvc.perform(depuis(get("/api/session/federation/depart")
                 .param("etablissement", etablissement.code()).param("invite", "reauthentification"))
                 .session(session)).andReturn();
-        URI autreRetour = FOURNISSEUR.suivre(JSON.readTree(autre.getResponse().getContentAsString()).get("adresse").asText());
+        URI autreRetour = FOURNISSEUR.suivre(JSON.readTree(autre.getResponse().getContentAsString()).get("adresse").asString());
         assertThat(mvc.perform(depuis(get("/api/session/federation/retour?" + autreRetour.getRawQuery())).session(session))
                 .andReturn().getResponse().getRedirectedUrl()).isEqualTo("/connexion?federation=reauthentification-refusee");
 

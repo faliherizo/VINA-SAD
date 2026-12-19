@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -27,7 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Étapes de la vue d'ensemble des établissements pour l'exploitation (US-587, ADR-0190). */
 public class EtapesDeLaVueDEnsembleDesEtablissements {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String REGISTRE = "/api/exploitation/etablissements";
     private static final String VUE = "/api/exploitation/vue-d-ensemble";
 
@@ -121,7 +122,7 @@ public class EtapesDeLaVueDEnsembleDesEtablissements {
     @Alors("sa ligne dit l'état {string}, {int} licence utilisée sur {int}, en alerte")
     public void licences(String etat, int utilisees, int plafond) throws Exception {
         JsonNode ligne = seuleLigne();
-        assertThat(ligne.get("etat").asText()).isEqualTo(etat);
+        assertThat(ligne.get("etat").asString()).isEqualTo(etat);
         assertThat(ligne.at("/licences/utilisees").asInt()).isEqualTo(utilisees);
         assertThat(ligne.at("/licences/plafond").asInt()).isEqualTo(plafond);
         assertThat(ligne.at("/licences/enAlerte").asBoolean()).isTrue();
@@ -131,8 +132,8 @@ public class EtapesDeLaVueDEnsembleDesEtablissements {
     public void administrateursEtIncident(int administrateurs, String categorie) throws Exception {
         JsonNode ligne = seuleLigne();
         assertThat(ligne.get("administrateursActifs").asInt()).isEqualTo(administrateurs);
-        assertThat(ligne.at("/dernierIncident/categorie").asText()).isEqualTo(categorie);
-        assertThat(ligne.at("/dernierIncident/numero").asText()).matches("SOU-\\d{4}-\\d{6}");
+        assertThat(ligne.at("/dernierIncident/categorie").asString()).isEqualTo(categorie);
+        assertThat(ligne.at("/dernierIncident/numero").asString()).matches("SOU-\\d{4}-\\d{6}");
         assertThat(ligne.at("/dernierIncident/resolu").asBoolean()).isFalse();
         assertThat(corps()).as("aucun texte saisi par le demandeur").doesNotContain("Visioconférence");
     }
@@ -140,7 +141,7 @@ public class EtapesDeLaVueDEnsembleDesEtablissements {
     @Alors("seule sa ligne est retenue, sans plafond, sans administrateur actif ni incident")
     public void enPreparationRetenu() throws Exception {
         JsonNode ligne = seuleLigne();
-        assertThat(ligne.get("etat").asText()).isEqualTo("EN_PREPARATION");
+        assertThat(ligne.get("etat").asString()).isEqualTo("EN_PREPARATION");
         assertThat(absent(ligne.at("/licences/plafond"))).as(corps()).isTrue();
         assertThat(ligne.get("administrateursActifs").asInt()).isZero();
         assertThat(absent(ligne.at("/dernierIncident"))).as(corps()).isTrue();

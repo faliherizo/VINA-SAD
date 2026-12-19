@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.route.DepotRoutes;
 import ca.vinaitsolution.telesoin.domain.route.PlanDeRoutes;
 import ca.vinaitsolution.telesoin.domain.route.VersionDePlan;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,7 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Application du plan de routes sur PostgreSQL (critère 6.5; Liquibase 113)")
 class ApplicationDuPlanSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String ABSENTE = "essai.routes.absente";
     private static final String RENFORT = "essai.routes.renfort";
@@ -69,8 +70,8 @@ class ApplicationDuPlanSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, PILOTE, "ROLE_TS_PILOTAGE"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -131,7 +132,7 @@ class ApplicationDuPlanSurPostgresTest extends SurPostgresReel {
         JsonNode vue = lire(comme(post(application), ici, PILOTE, "ROLE_TS_PILOTAGE").content(demande));
 
         assertThat(vue.get("avisEmis").asInt()).isEqualTo(2);
-        assertThat(vue.get("changements").get(0).get("sortant").asText()).isEqualTo(ABSENTE);
+        assertThat(vue.get("changements").get(0).get("sortant").asString()).isEqualTo(ABSENTE);
         assertThat(jdbc.queryForList("select intervenant from participant_occurrence where occurrence_id = ?",
                 String.class, visite)).contains(RENFORT);
         assertThat(jdbc.queryForObject("select precision_motif from retrait_participant where occurrence_id = ? "
@@ -145,14 +146,14 @@ class ApplicationDuPlanSurPostgresTest extends SurPostgresReel {
         String mesAvis = "/api/planification/mes-avis-d-affectation";
         JsonNode duRenfort = lire(comme(get(mesAvis), ici, RENFORT, "ROLE_TS_INTERVENANT"));
         assertThat(duRenfort).hasSize(1);
-        assertThat(duRenfort.get(0).get("nature").asText()).isEqualTo("CONFIEE");
-        assertThat(duRenfort.get(0).get("motif").asText())
+        assertThat(duRenfort.get(0).get("nature").asString()).isEqualTo("CONFIEE");
+        assertThat(duRenfort.get(0).get("motif").asString())
                 .isEqualTo("Plan de routes — Absence de l'intervenant : Grippe");
-        assertThat(duRenfort.get(0).get("debut").asText()).isEqualTo(demain + "T10:00");
+        assertThat(duRenfort.get(0).get("debut").asString()).isEqualTo(demain + "T10:00");
         JsonNode deLAbsente = lire(comme(get(mesAvis), ici, ABSENTE, "ROLE_TS_INTERVENANT"));
-        assertThat(deLAbsente.get(0).get("nature").asText()).isEqualTo("RETIREE");
+        assertThat(deLAbsente.get(0).get("nature").asString()).isEqualTo("RETIREE");
 
-        String avis = duRenfort.get(0).get("identifiant").asText();
+        String avis = duRenfort.get(0).get("identifiant").asString();
         String connaissance = mesAvis + "/" + avis + "/prise-de-connaissance";
         assertThat(executer(comme(post(connaissance), ici, ABSENTE, "ROLE_TS_INTERVENANT")).getStatus())
                 .isEqualTo(404);

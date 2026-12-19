@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -22,7 +23,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Facturation des prestataires sur PostgreSQL (critère 9.1, Liquibase 111)")
 class FacturationSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
 
     @Autowired private MockMvc mvc;
@@ -60,8 +61,8 @@ class FacturationSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, "pil.essai", "ROLE_TS_PILOTAGE"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -87,7 +88,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 "capacite", 10, "responsables", List.of(Map.of("nom", "Julie Cyr", "fonction", "Directrice",
                         "courriel", "julie@eesad.ca"))));
         UUID eesad = UUID.fromString(lire(comme(post("/api/partenaires"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
-                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asText());
+                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asString());
         lire(comme(post("/api/partenaires/" + eesad + "/ententes"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("reference", "E-2027", "services", List.of(soins.toString()),
                         "debut", "2027-01-01"))));
@@ -127,7 +128,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
         String nam = nam();
         UUID louise = UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam, "nom", "Tremblay",
-                "prenom", "Louise", "dateDeNaissance", "1948-03-12")))).get("identifiant").asText());
+                "prenom", "Louise", "dateDeNaissance", "1948-03-12")))).get("identifiant").asString());
         UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
         Map<String, Object> fiche = new HashMap<>(Map.of("nom", "EÉSAD de la Côte", "type",
                 valeur(ici, "type-de-partenaire", "EESAD").toString(), "telephone", "418-555-0101", "courriel",
@@ -135,7 +136,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 "capacite", 10, "responsables", List.of(Map.of("nom", "Julie Cyr", "fonction", "Directrice",
                         "courriel", "julie@eesad.ca"))));
         UUID eesad = UUID.fromString(lire(comme(post("/api/partenaires"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
-                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asText());
+                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asString());
         LocalDate jour = LocalDate.now(FUSEAU).minusDays(3);
         lire(comme(post("/api/partenaires/" + eesad + "/ententes"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("reference", "E-2027", "services", List.of(soins.toString()),
@@ -174,20 +175,20 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                         jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "fichier", lignes.getBytes(StandardCharsets.UTF_8)))));
         assertThat(facture.get("montantEnCents").asLong()).isEqualTo(10_000);
         assertThat(facture.get("detail").get(0).get("ecarts")).isEmpty();
-        assertThat(facture.get("detail").get(1).get("ecarts").get(0).asText()).isEqualTo("NON_REALISE");
-        String id = facture.get("identifiant").asText();
+        assertThat(facture.get("detail").get(1).get("ecarts").get(0).asString()).isEqualTo("NON_REALISE");
+        String id = facture.get("identifiant").asString();
         assertThat(lire(comme(post("/api/facturation/factures/" + id + "/decision"), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE").content("{\"issue\":\"CONTESTEE\",\"motif\":\"Visite non réalisée\"}"))
-                .get("decision").asText()).isEqualTo("CONTESTEE");
+                .get("decision").asString()).isEqualTo("CONTESTEE");
         assertThat(lire(comme(get("/api/facturation/factures/" + id), ici, "pil.essai", "ROLE_TS_PILOTAGE"))
-                .get("motif").asText()).isEqualTo("Visite non réalisée");
+                .get("motif").asString()).isEqualTo("Visite non réalisée");
 
         JsonNode seconde = lire(comme(post("/api/facturation/factures"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("partenaire", eesad.toString(), "numero", "F-2", "du",
                         jour.minusDays(1).toString(), "au", jour.plusDays(2).toString(), "fichier",
                         ("nam;date;service;quantite;montant\n" + nam + ";" + jour + ";SOINS_INFIRMIERS;1,5;60\n")
                                 .getBytes(StandardCharsets.UTF_8)))));
-        assertThat(seconde.get("detail").get(0).get("ecarts").get(0).asText()).isEqualTo("EN_DOUBLE");
+        assertThat(seconde.get("detail").get(0).get("ecarts").get(0).asString()).isEqualTo("EN_DOUBLE");
         assertThat(lire(comme(get("/api/facturation/factures?partenaire=" + eesad), ici, "pil.essai",
                 "ROLE_TS_PILOTAGE"))).hasSize(2);
         List<ca.vinaitsolution.telesoin.domain.servicerendu.ServiceFacture> facturees = servicesFactures.du(
@@ -221,7 +222,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
         String nam = nam();
         UUID louise = UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam, "nom", "Tremblay",
-                "prenom", "Louise", "dateDeNaissance", "1948-03-12")))).get("identifiant").asText());
+                "prenom", "Louise", "dateDeNaissance", "1948-03-12")))).get("identifiant").asString());
         UUID soins = valeur(ici, "service-offert", "SOINS_INFIRMIERS");
         UUID realise = valeur(ici, "statut-de-realisation", "REALISE");
         Map<String, Object> fiche = new HashMap<>(Map.of("nom", "EÉSAD du Rocher", "type",
@@ -230,7 +231,7 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                 "capacite", 10, "responsables", List.of(Map.of("nom", "Julie Cyr", "fonction", "Directrice",
                         "courriel", "julie@eesad.ca"))));
         UUID eesad = UUID.fromString(lire(comme(post("/api/partenaires"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
-                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asText());
+                .content(JSON.writeValueAsString(fiche))).get("partenaire").get("identifiant").asString());
         LocalDate jour = LocalDate.now(FUSEAU).minusDays(6);
         lire(comme(post("/api/partenaires/" + eesad + "/ententes"), ici, "pil.essai", "ROLE_TS_PILOTAGE")
                 .content(JSON.writeValueAsString(Map.of("reference", "E-2027", "services", List.of(soins.toString()),
@@ -280,11 +281,11 @@ class FacturationSurPostgresTest extends SurPostgresReel {
                         lignes.getBytes(StandardCharsets.UTF_8)))));
         JsonNode detail = facture.get("detail");
         assertThat(detail.get(0).get("ecarts")).as("visite du CLSC").hasSize(1);
-        assertThat(detail.get(0).get("ecarts").get(0).asText()).isEqualTo("REALISE_HORS_MANDAT");
-        assertThat(detail.get(0).get("libellesDEcarts").get(0).asText()).contains("pas par le prestataire");
+        assertThat(detail.get(0).get("ecarts").get(0).asString()).isEqualTo("REALISE_HORS_MANDAT");
+        assertThat(detail.get(0).get("libellesDEcarts").get(0).asString()).contains("pas par le prestataire");
         assertThat(detail.get(1).get("ecarts")).as("confirmée par l'EÉSAD, corrigée par le CLSC").isEmpty();
         assertThat(detail.get(2).get("ecarts")).as("EÉSAD assigné à l'occurrence").isEmpty();
-        assertThat(detail.get(3).get("ecarts").get(0).asText()).as("compte retiré avant la visite")
+        assertThat(detail.get(3).get("ecarts").get(0).asString()).as("compte retiré avant la visite")
                 .isEqualTo("REALISE_HORS_MANDAT");
     }
 

@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.LivraisonInvalide;
 import ca.vinaitsolution.telesoin.domain.plateforme.NoteDeLivraison;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Notes de livraison lues dans le dépôt (FONC-S12)")
 class NotesDeLivraisonRessourceTest {
 
-    private static final ObjectMapper LECTEUR = new ObjectMapper();
+    private static final ObjectMapper LECTEUR = JsonMapper.builderWithJackson2Defaults().build();
 
     @Test
     @DisplayName("lit les notes du fichier tenu dans le dépôt, chacune rattachée à son commit")

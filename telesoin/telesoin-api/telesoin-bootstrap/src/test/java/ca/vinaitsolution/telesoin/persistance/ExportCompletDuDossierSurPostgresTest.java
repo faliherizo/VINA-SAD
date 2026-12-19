@@ -30,8 +30,9 @@ import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.sante.Consultation;
 import ca.vinaitsolution.telesoin.domain.sante.DepotConsultations;
 import ca.vinaitsolution.telesoin.infrastructure.chronologie.ReglesMinimalesFhirR4;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -54,7 +55,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -65,7 +66,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -81,7 +82,7 @@ import org.testcontainers.utility.DockerImageName;
 @DisplayName("Export complet du dossier, volumes et pièces jointes réelles, sur PostgreSQL et Azurite (US-507)")
 class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String PILOTE = "essai.export.complet";
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F'};
     @SuppressWarnings("resource")
@@ -136,13 +137,13 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
     @Autowired private DepotSyntheses syntheses;
     @Autowired private DepotAdministrationsDeMedicament administrations;
 
-    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+    private static AbstractMockHttpServletRequestBuilder<?> comme(AbstractMockHttpServletRequestBuilder<?> requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
         return requete.header("X-Telesoin-Utilisateur", qui).header("X-Telesoin-Etablissement", ici.code())
                 .header("X-Telesoin-Roles", role);
     }
 
-    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+    private JsonNode lire(AbstractMockHttpServletRequestBuilder<?> requete) throws Exception {
         MockHttpServletResponse reponse = mvc.perform(requete).andReturn().getResponse();
         String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
         assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
@@ -152,8 +153,8 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
     private UUID valeur(IdentifiantEtablissement ici, String referentiel, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + referentiel), ici, "inf.essai",
                 "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + referentiel + "/" + code);
@@ -163,7 +164,7 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
                            byte[] contenu) throws Exception {
         return lire(comme(multipart("/api/dossier-sante/usagers/" + usager + "/pieces-jointes")
                 .file(new MockMultipartFile("fichier", nom, type, contenu)).param("categorie", categorie.toString())
-                .param("titre", "Pièce " + nom), ici, "inf.essai", "ROLE_TS_INTERVENANT")).get("identifiant").asText();
+                .param("titre", "Pièce " + nom), ici, "inf.essai", "ROLE_TS_INTERVENANT")).get("identifiant").asString();
     }
 
     /** Un PDF reconnu à son contenu, de la taille voulue : une vraie pièce, non un octet symbolique. */
@@ -235,7 +236,7 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
         String louise = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("nam", nam(),
                         "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12"))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         IdentifiantUsager usager = new IdentifiantUsager(UUID.fromString(louise));
         // Addenda 1, Q18 (ADR-0178) : un partenaire nommé au plan de Louise, son accès, une lecture, les retraits;
         // avant les libellés, que ses valeurs de référentiel reçoivent comme les autres.
@@ -280,16 +281,16 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
         assertThat(fichiers.keySet()).noneMatch(nom -> nom.contains(pieceAutre));
         JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
         for (JsonNode fichier : manifeste.get("fichiers")) {
-            assertThat(fichier.get("sha256").asText()).as(fichier.get("nom").asText())
-                    .isEqualTo(sha256(fichiers.get(fichier.get("nom").asText())));
+            assertThat(fichier.get("sha256").asString()).as(fichier.get("nom").asString())
+                    .isEqualTo(sha256(fichiers.get(fichier.get("nom").asString())));
         }
-        assertThat(manifeste.get("rubriquesIncluses").findValuesAsText("code")).contains("PIECES_JOINTES");
-        assertThat(manifeste.get("rubriquesExclues").findValuesAsText("code")).doesNotContain("PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesIncluses").findValuesAsString("code")).contains("PIECES_JOINTES");
+        assertThat(manifeste.get("rubriquesExclues").findValuesAsString("code")).doesNotContain("PIECES_JOINTES");
         JsonNode pieces = JSON.readTree(fichiers.get("rubriques/pieces_jointes.json")).get("pieces");
         assertThat(pieces).hasSize(3);
         assertThat(StreamSupport.stream(pieces.spliterator(), false)
-                .filter(piece -> piece.get("identifiant").asText().equals(pieceAutre)).findFirst().orElseThrow()
-                .get("motifDuRetrait").asText()).isEqualTo("Mauvais usager");
+                .filter(piece -> piece.get("identifiant").asString().equals(pieceAutre)).findFirst().orElseThrow()
+                .get("motifDuRetrait").asString()).isEqualTo("Mauvais usager");
 
         MockHttpServletResponse fhir = mvc.perform(comme(get("/api/registre-usagers/" + louise + "/dossier/export")
                 .param("format", "FHIR_R4"), ici, PILOTE, "ROLE_TS_PILOTAGE")).andExpect(status().isOk()).andReturn()
@@ -299,20 +300,20 @@ class ExportCompletDuDossierSurPostgresTest extends SurPostgresReel {
         List<JsonNode> documentsFhir = new ArrayList<>();
         JSON.readTree(bundle).get("entry").forEach(entree -> {
             JsonNode ressource = entree.get("resource");
-            if (ressource.path("type").path("coding").path(0).path("code").asText().equals("PIECES_JOINTES")) {
+            if (ressource.path("type").path("coding").path(0).path("code").asString().equals("PIECES_JOINTES")) {
                 documentsFhir.add(ressource);
             }
         });
         assertThat(documentsFhir).hasSize(3);
-        assertThat(documentsFhir).filteredOn(document -> document.get("status").asText().equals("current"))
+        assertThat(documentsFhir).filteredOn(document -> document.get("status").asString().equals("current"))
                 .extracting(document -> Base64.getDecoder().decode(document.get("content").get(0)
-                        .get("attachment").get("data").asText())).containsExactlyInAnyOrder(resume, JPEG);
-        assertThat(documentsFhir).filteredOn(document -> document.get("status").asText().equals("entered-in-error"))
+                        .get("attachment").get("data").asString())).containsExactlyInAnyOrder(resume, JPEG);
+        assertThat(documentsFhir).filteredOn(document -> document.get("status").asString().equals("entered-in-error"))
                 .singleElement().satisfies(document -> assertThat(document.get("content").get(0).get("attachment")
                         .has("data")).isFalse());
         JsonNode bundleLu = JSON.readTree(bundle);
         assertThat(StreamSupport.stream(bundleLu.get("entry").spliterator(), false).filter(entree -> entree
-                .get("resource").path("type").path("coding").path(0).path("code").asText().equals("MESURE")).count())
+                .get("resource").path("type").path("coding").path(0).path("code").asString().equals("MESURE")).count())
                 .isEqualTo(250);
 
         assertThat(jdbc.queryForList("select precision_de_l_acte from journal_utilisation where etablissement = ? "

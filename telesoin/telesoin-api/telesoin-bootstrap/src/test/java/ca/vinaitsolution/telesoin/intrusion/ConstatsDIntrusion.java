@@ -63,8 +63,8 @@ final class ConstatsDIntrusion {
             noter("TI-INFO-01 fuite technique", operation, essai + " : nom de classe d'exception dans la réponse");
         }
         if (rejetDuConnecteur(reponse)) {
-            // Tomcat refuse lui-même une adresse à barre oblique ou contre-oblique encodée, avant toute application :
-            // page 400 statique, sans un octet de la requête. Les en-têtes de sécurité y sont posés par le relais
+            // Tomcat refuse lui-même une adresse à barre oblique ou contre-oblique encodée (400) ou démesurée (414,
+            // depuis Tomcat 11), avant toute application : page statique, sans un octet de la requête. Les en-têtes de sécurité y sont posés par le relais
             // nginx et la passerelle (entetes-securite.conf, « always »). Compté, non bloquant (plan § 6.3).
             synchronized (this) {
                 rejetsDuConnecteur++;
@@ -94,10 +94,11 @@ final class ConstatsDIntrusion {
         }
     }
 
-    /** La page 400 du connecteur : statique, sans reflet de la requête. */
+    /** La page 400 ou 414 du connecteur : statique, sans reflet de la requête. */
     static boolean rejetDuConnecteur(Reponse reponse) {
         String corps = reponse.corps();
-        return reponse.code() == 400 && (corps.isEmpty() || corps.contains("HTTP Status 400"))
+        String statut = "HTTP Status " + reponse.code();
+        return (reponse.code() == 400 || reponse.code() == 414) && (corps.isEmpty() || corps.contains(statut))
                 && !corps.contains("__xss") && !corps.contains("passwd") && !corps.contains("1337");
     }
 

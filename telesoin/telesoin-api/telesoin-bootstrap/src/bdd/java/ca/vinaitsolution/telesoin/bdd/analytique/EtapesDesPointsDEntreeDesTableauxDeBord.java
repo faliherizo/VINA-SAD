@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesTableauxDeBord {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String RACINE = "/api/rapports/analytique";
     private static final String PAR_ETAT = """
             {"vue":"demandes","type":"BARRES","mesure":{"agregat":"COMPTE"},"regroupement":{"colonne":"etat"}}""";
@@ -124,7 +125,7 @@ public class EtapesDesPointsDEntreeDesTableauxDeBord {
     public void aEnregistre() throws Exception {
         enregistre();
         servi(201);
-        tableau = corps().get("identifiant").asText();
+        tableau = corps().get("identifiant").asString();
     }
 
     @Quand("le pilote renomme ce tableau « {}»")
@@ -155,19 +156,19 @@ public class EtapesDesPointsDEntreeDesTableauxDeBord {
     public void barre(String etiquette, int valeur) throws Exception {
         JsonNode points = corps().get("points");
         assertThat(points).hasSize(1);
-        assertThat(points.get(0).get("etiquette").asText()).isEqualTo(etiquette);
+        assertThat(points.get(0).get("etiquette").asString()).isEqualTo(etiquette);
         assertThat(points.get(0).get("valeur").asInt()).isEqualTo(valeur);
     }
 
     @Alors("l'indicateur vaut {int}")
     public void indicateurVaut(int valeur) throws Exception {
-        assertThat(corps().get("type").asText()).isEqualTo("INDICATEUR");
+        assertThat(corps().get("type").asString()).isEqualTo("INDICATEUR");
         assertThat(corps().get("points").get(0).get("valeur").asInt()).isEqualTo(valeur);
     }
 
     @Alors("le refus des tableaux dit {string}")
     public void refus(String texte) throws Exception {
-        assertThat(corps().get("detail").asText()).contains(texte);
+        assertThat(corps().get("detail").asString()).contains(texte);
     }
 
     @Alors("la liste des tableaux contient « {}» avec {int} tuiles")
@@ -176,7 +177,7 @@ public class EtapesDesPointsDEntreeDesTableauxDeBord {
         servi(200);
         JsonNode liste = corps();
         assertThat(liste).hasSize(1);
-        assertThat(liste.get(0).get("nom").asText()).isEqualTo(nom.strip());
+        assertThat(liste.get(0).get("nom").asString()).isEqualTo(nom.strip());
         assertThat(liste.get(0).get("tuiles")).hasSize(tuiles);
     }
 

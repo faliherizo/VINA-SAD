@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.route;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,8 +31,8 @@ public final class SimulateurNominatim implements AutoCloseable {
 
     public SimulateurNominatim(String donnees) {
         try (InputStream lu = SimulateurNominatim.class.getResourceAsStream(donnees)) {
-            new ObjectMapper().readTree(lu).get("adresses").forEach(adresse ->
-                    adresses.put(adresse.get("adresse").asText(), adresse));
+            JsonMapper.builderWithJackson2Defaults().build().readTree(lu).get("adresses").forEach(adresse ->
+                    adresses.put(adresse.get("adresse").asString(), adresse));
             serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (IOException echec) {
             throw new UncheckedIOException(echec);
@@ -48,8 +49,8 @@ public final class SimulateurNominatim implements AutoCloseable {
                 }
             }
             JsonNode trouvee = adresses.get(adresse);
-            byte[] corps = (trouvee == null ? "[]" : "[{\"lat\":\"" + trouvee.get("lat").asText() + "\",\"lon\":\""
-                    + trouvee.get("lon").asText() + "\"}]").getBytes(StandardCharsets.UTF_8);
+            byte[] corps = (trouvee == null ? "[]" : "[{\"lat\":\"" + trouvee.get("lat").asString() + "\",\"lon\":\""
+                    + trouvee.get("lon").asString() + "\"}]").getBytes(StandardCharsets.UTF_8);
             echange.getResponseHeaders().add("Content-Type", "application/json");
             echange.sendResponseHeaders(200, corps.length);
             echange.getResponseBody().write(corps);

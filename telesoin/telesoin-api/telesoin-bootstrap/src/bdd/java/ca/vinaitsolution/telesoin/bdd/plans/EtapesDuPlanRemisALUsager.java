@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import io.cucumber.java.fr.Alors;
@@ -39,7 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDuPlanRemisALUsager {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
 
     private final MockMvc mvc;
@@ -62,15 +63,15 @@ public class EtapesDuPlanRemisALUsager {
         ici = etablissements.nouveau();
         louise = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         Map<String, Object> element = new HashMap<>(Map.of("problematique", "Plaie au talon", "objectif",
                 "Cicatrisation", "moyens", "Pansement aux deux jours", "etat", "ACTIF"));
         plan = lire(intervenante(post(plans()), ici).content(JSON.writeValueAsString(Map.of("type",
                 typeDePlan("PTI"), "titre", "PTI de Louise", "contenu", Map.of("enVigueurLe",
                         LocalDate.now().minusDays(10).toString(), "elements", List.of(element))))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         element.put("cle", lire(intervenante(get(plans() + "/" + plan), ici)).get("courante").get("elements").get(0)
-                .get("cle").asText());
+                .get("cle").asString());
         element.put("objectif", "Cicatrisation complète");
         lire(intervenante(post(plans() + "/" + plan + "/versions"), ici).content(JSON.writeValueAsString(Map.of(
                 "versionLue", 1, "contenu", Map.of("enVigueurLe", LocalDate.now().minusDays(1).toString(), "motif",
@@ -142,7 +143,7 @@ public class EtapesDuPlanRemisALUsager {
 
     @Alors("le refus de la remise dit « {}")
     public void refus(String extrait) throws Exception {
-        assertThat(JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("detail").asText())
+        assertThat(JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("detail").asString())
                 .contains(extrait.substring(0, extrait.length() - 2));
     }
 
@@ -156,8 +157,8 @@ public class EtapesDuPlanRemisALUsager {
 
     private String typeDePlan(String code) throws Exception {
         for (JsonNode valeur : lire(intervenante(get("/api/referentiels/type-de-plan"), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("type de plan absent : " + code);

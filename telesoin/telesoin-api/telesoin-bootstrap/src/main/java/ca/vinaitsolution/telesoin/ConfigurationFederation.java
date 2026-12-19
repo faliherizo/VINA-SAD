@@ -39,7 +39,7 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.FederationOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.GardeDesAdressesSortantes;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.ValidationDuJetonDIdentite;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

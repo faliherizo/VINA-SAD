@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Une occurrence de l'agenda par son identifiant sur PostgreSQL (US-575, Q-E01-2)")
 class OccurrenceDeLAgendaSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.occurrence.intervenante";
     private static final String COLLEGUE = "essai.occurrence.collegue";
@@ -68,8 +69,8 @@ class OccurrenceDeLAgendaSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -105,7 +106,7 @@ class OccurrenceDeLAgendaSurPostgresTest extends SurPostgresReel {
                 "priorite", valeur(ici, "priorite-d-intervention", "REGULIERE"), "lieu", "CLSC de Gaspé",
                 "dureeMinutes", 60, "fenetreDebut", "13:00", "fenetreFin", "15:00", "premierJour", jour.toString()));
         String occurrence = lire(pilote(post("/api/planification/interventions"), ici)
-                .content(JSON.writeValueAsString(commande))).get("occurrences").get(0).get("identifiant").asText();
+                .content(JSON.writeValueAsString(commande))).get("occurrences").get(0).get("identifiant").asString();
         String adresse = "/api/planification/occurrences/" + occurrence;
 
         mvc.perform(pilote(get(adresse), ici)).andExpect(status().isOk())

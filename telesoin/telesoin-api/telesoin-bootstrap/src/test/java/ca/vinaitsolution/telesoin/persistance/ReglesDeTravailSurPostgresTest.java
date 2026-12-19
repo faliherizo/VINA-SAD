@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -21,7 +22,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Règles de travail sur PostgreSQL (US-583)")
 class ReglesDeTravailSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.travail.intervenante";
     private static final String COLLEGUE = "essai.travail.collegue";
@@ -68,8 +69,8 @@ class ReglesDeTravailSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -101,7 +102,7 @@ class ReglesDeTravailSurPostgresTest extends SurPostgresReel {
                 "priorite", valeur(ici, "priorite-d-intervention", "REGULIERE"), "lieu", "CLSC de Gaspé",
                 "dureeMinutes", 60, "fenetreDebut", debut, "fenetreFin", fin, "premierJour", jour.toString()));
         return lire(pilote(post("/api/planification/interventions"), ici).content(JSON.writeValueAsString(commande)))
-                .get("occurrences").get(0).get("identifiant").asText();
+                .get("occurrences").get(0).get("identifiant").asString();
     }
 
     private MockHttpServletRequestBuilder assigner(IdentifiantEtablissement ici, String occurrence, String motif)

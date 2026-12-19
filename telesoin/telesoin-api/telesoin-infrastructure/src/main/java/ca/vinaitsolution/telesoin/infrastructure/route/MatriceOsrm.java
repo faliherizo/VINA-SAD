@@ -3,8 +3,10 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MatriceDeDeplacements;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,7 +24,7 @@ import java.util.stream.Collectors;
  */
 public class MatriceOsrm implements MatriceDeDeplacements.Calcul {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Duration DELAI = Duration.ofSeconds(30);
 
     private final URI adresse;
@@ -50,14 +52,14 @@ public class MatriceOsrm implements MatriceDeDeplacements.Calcul {
         try {
             HttpResponse<String> reponse = client.send(requete, HttpResponse.BodyHandlers.ofString());
             JsonNode corps = JSON.readTree(reponse.body());
-            if (reponse.statusCode() != 200 || !"Ok".equals(corps.path("code").asText())) {
+            if (reponse.statusCode() != 200 || !"Ok".equals(corps.path("code").asString())) {
                 // Un refus du moteur n'est pas la faute du répartiteur : l'écran dit que la planification automatique
                 // manque et que la main reste ouverte (503); le code du moteur va au journal (US-635).
                 throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires a refusé la matrice : "
-                        + corps.path("code").asText(String.valueOf(reponse.statusCode())));
+                        + corps.path("code").asString(String.valueOf(reponse.statusCode())));
             }
             return new MatriceDeDeplacements(lire(corps.get("durations")), lire(corps.get("distances")));
-        } catch (IOException echec) {
+        } catch (IOException | JacksonException echec) {
             throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();

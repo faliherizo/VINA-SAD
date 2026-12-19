@@ -3,8 +3,10 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.Geocodeur;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -23,7 +25,7 @@ import java.util.Optional;
 public class GeocodeurNominatim implements Geocodeur {
 
     static final String CLIENT = "telesoin-geocodage/1.0";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Duration DELAI = Duration.ofSeconds(10);
 
     private final URI adresse;
@@ -49,9 +51,9 @@ public class GeocodeurNominatim implements Geocodeur {
                 return Optional.empty();
             }
             JsonNode premier = resultats.get(0);
-            return Optional.of(new Coordonnees(Double.parseDouble(premier.get("lat").asText()),
-                    Double.parseDouble(premier.get("lon").asText())));
-        } catch (IOException echec) {
+            return Optional.of(new Coordonnees(Double.parseDouble(premier.get("lat").asString()),
+                    Double.parseDouble(premier.get("lon").asString())));
+        } catch (IOException | JacksonException echec) {
             throw new MoteurDeRoutesIndisponible("Le géocodeur ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();

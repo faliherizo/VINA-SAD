@@ -4,7 +4,8 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.EssaiDuFournisseur;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
@@ -27,7 +28,7 @@ class EssaiDuFournisseurOidcContratTest extends ContratDeLEssaiDuFournisseur {
 
     @Override
     protected EssaiDuFournisseur essai() {
-        return new EssaiDuFournisseurOidc(new MetadonneesOidc(RestClient.create(), new ObjectMapper(), horloge),
+        return new EssaiDuFournisseurOidc(new MetadonneesOidc(RestClient.create(), JsonMapper.builderWithJackson2Defaults().build(), horloge),
                 new CoffreParVariablesDEnvironnement(variable -> VARIABLE.equals(variable)
                         ? FournisseurOidcSimule.SECRET : null), horloge);
     }

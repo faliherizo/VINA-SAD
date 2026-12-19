@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesCharges {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String PILOTE = "essai.role_ts_pilotage";
 
@@ -69,7 +70,7 @@ public class EtapesDesPointsDEntreeDesCharges {
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))));
         reperes.put("{usager}", JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8)).get("identifiant")
-                .asText());
+                .asString());
         reperes.put("{equipe}", equipe.toString());
         reperes.put("{inconnu}", UUID.randomUUID().toString());
         reperes.put("{pivot}", valeur("role-aupres-de-l-usager", "INTERVENANT_PIVOT"));
@@ -82,7 +83,7 @@ public class EtapesDesPointsDEntreeDesCharges {
                         + "\",\"role\":\"{pivot}\"}")));
         assertThat(reponse.getStatus()).as(reponse.getContentAsString(StandardCharsets.UTF_8)).isEqualTo(201);
         reperes.put("{attribution}", JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8))
-                .get("attributions").get(0).get("identifiant").asText());
+                .get("attributions").get(0).get("identifiant").asString());
     }
 
     @Quand("{acteur} appelle les charges en {word} {string}")
@@ -121,8 +122,8 @@ public class EtapesDesPointsDEntreeDesCharges {
     private String valeur(String type, String code) throws Exception {
         executer(comme(get("/api/referentiels/" + type), ici, new String[]{PILOTE, "ROLE_TS_PILOTAGE"}));
         for (JsonNode valeur : JSON.readTree(reponse.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

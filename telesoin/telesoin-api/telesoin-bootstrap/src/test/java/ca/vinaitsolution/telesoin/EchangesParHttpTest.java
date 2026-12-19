@@ -4,15 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -29,6 +31,7 @@ import org.springframework.test.context.ActiveProfiles;
  * « collègues » proposés à une infirmière; un fil à deux avec l'usager s'ouvrait.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
@@ -38,7 +41,7 @@ import org.springframework.test.context.ActiveProfiles;
 @DisplayName("Annuaire des échanges par HTTP")
 class EchangesParHttpTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired
     private TestRestTemplate client;
@@ -61,7 +64,7 @@ class EchangesParHttpTest {
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         List<String> collegues = new ArrayList<>();
         for (JsonNode personne : JSON.readTree(reponse.getBody()).path("collegues")) {
-            collegues.add(personne.path("compte").asText());
+            collegues.add(personne.path("compte").asString());
         }
         assertThat(collegues).contains("dr.gagnon", "agent.inscription")
                 .doesNotContain("inf.tremblay", "louise.tremblay", "proche.demonstration", "exploitation",

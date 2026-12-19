@@ -11,9 +11,10 @@ import ca.vinaitsolution.telesoin.intrusion.ClientDIntrusion.Reponse;
 import ca.vinaitsolution.telesoin.intrusion.ClientDIntrusion.Session;
 import ca.vinaitsolution.telesoin.intrusion.ComposeurDeRequetes.Requete;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -61,7 +62,7 @@ import org.testcontainers.utility.DockerImageName;
 @DisplayName("OWASP ZAP actif et authentifié contre l'API démarrée par l'essai (US-543)")
 class BalayageZapSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String IMAGE = "zaproxy/zap-stable:2.16.1";
     private static final String MOT_DE_PASSE = "Telesoin2026!";
     private static final List<String> RETIREES = List.of("/api/session", "/api/second-facteur",
@@ -95,10 +96,10 @@ class BalayageZapSurPostgresTest extends SurPostgresReel {
         StringBuilder resume = new StringBuilder("# ZAP actif authentifié — " + Instant.now() + "\n\n");
         for (JsonNode site : rapport.path("site")) {
             for (JsonNode alerte : site.path("alerts")) {
-                String ligne = "- [" + alerte.path("riskdesc").asText() + "] " + alerte.path("pluginid").asText()
-                        + " " + alerte.path("alert").asText() + " — " + alerte.path("count").asText() + " instance(s)";
+                String ligne = "- [" + alerte.path("riskdesc").asString() + "] " + alerte.path("pluginid").asString()
+                        + " " + alerte.path("alert").asString() + " — " + alerte.path("count").asString() + " instance(s)";
                 resume.append(ligne).append('\n');
-                if (alerte.path("riskcode").asInt() >= 2 && !abaissees.contains(alerte.path("pluginid").asText())) {
+                if (alerte.path("riskcode").asInt() >= 2 && !abaissees.contains(alerte.path("pluginid").asString())) {
                     bloquantes.add(ligne);
                 }
             }
@@ -123,7 +124,7 @@ class BalayageZapSurPostgresTest extends SurPostgresReel {
         ObjectNode description = (ObjectNode) JSON.readTree(lue.corps());
         ObjectNode chemins = (ObjectNode) description.path("paths");
         List<String> aRetirer = new ArrayList<>();
-        chemins.fieldNames().forEachRemaining(chemin -> {
+        chemins.propertyNames().forEach(chemin -> {
             if (RETIREES.stream().anyMatch(chemin::startsWith)) {
                 aRetirer.add(chemin);
             }

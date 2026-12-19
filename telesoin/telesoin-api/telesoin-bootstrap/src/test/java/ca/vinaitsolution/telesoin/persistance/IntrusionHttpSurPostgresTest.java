@@ -12,8 +12,9 @@ import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,7 +25,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -38,12 +40,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * l'API dans sa <strong>configuration de production</strong> : en-têtes d'identité de développement éteints, session
  * serveur, jeton anti-rejeu, sur PostgreSQL réel. Chaque essai réussit quand l'attaque échoue de la façon attendue.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "telesoin.securite.entetes-de-developpement=false")
 @DisplayName("Tests d'intrusion de l'API, en configuration de production (PenTest)")
 class IntrusionHttpSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String MOT_DE_PASSE = "Telesoin2026!";
 
     @Autowired private TestRestTemplate http;
@@ -83,7 +86,7 @@ class IntrusionHttpSurPostgresTest extends SurPostgresReel {
         assertThat(reponse.getStatusCode()).as("connexion de " + identifiant).isEqualTo(HttpStatus.OK);
         String temoins = String.join("; ", reponse.getHeaders().getOrDefault(HttpHeaders.SET_COOKIE, List.of())
                 .stream().map(temoin -> temoin.split(";", 2)[0]).toList());
-        return new Session(temoins, JSON.readTree(reponse.getBody()).path("jetonAntiRejeu").asText());
+        return new Session(temoins, JSON.readTree(reponse.getBody()).path("jetonAntiRejeu").asString());
     }
 
     private ResponseEntity<String> lire(Session session, String adresse) {

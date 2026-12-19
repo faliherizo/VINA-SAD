@@ -11,8 +11,9 @@ import ca.vinaitsolution.telesoin.application.rapport.ContratDuDepotDesCiblesDIn
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.rapport.DepotCiblesDIndicateurs;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -25,7 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -42,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Cibles de l'attente d'un premier service sur PostgreSQL (addenda 1, Q33; ADR-0175)")
 class CiblesDeLAttenteSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Instant FIN = Instant.parse("2026-11-30T17:00:00Z");
     private static final Instant DEBUT = FIN.minusSeconds(30L * 86_400);
     private static final String PILOTE = "essai.pilote";
@@ -95,8 +96,8 @@ class CiblesDeLAttenteSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, "ROLE_TS_PILOTAGE"))) {
-            if (code == null || valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (code == null || valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -180,8 +181,8 @@ class CiblesDeLAttenteSurPostgresTest extends SurPostgresReel {
 
     private static List<String> ligne(JsonNode rapport, String niveau, String regroupement, String attente) {
         for (JsonNode ligne : rapport.get("lignes")) {
-            if (ligne.get(0).asText().equals(niveau) && ligne.get(1).asText().equals(regroupement)
-                    && (attente == null || ligne.get(2).asText().equals(attente))) {
+            if (ligne.get(0).asString().equals(niveau) && ligne.get(1).asString().equals(regroupement)
+                    && (attente == null || ligne.get(2).asString().equals(attente))) {
                 return JSON.convertValue(ligne, JSON.getTypeFactory().constructCollectionType(List.class, String.class));
             }
         }

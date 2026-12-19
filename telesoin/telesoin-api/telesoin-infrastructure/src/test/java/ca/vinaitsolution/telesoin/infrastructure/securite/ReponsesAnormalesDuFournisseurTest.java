@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.DemandeDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -64,7 +65,7 @@ class ReponsesAnormalesDuFournisseurTest {
         RestClient.Builder constructeur = RestClient.builder();
         serveur = MockRestServiceServer.bindTo(constructeur).build();
         RestClient client = constructeur.build();
-        ObjectMapper lecteur = new ObjectMapper();
+        ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
         metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         validation = new ValidationDuJetonDIdentite(metadonnees, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees, validation,

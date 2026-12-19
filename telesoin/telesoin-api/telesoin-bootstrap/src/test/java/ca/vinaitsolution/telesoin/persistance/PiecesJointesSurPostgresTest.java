@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.piecejointe.EntrepotDeDocuments;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
@@ -23,7 +24,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -34,7 +35,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -47,7 +48,7 @@ import org.testcontainers.utility.DockerImageName;
 @DisplayName("Pièces jointes sur PostgreSQL et Azurite (critère 3.7, Liquibase 105)")
 class PiecesJointesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final byte[] PDF = "%PDF-1.7\nRésumé d'hospitalisation de Louise".getBytes(StandardCharsets.UTF_8);
     @SuppressWarnings("resource")
     private static final GenericContainer<?> AZURITE = new GenericContainer<>(
@@ -97,13 +98,13 @@ class PiecesJointesSurPostgresTest extends SurPostgresReel {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EntrepotDeDocuments entrepot;
 
-    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+    private static AbstractMockHttpServletRequestBuilder<?> comme(AbstractMockHttpServletRequestBuilder<?> requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
         return requete.header("X-Telesoin-Utilisateur", qui).header("X-Telesoin-Etablissement", ici.code())
                 .header("X-Telesoin-Roles", role);
     }
 
-    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+    private JsonNode lire(AbstractMockHttpServletRequestBuilder<?> requete) throws Exception {
         MockHttpServletResponse reponse = mvc.perform(requete).andReturn().getResponse();
         String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
         assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
@@ -120,8 +121,8 @@ class PiecesJointesSurPostgresTest extends SurPostgresReel {
     private String categorie(IdentifiantEtablissement ici, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/categorie-de-piece-jointe"), ici, "inf.essai",
                 "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("catégorie absente des semences : " + code);
@@ -142,12 +143,12 @@ class PiecesJointesSurPostgresTest extends SurPostgresReel {
         String louise = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("nam", nam(),
                         "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12"))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         String documents = categorie(ici, "DOCUMENT_CLINIQUE");
 
         MockHttpServletResponse depot = deposer(ici, louise, documents, PDF, "ROLE_TS_INTERVENANT");
         assertThat(depot.getStatus()).as(depot.getContentAsString()).isEqualTo(201);
-        String piece = JSON.readTree(depot.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asText();
+        String piece = JSON.readTree(depot.getContentAsString(StandardCharsets.UTF_8)).get("identifiant").asString();
 
         byte[] stocke = entrepot.lire(ici, new IdentifiantUsager(UUID.fromString(louise)), UUID.fromString(piece));
         assertThat(new String(stocke, StandardCharsets.ISO_8859_1)).startsWith("TSC1").doesNotContain("Louise");

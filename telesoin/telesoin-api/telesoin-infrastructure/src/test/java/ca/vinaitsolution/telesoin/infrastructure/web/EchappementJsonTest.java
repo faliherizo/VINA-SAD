@@ -2,7 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("Échappement JSON de l'extraction")
 class EchappementJsonTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> lire(String objet) throws Exception {

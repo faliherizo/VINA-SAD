@@ -88,11 +88,11 @@ class SimulateurExpoPushTest {
     void recusParTicket() throws Exception {
         String corps = envoyer("POST", "application/json", "[{\"to\":\"ExpoPushToken[a]\"},"
                 + "{\"to\":\"ExpoPushToken[Desinstalle]\"},{\"to\":\"ExpoPushToken[Identifiants]\"}]").body();
-        com.fasterxml.jackson.databind.JsonNode data = new com.fasterxml.jackson.databind.ObjectMapper().readTree(corps)
+        tools.jackson.databind.JsonNode data = tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build().readTree(corps)
                 .path("data");
-        String ok = data.get(0).get("id").asText();
-        String desinstalle = data.get(1).get("id").asText();
-        String identifiants = data.get(2).get("id").asText();
+        String ok = data.get(0).get("id").asString();
+        String desinstalle = data.get(1).get("id").asString();
+        String identifiants = data.get(2).get("id").asString();
         assertThat(java.util.Set.of(ok, desinstalle, identifiants)).hasSize(3);
 
         simulateur.retenirLesRecus(true);
@@ -102,11 +102,11 @@ class SimulateurExpoPushTest {
                 + "\",\"inconnu\"]}");
 
         assertThat(reponse.statusCode()).isEqualTo(200);
-        com.fasterxml.jackson.databind.JsonNode releves = new com.fasterxml.jackson.databind.ObjectMapper()
+        tools.jackson.databind.JsonNode releves = tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build()
                 .readTree(reponse.body()).path("data");
-        assertThat(releves.path(ok).path("status").asText()).isEqualTo("ok");
-        assertThat(releves.path(desinstalle).path("details").path("error").asText()).isEqualTo("DeviceNotRegistered");
-        assertThat(releves.path(identifiants).path("details").path("error").asText()).isEqualTo("InvalidCredentials");
+        assertThat(releves.path(ok).path("status").asString()).isEqualTo("ok");
+        assertThat(releves.path(desinstalle).path("details").path("error").asString()).isEqualTo("DeviceNotRegistered");
+        assertThat(releves.path(identifiants).path("details").path("error").asString()).isEqualTo("InvalidCredentials");
         assertThat(releves.has("inconnu")).as("un ticket inconnu est absent").isFalse();
         assertThat(simulateur.demandesDeRecus()).hasSize(2);
     }

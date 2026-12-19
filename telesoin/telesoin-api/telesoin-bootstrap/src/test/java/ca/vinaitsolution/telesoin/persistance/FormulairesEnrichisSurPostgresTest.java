@@ -18,14 +18,15 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,7 +43,7 @@ class FormulairesEnrichisSurPostgresTest extends SurPostgresReel {
 
     private static final String PILOTE = "ROLE_TS_PILOTAGE";
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired private MockMvc mvc;
     @Autowired private DepotUsagers usagers;
@@ -146,7 +147,7 @@ class FormulairesEnrichisSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.origines.NAISSANCE.source").value("USAGER.DATE_DE_NAISSANCE"))
                 .andExpect(jsonPath("$.statut").value("EN_COURS"))
                 .andReturn().getResponse().getContentAsString();
-        String saisie = JSON.readTree(ouverte).get("identifiant").asText();
+        String saisie = JSON.readTree(ouverte).get("identifiant").asString();
         mvc.perform(en(put(base + "/saisies/" + saisie), ici, INTERVENANT).content("""
                 {"reponses":{"NAISSANCE":"1950-01-01","SIEGE[1]":"Talon","SURFACE[1]":"12","SYMPTOMES":"TOUX"}}"""))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.modifieeA").exists());
@@ -201,7 +202,7 @@ class FormulairesEnrichisSurPostgresTest extends SurPostgresReel {
         String ouverte = mvc.perform(en(post("/api/formulaires/EVAL-A3/usagers/" + usager + "/saisies"), ici,
                         INTERVENANT).content("{}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String saisie = JSON.readTree(ouverte).get("identifiant").asText();
+        String saisie = JSON.readTree(ouverte).get("identifiant").asString();
         mvc.perform(en(delete(base + "/saisies/" + saisie), ici, INTERVENANT)).andExpect(status().isNoContent());
 
         mvc.perform(en(post("/api/questionnaires/EVAL-A3/versions/1/retrait"), ici, INTERVENANT)

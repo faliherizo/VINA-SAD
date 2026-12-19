@@ -14,8 +14,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,7 +30,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -43,7 +44,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Préremplissage enrichi des formulaires sur PostgreSQL (US-614)")
 class PreremplissageEnrichiSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String PILOTE = "ROLE_TS_PILOTAGE";
@@ -75,8 +76,8 @@ class PreremplissageEnrichiSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, PILOTE))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -84,8 +85,8 @@ class PreremplissageEnrichiSurPostgresTest extends SurPostgresReel {
 
     private String typeDePlan(IdentifiantEtablissement ici) throws Exception {
         for (JsonNode type : lire(comme(get("/api/plans-d-intervention/types"), ici, INTERVENANT))) {
-            if (type.get("libelle").asText().startsWith("Plan thérapeutique infirmier")) {
-                return type.get("identifiant").asText();
+            if (type.get("libelle").asString().startsWith("Plan thérapeutique infirmier")) {
+                return type.get("identifiant").asString();
             }
         }
         throw new AssertionError("type de plan absent");
@@ -95,7 +96,7 @@ class PreremplissageEnrichiSurPostgresTest extends SurPostgresReel {
     private String dossierDeRita(IdentifiantEtablissement ici, LocalDate aujourdHui, String nam) throws Exception {
         String rita = lire(comme(post("/api/registre-usagers"), ici, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam, "nom", "Tremblay", "prenom", "Rita",
-                        "dateDeNaissance", "1948-05-31", "telephone", "418-555-0101")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-05-31", "telephone", "418-555-0101")))).get("identifiant").asString();
         lire(comme(put("/api/registre-usagers/{id}/fiche", rita), ici, INTERVENANT).content(JSON.writeValueAsString(
                 Map.of("version", 0, "langue", valeur(ici, "langue", "FR"),
                         "adresses", List.of(Map.of("type", valeur(ici, "type-d-adresse", "DOMICILE"),

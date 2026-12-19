@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaPlanification {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String PILOTE = "essai.role_ts_pilotage";
     private static final Map<String, String[]> ACTEURS = Map.of(
@@ -115,7 +116,7 @@ public class EtapesDesPointsDEntreeDeLaPlanification {
     private void planifierPourLeScenario(Map<String, Object> variantes) throws Exception {
         JsonNode planifiee = lire(comme(post("/api/planification/interventions"), ici, ACTEURS.get("le pilotage"))
                 .content(rencontre(variantes)));
-        reperes.put("{occurrence}", planifiee.get("occurrences").get(0).get("identifiant").asText());
+        reperes.put("{occurrence}", planifiee.get("occurrences").get(0).get("identifiant").asString());
     }
 
     @Etantdonné("l'occurrence est assignée à l'intervenante")
@@ -214,8 +215,8 @@ public class EtapesDesPointsDEntreeDeLaPlanification {
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, ACTEURS.get("le pilotage")))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);

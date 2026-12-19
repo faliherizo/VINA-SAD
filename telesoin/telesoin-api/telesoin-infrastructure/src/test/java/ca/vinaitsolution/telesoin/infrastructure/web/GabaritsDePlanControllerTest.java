@@ -17,7 +17,8 @@ import ca.vinaitsolution.telesoin.domain.plan.GabaritDePlan;
 import ca.vinaitsolution.telesoin.domain.plan.NatureDeSection;
 import ca.vinaitsolution.telesoin.domain.plan.ReferenceDeGabarit;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FournisseurContexte;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -44,7 +45,7 @@ class GabaritsDePlanControllerTest {
 
     /** Les gabarits de départ, versionnés à la racine de telesoin (jamais semés : importés par l'écran). */
     private static final Path DEPART = Path.of("..", "..", "gabarits-de-plan");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Validator VALIDATEUR = Validation.buildDefaultValidatorFactory().getValidator();
     private static final ContexteAutorisation PILOTE = new ContexteAutorisation("pil",
             IdentifiantEtablissement.capitaleNationale(), Set.of(), Set.of());

@@ -3,10 +3,10 @@ package ca.vinaitsolution.telesoin.intrusion;
 import ca.vinaitsolution.telesoin.intrusion.SurfaceOpenApi.Emplacement;
 import ca.vinaitsolution.telesoin.intrusion.SurfaceOpenApi.Operation;
 import ca.vinaitsolution.telesoin.intrusion.SurfaceOpenApi.Parametre;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -103,16 +103,16 @@ final class ComposeurDeRequetes {
                 }
             });
         }
-        return valeur.isTextual() && !"application/json".equals(operation.typeDuCorps()) ? valeur.asText()
+        return valeur.isTextual() && !"application/json".equals(operation.typeDuCorps()) ? valeur.asString()
                 : valeur.toString();
     }
 
     private MultiValueMap<String, Object> multipart(Operation operation, Remplissage remplissage) {
         MultiValueMap<String, Object> parties = new LinkedMultiValueMap<>();
-        operation.corps().path("properties").fields().forEachRemaining(champ -> {
+        operation.corps().path("properties").properties().forEach(champ -> {
             JsonNode schema = surface.resoudre(champ.getValue(), 0);
-            boolean fichier = "binary".equals(schema.path("format").asText())
-                    || "binary".equals(schema.path("items").path("format").asText());
+            boolean fichier = "binary".equals(schema.path("format").asString())
+                    || "binary".equals(schema.path("items").path("format").asString());
             if (fichier) {
                 String nom = remplissage.texte(champ.getKey()).replaceAll("[\\r\\n]", " ");
                 parties.add(champ.getKey(), new ByteArrayResource(POLYGLOTTE) {
@@ -130,7 +130,7 @@ final class ComposeurDeRequetes {
 
     private String scalaire(Operation operation, String nom, JsonNode schema, Remplissage remplissage) {
         JsonNode valeur = valeur(operation, nom, schema, remplissage, PROFONDEUR_MAXIMALE);
-        return valeur.isValueNode() ? valeur.asText() : remplissage.texte(nom);
+        return valeur.isValueNode() ? valeur.asString() : remplissage.texte(nom);
     }
 
     private JsonNode valeur(Operation operation, String nom, JsonNode brut, Remplissage remplissage, int profondeur) {
@@ -139,7 +139,7 @@ final class ComposeurDeRequetes {
         if (types && schema.has("enum") && !schema.get("enum").isEmpty()) {
             return schema.get("enum").get(0);
         }
-        String type = schema.path("type").asText(schema.has("properties") ? "object"
+        String type = schema.path("type").asString(schema.has("properties") ? "object"
                 : schema.has("items") ? "array" : "string");
         return switch (type) {
             case "integer" -> types ? JSON.numberNode(1) : JSON.textNode(remplissage.texte(nom));
@@ -161,7 +161,7 @@ final class ComposeurDeRequetes {
             return JSON.textNode(remplissage.texte(nom));
         }
         ObjectNode objet = JSON.objectNode();
-        schema.path("properties").fields().forEachRemaining(champ -> objet.set(champ.getKey(),
+        schema.path("properties").properties().forEach(champ -> objet.set(champ.getKey(),
                 valeur(operation, champ.getKey(), champ.getValue(), remplissage, profondeur + 1)));
         JsonNode autres = schema.path("additionalProperties");
         if (autres.isObject()) {
@@ -174,7 +174,7 @@ final class ComposeurDeRequetes {
         if (!remplissage.typesRespectes()) {
             return JSON.textNode(remplissage.texte(nom));
         }
-        return switch (schema.path("format").asText()) {
+        return switch (schema.path("format").asString()) {
             case "uuid" -> JSON.textNode(remplissage.identifiant(operation, nom));
             case "date" -> JSON.textNode("2026-03-02");
             case "date-time" -> JSON.textNode("2026-03-02T10:15:30Z");

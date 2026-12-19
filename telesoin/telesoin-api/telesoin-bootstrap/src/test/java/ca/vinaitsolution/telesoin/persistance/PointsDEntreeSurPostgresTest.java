@@ -12,11 +12,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /**
  * Points d'entrée HTTP qu'aucun essai n'appelait, sur PostgreSQL réel.
@@ -35,7 +35,7 @@ class PointsDEntreeSurPostgresTest extends SurPostgresReel {
     @Autowired
     private MockMvc mvc;
 
-    private static MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder requete,
+    private static AbstractMockHttpServletRequestBuilder<?> en(AbstractMockHttpServletRequestBuilder<?> requete,
                                                    String utilisateur, String roles) {
         return requete.header("X-Telesoin-Utilisateur", utilisateur)
                 .header("X-Telesoin-Etablissement", "SQ-CN")

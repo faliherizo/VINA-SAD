@@ -24,6 +24,10 @@ spring:
     contexts: ${TELESOIN_CONTEXTES_BD:}
   jackson:
     default-property-inclusion: non_null
+    # Jackson 3 (Spring Boot 4, ADR-0276) change ses défauts : propriétés triées par ordre alphabétique, énumérations
+    # écrites par toString, champs inconnus admis. Le contrat JSON de l'API, celui que lisent l'interface web, le mobile
+    # et les partenaires, reste celui de Jackson 2.
+    use-jackson2-defaults: true
   # Devis 17.5 (ADR-0049) : sessions HTTP en base, partagées par toutes les instances de l'API. Une
   # instance qui tombe ou qu'on remplace ne déconnecte personne, et un répartiteur peut envoyer chaque
   # requête à n'importe quelle instance. Les tables viennent de Liquibase (093), jamais du démarrage.
@@ -629,7 +633,9 @@ spring:
   # Sessions en mémoire du serveur : une seule instance, et les essais y déposent des sessions
   # simulées que le magasin partagé ne connaîtrait pas (ADR-0049).
   autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
+    exclude: >-
+      org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,
+      org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
 
 telesoin:
   federation:
@@ -671,7 +677,9 @@ spring:
   liquibase:
     contexts: demo
   autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
+    exclude: >-
+      org.springframework.boot.session.autoconfigure.SessionAutoConfiguration,
+      org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
 
 telesoin:
   federation:

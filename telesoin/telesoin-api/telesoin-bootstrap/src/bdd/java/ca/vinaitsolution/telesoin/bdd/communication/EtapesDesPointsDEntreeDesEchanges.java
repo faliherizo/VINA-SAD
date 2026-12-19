@@ -12,8 +12,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
@@ -29,7 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 /**
  * Étapes de « Points d'entrée des échanges entre intervenants et avec les partenaires » (US-581, CE-01 à CE-11).
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesEchanges {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -100,7 +101,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
         appelleAvec("le pilotage", "POST", "/api/echanges/groupes",
                 "{\"nom\":\"Comité des plaies\",\"membres\":[\"{gagnon}\"]}");
         statut(201);
-        reperes.put("{groupe}", lu().get("fil").asText());
+        reperes.put("{groupe}", lu().get("fil").asString());
     }
 
     @Etantdonné("{acteurDesEchanges} invitée au groupe par le pilotage")
@@ -114,7 +115,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
     public void aEcrit(String acteur, String texte) throws Exception {
         appelleAvec(acteur, "POST", "/api/echanges/fils/{groupe}/messages", "{\"texte\":\"" + texte + "\"}");
         statut(201);
-        reperes.put("{message}", lu().get("identifiant").asText());
+        reperes.put("{message}", lu().get("identifiant").asString());
     }
 
     @Quand("{acteurDesEchanges} appelle les échanges en {word} {string}")
@@ -155,7 +156,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
     public void statut(int attendu) throws Exception {
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(attendu);
         if (attendu == 201 && corps().contains("\"appel\"")) {
-            reperes.put("{appel}", lu().get("appel").get("identifiant").asText());
+            reperes.put("{appel}", lu().get("appel").get("identifiant").asString());
         }
     }
 
@@ -177,7 +178,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
 
     @Alors("le même fil à deux est rendu")
     public void memeFil() throws Exception {
-        String fil = lu().get("fil").asText();
+        String fil = lu().get("fil").asString();
         assertThat(jdbc.queryForObject("select count(*) from fil_d_echange where etablissement = ? and nature = "
                 + "'A_DEUX'", Long.class, ici.code())).isOne();
         assertThat(jdbc.queryForObject("select identifiant::text from fil_d_echange where etablissement = ? and "
@@ -210,7 +211,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
                 + "\"territoires\":[\"GASPE\"],\"services\":[\"" + valeur("service-offert") + "\"],"
                 + "\"responsables\":[{\"nom\":\"Julie Cyr\",\"telephone\":\"418-555-0102\"}]}"));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
-        String partenaire = lu().get("partenaire").get("identifiant").asText();
+        String partenaire = lu().get("partenaire").get("identifiant").asString();
         executer(comme(post("/api/partenaires/" + partenaire + "/comptes"), administration, ici)
                 .content("{\"compte\":\"" + compte + "\"}"));
         assertThat(reponse.getStatus()).as(corps()).isEqualTo(201);
@@ -220,7 +221,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
     /** La première valeur active d'un référentiel; sa lecture la sème pour l'établissement neuf. */
     private String valeur(String type) throws Exception {
         executer(comme(get("/api/referentiels/" + type), acteurs.get("le pilotage"), ici));
-        return lu().get(0).get("id").asText();
+        return lu().get(0).get("id").asString();
     }
 
     private String remplacer(String texte) {
@@ -239,9 +240,9 @@ public class EtapesDesPointsDEntreeDesEchanges {
         try {
             executer(comme(get("/api/echanges"), acteurs.get("Mme Gagnon"), ici));
             for (JsonNode discussion : lu().get("discussions")) {
-                if ("EQUIPE".equals(discussion.get("nature").asText())) {
-                    reperes.put("{equipe}", discussion.get("identifiant").asText());
-                    return discussion.get("identifiant").asText();
+                if ("EQUIPE".equals(discussion.get("nature").asString())) {
+                    reperes.put("{equipe}", discussion.get("identifiant").asString());
+                    return discussion.get("identifiant").asString();
                 }
             }
         } catch (Exception illisible) {
@@ -250,7 +251,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
         throw new AssertionError("aucun groupe d'équipe");
     }
 
-    private static MockHttpServletRequestBuilder requete(String verbe, String adresse) {
+    private static AbstractMockHttpServletRequestBuilder<?> requete(String verbe, String adresse) {
         return switch (verbe) {
             case "GET" -> get(adresse);
             case "POST" -> post(adresse);
@@ -259,7 +260,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
         };
     }
 
-    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete, String[] acteur,
+    private static AbstractMockHttpServletRequestBuilder<?> comme(AbstractMockHttpServletRequestBuilder<?> requete, String[] acteur,
                                                       IdentifiantEtablissement etablissement) {
         return requete.header("X-Telesoin-Utilisateur", acteur[0])
                 .header("X-Telesoin-Etablissement", etablissement.code())
@@ -267,7 +268,7 @@ public class EtapesDesPointsDEntreeDesEchanges {
                 .contentType(MediaType.APPLICATION_JSON);
     }
 
-    private void executer(MockHttpServletRequestBuilder requete) throws Exception {
+    private void executer(AbstractMockHttpServletRequestBuilder<?> requete) throws Exception {
         reponse = mvc.perform(requete).andReturn().getResponse();
     }
 

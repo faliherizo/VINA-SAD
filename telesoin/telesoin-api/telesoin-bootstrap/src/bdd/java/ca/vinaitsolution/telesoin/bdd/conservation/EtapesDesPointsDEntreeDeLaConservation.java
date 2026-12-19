@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaConservation {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ADMINISTRATION = "ROLE_TS_ADMINISTRATION";
 
     private final MockMvc mvc;
@@ -78,7 +79,7 @@ public class EtapesDesPointsDEntreeDeLaConservation {
     public void aGele(String qui) throws Exception {
         geler(qui, "Recours", "Contentieux 2026-44");
         assertThat(reponse.getStatus()).isEqualTo(201);
-        gel = corps().get("identifiant").asText();
+        gel = corps().get("identifiant").asString();
     }
 
     @Etantdonné("{string} a proposé une épuration")
@@ -140,7 +141,7 @@ public class EtapesDesPointsDEntreeDeLaConservation {
     public void proposer(String qui) throws Exception {
         executer(admin(post("/api/conservation/epurations"), ici, qui));
         if (reponse.getStatus() == 201) {
-            epuration = corps().get("identifiant").asText();
+            epuration = corps().get("identifiant").asString();
         }
     }
 
@@ -183,13 +184,13 @@ public class EtapesDesPointsDEntreeDeLaConservation {
 
     @Alors("la liste des gels montre un gel actif")
     public void gelActif() throws Exception {
-        assertThat(lire(admin(get("/api/conservation/gels"), ici, "admin.a")).findValuesAsText("actif"))
+        assertThat(lire(admin(get("/api/conservation/gels"), ici, "admin.a")).findValuesAsString("actif"))
                 .containsExactly("true");
     }
 
     @Alors("la liste des gels ne montre aucun gel actif")
     public void aucunGelActif() throws Exception {
-        assertThat(lire(admin(get("/api/conservation/gels"), ici, "admin.a")).findValuesAsText("actif"))
+        assertThat(lire(admin(get("/api/conservation/gels"), ici, "admin.a")).findValuesAsString("actif"))
                 .containsOnly("false");
     }
 
@@ -215,19 +216,19 @@ public class EtapesDesPointsDEntreeDeLaConservation {
 
     @Alors("son instruction de destruction a un journal d'effacement")
     public void journalDEffacement() throws Exception {
-        String instruction = corps().get("rapport").get("resultats").get(0).get("instruction").asText();
+        String instruction = corps().get("rapport").get("resultats").get(0).get("instruction").asString();
         assertThat(jdbc.queryForObject("select count(*) from journal_effacement where instruction = ?::uuid",
                 Long.class, instruction)).isOne();
     }
 
     @Alors("l'épuration est « Refusée »")
     public void refusee() throws Exception {
-        assertThat(corps().get("situationEnClair").asText()).isEqualTo("Refusée");
+        assertThat(corps().get("situationEnClair").asString()).isEqualTo("Refusée");
     }
 
     private JsonNode categorieLue(String libelle) throws Exception {
         for (JsonNode categorie : lire(admin(get("/api/conservation/calendrier"), ici, "admin.a")).get("categories")) {
-            if (categorie.get("libelle").asText().equals(libelle)) {
+            if (categorie.get("libelle").asString().equals(libelle)) {
                 return categorie;
             }
         }
@@ -235,7 +236,7 @@ public class EtapesDesPointsDEntreeDeLaConservation {
     }
 
     private String categorie(String libelle) throws Exception {
-        return categorieLue(libelle).get("identifiant").asText();
+        return categorieLue(libelle).get("identifiant").asString();
     }
 
     private void executer(MockHttpServletRequestBuilder requete) throws Exception {

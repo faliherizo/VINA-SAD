@@ -2,8 +2,8 @@ package ca.vinaitsolution.telesoin.infrastructure.plateforme;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotNotesDeLivraison;
 import ca.vinaitsolution.telesoin.domain.plateforme.NoteDeLivraison;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -45,8 +45,8 @@ public class NotesDeLivraisonRessource implements DepotNotesDeLivraison {
             }
             List<NoteDeLivraison> lues = new ArrayList<>();
             for (JsonNode note : lecteur.readTree(flux).path("notes")) {
-                lues.add(new NoteDeLivraison(LocalDate.parse(note.path("date").asText()),
-                        note.path("commit").asText(), note.path("titre").asText(),
+                lues.add(new NoteDeLivraison(LocalDate.parse(note.path("date").asString()),
+                        note.path("commit").asString(), note.path("titre").asString(),
                         StreamSupport.stream(note.path("references").spliterator(), false)
                                 .map(JsonNode::asText).toList()));
             }

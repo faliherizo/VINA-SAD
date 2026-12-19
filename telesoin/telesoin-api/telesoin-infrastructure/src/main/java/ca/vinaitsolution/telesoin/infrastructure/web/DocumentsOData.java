@@ -5,9 +5,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.Cellule;
 import ca.vinaitsolution.telesoin.domain.analytique.ColonneAnalytique;
 import ca.vinaitsolution.telesoin.domain.analytique.NatureDeColonne;
 import ca.vinaitsolution.telesoin.domain.analytique.VueAnalytique;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
 
 /**
@@ -18,7 +19,7 @@ final class DocumentsOData {
 
     /** Clé de chaque entité : son rang dans la lecture, les vues analytiques n'ayant pas de clé naturelle. */
     static final String CLE = "rang";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private DocumentsOData() {
     }

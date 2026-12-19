@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.cles.CleEnveloppee;
 import ca.vinaitsolution.telesoin.domain.cles.ServiceDeCles;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -21,7 +22,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -32,7 +33,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
@@ -47,7 +48,7 @@ import org.testcontainers.utility.DockerImageName;
 @DisplayName("Pièces jointes analysées par ClamAV réel, sur PostgreSQL et Azurite (critère 3.7, ADR-0094)")
 class PiecesJointesAvecClamAvSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final byte[] PDF = "%PDF-1.7\nCompte rendu de visite".getBytes(StandardCharsets.UTF_8);
     @SuppressWarnings("resource")
     private static final GenericContainer<?> AZURITE = new GenericContainer<>(
@@ -118,13 +119,13 @@ class PiecesJointesAvecClamAvSurPostgresTest extends SurPostgresReel {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
 
-    private static MockHttpServletRequestBuilder comme(MockHttpServletRequestBuilder requete,
+    private static AbstractMockHttpServletRequestBuilder<?> comme(AbstractMockHttpServletRequestBuilder<?> requete,
                                                        IdentifiantEtablissement ici, String qui, String role) {
         return requete.header("X-Telesoin-Utilisateur", qui).header("X-Telesoin-Etablissement", ici.code())
                 .header("X-Telesoin-Roles", role);
     }
 
-    private JsonNode lire(MockHttpServletRequestBuilder requete) throws Exception {
+    private JsonNode lire(AbstractMockHttpServletRequestBuilder<?> requete) throws Exception {
         MockHttpServletResponse reponse = mvc.perform(requete).andReturn().getResponse();
         String corps = reponse.getContentAsString(StandardCharsets.UTF_8);
         assertThat(reponse.getStatus()).as(corps).isBetween(200, 299);
@@ -141,8 +142,8 @@ class PiecesJointesAvecClamAvSurPostgresTest extends SurPostgresReel {
     private String documents(IdentifiantEtablissement ici) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/categorie-de-piece-jointe"), ici, "inf.essai",
                 "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals("DOCUMENT_CLINIQUE")) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals("DOCUMENT_CLINIQUE")) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("catégorie absente des semences : DOCUMENT_CLINIQUE");
@@ -163,15 +164,15 @@ class PiecesJointesAvecClamAvSurPostgresTest extends SurPostgresReel {
         String usager = lire(comme(post("/api/registre-usagers"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("nam", nam(),
                         "nom", "Tremblay", "prenom", "Louise", "dateDeNaissance", "1948-03-12"))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         String documents = documents(ici);
 
         MockHttpServletResponse sain = deposer(ici, usager, documents, "compte-rendu.pdf", PDF);
         assertThat(sain.getStatus()).as(sain.getContentAsString()).isEqualTo(201);
         JsonNode vue = JSON.readTree(sain.getContentAsString(StandardCharsets.UTF_8));
-        assertThat(vue.get("analyse").asText()).isEqualTo("SAIN");
+        assertThat(vue.get("analyse").asString()).isEqualTo("SAIN");
         assertThat(jdbc.queryForObject("select verdict_analyse from piece_jointe where identifiant = ?",
-                String.class, UUID.fromString(vue.get("identifiant").asText()))).isEqualTo("SAIN");
+                String.class, UUID.fromString(vue.get("identifiant").asString()))).isEqualTo("SAIN");
 
         MockHttpServletResponse infecte = deposer(ici, usager, documents, "eicar.pdf", eicar());
         assertThat(infecte.getStatus()).isEqualTo(422);

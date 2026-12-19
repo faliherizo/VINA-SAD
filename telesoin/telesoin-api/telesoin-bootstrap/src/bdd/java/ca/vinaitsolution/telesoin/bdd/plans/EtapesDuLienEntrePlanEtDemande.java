@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -39,7 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDuLienEntrePlanEtDemande {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANTE = "essai.role_ts_intervenant";
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
 
@@ -115,32 +116,32 @@ public class EtapesDuLienEntrePlanEtDemande {
     public void seuleDemandeProposee(String libelle, String etat) throws Exception {
         JsonNode proposees = corps();
         assertThat(proposees).hasSize(1);
-        assertThat(proposees.get(0).get("identifiant").asText()).isEqualTo(demandes.get("Louise"));
-        assertThat(proposees.get(0).get("libelle").asText() + " »").isEqualTo(libelle);
-        assertThat(proposees.get(0).get("etat").asText()).isEqualTo(etat);
+        assertThat(proposees.get(0).get("identifiant").asString()).isEqualTo(demandes.get("Louise"));
+        assertThat(proposees.get(0).get("libelle").asString() + " »").isEqualTo(libelle);
+        assertThat(proposees.get(0).get("etat").asString()).isEqualTo(etat);
     }
 
     @Alors("le plan relu nomme sa demande « {}")
     public void planNommeSaDemande(String libelle) throws Exception {
         JsonNode demande = lire(intervenante(get("/api/plans-d-intervention/usagers/" + usagers.get("Louise") + "/"
                 + plan), ici)).get("demandeDeService");
-        assertThat(demande.get("identifiant").asText()).isEqualTo(demandes.get("Louise"));
+        assertThat(demande.get("identifiant").asString()).isEqualTo(demandes.get("Louise"));
         assertThat(demande.get("lisible").asBoolean()).isTrue();
-        assertThat(demande.get("libelle").asText() + " »").isEqualTo(libelle);
+        assertThat(demande.get("libelle").asString() + " »").isEqualTo(libelle);
     }
 
     @Alors("la demande relue nomme le plan « {}")
     public void demandeNommeLePlan(String titre) throws Exception {
         JsonNode plans = lire(intervenante(get("/api/demandes/" + demandes.get("Louise")), ici)).get("plans");
         assertThat(plans).hasSize(1);
-        assertThat(plans.get(0).get("identifiant").asText()).isEqualTo(plan);
-        assertThat(plans.get(0).get("usager").asText()).isEqualTo(usagers.get("Louise"));
-        assertThat(plans.get(0).get("titre").asText() + " »").isEqualTo(titre);
+        assertThat(plans.get(0).get("identifiant").asString()).isEqualTo(plan);
+        assertThat(plans.get(0).get("usager").asString()).isEqualTo(usagers.get("Louise"));
+        assertThat(plans.get(0).get("titre").asString() + " »").isEqualTo(titre);
     }
 
     @Alors("le refus dit « {}")
     public void refus(String extrait) throws Exception {
-        assertThat(corps().get("detail").asText()).contains(extrait.substring(0, extrait.length() - 2));
+        assertThat(corps().get("detail").asString()).contains(extrait.substring(0, extrait.length() - 2));
     }
 
     @Alors("Louise n'a aucun plan")
@@ -157,7 +158,7 @@ public class EtapesDuLienEntrePlanEtDemande {
                                         "Cicatrisation", "moyens", "Pansement aux deux jours", "etat",
                                         "ACTIF")))))));
         if (reponse.getStatus() == 201) {
-            plan = corps().get("identifiant").asText();
+            plan = corps().get("identifiant").asString();
         }
     }
 
@@ -178,7 +179,7 @@ public class EtapesDuLienEntrePlanEtDemande {
         return lire(comme(post("/api/registre-usagers"), etablissement, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", nom, "prenom", prenom,
                         "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText();
+                .get("identifiant").asString();
     }
 
     private String recevoir(IdentifiantEtablissement etablissement, String usager, UUID equipe, String objet)
@@ -189,7 +190,7 @@ public class EtapesDuLienEntrePlanEtDemande {
                 "priorite", valeur(etablissement, "priorite-de-demande", "REGULIERE"), "objet", objet,
                 "equipe", equipe.toString(), "recueA", Instant.now().minus(Duration.ofDays(1)).toString());
         return lire(comme(post("/api/demandes"), etablissement, "essai.inscription", "ROLE_TS_INSCRIPTION")
-                .content(JSON.writeValueAsString(commande))).get("identifiant").asText();
+                .content(JSON.writeValueAsString(commande))).get("identifiant").asString();
     }
 
     private void executer(MockHttpServletRequestBuilder requete) throws Exception {
@@ -212,8 +213,8 @@ public class EtapesDuLienEntrePlanEtDemande {
 
     private String valeur(IdentifiantEtablissement etablissement, String type, String code) throws Exception {
         for (JsonNode valeur : lire(intervenante(get("/api/referentiels/" + type), etablissement))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);

@@ -41,8 +41,8 @@ public class DiffuseurTempsReel {
 
     /** Diffuse une notification applicative — l'équivalent interne d'une poussée. */
     public void notifier(String identifiantUsager, String titre, String detail) {
-        messagerie.convertAndSend(filDesNotifications(identifiantUsager),
-                Map.of("titre", titre, "detail", detail));
+        Object notification = Map.of("titre", titre, "detail", detail);
+        messagerie.convertAndSend(filDesNotifications(identifiantUsager), notification);
     }
 
     /**

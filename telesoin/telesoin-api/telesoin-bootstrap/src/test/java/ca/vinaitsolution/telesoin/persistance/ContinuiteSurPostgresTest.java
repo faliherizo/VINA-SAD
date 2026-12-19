@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -23,7 +24,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Remplacement d'une intervenante sur PostgreSQL (critères 2.7, 5.5)")
 class ContinuiteSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.continuite.intervenante";
     private static final String REMPLACANTE = "essai.continuite.remplacante";
@@ -64,8 +65,8 @@ class ContinuiteSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -102,7 +103,7 @@ class ContinuiteSurPostgresTest extends SurPostgresReel {
         String louise = lire(post("/api/registre-usagers").header("X-Telesoin-Utilisateur", "essai.inscription")
                 .header("X-Telesoin-Etablissement", ici.code()).header("X-Telesoin-Roles", "ROLE_TS_INSCRIPTION")
                 .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         LocalDate jour = LocalDate.now(FUSEAU).plusDays(7);
         Map<String, Object> commande = new HashMap<>(Map.of("equipe", equipe.toString(), "usager", louise,
                 "service", valeur(ici, "service-offert", "SOINS_INFIRMIERS"),
@@ -113,7 +114,7 @@ class ContinuiteSurPostgresTest extends SurPostgresReel {
         commande.put("competences", List.of(permis));
         JsonNode serie = lire(pilote(post("/api/planification/interventions"), ici)
                 .content(JSON.writeValueAsString(commande)));
-        String premiere = serie.get("occurrences").get(0).get("identifiant").asText();
+        String premiere = serie.get("occurrences").get(0).get("identifiant").asString();
         lire(pilote(post("/api/planification/occurrences/" + premiere + "/assignation"), ici)
                 .content(JSON.writeValueAsString(Map.of("intervenants", List.of(INTERVENANTE),
                         "toutesLesOccurrencesAVenir", true, "motifDAcceptation", "Compte fédéré"))));
@@ -129,7 +130,7 @@ class ContinuiteSurPostgresTest extends SurPostgresReel {
             JsonNode agenda = lire(pilote(get("/api/planification/equipes/" + equipe + "/agenda")
                     .param("vue", "JOUR").param("jour", jour.plusDays(7L * semaine).toString()), ici));
             JsonNode lue = agenda.get("jours").get(0).get("occurrences").get(0);
-            assertThat(lue.get("participants").findValuesAsText("intervenant")).containsExactly(REMPLACANTE);
+            assertThat(lue.get("participants").findValuesAsString("intervenant")).containsExactly(REMPLACANTE);
         }
         assertThat(jdbc.queryForList("select precision_motif from retrait_participant where etablissement = ? "
                 + "and intervenant = ? and remplacant = ?", String.class, ici.code(), INTERVENANTE, REMPLACANTE))

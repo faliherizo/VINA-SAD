@@ -4,9 +4,7 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModeles;
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
 import ca.vinaitsolution.telesoin.domain.plateforme.RapportDApplication;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.UncheckedIOException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,18 +64,10 @@ public class DepotModelesJpa implements DepotModeles {
     }
 
     private String ecrire(Object document) {
-        try {
-            return json.writeValueAsString(document);
-        } catch (JsonProcessingException e) {
-            throw new UncheckedIOException(e);
-        }
+        return json.writeValueAsString(document);
     }
 
     private <T> T lire(String contenu, Class<T> type) {
-        try {
-            return json.readValue(contenu, type);
-        } catch (JsonProcessingException e) {
-            throw new UncheckedIOException(e);
-        }
+        return json.readValue(contenu, type);
     }
 }

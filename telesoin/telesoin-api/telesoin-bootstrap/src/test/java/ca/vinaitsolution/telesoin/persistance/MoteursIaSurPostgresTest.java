@@ -21,7 +21,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DepotChoixDesMoteursIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
 import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.TraceDeSaisie;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -30,7 +30,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -81,7 +81,7 @@ class MoteursIaSurPostgresTest extends SurPostgresReel {
                         """.formatted(jour)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return json.readTree(reponse).get("identifiant").asText();
+        return json.readTree(reponse).get("identifiant").asString();
     }
 
     @Test

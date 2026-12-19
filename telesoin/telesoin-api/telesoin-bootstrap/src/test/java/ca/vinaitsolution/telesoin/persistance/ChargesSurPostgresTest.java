@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,7 +26,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Charges de travail et de cas sur PostgreSQL (critères 5.9, 5.10)")
 class ChargesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.charges.intervenante";
     private static final String PILOTE = "essai.charges.pilote";
@@ -72,8 +73,8 @@ class ChargesSurPostgresTest extends SurPostgresReel {
 
     private UUID valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/" + type), ici))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -83,7 +84,7 @@ class ChargesSurPostgresTest extends SurPostgresReel {
         return UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
                 "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText());
+                .get("identifiant").asString());
     }
 
     private static String nam() {
@@ -157,13 +158,13 @@ class ChargesSurPostgresTest extends SurPostgresReel {
         assertThat(charge.get("deLEquipe").get("directesRealisees").asInt()).isEqualTo(50);
         JsonNode ligne = null;
         for (JsonNode candidate : charge.get("intervenants")) {
-            if (candidate.get("intervenant").asText().equals(INTERVENANTE)) {
+            if (candidate.get("intervenant").asString().equals(INTERVENANTE)) {
                 ligne = candidate;
             }
         }
         assertThat(ligne).isNotNull();
         assertThat(ligne.get("heures").get("tauxDeRealisation").asInt()).isEqualTo(83);
-        assertThat(charge.get("parMode").get(0).get("mode").get("libelle").asText()).isEqualTo("Visite à domicile");
+        assertThat(charge.get("parMode").get(0).get("mode").get("libelle").asString()).isEqualTo("Visite à domicile");
         mvc.perform(pilote(get("/api/charges/travail?equipe=" + UUID.randomUUID()), ici))
                 .andExpect(status().isNotFound());
         mvc.perform(comme(get("/api/charges/travail"), ici, INTERVENANTE, "ROLE_TS_INTERVENANT"))
@@ -182,25 +183,25 @@ class ChargesSurPostgresTest extends SurPostgresReel {
 
         JsonNode historique = lire(pilote(post("/api/charges/cas/attributions"), ici)
                 .content(JSON.writeValueAsString(commande)));
-        String attribution = historique.get("attributions").get(0).get("identifiant").asText();
+        String attribution = historique.get("attributions").get(0).get("identifiant").asString();
         assertThat(historique.get("attributions").get(0).get("exclusif").asBoolean()).isTrue();
         mvc.perform(pilote(post("/api/charges/cas/attributions"), ici).content(JSON.writeValueAsString(Map.of(
                 "usager", louise.toString(), "intervenant", PILOTE, "role", pivot.toString()))))
                 .andExpect(status().isUnprocessableEntity());
 
         JsonNode cas = lire(pilote(get("/api/charges/cas"), ici));
-        assertThat(cas.get("intervenants").findValuesAsText("intervenant")).contains(INTERVENANTE);
+        assertThat(cas.get("intervenants").findValuesAsString("intervenant")).contains(INTERVENANTE);
         for (JsonNode ligne : cas.get("intervenants")) {
-            if (ligne.get("intervenant").asText().equals(INTERVENANTE)) {
+            if (ligne.get("intervenant").asString().equals(INTERVENANTE)) {
                 assertThat(ligne.get("usagers").asInt()).isEqualTo(1);
-                assertThat(ligne.get("provenance").asText()).isEqualTo("DEFAUT");
+                assertThat(ligne.get("provenance").asString()).isEqualTo("DEFAUT");
             }
         }
 
         JsonNode terminee = lire(pilote(post("/api/charges/cas/attributions/" + attribution + "/fin"), ici)
                 .content(JSON.writeValueAsString(Map.of("motif", "Réorientation"))));
         assertThat(terminee.get("attributions").get(0).get("active").asBoolean()).isFalse();
-        assertThat(terminee.get("attributions").get(0).get("motifDeFin").asText()).isEqualTo("Réorientation");
+        assertThat(terminee.get("attributions").get(0).get("motifDeFin").asString()).isEqualTo("Réorientation");
         assertThat(lire(pilote(get("/api/charges/cas/usagers/" + louise), ici)).get("attributions")).hasSize(1);
 
         assertThatThrownBy(() -> jdbc.update("update attribution_de_cas set intervenant = 'autre' where identifiant = ?",

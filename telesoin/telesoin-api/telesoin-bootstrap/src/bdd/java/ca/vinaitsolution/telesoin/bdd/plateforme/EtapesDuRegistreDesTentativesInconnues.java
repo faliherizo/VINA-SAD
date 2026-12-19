@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -27,7 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 public class EtapesDuRegistreDesTentativesInconnues {
 
     private static final String ADRESSE = "/api/exploitation/tentatives-sur-compte-inconnu";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
@@ -80,10 +81,10 @@ public class EtapesDuRegistreDesTentativesInconnues {
         assertThat(corps).doesNotContain(identifiant);
         JsonNode vue = JSON.readTree(corps);
         assertThat(vue.get("total").asLong()).isGreaterThanOrEqualTo(2);
-        assertThat(vue.get("fuseau").asText()).isNotBlank();
+        assertThat(vue.get("fuseau").asString()).isNotBlank();
         assertThat(StreamSupport.stream(vue.get("tentatives").spliterator(), false)
                 .filter(tentative -> tentative.get("repetitions").asLong() >= repetitions)
-                .map(tentative -> tentative.get("empreinte").asText())).isNotEmpty()
+                .map(tentative -> tentative.get("empreinte").asString())).isNotEmpty()
                 .allMatch(empreinte -> empreinte.matches("[0-9a-f]{64}"));
     }
 

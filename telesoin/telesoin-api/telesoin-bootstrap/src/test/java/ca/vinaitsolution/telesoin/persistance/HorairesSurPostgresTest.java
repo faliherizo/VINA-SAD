@@ -13,8 +13,9 @@ import ca.vinaitsolution.telesoin.domain.horaire.Intervalle;
 import ca.vinaitsolution.telesoin.domain.partage.ContexteAutorisation;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -28,7 +29,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -43,7 +44,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Horaires, absences et disponibilités sur PostgreSQL (critère 5.1)")
 class HorairesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.horaire.intervenante";
     private static final String PILOTE = "essai.horaire.pilote";
@@ -103,8 +104,8 @@ class HorairesSurPostgresTest extends SurPostgresReel {
 
     private String maladie(IdentifiantEtablissement ici) throws Exception {
         for (JsonNode valeur : lire(pilote(get("/api/referentiels/type-d-absence"), ici))) {
-            if (valeur.get("code").asText().equals("MALADIE")) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals("MALADIE")) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("type d'absence MALADIE absent des semences");
@@ -133,7 +134,7 @@ class HorairesSurPostgresTest extends SurPostgresReel {
         JsonNode absence = lire(intervenante(post("/api/horaires/mon-horaire/absences"), ici)
                 .content(JSON.writeValueAsString(Map.of("type", maladie(ici),
                         "debut", apresDemain + "T13:00", "fin", apresDemain + "T15:00", "motif", "Rendez-vous"))));
-        assertThat(absence.get("type").get("code").asText()).isEqualTo("MALADIE");
+        assertThat(absence.get("type").get("code").asString()).isEqualTo("MALADIE");
 
         mvc.perform(intervenante(get("/api/horaires/mon-horaire").param("semaine", aujourdHui.toString()), ici))
                 .andExpect(status().isOk())
@@ -166,8 +167,8 @@ class HorairesSurPostgresTest extends SurPostgresReel {
         mvc.perform(pilote(get("/api/horaires/intervenants/" + INTERVENANTE), ici)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.intervenant").value(INTERVENANTE));
 
-        String idAbsence = absence.get("identifiant").asText();
-        String idException = exception.get("identifiant").asText();
+        String idAbsence = absence.get("identifiant").asString();
+        String idException = exception.get("identifiant").asString();
         assertThatThrownBy(() -> jdbc.update("update horaire_type set date_effet = date_effet - 30 where intervenant = ?",
                 INTERVENANTE)).hasMessageContaining("ajout seul");
         assertThatThrownBy(() -> jdbc.update("delete from horaire_type_quart where etablissement = ?", ici.code()))
@@ -217,6 +218,6 @@ class HorairesSurPostgresTest extends SurPostgresReel {
                         "fin", demain + "T09:00")))).andExpect(status().is4xxClientError());
         assertThat(lire(pilote(post("/api/horaires/intervenants/" + INTERVENANTE + "/absences"), ici)
                 .content(JSON.writeValueAsString(Map.of("type", maladie(ici), "debut", demain + "T00:00",
-                        "fin", demain.plusDays(1) + "T00:00")))).get("declareePar").asText()).isEqualTo(PILOTE);
+                        "fin", demain.plusDays(1) + "T00:00")))).get("declareePar").asString()).isEqualTo(PILOTE);
     }
 }

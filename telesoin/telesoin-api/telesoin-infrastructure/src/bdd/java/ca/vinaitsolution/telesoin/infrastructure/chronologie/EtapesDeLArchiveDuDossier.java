@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.chronologie.RaisonDExclusion;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueDuDossier;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -34,7 +35,7 @@ import java.util.zip.ZipInputStream;
  */
 public class EtapesDeLArchiveDuDossier {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final IdentifiantUsager RITA = new IdentifiantUsager(new UUID(4, 19));
 
     private DossierExporte dossier;
@@ -77,8 +78,8 @@ public class EtapesDeLArchiveDuDossier {
     public void empreintes() {
         assertThat(manifeste.get("fichiers")).isNotEmpty();
         for (JsonNode fichier : manifeste.get("fichiers")) {
-            assertThat(fichier.get("sha256").asText())
-                    .isEqualTo(PaquetDuDossierZip.sha256(fichiers.get(fichier.get("nom").asText())));
+            assertThat(fichier.get("sha256").asString())
+                    .isEqualTo(PaquetDuDossierZip.sha256(fichiers.get(fichier.get("nom").asString())));
         }
     }
 
@@ -89,18 +90,18 @@ public class EtapesDeLArchiveDuDossier {
 
     @Alors("le manifeste exclut {string} pour {string}")
     public void exclut(String code, String raison) {
-        assertThat(manifeste.get("rubriquesExclues")).filteredOn(exclue -> exclue.get("code").asText().equals(code))
-                .extracting(exclue -> exclue.get("raison").asText()).containsExactly(raison);
+        assertThat(manifeste.get("rubriquesExclues")).filteredOn(exclue -> exclue.get("code").asString().equals(code))
+                .extracting(exclue -> exclue.get("raison").asString()).containsExactly(raison);
     }
 
     @Alors("le manifeste dit le format d'archivage {string}")
     public void format(String debut) {
-        assertThat(manifeste.get("formatDArchivage").asText()).startsWith(debut);
+        assertThat(manifeste.get("formatDArchivage").asString()).startsWith(debut);
     }
 
     @Alors("le manifeste décrit le document lisible comme {string}")
     public void documentLisible(String profil) {
-        assertThat(manifeste.get("formatDArchivage").asText()).contains("Le document lisible est un " + profil);
+        assertThat(manifeste.get("formatDArchivage").asString()).contains("Le document lisible est un " + profil);
     }
 
     @Alors("le manifeste ne prétend pas à {string}")

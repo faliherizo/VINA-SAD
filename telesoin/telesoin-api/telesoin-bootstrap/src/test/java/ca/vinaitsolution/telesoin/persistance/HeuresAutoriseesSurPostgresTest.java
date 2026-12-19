@@ -15,8 +15,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantUsager;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import ca.vinaitsolution.telesoin.domain.usager.DepotAutorisationsDHeures;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,7 +48,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Heures autorisées CES/AAD au dossier sur PostgreSQL (addenda 1, Q27; ADR-0174)")
 class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
 
@@ -108,8 +109,8 @@ class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, "ROLE_TS_PILOTAGE"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -119,7 +120,7 @@ class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
     private String usagere(IdentifiantEtablissement ici) throws Exception {
         String usager = lire(comme(post("/api/registre-usagers"), ici, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         lire(comme(put("/api/registre-usagers/{id}/fiche", usager), ici, "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("version", 0, "identifiantsSources", List.of(Map.of(
                         "systeme", valeur(ici, "systeme-source", "ICLSC"), "valeur", "ICLSC-559"))))));
@@ -154,7 +155,7 @@ class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.enVigueur").isEmpty());
         JsonNode premiere = lire(comme(post(adresse), ici, "ROLE_TS_INTERVENANT")
                 .content(autorisation(ici, "12", aujourdHui.minusMonths(2), null)));
-        String ancienne = premiere.get("enVigueur").get(0).get("identifiant").asText();
+        String ancienne = premiere.get("enVigueur").get(0).get("identifiant").asString();
         mvc.perform(comme(post(adresse), ici, "ROLE_TS_INSCRIPTION")
                         .content(autorisation(ici, "15", aujourdHui, ancienne))).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.enVigueur.length()").value(1))
@@ -198,7 +199,7 @@ class HeuresAutoriseesSurPostgresTest extends SurPostgresReel {
         String adresse = "/api/registre-usagers/" + louise + "/heures-autorisees";
         String ancienne = lire(comme(post(adresse), ici, "ROLE_TS_INTERVENANT")
                 .content(autorisation(ici, "12", LocalDate.of(2026, 1, 5), null))).get("enVigueur").get(0)
-                .get("identifiant").asText();
+                .get("identifiant").asString();
         mvc.perform(comme(post(adresse), ici, "ROLE_TS_INTERVENANT")
                 .content(autorisation(ici, "15", LocalDate.of(2026, 3, 1), ancienne))).andExpect(status().isCreated());
 

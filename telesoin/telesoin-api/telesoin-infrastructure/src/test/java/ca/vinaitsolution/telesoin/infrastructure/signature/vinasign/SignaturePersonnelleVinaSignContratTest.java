@@ -89,7 +89,7 @@ class SignaturePersonnelleVinaSignContratTest extends ContratDuServiceDeSignatur
         assertThat(session.adresse().toString()).startsWith(BacASableVinaSign.URL_SIGNATAIRE + "/integre/");
         assertThat(session.expireLe()).isBefore(Instant.now().plus(Duration.ofMinutes(6)));
         var vue = signataire.ouvrir(session);
-        assertThat(vue.path("niveauAtteint").asText()).isEqualTo("renforce");
+        assertThat(vue.path("niveauAtteint").asString()).isEqualTo("renforce");
         assertThat(vue.path("originesIntegration").toString()).contains(BacASableVinaSign.ORIGINE_TELESOIN);
     }
 
@@ -145,12 +145,12 @@ class SignaturePersonnelleVinaSignContratTest extends ContratDuServiceDeSignatur
 
         var vue = signataire.ouvrir(session);
 
-        assertThat(vue.path("titre").asText()).isEqualTo(SignaturePersonnelleVinaSign.TITRE_SUR_PLACE);
-        assertThat(vue.path("empreinte").path("valeur").asText()).isEqualTo(empreinte.hex());
-        assertThat(vue.path("qualite").asText()).isEqualTo("representant-legal");
-        assertThat(vue.path("represente").asText()).isEqualTo("Léo Roy");
+        assertThat(vue.path("titre").asString()).isEqualTo(SignaturePersonnelleVinaSign.TITRE_SUR_PLACE);
+        assertThat(vue.path("empreinte").path("valeur").asString()).isEqualTo(empreinte.hex());
+        assertThat(vue.path("qualite").asString()).isEqualTo("representant-legal");
+        assertThat(vue.path("represente").asString()).isEqualTo("Léo Roy");
         assertThat(vue.path("documentALire").asBoolean(true)).isFalse();
-        assertThat(vue.path("nom").asText()).isEqualTo("Julie Roy");
+        assertThat(vue.path("nom").asString()).isEqualTo("Julie Roy");
     }
 
     @Test

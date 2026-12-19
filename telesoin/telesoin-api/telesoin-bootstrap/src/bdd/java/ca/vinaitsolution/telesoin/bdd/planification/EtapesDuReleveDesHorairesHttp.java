@@ -12,8 +12,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Et;
 import io.cucumber.java.fr.Etantdonné;
@@ -42,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDuReleveDesHorairesHttp {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId TORONTO = ZoneId.of("America/Toronto");
     private static final String RELEVE = "/api/externe/v1/releve/horaires";
     private static final String ADRESSE = "12, rue des Érables";
@@ -140,9 +141,9 @@ public class EtapesDuReleveDesHorairesHttp {
     @Et("le relevé est au format {string} en version {string}")
     public void format(String format, String version) throws Exception {
         JsonNode releve = JSON.readTree(corps());
-        assertThat(releve.get("format").asText()).isEqualTo(format);
-        assertThat(releve.get("version").asText()).isEqualTo(version);
-        assertThat(releve.get("client").asText()).isEqualTo(client);
+        assertThat(releve.get("format").asString()).isEqualTo(format);
+        assertThat(releve.get("version").asString()).isEqualTo(version);
+        assertThat(releve.get("client").asString()).isEqualTo(client);
     }
 
     @Et("le relevé porte la visite de Louise à 09:00 avec Julie Tremblay, au 12, rue des Érables, et sa seule tâche ouverte")
@@ -150,13 +151,13 @@ public class EtapesDuReleveDesHorairesHttp {
         JsonNode rendezVous = JSON.readTree(corps()).get("rendezVous");
         assertThat(rendezVous).hasSize(1);
         JsonNode visite = rendezVous.get(0);
-        assertThat(visite.get("date").asText()).isEqualTo(demain().toString());
-        assertThat(visite.get("debut").asText()).isEqualTo("09:00");
-        assertThat(visite.get("affectations").get(0).get("nom").asText()).isEqualTo("Julie Tremblay");
-        assertThat(visite.get("usager").get("prenom").asText()).isEqualTo("Louise");
-        assertThat(visite.get("usager").get("adresse").get("adresseCivique").asText()).isEqualTo(ADRESSE);
+        assertThat(visite.get("date").asString()).isEqualTo(demain().toString());
+        assertThat(visite.get("debut").asString()).isEqualTo("09:00");
+        assertThat(visite.get("affectations").get(0).get("nom").asString()).isEqualTo("Julie Tremblay");
+        assertThat(visite.get("usager").get("prenom").asString()).isEqualTo("Louise");
+        assertThat(visite.get("usager").get("adresse").get("adresseCivique").asString()).isEqualTo(ADRESSE);
         assertThat(visite.get("taches")).hasSize(1);
-        assertThat(visite.get("taches").get(0).get("libelle").asText()).isEqualTo("Rappeler la pharmacie");
+        assertThat(visite.get("taches").get(0).get("libelle").asString()).isEqualTo("Rappeler la pharmacie");
     }
 
     @Et("le relevé ne porte aucune visite de l'autre établissement")
@@ -238,14 +239,14 @@ public class EtapesDuReleveDesHorairesHttp {
                 .header("X-Telesoin-Utilisateur", PortailDEssai.PILOTE).header("X-Telesoin-Etablissement", ou.code())
                 .header("X-Telesoin-Roles", "ROLE_TS_PILOTAGE");
         executer(requete);
-        return UUID.fromString(JSON.readTree(corps()).get(0).get("id").asText());
+        return UUID.fromString(JSON.readTree(corps()).get(0).get("id").asString());
     }
 
     private String valeur(String type, String code) throws Exception {
         executer(portail.comme(get("/api/referentiels/" + type), PortailDEssai.PILOTE, "ROLE_TS_PILOTAGE"));
         for (JsonNode valeur : JSON.readTree(corps())) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

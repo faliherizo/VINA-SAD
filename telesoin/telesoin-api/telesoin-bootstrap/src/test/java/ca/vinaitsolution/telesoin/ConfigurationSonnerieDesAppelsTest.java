@@ -65,7 +65,7 @@ class ConfigurationSonnerieDesAppelsTest {
         Path compte = Files.writeString(dossier.resolve("compte.json"), """
                 {"project_id":"vina-essai","client_email":"s@vina-essai.iam.gserviceaccount.com",
                  "token_uri":"https://oauth2.googleapis.com/token","private_key":%s}"""
-                .formatted(com.fasterxml.jackson.databind.node.TextNode.valueOf(pem(paire("RSA")))),
+                .formatted(tools.jackson.databind.node.StringNode.valueOf(pem(paire("RSA")))),
                 StandardCharsets.UTF_8);
 
         List<PasserelleDeSonnerie> passerelles = ConfigurationSonnerieDesAppels.passerelles("reelle",

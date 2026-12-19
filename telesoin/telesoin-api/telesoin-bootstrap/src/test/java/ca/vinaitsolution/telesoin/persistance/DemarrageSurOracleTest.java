@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.suivi.OuvertureEpisode;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteOracle;
 import ca.vinaitsolution.telesoin.infrastructure.sgbd.DialecteSql;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -20,7 +21,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -41,12 +43,13 @@ import org.springframework.test.context.bean.override.convention.TestBean;
  * sous-lot i-1, et un cloisonnement substitué ({@link ApplicationSurOracle}) : l'isolation par VPD et le compte
  * d'exécution séparé arrivent au sous-lot i-2, avec leur propre essai.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles({"test-postgres", "oracle"})
 @DisplayName("Démarrage de l'API sur Oracle et parcours HTTP (US-609-i-1)")
 class DemarrageSurOracleTest extends SurOracleReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ICI = "SQ-CN";
     private static final String AILLEURS = "SQ-AT";
 
@@ -85,7 +88,7 @@ class DemarrageSurOracleTest extends SurOracleReel {
         try {
             String texte = corps == null ? null : JSON.writeValueAsString(corps);
             return client.exchange(chemin, methode, new HttpEntity<>(texte, entetes), String.class);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new AssertionError(illisible);
         }
     }
@@ -98,8 +101,8 @@ class DemarrageSurOracleTest extends SurOracleReel {
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(appeler(HttpMethod.GET, "/api/referentiels/" + type, inscription(ICI), null),
                 HttpStatus.OK)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -123,8 +126,8 @@ class DemarrageSurOracleTest extends SurOracleReel {
         JsonNode session = lire(appeler(HttpMethod.POST, "/api/session", entetes,
                 Map.of("identifiant", "inf.tremblay", "motDePasse", "Telesoin2026!")), HttpStatus.OK);
 
-        assertThat(session.path("etablissement").asText()).isEqualTo(ICI);
-        assertThat(session.path("roles")).anySatisfy(role -> assertThat(role.asText()).isEqualTo("ROLE_TS_INTERVENANT"));
+        assertThat(session.path("etablissement").asString()).isEqualTo(ICI);
+        assertThat(session.path("roles")).anySatisfy(role -> assertThat(role.asString()).isEqualTo("ROLE_TS_INTERVENANT"));
         assertThat(appeler(HttpMethod.POST, "/api/session", entetes,
                 Map.of("identifiant", "inf.tremblay", "motDePasse", "mauvais")).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -136,7 +139,7 @@ class DemarrageSurOracleTest extends SurOracleReel {
         String nam = SurPostgresReel.numeroDAssuranceMaladie().valeur();
         String usager = lire(appeler(HttpMethod.POST, "/api/registre-usagers", inscription(ICI),
                 Map.of("nam", nam, "nom", "Oracle", "prenom", "Rose", "dateDeNaissance", "1948-03-12")),
-                HttpStatus.CREATED).get("identifiant").asText();
+                HttpStatus.CREATED).get("identifiant").asString();
 
         Instant recue = Instant.now().minus(Duration.ofHours(2));
         String demande = lire(appeler(HttpMethod.POST, "/api/demandes", inscription(ICI), Map.of(
@@ -145,7 +148,7 @@ class DemarrageSurOracleTest extends SurOracleReel {
                 "provenance", valeur("provenance-de-demande", "CENTRE_HOSPITALIER"),
                 "priorite", valeur("priorite-de-demande", "URGENTE"), "objet", "Soins de plaie",
                 "equipe", "ea000000-0000-4000-8000-000000000001", "recueA", recue.toString())),
-                HttpStatus.CREATED).get("identifiant").asText();
+                HttpStatus.CREATED).get("identifiant").asString();
 
         IdentifiantEtablissement ici = new IdentifiantEtablissement(ICI);
         cloisonnement.restreindreA(ici, () -> {
@@ -156,10 +159,10 @@ class DemarrageSurOracleTest extends SurOracleReel {
 
         String tache = lire(appeler(HttpMethod.POST, "/api/taches", inscription(ICI), Map.of("usager", usager,
                 "libelle", "Rappeler pour le pansement", "echeance", Instant.now().plus(Duration.ofDays(2)).toString())),
-                HttpStatus.CREATED).get("identifiant").asText();
+                HttpStatus.CREATED).get("identifiant").asString();
 
         assertThat(lire(appeler(HttpMethod.GET, "/api/registre-usagers/" + usager, inscription(ICI), null),
-                HttpStatus.OK).path("nom").asText()).isEqualTo("Oracle");
+                HttpStatus.OK).path("nom").asString()).isEqualTo("Oracle");
         assertThat(lire(appeler(HttpMethod.GET, "/api/demandes/" + demande, inscription(ICI), null), HttpStatus.OK)
                 .toString()).contains(demande, "Soins de plaie", usager);
         assertThat(appeler(HttpMethod.GET, "/api/taches", inscription(ICI), null).getBody()).contains(tache);

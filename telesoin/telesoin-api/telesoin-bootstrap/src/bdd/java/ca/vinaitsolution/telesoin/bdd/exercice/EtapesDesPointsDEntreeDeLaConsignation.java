@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.usager.DepotUsagers;
 import ca.vinaitsolution.telesoin.domain.usager.SourceUsager;
 import ca.vinaitsolution.telesoin.domain.usager.Usager;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -49,7 +50,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaConsignation {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String INTERVENANT = "ROLE_TS_INTERVENANT";
     private static final String FORMULAIRE = "EVAL-D2";
 
@@ -149,13 +150,13 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("la règle relue nomme le champ {string}")
     public void regleNommeLeChamp(String code) throws Exception {
-        assertThat(corps().get("champs").get(0).get("code").asText()).isEqualTo(code);
+        assertThat(corps().get("champs").get(0).get("code").asString()).isEqualTo(code);
         assertThat(corps().get("motifDeCorrectionExige").asBoolean()).isFalse();
     }
 
     @Alors("une règle de nature {string} y figure")
     public void regleFigure(String nature) throws Exception {
-        assertThat(corps().findValuesAsText("nature")).contains(nature);
+        assertThat(corps().findValuesAsString("nature")).contains(nature);
     }
 
     @Quand("l'administration attribue le champ {string} à la travailleuse sociale")
@@ -210,7 +211,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("le compte détient les champs {string}")
     public void detient(String codes) throws Exception {
-        assertThat(corps().get("champs").findValuesAsText("code")).containsExactlyInAnyOrder(codes.split(","));
+        assertThat(corps().get("champs").findValuesAsString("code")).containsExactlyInAnyOrder(codes.split(","));
     }
 
     @Alors("le compte ne détient aucun champ")
@@ -231,7 +232,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("le type {string} est proposé, non le type {string}")
     public void typesProposes(String propose, String absent) throws Exception {
-        assertThat(corps().findValuesAsText("code")).contains(propose).doesNotContain(absent);
+        assertThat(corps().findValuesAsString("code")).contains(propose).doesNotContain(absent);
     }
 
     @Etantdonné("un usager suivi dans l'établissement")
@@ -262,14 +263,14 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
     public void noteConsignee(String type) throws Exception {
         consigner(infirmiere, type, null);
         statut(201);
-        note = corps().get("identifiant").asText();
+        note = corps().get("identifiant").asString();
     }
 
     @Etantdonné("une note de type {string} réalisée il y a {int} jours, consignée par l'infirmière")
     public void noteTardive(String type, int jours) throws Exception {
         consigner(infirmiere, type, Instant.now().minus(Duration.ofDays(jours)));
         statut(201);
-        note = corps().get("identifiant").asText();
+        note = corps().get("identifiant").asString();
     }
 
     private void consigner(String qui, String type, Instant realiseeA) throws Exception {
@@ -305,8 +306,8 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         executer(comme(get("/api/interventions/usagers/" + usager), infirmiere, INTERVENANT));
         statut(200);
         JsonNode lue = noteLue();
-        assertThat(lue.get("addenda").get(0).get("texte").asText()).isEqualTo(texte);
-        assertThat(lue.get("addenda").get(0).get("auteur").asText()).isEqualTo(infirmiere);
+        assertThat(lue.get("addenda").get(0).get("texte").asString()).isEqualTo(texte);
+        assertThat(lue.get("addenda").get(0).get("auteur").asString()).isEqualTo(infirmiere);
         // Une valeur nulle est omise de la réponse : la note n'en rectifie aucune.
         assertThat(lue.hasNonNull("noteRectifiee")).isFalse();
     }
@@ -332,7 +333,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     private JsonNode noteLue() throws Exception {
         for (JsonNode element : corps().get("elements")) {
-            if (element.get("identifiant").asText().equals(note)) {
+            if (element.get("identifiant").asString().equals(note)) {
                 return element;
             }
         }
@@ -363,14 +364,14 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         executer(comme(post("/api/formulaires/" + code + "/usagers/" + usager), infirmiere, INTERVENANT)
                 .content("{\"reponses\":{\"MODALITE\":\"ENSEIGNEMENT\"}}"));
         statut(201);
-        fiche = corps().get("identifiant").asText();
+        fiche = corps().get("identifiant").asString();
     }
 
     @Quand("l'infirmière corrige la fiche avec le motif {string}")
     public void corriger(String motif) throws Exception {
         corrigerPar(infirmiere, fiche, motif);
         if (reponse.getStatus() == 201) {
-            nouvelleFiche = corps().get("identifiant").asText();
+            nouvelleFiche = corps().get("identifiant").asString();
         }
     }
 
@@ -445,11 +446,11 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
     @Alors("la version lue est la version {int} du formulaire {string}, avec la question {string}")
     public void versionLue(int numero, String code, String question) throws Exception {
         JsonNode lue = corps();
-        assertThat(lue.get("code").asText()).isEqualTo(code);
+        assertThat(lue.get("code").asString()).isEqualTo(code);
         assertThat(lue.get("numeroVersion").asInt()).isEqualTo(numero);
-        assertThat(lue.get("questions").findValuesAsText("code")).contains(question);
+        assertThat(lue.get("questions").findValuesAsString("code")).contains(question);
         executer(comme(get("/api/formulaires"), infirmiere, INTERVENANT));
-        assertThat(corps().findValuesAsText("code")).as("la version retirée n'est plus offerte").doesNotContain(code);
+        assertThat(corps().findValuesAsString("code")).as("la version retirée n'est plus offerte").doesNotContain(code);
     }
 
     @Alors("la fiche d'origine est corrigée par la nouvelle, qui porte le motif {string}")
@@ -457,11 +458,11 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         executer(comme(get("/api/formulaires/usagers/" + usager + "/fiches"), infirmiere, INTERVENANT));
         statut(200);
         Map<String, JsonNode> parIdentifiant = new HashMap<>();
-        corps().forEach(vue -> parIdentifiant.put(vue.get("identifiant").asText(), vue));
-        assertThat(parIdentifiant.get(fiche).get("corrigeePar").asText()).isEqualTo(nouvelleFiche);
-        assertThat(parIdentifiant.get(fiche).get("reponses").get("MODALITE").asText()).isEqualTo("ENSEIGNEMENT");
-        assertThat(parIdentifiant.get(nouvelleFiche).get("ficheCorrigee").asText()).isEqualTo(fiche);
-        assertThat(parIdentifiant.get(nouvelleFiche).get("motifCorrection").asText()).isEqualTo(motif);
+        corps().forEach(vue -> parIdentifiant.put(vue.get("identifiant").asString(), vue));
+        assertThat(parIdentifiant.get(fiche).get("corrigeePar").asString()).isEqualTo(nouvelleFiche);
+        assertThat(parIdentifiant.get(fiche).get("reponses").get("MODALITE").asString()).isEqualTo("ENSEIGNEMENT");
+        assertThat(parIdentifiant.get(nouvelleFiche).get("ficheCorrigee").asString()).isEqualTo(fiche);
+        assertThat(parIdentifiant.get(nouvelleFiche).get("motifCorrection").asString()).isEqualTo(motif);
     }
 
     @Quand("la travailleuse sociale demande les formulaires offerts")
@@ -477,12 +478,12 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("le formulaire {string} n'est pas offert")
     public void nonOffert(String code) throws Exception {
-        assertThat(corps().findValuesAsText("code")).doesNotContain(code);
+        assertThat(corps().findValuesAsString("code")).doesNotContain(code);
     }
 
     @Alors("le formulaire {string} est offert")
     public void offert(String code) throws Exception {
-        assertThat(corps().findValuesAsText("code")).contains(code);
+        assertThat(corps().findValuesAsString("code")).contains(code);
     }
 
     @Quand("la travailleuse sociale remplit le formulaire {string}")
@@ -505,8 +506,8 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("les références couvrent les natures {string}")
     public void referencesCouvrent(String natures) throws Exception {
-        assertThat(corps().findValuesAsText("nature")).contains(natures.split(","));
-        assertThat(corps().findValuesAsText("reference")).contains("GLYCEMIE");
+        assertThat(corps().findValuesAsString("nature")).contains(natures.split(","));
+        assertThat(corps().findValuesAsString("reference")).contains("GLYCEMIE");
     }
 
     @Quand("l'administration réserve le formulaire {string} au champ {string}")
@@ -516,7 +517,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
 
     @Alors("le refus dit {string}")
     public void refusDit(String texte) throws Exception {
-        assertThat(corps().get("detail").asText()).contains(texte);
+        assertThat(corps().get("detail").asString()).contains(texte);
     }
 
     @Etantdonné("le type de plan {string} réservé au champ {string}")
@@ -568,13 +569,13 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         String identifiant = typeDePlan(type);
         JsonNode trouve = null;
         for (JsonNode propose : corps()) {
-            if (propose.get("type").get("identifiant").asText().equals(identifiant)) {
+            if (propose.get("type").get("identifiant").asString().equals(identifiant)) {
                 trouve = propose;
             }
         }
         assertThat(trouve).as("type %s parmi les types examinés", type).isNotNull();
         assertThat(trouve.get("propose").asBoolean()).isFalse();
-        assertThat(trouve.get("motifs").get(0).asText()).isEqualTo(motif);
+        assertThat(trouve.get("motifs").get(0).asString()).isEqualTo(motif);
     }
 
     @Quand("la travailleuse sociale saisit une glycémie pour l'usager")
@@ -622,13 +623,13 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
         String identifiant = typeDePlan(type);
         JsonNode trouve = null;
         for (JsonNode ciblage : corps().get("types")) {
-            if (ciblage.get("type").asText().equals(identifiant)) {
+            if (ciblage.get("type").asString().equals(identifiant)) {
                 trouve = ciblage;
             }
         }
         assertThat(trouve).as("ciblage du type %s", type).isNotNull();
-        assertThat(trouve.get("dimensions").get("professions").get(0).asText()).isEqualTo(profession);
-        assertThat(trouve.get("definiPar").asText()).isEqualTo("pilote-" + ici.code().toLowerCase());
+        assertThat(trouve.get("dimensions").get("professions").get(0).asString()).isEqualTo(profession);
+        assertThat(trouve.get("definiPar").asString()).isEqualTo("pilote-" + ici.code().toLowerCase());
     }
 
     // US-452 (Devis 4.1) : les volets du dossier de santé sous les règles de consignation.
@@ -679,7 +680,7 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
     public void problemeConsigne() throws Exception {
         consignerUnProbleme(infirmiere);
         statut(201);
-        probleme = corps().get("identifiant").asText();
+        probleme = corps().get("identifiant").asString();
     }
 
     private void consignerUnProbleme(String qui) throws Exception {
@@ -750,8 +751,8 @@ public class EtapesDesPointsDEntreeDeLaConsignation {
                 .getResponse();
         List<String> trouves = new ArrayList<>();
         for (JsonNode valeur : JSON.readTree(lue.getContentAsString(StandardCharsets.UTF_8))) {
-            if (valeur.get("code").asText().equals(code)) {
-                trouves.add(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                trouves.add(valeur.get("id").asString());
             }
         }
         assertThat(trouves).as("valeur %s de %s", code, referentiel).hasSize(1);

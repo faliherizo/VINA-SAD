@@ -11,8 +11,8 @@ import ca.vinaitsolution.telesoin.domain.partenaire.SecondFacteurExige;
 import ca.vinaitsolution.telesoin.domain.partenaire.VersionDesReglesDuType;
 import ca.vinaitsolution.telesoin.domain.referentiel.IdentifiantValeur;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Collection;
@@ -106,7 +106,7 @@ public class DepotReglesDesTypesJpa implements DepotReglesDesTypes {
                     regles.plages().stream().map(plage -> new PlageFigee(noms(plage.jours()), plage.debut().toString(),
                             plage.fin().toString())).toList(),
                     regles.comptesMaximum().orElse(null), regles.approbationDesServicesDeclares()));
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalStateException("Règles d'un type non sérialisables.", impossible);
         }
     }
@@ -124,7 +124,7 @@ public class DepotReglesDesTypesJpa implements DepotReglesDesTypes {
                             .map(plage -> new PlageDAcces(enums(plage.jours(), DayOfWeek.class),
                                     LocalTime.parse(plage.debut()), LocalTime.parse(plage.fin()))).toList(),
                     Optional.ofNullable(figees.comptesMaximum()), figees.approbationDesServicesDeclares());
-        } catch (JsonProcessingException illisible) {
+        } catch (JacksonException illisible) {
             throw new IllegalStateException("Règles d'un type illisibles en base.", illisible);
         }
     }

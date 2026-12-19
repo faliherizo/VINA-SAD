@@ -30,10 +30,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.web.context.WebServerApplicationContext;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpEntity;
@@ -55,12 +56,13 @@ import org.springframework.mock.web.MockHttpSession;
  * entamé sur A est épuisé sur B; le frein du flux analytique nourri sur A freine sur B (ADR-0210).
  * L'infrastructure redondante elle-même (répartiteur, zones) relève de l'hébergeur et n'est pas éprouvée ici.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.autoconfigure.exclude=",
         "telesoin.debit.compteur=partage",
         "telesoin.securite.entetes-de-developpement=false",
         "telesoin.supervision.jeton=" + HauteDisponibiliteSurPostgresTest.JETON})
-@AutoConfigureObservability(tracing = false)
+@AutoConfigureMetrics
 @DisplayName("Haute disponibilité : deux instances sur PostgreSQL (ADR-0049)")
 class HauteDisponibiliteSurPostgresTest extends SurPostgresReel {
 

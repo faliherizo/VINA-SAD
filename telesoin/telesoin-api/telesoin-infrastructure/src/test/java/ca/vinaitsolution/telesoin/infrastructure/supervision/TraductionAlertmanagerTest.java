@@ -7,8 +7,7 @@ import ca.vinaitsolution.telesoin.application.incident.AlerteRecue;
 import ca.vinaitsolution.telesoin.domain.incident.EtatDuSignal;
 import ca.vinaitsolution.telesoin.domain.incident.GraviteDIncident;
 import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -36,8 +35,8 @@ class TraductionAlertmanagerTest {
                    "flux": "ADT"}, "annotations": {"resume": "Flux ADT en panne."},
                    "startsAt": "2026-11-24T14:00:00.123Z", "endsAt": "2026-11-24T15:00:00Z",
                    "generatorURL": "http://prometheus/graph", "fingerprint": "0f0f0f0f0f0f0f0f"}]}""";
-        NotificationAlertmanager notification = new ObjectMapper().registerModule(new JavaTimeModule())
-                .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        NotificationAlertmanager notification = tools.jackson.databind.json.JsonMapper.builder()
+                .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build()
                 .readValue(corps, NotificationAlertmanager.class);
 
         assertThat(TraductionAlertmanager.traduire(notification)).singleElement().isEqualTo(new AlerteRecue(

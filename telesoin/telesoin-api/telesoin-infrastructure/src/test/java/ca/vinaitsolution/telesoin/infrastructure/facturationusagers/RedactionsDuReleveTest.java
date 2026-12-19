@@ -16,10 +16,14 @@ import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFactura
 import ca.vinaitsolution.telesoin.domain.facturationusagers.EffectifsDuMois;
 import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.TraductionParRessources;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ser.std.StdSerializer;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.io.IOException;
@@ -43,8 +47,8 @@ class RedactionsDuReleveTest {
     private static final LangueDeLibelle ANGLAIS = new LangueDeLibelle("en");
     private static final TraductionParRessources TRADUCTION = new TraductionParRessources();
     private static final Instant CLOS_LE = Instant.parse("2027-04-02T15:00:00Z");
-    private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private static final ObjectMapper JSON = JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS).build();
 
     private static VueDuReleve releve(boolean clos) {
         VueDuType courtTerme = new VueDuType("COURT_TERME", 1, "60.00", "5.00", 4, 1412L, 0L, -113L, false);
@@ -124,9 +128,9 @@ class RedactionsDuReleveTest {
         DocumentExporte detail = redaction.rediger(ReleveARediger.detaille(releve(true), LIGNES, ANGLAIS));
 
         JsonNode lu = JSON.readTree(totaux.contenu());
-        assertThat(lu.path("releve").path("totaux").path("montantTotal").asText()).isEqualTo("25.00");
+        assertThat(lu.path("releve").path("totaux").path("montantTotal").asString()).isEqualTo("25.00");
         assertThat(lu.has("lignes")).isFalse();
-        assertThat(JSON.readTree(detail.contenu()).path("lignes").get(0).path("pseudonyme").asText())
+        assertThat(JSON.readTree(detail.contenu()).path("lignes").get(0).path("pseudonyme").asString())
                 .isEqualTo("0123456789abcdef");
         assertThat(detail.nomDeFichier()).isEqualTo("releve-SQ-CN-2027-03-detail.json");
         assertThat(redaction.format()).isEqualTo(FormatDExport.JSON);
@@ -135,7 +139,13 @@ class RedactionsDuReleveTest {
     @Test
     @DisplayName("un relevé que Jackson ne sait pas écrire est une panne, non un fichier vide")
     void jsonIllisible() {
-        ObjectMapper sansLesDates = new ObjectMapper();
+        ObjectMapper sansLesDates = JsonMapper.builderWithJackson2Defaults()
+                .addModule(new SimpleModule().addSerializer(Instant.class, new StdSerializer<>(Instant.class) {
+                    @Override
+                    public void serialize(Instant date, JsonGenerator sortie, SerializationContext contexte) {
+                        contexte.reportBadDefinition(Instant.class, "date refusée");
+                    }
+                })).build();
         ReleveEnJson redaction = new ReleveEnJson(sansLesDates);
 
         assertThatThrownBy(() -> redaction.rediger(ReleveARediger.auxTotaux(releve(true), LangueDeLibelle.FRANCAIS)))

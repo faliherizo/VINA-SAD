@@ -8,8 +8,9 @@ import ca.vinaitsolution.telesoin.domain.organisation.ReferentielsDeLOrganisatio
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partenaire.ReferentielsDesPartenaires;
 import ca.vinaitsolution.telesoin.domain.referentiel.ValeurDeReferentiel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @DisplayName("Cadre normatif du SAD : programmes-services et prestataires (US-564)")
 class CadreNormatifDuSadSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final List<String> PROGRAMMES = List.of("SAPA", "DP", "DI_TSA", "SANTE_PHYSIQUE",
             "SOINS_PALLIATIFS", "SANTE_MENTALE", "SERVICES_GENERAUX");
 
@@ -47,7 +48,7 @@ class CadreNormatifDuSadSurPostgresTest extends SurPostgresReel {
         assertThat(reponse.getStatus()).as(corps).isEqualTo(200);
         JsonNode valeurs = JSON.readTree(corps);
         List<String> codes = new ArrayList<>();
-        valeurs.forEach(valeur -> codes.add(valeur.get("code").asText()));
+        valeurs.forEach(valeur -> codes.add(valeur.get("code").asString()));
         return codes;
     }
 

@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -31,7 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDeLaBilletterie {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String SOUTIEN = "soutien.bdd";
     private static final String JETON = "jeton-d-alertmanager-d-essai";
 
@@ -67,7 +68,7 @@ public class EtapesDesPointsDEntreeDeLaBilletterie {
     public void aOuvert(String qui) throws Exception {
         ouvre(qui, "Agenda vide");
         statut(201);
-        demande = corps().get("identifiant").asText();
+        demande = corps().get("identifiant").asString();
     }
 
     @Quand("un usager ouvre une demande")
@@ -87,7 +88,7 @@ public class EtapesDesPointsDEntreeDeLaBilletterie {
     public void file() throws Exception {
         executer(identite(get("/api/exploitation/billetterie"), SOUTIEN, ici, "ROLE_TS_SUPER_ADMIN"));
         statut(200);
-        assertThat(corps().findValuesAsText("identifiant")).contains(demande);
+        assertThat(corps().findValuesAsString("identifiant")).contains(demande);
     }
 
     @Quand("^le soutien fait \"([a-z-]+)\" avec (\\{.*\\})$")
@@ -145,28 +146,28 @@ public class EtapesDesPointsDEntreeDeLaBilletterie {
     @Alors("la demande porte un numéro de référence, à l'état {string}, avec son échéance de prise en charge")
     public void numero(String etat) throws Exception {
         JsonNode vue = corps();
-        assertThat(vue.get("numero").asText()).matches("SOU-\\d{4}-\\d{6}");
-        assertThat(vue.get("etat").asText()).isEqualTo(etat);
-        assertThat(vue.get("priseEnCharge").get("limite").asText()).isNotBlank();
-        demande = vue.get("identifiant").asText();
+        assertThat(vue.get("numero").asString()).matches("SOU-\\d{4}-\\d{6}");
+        assertThat(vue.get("etat").asString()).isEqualTo(etat);
+        assertThat(vue.get("priseEnCharge").get("limite").asString()).isNotBlank();
+        demande = vue.get("identifiant").asString();
     }
 
     @Alors("l'intervenante {string} retrouve la demande dans sa liste")
     public void liste(String qui) throws Exception {
         executer(identite(get("/api/soutien/demandes"), qui, ici, "ROLE_TS_INTERVENANT"));
         statut(200);
-        assertThat(corps().findValuesAsText("identifiant")).contains(demande);
+        assertThat(corps().findValuesAsString("identifiant")).contains(demande);
     }
 
     @Alors("la demande est à l'état {string}, sans la note interne pour la demandeuse")
     public void etatFinal(String etat) throws Exception {
-        assertThat(corps().get("etat").asText()).isEqualTo(etat);
+        assertThat(corps().get("etat").asString()).isEqualTo(etat);
         executer(identite(get("/api/soutien/demandes/" + demande), "louise.bdd", ici, "ROLE_TS_INTERVENANT"));
         statut(200);
-        assertThat(corps().findValuesAsText("texte")).contains("Toujours vide.").doesNotContain("Piste interne.");
+        assertThat(corps().findValuesAsString("texte")).contains("Toujours vide.").doesNotContain("Piste interne.");
         executer(identite(get("/api/exploitation/billetterie/" + demande), SOUTIEN, ici, "ROLE_TS_SUPER_ADMIN"));
         statut(200);
-        assertThat(corps().findValuesAsText("texte")).contains("Piste interne.");
+        assertThat(corps().findValuesAsString("texte")).contains("Piste interne.");
     }
 
     @Alors("la base compte {int} faits pour la demande")
@@ -182,14 +183,14 @@ public class EtapesDesPointsDEntreeDeLaBilletterie {
         statut(200);
         JsonNode trouvee = null;
         for (JsonNode vue : corps()) {
-            if (vue.has("incident") && vue.get("incident").get("empreinte").asText().equals(empreinte)) {
+            if (vue.has("incident") && vue.get("incident").get("empreinte").asString().equals(empreinte)) {
                 trouvee = vue;
             }
         }
         assertThat(trouvee).as(corpsBrut()).isNotNull();
-        assertThat(trouvee.get("priorite").asText()).isEqualTo(priorite);
+        assertThat(trouvee.get("priorite").asString()).isEqualTo(priorite);
         assertThat(trouvee.has("etablissement")).isFalse();
-        assertThat(trouvee.get("incident").get("retabliA").asText()).isNotBlank();
+        assertThat(trouvee.get("incident").get("retabliA").asString()).isNotBlank();
     }
 
     @Alors("le rapport donne la cible de résolution {string} {string}")
@@ -197,8 +198,8 @@ public class EtapesDesPointsDEntreeDeLaBilletterie {
         JsonNode cibles = corps().get("cibles");
         boolean trouvee = false;
         for (JsonNode cible : cibles) {
-            trouvee |= cible.get("priorite").asText().equals(priorite)
-                    && cible.get("resolution").asText().equals(enClair);
+            trouvee |= cible.get("priorite").asString().equals(priorite)
+                    && cible.get("resolution").asString().equals(enClair);
         }
         assertThat(trouvee).as(cibles.toString()).isTrue();
     }

@@ -8,8 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import ca.vinaitsolution.telesoin.ConfigurationDesInterfaces;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,7 +26,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Transfert et congé temporaire par ADT sur MLLP et PostgreSQL (US-621, Liquibase 330)")
 class TransfertEtCongeSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ICI = ("T-621" + UUID.randomUUID().toString().substring(0, 4)).toUpperCase();
     private static final String PILOTE = "ROLE_TS_PILOTAGE";
 
@@ -85,8 +86,8 @@ class TransfertEtCongeSurPostgresTest extends SurPostgresReel {
     private String systemeIclsc() throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/systeme-source"), "inf.essai",
                 "ROLE_TS_INTERVENANT"))) {
-            if ("ICLSC".equals(valeur.get("code").asText())) {
-                return valeur.get("id").asText();
+            if ("ICLSC".equals(valeur.get("code").asString())) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("système source ICLSC absent des semences");
@@ -96,7 +97,7 @@ class TransfertEtCongeSurPostgresTest extends SurPostgresReel {
     private String usagerPortant(String identifiantIclsc) throws Exception {
         String usager = lire(comme(post("/api/registre-usagers"), "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Louise",
-                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asString();
         lire(comme(put("/api/registre-usagers/{id}/fiche", usager), "inf.essai", "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("version", 0, "identifiantsSources",
                         List.of(Map.of("systeme", systemeIclsc(), "valeur", identifiantIclsc))))));
@@ -168,11 +169,11 @@ class TransfertEtCongeSurPostgresTest extends SurPostgresReel {
         JsonNode aDecider = lire(comme(get("/api/interfaces/changements-de-situation"), "pil.essai", PILOTE));
         assertThat(aDecider).hasSize(4);
         JsonNode conge = trouver(aDecider, "CONGE_TEMPORAIRE");
-        assertThat(conge.get("libelleNature").asText()).isEqualTo("Départ en congé temporaire");
+        assertThat(conge.get("libelleNature").asString()).isEqualTo("Départ en congé temporaire");
         assertThat(conge.get("proposeUneSuspension").asBoolean()).isTrue();
-        assertThat(conge.get("annulation").get("source").asText()).isEqualTo("DCI_CHU");
+        assertThat(conge.get("annulation").get("source").asString()).isEqualTo("DCI_CHU");
         JsonNode retour = trouver(aDecider, "RETOUR_DE_CONGE");
-        assertThat(retour.get("libelleNature").asText()).isEqualTo("Retour de congé temporaire");
+        assertThat(retour.get("libelleNature").asString()).isEqualTo("Retour de congé temporaire");
         assertThat(retour.get("proposeUneSuspension").asBoolean()).isFalse();
         assertThat(retour.path("annulation").isNull() || retour.path("annulation").isMissingNode()).isTrue();
 
@@ -185,7 +186,7 @@ class TransfertEtCongeSurPostgresTest extends SurPostgresReel {
 
     private static JsonNode trouver(JsonNode vues, String nature) {
         for (JsonNode vue : vues) {
-            if (nature.equals(vue.get("nature").asText())) {
+            if (nature.equals(vue.get("nature").asString())) {
                 return vue;
             }
         }

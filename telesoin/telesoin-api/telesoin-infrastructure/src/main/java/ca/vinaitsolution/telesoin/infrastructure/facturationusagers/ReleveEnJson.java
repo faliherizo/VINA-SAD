@@ -7,8 +7,8 @@ import ca.vinaitsolution.telesoin.application.facturationusagers.ReleveARediger;
 import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFacturationDesUsagers.VueDeLigne;
 import ca.vinaitsolution.telesoin.application.facturationusagers.VuesDeLaFacturationDesUsagers.VueDuReleve;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 /**
@@ -41,7 +41,7 @@ public final class ReleveEnJson implements RedactionDuReleve {
             byte[] contenu = json.writerWithDefaultPrettyPrinter().writeValueAsBytes(
                     new ReleveEnFichier(releve.releve(), releve.detaille() ? releve.lignes() : null));
             return new DocumentExporte(contenu, TYPE_DE_CONTENU, releve.nomDeBase() + ".json");
-        } catch (JsonProcessingException erreur) {
+        } catch (JacksonException erreur) {
             throw new IllegalStateException("Le relevé n'a pu être écrit en JSON.", erreur);
         }
     }

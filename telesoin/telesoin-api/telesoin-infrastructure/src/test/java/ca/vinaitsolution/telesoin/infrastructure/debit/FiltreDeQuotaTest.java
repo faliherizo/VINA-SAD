@@ -8,8 +8,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.infrastructure.journal.EmpreinteSha256;
 import ca.vinaitsolution.telesoin.infrastructure.securite.UtilisateurTelesoin;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -33,7 +34,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class FiltreDeQuotaTest {
 
     private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-11-20T10:15:42Z"), ZoneOffset.UTC);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final ConsommerUnQuota quotas =
             new ConsommerUnQuota(new CompteurParFenetreEnMemoire(), new EmpreinteSha256(), HORLOGE);
@@ -90,8 +91,8 @@ class FiltreDeQuotaTest {
         assertThat(refusee.getContentType()).startsWith("application/problem+json");
         JsonNode probleme = JSON.readTree(refusee.getContentAsString());
         assertThat(probleme.get("status").asInt()).isEqualTo(429);
-        assertThat(probleme.get("title").asText()).isEqualTo("Trop de requêtes");
-        assertThat(probleme.get("instance").asText()).isEqualTo("/api/navigation");
+        assertThat(probleme.get("title").asString()).isEqualTo("Trop de requêtes");
+        assertThat(probleme.get("instance").asString()).isEqualTo("/api/navigation");
         assertThat(refusee.getContentAsString()).doesNotContain("10.0.0.2");
     }
 

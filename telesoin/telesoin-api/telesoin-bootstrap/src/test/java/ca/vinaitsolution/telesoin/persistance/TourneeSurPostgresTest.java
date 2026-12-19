@@ -23,8 +23,9 @@ import ca.vinaitsolution.telesoin.domain.tournee.DepotAttestationsDeSignatureHor
 import ca.vinaitsolution.telesoin.domain.tournee.DepotConflitsDeTerrain;
 import ca.vinaitsolution.telesoin.domain.tournee.NoteSigneeHorsLigne;
 import ca.vinaitsolution.telesoin.domain.tournee.SignatureHorsLigne;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -41,7 +42,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -58,7 +59,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Tournée hors ligne sur PostgreSQL (critères 6.4, 6.8, 6.9, 16.11)")
 class TourneeSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
     private static final String INTERVENANTE = "essai.terrain.intervenante";
     private static final String PILOTE = "essai.terrain.pilote";
@@ -92,8 +93,8 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement ici, String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), ici, PILOTE, "ROLE_TS_PILOTAGE"))) {
-            if (code == null || valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (code == null || valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);
@@ -118,7 +119,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         UUID louise = UUID.fromString(lire(comme(post("/api/registre-usagers"), ici, "essai.inscription",
                 "ROLE_TS_INSCRIPTION").content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay",
                 "prenom", "Louise", "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148"))))
-                .get("identifiant").asText());
+                .get("identifiant").asString());
         lire(comme(put("/api/registre-usagers/" + louise + "/fiche"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("version", 0, "adresses", List.of(Map.of(
                         "type", valeur(ici, "type-d-adresse", null), "adresseCivique", "12, rue des Érables",
@@ -207,23 +208,23 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         JsonNode paquet = lire(intervenante(get("/api/terrain/tournee"), ici));
 
         assertThat(paquet.get("visites")).singleElement().satisfies(visite -> {
-            assertThat(visite.get("occurrence").asText()).isEqualTo(aujourdHui.toString());
-            assertThat(visite.get("debut").asText()).isEqualTo("09:00");
+            assertThat(visite.get("occurrence").asString()).isEqualTo(aujourdHui.toString());
+            assertThat(visite.get("debut").asString()).isEqualTo("09:00");
             assertThat(visite.get("versionDuService").asInt()).isZero();
         });
         JsonNode dossier = paquet.get("dossiers").get(0);
-        assertThat(dossier.get("usager").asText()).isEqualTo(louise.toString());
-        assertThat(dossier.get("adresse").asText()).contains("12, rue des Érables", "Gaspé", "Sonner deux fois");
-        assertThat(dossier.get("consignes").get(0).asText()).contains("Chien en liberté dans la cour");
-        assertThat(dossier.get("plansALire").get(0).get("type").asText()).isEqualTo("Plan de terrain");
+        assertThat(dossier.get("usager").asString()).isEqualTo(louise.toString());
+        assertThat(dossier.get("adresse").asString()).contains("12, rue des Érables", "Gaspé", "Sonner deux fois");
+        assertThat(dossier.get("consignes").get(0).asString()).contains("Chien en liberté dans la cour");
+        assertThat(dossier.get("plansALire").get(0).get("type").asString()).isEqualTo("Plan de terrain");
         assertThat(dossier.get("plansALire").get(0).get("elements")).hasSize(1);
-        assertThat(dossier.get("plans").get(0).asText()).isEqualTo("Maintien à domicile — Bain assisté (Deux fois "
+        assertThat(dossier.get("plans").get(0).asString()).isEqualTo("Maintien à domicile — Bain assisté (Deux fois "
                 + "par semaine)");
         assertThat(paquet.toString()).as("ni NAM, ni date de naissance, ni téléphone").doesNotContain("TERR",
                 "1948-03-12", "418-555-0148");
         assertThat(paquet.get("listes").get("statuts")).isNotEmpty();
-        assertThat(Instant.parse(paquet.get("expireA").asText()))
-                .isEqualTo(Instant.parse(paquet.get("telechargeA").asText()).plusSeconds(24 * 3600));
+        assertThat(Instant.parse(paquet.get("expireA").asString()))
+                .isEqualTo(Instant.parse(paquet.get("telechargeA").asString()).plusSeconds(24 * 3600));
         mvc.perform(comme(get("/api/terrain/tournee"), ici, "essai.inscription", "ROLE_TS_INSCRIPTION"))
                 .andExpect(status().isForbidden());
     }
@@ -250,15 +251,15 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
         JsonNode trajet = lire(intervenante(get("/api/terrain/tournee"), ici)).get("trajet");
 
-        assertThat(trajet.get("jour").asText()).isEqualTo(aujourdHui.toString());
+        assertThat(trajet.get("jour").asString()).isEqualTo(aujourdHui.toString());
         assertThat(trajet.get("departLatitude").asDouble()).isEqualTo(48.4489);
         assertThat(trajet.get("arrets")).singleElement().satisfies(arret -> {
-            assertThat(arret.get("occurrence").asText()).isEqualTo(visite.toString());
+            assertThat(arret.get("occurrence").asString()).isEqualTo(visite.toString());
             assertThat(arret.get("rang").asInt()).isEqualTo(1);
             assertThat(arret.get("latitude").asDouble()).isEqualTo(48.43);
             assertThat(arret.get("longitude").asDouble()).isEqualTo(-68.54);
         });
-        assertThat(trajet.get("trace").asText()).isEqualTo(trace.polyligne());
+        assertThat(trajet.get("trace").asString()).isEqualTo(trace.polyligne());
 
         UUID ailleurs = UUID.randomUUID();
         List<Coordonnees> parAilleurs = List.of(clsc, erables, new Coordonnees(48.37, -68.69), clsc);
@@ -268,7 +269,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                         neufHeures, 0, 0)), 600, 2500).avecTrace(new TraceDeRoute(Polyligne.encoder(parAilleurs),
                         parAilleurs))), List.of())));
         JsonNode minimise = lire(intervenante(get("/api/terrain/tournee"), ici)).get("trajet");
-        assertThat(minimise.get("arrets")).extracting(arret -> arret.get("occurrence").asText())
+        assertThat(minimise.get("arrets")).extracting(arret -> arret.get("occurrence").asString())
                 .containsExactly(visite.toString());
         assertThat(minimise.hasNonNull("trace")).as("le tracé mènerait chez un usager non emporté").isFalse();
         assertThat(minimise.toString()).doesNotContain(ailleurs.toString());
@@ -303,16 +304,16 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                                 "Bain donné, peau intacte.", "dureeMinutes", 45,
                                 "realiseeA", Instant.now().minusSeconds(86_400).toString()))));
 
-        assertThat(appliquee.get(0).get("issue").asText()).isEqualTo("APPLIQUEE");
+        assertThat(appliquee.get(0).get("issue").asString()).isEqualTo("APPLIQUEE");
         assertThat(renvoyee.get(0).get("dejaRecue").asBoolean()).isTrue();
         assertThat(jdbc.queryForObject("select count(*) from service_rendu_version v join service_rendu s on "
                 + "s.identifiant = v.service_rendu_id where s.occurrence_id = ?", Integer.class, visiteDHier))
                 .as("rejouée une fois seulement").isOne();
         assertThat(conflits).allSatisfy(resultat -> {
-            assertThat(resultat.get("issue").asText()).isEqualTo("EN_CONFLIT");
-            assertThat(resultat.get("tache").asText()).isNotBlank();
+            assertThat(resultat.get("issue").asString()).isEqualTo("EN_CONFLIT");
+            assertThat(resultat.get("tache").asString()).isNotBlank();
         });
-        assertThat(conflits.get(0).get("motif").asText()).contains("version 0 attendue, 1 trouvée");
+        assertThat(conflits.get(0).get("motif").asString()).contains("version 0 attendue, 1 trouvée");
         assertThat(jdbc.queryForList("select origine from tache where etablissement = ? and usager_id = ?",
                 String.class, ici.code(), louise)).containsExactly("SYNCHRONISATION", "SYNCHRONISATION");
         assertThat(jdbc.queryForList("select contenu from operation_de_terrain where etablissement = ? "
@@ -358,13 +359,13 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                         "note", Map.of("type", valeur(ici, "type-d-intervention", null), "resume",
                                 "Bain donné, peau intacte.", "dureeMinutes", 45,
                                 "realiseeA", Instant.now().minusSeconds(86_400).toString()))));
-        String devancee = conflits.get(0).get("tache").asText();
-        String note = conflits.get(1).get("tache").asText();
+        String devancee = conflits.get(0).get("tache").asString();
+        String note = conflits.get(1).get("tache").asString();
         String adresse = "/api/terrain/reconciliations/";
 
         JsonNode vue = lire(pilote(get(adresse + devancee), ici));
 
-        assertThat(vue.get("intervenant").asText()).isEqualTo(INTERVENANTE);
+        assertThat(vue.get("intervenant").asString()).isEqualTo(INTERVENANTE);
         assertThat(vue.get("versionAttendue").asInt()).isZero();
         assertThat(vue.get("versionActuelle").asInt()).isOne();
         assertThat(vue.get("rejouable").asBoolean()).isTrue();
@@ -377,7 +378,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
         JsonNode appliquee = lire(pilote(post(adresse + devancee + "/application"), ici).content("{\"versionLue\":1}"));
 
-        assertThat(appliquee.get("decision").get("sens").asText()).isEqualTo("APPLIQUEE");
+        assertThat(appliquee.get("decision").get("sens").asString()).isEqualTo("APPLIQUEE");
         assertThat(appliquee.get("decision").get("versionDuService").asInt()).isOne();
         assertThat(appliquee.get("tacheAchevee").asBoolean()).isTrue();
         assertThat(jdbc.queryForObject("select count(*) from service_rendu_version v join service_rendu s on "
@@ -393,7 +394,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         JsonNode ecartee = lire(pilote(post(adresse + note + "/ecart"), ici)
                 .content("{\"motif\":\"Doublon de la note du matin\"}"));
 
-        assertThat(ecartee.get("decision").get("motif").asText()).isEqualTo("Doublon de la note du matin");
+        assertThat(ecartee.get("decision").get("motif").asString()).isEqualTo("Doublon de la note du matin");
         assertThat(jdbc.queryForList("select sens from reconciliation_de_terrain where etablissement = ? "
                 + "order by decide_le", String.class, ici.code())).containsExactly("APPLIQUEE", "ECARTEE");
         assertThat(jdbc.queryForObject("select count(*) from operation_de_terrain where etablissement = ? and "
@@ -446,7 +447,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                 confirmationAvecPreuve(situee, realise, hier, Map.of("position", Map.of("indisponible",
                         "PERMISSION_REFUSEE")))));
 
-        assertThat(resultats).extracting(resultat -> resultat.get("issue").asText())
+        assertThat(resultats).extracting(resultat -> resultat.get("issue").asString())
                 .containsExactly("APPLIQUEE", "APPLIQUEE");
         assertThat(jdbc.queryForList("select p.mecanisme from preuve_de_confirmation p join service_rendu_version v on "
                 + "v.identifiant = p.version_id join service_rendu s on s.identifiant = v.service_rendu_id where "
@@ -482,8 +483,8 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         String realise = valeur(ici, "statut-de-realisation", "REALISE");
 
         JsonNode listes = lire(intervenante(get("/api/terrain/tournee"), ici)).get("listes");
-        assertThat(listes.get("services")).extracting(choix -> choix.get("id").asText()).contains(aide);
-        assertThat(listes.get("taches")).extracting(choix -> choix.get("libelle").asText())
+        assertThat(listes.get("services")).extracting(choix -> choix.get("id").asString()).contains(aide);
+        assertThat(listes.get("taches")).extracting(choix -> choix.get("libelle").asString())
                 .containsExactlyInAnyOrder("Bain assisté", "Préparation du repas");
 
         JsonNode resultats = synchroniser(ici, List.of(
@@ -495,7 +496,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
                                 "taches", List.of(bain.toString(), repas.toString()))),
                 confirmation(UUID.randomUUID(), planifiee, 0, realise, hier)));
 
-        assertThat(resultats).extracting(resultat -> resultat.get("issue").asText())
+        assertThat(resultats).extracting(resultat -> resultat.get("issue").asString())
                 .containsExactly("APPLIQUEE", "APPLIQUEE");
         String version = "select v.identifiant from service_rendu_version v join service_rendu s on s.identifiant = "
                 + "v.service_rendu_id where s.occurrence_id = ?";
@@ -535,13 +536,13 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
         JsonNode resultat = synchroniser(ici, List.of(fiche)).get(0);
 
-        assertThat(resultat.get("issue").asText()).as(resultat.toString()).isEqualTo("APPLIQUEE");
+        assertThat(resultat.get("issue").asString()).as(resultat.toString()).isEqualTo("APPLIQUEE");
         JsonNode fiches = lire(intervenante(get("/api/formulaires/usagers/" + louise + "/fiches"), ici));
         assertThat(fiches).singleElement().satisfies(versee -> {
-            assertThat(versee.get("codeFormulaire").asText()).isEqualTo("TERRAIN-CONTACT");
+            assertThat(versee.get("codeFormulaire").asString()).isEqualTo("TERRAIN-CONTACT");
             assertThat(versee.get("numeroVersion").asInt()).isOne();
-            assertThat(versee.get("auteur").asText()).isEqualTo(INTERVENANTE);
-            assertThat(versee.get("reponses").get("MODALITE").asText()).isEqualTo("ENSEIGNEMENT");
+            assertThat(versee.get("auteur").asString()).isEqualTo(INTERVENANTE);
+            assertThat(versee.get("reponses").get("MODALITE").asString()).isEqualTo("ENSEIGNEMENT");
         });
     }
 
@@ -571,21 +572,21 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
         JsonNode emportee = paquet.get("dossiers").get(0).get("preremplissages");
         assertThat(emportee).singleElement().satisfies(valeur -> {
-            assertThat(valeur.get("formulaire").asText()).isEqualTo("TERRAIN-JOINDRE");
-            assertThat(valeur.get("question").asText()).isEqualTo("TEL");
-            assertThat(valeur.get("valeur").asText()).isEqualTo("418-555-0148");
-            assertThat(valeur.get("lueA").asText()).isEqualTo(paquet.get("telechargeA").asText());
+            assertThat(valeur.get("formulaire").asString()).isEqualTo("TERRAIN-JOINDRE");
+            assertThat(valeur.get("question").asString()).isEqualTo("TEL");
+            assertThat(valeur.get("valeur").asString()).isEqualTo("418-555-0148");
+            assertThat(valeur.get("lueA").asString()).isEqualTo(paquet.get("telechargeA").asString());
         });
         assertThat(jdbc.queryForObject("select count(*) from journal_utilisation where usager_id = ? and acte = "
                 + "'PREREMPLIR_LES_FORMULAIRES_DE_LA_TOURNEE'", Integer.class, louise)).isOne();
 
-        String lueA = emportee.get(0).get("lueA").asText();
+        String lueA = emportee.get(0).get("lueA").asString();
         JsonNode resultats = synchroniser(ici, List.of(fiche(visite, "418-555-0148", lueA),
                 fiche(visite, "418-555-0000", lueA)));
 
-        assertThat(resultats.get(0).get("issue").asText()).as(resultats.toString()).isEqualTo("APPLIQUEE");
-        assertThat(resultats.get(1).get("issue").asText()).isEqualTo("EN_CONFLIT");
-        assertThat(resultats.get(1).get("motif").asText()).contains("« 418-555-0000 »", "« 418-555-0148 »");
+        assertThat(resultats.get(0).get("issue").asString()).as(resultats.toString()).isEqualTo("APPLIQUEE");
+        assertThat(resultats.get(1).get("issue").asString()).isEqualTo("EN_CONFLIT");
+        assertThat(resultats.get(1).get("motif").asString()).contains("« 418-555-0000 »", "« 418-555-0148 »");
         assertThat(lire(intervenante(get("/api/formulaires/usagers/" + louise + "/fiches"), ici))).hasSize(1);
     }
 
@@ -608,7 +609,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
         JsonNode refusee = synchroniser(ici, List.of(confirmation(UUID.randomUUID(), UUID.randomUUID(), 0, realise,
                 hier)));
 
-        assertThat(refusee.get(0).get("issue").asText()).isEqualTo("REFUSEE");
+        assertThat(refusee.get(0).get("issue").asString()).isEqualTo("REFUSEE");
         assertThat(jdbc.queryForObject("select count(*) from operation_de_terrain where etablissement = ? and "
                 + "contenu is null and usager_id is null", Integer.class, ici.code())).isOne();
         mvc.perform(intervenante(post("/api/terrain/synchronisations"), ici).content("{\"saisies\":[]}"))
@@ -656,7 +657,7 @@ class TourneeSurPostgresTest extends SurPostgresReel {
 
         JsonNode resultat = synchroniser(ici, List.of(signee)).get(0);
 
-        assertThat(resultat.get("issue").asText()).as(resultat.toString()).isEqualTo("APPLIQUEE");
+        assertThat(resultat.get("issue").asString()).as(resultat.toString()).isEqualTo("APPLIQUEE");
         Map<String, Object> attestation = jdbc.queryForMap("select a.note_id, a.signataire, a.empreinte, a.signee_a, "
                 + "a.recue_a, n.resume from signature_de_note_hors_ligne a join note_intervention n on "
                 + "n.identifiant = a.note_id where a.etablissement = ? and a.usager_id = ?", ici.code(), louise);

@@ -9,8 +9,9 @@ import ca.vinaitsolution.telesoin.domain.identite.CoffreDeSecrets;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -29,7 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -69,7 +70,7 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
     private static final String NAISSANCE = "1948-05-31";
     private static final String NIVEAU = "urn:vina:sqin-simule:garantie:";
     private static final String SUJET_GARANTIE_3 = "c1717e00-0000-4000-8000-00000000a003";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern FORMULAIRE = Pattern.compile("<form[^>]*id=\"kc-form-login\"[^>]*action=\"([^\"]+)\"");
     private static GenericContainer<?> keycloak;
     private static IdentifiantEtablissement etablissement;
@@ -167,8 +168,8 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
 
     private String valeur(String type, String code) throws Exception {
         for (JsonNode valeur : lire(comme(get("/api/referentiels/" + type), "ROLE_TS_PILOTAGE"), 200)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -181,15 +182,15 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
     private Recue inviter() throws Exception {
         String usager = lire(comme(post("/api/registre-usagers"), "ROLE_TS_INSCRIPTION").content(JSON
                 .writeValueAsString(Map.of("nam", nam(), "nom", "Tremblay", "prenom", "Rita", "dateDeNaissance",
-                        NAISSANCE))), 201).get("identifiant").asText();
+                        NAISSANCE))), 201).get("identifiant").asString();
         lire(comme(post("/api/registre-usagers/" + usager + "/consentements-par-finalite"), "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("finalite", valeur("finalite-de-consentement", "PORTAIL"),
                         "nature", "ACCORD", "moyen", valeur("moyen-de-recueil-du-consentement", "VERBAL_EN_PERSONNE"),
                         "versionDuTexte", "PORTAIL v1"))), 201);
         JsonNode remise = lire(comme(post("/api/registre-usagers/" + usager + "/portail/invitations"),
                 "ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(Map.of("nature", "USAGER"))), 201);
-        return new Recue(usager, remise.get("lienDActivation").asText().substring("/activation#jeton=".length()),
-                remise.get("codeDeRemise").asText());
+        return new Recue(usager, remise.get("lienDActivation").asString().substring("/activation#jeton=".length()),
+                remise.get("codeDeRemise").asString());
     }
 
     /** Départ chez Télésoin : l'adresse d'autorisation et la session qui retient l'aller-retour. */
@@ -202,7 +203,7 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
                         recue.jeton(), "code", recue.code(), "dateDeNaissance", NAISSANCE))))).andReturn();
         assertThat(depart.getResponse().getStatus()).as(depart.getResponse().getContentAsString()).isEqualTo(200);
         return new Depart(URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse")
-                .asText()), (MockHttpSession) depart.getRequest().getSession(false));
+                .asString()), (MockHttpSession) depart.getRequest().getSession(false));
     }
 
     private Depart demarrerLaConnexion() throws Exception {
@@ -210,7 +211,7 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
                 .param("etablissement", etablissement.code()))).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
         return new Depart(URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse")
-                .asText()), (MockHttpSession) depart.getRequest().getSession(false));
+                .asString()), (MockHttpSession) depart.getRequest().getSession(false));
     }
 
     private MvcResult revenir(Depart depart, String citoyen) throws Exception {
@@ -284,11 +285,11 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
                 .session((MockHttpSession) connexion.getRequest().getSession(false))).andReturn().getResponse();
         assertThat(session.getStatus()).isEqualTo(200);
         JsonNode vue = JSON.readTree(session.getContentAsString(StandardCharsets.UTF_8));
-        assertThat(vue.get("identifiant").asText()).as("la session est celle de l'usager de la fiche invitée")
+        assertThat(vue.get("identifiant").asString()).as("la session est celle de l'usager de la fiche invitée")
                 .isEqualTo(recue.usager());
         assertThat(jdbc.queryForObject("select count(*) from compte_utilisateur where identifiant = ?",
                 Integer.class, liaison.get("compte"))).isOne();
-        assertThat(vue.get("etablissement").asText()).isEqualTo(etablissement.code());
+        assertThat(vue.get("etablissement").asString()).isEqualTo(etablissement.code());
         assertThat(vue.get("roles").toString()).isEqualTo("[\"ROLE_TS_USAGER\"]");
 
         // La même identité ne se lie pas une seconde fois, même par une autre invitation valable.
@@ -331,10 +332,10 @@ class IdentiteNumeriqueSurKeycloakTest extends SurPostgresReel {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formulaire)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
-        String jeton = JSON.readTree(reponse.body()).get("id_token").asText();
+        String jeton = JSON.readTree(reponse.body()).get("id_token").asString();
         JsonNode revendications = JSON.readTree(java.util.Base64.getUrlDecoder().decode(jeton.split("\\.")[1]));
-        assertThat(revendications.get("sub").asText()).isEqualTo(SUJET_GARANTIE_3);
-        assertThat(revendications.get("acr").asText()).isEqualTo(NIVEAU + 3);
+        assertThat(revendications.get("sub").asString()).isEqualTo(SUJET_GARANTIE_3);
+        assertThat(revendications.get("acr").asString()).isEqualTo(NIVEAU + 3);
         assertThat(revendications.has("email") || revendications.has("name") || revendications.has("given_name")
                 || revendications.has("preferred_username")).as("minimisation (devis 18.2)").isFalse();
     }

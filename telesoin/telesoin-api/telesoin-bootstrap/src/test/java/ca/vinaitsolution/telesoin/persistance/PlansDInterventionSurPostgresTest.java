@@ -16,8 +16,9 @@ import ca.vinaitsolution.telesoin.domain.partage.RegleMetierViolee;
 import ca.vinaitsolution.telesoin.domain.plan.DepotPlansDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.PlanDIntervention;
 import ca.vinaitsolution.telesoin.domain.plan.VersionDuPlan;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -28,7 +29,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,7 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Plans d'intervention sur PostgreSQL (critères 4.2 et 4.11)")
 class PlansDInterventionSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final AtomicInteger NAMS = new AtomicInteger();
     private static final String PLANS = "/api/plans-d-intervention/usagers/{usager}";
 
@@ -89,8 +90,8 @@ class PlansDInterventionSurPostgresTest extends SurPostgresReel {
 
     private String type(IdentifiantEtablissement etablissement, String libelle) throws Exception {
         for (JsonNode type : lire(intervenante(get("/api/plans-d-intervention/types"), etablissement))) {
-            if (type.get("libelle").asText().startsWith(libelle)) {
-                return type.get("identifiant").asText();
+            if (type.get("libelle").asString().startsWith(libelle)) {
+                return type.get("identifiant").asString();
             }
         }
         throw new AssertionError("type absent : " + libelle);
@@ -101,7 +102,7 @@ class PlansDInterventionSurPostgresTest extends SurPostgresReel {
                 {"type":"%s","titre":"PTI de M. Gagnon","contenu":{"enVigueurLe":"2026-10-01","elements":[
                   {"problematique":"Plaie au talon","objectif":"Cicatrisation","moyens":"Pansement aux deux jours",
                    "echeance":"2026-11-01","resultatAttendu":"Plaie refermée","etat":"ACTIF","responsables":[]}]}}
-                """.formatted(type(etablissement, "Plan thérapeutique infirmier")))).get("identifiant").asText();
+                """.formatted(type(etablissement, "Plan thérapeutique infirmier")))).get("identifiant").asString();
     }
 
     @Test
@@ -128,9 +129,9 @@ class PlansDInterventionSurPostgresTest extends SurPostgresReel {
         String plan = ouvrir(ici, usager);
 
         JsonNode lu = lire(intervenante(get(PLANS + "/{plan}", usager, plan), ici));
-        String cle = lu.at("/courante/elements/0/cle").asText();
+        String cle = lu.at("/courante/elements/0/cle").asString();
         assertThat(lu.get("versionEnVigueur").asInt()).isOne();
-        assertThat(lu.at("/courante/resume/auteur").asText()).isEqualTo("inf.essai");
+        assertThat(lu.at("/courante/resume/auteur").asString()).isEqualTo("inf.essai");
 
         mvc.perform(intervenante(post(PLANS + "/{plan}/versions", usager, plan), ici).content("""
                         {"versionLue":1,"contenu":{"enVigueurLe":"2026-10-20","motif":"Bilan à trois semaines","elements":[
@@ -190,7 +191,7 @@ class PlansDInterventionSurPostgresTest extends SurPostgresReel {
                 {"type":"%s","titre":"PSI de M. Gagnon","contenu":{"enVigueurLe":"2026-10-01","elements":[
                   {"problematique":"Isolement","objectif":"Repas assurés","moyens":"Popote roulante","etat":"ACTIF",
                    "responsables":[{"nature":"PARTENAIRE","libelle":"Popote roulante du quartier"}]}]}}
-                """.formatted(type(ici, "Plan de services individualisé")))).get("identifiant").asText();
+                """.formatted(type(ici, "Plan de services individualisé")))).get("identifiant").asString();
 
         mvc.perform(intervenante(get(PLANS + "/{plan}", usager, plan), ici))
                 .andExpect(status().isOk())

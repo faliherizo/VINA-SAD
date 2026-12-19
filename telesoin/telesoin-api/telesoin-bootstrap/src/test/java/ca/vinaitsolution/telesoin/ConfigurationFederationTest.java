@@ -13,7 +13,8 @@ import ca.vinaitsolution.telesoin.domain.identite.DepotAccesLocaux;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -80,9 +81,9 @@ class ConfigurationFederationTest {
             DemandeDeFederation demande = new DemandeDeFederation(ici, "etat-" + "x".repeat(40),
                     "nonce-" + "x".repeat(40), "v".repeat(43), DemandeDeFederation.Invite.CONNEXION, maintenant, null);
 
-            ProtocoleDeFederation garde = configuration.protocoleDeFederation(new ObjectMapper(),
+            ProtocoleDeFederation garde = configuration.protocoleDeFederation(JsonMapper.builderWithJackson2Defaults().build(),
                     reference -> Optional.empty(), Clock.systemUTC(),
-                    configuration.metadonneesOidc(new ObjectMapper(), Clock.systemUTC(), false),
+                    configuration.metadonneesOidc(JsonMapper.builderWithJackson2Defaults().build(), Clock.systemUTC(), false),
                     new GenerateurDEtatSecurise(), "https://telesoin.exemple/retour", false);
             assertThatThrownBy(() -> garde.adresseDAutorisation(saisie, demande))
                     .isInstanceOf(AttestationRefusee.class)
@@ -90,9 +91,9 @@ class ConfigurationFederationTest {
                     .isEqualTo(AttestationRefusee.Motif.FOURNISSEUR_INJOIGNABLE);
             assertThat(visites).as("aucune requête n'atteint le service interne").hasValue(0);
 
-            ProtocoleDeFederation essai = configuration.protocoleDeFederation(new ObjectMapper(),
+            ProtocoleDeFederation essai = configuration.protocoleDeFederation(JsonMapper.builderWithJackson2Defaults().build(),
                     reference -> Optional.empty(), Clock.systemUTC(),
-                    configuration.metadonneesOidc(new ObjectMapper(), Clock.systemUTC(), true),
+                    configuration.metadonneesOidc(JsonMapper.builderWithJackson2Defaults().build(), Clock.systemUTC(), true),
                     new GenerateurDEtatSecurise(), "https://telesoin.exemple/retour", true);
             assertThatThrownBy(() -> essai.adresseDAutorisation(saisie, demande))
                     .isInstanceOf(AttestationRefusee.class);

@@ -2,8 +2,9 @@ package ca.vinaitsolution.telesoin.infrastructure;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Volume;
 import java.io.IOException;
@@ -79,7 +80,7 @@ public final class MoteurOllamaDEssai {
      */
     private static final Duration DELAI_DE_LECTURE = Duration.ofMinutes(5);
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final GenericContainer<?> conteneur;
 
@@ -142,8 +143,8 @@ public final class MoteurOllamaDEssai {
 
     private Optional<String> empreinteDuModele() {
         for (JsonNode modele : lire("/api/tags").path("models")) {
-            if (MODELE_TIRE.equals(modele.path("name").asText())) {
-                return Optional.of(modele.path("digest").asText());
+            if (MODELE_TIRE.equals(modele.path("name").asString())) {
+                return Optional.of(modele.path("digest").asString());
             }
         }
         return Optional.empty();

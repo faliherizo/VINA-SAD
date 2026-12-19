@@ -1,8 +1,9 @@
 package ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp;
 
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -39,7 +40,7 @@ public final class AppelsDeLaPlateformeVhp {
     public static AppelsDeLaPlateformeVhp sousPortee(AccesPlateformeVhp acces, Clock horloge, Duration delai,
                                                      String portee) {
         RestClient client = client(delai);
-        MetadonneesOidc metadonnees = new MetadonneesOidc(client, new ObjectMapper(), horloge);
+        MetadonneesOidc metadonnees = new MetadonneesOidc(client, JsonMapper.builderWithJackson2Defaults().build(), horloge);
         return new AppelsDeLaPlateformeVhp(acces, client,
                 new JetonsPlateformeVhp(acces, metadonnees, client, horloge, portee));
     }

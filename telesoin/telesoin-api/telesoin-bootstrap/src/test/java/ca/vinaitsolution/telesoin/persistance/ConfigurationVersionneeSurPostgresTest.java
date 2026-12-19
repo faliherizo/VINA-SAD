@@ -18,7 +18,7 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.ConfigurationDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotConfigurationsDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeReglages;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -27,7 +27,7 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -68,7 +68,7 @@ class ConfigurationVersionneeSurPostgresTest extends SurPostgresReel {
                 "Intervenante", Set.of(Role.ROLE_TS_INTERVENANT), "empreinte", false), Instant.now()));
         String id = json.readTree(mvc.perform(en(post(ROLES), etablissement, ADMINISTRATION).content("""
                         {"code":"LIAISON","libelle":"Liaison","permissions":["referentiel.referentiels.administrer"]}"""))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + id), etablissement, ADMINISTRATION).content("""
                 {"libelle":"Liaison SAD","permissions":["referentiel.referentiels.administrer"]}"""))
                 .andExpect(status().isOk());

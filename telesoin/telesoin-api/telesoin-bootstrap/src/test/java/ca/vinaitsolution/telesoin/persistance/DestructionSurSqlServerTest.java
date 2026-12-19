@@ -19,8 +19,9 @@ import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.domain.tenant.Etablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -35,7 +36,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,7 +62,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Destruction des renseignements sur SQL Server (FONC-S06, FONC-S07; US-609-g)")
 class DestructionSurSqlServerTest extends SurSqlServerReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Set<String> CONSERVEES_A_LA_FIN = Set.of("etablissement", "contrat_etablissement",
             "instruction_destruction", "journal_effacement", "journal_effacement_table", "piece_visee_par_destruction");
     private static final String EMPREINTE_DU_VIDE = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -112,7 +113,7 @@ class DestructionSurSqlServerTest extends SurSqlServerReel {
         UUID usager = UUID.fromString(envoyer(comme(post("/api/registre-usagers"), ici.code(), "inscription",
                 "ROLE_TS_INSCRIPTION,ROLE_TS_INTERVENANT").content(JSON.writeValueAsString(Map.of(
                 "nam", SurPostgresReel.numeroDAssuranceMaladie().valeur(), "nom", "Nom-" + marque, "prenom", "Rose",
-                "dateDeNaissance", "1948-03-12"))), 201).get("identifiant").asText());
+                "dateDeNaissance", "1948-03-12"))), 201).get("identifiant").asString());
         cloisonnement.restreindreA(ici, () -> {
             episodes.enregistrer(EpisodeSuivi.activer(new OuvertureEpisode(new IdentifiantUsager(usager), ici, "MPOC",
                     1, null), Instant.now(), "essai"));
@@ -172,7 +173,7 @@ class DestructionSurSqlServerTest extends SurSqlServerReel {
 
     private String consigner(IdentifiantEtablissement etablissement, String corps) throws Exception {
         return envoyer(comme(post("/api/exploitation/etablissements/{code}/destructions", etablissement.code()),
-                "SQ-CN", "exploitation", "ROLE_TS_SUPER_ADMIN").content(corps), 201).get("identifiant").asText();
+                "SQ-CN", "exploitation", "ROLE_TS_SUPER_ADMIN").content(corps), 201).get("identifiant").asString();
     }
 
     private JsonNode executer(IdentifiantEtablissement etablissement, String instruction) throws Exception {
@@ -182,10 +183,10 @@ class DestructionSurSqlServerTest extends SurSqlServerReel {
 
     private static void exigerDesEmpreintesEtUnRecomptageNul(JsonNode execution) {
         assertThat(execution.path("execution").path("operations")).isNotEmpty().allSatisfy(operation -> {
-            assertThat(operation.path("empreinte").asText()).as(operation.path("table").asText()).matches("[0-9a-f]{64}");
-            assertThat(operation.path("restantes").asLong()).as(operation.path("table").asText()).isZero();
+            assertThat(operation.path("empreinte").asString()).as(operation.path("table").asString()).matches("[0-9a-f]{64}");
+            assertThat(operation.path("restantes").asLong()).as(operation.path("table").asString()).isZero();
             if (operation.path("lignes").asLong() == 0) {
-                assertThat(operation.path("empreinte").asText()).as("aucune ligne : l'empreinte du vide, comme PostgreSQL")
+                assertThat(operation.path("empreinte").asString()).as("aucune ligne : l'empreinte du vide, comme PostgreSQL")
                         .isEqualTo(EMPREINTE_DU_VIDE);
             }
         });
@@ -207,10 +208,10 @@ class DestructionSurSqlServerTest extends SurSqlServerReel {
                 """.formatted(vise, recue, recue));
         JsonNode execution = executer(ici, instruction);
 
-        assertThat(execution.path("situation").asText()).isEqualTo("EXECUTEE_DANS_LE_DELAI");
+        assertThat(execution.path("situation").asString()).isEqualTo("EXECUTEE_DANS_LE_DELAI");
         exigerDesEmpreintesEtUnRecomptageNul(execution);
         assertThat(execution.path("execution").path("operations")).anySatisfy(operation -> {
-            assertThat(operation.path("table").asText()).isEqualTo("second_facteur");
+            assertThat(operation.path("table").asString()).isEqualTo("second_facteur");
             assertThat(operation.path("lignes").asLong()).isOne();
         });
         assertThat(execution.path("execution").path("conservations").toString()).contains("journal_utilisation");

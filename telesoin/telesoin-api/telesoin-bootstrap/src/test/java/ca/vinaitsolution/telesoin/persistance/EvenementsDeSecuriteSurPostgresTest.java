@@ -10,15 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,7 +69,7 @@ class EvenementsDeSecuriteSurPostgresTest extends SurPostgresReel {
                 .andExpect(jsonPath("$.etape").value("A_SIGNALER"))
                 .andExpect(jsonPath("$.origine").value("SAISIE"))
                 .andReturn().getResponse().getContentAsString();
-        return json.readTree(reponse).get("identifiant").asText();
+        return json.readTree(reponse).get("identifiant").asString();
     }
 
     @Test
@@ -86,9 +86,9 @@ class EvenementsDeSecuriteSurPostgresTest extends SurPostgresReel {
                  "nombresApproximatifs":true,
                  "mesures":[{"description":"Compte suspendu","etat":"PRISE","date":"2027-03-16"}]}
                 """));
-        assertThat(signale.get("etape").asText()).isEqualTo("SIGNALE");
+        assertThat(signale.get("etape").asString()).isEqualTo("SIGNALE");
         assertThat(signale.get("signale").asBoolean()).isTrue();
-        String mesure = signale.get("inscriptions").get(0).get("identifiant").asText();
+        String mesure = signale.get("inscriptions").get(0).get("identifiant").asString();
 
         mvc.perform(exploitation(post(chemin + "/comptes-rendus"))
                         .content("{\"mesure\":\"%s\",\"texte\":\"Aucun accès depuis\"}".formatted(mesure)))
@@ -112,14 +112,14 @@ class EvenementsDeSecuriteSurPostgresTest extends SurPostgresReel {
 
         JsonNode lu = null;
         for (JsonNode candidat : lire(exploitation(get("/api/exploitation/evenements-de-securite")))) {
-            if (candidat.get("identifiant").asText().equals(evenement)) {
+            if (candidat.get("identifiant").asString().equals(evenement)) {
                 lu = candidat;
             }
         }
         assertThat(lu).isNotNull();
         assertThat(lu.get("inscriptions")).hasSize(5);
         assertThat(lu.get("signalement").get("personnes").asInt()).isEqualTo(4);
-        assertThat(lu.get("rapport").get("causes").asText()).isEqualTo("Mot de passe partagé");
+        assertThat(lu.get("rapport").get("causes").asString()).isEqualTo("Mot de passe partagé");
 
         assertThatThrownBy(() -> base.update("update evenement_securite set titre = 'réécrit' where identifiant = ?::uuid",
                 evenement)).isInstanceOf(DataAccessException.class).hasMessageContaining("ajout seul");
@@ -195,10 +195,10 @@ class EvenementsDeSecuriteSurPostgresTest extends SurPostgresReel {
         List<String> regles = new ArrayList<>();
         String refus = null;
         for (JsonNode detection : aQualifier) {
-            if (detection.get("etablissement").asText().equals(concerne.code())) {
-                regles.add(detection.get("regle").asText() + ":" + detection.get("sujet").asText());
-                if (detection.get("regle").asText().equals("REFUS_REPETES")) {
-                    refus = detection.get("identifiant").asText();
+            if (detection.get("etablissement").asString().equals(concerne.code())) {
+                regles.add(detection.get("regle").asString() + ":" + detection.get("sujet").asString());
+                if (detection.get("regle").asString().equals("REFUS_REPETES")) {
+                    refus = detection.get("identifiant").asString();
                 }
             }
         }
@@ -213,11 +213,11 @@ class EvenementsDeSecuriteSurPostgresTest extends SurPostgresReel {
         JsonNode ouverte = lire(exploitation(post(qualification)).content("""
                 {"decision":"OUVERTE","motif":"Accès répétés hors relation de soins","titre":"ESSAI — refus répétés"}
                 """));
-        assertThat(ouverte.get("decision").asText()).isEqualTo("OUVERTE");
+        assertThat(ouverte.get("decision").asString()).isEqualTo("OUVERTE");
         mvc.perform(exploitation(post(qualification)).content("{\"decision\":\"ECARTEE\",\"motif\":\"m\"}"))
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(en(get("/api/evenements-de-securite"), "admin.essai", concerne, ADMINISTRATION))
-                .andExpect(jsonPath("$[0].identifiant").value(ouverte.get("evenement").asText()))
+                .andExpect(jsonPath("$[0].identifiant").value(ouverte.get("evenement").asString()))
                 .andExpect(jsonPath("$[0].origine").value("DETECTION"));
         mvc.perform(exploitation(post("/api/exploitation/detections-de-securite/passage")))
                 .andExpect(jsonPath("$.aQualifier[*].sujet", not(hasItem("pilote.curieux"))));

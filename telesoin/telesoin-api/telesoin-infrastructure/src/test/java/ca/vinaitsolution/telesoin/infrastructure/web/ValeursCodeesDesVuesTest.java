@@ -17,9 +17,9 @@ import ca.vinaitsolution.telesoin.domain.tache.OrigineTache;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.CatalogueDesLibellesParRessources;
 import ca.vinaitsolution.telesoin.infrastructure.web.ValeursCodeesDesVues.PhraseDeVue;
 import ca.vinaitsolution.telesoin.infrastructure.web.ValeursCodeesDesVues.ValeurCodee;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -55,11 +55,11 @@ class ValeursCodeesDesVuesTest {
     @Test
     @DisplayName("hors requête et en français, le libellé de la vue reste mot pour mot celui du domaine")
     void francaisIdentique() throws Exception {
-        assertThat(lire(acte()).get("libelle").asText()).isEqualTo("Consultation du dossier de santé");
+        assertThat(lire(acte()).get("libelle").asString()).isEqualTo("Consultation du dossier de santé");
 
         requete("fr-CA,fr;q=0.9");
-        assertThat(lire(acte()).get("libelle").asText()).isEqualTo("Consultation du dossier de santé");
-        assertThat(lire(entree()).get("natureLibelle").asText()).isEqualTo("Allergie");
+        assertThat(lire(acte()).get("libelle").asString()).isEqualTo("Consultation du dossier de santé");
+        assertThat(lire(entree()).get("natureLibelle").asString()).isEqualTo("Allergie");
     }
 
     @Test
@@ -68,22 +68,22 @@ class ValeursCodeesDesVuesTest {
         requete("en-CA,en;q=0.9");
 
         JsonNode acte = lire(acte());
-        assertThat(acte.get("acte").asText()).isEqualTo("CONSULTER_DOSSIER_DE_SANTE");
-        assertThat(acte.get("libelle").asText()).isEqualTo("Health record viewed");
+        assertThat(acte.get("acte").asString()).isEqualTo("CONSULTER_DOSSIER_DE_SANTE");
+        assertThat(acte.get("libelle").asString()).isEqualTo("Health record viewed");
         assertThat(acte.get("occurrences").asLong()).isEqualTo(3);
 
         JsonNode entree = lire(entree());
-        assertThat(entree.get("nature").asText()).isEqualTo("ALLERGIE");
-        assertThat(entree.get("natureLibelle").asText()).isEqualTo("Allergy");
-        assertThat(entree.get("titre").asText()).as("le texte saisi n'est pas une valeur codée").isEqualTo("Arachide");
+        assertThat(entree.get("nature").asString()).isEqualTo("ALLERGIE");
+        assertThat(entree.get("natureLibelle").asString()).isEqualTo("Allergy");
+        assertThat(entree.get("titre").asString()).as("le texte saisi n'est pas une valeur codée").isEqualTo("Arachide");
 
         assertThat(lire(new VuesDuDossierDeSante.VueStatutAllergique("AUCUNE_CONNUE", "Aucune allergie connue", true,
-                null, "infirmiere")).get("libelle").asText()).isEqualTo("No known allergies");
-        assertThat(lire(usager("FICHIER", "Import de fichier")).get("libelleSource").asText())
+                null, "infirmiere")).get("libelle").asString()).isEqualTo("No known allergies");
+        assertThat(lire(usager("FICHIER", "Import de fichier")).get("libelleSource").asString())
                 .isEqualTo("File import");
 
         JsonNode liste = json.readTree(json.writeValueAsString(List.of(acte(), acte())));
-        assertThat(liste.get(1).get("libelle").asText()).isEqualTo("Health record viewed");
+        assertThat(liste.get(1).get("libelle").asString()).isEqualTo("Health record viewed");
     }
 
     @Test
@@ -91,9 +91,9 @@ class ValeursCodeesDesVuesTest {
     void repliSurLeFrancais() throws Exception {
         requete("en");
 
-        assertThat(lire(usager("SOURCE_RETIREE", "Ancienne source")).get("libelleSource").asText())
+        assertThat(lire(usager("SOURCE_RETIREE", "Ancienne source")).get("libelleSource").asString())
                 .isEqualTo("Ancienne source");
-        assertThat(lire(usager(null, "Sans code")).get("libelleSource").asText()).isEqualTo("Sans code");
+        assertThat(lire(usager(null, "Sans code")).get("libelleSource").asString()).isEqualTo("Sans code");
         assertThat(lire(usager("FICHIER", null)).get("libelleSource").isNull()).isTrue();
     }
 
@@ -119,16 +119,16 @@ class ValeursCodeesDesVuesTest {
         requete("en");
 
         assertThat(lire(new VerifierLIntegriteDuJournal.VueRupture(4, "FIN_TRONQUEE",
-                "Les dernières entrées du journal manquent.", null)).get("libelleMotif").asText())
+                "Les dernières entrées du journal manquent.", null)).get("libelleMotif").asString())
                 .isEqualTo("The last entries of the log are missing.");
         assertThat(lire(new AdministrerLesClientsExternes.VueScope("telesoin.services.declarer",
-                "Déclarer les services rendus sous mandat")).get("libelle").asText())
+                "Déclarer les services rendus sous mandat")).get("libelle").asString())
                 .isEqualTo("Declare services rendered under a mandate");
         assertThat(lire(new AdministrerLesClientsExternes.VueScope("SERVICES_DECLARER", "Déclarer"))
-                .get("libelle").asText()).as("le nom de la constante n'est pas un code de scope").isEqualTo("Déclarer");
+                .get("libelle").asString()).as("le nom de la constante n'est pas un code de scope").isEqualTo("Déclarer");
         JsonNode decision = lire(new GererLesDoublonsDUsagers.VueDecision("FUSIONNE", "Fusionné", null, "pilote",
                 null));
-        assertThat(decision.get("libelle").asText()).isEqualTo("Merged");
+        assertThat(decision.get("libelle").asString()).isEqualTo("Merged");
     }
 
     @Test
@@ -137,20 +137,20 @@ class ValeursCodeesDesVuesTest {
         ConsulterLaChronologie.Entree resolution = composee("phrase.chronologie.resolution", "probleme", "Pneumonie");
 
         JsonNode francais = lire(resolution);
-        assertThat(francais.get("titre").asText()).isEqualTo("Résolution — Pneumonie");
+        assertThat(francais.get("titre").asString()).isEqualTo("Résolution — Pneumonie");
         assertThat(francais.has("titreRedige")).as("contrat d'API inchangé").isFalse();
 
         requete("en");
-        assertThat(lire(resolution).get("titre").asText()).isEqualTo("Resolution — Pneumonie");
-        assertThat(lire(composee("phrase.chronologie.arret", "medicament", "Metoprolol")).get("titre").asText())
+        assertThat(lire(resolution).get("titre").asString()).isEqualTo("Resolution — Pneumonie");
+        assertThat(lire(composee("phrase.chronologie.arret", "medicament", "Metoprolol")).get("titre").asString())
                 .isEqualTo("Stop — Metoprolol");
-        assertThat(lire(entree()).get("titre").asText()).as("un titre qui est une donnée").isEqualTo("Arachide");
+        assertThat(lire(entree()).get("titre").asString()).as("un titre qui est une donnée").isEqualTo("Arachide");
         assertThat(lire(entree()).has("titreRedige")).isFalse();
 
         ConsulterLaChronologie.Entree inconnue = new ConsulterLaChronologie.Entree("p-1",
                 ConsulterLaChronologie.Nature.PROBLEME, "Problème de santé", "Gabarit retiré — x", null, null, null,
                 "medecin", PhraseRedigee.de("phrase.essai.retiree", "Gabarit retiré — {{x}}", "x", "x"));
-        assertThat(lire(inconnue).get("titre").asText()).as("repli sur le français").isEqualTo("Gabarit retiré — x");
+        assertThat(lire(inconnue).get("titre").asString()).as("repli sur le français").isEqualTo("Gabarit retiré — x");
     }
 
     @Test

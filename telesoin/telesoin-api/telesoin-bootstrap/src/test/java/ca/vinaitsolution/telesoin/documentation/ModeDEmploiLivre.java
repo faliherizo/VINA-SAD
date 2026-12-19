@@ -13,7 +13,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.DescripteurDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.EcranDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.PlanDeNavigation;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,7 +40,7 @@ final class ModeDEmploiLivre {
         this.plan = new ConfigurationNavigation().planDeNavigation(catalogue);
         CatalogueDesLibelles libelles = new ConfigurationModules().catalogueDesLibelles();
         this.langues = libelles.langues();
-        this.depot = new ConfigurationGuide().depotAide(new ObjectMapper(), catalogue, libelles);
+        this.depot = new ConfigurationGuide().depotAide(JsonMapper.builderWithJackson2Defaults().build(), catalogue, libelles);
         this.articles = depot.articles();
     }
 

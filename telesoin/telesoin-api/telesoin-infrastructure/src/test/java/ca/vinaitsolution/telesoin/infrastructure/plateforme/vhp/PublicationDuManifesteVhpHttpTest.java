@@ -7,7 +7,8 @@ import ca.vinaitsolution.telesoin.application.plateforme.vhp.ContratDeLaPublicat
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.PublicationDuManifesteVhp;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.PublicationVhpImpossible;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp.SimulateurPlateformeVhp.Panne;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -41,7 +42,7 @@ class PublicationDuManifesteVhpHttpTest extends ContratDeLaPublicationDuManifest
 
     @Override
     protected String versionAuCatalogue() {
-        return plateforme.manifeste().path("version").asText();
+        return plateforme.manifeste().path("version").asString();
     }
 
     @Test
@@ -49,7 +50,7 @@ class PublicationDuManifesteVhpHttpTest extends ContratDeLaPublicationDuManifest
     void formeDuCorps() throws Exception {
         publication.publier(manifeste("0.1.0"));
 
-        assertThat(plateforme.manifeste()).isEqualTo(new ObjectMapper().readTree("""
+        assertThat(plateforme.manifeste()).isEqualTo(JsonMapper.builderWithJackson2Defaults().build().readTree("""
                 {"code":"SAD","cleNom":"module.sad.nom","version":"0.1.0",
                  "fonctionnalites":[{"code":"SAD.RAPPORTS","cleNom":"module.rapports.libelle",
                    "perimetreCertifie":false,"activeParDefaut":false}],

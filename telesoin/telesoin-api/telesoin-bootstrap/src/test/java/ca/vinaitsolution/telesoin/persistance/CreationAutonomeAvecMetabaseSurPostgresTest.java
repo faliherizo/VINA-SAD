@@ -11,9 +11,10 @@ import ca.vinaitsolution.telesoin.domain.analytique.RegistreDesComptesDeLecture;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -54,7 +55,7 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
 
     /** Version exacte, publiée et datée : une démonstration se rejoue à l'identique. */
     static final String IMAGE = "metabase/metabase:v0.64.9";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static GenericContainer<?> metabase;
 
     @Autowired private JdbcTemplate jdbc;
@@ -139,7 +140,7 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
         while (Instant.now().isBefore(limite)) {
             lues = appeler("GET", racine + "/api/database/" + base + "/metadata", null);
             for (JsonNode table : lues.get("tables")) {
-                if ("demandes".equals(table.get("name").asText()) && table.get("fields").size() > 0) {
+                if ("demandes".equals(table.get("name").asString()) && table.get("fields").size() > 0) {
                     return lues;
                 }
             }
@@ -163,12 +164,12 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
         String racine = demarrerMetabase();
 
         // Mise en service de l'outil, comme à son premier lancement.
-        String jeton = appeler("GET", racine + "/api/session/properties", null).get("setup-token").asText();
+        String jeton = appeler("GET", racine + "/api/session/properties", null).get("setup-token").asString();
         session = appeler("POST", racine + "/api/setup", Map.of("token", jeton,
                 "user", Map.of("first_name", "Analyste", "last_name", "Établissement", "email", "analyste@example.org",
                         "password", "Analyse-" + UUID.randomUUID(), "site_name", "BI de l'établissement"),
                 "prefs", Map.of("site_name", "BI de l'établissement", "site_locale", "fr", "allow_tracking", false)))
-                .get("id").asText();
+                .get("id").asString();
 
         // CE-01 : la base se branche par configuration : hôte, base, compte et mot de passe de lecture.
         int base = appeler("POST", racine + "/api/database", Map.of("engine", "postgres",
@@ -181,13 +182,13 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
         // CE-02 : seules les vues analytiques documentées sont visibles; aucune table source, aucun secret.
         Map<String, JsonNode> tables = new TreeMap<>();
         for (JsonNode table : modele.get("tables")) {
-            tables.put(table.get("schema").asText() + "." + table.get("name").asText(), table);
+            tables.put(table.get("schema").asString() + "." + table.get("name").asString(), table);
         }
         assertThat(tables.keySet()).contains("analytique.demandes", "analytique.occurrences",
                 "analytique.services_rendus").allMatch(nom -> nom.startsWith("analytique."));
         JsonNode demandes = tables.get("analytique.demandes");
         Map<String, Integer> champs = new TreeMap<>();
-        demandes.get("fields").forEach(champ -> champs.put(champ.get("name").asText(), champ.get("id").asInt()));
+        demandes.get("fields").forEach(champ -> champs.put(champ.get("name").asString(), champ.get("id").asInt()));
         assertThat(champs.keySet()).contains("etat", "usager", "heures_avant_premiere_intervention")
                 .doesNotContain("usager_id", "nam", "nom", "prenom");
 
@@ -216,14 +217,14 @@ class CreationAutonomeAvecMetabaseSurPostgresTest extends SurPostgresReel {
         HttpResponse<String> libre = envoyer("POST", racine + "/api/dataset", Map.of("database", base, "type",
                 "native", "native", Map.of("query", "select count(*) from public.demande_service")));
         assertThat(libre.statusCode()).isGreaterThanOrEqualTo(400);
-        assertThat(JSON.readTree(libre.body()).path("status").asText()).isEqualTo("failed");
+        assertThat(JSON.readTree(libre.body()).path("status").asString()).isEqualTo("failed");
         assertThat(libre.body()).contains("permission denied for table demande_service");
     }
 
     private static List<String> lignes(JsonNode resultat) {
-        assertThat(resultat.path("status").asText()).as(resultat.toString()).isEqualTo("completed");
+        assertThat(resultat.path("status").asString()).as(resultat.toString()).isEqualTo("completed");
         List<String> lues = new ArrayList<>();
-        resultat.get("data").get("rows").forEach(ligne -> lues.add(ligne.get(0).asText() + "=" + ligne.get(1).asInt()));
+        resultat.get("data").get("rows").forEach(ligne -> lues.add(ligne.get(0).asString() + "=" + ligne.get(1).asInt()));
         assertThat(Set.copyOf(lues)).hasSameSizeAs(lues);
         return lues;
     }

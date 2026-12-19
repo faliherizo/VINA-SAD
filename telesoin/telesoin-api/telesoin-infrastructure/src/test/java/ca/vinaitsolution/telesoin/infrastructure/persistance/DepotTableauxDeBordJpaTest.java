@@ -11,7 +11,8 @@ import ca.vinaitsolution.telesoin.domain.analytique.RegroupementDeGraphique;
 import ca.vinaitsolution.telesoin.domain.analytique.TuileDeTableau;
 import ca.vinaitsolution.telesoin.domain.analytique.TypeDeGraphique;
 import ca.vinaitsolution.telesoin.domain.rapport.OperateurDeFiltre;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Tuiles de tableau de bord rangées en JSON et relues à l'identique (critère 11.3, ADR-0139)")
 class DepotTableauxDeBordJpaTest {
 
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
 
     private TuileDeTableau allerRetour(TuileDeTableau tuile) throws Exception {
         String texte = json.writeValueAsString(DepotTableauxDeBordJpa.TuileEnregistree.de(tuile));

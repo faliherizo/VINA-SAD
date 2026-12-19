@@ -10,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.partage.NumeroAssuranceMaladie;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -40,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesEvaluationsDuRsipa {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String[] INSCRIPTION = {"essai.role_ts_inscription", "ROLE_TS_INSCRIPTION"};
     private static final String[] INTERVENANTE = {"essai.role_ts_intervenant", "ROLE_TS_INTERVENANT"};
     private static final String[] PILOTE = {"essai.role_ts_pilotage", "ROLE_TS_PILOTAGE"};
@@ -160,9 +161,9 @@ public class EtapesDesPointsDEntreeDesEvaluationsDuRsipa {
     private UUID systemeRsipa() throws Exception {
         String corps = mvc.perform(comme(get("/api/referentiels/systeme-source"), ici, PILOTE)).andReturn()
                 .getResponse().getContentAsString(StandardCharsets.UTF_8);
-        for (com.fasterxml.jackson.databind.JsonNode valeur : JSON.readTree(corps)) {
-            if (valeur.get("code").asText().equals("RSIPA")) {
-                return UUID.fromString(valeur.get("id").asText());
+        for (tools.jackson.databind.JsonNode valeur : JSON.readTree(corps)) {
+            if (valeur.get("code").asString().equals("RSIPA")) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("le système source RSIPA est absent des semences");

@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.domain.chronologie.DossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.PaquetDuDossier;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Et;
 import io.cucumber.java.fr.Etantdonné;
@@ -28,7 +29,7 @@ import java.util.stream.StreamSupport;
 /** Étapes de « Pièces jointes dans l'archive et le Bundle FHIR R4 du dossier exporté » (US-507, CE-01 à CE-04). */
 public class EtapesDesPiecesJointesDansLExport {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private final List<UUID> lues = new ArrayList<>();
     private DossierExporte dossier;
@@ -70,8 +71,8 @@ public class EtapesDesPiecesJointesDansLExport {
     public void empreinte() throws IOException {
         JsonNode manifeste = JSON.readTree(fichiers.get("manifeste.json"));
         assertThat(StreamSupport.stream(manifeste.get("fichiers").spliterator(), false)
-                .filter(fichier -> fichier.get("nom").asText().endsWith("-plaie.png"))
-                .map(fichier -> fichier.get("sha256").asText())).containsExactly(
+                .filter(fichier -> fichier.get("nom").asString().endsWith("-plaie.png"))
+                .map(fichier -> fichier.get("sha256").asString())).containsExactly(
                 PaquetDuDossierZip.sha256(PaquetDuDossierZipTest.PNG));
     }
 
@@ -90,7 +91,7 @@ public class EtapesDesPiecesJointesDansLExport {
     public void motif(String motif) throws IOException {
         JsonNode pieces = JSON.readTree(fichiers.get("rubriques/pieces_jointes.json")).get("pieces");
         assertThat(StreamSupport.stream(pieces.spliterator(), false).filter(piece -> piece.get("retiree").asBoolean())
-                .map(piece -> piece.get("motifDuRetrait").asText())).containsExactly(motif);
+                .map(piece -> piece.get("motifDuRetrait").asString())).containsExactly(motif);
     }
 
     @Et("seul le contenu de la photo a été lu")
@@ -101,9 +102,9 @@ public class EtapesDesPiecesJointesDansLExport {
     @Alors("la photo est un DocumentReference {string} qui porte son contenu, sa taille et son SHA-1")
     public void photo(String statut) {
         JsonNode joint = piece(statut).get("content").get(0).get("attachment");
-        assertThat(Base64.getDecoder().decode(joint.get("data").asText())).isEqualTo(PaquetDuDossierZipTest.PNG);
+        assertThat(Base64.getDecoder().decode(joint.get("data").asString())).isEqualTo(PaquetDuDossierZipTest.PNG);
         assertThat(joint.get("size").asInt()).isEqualTo(PaquetDuDossierZipTest.PNG.length);
-        assertThat(joint.get("hash").asText()).isEqualTo(Base64.getEncoder().encodeToString(
+        assertThat(joint.get("hash").asString()).isEqualTo(Base64.getEncoder().encodeToString(
                 PaquetDuDossierZip.condensat("SHA-1").digest(PaquetDuDossierZipTest.PNG)));
     }
 
@@ -133,9 +134,9 @@ public class EtapesDesPiecesJointesDansLExport {
 
     private JsonNode piece(String statut) {
         return StreamSupport.stream(bundle.get("entry").spliterator(), false).map(entree -> entree.get("resource"))
-                .filter(ressource -> ressource.path("type").path("coding").path(0).path("code").asText()
+                .filter(ressource -> ressource.path("type").path("coding").path(0).path("code").asString()
                         .equals("PIECES_JOINTES"))
-                .filter(ressource -> ressource.get("status").asText().equals(statut)).findFirst().orElseThrow();
+                .filter(ressource -> ressource.get("status").asString().equals(statut)).findFirst().orElseThrow();
     }
 
     private static Set<Path> temporaires() throws IOException {

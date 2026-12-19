@@ -17,9 +17,10 @@ import ca.vinaitsolution.telesoin.intrusion.ComposeurDeRequetes.Remplissage;
 import ca.vinaitsolution.telesoin.intrusion.ComposeurDeRequetes.Requete;
 import ca.vinaitsolution.telesoin.intrusion.SurfaceOpenApi.Operation;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -80,7 +81,7 @@ import org.springframework.http.HttpMethod;
 @DisplayName("Balayage d'intrusion de toutes les opérations OpenAPI, en configuration de production (US-540, US-541)")
 class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String MOT_DE_PASSE = "Telesoin2026!";
     private static final Pattern UUID_LU = Pattern.compile(
             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -409,7 +410,7 @@ class BalayageDesPointsDEntreeSurPostgresTest extends SurPostgresReel {
         verifierLIntegrite(constats, avantB);
         String rapport = "# Balayage d'injection — " + Instant.now() + "\n\nOpérations : " + surface.operations().size()
                 + "; requêtes : " + requetes.get() + "; contrôles : " + constats.controles()
-                + "; rejets du connecteur (400 statiques) : " + constats.rejetsDuConnecteur() + "\n" + constats.rapport();
+                + "; rejets du connecteur (400 et 414 statiques) : " + constats.rejetsDuConnecteur() + "\n" + constats.rapport();
         ecrire("intrusion-injections.md", rapport);
         assertThat(constats.aucun()).as(rapport).isTrue();
     }

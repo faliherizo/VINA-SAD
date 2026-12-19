@@ -10,7 +10,8 @@ import ca.vinaitsolution.telesoin.domain.libelle.LangueDeLibelle;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.domain.plateforme.CleDeModule;
 import ca.vinaitsolution.telesoin.domain.plateforme.Surface;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -37,10 +38,10 @@ class DepotAideRessourceTest {
     private static final LangueDeLibelle ANGLAIS = new LangueDeLibelle("en");
 
     private final List<ArticleDAide> livres =
-            new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES, List.of(ANGLAIS)).articles();
+            new DepotAideRessource(JsonMapper.builderWithJackson2Defaults().build(), MODULES_LIVRES, List.of(ANGLAIS)).articles();
 
     private static DepotAideRessource essai(String racine, CleDeModule... modules) {
-        return new DepotAideRessource(new ObjectMapper(), List.of(modules), List.of(ANGLAIS), racine);
+        return new DepotAideRessource(JsonMapper.builderWithJackson2Defaults().build(), List.of(modules), List.of(ANGLAIS), racine);
     }
 
     private static List<SectionDAide> sections(List<ArticleDAide> articles) {
@@ -122,7 +123,7 @@ class DepotAideRessourceTest {
     @Test
     @DisplayName("le corpus ne se laisse pas modifier, et n'est pas relu à chaque appel")
     void expose_une_liste_immuable() {
-        DepotAideRessource depot = new DepotAideRessource(new ObjectMapper(), MODULES_LIVRES, List.of(ANGLAIS));
+        DepotAideRessource depot = new DepotAideRessource(JsonMapper.builderWithJackson2Defaults().build(), MODULES_LIVRES, List.of(ANGLAIS));
 
         assertThat(depot.articles()).isSameAs(depot.articles());
         assertThat(depot.articles(ANGLAIS)).isSameAs(depot.articles(ANGLAIS));
@@ -153,7 +154,7 @@ class DepotAideRessourceTest {
     @DisplayName("ADR-0122 — une page sans traduction, ou une langue non déclarée, est servie en français")
     void repli_francais_par_page() {
         DepotAideRessource depot = essai("/aide-essai/", ESSAI, new CleDeModule("surface-valide-absente"));
-        DepotAideRessource sansTraduction = new DepotAideRessource(new ObjectMapper(),
+        DepotAideRessource sansTraduction = new DepotAideRessource(JsonMapper.builderWithJackson2Defaults().build(),
                 List.of(ESSAI), List.of(), "/aide-essai/");
         DepotAideRessource avecPageFrancaise = essai("/aide-essai-traduction-absente/", ESSAI);
 

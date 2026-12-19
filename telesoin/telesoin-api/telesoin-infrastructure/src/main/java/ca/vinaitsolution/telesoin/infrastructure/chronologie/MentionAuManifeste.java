@@ -2,8 +2,10 @@ package ca.vinaitsolution.telesoin.infrastructure.chronologie;
 
 import ca.vinaitsolution.telesoin.domain.chronologie.FormatDuDossierExporte;
 import ca.vinaitsolution.telesoin.domain.chronologie.MentionDArchivage;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -20,7 +22,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class MentionAuManifeste {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     private MentionAuManifeste() {
     }
@@ -51,8 +53,8 @@ public final class MentionAuManifeste {
     private static JsonNode lire(byte[] paquet) {
         try {
             return JSON.readTree(paquet);
-        } catch (IOException illisible) {
-            throw new UncheckedIOException("Paquet d'archive illisible.", illisible);
+        } catch (JacksonException illisible) {
+            throw new UncheckedIOException("Paquet d'archive illisible.", new IOException(illisible));
         }
     }
 
@@ -60,7 +62,7 @@ public final class MentionAuManifeste {
         JsonNode sections = bundle.path("entry").path(0).path("resource").path("section");
         return StreamSupport.stream(sections.spliterator(), false)
                 .filter(section -> DossierEnFhir.CODE_DE_LA_CONSERVATION.equals(
-                        section.path("code").path("coding").path(0).path("code").asText()))
-                .map(section -> section.path("text").path("div").asText()).findFirst();
+                        section.path("code").path("coding").path(0).path("code").asString()))
+                .map(section -> section.path("text").path("div").asString()).findFirst();
     }
 }

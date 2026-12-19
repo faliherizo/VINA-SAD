@@ -12,8 +12,9 @@ import ca.vinaitsolution.telesoin.domain.identite.EmpreinteMotDePasse;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
 import ca.vinaitsolution.telesoin.persistance.SurPostgresReel;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -36,7 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -74,7 +75,7 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
     static final String MOT_DE_PASSE = "Bac-a-sable-2026!";
     private static final String SECRET_CN = "bac-a-sable-secret-entra-sq-cn-non-confidentiel";
     private static final String SECRET_AT = "bac-a-sable-secret-entra-sq-at-non-confidentiel";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern FORMULAIRE = Pattern.compile("<form[^>]*id=\"kc-form-login\"[^>]*action=\"([^\"]+)\"");
     private static GenericContainer<?> keycloak;
 
@@ -191,7 +192,7 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
         MvcResult depart = mvc.perform(depuis(get("/api/session/federation/depart")
                 .param("etablissement", etablissement.code()))).andReturn();
         assertThat(depart.getResponse().getStatus()).isEqualTo(200);
-        return new Depart(URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asText()),
+        return new Depart(URI.create(JSON.readTree(depart.getResponse().getContentAsString()).get("adresse").asString()),
                 (MockHttpSession) depart.getRequest().getSession(false));
     }
 
@@ -283,12 +284,12 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
     void formeDuJeton() throws Exception {
         String jeton = jetonDIdentite("entra-simule-sq-cn", SECRET_CN, "essai.cn.intervenante");
         JsonNode revendications = JSON.readTree(Base64.getUrlDecoder().decode(jeton.split("\\.")[1]));
-        assertThat(revendications.get("iss").asText()).isEqualTo(emetteur("entra-simule-sq-cn"));
-        assertThat(revendications.get("sub").asText()).isEqualTo("3f7a1c52-0c1b-4d8e-9a01-00000000c103");
-        assertThat(revendications.get("oid").asText()).isEqualTo("c0c1a000-0000-4000-8000-000000000103");
-        assertThat(revendications.get("tid").asText()).isEqualTo("5b1f0c2a-7e11-4c0e-9a00-00000000c0c1");
-        assertThat(revendications.get("ver").asText()).isEqualTo("2.0");
-        assertThat(revendications.get("preferred_username").asText()).isEqualTo("essai.cn.intervenante");
+        assertThat(revendications.get("iss").asString()).isEqualTo(emetteur("entra-simule-sq-cn"));
+        assertThat(revendications.get("sub").asString()).isEqualTo("3f7a1c52-0c1b-4d8e-9a01-00000000c103");
+        assertThat(revendications.get("oid").asString()).isEqualTo("c0c1a000-0000-4000-8000-000000000103");
+        assertThat(revendications.get("tid").asString()).isEqualTo("5b1f0c2a-7e11-4c0e-9a00-00000000c0c1");
+        assertThat(revendications.get("ver").asString()).isEqualTo("2.0");
+        assertThat(revendications.get("preferred_username").asString()).isEqualTo("essai.cn.intervenante");
         assertThat(revendications.get("roles").toString()).contains("Telesoin.SuperAdmin");
         assertThat(revendications.has("nonce")).isTrue();
     }
@@ -299,11 +300,11 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
         Retour retour = seConnecter(capitale, "essai.cn.intervenante");
         assertThat(retour.destination()).isEqualTo("/connexion?federation=ok");
         JsonNode vue = session(retour.session());
-        assertThat(vue.get("identifiant").asText()).isEqualTo("essai.cn.intervenante");
-        assertThat(vue.get("nomAffichage").asText()).as("le nom vient du compte, non du jeton")
+        assertThat(vue.get("identifiant").asString()).isEqualTo("essai.cn.intervenante");
+        assertThat(vue.get("nomAffichage").asString()).as("le nom vient du compte, non du jeton")
                 .isEqualTo("Compte essai.cn.intervenante");
-        assertThat(vue.get("etablissement").asText()).isEqualTo(capitale.code());
-        assertThat(vue.get("etablissementFederation").asText()).isEqualTo(capitale.code());
+        assertThat(vue.get("etablissement").asString()).isEqualTo(capitale.code());
+        assertThat(vue.get("etablissementFederation").asString()).isEqualTo(capitale.code());
         // Le jeton porte « Telesoin.SuperAdmin » et « Telesoin.Administration » : rien n'en est retenu.
         assertThat(vue.get("roles").toString()).isEqualTo("[\"ROLE_TS_INTERVENANT\"]");
         assertThat(vue.get("permissions").toString()).doesNotContain("plateforme.administrer");
@@ -324,7 +325,7 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
         if (temoin != null) {
             fermer = fermer.cookie(temoin);
         }
-        String jetonAntiRejeu = JSON.readTree(courante.getContentAsString()).path("jetonAntiRejeu").asText("");
+        String jetonAntiRejeu = JSON.readTree(courante.getContentAsString()).path("jetonAntiRejeu").asString("");
         assertThat(mvc.perform(fermer.header("X-XSRF-TOKEN", jetonAntiRejeu)).andReturn().getResponse().getStatus())
                 .isEqualTo(204);
         assertThat(mvc.perform(get("/api/session").session(retour.session())).andReturn().getResponse().getStatus())
@@ -410,6 +411,6 @@ class FederationEntraSurKeycloakTest extends SurPostgresReel {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formulaire)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
-        return JSON.readTree(reponse.body()).get("id_token").asText();
+        return JSON.readTree(reponse.body()).get("id_token").asString();
     }
 }

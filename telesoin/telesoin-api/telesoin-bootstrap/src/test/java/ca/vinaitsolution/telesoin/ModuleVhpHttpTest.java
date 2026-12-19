@@ -19,8 +19,9 @@ import ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp.SimulateurPlatef
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp.SimulateurPlateformeVhp.Panne;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FiltreDuModuleVhp;
 import ca.vinaitsolution.telesoin.infrastructure.securite.FiltreIdentite;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -76,7 +77,7 @@ class ModuleVhpHttpTest {
     private static final String INACTIF = "erreur.module-vhp-inactif";
     private static final String INVERIFIABLE = "erreur.module-vhp-inverifiable";
     private static final SimulateurPlateformeVhp PLATEFORME = new SimulateurPlateformeVhp();
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired
     private MockMvc mvc;
@@ -141,7 +142,7 @@ class ModuleVhpHttpTest {
 
     private static String code(MockHttpServletResponse reponse) throws Exception {
         String corps = reponse.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        return corps.startsWith("{") ? JSON.readTree(corps).path("code").asText() : "";
+        return corps.startsWith("{") ? JSON.readTree(corps).path("code").asString() : "";
     }
 
     @Test
@@ -162,9 +163,9 @@ class ModuleVhpHttpTest {
         MockHttpServletResponse connexion = seConnecter("inf.tremblay").getResponse();
         assertThat(connexion.getStatus()).isEqualTo(403);
         JsonNode probleme = JSON.readTree(connexion.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
-        assertThat(probleme.path("code").asText()).isEqualTo(INACTIF);
-        assertThat(probleme.path("title").asText()).isEqualTo("Module non activé");
-        assertThat(probleme.path("detail").asText()).contains("administration de votre établissement");
+        assertThat(probleme.path("code").asString()).isEqualTo(INACTIF);
+        assertThat(probleme.path("title").asString()).isEqualTo("Module non activé");
+        assertThat(probleme.path("detail").asString()).contains("administration de votre établissement");
 
         MockHttpServletResponse requete = mvc.perform(get("/api/session").session(session)
                 .header(HttpHeaders.ACCEPT_LANGUAGE, "en")).andReturn().getResponse();
@@ -237,7 +238,7 @@ class ModuleVhpHttpTest {
     @DisplayName("une session refusée peut se fermer")
     void fermeture() throws Exception {
         MvcResult ouverture = seConnecter("inf.tremblay");
-        String jeton = JSON.readTree(ouverture.getResponse().getContentAsString()).path("jetonAntiRejeu").asText();
+        String jeton = JSON.readTree(ouverture.getResponse().getContentAsString()).path("jetonAntiRejeu").asString();
         MockHttpSession session = (MockHttpSession) ouverture.getRequest().getSession(false);
         desactiver();
 
@@ -298,6 +299,6 @@ class ModuleVhpHttpTest {
     @DisplayName("le manifeste se publie de lui-même après le démarrage")
     void manifestePublie() {
         await().untilAsserted(() -> assertThat(PLATEFORME.manifeste()).isNotNull());
-        assertThat(PLATEFORME.manifeste().path("code").asText()).isEqualTo("SAD");
+        assertThat(PLATEFORME.manifeste().path("code").asString()).isEqualTo("SAD");
     }
 }

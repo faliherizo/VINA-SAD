@@ -6,9 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ca.vinaitsolution.telesoin.domain.plateforme.ModeleDeParametrage;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.UncheckedIOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +21,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Dépôt des modèles : documents illisibles (DYN-06)")
 class DepotModelesJpaTest {
 
-    private static final class JsonRefuse extends JsonProcessingException {
+    private static final class JsonRefuse extends JacksonException {
         JsonRefuse() {
             super("document refusé");
         }
@@ -40,7 +39,7 @@ class DepotModelesJpaTest {
         when(json.writeValueAsString(any())).thenThrow(new JsonRefuse());
 
         assertThatThrownBy(() -> depot.enregistrer(new ModeleDeParametrage("est", "Est", List.of(), List.of(), List.of(), List.of(), List.of(),
-                "exploitation", Instant.EPOCH))).isInstanceOf(UncheckedIOException.class);
+                "exploitation", Instant.EPOCH))).isInstanceOf(JsonRefuse.class);
     }
 
     @Test
@@ -50,6 +49,6 @@ class DepotModelesJpaTest {
                 new ModeleParametrageJpa("est", "Est", "{corrompu", "exploitation", Instant.EPOCH)));
         when(json.readValue("{corrompu", ModeleDeParametrage.class)).thenThrow(new JsonRefuse());
 
-        assertThatThrownBy(() -> depot.parCode("est")).isInstanceOf(UncheckedIOException.class);
+        assertThatThrownBy(() -> depot.parCode("est")).isInstanceOf(JsonRefuse.class);
     }
 }

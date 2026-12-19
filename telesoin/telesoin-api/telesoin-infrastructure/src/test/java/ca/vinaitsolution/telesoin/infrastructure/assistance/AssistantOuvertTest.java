@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.assistance.AssistanceIndisponible;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDuDomicile.ElementDuDossier;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseAssistant;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.RecordComponent;
 import java.time.Instant;
 import java.util.Arrays;
@@ -38,7 +39,7 @@ class AssistantOuvertTest {
 
     private RestClient.Builder constructeur;
     private MockRestServiceServer serveur;
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
     @BeforeEach
     void preparer() {
@@ -91,7 +92,7 @@ class AssistantOuvertTest {
                     // La consigne part telle quelle : c'est elle qui tient l'assistant hors du
                     // conseil clinique, et un fournisseur qui ne la recevrait pas n'aurait aucune
                     // raison de s'en tenir au dossier.
-                    assertThat(envoye.path("messages").path(0).path("content").asText())
+                    assertThat(envoye.path("messages").path(0).path("content").asString())
                             .isEqualTo(ConsigneDAssistance.TEXTE);
                     // « strict » et « additionalProperties: false » sont ce qui empêche le modèle
                     // de rendre du texte libre. Sans eux, la contrainte de structure n'est qu'un

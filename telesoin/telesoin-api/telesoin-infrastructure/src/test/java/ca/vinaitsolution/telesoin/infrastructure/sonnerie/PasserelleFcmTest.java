@@ -9,7 +9,7 @@ import ca.vinaitsolution.telesoin.domain.communication.sonnerie.PasserelleDeSonn
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.SignalDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.VoieDeSonnerie;
 import ca.vinaitsolution.telesoin.infrastructure.sonnerie.SimulateurDeVoie.Reponse;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.net.http.HttpClient;
@@ -54,7 +54,7 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
                 {"type":"service_account","project_id":"vina-telesoin-essai",
                  "client_email":"sonnerie@vina-telesoin-essai.iam.gserviceaccount.com",
                  "token_uri":"%s/token","private_key":%s}""".formatted(google.adresse(),
-                com.fasterxml.jackson.databind.node.TextNode.valueOf(Cles.pem(CLE)).toString());
+                tools.jackson.databind.node.StringNode.valueOf(Cles.pem(CLE)).toString());
         return new PasserelleFcm(google.adresse(), PasserelleFcm.CompteDeService.lire(compte),
                 HttpClient.newHttpClient(), horlogeDeLaPasserelle);
     }
@@ -89,7 +89,7 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
         try {
             JsonNode donnees = Cles.json(google.vers(ENVOI).getLast().corps()).path("message").path("data");
             Map<String, String> charge = new HashMap<>();
-            donnees.properties().forEach(entree -> charge.put(entree.getKey(), entree.getValue().asText()));
+            donnees.properties().forEach(entree -> charge.put(entree.getKey(), entree.getValue().asString()));
             return charge;
         } catch (Exception illisible) {
             throw new AssertionError(illisible);
@@ -110,10 +110,10 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
             }
             assertThat(formulaire).containsEntry("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer");
             JsonNode[] jwt = Cles.verifier(formulaire.get("assertion"), CLE.getPublic(), "SHA256withRSA");
-            assertThat(jwt[0].path("alg").asText()).isEqualTo("RS256");
-            assertThat(jwt[1].path("iss").asText()).isEqualTo("sonnerie@vina-telesoin-essai.iam.gserviceaccount.com");
-            assertThat(jwt[1].path("scope").asText()).isEqualTo(PasserelleFcm.PORTEE);
-            assertThat(jwt[1].path("aud").asText()).isEqualTo(google.adresse() + "/token");
+            assertThat(jwt[0].path("alg").asString()).isEqualTo("RS256");
+            assertThat(jwt[1].path("iss").asString()).isEqualTo("sonnerie@vina-telesoin-essai.iam.gserviceaccount.com");
+            assertThat(jwt[1].path("scope").asString()).isEqualTo(PasserelleFcm.PORTEE);
+            assertThat(jwt[1].path("aud").asString()).isEqualTo(google.adresse() + "/token");
             assertThat(jwt[1].path("exp").asLong() - jwt[1].path("iat").asLong()).isEqualTo(3600);
         });
         assertThat(google.vers(ENVOI)).hasSize(2)
@@ -126,15 +126,15 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
         fcm.pousser(appareilInscrit(), signal(SignalDeSonnerie.Geste.SONNER));
 
         JsonNode message = Cles.json(google.vers(ENVOI).getLast().corps()).path("message");
-        assertThat(message.path("token").asText()).isEqualTo(appareilInscrit().valeur());
+        assertThat(message.path("token").asString()).isEqualTo(appareilInscrit().valeur());
         JsonNode android = message.path("android");
-        assertThat(android.path("priority").asText()).isEqualTo("HIGH");
-        assertThat(android.path("ttl").asText()).isEqualTo("120s");
-        assertThat(android.path("collapse_key").asText()).isEqualTo(APPEL.toString());
-        assertThat(android.path("notification").path("channel_id").asText()).isEqualTo("appels");
-        assertThat(android.path("notification").path("title").asText()).isEqualTo("Appel de votre équipe");
-        assertThat(android.path("notification").path("body").asText()).isEqualTo("Touchez pour répondre.");
-        assertThat(android.path("notification").path("tag").asText()).isEqualTo(APPEL.toString());
+        assertThat(android.path("priority").asString()).isEqualTo("HIGH");
+        assertThat(android.path("ttl").asString()).isEqualTo("120s");
+        assertThat(android.path("collapse_key").asString()).isEqualTo(APPEL.toString());
+        assertThat(android.path("notification").path("channel_id").asString()).isEqualTo("appels");
+        assertThat(android.path("notification").path("title").asString()).isEqualTo("Appel de votre équipe");
+        assertThat(android.path("notification").path("body").asString()).isEqualTo("Touchez pour répondre.");
+        assertThat(android.path("notification").path("tag").asString()).isEqualTo(APPEL.toString());
         assertThat(message.has("notification")).as("aucune notification hors Android").isFalse();
     }
 
@@ -146,7 +146,7 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
 
         JsonNode android = Cles.json(google.vers(ENVOI).getLast().corps()).path("message").path("android");
         assertThat(android.has("notification")).isFalse();
-        assertThat(android.path("ttl").asText()).isEqualTo("0s");
+        assertThat(android.path("ttl").asString()).isEqualTo("0s");
     }
 
     @Test
@@ -228,8 +228,8 @@ class PasserelleFcmTest implements ContratDeLaPasserelleDeSonnerie {
         assertThatThrownBy(() -> JetonsSignes.clePrivee("-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----",
                 "RSA")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("illisible");
         assertThatThrownBy(() -> JetonsSignes.clePrivee(null, "RSA")).isInstanceOf(IllegalArgumentException.class);
-        assertThat(PasserelleFcm.CompteDeService.lire("{\"private_key\":" + com.fasterxml.jackson.databind.node
-                .TextNode.valueOf(Cles.pem(CLE)) + "}").adresseDesJetons())
+        assertThat(PasserelleFcm.CompteDeService.lire("{\"private_key\":" + tools.jackson.databind.node
+                .StringNode.valueOf(Cles.pem(CLE)) + "}").adresseDesJetons())
                 .isEqualTo(URI.create("https://oauth2.googleapis.com/token"));
     }
 }

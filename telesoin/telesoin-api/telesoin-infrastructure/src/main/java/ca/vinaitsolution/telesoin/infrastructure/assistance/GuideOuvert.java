@@ -4,9 +4,9 @@ import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
 import ca.vinaitsolution.telesoin.domain.assistance.GuideIndisponible;
 import ca.vinaitsolution.telesoin.domain.assistance.QuestionDUsage;
 import ca.vinaitsolution.telesoin.domain.assistance.ReponseDUsage;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.util.RawValue;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.util.RawValue;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.MediaType;
@@ -108,10 +108,10 @@ public class GuideOuvert implements GuideDeLApplication {
         try {
             JsonNode contenu = lecteur.readTree(corps)
                     .path("choices").path(0).path("message").path("content");
-            if (contenu.isMissingNode() || !contenu.isTextual() || contenu.asText().isBlank()) {
+            if (contenu.isMissingNode() || !contenu.isTextual() || contenu.asString().isBlank()) {
                 throw new GuideIndisponible("Le guide distant n'a produit aucune réponse.");
             }
-            return lecteur.readValue(contenu.asText(), ConsigneDuGuide.ReponseJson.class);
+            return lecteur.readValue(contenu.asString(), ConsigneDuGuide.ReponseJson.class);
         } catch (GuideIndisponible connue) {
             throw connue;
         } catch (Exception erreur) {

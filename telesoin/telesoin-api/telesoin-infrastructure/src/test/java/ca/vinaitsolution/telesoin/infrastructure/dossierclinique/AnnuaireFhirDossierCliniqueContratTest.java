@@ -1,7 +1,8 @@
 package ca.vinaitsolution.telesoin.infrastructure.dossierclinique;
 
 import ca.vinaitsolution.telesoin.domain.usager.AnnuaireDossierClinique;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 @DisplayName("Annuaire FHIR sur serveur FHIR local — contrat du port (ADR-0066, US-651)")
 class AnnuaireFhirDossierCliniqueContratTest extends ContratDeLAnnuaireDuDossierClinique {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private final ServeurFhirLocal serveur = new ServeurFhirLocal(List.of(
             new ServeurFhirLocal.Patient("TREL48031212", "Tremblay", "Louise", "1948-03-12"),
             new ServeurFhirLocal.Patient("COTM60071513", "Côté", "Marguerite", "1960-07-15")));

@@ -12,7 +12,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
 import ca.vinaitsolution.telesoin.infrastructure.securite.externe.EmetteurDeJetonsDEssai;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jwt.JWTClaimsSet;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Et;
@@ -44,7 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDeLApiDEchangeExterne {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String RACINE = "/api/administration/clients-externes";
 
     private final MockMvc mvc;
@@ -199,7 +200,7 @@ public class EtapesDeLApiDEchangeExterne {
                         "compte", situation.compteDeService(), "scopes", List.of(scopes.split(" ")),
                         "liaisonAuCertificat", liaison))));
         if (reponse.getStatus() == 201) {
-            reperes.put("{identifiant}", JSON.readTree(corps()).get("identifiant").asText());
+            reperes.put("{identifiant}", JSON.readTree(corps()).get("identifiant").asString());
         }
     }
 

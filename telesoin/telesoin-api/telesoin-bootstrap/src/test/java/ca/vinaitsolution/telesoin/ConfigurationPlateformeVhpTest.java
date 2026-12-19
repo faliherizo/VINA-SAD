@@ -18,8 +18,9 @@ import ca.vinaitsolution.telesoin.domain.plateforme.VersionDeLApplication;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.AccesVhpRefuse;
 import ca.vinaitsolution.telesoin.domain.plateforme.vhp.LocataireVhp;
 import ca.vinaitsolution.telesoin.infrastructure.plateforme.vhp.SimulateurPlateformeVhp;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -132,9 +133,9 @@ class ConfigurationPlateformeVhpTest {
         publier.executer();
 
         JsonNode manifeste = plateforme.manifeste();
-        assertThat(manifeste.path("code").asText()).isEqualTo("SAD");
-        assertThat(manifeste.path("version").asText()).isEqualTo("0.1.0");
-        assertThat(manifeste.path("fonctionnalites").findValuesAsText("code"))
+        assertThat(manifeste.path("code").asString()).isEqualTo("SAD");
+        assertThat(manifeste.path("version").asString()).isEqualTo("0.1.0");
+        assertThat(manifeste.path("fonctionnalites").findValuesAsString("code"))
                 .contains("SAD.RAPPORTS", "SAD.COMMUNICATION.MESSAGERIE_USAGER").doesNotContain("SAD.PLATEFORME");
         assertThat(manifeste.path("permissions")).extracting(JsonNode::asText)
                 .contains("sad.module.acceder", "sad.dossier-sante-dossier.consigner")
@@ -142,7 +143,7 @@ class ConfigurationPlateformeVhpTest {
         assertThat(manifeste.path("sections").size()).isPositive();
         // Gardé avec les rapports d'essai : c'est ce que le catalogue VHP recevra de cette version.
         Files.writeString(Path.of("target", "manifeste-vhp.json"),
-                new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(manifeste));
+                JsonMapper.builderWithJackson2Defaults().build().writerWithDefaultPrettyPrinter().writeValueAsString(manifeste));
     }
 
     @Test

@@ -4,7 +4,8 @@ import ca.vinaitsolution.telesoin.domain.identite.ConfigurationDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.ProtocoleDeFederation;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
@@ -23,7 +24,7 @@ class FederationOidcContratTest extends ContratDuProtocoleDeFederation {
 
     FederationOidcContratTest() {
         RestClient client = RestClient.create();
-        ObjectMapper lecteur = new ObjectMapper();
+        ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(

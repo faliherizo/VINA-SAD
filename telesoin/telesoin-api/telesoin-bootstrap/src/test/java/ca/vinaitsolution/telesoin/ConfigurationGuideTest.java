@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ca.vinaitsolution.telesoin.domain.assistance.GuideDeLApplication;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class ConfigurationGuideTest {
 
     private final ConfigurationGuide configuration = new ConfigurationGuide();
-    private final ObjectMapper lecteur = new ObjectMapper();
+    private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
     private GuideDeLApplication choisir(String moteur, String modele, String url) {
         return configuration.guideDeLApplication(moteur, modele, "", url, "Fournisseur", true,

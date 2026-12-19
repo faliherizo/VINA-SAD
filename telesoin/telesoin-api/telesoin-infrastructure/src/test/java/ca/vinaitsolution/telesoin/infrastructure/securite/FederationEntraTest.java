@@ -13,7 +13,8 @@ import ca.vinaitsolution.telesoin.domain.identite.LocataireEntra;
 import ca.vinaitsolution.telesoin.domain.identite.MethodeDAuthentificationDuClient;
 import ca.vinaitsolution.telesoin.domain.identite.ReferenceDeSecret;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,7 +53,7 @@ class FederationEntraTest {
         fournisseur = new FournisseurOidcSimule(horloge, LOCATAIRE).exigerLeCertificat(certificat.certificat());
         environnement.put(VARIABLE, certificat.pem());
         RestClient client = RestClient.create();
-        ObjectMapper lecteur = new ObjectMapper();
+        ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
         MetadonneesOidc metadonnees = new MetadonneesOidc(client, lecteur, horloge);
         federation = new FederationOidc(new FederationOidc.Collaborateurs(client, lecteur, metadonnees,
                 new ValidationDuJetonDIdentite(metadonnees, horloge), new CoffreParVariablesDEnvironnement(

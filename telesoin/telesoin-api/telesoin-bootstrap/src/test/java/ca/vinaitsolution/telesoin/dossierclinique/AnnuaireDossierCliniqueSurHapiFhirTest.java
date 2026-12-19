@@ -8,7 +8,8 @@ import ca.vinaitsolution.telesoin.domain.usager.Usager;
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
 import ca.vinaitsolution.telesoin.infrastructure.dossierclinique.AnnuaireFhirDossierClinique;
 import ca.vinaitsolution.telesoin.infrastructure.dossierclinique.ContratDeLAnnuaireDuDossierClinique;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -38,7 +39,7 @@ import org.testcontainers.utility.DockerImageName;
 class AnnuaireDossierCliniqueSurHapiFhirTest {
 
     static final String IMAGE = "hapiproject/hapi:v8.12.0-2";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String[][] PERSONNES = {
         {"dci-1", "TREL48031212", "Tremblay", "Louise", "female", "1948-03-12"},
         {"dci-2", "GAGR52110518", "Gagnon", "Robert", "male", "1952-11-05"},

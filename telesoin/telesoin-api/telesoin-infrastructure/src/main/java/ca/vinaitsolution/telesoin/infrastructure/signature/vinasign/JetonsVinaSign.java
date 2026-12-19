@@ -1,7 +1,7 @@
 package ca.vinaitsolution.telesoin.infrastructure.signature.vinasign;
 
 import ca.vinaitsolution.telesoin.domain.signature.SignatureElectroniqueIndisponible;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -57,7 +57,7 @@ public final class JetonsVinaSign {
     public synchronized String jeton() {
         if (jeton == null || !horloge.instant().isBefore(echeance.minus(MARGE))) {
             JsonNode reponse = demander();
-            jeton = reponse.path("access_token").asText();
+            jeton = reponse.path("access_token").asString();
             echeance = horloge.instant().plusSeconds(reponse.path("expires_in").asLong(60));
         }
         return jeton;
@@ -78,7 +78,7 @@ public final class JetonsVinaSign {
         try {
             JsonNode reponse = client.post().uri(acces.serveur().resolve("/oauth2/token"))
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(formulaire).retrieve().body(JsonNode.class);
-            if (reponse == null || reponse.path("access_token").asText().isEmpty()) {
+            if (reponse == null || reponse.path("access_token").asString().isEmpty()) {
                 throw new SignatureElectroniqueIndisponible("VinaSign n'a rendu aucun jeton d'accès.");
             }
             return reponse;

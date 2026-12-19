@@ -12,7 +12,7 @@ import ca.vinaitsolution.telesoin.infrastructure.assistance.AssistantLocal;
 import ca.vinaitsolution.telesoin.infrastructure.assistance.AssistantOuvert;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;

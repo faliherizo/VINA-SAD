@@ -17,8 +17,9 @@ import ca.vinaitsolution.telesoin.domain.planification.DepotAnomaliesRelevees;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.CloisonnementDeLaBase;
 import ca.vinaitsolution.telesoin.infrastructure.cloisonnement.MotifDeContournement;
 import ca.vinaitsolution.telesoin.infrastructure.persistance.ContratDesAnomaliesRelevees;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,7 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -49,7 +50,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
 
     private static final ZoneId FUSEAU = ZoneId.of("America/Toronto");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -103,8 +104,8 @@ class VeilleDeLaPlanificationSurPostgresTest extends SurPostgresReel {
                 .header("X-Telesoin-Roles", "ROLE_TS_PILOTAGE")).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         for (JsonNode valeur : JSON.readTree(corps)) {
-            if (valeur.get("code").asText().equals(code)) {
-                return UUID.fromString(valeur.get("id").asText());
+            if (valeur.get("code").asString().equals(code)) {
+                return UUID.fromString(valeur.get("id").asString());
             }
         }
         throw new AssertionError("valeur absente des semences : " + type + "/" + code);

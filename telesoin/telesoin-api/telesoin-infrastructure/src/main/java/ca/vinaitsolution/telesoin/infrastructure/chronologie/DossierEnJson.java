@@ -9,9 +9,10 @@ import ca.vinaitsolution.telesoin.domain.chronologie.PieceDuDossier;
 import ca.vinaitsolution.telesoin.domain.chronologie.RubriqueExclue;
 import ca.vinaitsolution.telesoin.domain.chronologie.Signalement;
 import ca.vinaitsolution.telesoin.infrastructure.pdf.DocumentPdfA;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.SerializationFeature;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -46,7 +47,7 @@ final class DossierEnJson {
                     + "retirée du dossier est décrite sans son contenu; les pièces déposées par un partenaire, en "
                     + "quarantaine ou refusées, n'appartiennent pas au dossier et n'y figurent pas (ADR-0089, ADR-0130).");
 
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     record Complement(String nature, String texte, String auteur, String consigneA) {
     }
@@ -196,7 +197,7 @@ final class DossierEnJson {
     static byte[] json(Object contenu) {
         try {
             return JSON.writeValueAsBytes(contenu);
-        } catch (JsonProcessingException echec) {
+        } catch (JacksonException echec) {
             throw new IllegalStateException("Contenu structuré du dossier impossible à écrire.", echec);
         }
     }

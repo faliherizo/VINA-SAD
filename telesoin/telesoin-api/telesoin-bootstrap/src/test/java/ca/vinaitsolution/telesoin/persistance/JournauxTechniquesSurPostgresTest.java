@@ -12,8 +12,9 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.read.ListAppender;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -28,7 +29,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,7 +51,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @DisplayName("Journaux techniques sans renseignement de santé, lectures journalisées (devis 16.13, 16.15)")
 class JournauxTechniquesSurPostgresTest extends SurPostgresReel {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern MOTIF_DE_NAM = Pattern.compile("[A-Z]{4}\\s?\\d{4}\\s?\\d{4}");
 
     @Autowired private MockMvc mvc;
@@ -93,8 +94,8 @@ class JournauxTechniquesSurPostgresTest extends SurPostgresReel {
 
     private String valeur(IdentifiantEtablissement etablissement, String type, String code) throws Exception {
         for (JsonNode valeur : lire(en(get("/api/referentiels/" + type), etablissement, "ROLE_TS_INTERVENANT"))) {
-            if (valeur.get("code").asText().equals(code)) {
-                return valeur.get("id").asText();
+            if (valeur.get("code").asString().equals(code)) {
+                return valeur.get("id").asString();
             }
         }
         throw new AssertionError("valeur absente : " + type + "/" + code);
@@ -126,7 +127,7 @@ class JournauxTechniquesSurPostgresTest extends SurPostgresReel {
 
         String usager = lire(en(post("/api/registre-usagers"), ici, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam, "nom", nom, "prenom", prenom,
-                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12", "telephone", "418-555-0148")))).get("identifiant").asString();
         String categorie = valeur(ici, "categorie-de-consigne-de-securite", "INTERVENTION_A_DEUX");
         lire(en(post("/api/registre-usagers/{id}/consignes-de-securite", usager), ici, "ROLE_TS_INTERVENANT")
                 .content(JSON.writeValueAsString(Map.of("categorie", categorie, "texte", marqueur,
@@ -168,7 +169,7 @@ class JournauxTechniquesSurPostgresTest extends SurPostgresReel {
         IdentifiantEtablissement ici = nouvelEtablissement();
         String usager = lire(en(post("/api/registre-usagers"), ici, "ROLE_TS_INSCRIPTION")
                 .content(JSON.writeValueAsString(Map.of("nam", nam(), "nom", "Roy", "prenom", "Anne",
-                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asText();
+                        "dateDeNaissance", "1948-03-12")))).get("identifiant").asString();
 
         lire(en(get("/api/registre-usagers/{id}", usager), ici, "ROLE_TS_INTERVENANT"));
         lire(en(get("/api/registre-usagers/{id}/consignes-de-securite", usager), ici, "ROLE_TS_INTERVENANT"));

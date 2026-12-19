@@ -9,7 +9,7 @@ import ca.vinaitsolution.telesoin.domain.questionnaire.Question;
 import ca.vinaitsolution.telesoin.domain.questionnaire.Section;
 import ca.vinaitsolution.telesoin.domain.questionnaire.TypeQuestion;
 import ca.vinaitsolution.telesoin.domain.questionnaire.ValidationCroisee;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

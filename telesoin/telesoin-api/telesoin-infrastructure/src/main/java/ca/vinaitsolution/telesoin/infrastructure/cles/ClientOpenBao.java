@@ -1,9 +1,10 @@
 package ca.vinaitsolution.telesoin.infrastructure.cles;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.MissingNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.MissingNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -32,7 +33,7 @@ public class ClientOpenBao {
     private final Reglages reglages;
     private final HttpClient client;
     private final Clock horloge;
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = JsonMapper.builderWithJackson2Defaults().build();
     private String jeton;
     private Instant echeance = Instant.MIN;
 
@@ -92,7 +93,7 @@ public class ClientOpenBao {
             throw new CoffreDeClesInjoignable("Connexion AppRole refusée par le coffre de clés (statut %d)."
                     .formatted(connexion.statut()));
         }
-        jeton = autorisation.path("client_token").asText();
+        jeton = autorisation.path("client_token").asString();
         long duree = autorisation.path("lease_duration").asLong(0);
         // Une durée nulle est celle d'un jeton sans échéance : il ne se renouvelle que sur refus.
         echeance = duree == 0 ? Instant.MAX : horloge.instant().plusSeconds(duree);
@@ -120,7 +121,7 @@ public class ClientOpenBao {
     private String ecrire(Map<String, Object> corps) {
         try {
             return json.writeValueAsString(corps);
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalArgumentException("Corps de requête non sérialisable.", impossible);
         }
     }
@@ -131,7 +132,7 @@ public class ClientOpenBao {
         }
         try {
             return json.readTree(corps);
-        } catch (JsonProcessingException illisible) {
+        } catch (JacksonException illisible) {
             throw new CoffreDeClesInjoignable("Réponse illisible du coffre de clés.", illisible);
         }
     }

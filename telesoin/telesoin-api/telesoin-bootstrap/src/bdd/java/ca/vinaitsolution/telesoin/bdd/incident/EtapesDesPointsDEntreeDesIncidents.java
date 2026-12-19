@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -25,7 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesIncidents {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String JETON = "jeton-d-alertmanager-d-essai";
     private static final String RECEPTEUR = "/api/supervision/alertmanager";
 
@@ -116,20 +117,20 @@ public class EtapesDesPointsDEntreeDesIncidents {
     @Alors("le rapport contient l'alerte en cours, de gravité {string}")
     public void rapportContient(String graviteAttendue) throws Exception {
         JsonNode incidents = JSON.readTree(corpsBrut()).get("incidents");
-        assertThat(incidents.findValuesAsText("alerte")).contains(alerte);
+        assertThat(incidents.findValuesAsString("alerte")).contains(alerte);
         for (JsonNode incident : incidents) {
-            if (incident.get("alerte").asText().equals(alerte)) {
-                assertThat(incident.get("gravite").asText()).isEqualTo(graviteAttendue);
+            if (incident.get("alerte").asString().equals(alerte)) {
+                assertThat(incident.get("gravite").asString()).isEqualTo(graviteAttendue);
                 // Une valeur absente est omise de la réponse (inclusion « non nulle » de l'API).
                 assertThat(incident.has("retabliA")).isFalse();
-                assertThat(incident.get("empreinte").asText()).isEqualTo(empreinte);
+                assertThat(incident.get("empreinte").asString()).isEqualTo(empreinte);
             }
         }
     }
 
     @Alors("le rapport dit sa source {string}")
     public void source(String source) throws Exception {
-        assertThat(JSON.readTree(corpsBrut()).get("source").asText()).contains(source);
+        assertThat(JSON.readTree(corpsBrut()).get("source").asString()).contains(source);
     }
 
     private String alerteJson(String etat) {

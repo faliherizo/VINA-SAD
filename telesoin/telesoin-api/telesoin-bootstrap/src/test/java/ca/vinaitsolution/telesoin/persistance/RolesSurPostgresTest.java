@@ -14,13 +14,13 @@ import ca.vinaitsolution.telesoin.domain.identite.CompteUtilisateur;
 import ca.vinaitsolution.telesoin.domain.identite.DepotComptes;
 import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.partage.Role;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -71,7 +71,7 @@ class RolesSurPostgresTest extends SurPostgresReel {
                          "permissions":["referentiel.referentiels.administrer"]}"""))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
 
         mvc.perform(en(get("/api/administration/referentiels"), etablissement, intervenante, "ROLE_TS_INTERVENANT"))
                 .andExpect(status().isForbidden());
@@ -97,7 +97,7 @@ class RolesSurPostgresTest extends SurPostgresReel {
         String cree = mvc.perform(en(post(ROLES), etablissement, "admin", "ROLE_TS_ADMINISTRATION")
                         .content("{\"code\":\"STAGIAIRE\",\"libelle\":\"Stagiaire\",\"permissions\":[]}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(cree).get("id").asText();
+        String id = json.readTree(cree).get("id").asString();
 
         mvc.perform(en(put(ROLES + "/" + id), etablissement, "admin", "ROLE_TS_ADMINISTRATION")
                         .content("{\"libelle\":\"Stagiaire clinique\",\"permissions\":[\"plateforme.journal.consulter\"]}"))
@@ -114,7 +114,7 @@ class RolesSurPostgresTest extends SurPostgresReel {
                         .content("{\"code\":\"EXPLOITANT\",\"libelle\":\"X\",\"permissions\":[\"plateforme.modules.gerer\"]}"))
                 .andExpect(status().isUnprocessableEntity());
         String depart = json.readTree(mvc.perform(en(get(ROLES), etablissement, "admin", "ROLE_TS_ADMINISTRATION"))
-                .andReturn().getResponse().getContentAsString()).get(0).get("id").asText();
+                .andReturn().getResponse().getContentAsString()).get(0).get("id").asString();
         mvc.perform(en(put(ROLES + "/" + depart), etablissement, "admin", "ROLE_TS_ADMINISTRATION")
                         .content("{\"libelle\":\"X\",\"permissions\":[]}"))
                 .andExpect(status().isUnprocessableEntity());

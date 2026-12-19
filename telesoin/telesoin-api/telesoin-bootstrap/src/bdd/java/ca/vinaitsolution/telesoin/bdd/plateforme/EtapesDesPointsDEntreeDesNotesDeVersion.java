@@ -10,8 +10,9 @@ import ca.vinaitsolution.telesoin.domain.partage.IdentifiantEtablissement;
 import ca.vinaitsolution.telesoin.domain.plateforme.CatalogueDesModules;
 import ca.vinaitsolution.telesoin.domain.plateforme.DepotModulesDuTenant;
 import ca.vinaitsolution.telesoin.domain.tenant.DepotEtablissements;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.cucumber.java.fr.Alors;
 import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
@@ -37,7 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 public class EtapesDesPointsDEntreeDesNotesDeVersion {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final String ADRESSE = "/api/exploitation/notes-de-version";
 
     private final MockMvc mvc;
@@ -63,7 +64,7 @@ public class EtapesDesPointsDEntreeDesNotesDeVersion {
     public void brouillon() throws Exception {
         redigerDansSeptJours();
         assertThat(reponse.getStatus()).as(texte()).isEqualTo(201);
-        note = corps().get("identifiant").asText();
+        note = corps().get("identifiant").asString();
     }
 
     @Etantdonné("une note de version publiée par l'exploitation")
@@ -160,21 +161,21 @@ public class EtapesDesPointsDEntreeDesNotesDeVersion {
     @Alors("la note rendue est {string} avec {int} éléments")
     public void noteRendue(String etat, int elements) throws Exception {
         JsonNode rendue = corps();
-        assertThat(rendue.get("etat").asText()).isEqualTo(etat);
-        assertThat(rendue.get("numeroDeVersion").asText()).isEqualTo(numero);
+        assertThat(rendue.get("etat").asString()).isEqualTo(etat);
+        assertThat(rendue.get("numeroDeVersion").asString()).isEqualTo(numero);
         assertThat(rendue.get("elements")).hasSize(elements);
     }
 
     @Alors("la note rendue a pour titre {string}")
     public void titre(String titre) throws Exception {
-        assertThat(corps().get("titre").asText()).isEqualTo(titre);
+        assertThat(corps().get("titre").asString()).isEqualTo(titre);
     }
 
     @Alors("la liste des notes de version contient le brouillon")
     public void listeContient() throws Exception {
         assertThat(StreamSupport.stream(corps().spliterator(), false)
-                .filter(lue -> lue.get("identifiant").asText().equals(note)))
-                .singleElement().satisfies(lue -> assertThat(lue.get("etat").asText()).isEqualTo("BROUILLON"));
+                .filter(lue -> lue.get("identifiant").asString().equals(note)))
+                .singleElement().satisfies(lue -> assertThat(lue.get("etat").asString()).isEqualTo("BROUILLON"));
     }
 
     @Alors("un usager lit la note dans ses nouveautés, à venir, avec ses {int} éléments")
@@ -183,10 +184,10 @@ public class EtapesDesPointsDEntreeDesNotesDeVersion {
         statut(200);
         JsonNode lue = annonce().orElseThrow();
         assertThat(lue.get("enVigueur").asBoolean()).isFalse();
-        assertThat(lue.get("dateDEffet").asText()).isEqualTo(aujourdHui.plusDays(7).toString());
+        assertThat(lue.get("dateDEffet").asString()).isEqualTo(aujourdHui.plusDays(7).toString());
         assertThat(lue.get("elements")).hasSize(elements);
-        assertThat(lue.get("elements").get(1).get("rubrique").asText()).isEqualTo("ACTION_ATTENDUE");
-        assertThat(lue.get("elements").get(1).get("publicVise").asText()).isEqualTo("ADMINISTRATEURS");
+        assertThat(lue.get("elements").get(1).get("rubrique").asString()).isEqualTo("ACTION_ATTENDUE");
+        assertThat(lue.get("elements").get(1).get("publicVise").asString()).isEqualTo("ADMINISTRATEURS");
     }
 
     @Alors("le brouillon n'est pas dans les nouveautés")
@@ -196,7 +197,7 @@ public class EtapesDesPointsDEntreeDesNotesDeVersion {
 
     private java.util.Optional<JsonNode> annonce() throws Exception {
         return StreamSupport.stream(corps().get("notesDeVersion").spliterator(), false)
-                .filter(lue -> lue.get("numeroDeVersion").asText().equals(numero)).findFirst();
+                .filter(lue -> lue.get("numeroDeVersion").asString().equals(numero)).findFirst();
     }
 
     private void redigerDansSeptJours() throws Exception {

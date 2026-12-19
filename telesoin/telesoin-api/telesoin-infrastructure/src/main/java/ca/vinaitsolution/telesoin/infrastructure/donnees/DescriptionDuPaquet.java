@@ -2,9 +2,10 @@ package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
 import ca.vinaitsolution.telesoin.domain.donnees.EnTeteDuPaquet;
 import ca.vinaitsolution.telesoin.domain.donnees.FichierDuPaquet;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.SerializationFeature;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +35,7 @@ final class DescriptionDuPaquet {
             + "sans indication de fuseau; binaires en Base64; identifiants en texte. Mêmes enregistrements que le "
             + "fichier CSV de la table.";
 
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     record ColonneDecrite(String nom, String type, boolean obligatoire, String signification) {
     }
@@ -105,7 +106,7 @@ final class DescriptionDuPaquet {
     static byte[] json(Object contenu) {
         try {
             return JSON.writeValueAsBytes(contenu);
-        } catch (JsonProcessingException echec) {
+        } catch (JacksonException echec) {
             throw new IllegalStateException("Description du paquet impossible à écrire.", echec);
         }
     }

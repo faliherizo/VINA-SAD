@@ -9,7 +9,8 @@ import ca.vinaitsolution.telesoin.infrastructure.securite.CoffreParVariablesDEnv
 import ca.vinaitsolution.telesoin.infrastructure.securite.ContratDeLEssaiDuFournisseur;
 import ca.vinaitsolution.telesoin.infrastructure.securite.EssaiDuFournisseurOidc;
 import ca.vinaitsolution.telesoin.infrastructure.securite.MetadonneesOidc;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.net.URI;
 import java.time.Clock;
 import java.util.List;
@@ -36,7 +37,7 @@ class EssaiDuFournisseurSurKeycloakContratTest extends ContratDeLEssaiDuFourniss
 
     @Override
     protected EssaiDuFournisseur essai() {
-        return new EssaiDuFournisseurOidc(new MetadonneesOidc(RestClient.create(), new ObjectMapper(), horloge),
+        return new EssaiDuFournisseurOidc(new MetadonneesOidc(RestClient.create(), JsonMapper.builderWithJackson2Defaults().build(), horloge),
                 new CoffreParVariablesDEnvironnement(variable -> VARIABLE.equals(variable)
                         ? "bac-a-sable-secret-entra-sq-cn-non-confidentiel" : null), horloge);
     }

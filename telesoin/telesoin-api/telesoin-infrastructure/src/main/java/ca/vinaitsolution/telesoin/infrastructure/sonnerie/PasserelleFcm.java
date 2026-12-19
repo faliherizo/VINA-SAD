@@ -5,9 +5,11 @@ import ca.vinaitsolution.telesoin.domain.communication.sonnerie.JetonDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.PasserelleDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.SignalDeSonnerie;
 import ca.vinaitsolution.telesoin.domain.communication.sonnerie.VoieDeSonnerie;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -42,7 +44,7 @@ public class PasserelleFcm implements PasserelleDeSonnerie {
     static final String PORTEE = "https://www.googleapis.com/auth/firebase.messaging";
     private static final Duration DELAI = Duration.ofSeconds(10);
     private static final Duration MARGE = Duration.ofMinutes(1);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     /** Le compte de service Google : projet, courriel, adresse des jetons et clé RSA. */
     public record CompteDeService(String projet, String courriel, URI adresseDesJetons, PrivateKey cle) {
@@ -51,10 +53,10 @@ public class PasserelleFcm implements PasserelleDeSonnerie {
         public static CompteDeService lire(String json) {
             try {
                 JsonNode compte = JSON.readTree(json);
-                return new CompteDeService(compte.path("project_id").asText(), compte.path("client_email").asText(),
-                        URI.create(compte.path("token_uri").asText("https://oauth2.googleapis.com/token")),
-                        JetonsSignes.clePrivee(compte.path("private_key").asText(), "RSA"));
-            } catch (IOException illisible) {
+                return new CompteDeService(compte.path("project_id").asString(), compte.path("client_email").asString(),
+                        URI.create(compte.path("token_uri").asString("https://oauth2.googleapis.com/token")),
+                        JetonsSignes.clePrivee(compte.path("private_key").asString(), "RSA"));
+            } catch (JacksonException illisible) {
                 throw new IllegalArgumentException("Compte de service FCM illisible.", illisible);
             }
         }
@@ -91,7 +93,7 @@ public class PasserelleFcm implements PasserelleDeSonnerie {
             HttpResponse<String> reponse = client.send(requete(jetonDAcces.get(), jeton, signal),
                     HttpResponse.BodyHandlers.ofString());
             return interpreter(reponse);
-        } catch (IOException injoignable) {
+        } catch (IOException | JacksonException injoignable) {
             return new IssueDeSonnerie.Echec("FCM injoignable.", true);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
@@ -142,7 +144,7 @@ public class PasserelleFcm implements PasserelleDeSonnerie {
             return Optional.empty();
         }
         JsonNode corps = JSON.readTree(reponse.body());
-        acces = new JetonDAcces(corps.path("access_token").asText(),
+        acces = new JetonDAcces(corps.path("access_token").asString(),
                 maintenant.plusSeconds(corps.path("expires_in").asLong(3600)));
         return Optional.of(acces.valeur());
     }
@@ -188,9 +190,9 @@ public class PasserelleFcm implements PasserelleDeSonnerie {
         JsonNode erreur = JSON.readTree(corps).path("error");
         for (JsonNode detail : erreur.path("details")) {
             if (detail.has("errorCode")) {
-                return detail.path("errorCode").asText();
+                return detail.path("errorCode").asString();
             }
         }
-        return erreur.path("status").asText();
+        return erreur.path("status").asString();
     }
 }

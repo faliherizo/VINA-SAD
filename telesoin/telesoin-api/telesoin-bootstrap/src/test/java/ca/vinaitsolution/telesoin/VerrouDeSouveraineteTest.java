@@ -19,7 +19,8 @@ import ca.vinaitsolution.telesoin.domain.plateforme.LieuDeTraitement;
 import ca.vinaitsolution.telesoin.domain.plateforme.MoteurDIa;
 import ca.vinaitsolution.telesoin.domain.plateforme.MoteurHorsDuCanada;
 import ca.vinaitsolution.telesoin.domain.plateforme.RegistreDesAutorisationsIa;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -74,7 +75,7 @@ class VerrouDeSouveraineteTest {
     class Assistant {
 
         private final ConfigurationAssistant configuration = new ConfigurationAssistant();
-        private final ObjectMapper lecteur = new ObjectMapper();
+        private final ObjectMapper lecteur = JsonMapper.builderWithJackson2Defaults().build();
 
         private MoteursDIa<AssistantConversationnel> offerts(String moteur, String fournisseur, String pays,
                                                               String region) {
@@ -151,7 +152,7 @@ class VerrouDeSouveraineteTest {
 
         private GuideDeLApplication guide(String moteur) {
             return configuration.guideDeLApplication(moteur, "mistral-essai", "", "https://essai.invalid/v1",
-                    "Fournisseur d'essai (fictif)", true, new ObjectMapper());
+                    "Fournisseur d'essai (fictif)", true, JsonMapper.builderWithJackson2Defaults().build());
         }
 
         @Test

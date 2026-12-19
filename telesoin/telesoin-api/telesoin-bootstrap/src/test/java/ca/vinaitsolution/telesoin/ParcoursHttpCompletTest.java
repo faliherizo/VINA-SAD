@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -39,6 +40,7 @@ import org.springframework.test.context.ActiveProfiles;
  * section 8 de l'avis.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.datasource.url="
@@ -117,13 +119,13 @@ class ParcoursHttpCompletTest {
     /** Identifiant d'une valeur active d'un référentiel, lu par l'adresse de saisie, comme l'écran. */
     private String valeurDuReferentiel(String type, String code) {
         try {
-            for (com.fasterxml.jackson.databind.JsonNode valeur : new com.fasterxml.jackson.databind.ObjectMapper()
+            for (tools.jackson.databind.JsonNode valeur : tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build()
                     .readTree(get("/api/referentiels/" + type, intervenant()).getBody())) {
-                if (valeur.get("code").asText().equals(code)) {
-                    return valeur.get("id").asText();
+                if (valeur.get("code").asString().equals(code)) {
+                    return valeur.get("id").asString();
                 }
             }
-        } catch (com.fasterxml.jackson.core.JsonProcessingException illisible) {
+        } catch (tools.jackson.core.JacksonException illisible) {
             throw new AssertionError(illisible);
         }
         throw new AssertionError("valeur absente de « %s » : %s".formatted(type, code));
@@ -296,7 +298,7 @@ class ParcoursHttpCompletTest {
             // Le motif d'une alerte contient des guillemets français, des virgules et parfois des
             // sauts de ligne : un échappement approximatif produit un fichier que l'analyste ne
             // découvre inexploitable qu'au moment de l'ouvrir.
-            Object relu = new com.fasterxml.jackson.databind.ObjectMapper().readValue(corps,
+            Object relu = tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build().readValue(corps,
                     java.util.List.class);
             assertThat(relu).isInstanceOf(java.util.List.class);
         }
@@ -589,7 +591,7 @@ class ParcoursHttpCompletTest {
         @DisplayName("refuse une taille de page supérieure au plafond du domaine")
         void plafondDePagination() {
             assertThat(get("/api/parc?page=0&taille=5000", pilote()).getStatusCode())
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         }
     }
 
@@ -646,7 +648,7 @@ class ParcoursHttpCompletTest {
             ResponseEntity<String> reponse = post("/api/organisation/points-de-service", pilote(),
                     "{\"code\":\"ORPHELIN\",\"codeTerritoire\":\"NEANT\",\"libelle\":\"Nulle part\"}");
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("n'apparaîtrait dans aucun rapport");
         }
 
@@ -729,7 +731,7 @@ class ParcoursHttpCompletTest {
                       {"code":"Q1","libelle":"Seconde","type":"TEXTE","choix":[],"obligatoire":false}]}
                     """);
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("même code");
         }
 
@@ -742,7 +744,7 @@ class ParcoursHttpCompletTest {
             ResponseEntity<String> reponse =
                     post("/api/questionnaires/VIDE/publication", pilote(), "");
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("au moins une question");
         }
 
@@ -758,7 +760,7 @@ class ParcoursHttpCompletTest {
                     .isEqualTo(HttpStatus.NOT_FOUND);
 
             ResponseEntity<String> publie = supprimer("/api/questionnaires/DYSPNEE", pilote());
-            assertThat(publie.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(publie.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(publie.getBody()).contains("a déjà une version publiée");
             assertThat(get("/api/questionnaires/DYSPNEE", pilote()).getStatusCode()).isEqualTo(HttpStatus.OK);
         }
@@ -820,7 +822,7 @@ class ParcoursHttpCompletTest {
                     {"titre":"Essai","questions":[
                       {"code":"Q1","libelle":"Intensité","type":"ECHELLE",
                        "choix":[{"code":"UNIQUE","libelle":"Unique"}],"obligatoire":true}]}
-                    """).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    """).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         }
     }
 
@@ -893,7 +895,7 @@ class ParcoursHttpCompletTest {
                      "contenu":"Bonjour <script>alert(1)</script> au revoir"}
                     """);
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("script");
         }
 
@@ -937,7 +939,7 @@ class ParcoursHttpCompletTest {
             assertThat(post("/api/interventions/" + identifiant + "/rectification", intervenant(),
                     "{\"resume\":\"Correction sans motif\"}").getStatusCode())
                     .as("Devis 4.7 : une rectification sans motif est refusée")
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             ResponseEntity<String> rectification =
                     post("/api/interventions/" + identifiant + "/rectification", intervenant(),
                             "{\"resume\":\"Correction : l'appel portait sur la dyspnée.\","
@@ -964,7 +966,7 @@ class ParcoursHttpCompletTest {
                     {"type":"%s","resume":"Visite","dureeMinutes":600}
                     """.formatted(typeDIntervention("VISITE_A_DOMICILE")));
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("erreur de saisie");
         }
 
@@ -1031,7 +1033,7 @@ class ParcoursHttpCompletTest {
             // ADR-0203 : l'usager a un compte, mais une tâche ne se confie qu'à qui la traite.
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"louise.tremblay\",\"motif\":\"Absence\"}").getStatusCode())
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(get("/api/taches/porteurs?saisie=agent", intervenant()).getBody())
                     .contains("\"identifiant\":\"agent.inscription\"");
             assertThat(get("/api/taches/porteurs?saisie=tremblay", intervenant()).getBody())
@@ -1077,14 +1079,14 @@ class ParcoursHttpCompletTest {
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"agent.inscription\"}").getStatusCode())
                     .as("Devis 2.7, 5.5 : sans motif, la réassignation est refusée par défaut")
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/reassignation", intervenant(),
                     "{\"assigneA\":\"agent.inscription\",\"motif\":\"Absence de l'infirmière\"}").getStatusCode())
                     .isEqualTo(HttpStatus.NO_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(), "")
                     .getStatusCode())
                     .as("Devis 5.7 : l'achèvement sans note de réalisation est refusé")
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(post("/api/taches/" + identifiant + "/transitions/TERMINER", intervenant(),
                     "{\"realisation\":{\"constat\":\"Usager joint, saturation stable\",\"dureeEnMinutes\":15}}")
                     .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
@@ -1092,7 +1094,7 @@ class ParcoursHttpCompletTest {
             assertThat(post("/api/taches/" + identifiant + "/transitions/DEMARRER", intervenant(), "")
                     .getStatusCode())
                     .as("une tâche achevée ne se rouvre pas")
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
 
             // DYN-08 : l'ouverture et chaque pas, dans l'ordre, la réassignation comprise (Devis 2.7,
             // 5.5) avec ses porteurs et son motif; les gestes refusés n'ont rien écrit.
@@ -1152,7 +1154,7 @@ class ParcoursHttpCompletTest {
 
             // DYN-08 : le motif est exigé par le cycle de vie, donc par le domaine — un refus métier.
             assertThat(post("/api/taches/" + identifiant + "/transitions/ANNULER", intervenant(),
-                    "{\"motif\":\"\"}").getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    "{\"motif\":\"\"}").getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
 
             assertThat(post("/api/taches/" + identifiant + "/transitions/ANNULER", intervenant(),
                     "{\"motif\":\"Usager rappelé entre-temps\"}").getStatusCode())
@@ -1336,7 +1338,7 @@ class ParcoursHttpCompletTest {
             ResponseEntity<String> reponse =
                     apparier("OXY-IOT-DOUBLE", "BLE-OXYMETRE-GENERIQUE", second);
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody())
                     .as("sans cette règle, les mesures iraient au dossier de l'usager précédent")
                     .contains("déjà apparié");
@@ -1406,7 +1408,7 @@ class ParcoursHttpCompletTest {
             // Une charge vide est refusée par le domaine avant tout décodage.
             assertThat(post("/api/objets-connectes/banc-essai", parc(), """
                     {"codeModele":"BLE-OXYMETRE-GENERIQUE","chargeHexadecimale":""}
-                    """).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    """).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             // Une charge lisible mais sans mesure exploitable rend un échec motivé, non une erreur.
             assertThat(post("/api/objets-connectes/banc-essai", parc(), """
                     {"codeModele":"BLE-OXYMETRE-GENERIQUE","chargeHexadecimale":"00",
@@ -1447,7 +1449,7 @@ class ParcoursHttpCompletTest {
                     """
                     {"codeModele":"MODELE-QUI-N-EXISTE-PAS","chargeHexadecimale":"0102"}
                     """).getStatusCode())
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         }
 
         @Test
@@ -1491,7 +1493,7 @@ class ParcoursHttpCompletTest {
 
             ResponseEntity<String> reponse = deposerSousUnAutreModele("OXY-IOT-DISCORDANT");
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("apparié comme");
         }
 
@@ -1508,7 +1510,7 @@ class ParcoursHttpCompletTest {
                      "chargeHexadecimale":"ZZ-pas-hexadecimal"}
                     """);
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("hexadécimal");
         }
 
@@ -1521,7 +1523,7 @@ class ParcoursHttpCompletTest {
             assertThat(deposerUneTrameDOxymetre("OXY-IOT-ARCHIVE", trameDOxymetre("OXY-IOT-ARCHIVE", 91))
                     .getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
             assertThat(deposerSousUnAutreModele("OXY-IOT-ARCHIVE").getStatusCode())
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
 
             ResponseEntity<String> trames =
                     get("/api/objets-connectes/trames?numeroDeSerie=OXY-IOT-ARCHIVE", parc());
@@ -1837,13 +1839,13 @@ class ParcoursHttpCompletTest {
 
             assertThat(get("/api/appels/usagers/" + USAGER + "/ouverts", intervenant()).getBody())
                     .doesNotContain(appel);
-            com.fasterxml.jackson.databind.JsonNode historique = new com.fasterxml.jackson.databind.ObjectMapper()
+            tools.jackson.databind.JsonNode historique = tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build()
                     .readTree(get("/api/appels/usagers/" + USAGER + "?page=0&taille=50", intervenant())
                             .getBody());
             String etat = null;
-            for (com.fasterxml.jackson.databind.JsonNode ligne : historique.path("elements")) {
-                if (appel.equals(ligne.path("identifiant").asText())) {
-                    etat = ligne.path("etat").asText();
+            for (tools.jackson.databind.JsonNode ligne : historique.path("elements")) {
+                if (appel.equals(ligne.path("identifiant").asString())) {
+                    etat = ligne.path("etat").asString();
                 }
             }
             assertThat(etat).isEqualTo("MANQUE");
@@ -1947,7 +1949,7 @@ class ParcoursHttpCompletTest {
                     + "&fin=" + fin, pilote()).getStatusCode()).isEqualTo(HttpStatus.OK);
 
             assertThat(get("/api/rapports/alertes?jours=900", pilote()).getStatusCode())
-                    .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         }
 
         @Test
@@ -1956,7 +1958,7 @@ class ParcoursHttpCompletTest {
         void rapportInconnu() {
             ResponseEntity<String> reponse = get("/api/rapports/inexistant", pilote());
 
-            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(reponse.getBody()).contains("/api/rapports");
         }
 
@@ -2052,10 +2054,10 @@ class ParcoursHttpCompletTest {
             assertThat(get("/api/profils/inf.tremblay", intervenant()).getStatusCode())
                     .isEqualTo(HttpStatus.OK);
             assertThat(televerser("/api/profils/moi/photo", intervenant(), new byte[0])
-                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(televerser("/api/registre-usagers/import",
                     entetes("agent.inscription", "ROLE_TS_INSCRIPTION"), new byte[0])
-                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         }
 
         @Test

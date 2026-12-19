@@ -9,10 +9,12 @@ import ca.vinaitsolution.telesoin.domain.notification.NotificationPoussee;
 import ca.vinaitsolution.telesoin.domain.notification.PasserelleDesRecus;
 import ca.vinaitsolution.telesoin.domain.notification.RecuAttendu;
 import ca.vinaitsolution.telesoin.domain.notification.ResultatDeLivraison;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -45,7 +47,7 @@ public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
     static final String CHEMIN_DES_RECUS = "/--/api/v2/push/getReceipts";
     /* La passerelle relit au plus mille reçus par requête. */
     static final int RECUS_PAR_REQUETE = 1000;
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Duration DELAI = Duration.ofSeconds(10);
 
     private final URI adresse;
@@ -79,7 +81,7 @@ public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
             HttpResponse<String> reponse = client.send(requete(notification, jetons),
                     HttpResponse.BodyHandlers.ofString());
             return interpreter(reponse, notification, jetons);
-        } catch (IOException echec) {
+        } catch (IOException | JacksonException echec) {
             return new ResultatDeLivraison.EchecTemporaire("Passerelle Expo injoignable.");
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
@@ -116,7 +118,7 @@ public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
                     HttpResponse.BodyHandlers.ofString());
             return reponse.statusCode() == 200 ? Optional.of(etats(JSON.readTree(reponse.body()).path("data")))
                     : Optional.empty();
-        } catch (IOException echec) {
+        } catch (IOException | JacksonException echec) {
             return Optional.empty();
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();
@@ -128,12 +130,12 @@ public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
     private static Map<String, EtatDuRecu> etats(JsonNode recus) {
         Map<String, EtatDuRecu> etats = new HashMap<>();
         recus.properties().forEach(entree -> {
-            String statut = entree.getValue().path("status").asText();
+            String statut = entree.getValue().path("status").asString();
             if ("ok".equals(statut)) {
                 etats.put(entree.getKey(), new EtatDuRecu.Remis());
             } else if ("error".equals(statut)) {
                 etats.put(entree.getKey(), new EtatDuRecu.Refuse(entree.getValue().path("details").path("error")
-                        .asText()));
+                        .asString()));
             }
         });
         return etats;
@@ -181,15 +183,15 @@ public class CanalExpoPush implements CanalDeNotification, PasserelleDesRecus {
 
         /** Compte la réponse d'un appareil; vrai si son jeton est périmé et doit être retiré. */
         boolean compter(JsonNode recu, String jeton) {
-            if ("ok".equals(recu.path("status").asText())) {
+            if ("ok".equals(recu.path("status").asString())) {
                 acceptes++;
-                String ticket = recu.path("id").asText();
+                String ticket = recu.path("id").asString();
                 if (!ticket.isBlank() && ticket.length() <= 100) {
                     recus.add(new RecuAttendu(ticket, jeton));
                 }
                 return false;
             }
-            String erreur = recu.path("details").path("error").asText(recu.isMissingNode() ? "ReponseAbsente" : "");
+            String erreur = recu.path("details").path("error").asString(recu.isMissingNode() ? "ReponseAbsente" : "");
             if (PERIME.equals(erreur)) {
                 retires++;
                 return true;

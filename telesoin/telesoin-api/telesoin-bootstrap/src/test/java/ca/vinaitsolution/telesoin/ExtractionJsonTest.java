@@ -3,7 +3,8 @@ package ca.vinaitsolution.telesoin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ca.vinaitsolution.telesoin.essais.EssaiDIntegration;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -12,7 +13,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -33,6 +35,7 @@ import org.springframework.test.context.ActiveProfiles;
  * semaines après l'extraction, quand la période n'est plus reproductible à l'identique.
  */
 @EssaiDIntegration
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url="
@@ -42,7 +45,7 @@ import org.springframework.test.context.ActiveProfiles;
 @DisplayName("Extraction JSON")
 class ExtractionJsonTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
 
     @Autowired
     private TestRestTemplate client;
@@ -122,14 +125,14 @@ class ExtractionJsonTest {
     @Test
     @DisplayName("le serveur d'essai n'écoute que sur la boucle locale")
     void serveurDEssaiSurLaBoucleLocale(
-            @Autowired org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext contexte) {
+            @Autowired org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext contexte) {
         /*
          * Garde de src/test/resources/config/application.properties. Écoutant sur toutes les
          * adresses, le serveur pouvait se faire doubler sur 127.0.0.1 par un autre programme lié au
          * même port : cette classe a ainsi reçu, d'un tiers, quatre 404 en HTML dans une
          * construction complète. Retirer le réglage ferait revenir l'échec, rarement et ailleurs.
          */
-        var tomcat = (org.springframework.boot.web.embedded.tomcat.TomcatWebServer) contexte.getWebServer();
+        var tomcat = (org.springframework.boot.tomcat.TomcatWebServer) contexte.getWebServer();
         Object adresse = tomcat.getTomcat().getConnector().getProperty("address");
 
         assertThat(adresse).isInstanceOf(java.net.InetAddress.class);

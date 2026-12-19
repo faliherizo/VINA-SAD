@@ -1,11 +1,11 @@
 package ca.vinaitsolution.telesoin.infrastructure.donnees;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.StreamWriteFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamWriteFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -28,9 +28,9 @@ final class RedactionJsonLignes {
     static final String FIN_DE_LIGNE = "\n";
 
     /* Un décimal s'écrit sans exposant, comme dans le CSV : 1000, jamais 1E+3. */
-    private static final ObjectMapper JSON = JsonMapper.builder()
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults()
             .enable(StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN).build();
-    private static final JsonNodeFactory NOEUDS = JsonNodeFactory.withExactBigDecimals(true);
+    private static final JsonNodeFactory NOEUDS = JsonNodeFactory.instance;
 
     private RedactionJsonLignes() {
     }
@@ -63,7 +63,7 @@ final class RedactionJsonLignes {
     static String texte(Object contenu) {
         try {
             return JSON.writeValueAsString(contenu);
-        } catch (JsonProcessingException echec) {
+        } catch (JacksonException echec) {
             throw new IllegalStateException("Ligne JSON impossible à écrire.", echec);
         }
     }

@@ -3,8 +3,10 @@ package ca.vinaitsolution.telesoin.infrastructure.route;
 import ca.vinaitsolution.telesoin.domain.route.Coordonnees;
 import ca.vinaitsolution.telesoin.domain.route.MoteurDeRoutesIndisponible;
 import ca.vinaitsolution.telesoin.domain.route.TraceDeRoute;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -24,7 +26,7 @@ import java.util.stream.Collectors;
  */
 public class TraceOsrm implements TraceDeRoute.Calcul {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Duration DELAI = Duration.ofSeconds(30);
     /** Les points que le réseau ne relie pas : la route reste sans tracé, la carte la reliera en segments. */
     private static final Set<String> SANS_CHEMIN = Set.of("NoRoute", "NoSegment");
@@ -47,7 +49,7 @@ public class TraceOsrm implements TraceDeRoute.Calcul {
         try {
             HttpResponse<String> reponse = client.send(requete, HttpResponse.BodyHandlers.ofString());
             JsonNode corps = JSON.readTree(reponse.body());
-            String code = corps.path("code").asText(String.valueOf(reponse.statusCode()));
+            String code = corps.path("code").asString(String.valueOf(reponse.statusCode()));
             if (SANS_CHEMIN.contains(code)) {
                 return Optional.empty();
             }
@@ -55,8 +57,8 @@ public class TraceOsrm implements TraceDeRoute.Calcul {
             if (reponse.statusCode() != 200 || !"Ok".equals(code) || !geometrie.isTextual()) {
                 throw new IllegalStateException("Le moteur d'itinéraires a refusé le tracé : " + code);
             }
-            return Optional.of(new TraceDeRoute(geometrie.asText(), passages));
-        } catch (IOException echec) {
+            return Optional.of(new TraceDeRoute(geometrie.asString(), passages));
+        } catch (IOException | JacksonException echec) {
             throw new MoteurDeRoutesIndisponible("Le moteur d'itinéraires ne répond pas.", echec);
         } catch (InterruptedException interrompu) {
             Thread.currentThread().interrupt();

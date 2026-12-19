@@ -2,8 +2,9 @@ package ca.vinaitsolution.telesoin.infrastructure.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
@@ -55,9 +56,9 @@ class FiltreVersionDeLApiTest {
 
         assertThat(reponse.getStatus()).isEqualTo(400);
         assertThat(reponse.getHeader("Api-Version")).isEqualTo("1");
-        JsonNode probleme = new ObjectMapper().readTree(reponse.getContentAsString());
-        assertThat(probleme.get("title").asText()).isEqualTo("Version d'API non servie");
-        assertThat(probleme.get("detail").asText()).contains("version 1");
+        JsonNode probleme = JsonMapper.builderWithJackson2Defaults().build().readTree(reponse.getContentAsString());
+        assertThat(probleme.get("title").asString()).isEqualTo("Version d'API non servie");
+        assertThat(probleme.get("detail").asString()).contains("version 1");
     }
 
     @Test
