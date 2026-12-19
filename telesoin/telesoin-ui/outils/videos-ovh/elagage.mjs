@@ -119,13 +119,17 @@ export function filtreDeConservation(gardees) {
 
 /**
  * Les plages du film complet où un critère est démontré : chaque chapitre qui le cite, jusqu'au début du chapitre
- * suivant (ou la fin du film). Sert au critère qu'aucun cas de la campagne n'a filmé, mais que le film montre.
+ * suivant (ou la fin du film). Sert au critère qu'aucun cas de la campagne n'a filmé, mais que le film montre, ou dont
+ * la preuve décisive est dans un acte du film (les systèmes externes simulés, par exemple) : `acte` restreint alors
+ * aux chapitres de cet acte.
  */
-export function chapitresDuCritere(film, critere) {
-  const chapitres = film.actes.flatMap((acte) => acte.chapitres).sort((un, autre) => un.debut - autre.debut);
+export function chapitresDuCritere(film, critere, acte = null) {
+  const chapitres = film.actes
+    .flatMap((unActe) => unActe.chapitres.map((chapitre) => ({ ...chapitre, acte: unActe.titre })))
+    .sort((un, autre) => un.debut - autre.debut);
   return chapitres
     .map((chapitre, rang) => ({ chapitre, fin: chapitres[rang + 1]?.debut ?? film.duree }))
-    .filter(({ chapitre }) => (chapitre.criteres ?? []).includes(critere))
+    .filter(({ chapitre }) => (chapitre.criteres ?? []).includes(critere) && (acte === null || chapitre.acte === acte))
     .map(({ chapitre, fin }) => ({ id: chapitre.id, titre: chapitre.titre, description: chapitre.description,
       debut: chapitre.debut, fin }));
 }

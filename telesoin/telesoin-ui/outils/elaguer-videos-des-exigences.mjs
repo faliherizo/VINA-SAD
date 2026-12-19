@@ -15,7 +15,10 @@
  * `criteres/`, `film/film-complet.mp4`). Travailler sur une copie, puis la publier.
  *
  * Emploi : node outils/elaguer-videos-des-exigences.mjs --dossier <dossier> [--reference <png>] [--essai]
+ *           [--depuis-le-film <critère,…> --acte <titre de l'acte>]
  *   --essai : rapporte ce qui serait retiré, sans rien réencoder ni écrire.
+ *   --depuis-le-film : ajoute aussi, à ces critères déjà filmés, l'extrait des chapitres de l'acte donné (la preuve
+ *     décisive, par exemple la transmission à un système externe simulé, quand le cas filmé ne la montre pas).
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -38,6 +41,8 @@ function option(nom, defaut) {
 const DOSSIER = option('dossier', '') && resolve(option('dossier', ''));
 const REFERENCE = resolve(option('reference', join(ICI, 'videos-ovh/page-d-accueil.png')));
 const ESSAI = process.argv.includes('--essai');
+const DEPUIS_LE_FILM = option('depuis-le-film', '').split(',').filter(Boolean);
+const ACTE = option('acte', null);
 
 /** Analyse en vignettes grises : assez fin pour reconnaître une page, assez léger pour une heure et demie de vidéo. */
 const LARGEUR = 64;
@@ -122,8 +127,9 @@ function elaguerLeCritere(critere, reference) {
 }
 
 /** Le critère sans vidéo que le film démontre reçoit l'extrait de ses chapitres. */
-function completerDepuisLeFilm(critere, film, reference) {
-  const chapitres = chapitresDuCritere(film, critere.id);
+function completerDepuisLeFilm(critere, film, reference, acte = null) {
+  const dejaMontes = new Set(critere.cas.map((cas) => cas.id));
+  const chapitres = chapitresDuCritere(film, critere.id, acte).filter((chapitre) => !dejaMontes.has(chapitre.id));
   const source = join(DOSSIER, film.mp4);
   if (chapitres.length === 0 || !existsSync(source)) return;
   console.log(`  ${critere.id} : extrait du film, ${chapitres.map((c) => `${c.id} (${c.debut}–${c.fin} s)`).join(', ')}`);
@@ -140,9 +146,10 @@ function completerDepuisLeFilm(critere, film, reference) {
       description: chapitre.description, video: { mp4, poster, duree: dureeDuCas } };
   });
   const mp4 = `criteres/${critere.id}.mp4`;
-  mettreBoutABout(cas.map((un) => join(DOSSIER, un.video.mp4)), join(DOSSIER, mp4));
   critere.cas = [...critere.cas, ...cas];
-  critere.video = { mp4, poster: cas[0].video.poster, duree: duree(join(DOSSIER, mp4)) };
+  const filmes = critere.cas.filter((un) => un.video);
+  mettreBoutABout(filmes.map((un) => join(DOSSIER, un.video.mp4)), join(DOSSIER, mp4));
+  critere.video = { mp4, poster: filmes[0].video.poster, duree: duree(join(DOSSIER, mp4)) };
 }
 
 function principal() {
@@ -157,7 +164,9 @@ function principal() {
   for (const critere of manifeste.criteres) {
     process.stdout.write(`${critere.id}\n`);
     retire += elaguerLeCritere(critere, reference);
-    if (!critere.video && manifeste.film?.actes) completerDepuisLeFilm(critere, manifeste.film, reference);
+    if (!manifeste.film?.actes) continue;
+    if (!critere.video) completerDepuisLeFilm(critere, manifeste.film, reference);
+    else if (DEPUIS_LE_FILM.includes(critere.id)) completerDepuisLeFilm(critere, manifeste.film, reference, ACTE);
   }
   console.log(`${Math.round(retire)} s retirées au total${ESSAI ? ' (essai : rien n’a été écrit)' : ''}.`);
   if (ESSAI) return;

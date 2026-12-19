@@ -161,6 +161,10 @@ describe('chapitres du film pour un critère', () => {
     ]);
   });
 
+  it('restreint à un acte du film', () => {
+    assert.deepEqual(chapitresDuCritere(film, '5.4', 'B'), [{ id: 'C3', titre: 't3', description: 'd3', debut: 80, fin: 100 }]);
+  });
+
   it('un critère absent du film n’a aucun chapitre', () => {
     assert.deepEqual(chapitresDuCritere(film, '9.9'), []);
   });
